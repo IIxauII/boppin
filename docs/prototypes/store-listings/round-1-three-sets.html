@@ -1,0 +1,197 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>boppin Store Listings</title>
+<style>
+/* PROTOTYPE, throwaway. Question (issue #20): what do boppin's App Store and Google Play pages say and show,
+   and where are the text and images kept? Three structures of the screenshot set, switched by the bar at the
+   bottom, the arrow keys or #a #b #c. Songs, artists and covers are made up; nothing was uploaded to a store.
+   Layout: choices, the store page as a sketch, the texts with their limits, then where the files could live. */
+:root{--bg:#fff;--fg:#0b0b0b;--muted:#6b6b6b;--line:rgba(0,0,0,.14);--strong:rgba(0,0,0,.3);--fill:#f4f4f4;--hot:#0a5cff;--bad:#b3261e;--scrim:rgba(0,0,0,.5);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--hot:#7da8ff;--bad:#ff8a80;--scrim:rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--hot:#7da8ff;--bad:#ff8a80;--scrim:rgba(0,0,0,.7);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--font)}
+.page{max-width:1180px;margin:0 auto;padding-block:28px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:30px}
+.page>*{min-width:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:19px;margin:0}h3{font-size:14px;margin:0 0 6px}p{margin:0}
+.lead,.note{max-width:68ch;color:var(--muted)}.lead{margin-top:8px}.note{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.controls{display:grid;gap:12px;border-block:1px solid var(--line);padding-block:18px}
+.ctl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 16px}
+.ctl>span{font-size:13px;color:var(--muted);padding-top:7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 13px;font-size:14px;min-height:34px;text-align:left}
+.opts button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+@media(max-width:620px){.ctl{grid-template-columns:minmax(0,1fr)}.ctl>span{padding-top:0}}
+.sec{display:grid;gap:12px}
+.store{border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:18px;min-width:0}
+.sh{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sh>div:nth-child(2){flex:1 1 200px;min-width:0;display:grid}
+.sh b{font-size:22px;letter-spacing:-.02em}
+.get{border:0;border-radius:999px;background:var(--hot);color:var(--bg);padding:7px 20px;font-weight:600}
+.icon{width:88px;height:88px;flex:none;overflow:hidden;border:1px solid var(--line)}
+.icon svg{display:block;width:100%;height:100%}
+.strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
+.thumb{flex:none;border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;background:none;text-align:left;display:block}
+.thumb>div{zoom:.66}
+.desc{white-space:pre-line;max-width:68ch}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;color:var(--muted)}
+.fg{width:100%;max-width:640px;aspect-ratio:1024/500;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fg svg{display:block;width:100%;height:100%}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:100%}
+th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.c{font-variant-numeric:tabular-nums;white-space:nowrap}td.over{color:var(--bad);font-weight:600}
+.homes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:24px 32px}
+.homes ul{margin:8px 0 0;padding-left:18px;display:grid;gap:5px;font-size:14px}
+code{font:400 .9em/1.4 var(--mono);overflow-wrap:anywhere}
+.switch{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;pointer-events:none;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.switch div{pointer-events:auto;display:flex;align-items:center;gap:4px;background:var(--hot);color:var(--bg);border-radius:999px;padding:5px}
+.switch button{border:0;background:none;border-radius:50%;width:38px;height:38px;font-size:18px}
+.switch b{font-weight:600;font-size:14px;padding:0 4px;min-width:150px;text-align:center}
+dialog{border:0;padding:0;background:none;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;border-radius:20px}
+dialog::backdrop{background:var(--scrim)}
+/* shots: own fixed colours, since a listing image does not follow the viewer's theme */
+.shot{--p:#fff;--i:#0b0b0b;--m:#6b6b6b;--l:rgba(0,0,0,.14);--s:rgba(0,0,0,.3);--f:#f4f4f4;--f2:#e7e7e7;position:relative;width:330px;overflow:hidden;background:var(--p);color:var(--i);font:400 14px/1.35 var(--font)}
+.shot.dk{--p:#000;--i:#f5f5f5;--m:#9a9a9a;--l:rgba(255,255,255,.17);--s:rgba(255,255,255,.36);--f:#161616;--f2:#262626}
+.shot.inv{background:var(--i);color:var(--p)}
+.shot.apple{height:717px}.shot.play{height:587px}
+.scr{position:relative;width:330px;height:100%;background:var(--p);color:var(--i);display:flex;flex-direction:column;overflow:hidden}
+.stat{flex:none;display:flex;justify-content:space-between;padding:12px 24px 4px;font-size:12px;font-weight:600}
+.bd{flex:1;padding:12px 20px 18px;display:flex;flex-direction:column;gap:14px;min-height:0}
+.mid{justify-content:center}
+.mu{color:var(--m)}
+.cov{position:relative;aspect-ratio:1;border-radius:4px;background:radial-gradient(circle at 68% 30%,#e9d9a6 0 16%,transparent 16.5%),linear-gradient(165deg,#6f9d8b 0 52%,#22443b 52.5%);flex:none}
+.cov.two{background:radial-gradient(circle at 30% 64%,#f0f0f0 0 20%,transparent 20.5%),linear-gradient(40deg,#2c2f6b,#8a4f7d)}
+.cov.three{background:repeating-linear-gradient(90deg,#b5482f 0 12%,#ecd9c0 12% 24%)}
+.sleeve{position:relative;width:56%;margin:2px auto 4px;transform:translateX(-10%);isolation:isolate}
+.sleeve .rec{position:absolute;inset:3%;transform:translateX(28%);z-index:-1}
+.rec svg{width:100%;height:100%;display:block}
+.tt{font-size:25px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.mt{border-bottom:1px solid var(--l);padding-bottom:12px}
+.apps{display:grid;gap:7px}
+.ap{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border:1px solid var(--s);border-radius:12px;font-weight:600}
+.ap svg.ic{width:22px;height:22px;flex:none}.ap i{margin-left:auto;font-style:normal;color:var(--m)}
+.word svg{display:block;width:100%;height:auto;fill:currentColor}
+.fld{display:flex;align-items:center;min-height:52px;padding:0 14px;border:1px solid var(--l);background:var(--f);border-radius:16px;font-size:15px}
+.rw{display:flex;gap:12px;align-items:center}.rw .cov{width:46px}.rw>div:last-child{display:grid}
+.sheet{position:absolute;left:6px;right:6px;bottom:6px;background:var(--p);border:1px solid var(--l);border-radius:24px;padding:16px;display:grid;gap:16px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.r4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-size:11px}
+.r4>div{display:grid;justify-items:center;gap:5px}
+.r4 span{width:50px;height:50px;border-radius:13px;background:var(--f2);display:block;overflow:hidden}
+.r4 .o{border-radius:50%}.r4 .me{outline:3px solid #0a5cff;outline-offset:2px;background:#fff}
+.bub{align-self:flex-end;width:210px;background:var(--f2);border-radius:18px;overflow:hidden}
+.bub .cov{border-radius:0;aspect-ratio:1.5}.bub div:last-child{padding:10px 12px;display:grid}
+.bub.in{align-self:flex-start;width:auto;padding:9px 13px}
+.cap{position:relative;padding:34px 26px 0;font-size:31px;font-weight:700;line-height:1.08;letter-spacing:-.035em;text-wrap:balance}
+.dev{position:absolute;left:50%;top:150px;transform:translateX(-50%);zoom:.82;width:344px;border:7px solid #1c1c1c;border-radius:44px;overflow:hidden;background:#1c1c1c}
+.dev .scr{border-radius:36px;height:720px}
+.play .dev .scr{height:530px}
+.pan{position:absolute;pointer-events:none}.pan svg{width:100%;height:100%;display:block}
+.post{position:absolute;left:24px;right:24px;top:34px;font-size:52px;font-weight:800;line-height:.96;letter-spacing:-.05em;overflow-wrap:break-word}
+.crop{position:absolute;zoom:.7;width:330px;height:470px;border-radius:26px;overflow:hidden;border:1px solid var(--s)}
+</style>
+
+<main class="page">
+  <header><h1>boppin on the App Store and Google Play</h1>
+  <p class="lead">A draft of both listings for a first reaction. Three ways to make the screenshot set sit behind the bar at the bottom; everything else is a choice below. Tap a screenshot to enlarge it. The song, artist and covers are made up, and the screens are drawn from the v1 prototype because no app exists yet. Nothing was uploaded or submitted.</p></header>
+  <section class="controls" id="controls" aria-label="What to show"></section>
+  <section class="sec"><h2 id="vname"></h2><p class="note" id="vtext"></p></section>
+  <section class="store" id="store" aria-label="Store page sketch"></section>
+  <section class="sec" id="fgsec"><h2>Feature graphic, 1024 × 500 (Google Play only)</h2><div class="fg" id="fg"></div></section>
+  <section class="sec"><h2>The texts and their limits</h2><div class="tw"><table id="texts"></table></div><p class="note">Keywords are counted in bytes and hold no app or company names, as Apple asks. Neither text says that nothing is collected, because both stores will show data types (privacy answers, issue 23). The share extension is named in the description, which Apple's guideline 4.4 asks for.</p></section>
+  <section class="sec"><h2>Where the files live</h2><p class="note">In all three, text lives on main under <code>fastlane/metadata/</code>, and the icon and feature graphic are drawn by a script from shapes on main. They differ in where the screenshots are.</p>
+    <div class="homes">
+      <div><h3>1. On main, as an exception</h3><p>The files fastlane uploads sit beside the text.</p><ul><li>Simplest pipeline: check out and push.</li><li>About 5 images per store, size and language. A remake adds them again to every clone.</li><li>Breaks "screenshots never go on main" for one folder.</li></ul></div>
+      <div><h3>2. On the screenshots branch, pinned</h3><p>One folder per commit, as today. One line on main names the commit whose folder is live.</p><ul><li>The rule stands, and old sets stay viewable.</li><li>The pipeline fetches that folder first.</li><li>A change of images shows as a one-line diff, with the pictures linked in the PR.</li></ul></div>
+      <div><h3>3. Not kept, made at release</h3><p>The Screens workflow makes them and the release uploads that run's files.</p><ul><li>Always match the build.</li><li>A changed or broken picture reaches the store unless someone looks at the run.</li><li>Run files expire, so there is no record in the repo.</li></ul></div>
+    </div></section>
+  <section class="sec"><h2>How a set is made and remade</h2><div class="tw"><table id="make"></table></div></section>
+</main>
+<div class="switch"><div><button type="button" id="prev" aria-label="Previous variant">←</button><b id="label"></b><button type="button" id="next" aria-label="Next variant">→</button></div></div>
+<dialog id="big" aria-label="Screenshot, enlarged"></dialog>
+
+<script>
+var MARKS = {"spotify": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#1ed760\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z\"/><\/svg>", "apple": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#fa243c\" aria-hidden=\"true\"><path d=\"M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1c0 0-.1 0-.1 0h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2 0 0 0 .1 0 .1v12.2c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2 0-3.8 0-7.6 0-11.4zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5a.9.9 0 00 0-.2c0-1.8 0-3.6 0-5.4a.7.7 0 00 0-.2c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1-.8.2-1.5.3-2.3.5l-2.3.5-1.4.3c-.3.1-.4.2-.4.5 0 0 0 .1 0 .1 0 2.6 0 5.2 0 7.8 0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3.3-.1.6-.1.9-.2.4-.1.6-.3.6-.7v-.1c0-3 0-5.9 0-8.9 0-.1 0-.2 0-.4.1-.3.3-.4.5-.5.3-.1.5-.1.8-.2.7-.2 1.5-.3 2.2-.4l2.3-.5c.7-.1 1.3-.3 2-.4.2 0 .4-.1.7-.1.3 0 .5.2.6.5 0 .1 0 .1 0 .2 0 1.9 0 3.8 0 5.7z\"/><\/svg>", "deezer": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#a238ff\" aria-hidden=\"true\"><path d=\"M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z\"/><\/svg>", "youtube": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#f00\" aria-hidden=\"true\"><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z\"/><\/svg>", "tidal": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z\"/><\/svg>", "amazon": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"var(--amz)\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "soundcloud": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#f50\" aria-hidden=\"true\"><path d=\"M24 14.2c-.1 1.8-1.6 3.2-3.4 3.2h-8.2a.7.7 0 01-.7-.7v-8.8a.7.7 0 01 .5-.7s.8-.5 2.3-.5a5.4 5.4 0 01 2.8.8 5.4 5.4 0 01 2.6 3.5c.3-.1.6-.1.9-.1.9 0 1.7.4 2.3 1s.9 1.5.9 2.4zm-13.3-5.8c.2 3 .4 5.7 0 8.7a.3.3 0 01-.5 0c-.4-2.9-.2-5.7 0-8.7a.3.3 0 01 .5 0zm-1.6 1c.3 2.7.4 5 0 7.7a.3.3 0 01-.6 0c-.3-2.6-.3-5 0-7.7a.3.3 0 01 .6 0zm-1.7-.3c.3 2.7.4 5.2 0 7.9a.3.3 0 01-.5 0c-.4-2.7-.3-5.2 0-7.9a.3.3 0 01 .5 0zm-1.6.8a26.1 26.1 0 01 0 7.1.3.3 0 01-.5 0 28 28 0 01 0-7.1.3.3 0 01 .6 0zm-1.7 1.8c.4 1.9.2 3.5 0 5.4a.3.3 0 01-.5 0c-.2-1.9-.4-3.5 0-5.4a.3.3 0 01 .5 0zm-1.7-.3c.4 1.9.3 3.5 0 5.4 0 .3-.5.3-.5 0-.2-1.9-.3-3.5 0-5.4a.3.3 0 01 .6 0zm-1.7.9c.4 1.3.3 2.3 0 3.6a.3.3 0 01-.5 0c-.2-1.3-.4-2.3 0-3.6a.3.3 0 01 .6 0z\"/><\/svg>", "qobuz": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "qqmusic": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"var(--qq)\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "bandcamp": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#408294\" aria-hidden=\"true\"><path d=\"M0 18.8l7.4-13.5H24l-7.4 13.5H0z\"/><\/svg>", "audiomack": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#ffa200\" aria-hidden=\"true\"><path d=\"M.3 11.4s.6-.1 .8 .1c.2 .3 .1 .7-.2 .7-.3 .1-.6 .1-.8-.1-.2-.2-.1-.6 .2-.7m5.9 3.3c0 0-.1 0-.2-.1-.3-.5-.5-2.4-.7-2.5-.1-.1-.8 1-2.1 .9-.6 0-1.2-.4-1.5-.6 0-.5 0-1.5 .9-1.1 .5 .2 1.3 .7 2.1-.3 .8-1 1.3-.7 1.6-.5 .2 .2 .1 1.4 .5 1.1 .4-.3 2.1-2.4 2.1-2.4s1.2-1.3 1.4 .1c.2 1.3 1.1 2.9 1.3 2.8 .2 0 2.8-5.3 3.2-5.7 .4-.3 1.6-.3 1.6 .6-.1 .9-.2 6.3-.2 6.3s-.2 1.6 .1 .7c.1-.3 .2-.6 .3-1 .7-2 1.7-5.5 2.3-7.3 .1-.5 .2-.8 .3-1.1l0 0a3.6 3.6 0 0 1 .1-.3c0-.2 .1-.3 .1-.3 0-.1 .1-.2 .2-.2 .1 0 .2-.1 .3-.1 .3 0 .7 .1 1 .2 .1 0 .2 0 .4 .1v0s0 0 0 0c0 0 0 0 0 0 0 0 0 0 .1 .1 0 0 0 0 0 0 0 0 0 0 0 .1 .2 .3 .3 .8 .2 1.7-.3 2.4-.5 7.2-.5 7.2s-.1 .2 .4-.8c0-.1 .1-.1 .1-.1 0 0 0-.1 .1-.1 .3-.4 1.1-.6 1.6-.6 .3 .1 .5 .1 .6 .2 .2 .3 .1 1.6 .1 1.6-.5 0-1.4 .2-1.7 .3-.3 0-.8 2.1-1.4 1.9-.7-.3-2.2-1.2-2.2-1.3 0-.1 .2-1.5 .2-1.8 0 0 0 0 0-.1a.2 .2 0 0 1 0 0l0 0c0-.3 0-.4-.1-.1-.1 .2-.6 1.7-1.1 3.4-.1 .1-1.1 3.1-1.2 3.5-.2 .4-.3 .7-.4 .9-.1 .2-.3 .3-.6 .2-.6-.2-1.4-1.1-1.5-1.3 0-1.2 .1-7.9-.2-7.4-.3 .6-2.7 4.6-2.7 4.6-.1 0-.1 0-.1 0-.2 0-.5-.1-.5-.3 0 0 0 0-.1 0 0 0 0 0 0 0 0-.1 0-.2 0-.3-.2-.4-.3-.9-.5-1.5-.3-.9-.6-1.8-.6-1.9-.1-.2-.2-.1-.4 0-.5 .5-1.7 2.5-2.7 2.6\"/><\/svg>"};
+var LOGO = '<svg viewBox="0 -838 3030 988" aria-hidden="true" focusable="false"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg>';
+var V={a:["A. Plain screens","The app's own screens, untouched, with no caption. UI tests take them, so a remake is one Screens run. They say least about what boppin does: the share sheet has to explain itself."],
+ b:["B. Caption and phone","A line above each screen, in boppin's black and white. A script puts the UI tests' screens under the captions, so a remake is one run and one script, and captions are text on main."],
+ c:["C. Poster strip","One record runs across the first three images and the words lead. Screens are small crops. Strongest in the store's search results, but laid out by hand: a changed screen or a longer caption may need a person."]};
+var OPT={store:["Store",{apple:"App Store",play:"Google Play"}],theme:["Screens",{lt:"Light",dk:"Dark"}],marks:["Music apps' logos",{yes:"Shown, as in the app",no:"Names alone"}],
+ order:["First image",{share:"The share sheet",bop:"The bop"}],icon:["Icon ground",{w:"White",k:"Black"}],len:["Description",{full:"Fuller",short:"Short"}],lang:["Listing language",{en:"English",de:"German"}],name:["Name",{plain:"boppin",fall:"boppin: song links (fallback)"}]};
+var S={v:"b",store:"apple",theme:"lt",marks:"yes",order:"share",icon:"w",len:"full",lang:"en",name:"plain"};
+var T={en:{sub:"One link, every music app",short:"Share a song as one short link. Friends open it in the music app they use.",kw:"share,send,song,track,convert,switch,streaming,listen,universal,friends,tune,url,short,playlist",
+ promo:"Send a song to anyone. boppin makes one short link, and they open it in the music app they use.",
+ caps:{share:"Share it to boppin",sent:"Send one short link",bop:"They pick their own app",find:"Or find a song by name",saved:"Straight to your app next time"},
+ post:{share:"Share.",sent:"Send.",bop:"They pick.",find:"Or type it.",saved:"Or skip ahead."},
+ fg:"One link, every music app",cta:["Get","Install"],
+ ui:{open:"Open in",ph:"Paste a link or type a song",ask:"Go straight to it next time?",yes:"Yes, skip it",no:"Not now",more:"More apps",hey:"this one!",opening:"Opening in your music app"},
+ full:"Your friend uses another music app. boppin turns the song into one short link that works for both of you.\n\nHOW IT WORKS\nIn your music app, tap Share on a song and choose boppin. If your music app shows its own share screen first, tap More. boppin makes a short link and opens the share sheet again, ready to send to any chat.\n\nYour friend taps the link and sees the song with a button for each music app. They don't need boppin for that: the link opens in the browser.\n\nIN THE APP\n• Paste a song link, or type a song's name and pick it from the list.\n• Open boppin links you receive, and choose where the song plays.\n• Pick a music app once, and links go straight to the song there.\n\nGOOD TO KNOW\nboppin makes links for single songs, not albums, playlists or artists. Where it hasn't found the song in a music app, the button opens a search there. Songs can be shared from Spotify, Apple Music, YouTube Music, Tidal, Deezer, Audiomack and Bandcamp.\n\nFree, with no account and no ads. The source code is public.\n\nboppin includes a share extension, which adds boppin to your share sheet. boppin is not affiliated with any music app; their names belong to their owners.",
+ sh:"Share a song from your music app to boppin and get one short link to send. Whoever opens it picks the music app they use.\n\nYou can also paste a link or type a song's name, and choose one music app that boppin links always open in.\n\nSingle songs only. Free, with no account and no ads. boppin includes a share extension, which adds boppin to your share sheet, and is not affiliated with any music app."},
+de:{sub:"Ein Link für jede Musik-App",short:"Teile einen Song als kurzen Link. Jeder öffnet ihn in der eigenen Musik-App.",kw:"teilen,senden,lied,song,titel,musik,streaming,umwandeln,wechseln,freunde,kurz,url,hören",
+ promo:"Schick jedem einen Song. boppin macht einen kurzen Link daraus, und alle öffnen ihn in ihrer Musik-App.",
+ caps:{share:"Mit boppin teilen",sent:"Einen kurzen Link senden",bop:"Alle nehmen ihre eigene App",find:"Oder nach Namen suchen",saved:"Nächstes Mal direkt in deine App"},
+ post:{share:"Teilen.",sent:"Senden.",bop:"Freie Wahl.",find:"Oder tippen.",saved:"Oder direkt."},
+ fg:"Ein Link für jede Musik-App",cta:["Laden","Installieren"],
+ ui:{open:"Öffnen in",ph:"Link einfügen oder Song eingeben",ask:"Nächstes Mal direkt öffnen?",yes:"Ja, direkt",no:"Nicht jetzt",more:"Weitere Apps",hey:"der hier!",opening:"Öffnet in deiner Musik-App"},
+ full:"Teile einen Song aus deiner Musik-App mit boppin. Du bekommst einen kurzen Link, den alle in der eigenen Musik-App öffnen.\n\nSO GEHT'S\nTippe in deiner Musik-App bei einem Song auf Teilen und wähle boppin. Zeigt sie erst ein eigenes Menü, tippe auf Mehr. boppin macht den kurzen Link und öffnet das Teilen-Menü noch einmal, bereit für jeden Chat.\n\nIN DER APP\n• Füge einen Song-Link ein oder gib den Namen ein.\n• Öffne boppin-Links und wähle, wo der Song läuft.\n• Wähle einmal eine Musik-App, und Links gehen direkt dorthin.\n\nNur einzelne Songs. Kostenlos, ohne Konto und ohne Werbung. boppin enthält eine Erweiterung für das Teilen-Menü und gehört zu keiner Musik-App. Die App selbst ist auf Englisch."}};
+T.de.sh=T.de.full;
+var REC='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0b0b0b" stroke="#777"/><g fill="none" stroke="#3a3a3a"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="18"/></g><circle cx="32" cy="32" r="11" fill="#fff"/><path d="M32 23.5v4" stroke="#0b0b0b" stroke-width="1.6"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>';
+function icon(k){var b=k==="k";return '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="'+(b?"#0b0b0b":"#fff")+'"/><circle cx="32" cy="32" r="26" fill="'+(b?"#fff":"#0b0b0b")+'"/><g fill="none" stroke="'+(b?"#d8d8d8":"#2a2a2a")+'"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="16"/></g><circle cx="32" cy="32" r="10" fill="'+(b?"#0b0b0b":"#fff")+'"/><path d="M32 24.5v3.5" stroke="'+(b?"#fff":"#0b0b0b")+'" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="32" r="1.8" fill="'+(b?"#fff":"#0b0b0b")+'"/></svg>';}
+var APPS=[["spotify","Spotify"],["apple","Apple Music"],["youtube","YouTube Music"],["tidal","Tidal"],["deezer","Deezer"]];
+function L(){return T[S.lang];}
+function stat(){return '<div class="stat"><span>9:41</span><span aria-hidden="true">▂▄▆</span></div>';}
+function song(){return '<div class="sleeve"><div class="rec">'+REC+'</div><div class="cov"></div></div><div class="mt"><div class="tt">Slow Orbit</div><div>Marble Coast</div><div class="mu">Harbour Lights</div></div>';}
+function list(n){return '<div class="apps">'+APPS.slice(0,n).map(function(a){return '<div class="ap">'+(S.marks==="yes"?MARKS[a[0]]:"")+"<span>"+a[1]+"</span><i>↗</i></div>";}).join("")+"</div>";}
+function sheet(short){return '<div class="dim"></div><div class="sheet"><div class="rw"><div class="cov"></div><div><b>Slow Orbit</b><span class="mu">'+(short?"boppin.de":"Marble Coast")+'</span></div></div><div class="r4"><div><span class="o"></span>Mia</div><div><span class="o"></span>Jo</div><div><span class="o"></span>Sam</div><div><span class="o"></span>Flat 3</div></div><div class="r4"><div><span></span>Chat</div>'+(short?'<div><span></span>Notes</div>':'<div><span class="me">'+icon(S.icon)+"</span>boppin</div>")+'<div><span></span>Mail</div><div><span></span>More</div></div></div>';}
+var SC={
+ share:function(){return stat()+'<div class="bd"><div class="mu" style="text-align:center">Now playing</div><div style="width:76%;margin:0 auto"><div class="cov"></div></div><div><div class="tt" style="font-size:20px">Slow Orbit</div><div class="mu">Marble Coast</div></div></div>'+sheet(false);},
+ sent:function(){return stat()+'<div class="bd" style="justify-content:flex-end;gap:10px"><b style="position:absolute;top:44px;left:20px">Mia</b><div class="bub"><div class="cov"></div><div><b>Slow Orbit</b><span class="mu">Marble Coast</span><span>boppin.de/s/ind7C2jd</span></div></div><div class="bub in">on it</div><div class="fld" style="min-height:40px;border-radius:999px"><span class="mu">Message</span></div></div>';},
+ bop:function(){return stat()+'<div class="bd">'+song()+list(5)+"</div>";},
+ find:function(){return stat()+'<div class="bd"><div class="word" style="width:150px;margin:10px auto">'+LOGO+'</div><div class="fld" style="border-color:var(--i)">slow orbit</div><div style="display:grid;gap:14px"><div class="rw"><div class="cov"></div><div><b>Slow Orbit</b><span class="mu">Marble Coast</span></div></div><div class="rw"><div class="cov two"></div><div><b>Slow Orbit (live)</b><span class="mu">Marble Coast</span></div></div><div class="rw"><div class="cov three"></div><div><b>Orbit, Slowly</b><span class="mu">Paper Lanterns</span></div></div></div></div>';},
+ saved:function(){return stat()+'<div class="bd mid"><div style="width:150px;margin:0 auto" class="rec">'+REC+'</div><b style="text-align:center">'+L().ui.opening+'</b></div>';}
+};
+function keys(){return S.order==="share"?["share","sent","bop","find","saved"]:["bop","share","sent","find","saved"];}
+function shot(k,n){
+ var cls="shot "+S.store+" "+S.theme,h=S.store==="apple"?717:587;
+ if(S.v==="a")return '<div class="'+cls+'"><div class="scr">'+SC[k]()+"</div></div>";
+ if(S.v==="b")return '<div class="'+cls+'"><div class="cap">'+L().caps[k]+'</div><div class="dev"><div class="scr">'+SC[k]()+"</div></div></div>";
+ var rec=n<3?'<div class="pan" style="width:820px;height:820px;left:'+(60-n*342)+'px;top:'+(h-480)+'px">'+REC+"</div>":"";
+ return '<div class="'+cls+(n>2?" inv":"")+'">'+rec+'<div class="post">'+L().post[k]+'</div><div class="crop" style="left:'+(n%2?30:104)+"px;top:"+(S.store==="apple"?470:330)+'px"><div class="scr" style="height:717px;margin-top:'+(k==="share"?-250:k==="sent"?-230:k==="bop"?-150:0)+'px">'+SC[k]()+"</div></div></div>";
+}
+function feature(){
+ var w=S.theme==="lt"?["#fff","#0b0b0b"]:["#000","#f5f5f5"],rec=function(x,y,r){return '<g transform="translate('+(x-r)+" "+(y-r)+") scale("+(r/32)+')">'+REC.replace(/<\/?svg[^>]*>/g,"")+"</g>";};
+ var lg=function(x,y,wd){return '<svg x="'+x+'" y="'+y+'" width="'+wd+'" height="'+(wd*988/3030)+'" viewBox="0 -838 3030 988" fill="'+w[1]+'">'+LOGO.replace(/<\/?svg[^>]*>/g,"")+"</svg>";};
+ var in_=S.v==="a"?rec(800,250,170)+lg(90,175,460):S.v==="b"?rec(850,340,260)+lg(80,130,380)+'<text x="84" y="340" font-size="42" font-weight="600" fill="'+w[1]+'" font-family="system-ui,sans-serif">'+L().fg+"</text>":rec(512,660,480)+lg(312,40,400);
+ return '<svg viewBox="0 0 1024 500" role="img" aria-label="Feature graphic"><rect width="1024" height="500" fill="'+w[0]+'"/>'+in_+"</svg>";
+}
+function bytes(s){return new TextEncoder().encode(s).length;}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function row(n,t,max,b){var c=b?bytes(t):Array.from(t).length;return "<tr><td>"+n+'</td><td>'+esc(t.length>170?t.slice(0,150)+"…":t)+'</td><td class="c'+(c>max?" over":"")+'">'+c+" of "+max+(b?" bytes":"")+"</td></tr>";}
+function render(){
+ var t=L(),ap=S.store==="apple",name=S.name==="fall"&&ap?"boppin: song links":"boppin",d=S.len==="full"?t.full:t.sh;
+ document.getElementById("controls").innerHTML=Object.keys(OPT).map(function(k){return '<div class="ctl"><span>'+OPT[k][0]+'</span><div class="opts" role="group" aria-label="'+OPT[k][0]+'">'+Object.keys(OPT[k][1]).map(function(v){return '<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(S[k]===v)+'">'+OPT[k][1][v]+"</button>";}).join("")+"</div></div>";}).join("");
+ document.getElementById("vname").textContent=V[S.v][0];document.getElementById("vtext").textContent=V[S.v][1];document.getElementById("label").textContent=V[S.v][0];
+ document.getElementById("store").innerHTML='<div class="sh"><div class="icon" style="border-radius:'+(ap?"22%":"30%")+'">'+icon(S.icon)+"</div><div><b>"+name+'</b><span class="note">'+(ap?t.sub:"boppin")+"</span></div><span class=\"get\">"+t.cta[ap?0:1]+"</span></div>"+(ap?"":'<p>'+t.short+"</p>")+
+  '<div class="strip">'+keys().map(function(k,n){return '<button type="button" class="thumb" data-n="'+n+'" aria-label="Enlarge screenshot '+(n+1)+'"><div>'+shot(k,n)+"</div></button>";}).join("")+'</div><p class="desc">'+esc(d)+'</p><div class="meta"><span>'+(ap?"Data Linked to You: Search History, Diagnostics":"May collect: App activity, Location, App info and performance")+"</span><span>"+(ap?"Age 4+":"Target groups 16-17, 18 and over")+"</span><span>boppin.de/privacy</span><span>"+(ap?"boppin.de/support":"boppin@boppin.de")+"</span></div>";
+ document.getElementById("fgsec").hidden=ap;document.getElementById("fg").innerHTML=feature();
+ document.getElementById("texts").innerHTML="<tr><th>Field</th><th>Draft</th><th>Length</th></tr>"+(ap?row("Name",name,30)+row("Subtitle",t.sub,30)+row("Promotional text",t.promo,170)+row("Keywords",t.kw,100,true):row("Name",name,30)+row("Short description",t.short,80))+row("Description",d,4000);
+ var size=ap?"1320 × 2868 and 1206 × 2622":"1080 × 1920";
+ document.getElementById("make").innerHTML="<tr><th>Step</th><th>Who or what</th></tr>"+[["Take the screens","The Screens workflow's UI tests, with a made-up song and cover"+(ap?" on an iPhone simulator":" on an emulator")],["Turn them into listing images",S.v==="a"?"Nothing":S.v==="b"?"A script on main: caption, frame, export":"A script for the ground and the crops, then a person checks and nudges the layout"],["Sizes",size],["Look and approve","The agent looks and opens a PR with the pictures; the owner approves by merging"],["Remake when","A shown screen changes, or a caption does"],["Not yet known","Whether a UI test can open the share sheet over something that looks like a music app; the share sheet is the system's own drawing"]].map(function(r){return "<tr><td>"+r[0]+"</td><td>"+r[1]+"</td></tr>";}).join("");
+}
+function vary(d){var k=Object.keys(V);S.v=k[(k.indexOf(S.v)+d+k.length)%k.length];try{history.replaceState(null,"","#"+S.v);}catch(e){}render();}
+document.getElementById("prev").onclick=function(){vary(-1);};document.getElementById("next").onclick=function(){vary(1);};
+document.addEventListener("keydown",function(e){if(e.target.closest("input,textarea,dialog"))return;if(e.key==="ArrowLeft")vary(-1);if(e.key==="ArrowRight")vary(1);});
+var big=document.getElementById("big");
+document.addEventListener("click",function(e){
+ var b=e.target.closest("button");if(e.target.closest("dialog")){big.close();return;}if(!b)return;
+ if(b.dataset.k){S[b.dataset.k]=b.dataset.v;render();var f=document.querySelector('[data-k="'+b.dataset.k+'"][data-v="'+b.dataset.v+'"]');if(f)f.focus();}
+ else if(b.dataset.n){var n=+b.dataset.n;big.innerHTML=shot(keys()[n],n);big.showModal();}
+});
+function fromHash(){var h=location.hash.slice(1);if(V[h])S.v=h;render();}
+window.addEventListener("hashchange",fromHash);fromHash();
+</script>
