@@ -1,4 +1,4 @@
-# package.json "engines" stays the compatibility floor (Node 22+); this file pins what we develop on.
+# package.json "engines" stays the compatibility floor (Node 22.12+, not 23); this file pins what we develop on.
 # Kept to plain [tools] and [tasks] so it loads without `mise trust`.
 
 [tools]
