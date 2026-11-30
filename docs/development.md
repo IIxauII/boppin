@@ -105,5 +105,5 @@ mise run browser-checks https://boppin.de '<song link>' out/screenshots
 
 ## More
 
-- Screenshots: on the [`screenshots` branch](https://github.com/IIxauII/itsabop-private/tree/screenshots/screenshots), one folder per
+- Screenshots: on the [`screenshots` branch](https://github.com/IIxauII/boppin/tree/screenshots/screenshots), one folder per
   commit. Its `CLAUDE.md` says how to add and link more.
