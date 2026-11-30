@@ -15,14 +15,14 @@
     "migrate:remote": "wrangler d1 migrations apply boppin --remote"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.23.0",
+    "@cloudflare/vitest-plugin": "^1.10.1",
     "esbuild": "^0.28.1",
     "playwright": "^1.65.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
-    "wrangler": "^4.157.0"
+    "wrangler": "^4.169.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   }
 }

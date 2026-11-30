@@ -2,14 +2,14 @@
 
 ## Develop
 
-Needs Node 22 or newer. [mise](https://mise.jdx.dev) installs the pinned version from `mise.toml`:
+Needs Node 22.12 or newer. [mise](https://mise.jdx.dev) installs the pinned version from `mise.toml`:
 
 ```sh
 mise install            # Node from mise.toml
 mise run install        # npm ci
 ```
 
-Without mise, use any Node 22+ and run `npm install`. Then:
+Without mise, use any Node 22.12+ and run `npm install`. Then:
 
 ```sh
 npm run migrate:local   # create the local D1 index tables
