@@ -47,19 +47,20 @@ tip of `main` skips the deploy, so re-running an old run can't roll back past a 
 run's summary says so, and a "Re-run failed jobs" on such a run fails instead. To redeploy `main`
 without a merge, or when the tip's own run didn't deploy: `gh workflow run deploy.yml`.
 
-The workflow needs two repo settings:
+The workflow needs two repo secrets:
 
-- Secret `CLOUDFLARE_API_TOKEN`: an API token from the "Edit Cloudflare Workers" template, limited
+- `CLOUDFLARE_API_TOKEN`: an API token from the "Edit Cloudflare Workers" template, limited
   to this account and the `boppin.de` zone, plus **Account > D1 > Edit** for the migrations. If
   `wrangler deploy` fails with an authorization error on the custom domains, add **Zone > DNS >
   Edit** and **Zone > SSL and Certificates > Edit** for `boppin.de`. Cloudflare's docs don't say
   which ones custom domains need.
-- Variable `CLOUDFLARE_ACCOUNT_ID`: the account ID, from the Cloudflare dashboard. Without it,
+- `CLOUDFLARE_ACCOUNT_ID`: the account ID, from the Cloudflare dashboard. A secret and not a variable
+  because the run logs are public and GitHub masks only secrets. Without it,
   wrangler has to work out the account from the token, and fails in CI if it sees more than one.
 
 ```sh
 gh secret set CLOUDFLARE_API_TOKEN
-gh variable set CLOUDFLARE_ACCOUNT_ID
+gh secret set CLOUDFLARE_ACCOUNT_ID
 ```
 
 To deploy by hand from a machine where `wrangler login` has run:
