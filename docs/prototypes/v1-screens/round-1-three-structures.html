@@ -1,0 +1,260 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>boppin App Screens</title>
+<style>
+/* PROTOTYPE, throwaway. Question (issue #14): when someone opens boppin from its icon, what do they see
+   and what can they do in v1? Three structures, switched by the bar at the bottom, the arrow keys or
+   #a-home style hashes. Nothing here calls boppin; the songs and the short link are examples.
+   Layout: controls, then iOS and Android in lockstep, then what the picked structure costs. */
+:root{--bg:#fff;--fg:#0b0b0b;--muted:#6b6b6b;--line:rgba(0,0,0,.14);--strong:rgba(0,0,0,.3);--fill:#f4f4f4;--fill2:#e7e7e7;--scrim:rgba(0,0,0,.4);
+  --hot:#0a5cff;--glass:rgba(255,255,255,.72);--amz:#0aa5b0;--qq:#27a567;--c1:#6f9d8b;--c2:#22443b;--c3:#e9d9a6;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--fill2:#262626;--scrim:rgba(0,0,0,.6);--hot:#7da8ff;--glass:rgba(40,40,40,.72);--amz:#25d1da;--qq:#31c27c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--fill2:#262626;--scrim:rgba(0,0,0,.6);--hot:#7da8ff;--glass:rgba(40,40,40,.72);--amz:#25d1da;--qq:#31c27c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--font)}
+.page{max-width:1180px;margin:0 auto;padding-block:28px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:26px}
+.page>*{min-width:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:19px;margin:0}h3{font-size:14px;margin:0 0 6px}p{margin:0}
+.lead{max-width:65ch;color:var(--muted);margin-top:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.controls{display:grid;gap:12px;border-block:1px solid var(--line);padding-block:18px}
+.ctl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 16px}
+.ctl>span{font-size:13px;color:var(--muted);padding-top:7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 13px;font-size:14px;min-height:34px;text-align:left}
+.opts button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+@media(max-width:620px){.ctl{grid-template-columns:minmax(0,1fr)}.ctl>span{padding-top:0}}
+.head{display:grid;gap:6px;max-width:70ch}
+.pair{display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+.col{display:grid;gap:10px;justify-items:center;max-width:100%}
+.col h2{font-size:15px}
+.cap{max-width:70ch;font-size:14px;color:var(--muted);justify-self:center;text-align:center;min-height:3em}
+.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px 32px;border-top:1px solid var(--line);padding-top:20px}
+.cost ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14px}
+.switch{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;pointer-events:none;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.switch div{pointer-events:auto;display:flex;align-items:center;gap:4px;background:var(--hot);color:var(--bg);border-radius:999px;padding:5px}
+.switch button{border:0;background:none;border-radius:50%;width:38px;height:38px;font-size:18px}
+.switch b{font-weight:600;font-size:14px;padding:0 4px}
+/* phone */
+.phone{position:relative;width:310px;max-width:100%;height:640px;border:1px solid var(--strong);border-radius:38px;overflow:hidden;background:var(--bg);font-size:14px;line-height:1.35;display:flex;flex-direction:column}
+.phone.and{border-radius:26px}
+.phone.wide{width:640px;height:420px;border-radius:18px}
+.phone *{min-width:0}
+.phone button{border:0;background:none;padding:0;text-align:inherit}
+.stat{flex:none;display:flex;justify-content:space-between;padding:12px 24px 4px;font-size:12px;font-weight:600}
+.nav{flex:none;display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 14px}
+.ios.old .nav{border-bottom:1px solid var(--line)}
+.nav b{font-size:16px}.nav .sp{flex:1}
+.ios .nav b{position:absolute;left:80px;right:80px;text-align:center}
+.nb{min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;gap:4px;border-radius:999px}
+.ios.glass .nb{border:1px solid var(--line)!important;background:var(--glass)!important;padding:0 10px!important}
+.nb svg,.round svg{width:20px;height:20px}
+.body{flex:1;overflow-x:hidden;overflow-y:auto;padding:12px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.mid{justify-content:safe center}
+.word svg{display:block;height:auto;fill:currentColor}
+.field{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;padding:0 14px!important;border:1px solid var(--line)!important;background:var(--fill)!important;border-radius:16px;color:var(--muted);font-size:15px}
+.and .field{border-radius:28px}
+.field.on{border-color:var(--fg)!important;color:var(--fg)}
+.dock{flex:none;padding:10px 14px 22px;border-top:1px solid var(--line);background:var(--bg)}
+.ios.glass .dock{border-top:0}
+.btn{display:flex!important;align-items:center;justify-content:center;min-height:46px;width:100%;padding:0 14px!important;border:1px solid var(--strong)!important;border-radius:12px;font-weight:500}
+.and .btn{border-radius:999px}.ios.glass .btn{border-radius:999px}
+.btn.f{background:var(--fg)!important;color:var(--bg);border-color:var(--fg)!important}
+.cover{position:relative;aspect-ratio:1;border-radius:4px;background:radial-gradient(circle at 68% 30%,var(--c3) 0 16%,transparent 16.5%),linear-gradient(165deg,var(--c1) 0 52%,var(--c2) 52.5%);flex:none}
+.cover.two{background:radial-gradient(circle at 30% 64%,#f0f0f0 0 20%,transparent 20.5%),linear-gradient(40deg,#2c2f6b,#8a4f7d)}
+.cover.three{background:repeating-linear-gradient(90deg,#b5482f 0 12%,#ecd9c0 12% 24%)}
+.cover.plain{background:var(--fill2)}
+.sleeve{position:relative;width:46%;margin:2px auto 4px;transform:translateX(-10%);isolation:isolate}
+.sleeve .rec{position:absolute;inset:3%;transform:translateX(28%);z-index:-1}
+.rec svg{width:100%;height:100%;display:block}
+.spin svg{animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin svg{animation:none}}
+.meta{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.meta>div:first-child{flex:1}.meta .t{font-size:24px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.round{width:42px;height:42px;border:1px solid var(--strong)!important;border-radius:50%;display:grid!important;place-items:center}
+.round.f{background:var(--fg)!important;color:var(--bg)}
+.apps{display:grid;gap:7px}
+.app{display:flex!important;align-items:center;gap:12px;min-height:46px;width:100%;padding:0 14px!important;border:1px solid var(--strong)!important;border-radius:12px;font-weight:600}
+.app svg.ic{width:22px;height:22px;flex:none}.app .end{margin-left:auto;color:var(--muted)}
+.app.more{border-style:dashed!important;font-weight:500}
+.tag{border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-size:11px;font-weight:400;color:var(--muted)}
+.row{display:flex!important;align-items:center;gap:12px;width:100%;padding:8px 0!important}
+.row .cover{width:46px}.row>div:nth-child(2){flex:1;display:grid}
+.row b,.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mut{color:var(--muted)}.small{font-size:12.5px}
+.lab{font-size:12px;color:var(--muted);margin-top:6px}
+.group{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.set{display:flex!important;width:100%;align-items:center;gap:10px;min-height:48px;padding:8px 14px!important}
+.set+.set{border-top:1px solid var(--line)!important}.set .v{margin-left:auto;color:var(--muted);text-align:right}
+.steps{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:s}
+.steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;counter-increment:s}
+.steps li::before{content:counter(s);width:24px;height:24px;border:1px solid var(--strong);border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:600}
+.notice{background:var(--fill);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--muted)}
+.notice button{color:var(--fg);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.err{border:1px solid var(--fg);border-radius:12px;padding:10px 14px;font-size:13.5px}
+.over{position:absolute;inset:0;background:var(--scrim);display:flex;align-items:flex-end;padding:12px;z-index:4}
+.over.ctr{align-items:center}
+.bar{position:absolute;left:12px;right:12px;bottom:16px;z-index:4;background:var(--bg);border:1px solid var(--strong);border-radius:18px;padding:14px;display:grid;gap:10px}
+.ios.glass .bar{background:var(--glass);backdrop-filter:blur(14px)}
+.two-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{width:100%;background:var(--bg);border-radius:22px;padding:16px;display:grid;gap:12px}
+.ctrd{display:grid;justify-items:center;gap:12px;text-align:center}
+.big{width:120px}
+.bub{align-self:flex-start;max-width:86%;background:var(--fill2);border-radius:16px;padding:9px 12px;overflow-wrap:anywhere}
+.bub u{text-underline-offset:3px}
+.kb{flex:none;height:150px;background:var(--fill2);display:grid;place-items:center;color:var(--muted);font-size:12px}
+.split{display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px;align-items:start;max-width:580px;margin:0 auto;width:100%}
+.limit{width:100%;max-width:400px;margin-inline:auto}
+</style>
+
+<main class="page">
+  <header><h1>boppin, opened from its icon</h1>
+  <p class="lead">Three ways v1's app could be built, for iOS and Android. Tap inside either phone: both move together. Start from any situation below. Phones are sketches of each platform's look, with example songs, and nothing has run on a device.</p></header>
+  <section class="controls" id="controls" aria-label="What to show"></section>
+  <section class="head" id="head"></section>
+  <section class="pair" id="pair"></section>
+  <p class="cap" id="cap" role="status"></p>
+  <section class="cost" id="cost"></section>
+</main>
+<div class="switch"><div><button type="button" id="prev" aria-label="Previous structure">←</button><b id="label"></b><button type="button" id="next" aria-label="Next structure">→</button></div></div>
+
+<script>
+var MARKS = {"spotify": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#1ed760\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z\"/><\/svg>", "apple": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#fa243c\" aria-hidden=\"true\"><path d=\"M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1c0 0-.1 0-.1 0h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2 0 0 0 .1 0 .1v12.2c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2 0-3.8 0-7.6 0-11.4zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5a.9.9 0 00 0-.2c0-1.8 0-3.6 0-5.4a.7.7 0 00 0-.2c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1-.8.2-1.5.3-2.3.5l-2.3.5-1.4.3c-.3.1-.4.2-.4.5 0 0 0 .1 0 .1 0 2.6 0 5.2 0 7.8 0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3.3-.1.6-.1.9-.2.4-.1.6-.3.6-.7v-.1c0-3 0-5.9 0-8.9 0-.1 0-.2 0-.4.1-.3.3-.4.5-.5.3-.1.5-.1.8-.2.7-.2 1.5-.3 2.2-.4l2.3-.5c.7-.1 1.3-.3 2-.4.2 0 .4-.1.7-.1.3 0 .5.2.6.5 0 .1 0 .1 0 .2 0 1.9 0 3.8 0 5.7z\"/><\/svg>", "deezer": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#a238ff\" aria-hidden=\"true\"><path d=\"M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z\"/><\/svg>", "youtube": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#f00\" aria-hidden=\"true\"><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z\"/><\/svg>", "tidal": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z\"/><\/svg>", "amazon": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"var(--amz)\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "soundcloud": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#f50\" aria-hidden=\"true\"><path d=\"M24 14.2c-.1 1.8-1.6 3.2-3.4 3.2h-8.2a.7.7 0 01-.7-.7v-8.8a.7.7 0 01 .5-.7s.8-.5 2.3-.5a5.4 5.4 0 01 2.8.8 5.4 5.4 0 01 2.6 3.5c.3-.1.6-.1.9-.1.9 0 1.7.4 2.3 1s.9 1.5.9 2.4zm-13.3-5.8c.2 3 .4 5.7 0 8.7a.3.3 0 01-.5 0c-.4-2.9-.2-5.7 0-8.7a.3.3 0 01 .5 0zm-1.6 1c.3 2.7.4 5 0 7.7a.3.3 0 01-.6 0c-.3-2.6-.3-5 0-7.7a.3.3 0 01 .6 0zm-1.7-.3c.3 2.7.4 5.2 0 7.9a.3.3 0 01-.5 0c-.4-2.7-.3-5.2 0-7.9a.3.3 0 01 .5 0zm-1.6.8a26.1 26.1 0 01 0 7.1.3.3 0 01-.5 0 28 28 0 01 0-7.1.3.3 0 01 .6 0zm-1.7 1.8c.4 1.9.2 3.5 0 5.4a.3.3 0 01-.5 0c-.2-1.9-.4-3.5 0-5.4a.3.3 0 01 .5 0zm-1.7-.3c.4 1.9.3 3.5 0 5.4 0 .3-.5.3-.5 0-.2-1.9-.3-3.5 0-5.4a.3.3 0 01 .6 0zm-1.7.9c.4 1.3.3 2.3 0 3.6a.3.3 0 01-.5 0c-.2-1.3-.4-2.3 0-3.6a.3.3 0 01 .6 0z\"/><\/svg>", "qobuz": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "qqmusic": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"var(--qq)\" aria-hidden=\"true\"><path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/><\/svg>", "bandcamp": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#408294\" aria-hidden=\"true\"><path d=\"M0 18.8l7.4-13.5H24l-7.4 13.5H0z\"/><\/svg>", "audiomack": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"#ffa200\" aria-hidden=\"true\"><path d=\"M.3 11.4s.6-.1 .8 .1c.2 .3 .1 .7-.2 .7-.3 .1-.6 .1-.8-.1-.2-.2-.1-.6 .2-.7m5.9 3.3c0 0-.1 0-.2-.1-.3-.5-.5-2.4-.7-2.5-.1-.1-.8 1-2.1 .9-.6 0-1.2-.4-1.5-.6 0-.5 0-1.5 .9-1.1 .5 .2 1.3 .7 2.1-.3 .8-1 1.3-.7 1.6-.5 .2 .2 .1 1.4 .5 1.1 .4-.3 2.1-2.4 2.1-2.4s1.2-1.3 1.4 .1c.2 1.3 1.1 2.9 1.3 2.8 .2 0 2.8-5.3 3.2-5.7 .4-.3 1.6-.3 1.6 .6-.1 .9-.2 6.3-.2 6.3s-.2 1.6 .1 .7c.1-.3 .2-.6 .3-1 .7-2 1.7-5.5 2.3-7.3 .1-.5 .2-.8 .3-1.1l0 0a3.6 3.6 0 0 1 .1-.3c0-.2 .1-.3 .1-.3 0-.1 .1-.2 .2-.2 .1 0 .2-.1 .3-.1 .3 0 .7 .1 1 .2 .1 0 .2 0 .4 .1v0s0 0 0 0c0 0 0 0 0 0 0 0 0 0 .1 .1 0 0 0 0 0 0 0 0 0 0 0 .1 .2 .3 .3 .8 .2 1.7-.3 2.4-.5 7.2-.5 7.2s-.1 .2 .4-.8c0-.1 .1-.1 .1-.1 0 0 0-.1 .1-.1 .3-.4 1.1-.6 1.6-.6 .3 .1 .5 .1 .6 .2 .2 .3 .1 1.6 .1 1.6-.5 0-1.4 .2-1.7 .3-.3 0-.8 2.1-1.4 1.9-.7-.3-2.2-1.2-2.2-1.3 0-.1 .2-1.5 .2-1.8 0 0 0 0 0-.1a.2 .2 0 0 1 0 0l0 0c0-.3 0-.4-.1-.1-.1 .2-.6 1.7-1.1 3.4-.1 .1-1.1 3.1-1.2 3.5-.2 .4-.3 .7-.4 .9-.1 .2-.3 .3-.6 .2-.6-.2-1.4-1.1-1.5-1.3 0-1.2 .1-7.9-.2-7.4-.3 .6-2.7 4.6-2.7 4.6-.1 0-.1 0-.1 0-.2 0-.5-.1-.5-.3 0 0 0 0-.1 0 0 0 0 0 0 0 0-.1 0-.2 0-.3-.2-.4-.3-.9-.5-1.5-.3-.9-.6-1.8-.6-1.9-.1-.2-.2-.1-.4 0-.5 .5-1.7 2.5-2.7 2.6\"/><\/svg>"};
+var LOGO = '<svg viewBox="0 -838 3030 988" aria-hidden="true" focusable="false"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg>';
+var V = {
+  a:{n:"Paste box first",t:"boppin.de as an app. The icon opens the Paste box over the record. Nothing is kept except the Saved app.",
+    good:["People who know boppin.de know it at once.","Keeps nothing new on the device: the privacy text barely changes."],
+    bad:["A bop made from the share sheet is nowhere in the app.","If the share sheet's second sheet is closed by mistake, the link is gone.","The closest of the three to a repackaged website with the Paste box (Apple 4.2)."]},
+  b:{n:"Your bops",t:"The icon opens a list of the bops made and opened on this device, with the Paste box under the thumb. The share entry adds to it.",
+    good:["A bop from the share sheet can be found again, also after closing the sheet by mistake.","Something boppin.de does not do, so the strongest answer to Apple's 4.2 and 4.4.","First run needs no extra screen: the empty list is the guide."],
+    bad:["A new thing to store on the device, to clear, and to name in the privacy page and store answers.","iOS: the extension and the app share the list through an App Group.","A list invites more: search, pins, sync. v1 would have none."]},
+  c:{n:"Share sheet only",t:"The icon opens help and settings. There is no Paste box and no Song search: bops are made in the share sheet or on boppin.de.",
+    good:["The least to build twice, and the least to keep in step with boppin.de.","Says plainly what the app is for."],
+    bad:["The riskiest at Apple: little function of its own beyond the extension and opening links (4.2, 4.4).","Nothing to do with a link already on the clipboard.","Song search is lost for people who only have the app."]}
+};
+var SCENES = {first:"First open",home:"Opened later",typing:"Song search",refused:"A refused link",made:"Bop just made",friend:"A friend's link in a chat",offline:"Link, no connection",gone:"Link, no such bop",settings:"Settings",guide:"How to share",wide:"Large window (Android)"};
+var OPT = {
+  saved:["Saved app",{none:"None yet",spotify:"Spotify"}],
+  ask:["“Next time?” is asked",{back:"On coming back",before:"Before leaving"}],
+  real:["Saved app's link",{yes:"Real link",no:"Search link only"}],
+  marks:["App marks",{yes:"As on boppin.de",no:"Names only"}],
+  cover:["Song's cover",{yes:"Shown",no:"Not shown"}],
+  look:["iOS look",{glass:"iOS 26 and up",old:"iOS 18"}]
+};
+var S = {v:"a",scr:"first",saved:"none",ask:"back",real:"yes",marks:"yes",cover:"yes",look:"glass",from:"home",pend:null,note:"",maker:false,said:""};
+var timer;
+var APPS=[["spotify","Spotify"],["youtube","YouTube Music"],["amazon","Amazon Music"],["apple","Apple Music"],["tidal","Tidal"]];
+var REC='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0b0b0b" stroke="#777"/><g fill="none" stroke="#3a3a3a"><circle cx="32" cy="32" r="24"/><circle cx="32" cy="32" r="18"/></g><circle cx="32" cy="32" r="11" fill="#fff"/><path d="M32 23.5v4" stroke="#0b0b0b" stroke-width="1.6"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>';
+function sv(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+"</svg>";}
+var I={share:sv('<path d="M12 15V3.5M8 7.5l4-4 4 4M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/>'),
+  copy:sv('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>'),
+  back:sv('<path d="m14 5-7 7 7 7"/>'),gear:sv('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')};
+function go(s,extra){return ' data-go="'+s+'"'+(extra||"");}
+function cov(c){return '<div class="cover '+(S.cover==="yes"?(c||""):"plain")+'"></div>';}
+function nav(p,title,back,right){return '<div class="nav">'+(back?'<button class="nb" aria-label="Back"'+go(back)+">"+I.back+"</button>":"")+(title?"<b>"+title+"</b>":"")+'<span class="sp"></span>'+(right||"")+"</div>";}
+var GEAR='<button class="nb" aria-label="Settings" data-go="settings">'+I.gear+"</button>";
+function word(w){return '<div class="word" style="width:'+w+'px">'+LOGO+"</div>";}
+function field(t,on){return '<button class="field'+(on?" on":"")+'" data-go="typing">'+(t||"Paste a link or type a song")+"</button>";}
+function steps(p){
+  return '<ol class="steps"><li><div>In your music app, tap <b>Share</b> on a song.</div></li><li><div>Tap <b>More</b> if the music app shows its own share screen.</div></li><li><div>Pick <b>boppin</b>. The short link is ready to send.</div></li></ol>'+
+  '<p class="small mut">'+(p==="ios"?"Not in the row? Swipe it to the end, tap More, then Edit, and add boppin to Favorites.":"To keep boppin at the front, touch and hold it in the share sheet and pin it. Some phones' own sheets have no pin.")+"</p>";}
+function song(t,a,c,scr,when){return '<button class="row"'+go(scr)+">"+cov(c)+"<div><b>"+t+'</b><span class="mut small">'+a+"</span></div>"+(when?'<span class="mut small">'+when+"</span>":"")+"</button>";}
+function icon(id){return S.marks==="yes"&&MARKS[id]?MARKS[id]:"";}
+function appBtn(a){var sv0=S.saved===a[0],search=a[0]==="amazon"||(a[0]==="spotify"&&S.real==="no");
+  return '<button class="app" data-app="'+a[0]+'" aria-label="'+(search?a[1]+" search":"Open in "+a[1])+'">'+icon(a[0])+"<span>"+a[1]+"</span>"+(sv0?'<span class="tag">Saved</span>':"")+'<span class="end" aria-hidden="true">'+(search?"⌕":"↗")+"</span></button>";}
+function bopBody(){
+  var sl='<div class="sleeve"><div class="rec">'+REC+"</div>"+cov("")+"</div>";
+  var m='<div class="meta"><div><div class="t">Sweden</div><div>C418</div><div class="mut small">Minecraft – Volume Alpha</div></div><button class="round'+(S.maker?" f":"")+'" aria-label="Copy link" data-copy>'+I.copy+'</button><button class="round" aria-label="Share" data-go="sheet">'+I.share+"</button></div>";
+  var n=S.note||(S.saved!=="none"&&!S.maker&&S.real==="yes"?"Links open in Spotify for you.":"");
+  return {art:sl,info:m+'<div class="apps">'+APPS.slice().sort(function(a,b){return (b[0]===S.saved)-(a[0]===S.saved);}).map(appBtn).join("")+'<button class="app more" data-say="Opens in place, as on boppin.de: six more Apps."><span>More apps</span><span class="end">6</span></button></div>'+(n?'<div class="notice">'+n+"</div>":"")};
+}
+function bop(p){var b=bopBody();return nav(p,"",S.from,"")+'<div class="body">'+b.art+b.info+"</div>";}
+function homeA(p){return nav(p,"","",GEAR)+'<div class="body mid"><div class="ctrd" style="gap:24px">'+word(200)+field()+'<button class="small mut" style="text-decoration:underline" data-go="guide">Share from your music app</button></div><div class="rec" style="width:190px;margin:26px -70px -80px auto">'+REC+"</div></div>";}
+function homeB(p,empty){
+  var list=empty?'<div class="ctrd" style="padding:12px 0"><div class="rec" style="width:84px">'+REC+'</div><b>Your bops show up here</b></div>'+steps(p)
+    :'<div class="lab">Made here</div><div>'+song("Sweden","C418","","made","Today")+song("Night Drive","Example Artist","two","made","Sat")+'</div><div class="lab">Opened here</div><div>'+song("Paper Lanterns","Example Band","three","bop","Fri")+"</div>";
+  return nav(p,"","",GEAR).replace('<span class="sp">',word(84)+'<span class="sp">')+'<div class="body" style="gap:8px">'+list+'</div><div class="dock">'+field()+"</div>";}
+function saveGroup(){return '<div class="group"><button class="set" data-go="pick"><span>boppin links open in</span><span class="v">'+(S.saved==="none"?"Ask each time":"Spotify")+"</span></button></div>";}
+function homeC(p){return nav(p,"","",GEAR).replace('<span class="sp">',word(84)+'<span class="sp">')+'<div class="body"><h3 style="font-size:20px">Share a song with anyone</h3>'+steps(p)+'<div class="lab">A friend sent you a bop?</div>'+saveGroup()+'<button class="btn" data-say="Opens boppin.de in the browser.">Paste a link on boppin.de</button></div>';}
+function settings(p){
+  return nav(p,"Settings","home","")+'<div class="body">'+saveGroup()+'<div class="group"><button class="set" data-go="guide"><span>How to share with boppin</span></button>'+(S.v==="b"?'<button class="set" data-say="Asks first, then empties the list. The bops and their links stay.">Clear your bops</button>':"")+'</div><div class="group"><button class="set" data-say="Opens boppin.de/privacy in the browser.">Privacy and terms<span class="v">↗</span></button><button class="set" data-say="Opens the source on GitHub in the browser.">Source code<span class="v">↗</span></button></div><p class="small mut">Version 1.0</p></div>';}
+function pick(p){return nav(p,"Open links in","settings","")+'<div class="body"><div class="group">'+[["none","Ask each time"]].concat(APPS).map(function(a){return '<button class="set" data-save="'+a[0]+'">'+(a[0]==="none"?"":'<span style="display:contents">'+icon(a[0]).replace("<svg",'<svg style="width:20px;height:20px"')+"</span>")+"<span>"+a[1]+'</span><span class="v">'+(S.saved===a[0]?"✓":"")+"</span></button>";}).join("")+"</div></div>";}
+var VIEW={
+  first:function(p){if(S.v==="b")return homeB(p,true);if(S.v==="c")return homeC(p);
+    return '<div class="body mid">'+word(150)+'<h3 style="font-size:20px">One link, whatever app your friends use</h3>'+steps(p)+'<button class="btn f" data-go="home">Got it</button></div>';},
+  home:function(p){return S.v==="a"?homeA(p):S.v==="b"?homeB(p,false):homeC(p);},
+  guide:function(p){return nav(p,"How to share","settings","")+'<div class="body">'+steps(p)+'<p class="small mut">Amazon Music, SoundCloud and Qobuz songs can\'t be read yet.</p></div>';},
+  settings:settings,pick:pick,
+  typing:function(p){return S.v==="c"?none(p):nav(p,"","home","")+'<div class="body" style="gap:8px">'+field("sweden c418",true)+"<div>"+song("Sweden","C418","","bopping")+song("Sweden (piano)","Example Artist","two","bopping")+song("Sweden","Example Band","three","bopping")+'</div><button class="small mut" data-go="refused">(a pasted album link instead)</button></div><div class="kb">keyboard</div>';},
+  refused:function(p){return S.v==="c"?none(p):nav(p,"","home","")+'<div class="body">'+field("open.spotify.com/album/…",true)+'<div class="err">boppin converts single songs for now, not albums, playlists or artists.</div></div><div class="kb">keyboard</div>';},
+  bopping:function(){return '<div class="body mid"><div class="ctrd"><div class="rec spin big">'+REC+"</div><b>bopping</b></div></div>";},
+  made:bop,bop:bop,
+  friend:function(p){return nav(p,"Mia","","")+'<div class="body" style="justify-content:flex-end"><div class="bub">this one!</div><button class="bub" data-go="opening"><u>boppin.de/s/ind7C2jd</u></button><p class="small mut">Tap the link.</p></div>';},
+  opening:function(){return '<div class="body mid"><div class="ctrd"><div class="rec spin big">'+REC+"</div>"+(S.saved==="none"?"":'<b>Opening in Spotify</b>')+"</div></div>";},
+  offline:function(p){return nav(p,"","home","")+'<div class="body mid"><div class="ctrd"><b>No connection</b><p class="mut">Check it and try again.</p><button class="btn f" data-go="opening">Try again</button></div></div>';},
+  gone:function(p){return nav(p,"","home","")+'<div class="body mid"><div class="ctrd"><b>No bop here</b><p class="mut">This link doesn\'t lead to a song.</p></div></div>';},
+  music:function(p){return '<div class="body mid"><div class="ctrd"><div class="mut">'+nameOf(S.pend)+"</div><div style=\"width:170px\">"+cov("")+'</div><b>Sweden</b><button class="btn" data-go="return">Back to boppin</button><button class="btn" data-go="friend">Back to the chat</button></div></div>';},
+  sheet:function(p){return bop(p)+'<div class="over"><div class="card"><div class="row" style="padding:0!important">'+cov("")+'<div><b>Sweden – C418</b><span class="mut small">boppin.de</span></div></div><button class="btn f" data-say="The chat app opens with the short link.">Mia</button><button class="btn" data-go="'+(S.maker?"made":"bop")+'">Close</button></div></div>';},
+  ask:function(p){return bop(p)+'<div class="bar"><div>Go straight to '+nameOf(S.pend)+' next time? boppin links will skip this screen.</div><div class="two-b"><button class="btn f" data-yes>Yes, skip it</button><button class="btn" data-go="bop">Not now</button></div></div>';},
+  before:function(p){return bop(p)+'<div class="over ctr"><div class="card"><div>Go straight to '+nameOf(S.pend)+' next time? boppin links will skip this screen.</div><button class="btn f" data-yes>Always '+nameOf(S.pend)+'</button><button class="btn" data-go="music">Just this time</button></div></div>';},
+  wide:function(p){var b=bopBody();return nav(p,"","home","")+'<div class="body mid"><div class="split"><div>'+b.art.replace('class="sleeve"','class="sleeve" style="width:74%"')+"</div><div>"+b.info+"</div></div></div>";}
+};
+function none(p){return nav(p,"","home","")+'<div class="body mid"><div class="ctrd"><b>Not in this structure</b><p class="mut">Without a Paste box, this happens on boppin.de.</p></div></div>';}
+function nameOf(id){var f=APPS.filter(function(a){return a[0]===id;})[0];return f?f[1]:"Spotify";}
+var CAP={first:"The first time, with nothing shared yet.",home:"Every later open from the icon.",typing:"Suggestions as on boppin.de. A pasted link bops at once.",refused:"The Worker's own words, under the box.",bopping:"The same wait as in the share entry.",
+  made:"The Maker's bop: Copy is filled, nothing auto-opens. Share opens the system sheet with the short link alone.",bop:"A received bop. Shown when there is no Saved app, or no real link for it.",
+  friend:"A chat app that hands taps to the system opens boppin.",opening:"The wait while boppin reads the bop. With a Saved app, it says where it is going.",offline:"The device knows before asking.",gone:"An address with no bop behind it.",
+  music:"The music app is in front now. On Android, Back goes to the chat; on iOS, boppin keeps the bop.",sheet:"The system share sheet, not boppin's.",ask:"Asked when the person comes back. Someone who never comes back is never asked.",before:"Asked before the music app opens. One more tap, the first time with each App.",
+  settings:"The Saved app, the guide, and links out to the browser. No in-app browser, so Apple's rating stays 4+.",pick:"As boppin.de's Change menu, plus a first choice without opening a bop. That is new: on boppin.de a first App is saved only from a share page.",guide:"The steps to the share sheet, with the platform's own way to keep boppin near the front.",wide:"The least a large window needs: the share page's two columns, and a capped width elsewhere. The phone on the left has no such window."};
+function phone(p){
+  var wide=S.scr==="wide"&&p==="and", scr=S.scr==="wide"&&p==="ios"?"bop":S.scr;
+  return '<div class="col"><h2>'+(p==="ios"?"iOS":"Android")+'</h2><div class="phone '+p+" "+(p==="ios"?S.look:"")+(wide?" wide":"")+'"><div class="stat"><span>9:41</span><span aria-hidden="true">▂▄▆</span></div>'+VIEW[scr](p)+"</div></div>";}
+function render(){
+  document.getElementById("controls").innerHTML=
+    '<div class="ctl"><span>Start from</span><div class="opts" role="group" aria-label="Start from">'+Object.keys(SCENES).map(function(k){return '<button type="button" data-scene="'+k+'" aria-pressed="'+(S.scr===k)+'">'+SCENES[k]+"</button>";}).join("")+"</div></div>"+
+    Object.keys(OPT).map(function(k){return '<div class="ctl"><span>'+OPT[k][0]+'</span><div class="opts" role="group" aria-label="'+OPT[k][0]+'">'+Object.keys(OPT[k][1]).map(function(v){return '<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(S[k]===v)+'">'+OPT[k][1][v]+"</button>";}).join("")+"</div></div>";}).join("");
+  var f=V[S.v],L=S.v.toUpperCase(),ul=function(a){return "<ul>"+a.map(function(x){return "<li>"+x+"</li>";}).join("")+"</ul>";};
+  document.getElementById("head").innerHTML="<h2>"+L+": "+f.n+"</h2><p>"+f.t+"</p>";
+  document.getElementById("pair").innerHTML=phone("ios")+phone("and");
+  document.getElementById("cap").textContent=S.said||CAP[S.scr]||"";
+  document.getElementById("cost").innerHTML="<div><h3>For "+L+"</h3>"+ul(f.good)+"</div><div><h3>Against "+L+"</h3>"+ul(f.bad)+"</div><div><h3>Same in all three</h3>"+ul(["The bop, the Saved app and opening a friend's link.","Privacy and terms open in the browser.","Music apps open through the link itself: the app if installed, else the browser.","Not checked: any of this on a device, or in a store review."])+"</div>";
+  document.getElementById("label").textContent=L+": "+f.n;
+}
+function show(s){
+  clearTimeout(timer);S.said="";
+  if(s==="return"){s=S.ask==="back"&&S.pend!==S.saved?"ask":"bop";S.maker=false;}
+  else if(s!=="sheet"&&s!=="ask"&&s!=="before"&&s!=="bop"&&s!=="made")S.note="";
+  if(s==="made"){S.maker=true;S.from="home";}
+  if(s==="bop"||s==="friend"||s==="opening"||s==="wide"){S.maker=false;}
+  if(s==="friend")S.from="friend";
+  if(s==="first"||s==="home")S.from="home";
+  S.scr=s;
+  if(s==="bopping")timer=setTimeout(function(){show("made");},1100);
+  if(s==="opening")timer=setTimeout(function(){if(S.saved!=="none"&&S.real==="yes"){S.pend=S.saved;show("music");}else show("bop");},1100);
+  try{history.replaceState(null,"","#"+S.v+"-"+S.scr);}catch(e){}
+  render();
+}
+function turn(d){var k=Object.keys(V),i=k.indexOf(S.v);S.v=k[(i+d+k.length)%k.length];show(S.scr);}
+document.getElementById("prev").onclick=function(){turn(-1);};
+document.getElementById("next").onclick=function(){turn(1);};
+document.addEventListener("keydown",function(e){if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==="ArrowLeft")turn(-1);if(e.key==="ArrowRight")turn(1);});
+function refocus(sel){var el=document.querySelector(sel);if(el)el.focus();}
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;var d=b.dataset;
+  if(d.scene){if(d.scene==="first")S.saved="none";show(d.scene);refocus('[data-scene="'+d.scene+'"]');return;}
+  if(d.k){S[d.k]=d.v;S.said="";render();refocus('[data-k="'+d.k+'"][data-v="'+d.v+'"]');return;}
+  if(d.save){S.saved=d.save;if(OPT.saved[1][d.save]===undefined)OPT.saved[1][d.save]=nameOf(d.save);show("settings");return;}
+  if(d.app){S.pend=d.app;show(S.ask==="before"&&S.pend!==S.saved?"before":"music");return;}
+  if("yes" in d){var was=S.scr;S.saved=S.pend;if(OPT.saved[1][S.pend]===undefined)OPT.saved[1][S.pend]=nameOf(S.pend);S.note="Done. On this device, boppin links now go straight to "+nameOf(S.saved)+'. <button data-undo>Undo</button>';show(was==="before"?"music":"bop");return;}
+  if("undo" in d){S.note="Links won't open in "+nameOf(S.saved)+" automatically any more.";S.saved="none";S.said="";render();return;}
+  if("copy" in d){S.said="Copied: boppin.de/s/ind7C2jd";render();return;}
+  if(d.say){S.said=d.say;render();return;}
+  if(d.go)show(d.go);
+});
+function fromHash(){var m=/^#([abc])-([a-z]+)$/.exec(location.hash);if(m&&SCENES[m[2]]){S.v=m[1];show(m[2]);}else render();}
+window.addEventListener("hashchange",fromHash);
+fromHash();
+</script>
