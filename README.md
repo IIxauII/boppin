@@ -1,6 +1,6 @@
 # boppin
 
-**One link for a song, whatever music app your friends use.** Live at <https://boppin.de>.
+<https://boppin.de>
 
 ![A share page](https://github.com/IIxauII/boppin/blob/screenshots/screenshots/e4a5048d67f6fdaa41d3f362005d4dd77b5b0a94/share-blade-runner-blues-1280-light.webp?raw=true)
 
