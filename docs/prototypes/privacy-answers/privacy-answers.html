@@ -1,0 +1,279 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>boppin privacy answers</title>
+<style>
+/* Layout: choices on top, then both stores' answers side by side, then the two pages as they would read. Look: boppin.de's own black and white. */
+:root{
+  --bg:#fff;--fg:#000;--muted:#666;--line:rgba(0,0,0,.14);--line-strong:rgba(0,0,0,.3);--fill:#f5f5f5;--fill-strong:#e9e9e9;--new:#e4f3e6;--warn:#fff1d6;
+  --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#fff;--muted:#a0a0a0;--line:rgba(255,255,255,.17);--line-strong:rgba(255,255,255,.34);--fill:#131313;--fill-strong:#222;--new:#12341a;--warn:#3a2b08;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#fff;--muted:#a0a0a0;--line:rgba(255,255,255,.17);--line-strong:rgba(255,255,255,.34);--fill:#131313;--fill-strong:#222;--new:#12341a;--warn:#3a2b08;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 var(--font);padding-block:32px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.page{max-width:1080px;margin:0 auto;display:grid;gap:40px;min-width:0}
+.page>*{min-width:0}
+h1,h2,h3,p,ul{margin:0}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;font-weight:600;text-wrap:balance}
+h2{font-size:22px;letter-spacing:-.01em;font-weight:600;line-height:1.25}
+.lede,.small{max-width:68ch}
+.lede{margin-top:10px}
+.small{font-size:14px;color:var(--muted);margin-top:6px}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.choices{display:grid;gap:0;border:1px solid var(--line-strong);border-radius:12px;margin-top:14px;overflow:hidden}
+.choice{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line)}
+.choice:first-child{border-top:0}
+.choice>div:first-child{flex:1 1 300px;min-width:0}
+.choice b{font-weight:600}
+.choice span{display:block;font-size:14px;color:var(--muted)}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:10px;overflow:hidden}
+.seg button{font:500 14px/1 var(--font);color:var(--fg);background:transparent;border:0;border-left:1px solid var(--line);padding:0 14px;min-height:44px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--fill-strong)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.reset{font:500 14px/1 var(--font);color:var(--fg);background:transparent;border:1px solid var(--line-strong);border-radius:10px;min-height:44px;padding:0 14px;margin-top:12px;cursor:pointer}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:24px;margin-top:14px}
+.two>*{min-width:0}
+.store h3{font-size:17px;font-weight:600}
+.label{margin-top:10px;padding:14px 16px;border:1px solid var(--line-strong);border-radius:12px;background:var(--fill)}
+.label .cap{font-size:13px;color:var(--muted)}
+.label ul{list-style:none;padding:0;margin-top:4px;display:grid;gap:2px}
+.label b{font-weight:600}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.4}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-top:1px solid var(--line)}
+th{font-weight:600;font-size:13px;color:var(--muted);border-top:0}
+td:first-child{font-weight:500}
+.no{color:var(--muted)}
+.frame{margin-top:14px;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden}
+.bar{font:400 13px/1 var(--mono);color:var(--muted);padding:10px 16px;border-bottom:1px solid var(--line);background:var(--fill)}
+.doc{max-width:680px;margin:0 auto;padding:24px 20px 32px}
+.doc h1{font-size:30px}
+.doc h2{margin:34px 0 0;font-size:21px}
+.doc h3{margin:22px 0 0;font-size:17px;font-weight:600}
+.doc p,.doc ul{margin:10px 0 0;line-height:1.6}
+.doc ul{padding-left:1.25em}
+.doc li+li{margin-top:6px}
+.doc .updated{margin-top:6px;font-size:14px;color:var(--muted)}
+.doc code{font:400 .92em/1 var(--mono);padding:1px 5px;border-radius:6px;background:var(--fill-strong)}
+.doc a{color:inherit;text-underline-offset:3px}
+ins{text-decoration:none;background:var(--new);border-radius:4px;padding:0 2px}
+.key{display:inline-block;background:var(--new);border-radius:4px;padding:0 6px}
+</style>
+
+<div class="page">
+<header>
+  <h1>boppin privacy answers</h1>
+  <p class="lede">A draft to react to for <a href="https://github.com/IIxauII/boppin/issues/23" style="color:inherit">the privacy answers ticket</a>. Change a choice and the two stores' answers and the two pages change with it. It starts on the choices made on 2026-11-30.</p>
+  <p class="small">Throwaway. Nothing here is submitted to a store, and none of it is legal advice.</p>
+</header>
+
+<section>
+  <h2>Choices</h2>
+  <div class="choices" id="choices"></div>
+  <button class="reset" id="reset" type="button">Back to the choices made</button>
+</section>
+
+<section>
+  <h2>What each store would be told</h2>
+  <div class="two">
+    <div class="store"><h3>App Store: App Privacy</h3><div class="label" id="a-label"></div><div class="scroll"><table id="a-table"></table></div></div>
+    <div class="store"><h3>Google Play: Data safety</h3><div class="label" id="g-label"></div><div class="scroll"><table id="g-table"></table></div></div>
+  </div>
+  <p class="small">Not declared on either: the Saved app and whether the first-open slides were shown (they stay on the device), and cover art, which the device loads straight from the music apps' image hosts. Neither store's page covers a plain image request, so that one is a reading.</p>
+</section>
+
+<section>
+  <h2>Age and the remaining answers</h2>
+  <div class="two">
+    <div class="store"><h3>App Store</h3><div class="scroll"><table id="a-rest"></table></div></div>
+    <div class="store"><h3>Google Play</h3><div class="scroll"><table id="g-rest"></table></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>The privacy page</h2>
+  <p class="small"><span class="key">Marked</span> text is new or changed against boppin.de today.</p>
+  <div class="frame"><div class="bar">boppin.de/privacy</div><div class="doc" id="privacy"></div></div>
+</section>
+
+<section>
+  <h2>The support page</h2>
+  <p class="small">All new. Apple requires it, with a way to get in touch.</p>
+  <div class="frame"><div class="bar">boppin.de/support</div><div class="doc" id="support"></div></div>
+</section>
+</div>
+
+<script>
+const CHOICES = [
+  { id: "logs", name: "Request logs", note: "Cloudflare's log of each request, IP address included", options: [["on", "Keep"], ["off", "Switch off"]] },
+  { id: "traces", name: "Traces", note: "One request in ten, which can hold the words of a song search", options: [["on", "Keep"], ["off", "Switch off"]] },
+  { id: "link", name: "Pasted link", note: "What stays is the song's plain address, in the bop", options: [["no", "Treat as not collected"], ["yes", "Declare as collected"]] },
+  { id: "age", name: "Age", note: "Song titles and covers come from the music apps, unfiltered", options: [["low", "No mature content, 16 and up"], ["mild", "Infrequent profanity, 16 and up"]] },
+  { id: "contact", name: "Contact", note: "Mail to boppin@boppin.de has to be set up", options: [["both", "Email and GitHub"], ["mail", "Email only"]] },
+];
+const RECOMMENDED = { logs: "on", traces: "on", link: "no", age: "low", contact: "both" };
+let s = { ...RECOMMENDED };
+const $ = (id) => document.getElementById(id);
+const row = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
+const head = (cells) => `<tr>${cells.map((c) => `<th scope="col">${c}</th>`).join("")}</tr>`;
+const no = (text) => `<span class="no">${text}</span>`;
+
+function renderChoices() {
+  $("choices").innerHTML = CHOICES.map((c) => `<div class="choice"><div><b>${c.name}</b><span>${c.note}</span></div><div class="seg" role="group" aria-label="${c.name}">${c.options
+    .map(([v, t]) => `<button type="button" id="c-${c.id}-${v}" data-c="${c.id}" data-v="${v}" aria-pressed="${s[c.id] === v}">${t}</button>`).join("")}</div></div>`).join("");
+}
+
+function apple() {
+  const logs = s.logs === "on", traces = s.traces === "on", link = s.link === "yes";
+  const linkedBy = logs ? "Linked" : "Not linked";
+  const rows = [];
+  const linked = [], unlinked = [];
+  const add = (name) => (logs ? linked : unlinked).push(name);
+  if (traces) { add("Search History"); rows.push(["Search History", linkedBy, "Typed words sit in the trace of the Deezer call"]); }
+  else rows.push(["Search History", no("Not collected"), "Typed words are gone once the request is answered"]);
+  if (link) { add("User Content"); rows.push(["Other User Content", linkedBy, logs ? "The link stays in the bop; a log line names the bop next to the request's IP address" : "The link stays in the bop, with nothing about a person"]); }
+  else rows.push(["Other User Content", no("Not collected"), "Looser: what stays is a song's public address, not user data"]);
+  if (logs || traces) { add("Diagnostics"); rows.push(["Other Diagnostic Data", linkedBy, logs ? "Request logs hold the IP address, which privacy law treats as personal data" : "Traces hold browser and approximate location; the docs list no IP address"]); }
+  else rows.push(["Other Diagnostic Data", no("Not collected"), "Only if boppin's own log lines carry no request details: not stated in Cloudflare's docs"]);
+  rows.push(["Coarse Location", no("Not collected"), logs ? "Country is read and dropped. Apple asks for the IP address by its use, which is diagnostics" : "Country is read and dropped"]);
+  rows.push(["Crash Data, Performance, Product Interaction", no("Not collected"), "No crash or analytics library. Apple's own crash reports aren't declared"]);
+  const purpose = "Purpose: App Functionality. Used for tracking: no.";
+  let label = "<div class=\"cap\">Shown on the product page</div><ul>";
+  if (linked.length) label += `<li><b>Data Linked to You:</b> ${linked.join(", ")}</li>`;
+  if (unlinked.length) label += `<li><b>Data Not Linked to You:</b> ${unlinked.join(", ")}</li>`;
+  if (!linked.length && !unlinked.length) label += "<li><b>Data Not Collected</b></li>";
+  label += "</ul>" + (linked.length + unlinked.length ? `<div class="cap">${purpose}</div>` : "");
+  $("a-label").innerHTML = label;
+  $("a-table").innerHTML = head(["Data type", "Answer", "Why"]) + rows.map(row).join("");
+}
+
+function google() {
+  const logs = s.logs === "on", traces = s.traces === "on", link = s.link === "yes";
+  const kept = logs || traces;
+  const shown = [];
+  const rows = [];
+  const state = (isKept, category) => { if (isKept) { if (!shown.includes(category)) shown.push(category); return "Collected, kept"; } return no("Collected, ephemeral"); };
+  rows.push(["In-app search history", state(traces, "App activity"), "Typed words. Optional. App functionality"]);
+  rows.push(["Other user-generated content", state(link, "App activity"), link ? "The shared or pasted link. Required. App functionality" : "Looser: the shared text is used and dropped, what stays is a song's address"]);
+  rows.push(["Approximate location", state(kept, "Location"), kept ? "Country for the order of the Apps; the logs or traces hold an approximate location" : "Country for the order of the Apps, not stored. App functionality"]);
+  rows.push(["Device or other IDs", no("Collected, ephemeral"), "The IP address, counted for a minute against scripts. Fraud prevention, security"]);
+  rows.push(kept ? ["Diagnostics", state(true, "App info and performance"), "Request logs or traces. App functionality; fraud prevention, security"] : ["Diagnostics", no("Not collected"), "Nothing kept"]);
+  rows.push(["Crash logs", no("Not collected"), "No crash library. Play's own crash reports aren't the app's"]);
+  $("g-label").innerHTML = `<div class="cap">Shown on the listing</div><ul><li><b>No data shared with third parties</b></li><li><b>${shown.length ? "May collect: " + shown.join(", ") : "No data collected"}</b></li><li>Data is encrypted in transit</li><li>You can request that data be deleted</li></ul>`;
+  $("g-table").innerHTML = head(["Data type", "Answer", "Why"]) + rows.map(row).join("");
+}
+
+function rest() {
+  const mild = s.age === "mild";
+  $("a-rest").innerHTML = head(["Question", "Answer"]) + [
+    ["Rating", mild ? "9+" : "4+"],
+    ["Profanity or crude humor", mild ? "Infrequent: a song's title or cover can be explicit" : "None: boppin has none of its own, and a song is shown only when someone asks for it"],
+    ["Unrestricted web access", "No: links open in the music app or the browser"],
+    ["User-generated content, social media, chat", "No: a shared link is not spread to other users by the app"],
+    ["Everything else", "None"],
+    ["Privacy policy URL", "boppin.de/privacy"],
+    ["Support URL", "boppin.de/support"],
+    ["Export", "ITSAppUsesNonExemptEncryption = NO"],
+  ].map(row).join("");
+  $("g-rest").innerHTML = head(["Question", "Answer"]) + [
+    ["Target age groups", "16-17, 18 and over. Not aimed at children, so no Families policy; nobody is kept out"],
+    ["Content rating", mild ? "Answers as on the App Store: occasional profanity in titles" : "No to every content question"],
+    ["Ads", "No"],
+    ["App access", "All of it, without a login"],
+    ["Data shared", "None. Deezer gets the words with nothing about who typed them"],
+    ["Privacy policy URL", "boppin.de/privacy"],
+    ["Deletion requests", "Yes, by the contact on the privacy page"],
+  ].map(row).join("");
+}
+
+const MAIL = "boppin@boppin.de";
+const n = (text) => `<ins>${text}</ins>`;
+
+function privacy() {
+  const logs = s.logs === "on", traces = s.traces === "on";
+  const contact = s.contact === "both" ? `Write to <code>${MAIL}</code>, or open an issue at <a href="https://github.com/IIxauII/boppin/issues">boppin's public tracker</a> for anything that isn't private.` : `Write to <code>${MAIL}</code>.`;
+  let logText;
+  if (logs) {
+    logText = `<p>boppin's host, Cloudflare, logs each request to boppin: the address asked for, the method, the time, the answer, and other details of the request Cloudflare has. Those details can include your IP address, your browser ${n("or the app")} and your approximate location. ${traces ? `For one request in ten, Cloudflare also keeps a trace of how long each step took. ${n("A trace holds the addresses boppin asked, so for a song search the words you typed.")} ` : ""}boppin's own log lines name songs, bops and errors, never visitors; but a line naming the bop a paste made sits beside Cloudflare's log of that request. ${n("A link or words sent by the apps are not part of the address, so the log does not hold them.")} The logs${traces ? " and traces" : ""} are deleted after ${n("7 days")}.</p><p>Why: to find and fix faults and abuse (Art. 6(1)(f) GDPR, legitimate interest).</p>`;
+  } else if (traces) {
+    logText = `<p>${n("For one request in ten, boppin's host, Cloudflare, keeps a trace of how long each step took. A trace can hold your browser or the app, your approximate location, and the addresses boppin asked, so for a song search the words you typed. boppin's own log lines name songs, bops and errors, never visitors. Both are deleted after 7 days.")}</p><p>Why: to find and fix faults (Art. 6(1)(f) GDPR, legitimate interest).</p>`;
+  } else {
+    logText = `<p>${n("boppin keeps no log of your requests. Its own log lines name songs, bops and errors, never visitors, and are deleted after 7 days.")}</p><p>Why: to find and fix faults (Art. 6(1)(f) GDPR, legitimate interest).</p>`;
+  }
+  const words = traces
+    ? `boppin does not keep the words you type with your searches; ${n("the trace of one search in ten holds them for 7 days (see below)")}. Its log line for a song search holds only how many characters they had and how many songs came back.`
+    : `boppin neither keeps nor logs the words you type: its log line for a song search holds only how many characters they had and how many songs came back.`;
+  $("privacy").innerHTML = `
+<h1>${n("Privacy policy and terms")}</h1>
+<p class="updated">Last updated ${n("[date]")}</p>
+<p>boppin turns a song link into one short link that opens in every music app. ${n("This page covers boppin.de and the boppin apps for iOS and Android.")} It has no accounts, no ads, no analytics and no trackers. This page says what boppin keeps and reads, why, for how long, and who else receives it. By using boppin you agree to it.</p>
+<h2>${n("Contact")}</h2>
+<p>${n(contact)}</p>
+<h2>What boppin keeps and reads</h2>
+<h3>The Saved app</h3>
+<p>If you choose to open boppin links straight in one music app, boppin ${n("in a browser")} sets a cookie named <code>app</code>. It holds only that app's name, for example <code>spotify</code>, and keeps your choice for one year. boppin sets it only when you save an app.</p>
+<p>To remove it, choose “Stop auto-opening” at the foot of a share page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else ${n("in your browser")}: no local storage, no session storage.</p>
+<p>Why: to open links in the app you asked for. The cookie is strictly necessary for that setting, so it needs no consent (Art. 5(3) ePrivacy Directive); the legal basis is boppin's legitimate interest in providing the setting you chose (Art. 6(1)(f) GDPR).</p>
+<h3>${n("In the apps")}</h3>
+<p>${n("The boppin apps keep three things on your device: the app you chose to open boppin links in, whether the first-open slides were shown, and whether the app asked its one question. The app you chose never leaves your device. Change it in Settings; deleting the app removes all three.")}</p>
+<p>${n("When you share a song to boppin, the app sends boppin what the music app handed over, which often carries a code for the person sharing. boppin reads the song link in it and drops the rest, as described under Bops. The apps keep no list of songs. They use no crash or analytics library; Apple and Google may collect crash reports under the settings of your device.")}</p>
+<h3>Bops</h3>
+<p>A bop is one song as boppin knows it: its title, artist, album, length, ISRC (the song's recording code), a link to its cover art, its links in each music app, the song links people pasted ${n("or shared")} for it, and when it was made and last checked. A pasted ${n("or shared")} link is kept without anything after its address, such as a sharing code: a track link as the track's plain address (a YouTube link as its video's address in YouTube Music), an app's own short link (like spotify.link/…) as its address alone.</p>
+<p>A bop is not tied to the person who ${n("made it")}: boppin keeps no name, account, cookie or IP address with it. Bops are kept for as long as boppin runs, so a boppin short link keeps working.</p>
+<p>Why: to give every boppin short link the same song and links each time it opens (Art. 6(1)(f) GDPR, legitimate interest).</p>
+<h3>Song search</h3>
+<p>When you type words into the box instead of pasting a link, boppin sends the words so far to Deezer each time you pause, and when you press Enter, and shows up to five songs Deezer finds under the box. ${words} A song you pick becomes a bop, as a pasted link does.</p>
+<p>${n("To keep scripts out, boppin counts song searches by IP address for one minute and then drops the count.")}</p>
+<p>Why: to find the song you mean ${n("and keep song search working")} (Art. 6(1)(f) GDPR, legitimate interest).</p>
+<h3>Your country</h3>
+<p>When you open a share page ${n("or the app shows the music apps")}, boppin reads the country Cloudflare gives for your connection, to put the music apps people use in your country first. boppin does not store it.</p>
+<p>Why: to show you the apps you are most likely to use (Art. 6(1)(f) GDPR, legitimate interest).</p>
+<h3>Request logs</h3>
+${logText}
+<h3>Cover art</h3>
+<p>A song's cover art is loaded straight from the music app it came from, such as Spotify, Apple Music or Deezer. Your browser ${n("or the boppin app")} asks that app's servers for the image, so they see your IP address and browser. boppin tells your browser not to say which page the image is on.</p>
+<h2>YouTube</h2>
+<p>boppin uses YouTube API Services. To find a song's link in YouTube Music, or to read the song behind a pasted YouTube link, boppin sends YouTube the song's title and artist, or the pasted video's ID, nothing about you, and reads no YouTube account data. Google's handling of data is described in the <a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>.</p>
+<h2>Who else receives data</h2>
+<ul>
+<li>Cloudflare, Inc., which hosts boppin, processes every request on boppin's behalf, including your IP address. Cloudflare is based in the USA; it transfers data there under its certification to the EU-U.S. Data Privacy Framework.</li>
+<li>The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, never anything about you. Deezer receives the words of a song search as well, with nothing that says who typed them.</li>
+<li>When you open a link to a music app, you leave boppin; that app's own privacy policy applies.</li>
+</ul>
+<h2>Your rights</h2>
+<p>You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). ${n(`To use them, or to ask for a bop to be deleted, write to <code>${MAIL}</code>.`)} boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR).</p>
+<p>You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR).</p>
+<h2>Terms</h2>
+<p>boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+<h2>Changes</h2>
+<p>This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed.</p>`;
+}
+
+function support() {
+  $("support").innerHTML = `
+<h1>Support</h1>
+<h2>boppin isn't in the share sheet</h2>
+<p>Many music apps show their own share screen first. Tap More there, then boppin. On iPhone, add boppin to your Favorites in the share sheet's More list. On Android, press and hold boppin in the share sheet and pin it.</p>
+<h2>A link opens the wrong song, or none</h2>
+<p>boppin looks again for missing links when a share page is opened a day later. If a link is wrong, send boppin's short link and the app it's wrong in.</p>
+<h2>Links open in the wrong place</h2>
+<p>In the app, change it under Settings, “Where boppin links open”. In a browser, choose “Stop auto-opening” at the foot of a share page.</p>
+<h2>Get in touch</h2>
+<p>Email <code>${MAIL}</code>.${s.contact === "both" ? ` Bugs and ideas can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin's public tracker</a>.` : ""}</p>
+<p><a href="#privacy">Privacy policy and terms</a></p>`;
+}
+
+function render() { renderChoices(); apple(); google(); rest(); privacy(); support(); }
+$("choices").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  s[b.dataset.c] = b.dataset.v;
+  const id = b.id;
+  render();
+  $(id).focus();
+});
+$("reset").addEventListener("click", () => { s = { ...RECOMMENDED }; render(); });
+render();
+</script>
