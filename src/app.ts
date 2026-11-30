@@ -1,3 +1,4 @@
+import { appApi } from "./app-api.prototype";
 import { asksForJson } from "./lib/accept";
 import { PasteError } from "./lib/errors";
 import { readSmall } from "./lib/http";
@@ -110,6 +111,8 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
       const { pathname } = url;
       const read = request.method === "GET" || request.method === "HEAD";
       try {
+        const fromApi = await appApi(request, env, ctx, url, options);
+        if (fromApi !== null) return fromApi;
         if (pathname === "/api/paste") {
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handlePaste(request, env, ctx, url);

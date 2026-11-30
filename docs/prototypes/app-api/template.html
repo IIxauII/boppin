@@ -1,0 +1,220 @@
+<meta charset="utf-8">
+<title>boppin App API Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: intro, scenario tabs, then two panes: what the person sees, what went over the wire. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --fg: #171a21; --soft: #5a6273; --line: #d5dae3;
+  --accent: #2447c9; --on-accent: #ffffff; --good: #14734a; --bad: #a82a2a; --code: #eaeef5;
+  --display: "Space Grotesk", system-ui, sans-serif; --text: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --surface: #1b1f28; --fg: #e8ebf2; --soft: #9aa3b5; --line: #323846;
+  --accent: #8ea6ff; --on-accent: #10131a; --good: #58c795; --bad: #f08a8a; --code: #232834; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1b1f28; --fg: #e8ebf2; --soft: #9aa3b5; --line: #323846;
+  --accent: #8ea6ff; --on-accent: #10131a; --good: #58c795; --bad: #f08a8a; --code: #232834; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--text); }
+main { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+main > * { min-width: 0; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 28px; } h2 { font-size: 17px; }
+p { margin: 0; max-width: 68ch; }
+.soft { color: var(--soft); }
+.intro { display: grid; gap: 8px; }
+.tabs, .controls, .steps { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button, select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs button[aria-selected="true"], .steps button.next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.steps button[disabled] { opacity: .45; cursor: default; }
+.panes { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+.panes > section { display: grid; gap: 12px; min-width: 0; }
+.screen { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 12px; min-height: 220px; align-content: start; }
+.screen .where { font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+.song { display: grid; gap: 2px; } .song b { font-size: 18px; font-family: var(--display); }
+.row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 7px; }
+.row .kind { color: var(--soft); font-size: 13px; } .row .kind.real { color: var(--good); }
+.error { color: var(--bad); font-weight: 500; }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; } .pill { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+.call { display: grid; gap: 6px; }
+.call .line { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; } .call .line b { font-family: var(--mono); font-weight: 400; overflow-wrap: anywhere; }
+.hand { color: var(--bad); }
+pre { margin: 0; background: var(--code); border-radius: 6px; padding: 10px 12px; font: 12.5px/1.5 var(--mono); overflow-x: auto; max-height: 340px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; } td, th { text-align: left; vertical-align: top; border-top: 1px solid var(--line); padding: 8px 12px 8px 0; } th { font-weight: 600; }
+.scroll { overflow-x: auto; }
+code { font-family: var(--mono); font-size: .9em; }
+@media (max-width: 760px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main>
+  <div class="intro">
+    <h1>What the apps ask boppin, and what comes back</h1>
+    <p>Throwaway prototype for <b>Prototype the API the apps call</b>. The question: do four calls and one live connection give the apps everything the share flow, the Paste box and opened links need, in words they can show?</p>
+    <p class="soft">The answers are real ones from a throwaway Worker build run locally, without the Tidal and YouTube keys, so those two stay search links. Answers marked “by hand” weren't produced by it. Nothing ran on a phone.</p>
+  </div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <p id="about"></p>
+  <div class="steps" id="steps"></div>
+  <div class="controls">
+    <label for="saved">Saved app</label><select id="saved"></select>
+    <button id="reset" type="button">Start this scenario again</button>
+  </div>
+  <div class="panes">
+    <section><h2>What the person sees</h2><div class="screen" id="screen"></div></section>
+    <section><h2>What went over the wire</h2><div id="wire" class="call"></div></section>
+  </div>
+  <section style="display:grid;gap:10px">
+    <h2>Press anything</h2>
+    <div class="controls" id="free"></div>
+  </section>
+  <section style="display:grid;gap:10px">
+    <h2>The calls</h2>
+    <div class="scroll"><table>
+      <tr><th>Call</th><th>For</th><th>Comes back</th></tr>
+      <tr><td><code>POST /api/v1/bops</code></td><td>The share entry and the Paste box: the shared text exactly as it came</td><td>The bop, and whether a look runs</td></tr>
+      <tr><td><code>GET /api/v1/bops/&lt;id&gt;</code></td><td>An opened link. Starts a look or re-check, as opening the share page does</td><td>The same</td></tr>
+      <tr><td><code>GET /api/v1/bops/&lt;id&gt;/live</code></td><td>Live links while a look runs (WebSocket, today's one)</td><td>Links found, then done</td></tr>
+      <tr><td><code>POST /api/v1/suggestions</code></td><td>Words typed in the Paste box</td><td>Songs, or “this is a link / an ISRC”</td></tr>
+      <tr><td><code>GET /api/v1/apps</code></td><td>First-open slide 2 and Settings</td><td>Each App's name, in order</td></tr>
+    </table></div>
+  </section>
+</main>
+<script>
+const SAMPLES = /*SAMPLES*/;
+
+// ---- The module: pure, liftable. What an app does with each answer. ----
+const model = {
+  start: (saved) => ({ where: "Home", saved, bop: null, looking: false, waiting: false, error: null, sheet: null, forwarded: null, songs: null, note: null, apps: null, wire: [], gaveUp: false }),
+  // The Worker orders by country; the app only moves its Saved app to the front.
+  ordered(list, shown, saved) {
+    const sorted = [...list.filter((a) => a.id === saved), ...list.filter((a) => a.id !== saved)];
+    return { shown: sorted.slice(0, shown), more: sorted.slice(shown) };
+  },
+  realLink: (bop, saved) => bop.apps.find((a) => a.id === saved && a.real) || null,
+  apply(state, action) {
+    const s = { ...state, note: null };
+    if (action.type === "saved") return { ...s, saved: action.app };
+    if (action.type === "elapsed15") return { ...s, waiting: false, gaveUp: true, error: { message: "A music service isn't answering right now. Try again in a minute.", hint: null, canRetry: true }, note: "The app stopped waiting. The Worker carries on with the paste, so Try again finds it finished." };
+    if (action.type === "wait") return { ...s, where: action.where, waiting: true, error: null, sheet: null, bop: null, songs: null, apps: null, forwarded: null, wire: [...s.wire, { ...action.call, answer: undefined }] };
+    if (action.type === "elapsed10") return s.waiting ? { ...s, waiting: false, note: "10 s passed without a real link for the Saved app: the app shows the bop." } : s;
+    if (action.type === "live") {
+      const wire = [...s.wire, { method: "LIVE", path: "message", status: "", ms: action.message.ms, answer: action.message }];
+      if (!s.bop) return { ...s, wire };
+      const found = new Map((action.message.links || []).map((l) => [l.provider, l.url]));
+      const bop = { ...s.bop, apps: s.bop.apps.map((a) => (!a.real && found.has(a.id) ? { ...a, url: found.get(a.id), real: true } : a)) };
+      const next = { ...s, wire, bop, looking: action.message.type !== "done" };
+      return s.waiting ? model.settleOpened(next) : next;
+    }
+    if (action.type === "answer") {
+      const body = action.call.answer;
+      const wire = [...s.wire.filter((c) => c.answer !== undefined), action.call];
+      const base = { ...s, where: action.where, wire, waiting: false, error: null, sheet: null, bop: null, songs: null, apps: null, forwarded: null };
+      if (body.error) return { ...base, error: body.error };
+      if (body.songs) return { ...base, songs: body };
+      if (body.apps) return { ...base, apps: body };
+      if (action.where === "Share sheet") return { ...base, sheet: body.bop };
+      const opened = { ...base, bop: body.bop, looking: body.looking };
+      return action.where === "Opened link" ? model.settleOpened({ ...opened, waiting: true }) : opened;
+    }
+    return s;
+  },
+  // A Receiver with a Saved app is forwarded to its real link, now or while a look runs.
+  settleOpened(s) {
+    const link = s.saved && model.realLink(s.bop, s.saved);
+    if (link) return { ...s, waiting: false, forwarded: link };
+    return { ...s, waiting: Boolean(s.saved && s.looking) };
+  },
+};
+
+// ---- The page ----
+const $ = (id) => document.getElementById(id);
+const hand = (method, path, body, status, answer) => ({ method, path, body, status, ms: null, answer, hand: true });
+const down = hand("POST", "/api/v1/bops", { text: "https://spotify.link/…" }, 502, { error: { code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute.", hint: null, canRetry: true } });
+const limit = hand("POST", "/api/v1/suggestions", { text: "be sweet" }, 429, { error: { code: "too_many", message: "Hold your horses. Try again in a minute.", hint: "Or paste a link.", canRetry: true } });
+const tooOld = hand("POST", "/api/v1/bops", { text: "…" }, 410, { error: { code: "app_too_old", message: "This version of boppin no longer works. Update it to keep sharing.", hint: null, canRetry: false } });
+const newApp = JSON.parse(JSON.stringify(SAMPLES["read"]));
+newApp.hand = true; newApp.answer.bop.apps.splice(2, 0, { id: "newapp", name: "An App added later", url: "https://example.org/…", real: true });
+
+const call = (key) => SAMPLES[key];
+const share = (label, c) => ({ label, action: { type: "answer", where: "Share sheet", call: c } });
+const paste = (label, c) => ({ label, action: { type: "answer", where: "Paste box", call: c } });
+const open = (label, c) => ({ label, action: { type: "answer", where: "Opened link", call: c } });
+const live = SAMPLES["live:running"].messages.map((message) => ({ label: message.type === "done" ? "The look ends" : message.type === "snapshot" ? "Connect to live links" : `A link is found: ${message.links.map((l) => l.provider).join(", ")}`, action: { type: "live", message } }));
+
+const scenarios = [
+  { name: "Share a song", saved: null, about: "Someone shares a song boppin hasn't seen. Watch: the app sends the text untouched, and the same answer holds the short link, and the title and cover for the second sheet's header.", steps: [share("Share from Spotify", call("make:new")), share("Share the same song again", call("make:known"))] },
+  { name: "Refused shares", saved: null, about: "Watch which refusals offer Try again, and that the share sheet never says “Paste a …”: that part comes separately and only the Paste box shows it.", steps: [share("An album", call("refuse:album")), share("An Amazon Music song", call("refuse:amazon")), paste("The same in the Paste box", call("refuse:amazon")), share("A QQ Music short link", call("refuse:qq-short")), share("The music app doesn't answer", down)] },
+  { name: "15 seconds", saved: null, about: "The share entry gives up after 15 s. Watch what Try again finds.", steps: [{ label: "Share, and wait", action: { type: "wait", where: "Share sheet", call: { method: "POST", path: "/api/v1/bops", body: { text: call("make:new").body.text }, status: "waiting", ms: null } } }, { label: "15 s pass", action: { type: "elapsed15" } }, share("Try again", call("make:known"))] },
+  { name: "Paste box", saved: null, about: "Typing words, then picking a song, then the bop filling up. Watch the three kinds of answer a typed text can get, and search links turning into real ones.", steps: [paste("Type “be sweet japanese”", call("suggest:words")), paste("Type a bare link", call("suggest:link")), paste("Type an ISRC", call("suggest:isrc")), paste("Type too fast for a minute", limit), paste("Paste a new song", call("make:new")), ...live] },
+  { name: "Opened link", saved: "apple", about: "A friend's link, tapped, with Apple Music as the Saved app. Its real link isn't known yet. Watch the app wait for live links and forward when it arrives. Change the Saved app and start again: Spotify forwards at once, Qobuz never.", steps: [open("Tap the link", call("read:looking")), ...live.slice(0, 3), { label: "10 s pass", action: { type: "elapsed10" } }] },
+  { name: "Dead link, new App", saved: null, about: "A mistyped link, and a bop listing an App this app has no icon for.", steps: [open("Tap a link that doesn't exist", call("read:missing")), open("Tap a bop with an App added later", newApp)] },
+  { name: "First open", saved: null, about: "Slide 2 asks where boppin links open. The list and its order come from the Worker, by country.", steps: [{ label: "Open slide 2", action: { type: "answer", where: "First open", call: call("apps") } }] },
+  { name: "Old app", saved: null, about: "Years later, an app version the Worker no longer answers.", steps: [share("Share from a very old app", tooOld)] },
+];
+
+let at = 0, done = 0, state;
+const CATALOG = SAMPLES["apps"].answer.apps;
+$("saved").innerHTML = `<option value="">None</option>` + CATALOG.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
+const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function begin(index, saved) {
+  at = index; done = 0;
+  state = model.start(saved === undefined ? scenarios[at].saved : saved);
+  $("saved").value = state.saved || "";
+  draw();
+}
+function act(action) { state = model.apply(state, action); draw(); }
+
+function appRows(list, shown) {
+  const { shown: first, more } = model.ordered(list, shown, state.saved);
+  const known = new Set(CATALOG.map((a) => a.id));
+  return first.map((a) => `<div class="row"><span>${known.has(a.id) ? "" : "◯ "}${esc(a.name)}${a.id === state.saved ? " (Saved)" : ""}</span>${a.real === undefined ? "" : `<span class="kind ${a.real ? "real" : ""}">${a.real ? "real link" : "search"}</span>`}</div>`).join("") + (more.length ? `<div class="row"><span>More apps (${more.length})</span><span class="kind">${more.filter((a) => a.real).length ? more.filter((a) => a.real).map((a) => esc(a.name)).join(", ") + " real" : ""}</span></div>` : "");
+}
+function song(bop) { return `<div class="song"><b>${esc(bop.title)}</b><span>${esc(bop.artist)}</span><span class="soft">${esc(bop.album || "")}</span></div>`; }
+
+function screen() {
+  const s = state, parts = [`<span class="where">${esc(s.where)}</span>`];
+  if (s.waiting && s.where === "Share sheet") parts.push("<b>bopping</b><span class='soft'>Close</span>");
+  if (s.error) {
+    parts.push(`<p class="error">${esc(s.error.message)}</p>`);
+    if (s.where === "Paste box" && s.error.hint) parts.push(`<p>${esc(s.error.hint)}</p>`);
+    parts.push(`<div class="pills">${s.where === "Paste box" ? "" : `<span class="pill">Close</span>`}${s.error.canRetry && s.where !== "Paste box" ? `<span class="pill">Try again</span>` : ""}</div>`);
+  }
+  if (s.sheet) parts.push(`<p>The system share sheet opens, headed:</p>${song(s.sheet)}<p>and sends only <b>${esc(s.sheet.shortLink)}</b></p>`);
+  if (s.forwarded) parts.push(`<p><b>${esc(s.forwarded.name)}</b> opens the song:</p><code>${esc(s.forwarded.url)}</code>`);
+  else if (s.waiting && s.bop) parts.push(`<p><b>Opening in ${esc(CATALOG.find((a) => a.id === s.saved).name)}</b></p><p class="soft">The record spins. The link isn't known yet; the app listens.</p>`);
+  else if (s.bop) parts.push(song(s.bop) + appRows(s.bop.apps, s.bop.shown) + (s.looking ? `<p class="soft">Still looking…</p>` : ""));
+  if (s.songs) {
+    if (s.songs.kind === "link") parts.push(`<div class="row"><b>Bop this link</b></div>`);
+    else if (s.songs.kind === "isrc") parts.push(`<div class="row"><b>Bop this ISRC</b></div>`);
+    else parts.push(s.songs.songs.map((x) => `<div class="row"><span>${esc(x.title)}</span><span class="kind">${esc(x.artist)}</span></div>`).join("") || "<p>No song found.</p>");
+  }
+  if (s.apps) parts.push("<p><b>Where should boppin links open?</b></p>" + appRows(s.apps.apps, s.apps.shown) + `<div class="pills"><span class="pill">Not now</span></div>`);
+  if (parts.length === 1) parts.push(`<p class="soft">Press the first step.</p>`);
+  if (s.note) parts.push(`<p class="soft">${esc(s.note)}</p>`);
+  return parts.join("");
+}
+
+function draw() {
+  const sc = scenarios[at];
+  $("tabs").innerHTML = scenarios.map((x, i) => `<button type="button" role="tab" id="tab-${i}" aria-selected="${i === at}" data-tab="${i}">${esc(x.name)}</button>`).join("");
+  $("about").textContent = sc.about;
+  $("steps").innerHTML = sc.steps.map((x, i) => `<button type="button" id="step-${i}" data-step="${i}" class="${i === done ? "next" : ""}" ${i > done ? "disabled" : ""}>${i + 1}. ${esc(x.label)}</button>`).join("");
+  $("screen").innerHTML = screen();
+  $("wire").innerHTML = [...state.wire].reverse().slice(0, 3).map((c) => `<div class="call"><div class="line"><b>${esc(c.method)} ${esc(c.path)}</b><span>${esc(c.status)}</span>${c.ms == null ? "" : `<span class="soft">${c.ms} ms</span>`}${c.hand ? `<span class="hand">by hand</span>` : ""}</div>${c.body ? `<pre>${esc(JSON.stringify(c.body, null, 1))}</pre>` : ""}${c.answer === undefined ? "" : `<pre>${esc(JSON.stringify(c.answer, null, 1))}</pre>`}</div>`).join("") || `<p class="soft">Nothing yet.</p>`;
+}
+
+const FREE = [...new Map(scenarios.flatMap((x) => x.steps).map((x) => [x.label, x])).values()];
+$("free").innerHTML = FREE.map((x, i) => `<button type="button" id="free-${i}" data-free="${i}">${esc(x.label)}</button>`).join("");
+document.addEventListener("click", (event) => {
+  const b = event.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) begin(Number(b.dataset.tab));
+  else if (b.dataset.step) { const i = Number(b.dataset.step); done = Math.max(done, i + 1); act(scenarios[at].steps[i].action); }
+  else if (b.dataset.free) act(FREE[Number(b.dataset.free)].action);
+  else if (b.id === "reset") begin(at, $("saved").value || null);
+});
+$("saved").addEventListener("change", (event) => act({ type: "saved", app: event.target.value || null }));
+begin(0);
+act(scenarios[0].steps[0].action); done = 1; draw();
+</script>

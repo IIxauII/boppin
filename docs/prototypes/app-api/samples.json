@@ -1,0 +1,814 @@
+{
+  "make:new": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "Listen to Shape of You by Ed Sheeran https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3?si=x"
+    },
+    "status": 200,
+    "ms": 1190,
+    "answer": {
+      "bop": {
+        "id": "epEU8fUS",
+        "shortLink": "https://boppin.de/s/epEU8fUS",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "album": "÷ (Deluxe)",
+        "cover": "https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96",
+        "shown": 5,
+        "apps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "real": true
+          },
+          {
+            "id": "youtube",
+            "name": "YouTube Music",
+            "url": "https://music.youtube.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music",
+            "url": "https://music.apple.com/de/search?term=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "amazon",
+            "name": "Amazon Music",
+            "url": "https://music.amazon.de/search/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer",
+            "url": "https://www.deezer.com/track/139470659",
+            "real": true
+          },
+          {
+            "id": "tidal",
+            "name": "Tidal",
+            "url": "https://tidal.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "soundcloud",
+            "name": "SoundCloud",
+            "url": "https://soundcloud.com/search/sounds?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "qobuz",
+            "name": "Qobuz",
+            "url": "https://www.qobuz.com/de-de/search/tracks/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack",
+            "url": "https://audiomack.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp",
+            "url": "https://bandcamp.com/search?q=Ed%20Sheeran%20Shape%20of%20You&item_type=t",
+            "real": false
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music",
+            "url": "https://y.qq.com/n/ryqq_v2/search?w=Ed%20Sheeran%20Shape%20of%20You&t=song",
+            "real": false
+          }
+        ]
+      },
+      "looking": true
+    }
+  },
+  "read:looking": {
+    "method": "GET",
+    "path": "/api/v1/bops/epEU8fUS",
+    "body": null,
+    "status": 200,
+    "ms": 18,
+    "answer": {
+      "bop": {
+        "id": "epEU8fUS",
+        "shortLink": "https://boppin.de/s/epEU8fUS",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "album": "÷ (Deluxe)",
+        "cover": "https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96",
+        "shown": 5,
+        "apps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "real": true
+          },
+          {
+            "id": "youtube",
+            "name": "YouTube Music",
+            "url": "https://music.youtube.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music",
+            "url": "https://music.apple.com/de/search?term=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "amazon",
+            "name": "Amazon Music",
+            "url": "https://music.amazon.de/search/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer",
+            "url": "https://www.deezer.com/track/139470659",
+            "real": true
+          },
+          {
+            "id": "tidal",
+            "name": "Tidal",
+            "url": "https://tidal.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "soundcloud",
+            "name": "SoundCloud",
+            "url": "https://soundcloud.com/search/sounds?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "qobuz",
+            "name": "Qobuz",
+            "url": "https://www.qobuz.com/de-de/search/tracks/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack",
+            "url": "https://audiomack.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp",
+            "url": "https://bandcamp.com/search?q=Ed%20Sheeran%20Shape%20of%20You&item_type=t",
+            "real": false
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music",
+            "url": "https://y.qq.com/n/ryqq_v2/search?w=Ed%20Sheeran%20Shape%20of%20You&t=song",
+            "real": false
+          }
+        ]
+      },
+      "looking": true
+    }
+  },
+  "make:again-while-looking": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "Listen to Shape of You by Ed Sheeran https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3?si=x"
+    },
+    "status": 200,
+    "ms": 19,
+    "answer": {
+      "bop": {
+        "id": "epEU8fUS",
+        "shortLink": "https://boppin.de/s/epEU8fUS",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "album": "÷ (Deluxe)",
+        "cover": "https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96",
+        "shown": 5,
+        "apps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "real": true
+          },
+          {
+            "id": "youtube",
+            "name": "YouTube Music",
+            "url": "https://music.youtube.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music",
+            "url": "https://music.apple.com/de/search?term=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "amazon",
+            "name": "Amazon Music",
+            "url": "https://music.amazon.de/search/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer",
+            "url": "https://www.deezer.com/track/139470659",
+            "real": true
+          },
+          {
+            "id": "tidal",
+            "name": "Tidal",
+            "url": "https://tidal.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "soundcloud",
+            "name": "SoundCloud",
+            "url": "https://soundcloud.com/search/sounds?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "qobuz",
+            "name": "Qobuz",
+            "url": "https://www.qobuz.com/de-de/search/tracks/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack",
+            "url": "https://audiomack.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp",
+            "url": "https://bandcamp.com/search?q=Ed%20Sheeran%20Shape%20of%20You&item_type=t",
+            "real": false
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music",
+            "url": "https://y.qq.com/n/ryqq_v2/search?w=Ed%20Sheeran%20Shape%20of%20You&t=song",
+            "real": false
+          }
+        ]
+      },
+      "looking": true
+    }
+  },
+  "live:running": {
+    "messages": [
+      {
+        "ms": 21,
+        "type": "snapshot",
+        "links": [
+          {
+            "provider": "deezer",
+            "url": "https://www.deezer.com/track/139470659"
+          },
+          {
+            "provider": "spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3"
+          }
+        ]
+      },
+      {
+        "ms": 840,
+        "type": "link",
+        "links": [
+          {
+            "provider": "apple",
+            "url": "https://music.apple.com/de/album/shape-of-you/1193700802?i=1193700923"
+          }
+        ]
+      },
+      {
+        "ms": 4286,
+        "type": "link",
+        "links": [
+          {
+            "provider": "qqmusic",
+            "url": "https://y.qq.com/n/ryqq_v2/songDetail/0041gObR2QG98x"
+          }
+        ]
+      },
+      {
+        "ms": 18956,
+        "type": "done"
+      }
+    ]
+  },
+  "make:known": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "Listen to Shape of You by Ed Sheeran https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3?si=x"
+    },
+    "status": 200,
+    "ms": 29,
+    "answer": {
+      "bop": {
+        "id": "epEU8fUS",
+        "shortLink": "https://boppin.de/s/epEU8fUS",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "album": "÷ (Deluxe)",
+        "cover": "https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96",
+        "shown": 5,
+        "apps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "real": true
+          },
+          {
+            "id": "youtube",
+            "name": "YouTube Music",
+            "url": "https://music.youtube.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music",
+            "url": "https://music.apple.com/de/album/shape-of-you/1193700802?i=1193700923",
+            "real": true
+          },
+          {
+            "id": "amazon",
+            "name": "Amazon Music",
+            "url": "https://music.amazon.de/search/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer",
+            "url": "https://www.deezer.com/track/139470659",
+            "real": true
+          },
+          {
+            "id": "tidal",
+            "name": "Tidal",
+            "url": "https://tidal.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "soundcloud",
+            "name": "SoundCloud",
+            "url": "https://soundcloud.com/search/sounds?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "qobuz",
+            "name": "Qobuz",
+            "url": "https://www.qobuz.com/de-de/search/tracks/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack",
+            "url": "https://audiomack.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp",
+            "url": "https://bandcamp.com/search?q=Ed%20Sheeran%20Shape%20of%20You&item_type=t",
+            "real": false
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music",
+            "url": "https://y.qq.com/n/ryqq_v2/songDetail/0041gObR2QG98x",
+            "real": true
+          }
+        ]
+      },
+      "looking": false
+    }
+  },
+  "read": {
+    "method": "GET",
+    "path": "/api/v1/bops/epEU8fUS",
+    "body": null,
+    "status": 200,
+    "ms": 15,
+    "answer": {
+      "bop": {
+        "id": "epEU8fUS",
+        "shortLink": "https://boppin.de/s/epEU8fUS",
+        "title": "Shape of You",
+        "artist": "Ed Sheeran",
+        "album": "÷ (Deluxe)",
+        "cover": "https://i.scdn.co/image/ab67616d0000b273ba5db46f4b838ef6027e6f96",
+        "shown": 5,
+        "apps": [
+          {
+            "id": "spotify",
+            "name": "Spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3",
+            "real": true
+          },
+          {
+            "id": "youtube",
+            "name": "YouTube Music",
+            "url": "https://music.youtube.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music",
+            "url": "https://music.apple.com/de/album/shape-of-you/1193700802?i=1193700923",
+            "real": true
+          },
+          {
+            "id": "amazon",
+            "name": "Amazon Music",
+            "url": "https://music.amazon.de/search/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer",
+            "url": "https://www.deezer.com/track/139470659",
+            "real": true
+          },
+          {
+            "id": "tidal",
+            "name": "Tidal",
+            "url": "https://tidal.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "soundcloud",
+            "name": "SoundCloud",
+            "url": "https://soundcloud.com/search/sounds?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "qobuz",
+            "name": "Qobuz",
+            "url": "https://www.qobuz.com/de-de/search/tracks/Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack",
+            "url": "https://audiomack.com/search?q=Ed%20Sheeran%20Shape%20of%20You",
+            "real": false
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp",
+            "url": "https://bandcamp.com/search?q=Ed%20Sheeran%20Shape%20of%20You&item_type=t",
+            "real": false
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music",
+            "url": "https://y.qq.com/n/ryqq_v2/songDetail/0041gObR2QG98x",
+            "real": true
+          }
+        ]
+      },
+      "looking": false
+    }
+  },
+  "live:idle": {
+    "messages": [
+      {
+        "ms": 13,
+        "type": "snapshot",
+        "links": [
+          {
+            "provider": "apple",
+            "url": "https://music.apple.com/de/album/shape-of-you/1193700802?i=1193700923"
+          },
+          {
+            "provider": "deezer",
+            "url": "https://www.deezer.com/track/139470659"
+          },
+          {
+            "provider": "qqmusic",
+            "url": "https://y.qq.com/n/ryqq_v2/songDetail/0041gObR2QG98x"
+          },
+          {
+            "provider": "spotify",
+            "url": "https://open.spotify.com/track/7qiZfU4dY1lWllzX7mPBI3"
+          }
+        ]
+      },
+      {
+        "ms": 14,
+        "type": "done"
+      }
+    ]
+  },
+  "read:missing": {
+    "method": "GET",
+    "path": "/api/v1/bops/aaaaaaaa",
+    "body": null,
+    "status": 404,
+    "ms": 18,
+    "answer": {
+      "error": {
+        "code": "not_found",
+        "message": "This link doesn't exist.",
+        "hint": null,
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:album": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "https://open.spotify.com/album/5Z9iiGl2FcIfa3BMiv6OIw"
+    },
+    "status": 422,
+    "ms": 18,
+    "answer": {
+      "error": {
+        "code": "unsupported_type",
+        "message": "boppin converts single songs for now, not albums, playlists or artists.",
+        "hint": null,
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:amazon": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "Listen to Be Sweet by Japanese Breakfast on Amazon Music https://music.amazon.de/tracks/B08X2"
+    },
+    "status": 422,
+    "ms": 26,
+    "answer": {
+      "error": {
+        "code": "unsupported_service",
+        "message": "Amazon Music links can't be converted yet.",
+        "hint": "Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:site": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "https://example.com/song"
+    },
+    "status": 422,
+    "ms": 25,
+    "answer": {
+      "error": {
+        "code": "unsupported_service",
+        "message": "boppin doesn't know that site.",
+        "hint": "Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:words": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "be sweet japanese breakfast"
+    },
+    "status": 400,
+    "ms": 19,
+    "answer": {
+      "error": {
+        "code": "not_a_link",
+        "message": "That doesn't look like a link.",
+        "hint": "Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:qq-short": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "https://c6.y.qq.com/base/fcgi-bin/u?__=abc123"
+    },
+    "status": 422,
+    "ms": 11,
+    "answer": {
+      "error": {
+        "code": "unsupported_service",
+        "message": "boppin doesn't know that site.",
+        "hint": "Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:missing-bop": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "text": "https://boppin.de/s/aaaaaaaa"
+    },
+    "status": 404,
+    "ms": 19,
+    "answer": {
+      "error": {
+        "code": "not_found",
+        "message": "That boppin link doesn't exist any more.",
+        "hint": "Paste the song link from your music app instead.",
+        "canRetry": false
+      }
+    }
+  },
+  "refuse:bad-body": {
+    "method": "POST",
+    "path": "/api/v1/bops",
+    "body": {
+      "words": "x"
+    },
+    "status": 400,
+    "ms": 11,
+    "answer": {
+      "error": {
+        "code": "bad_request",
+        "message": "Something went wrong.",
+        "hint": null,
+        "canRetry": false
+      }
+    }
+  },
+  "suggest:words": {
+    "method": "POST",
+    "path": "/api/v1/suggestions",
+    "body": {
+      "text": "be sweet japanese"
+    },
+    "status": 200,
+    "ms": 540,
+    "answer": {
+      "kind": "words",
+      "songs": [
+        {
+          "text": "https://www.deezer.com/track/1257797152",
+          "title": "Be Sweet",
+          "artist": "Japanese Breakfast",
+          "album": null,
+          "cover": "https://cdn-images.dzcdn.net/images/cover/f0d5207d075adb652643a29ae8851e7b/250x250-000000-80-0-0.jpg"
+        },
+        {
+          "text": "https://www.deezer.com/track/1806746897",
+          "title": "Be Sweet (Korean Version)",
+          "artist": "Japanese Breakfast",
+          "album": null,
+          "cover": "https://cdn-images.dzcdn.net/images/cover/77339dcf30402d6493e4282255108796/250x250-000000-80-0-0.jpg"
+        },
+        {
+          "text": "https://www.deezer.com/track/79021463",
+          "title": "Sweat Naked (The Japanese Popstars Remix)",
+          "artist": "Yolanda Be Cool",
+          "album": null,
+          "cover": "https://cdn-images.dzcdn.net/images/cover/b39961cbc6a2f812d838856d58158961/250x250-000000-80-0-0.jpg"
+        },
+        {
+          "text": "https://www.deezer.com/track/398570642",
+          "title": "Bitter Sweet Symphony (Remastered 2016)",
+          "artist": "The Verve",
+          "album": null,
+          "cover": "https://cdn-images.dzcdn.net/images/cover/ecc7727e897198892b98e7c019fba45f/250x250-000000-80-0-0.jpg"
+        }
+      ]
+    }
+  },
+  "suggest:short": {
+    "method": "POST",
+    "path": "/api/v1/suggestions",
+    "body": {
+      "text": "be"
+    },
+    "status": 200,
+    "ms": 18,
+    "answer": {
+      "kind": "words",
+      "songs": []
+    }
+  },
+  "suggest:none": {
+    "method": "POST",
+    "path": "/api/v1/suggestions",
+    "body": {
+      "text": "qqzzxxkkvvjj"
+    },
+    "status": 200,
+    "ms": 196,
+    "answer": {
+      "kind": "words",
+      "songs": []
+    }
+  },
+  "suggest:link": {
+    "method": "POST",
+    "path": "/api/v1/suggestions",
+    "body": {
+      "text": "deezer.com/track/3135556"
+    },
+    "status": 200,
+    "ms": 16,
+    "answer": {
+      "kind": "link",
+      "songs": []
+    }
+  },
+  "suggest:isrc": {
+    "method": "POST",
+    "path": "/api/v1/suggestions",
+    "body": {
+      "text": "GBARL9300135"
+    },
+    "status": 200,
+    "ms": 12,
+    "answer": {
+      "kind": "isrc",
+      "songs": []
+    }
+  },
+  "apps": {
+    "method": "GET",
+    "path": "/api/v1/apps",
+    "body": null,
+    "status": 200,
+    "ms": 10,
+    "answer": {
+      "shown": 5,
+      "apps": [
+        {
+          "id": "spotify",
+          "name": "Spotify"
+        },
+        {
+          "id": "youtube",
+          "name": "YouTube Music"
+        },
+        {
+          "id": "apple",
+          "name": "Apple Music"
+        },
+        {
+          "id": "amazon",
+          "name": "Amazon Music"
+        },
+        {
+          "id": "deezer",
+          "name": "Deezer"
+        },
+        {
+          "id": "tidal",
+          "name": "Tidal"
+        },
+        {
+          "id": "soundcloud",
+          "name": "SoundCloud"
+        },
+        {
+          "id": "qobuz",
+          "name": "Qobuz"
+        },
+        {
+          "id": "audiomack",
+          "name": "Audiomack"
+        },
+        {
+          "id": "bandcamp",
+          "name": "Bandcamp"
+        },
+        {
+          "id": "qqmusic",
+          "name": "QQ Music"
+        }
+      ]
+    }
+  },
+  "unknown-route": {
+    "method": "GET",
+    "path": "/api/v1/nothing",
+    "body": null,
+    "status": 404,
+    "ms": 9,
+    "answer": {
+      "error": {
+        "code": "not_found",
+        "message": "Something went wrong.",
+        "hint": null,
+        "canRetry": false
+      }
+    }
+  }
+}
