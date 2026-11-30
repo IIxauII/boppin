@@ -1,0 +1,323 @@
+import { env } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { AnsweredError, NotAnswered } from "../src/lib/errors";
+import { lineOf } from "../src/line";
+import type { AppLink, TrackMeta } from "../src/types";
+import { resetBops, storedMatches, testBopStore } from "./bops";
+import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
+import { addQueuedFinder, addQueuedIsrcSource, linesDrained } from "./lines";
+import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
+import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, musicBrainzSearchAnswers, musicBrainzSearches } from "./musicbrainz";
+
+const BUSY = { status: 503, body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}' };
+const enqueue = (id: string, finder = "musicbrainz") => lineOf(env.LINES, finder).enqueue(finder, id);
+
+const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
+const OTHER: TrackMeta = { title: "Get Lucky", artist: "Daft Punk", album: null, durationMs: 248_413, artworkUrl: null, isrc: "USQX91300809" };
+const THIRD: TrackMeta = { title: "Take On Me", artist: "a-ha", album: null, durationMs: 225_280, artworkUrl: null, isrc: "NOAAA8500001" };
+
+const spotify = (id: string): AppLink => ({ provider: "spotify", providerId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
+const youtube = (id: string): AppLink => ({ provider: "youtube", providerId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
+
+/** A bop as a paste stores it, checked now. */
+async function seed(meta: TrackMeta = RICK) {
+  const store = testBopStore(() => Date.now());
+  const { bop } = await store.recordPaste({ source: { meta, link: spotify(`track${meta.isrc}`) }, links: [], details: {}, failed: false, pastedLinks: [] });
+  return { store, id: bop.recording.id };
+}
+
+beforeEach(resetBops);
+
+describe("the MusicBrainz finder's line", () => {
+  it("sends two bops queued in the same moment at least a second apart", async () => {
+    const [rick, other] = await Promise.all([seed(RICK), seed(OTHER)]);
+    await Promise.all([enqueue(rick.id), enqueue(other.id)]);
+    await linesDrained();
+    expect(musicBrainzCalls.map((call) => call.isrc).sort()).toEqual(["GBARL0600786", "USQX91300809"]);
+    const [first, second] = musicBrainzCalls;
+    expect(second!.at - first!.at).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("looks up a bop queued twice once, and once more only after the next re-check's wait", async () => {
+    const { id } = await seed();
+    expect(await Promise.all([enqueue(id), enqueue(id)])).toEqual([true, true]);
+    await linesDrained();
+    expect(await enqueue(id)).toBe(false);
+    await linesDrained();
+    expect(musicBrainzCalls).toHaveLength(1);
+  });
+
+  it("doesn't call again for a bop queued while its call is out", async () => {
+    const { id } = await seed();
+    const musicBrainz = musicBrainzHeld({});
+    await enqueue(id);
+    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await enqueue(id)).toBe(true);
+    musicBrainz.release();
+    await linesDrained();
+    expect(musicBrainzCalls).toHaveLength(1);
+  });
+
+  it("stores the links it finds in the bop that waited", async () => {
+    const { id } = await seed();
+    musicBrainzAnswers({ GBARL0600786: { body: isrcJson } });
+    await enqueue(id);
+    await linesDrained();
+    expect(await storedMatches(id)).toEqual({ spotify: "source", apple: "isrc", deezer: "isrc", youtube: "isrc", tidal: "isrc" });
+  });
+
+  it("puts a busy answer back in the line, and after 3 tries marks the bop's look failed and changes nothing else", async () => {
+    const { store, id } = await seed();
+    const before = (await env.BOPS.getByName(id).read())!;
+    musicBrainzAnswers(() => BUSY);
+    await enqueue(id);
+    await linesDrained();
+
+    expect(musicBrainzCalls.map((call) => call.isrc)).toEqual(["GBARL0600786", "GBARL0600786", "GBARL0600786"]);
+    const after = (await env.BOPS.getByName(id).read())!;
+    expect(after.links).toEqual(before.links);
+    expect({ ...after.recording, checkedAt: 0 }).toEqual({ ...before.recording, checkedAt: 0 });
+    // A failed look is due again ten minutes later, not a day.
+    const bop = (await store.find({ id }))!;
+    expect(testBopStore(() => Date.now() + 9 * 60 * 1000).isDue(bop)).toBe(false);
+    expect(testBopStore(() => Date.now() + 11 * 60 * 1000).isDue(bop)).toBe(true);
+  });
+
+  it("gets past one busy answer to the bop behind it, and back to the first", async () => {
+    const [rick, other] = [await seed(RICK), await seed(OTHER)];
+    let busy = true;
+    musicBrainzAnswers((isrc) => {
+      if (isrc === "GBARL0600786" && busy) {
+        busy = false;
+        return BUSY;
+      }
+      return { status: 404, body: "{}" };
+    });
+    await enqueue(rick.id);
+    await enqueue(other.id);
+    await linesDrained();
+    expect(musicBrainzCalls.map((call) => call.isrc)).toEqual(["GBARL0600786", "USQX91300809", "GBARL0600786"]);
+  });
+
+  it("makes no call for a bop that got a real link for each of the finder's Apps while it waited", async () => {
+    const { store, id } = await seed();
+    const real = (app: AppLink["provider"]): AppLink => ({ provider: app, providerId: "1", url: `https://example.test/${app}`, match: "fuzzy" });
+    await store.recordFound(id, [real("apple"), real("deezer"), real("youtube"), real("tidal"), real("qobuz"), real("audiomack")]);
+    await enqueue(id);
+    await linesDrained();
+    expect(musicBrainzCalls).toEqual([]);
+  });
+});
+
+describe("a paste's call waited for at the front of the MusicBrainz line", () => {
+  const GOTYE: TrackMeta = { title: "Somebody That I Used To Know", artist: "Gotye, Kimbra", album: null, durationMs: 244_973, artworkUrl: null, isrc: null };
+  const askFirst = (details: TrackMeta = GOTYE, until = Date.now() + 3000) => lineOf(env.LINES, "musicbrainz").askFirst("musicbrainz", details, until);
+
+  it("comes back with the ISRCs of the recording its search picks", async () => {
+    musicBrainzSearchAnswers(() => ({ body: searchGotyeJson }));
+    expect(await askFirst()).toEqual({ kind: "answered", isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"], calls: 1 });
+    expect(musicBrainzSearches.map((search) => search.query)).toEqual(['recording:"Somebody That I Used To Know" AND artist:"Gotye" AND dur:[241973 TO 247973]']);
+  });
+
+  it("searches on the whole name of an artist whose name starts like a featuring credit", async () => {
+    await askFirst({ ...GOTYE, artist: "FTISLAND, Vsnares" });
+    expect(musicBrainzSearches.map((search) => search.query)).toEqual(['recording:"Somebody That I Used To Know" AND artist:"FTISLAND" AND dur:[241973 TO 247973]']);
+  });
+
+  it("makes no call once the paste has stopped waiting for it", async () => {
+    const { id } = await seed();
+    await enqueue(id);
+    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await askFirst(GOTYE, Date.now() + 500)).toEqual({ kind: "failed", error: "the paste stopped waiting", calls: 0 });
+    await linesDrained();
+    expect(musicBrainzSearches).toEqual([]);
+  });
+
+  it("is served before the bops already waiting, a second after the call before it and a second before the next", async () => {
+    const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
+    for (const bop of bops) await enqueue(bop.id);
+    while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(await askFirst()).toEqual({ kind: "answered", isrcs: [], calls: 1 });
+    await linesDrained();
+
+    const [search] = musicBrainzSearches;
+    const [first, second, third] = musicBrainzCalls;
+    expect(musicBrainzCalls).toHaveLength(3);
+    expect(search!.at - first!.at).toBeGreaterThanOrEqual(1000);
+    expect(second!.at - search!.at).toBeGreaterThanOrEqual(1000);
+    expect(third!.at - second!.at).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("is tried once more a second after a busy answer", async () => {
+    let busy = true;
+    musicBrainzSearchAnswers(() => {
+      if (!busy) return { body: searchGotyeJson };
+      busy = false;
+      return BUSY;
+    });
+    expect(await askFirst()).toEqual({ kind: "answered", isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"], calls: 2 });
+    const [busyAt, againAt] = musicBrainzSearches.map((search) => search.at);
+    expect(againAt! - busyAt!).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("fails after a second busy answer, and isn't tried a third time", async () => {
+    musicBrainzSearchAnswers(() => BUSY);
+    expect(await askFirst()).toEqual({ kind: "failed", error: "MusicBrainz answered 503", calls: 2 });
+    expect(musicBrainzSearches).toHaveLength(2);
+  });
+
+  it("fails without a second try when the search fails another way", async () => {
+    musicBrainzSearchAnswers(() => ({ status: 500 }));
+    expect(await askFirst()).toEqual({ kind: "failed", error: "MusicBrainz answered 500", calls: 1 });
+    expect(musicBrainzSearches).toHaveLength(1);
+  });
+});
+
+describe("a line whose try fails before the finder is called", () => {
+  it("waits the gap before the next try", async () => {
+    const askedAt: number[] = [];
+    const fake = addQueuedFinder("gapped", {
+      queued: { gapMs: 300, tries: 2 },
+      answer: () => {
+        askedAt.push(Date.now());
+        return [];
+      },
+    });
+    const { id } = await seed();
+    // The line's store reads every finder's Apps as it is built, inside the try: the first read fails.
+    let reads = 0;
+    Object.defineProperty(fake.finder, "apps", {
+      get: () => {
+        if (reads++ === 0) throw new Error("the bop can't be read");
+        return ["youtube"];
+      },
+    });
+    const queuedAt = Date.now();
+    await enqueue(id, "gapped");
+    await linesDrained();
+
+    expect(askedAt).toHaveLength(1);
+    expect(askedAt[0]! - queuedAt).toBeGreaterThanOrEqual(300);
+  });
+});
+
+describe("a line whose finder does I/O before its first request", () => {
+  const GAP_MS = 300;
+  // Long enough that the next turn's own I/O (the alarm, reading the bop) can't make up for it.
+  const SLOW_START_MS = 250;
+  const slowStart = () => new Promise((resolve) => setTimeout(resolve, SLOW_START_MS));
+
+  it("sends no two requests closer than its gap", async () => {
+    let turns = 0;
+    addQueuedFinder("slow-start", {
+      queued: { gapMs: GAP_MS },
+      answer: async (details, fetcher) => {
+        // Only the first turn is slow to start: its request comes late, the next one at once.
+        if (turns++ === 0) await slowStart();
+        await fetcher(`https://musicbrainz.org/ws/2/isrc/${details.isrc}?fmt=json`);
+        return [];
+      },
+    });
+    const [rick, other] = [await seed(RICK), await seed(OTHER)];
+    await enqueue(rick.id, "slow-start");
+    await enqueue(other.id, "slow-start");
+    await linesDrained();
+
+    const [first, second] = musicBrainzCalls;
+    expect(musicBrainzCalls).toHaveLength(2);
+    expect(second!.at - first!.at).toBeGreaterThanOrEqual(GAP_MS);
+  });
+
+  it("tries a paste's busy call once more no sooner than its gap after the request", async () => {
+    addQueuedFinder("slow-start", { queued: { gapMs: GAP_MS } });
+    let tries = 0;
+    addQueuedIsrcSource("slow-source", "slow-start", async (_, fetcher) => {
+      if (tries++ === 0) {
+        await slowStart();
+        await fetcher("https://musicbrainz.org/ws/2/recording?query=busy");
+        throw new AnsweredError("MusicBrainz", 503);
+      }
+      await fetcher("https://musicbrainz.org/ws/2/recording?query=again");
+      return [];
+    });
+    const answer = await lineOf(env.LINES, "slow-start").askFirst("slow-source", RICK, Date.now() + 3000);
+
+    expect(answer).toEqual({ kind: "answered", isrcs: [], calls: 2 });
+    const [busy, again] = musicBrainzSearches;
+    expect(again!.at - busy!.at).toBeGreaterThanOrEqual(GAP_MS);
+  });
+});
+
+describe("a line whose finder needs a secret", () => {
+  it("gives the finder its own secrets from the Worker's env", async () => {
+    const fake = addQueuedFinder("keyed", { secrets: ["TEST_SECRET"] });
+    const { id } = await seed();
+    await enqueue(id, "keyed");
+    await linesDrained();
+    expect(fake.secretsGiven).toEqual([{ TEST_SECRET: "test-secret-value" }]);
+  });
+});
+
+describe("a line whose finder's App refuses a call for a reason that isn't the song's", () => {
+  it("doesn't count it against the budget, and asks again on the bop's next look", async () => {
+    let refuse = true;
+    const fake = addQueuedFinder("refused", {
+      queued: { askAgainAfterMs: 60_000, perDay: 1 },
+      answer: () => {
+        if (refuse) throw new NotAnswered("quota spent");
+        return [youtube("searched")];
+      },
+    });
+    const { id } = await seed();
+    await enqueue(id, "refused");
+    await linesDrained();
+    expect(await storedMatches(id)).toEqual({ spotify: "source" });
+
+    refuse = false;
+    expect(await enqueue(id, "refused")).toBe(true);
+    await linesDrained();
+    expect(fake.asked).toHaveLength(2);
+    expect(await storedMatches(id)).toEqual({ spotify: "source", youtube: "fuzzy" });
+  });
+});
+
+describe("a line with a day's budget", () => {
+  it("makes no more calls in a day than the budget, and asks the finder's fallback after them", async () => {
+    const fake = addQueuedFinder("budgeted", { queued: { perDay: 2 }, answer: () => [youtube("searched")], fallback: () => [youtube("fellBack")] });
+    const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
+    for (const bop of bops) await enqueue(bop.id, "budgeted");
+    await linesDrained();
+
+    expect(fake.asked.map((details) => details.isrc)).toEqual(["GBARL0600786", "USQX91300809"]);
+    expect(fake.askedOverBudget.map((details) => details.isrc)).toEqual(["NOAAA8500001"]);
+    const links = await Promise.all(bops.map(async (bop) => (await env.BOPS.getByName(bop.id).read())!.links.find((link) => link.provider === "youtube")?.providerId));
+    expect(links).toEqual(["searched", "searched", "fellBack"]);
+  });
+
+  it("makes no call at all once the budget is spent, for a finder with no fallback", async () => {
+    const fake = addQueuedFinder("budgeted", { queued: { perDay: 1 }, answer: () => [youtube("searched")] });
+    const [first, second] = [await seed(RICK), await seed(OTHER)];
+    await enqueue(first.id, "budgeted");
+    await enqueue(second.id, "budgeted");
+    await linesDrained();
+
+    expect(fake.asked).toHaveLength(1);
+    expect(await storedMatches(first.id)).toEqual({ spotify: "source", youtube: "fuzzy" });
+    expect(await storedMatches(second.id)).toEqual({ spotify: "source" });
+  });
+
+  it("counts every try against the budget", async () => {
+    let calls = 0;
+    addQueuedFinder("budgeted", {
+      queued: { perDay: 2, tries: 3 },
+      answer: () => {
+        calls++;
+        throw new Error("down");
+      },
+    });
+    const { id } = await seed();
+    await enqueue(id, "budgeted");
+    await linesDrained();
+    expect(calls).toBe(2);
+  });
+});

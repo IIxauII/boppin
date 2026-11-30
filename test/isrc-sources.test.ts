@@ -1,0 +1,107 @@
+import { env } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { IsrcAnswer, IsrcSource } from "../src/isrc-sources";
+import { itunesGate } from "../src/apps/apple";
+import type { TrackMeta } from "../src/types";
+import { resetBops } from "./bops";
+import { HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
+
+const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
+const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
+
+/** A source that makes no request: it gives `answer`, or never answers. */
+function fakeSource(name: string, options: Partial<Pick<IsrcSource, "kind" | "app" | "secrets">> & { wait?: "direct" | "queued"; answer?: IsrcAnswer | "never"; throws?: boolean }, asked: string[]): IsrcSource {
+  const find = async (): Promise<IsrcAnswer> => {
+    asked.push(name);
+    if (options.throws === true) throw new Error(`${name} is down`);
+    if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
+    return options.answer ?? NOTHING;
+  };
+  const shared = { name, kind: options.kind ?? "by-name", secrets: options.secrets ?? [], find, ...(options.app === undefined ? {} : { app: options.app }) };
+  return options.wait === "queued" ? { ...shared, wait: "queued", line: "musicbrainz", inLine: async () => [] } : { ...shared, wait: "direct" };
+}
+
+const found = (...isrcs: string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
+
+function setup(isrcSources: readonly IsrcSource[], secrets: Record<string, string> = {}) {
+  const fake = recordedFetcher({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
+  const { looks, store } = testLooksFor(env, fake.fetch, { now: () => Date.now(), log: () => {}, itunesGate: itunesGate(() => null), isrcSources, secrets });
+  return { store, paste: (input: string) => looks.paste(input, "boppin.test") };
+}
+
+async function failureOf(pending: Promise<unknown>): Promise<unknown> {
+  try {
+    await pending;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected the paste to fail");
+}
+
+const COULD_NOT_FIND = { code: "not_found", message: "boppin couldn't find this song." };
+
+beforeEach(resetBops);
+
+describe("the ISRC sources a paste without an ISRC asks", () => {
+  it("stop at the first that gives an ISRC: the bop shows it, and no later source is asked", async () => {
+    const asked: string[] = [];
+    const { paste } = setup([fakeSource("misses", {}, asked), fakeSource("finds", { answer: found("QZPRB2600001", "QZPRB2600002") }, asked), fakeSource("later", { answer: found("QZPRB2600003") }, asked)]);
+    const { bop } = await paste(SPOTIFY_LINK);
+    expect(bop.recording.isrc).toBe("QZPRB2600001");
+    expect(asked).toEqual(["misses", "finds"]);
+  });
+
+  it("are asked by track first, then by name directly, then through a line, whatever the list's order", async () => {
+    const asked: string[] = [];
+    const { paste } = setup([fakeSource("queued", { wait: "queued" }, asked), fakeSource("by-name", {}, asked), fakeSource("by-track", { kind: "by-track", app: "spotify" }, asked)]);
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
+    expect(asked).toEqual(["by-track", "by-name", "queued"]);
+  });
+
+  it("ask a by-track source only for a paste from its own App", async () => {
+    const asked: string[] = [];
+    const { paste } = setup([fakeSource("deezer-api", { kind: "by-track", app: "deezer", answer: found("QZPRB2600001") }, asked), fakeSource("by-name", { answer: found("QZPRB2600002") }, asked)]);
+    expect((await paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600002");
+    expect(asked).toEqual(["by-name"]);
+  });
+
+  it("leave out a source whose secret isn't set, and ask it once the secret is", async () => {
+    const asked: string[] = [];
+    const keyed = fakeSource("keyed", { secrets: ["KEYED_TOKEN"], answer: found("QZPRB2600001") }, asked);
+    expect(await failureOf(setup([keyed]).paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
+    expect(asked).toEqual([]);
+    expect((await setup([keyed], { KEYED_TOKEN: "t" }).paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600001");
+  });
+
+  it("end as a miss once 3 s have gone by, asking no later source", async () => {
+    const asked: string[] = [];
+    const { paste } = setup([fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)]);
+    const started = Date.now();
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
+    expect(Date.now() - started).toBeLessThan(4500);
+    expect(asked).toEqual(["hangs"]);
+  });
+
+  it("say a music service isn't answering, naming none, when a source failed and none found an ISRC", async () => {
+    const asked: string[] = [];
+    const { paste } = setup([fakeSource("deezer", { app: "deezer", throws: true }, asked), fakeSource("misses", {}, asked)]);
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
+    expect(asked).toEqual(["deezer", "misses"]);
+  });
+
+  it("lead a paste whose ISRCs two bops hold to the first in source order", async () => {
+    const asked: string[] = [];
+    const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") }, asked)]);
+    const seed = (isrc: string, id: string) => {
+      const meta: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc };
+      return store.recordPaste({ source: { meta, link: { provider: "deezer", providerId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
+    };
+    const first = await seed("QZPRB2600001", "1");
+    const second = await seed("QZPRB2600002", "2");
+    const { bop } = await paste(SPOTIFY_LINK);
+    expect(bop.recording.id).toBe(second.bop.recording.id);
+    expect((await store.find({ isrcs: ["QZPRB2600001"] }))?.recording.id).toBe(first.bop.recording.id);
+  });
+});

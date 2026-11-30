@@ -1,0 +1,13 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "made-up-etag-videos-topic",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "made-up-etag-6",
+      "id": "-aIiQj79b6Q",
+      "contentDetails": { "duration": "PT3M33S", "dimension": "2d", "definition": "hd", "caption": "false", "licensedContent": true, "contentRating": {}, "projection": "rectangular" }
+    }
+  ],
+  "pageInfo": { "totalResults": 1, "resultsPerPage": 1 }
+}

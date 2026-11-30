@@ -1,0 +1,281 @@
+import type { BopStore } from "./bop-store";
+import { PasteError } from "./lib/errors";
+import { describe } from "./lib/log";
+import { notALink, notASourceApp, parseLink, type TrackRef } from "./lib/parse-url";
+import { musicServiceNotAnswering, CATALOG, appName } from "./apps/catalog";
+import type { SourceApp } from "./source-apps";
+import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
+import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
+import type { Steps } from "./look-steps";
+import type { Bop, AppId, AppLink, TrackMeta } from "./types";
+
+/**
+ * - Throws PasteError, carrying the user's message and status, when the input can't be converted.
+ *   Any other throw is a failed record step or an app failure the caller answers with 502.
+ * - A paste answers as soon as the bop is stored: the song's details and its ISRCs. When its source
+ *   app gives none, the ISRC sources are asked in turn (`askIsrcSources`). No ISRC, no bop. The
+ *   finders not needed for that run after the answer, in `look`.
+ * - A paste whose ISRCs a stored bop holds joins it: the first in source order. One whose source
+ *   app gives the ISRC joins without asking a finder. Any paste that joins a bop starts a re-check
+ *   in `look` only when the bop is due.
+ * - A known bop comes back without asking any app. When it is due, a re-check runs in `look`.
+ * - `look` is already running, never rejects, and stores each real link as it is found. The
+ *   caller keeps its request alive for it (`ctx.waitUntil`).
+ * - `upstreamCalls` counts the requests made before the answer, Apple's pages read in other
+ *   invocations included.
+ * - Logs at most one outcome event before the answer (resolved | joined), and one after it for the
+ *   look (looked | look_failed, or refreshed | refresh_failed for a re-check), plus whatever the
+ *   steps and the store log.
+ */
+export interface Looks {
+  /** `ownHost` is the host boppin is served from for this request, so a pasted link to one of its own bops is recognised. */
+  paste(input: string, ownHost?: string): Promise<Pasted>;
+  /**
+   * A share page opening. A person's opening starts a re-check when the bop is due and no look runs;
+   * a Preview bot's never does. Null when there is no such bop.
+   */
+  open(id: string, byPerson: boolean): Promise<Opened | null>;
+}
+
+export interface LooksDeps {
+  /** Production runs each step as an invocation of its own. */
+  steps: Steps;
+  /** Must read the same clock as `steps`' record steps: isDue and checked_at compare against each other. */
+  store: Pick<BopStore, "find" | "open" | "isDue" | "recheckAsk" | "startLook">;
+  /** The ones switched on. */
+  finders: readonly AnyFinder[];
+  /** The ones switched on. */
+  isrcSources: readonly IsrcSourcePlan[];
+  /** The ones switched on: a paste from any other is refused before anything is asked. */
+  sourceApps: readonly Pick<SourceApp, "id">[];
+  log(entry: Record<string, unknown>): void;
+}
+
+export interface Pasted {
+  bop: Bop;
+  /** True when the link was already known and no app had to be asked before the answer. */
+  cached: boolean;
+  upstreamCalls: number;
+  look: Promise<void> | null;
+}
+
+export interface Opened {
+  bop: Bop;
+  /** True while a look for the bop runs, this opening's own or an earlier one. */
+  looking: boolean;
+  look: Promise<void> | null;
+}
+
+export function createLooks(deps: LooksDeps): Looks {
+  return {
+    async paste(input, ownHost) {
+      const counter = counting(deps.steps);
+      const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...deps, steps: counter.steps });
+      // The look isn't counted: it runs after the answer.
+      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, deps, nextLook) };
+    },
+
+    async open(id, byPerson) {
+      const opened = await deps.store.open(id);
+      if (opened === null) return null;
+      const { bop, looking } = opened;
+      if (looking || !byPerson || !deps.store.isDue(bop)) return { bop, looking, look: null };
+      // Another opening may have taken the lock since: its look is running, so this page listens too.
+      if (!(await deps.store.startLook(id))) return { bop, looking: true, look: null };
+      return { bop, looking: true, look: lookFor(bop, deps, "refreshed") };
+    },
+  };
+}
+
+/** `nextLook` names the look to run after the answer, its lock already taken. */
+type PastedBop = Pick<Pasted, "bop" | "cached"> & { nextLook: LookOutcome | null };
+
+type LookOutcome = "looked" | "refreshed";
+
+function counting(steps: Steps): { steps: Steps; calls(): number } {
+  let total = 0;
+  const add = async <T extends { calls: number }>(pending: Promise<T>): Promise<T> => {
+    const result = await pending;
+    total += result.calls;
+    return result;
+  };
+  return {
+    calls: () => total,
+    steps: {
+      expand: (short) => add(steps.expand(short)),
+      isrc: (isrc) => add(steps.isrc(isrc)),
+      source: (track) => add(steps.source(track)),
+      findLinks: (finder, details) => add(steps.findLinks(finder, details)),
+      findIsrcs: (source, ask) => add(steps.findIsrcs(source, ask)),
+      // Record steps ask no music app.
+      recordPaste: (look) => steps.recordPaste(look),
+      recordFound: (id, links) => steps.recordFound(id, links),
+      recordLook: (look) => steps.recordLook(look),
+    },
+  };
+}
+
+/** No finder can fail the paste: a miss leaves the search link. */
+function findLinks(details: TrackMeta, missing: readonly AppId[], finders: readonly FinderPlan[], deps: LooksDeps, onFound?: (links: AppLink[]) => Promise<void>): Promise<RealLinks> {
+  return findRealLinks(details, missing, (finder, known) => deps.steps.findLinks(finder, known), finders, onFound);
+}
+
+/**
+ * The finders a bop is still missing real links from, after the answer, with the look lock held.
+ * Also asks Spotify again when it only gave a title the first time. Never rejects: whatever
+ * isn't stored stays a search link, and the lock frees itself.
+ */
+async function lookFor(bop: Bop, deps: LooksDeps, outcome: LookOutcome): Promise<void> {
+  const { recording } = bop;
+  try {
+    let source: TrackMeta | null = null;
+    let failed = false;
+    const sourceLink = bop.links.find((link) => link.match === "source");
+    const spotifyOn = deps.sourceApps.some((app) => app.id === "spotify");
+    if (spotifyOn && recording.artist.length === 0 && sourceLink?.provider === "spotify" && sourceLink.providerId !== null) {
+      const again = await deps.steps.source({ kind: "track", provider: "spotify", id: sourceLink.providerId, storefront: null, canonical: sourceLink.url });
+      if (again.ok && again.meta.artist.length > 0) source = again.meta;
+      else failed = true;
+    }
+    const ask = deps.store.recheckAsk(bop, source);
+    const found = await findLinks(ask.details, ask.apps, findersAtOnce(deps.finders), deps, async (links) => {
+      try {
+        await deps.steps.recordFound(recording.id, links);
+      } catch (error) {
+        // The look's end stores it, and sends it to the open pages then.
+        deps.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
+      }
+    });
+    failed = failed || found.failed;
+
+    await deps.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
+    deps.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.provider), failed });
+  } catch (error) {
+    deps.log({ event: outcome === "looked" ? "look_failed" : "refresh_failed", id: recording.id, error: describe(error) });
+  }
+}
+
+async function reuse(bop: Bop, deps: LooksDeps): Promise<PastedBop> {
+  const due = deps.store.isDue(bop) && (await deps.store.startLook(bop.recording.id));
+  return { bop, cached: true, nextLook: due ? "refreshed" : null };
+}
+
+async function pasteWith(input: string, ownHost: string | undefined, deps: LooksDeps): Promise<PastedBop> {
+  const { store } = deps;
+  const parsed = parseLink(input, ownHost);
+  if (parsed.kind === "words") throw notALink();
+  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceApps.some((app) => app.id === parsed.provider)) {
+    throw notASourceApp(appName(parsed.provider));
+  }
+
+  // A share ID is random, so a missing one has nothing to look up.
+  if (parsed.kind === "share") {
+    const bop = await store.find({ id: parsed.id });
+    if (bop === null) throw new PasteError("not_found", "That boppin link doesn't exist any more. Paste the song link from your music app instead.");
+    return reuse(bop, deps);
+  }
+
+  const pastedLinks: string[] = [];
+  let track: TrackRef;
+  let sourceInHand: { meta: TrackMeta; link: AppLink } | null = null;
+  if (parsed.kind === "isrc") {
+    const byIsrc = await store.find({ isrcs: [parsed.isrc] });
+    if (byIsrc !== null) return reuse(byIsrc, deps);
+    const onDeezer = await deps.steps.isrc(parsed.isrc);
+    if (!onDeezer.ok) throw failure(onDeezer);
+    track = onDeezer.track;
+    sourceInHand = { meta: onDeezer.meta, link: onDeezer.link };
+    pastedLinks.push(track.canonical);
+  } else {
+    pastedLinks.push(parsed.canonical);
+    const cached = await store.find({ pastedLink: parsed.canonical });
+    if (cached !== null) return reuse(cached, deps);
+
+    if (parsed.kind === "short") {
+      const expanded = await deps.steps.expand(parsed);
+      if (!expanded.ok) throw failure(expanded);
+      track = expanded.track;
+      pastedLinks.push(track.canonical);
+      const viaTarget = await store.find({ pastedLink: track.canonical }, pastedLinks);
+      if (viaTarget !== null) return reuse(viaTarget, deps);
+    } else {
+      track = parsed;
+    }
+  }
+
+  // An earlier bop pasted from another app may already link to this track.
+  const linked = await store.find({ track: { provider: track.provider, providerId: track.id } }, pastedLinks);
+  if (linked !== null) return reuse(linked, deps);
+
+  let source = sourceInHand;
+  if (source === null) {
+    const looked = await deps.steps.source(track);
+    if (!looked.ok) throw failure(looked);
+    source = looked;
+  }
+
+  const { isrcs, found, known, appFailed } = await isrcsOf(track, source.meta, parsed.kind === "isrc" ? parsed.isrc : null, deps);
+  // The ISRC is what keeps one bop per song. A new bop can't be made from details it may not keep:
+  // it needs a finder's title (bopDetails).
+  const withoutDetails = source.meta.notKept === true && !known && found.details.title === undefined;
+  if (isrcs.length === 0 || withoutDetails) {
+    if (appFailed) throw musicServiceNotAnswering();
+    throw new PasteError("not_found", "boppin couldn't find this song.");
+  }
+
+  // A look that failed, or that had only a title to go on, is repeated sooner than a clean miss.
+  const recorded = await deps.steps.recordPaste({
+    source: { meta: source.meta, link: source.link },
+    links: found.links,
+    details: found.details,
+    isrcs,
+    failed: found.failed || source.meta.artist.length === 0,
+    pastedLinks,
+  });
+
+  deps.log({
+    event: recorded.joined ? "joined" : "resolved",
+    id: recorded.bop.recording.id,
+    source: track.provider,
+    isrc: recorded.bop.recording.isrc,
+    matches: Object.fromEntries(recorded.bop.links.map((link) => [link.provider, link.match])),
+  });
+  return { bop: recorded.bop, cached: false, nextLook: recorded.startedLook ? (recorded.joined ? "refreshed" : "looked") : null };
+}
+
+interface PasteIsrcs {
+  /** In source order: the bop shows the first. */
+  isrcs: string[];
+  /** What the paste found before its answer, beside the source app's own details. */
+  found: RealLinks;
+  /** True when a stored bop holds the source app's ISRC, so no finder was asked. */
+  known: boolean;
+  /** True when no ISRC was found because an App failed. */
+  appFailed: boolean;
+}
+
+/**
+ * A bop that already holds the source app's ISRC is joined without waiting for a finder: what the
+ * bop is missing is looked for after the answer, and only when it is due. A pasted ISRC was looked
+ * up before Deezer was asked. Without an ISRC from the source app, the ISRC sources are asked.
+ */
+async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, deps: LooksDeps): Promise<PasteIsrcs> {
+  if (meta.isrc === null) {
+    const chain = await askIsrcSources({ track, details: meta }, deps.isrcSources, (source, ask) => deps.steps.findIsrcs(source, ask));
+    if (chain.ranOut) deps.log({ event: "isrc_wait_ran_out", source: track.provider });
+    return { isrcs: chain.isrcs, found: chain, known: false, appFailed: chain.appFailed };
+  }
+  const isrcs = [meta.isrc];
+  const known = pastedIsrc !== meta.isrc && (await deps.store.find({ isrcs })) !== null;
+  const missing = CATALOG.map((app) => app.id).filter((app) => app !== track.provider);
+  const found = known ? NOTHING_FOUND : await findLinks(meta, missing, pasteFinders(deps.finders), deps);
+  return { isrcs, found, known, appFailed: found.failed };
+}
+
+const NOTHING_FOUND: RealLinks = { links: [], details: {}, failed: false };
+
+function failure(outcome: { code: PasteError["code"] | null; message: string }): Error {
+  return outcome.code === null ? new Error(outcome.message) : new PasteError(outcome.code, outcome.message);
+}
+
+export { PasteError };

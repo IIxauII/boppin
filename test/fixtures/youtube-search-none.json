@@ -1,0 +1,7 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "made-up-etag-none",
+  "regionCode": "DE",
+  "pageInfo": { "totalResults": 0, "resultsPerPage": 10 },
+  "items": []
+}

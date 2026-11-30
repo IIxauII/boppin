@@ -1,0 +1,220 @@
+import { env, runInDurableObject } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { BopStore } from "../src/bop-store";
+import type { Bop, AppLink, TrackMeta } from "../src/types";
+import { resetBops, storedMatches, testBopStore, testStart } from "./bops";
+import innerTubeRickJson from "./fixtures/innertube-search-rick.json?raw";
+import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
+import quotaExceededJson from "./fixtures/youtube-quota-exceeded.json?raw";
+import searchRickJson from "./fixtures/youtube-search-rick.json?raw";
+import videosRickJson from "./fixtures/youtube-videos-rick.json?raw";
+import { linesDrained } from "./lines";
+import { musicBrainzAnswers, musicBrainzCalls } from "./musicbrainz";
+import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
+
+let T0 = testStart();
+const DAY = 24 * 60 * 60 * 1000;
+const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
+const SPOTIFY: AppLink = { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+/** What MusicBrainz knows of the song when it has a Tidal link and no YouTube one. */
+const TIDAL_ONLY = { body: JSON.stringify({ isrc: RICK.isrc, recordings: [{ length: RICK.durationMs, relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }] }] }) };
+const FOUND = { search: { body: searchRickJson }, videos: { body: videosRickJson }, innerTube: { body: innerTubeRickJson } };
+
+async function paste(store: BopStore): Promise<Bop> {
+  const { bop } = await store.recordPaste({ source: { meta: RICK, link: SPOTIFY }, links: [], details: {}, failed: false, pastedLinks: [] });
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  await linesDrained();
+  return bop;
+}
+
+async function recheck(store: BopStore, bop: Bop): Promise<void> {
+  expect(await store.startLook(bop.recording.id)).toBe(true);
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  await linesDrained();
+}
+
+/** Neither running nor failed: a failed look would make the bop due again ten minutes on. */
+async function endedWell(store: (now: number) => BopStore, bop: Bop): Promise<void> {
+  const opened = (await store(T0).open(bop.recording.id))!;
+  expect(opened.looking).toBe(false);
+  expect(store(T0 + 11 * 60 * 1000).isDue(opened.bop)).toBe(false);
+}
+
+const storeAt = (now: number) => testBopStore(() => now);
+
+const youTubeLine = () => env.LINES.getByName("youtube");
+
+async function spendTheDay(calls = 100): Promise<void> {
+  const today = Math.floor(Date.now() / DAY);
+  await runInDurableObject(youTubeLine(), (_, state) => state.storage.sql.exec("INSERT INTO spent (day, calls) VALUES (?, ?)", today, calls));
+}
+
+async function spentToday(): Promise<number | undefined> {
+  return runInDurableObject(youTubeLine(), (_, state) => state.storage.sql.exec<{ calls: number }>("SELECT calls FROM spent").toArray()[0]?.calls);
+}
+
+beforeEach(async () => {
+  await resetBops();
+  T0 = testStart();
+});
+
+describe("the YouTube Music search finder", () => {
+  it("finds a new bop's YouTube Music link when MusicBrainz has none", async () => {
+    switchOnYouTube();
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["search", "videos"]);
+    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.provider === "youtube")).toEqual({
+      provider: "youtube",
+      providerId: "rickTopic01",
+      url: "https://music.youtube.com/watch?v=rickTopic01",
+      match: "fuzzy",
+    });
+  });
+
+  it("spends no search on a bop MusicBrainz has a YouTube link for", async () => {
+    switchOnYouTube();
+    musicBrainzAnswers({ [RICK.isrc!]: { body: musicBrainzJson } });
+    youTubeAnswers(FOUND);
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual([]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "isrc" });
+  });
+
+  it("searches once on a re-check of a bop made before it, and not again on a re-check within 30 days", async () => {
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    const bop = await paste(storeAt(T0));
+    expect(youTubeCalls).toEqual([]);
+
+    switchOnYouTube();
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["search"]);
+
+    await recheck(storeAt(T0 + 2 * DAY), bop);
+    expect(musicBrainzCalls).toHaveLength(1);
+    expect(youTubeCalls).toEqual(["search"]);
+    await endedWell(storeAt, bop);
+  });
+
+  it("answers nothing once the day's searches are used up while InnerTube is switched off, and the next look searches", async () => {
+    switchOnYouTube();
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    await spendTheDay();
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual([]);
+    await endedWell(storeAt, bop);
+
+    await runInDurableObject(youTubeLine(), (_, state) => state.storage.sql.exec("DELETE FROM spent"));
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["search", "videos"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("finds a new bop's YouTube Music link through InnerTube once the day's searches are used up", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    await spendTheDay();
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["innertube"]);
+    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.provider === "youtube")).toEqual({
+      provider: "youtube",
+      providerId: "lYBUbBu4W08",
+      url: "https://music.youtube.com/watch?v=lYBUbBu4W08",
+      match: "fuzzy",
+    });
+    expect(await spentToday()).toBe(100);
+    await endedWell(storeAt, bop);
+  });
+
+  it("calls no InnerTube while the day has searches left", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    await spendTheDay(99);
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["search", "videos"]);
+    expect(await spentToday()).toBe(100);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("answers nothing when InnerTube's answer is in a shape it doesn't know, and the next look asks again", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers({ ...FOUND, innerTube: { body: JSON.stringify({ contents: {} }) } });
+    await spendTheDay();
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["innertube"]);
+    expect(await storedMatches(bop.recording.id)).not.toHaveProperty("youtube");
+    await endedWell(storeAt, bop);
+
+    youTubeAnswers(FOUND);
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("asks InnerTube in the same turn when YouTube says the quota is spent before the line's count is", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers({ ...FOUND, search: { status: 403, body: quotaExceededJson } });
+    await spendTheDay(40);
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["search", "innertube"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+    expect(await spentToday()).toBe(40);
+    await endedWell(storeAt, bop);
+  });
+
+  it("answers nothing when InnerTube blocks the call, and the next look asks again", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers({ ...FOUND, innerTube: { status: 429 } });
+    await spendTheDay();
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["innertube"]);
+    await endedWell(storeAt, bop);
+
+    youTubeAnswers(FOUND);
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("answers nothing when YouTube says the quota is spent while InnerTube is switched off, and the next look searches", async () => {
+    switchOnYouTube();
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers({ search: { status: 403, body: quotaExceededJson } });
+    await spendTheDay(40);
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["search"]);
+    expect(await spentToday()).toBe(40);
+    await endedWell(storeAt, bop);
+
+    youTubeAnswers(FOUND);
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("is switched off without its key, and the look ends well", async () => {
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    const bop = await paste(storeAt(T0));
+
+    expect(musicBrainzCalls).toHaveLength(1);
+    expect(youTubeCalls).toEqual([]);
+    expect(await storedMatches(bop.recording.id)).not.toHaveProperty("youtube");
+    await endedWell(storeAt, bop);
+  });
+});

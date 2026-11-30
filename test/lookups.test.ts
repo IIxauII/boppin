@@ -1,0 +1,71 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+import { parseLink, type TrackRef } from "../src/lib/parse-url";
+import { ISRC_SOURCES } from "../src/isrc-sources";
+import { localLookups } from "../src/lookups";
+import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/apps/apple";
+import { tidalAccess } from "../src/apps/tidal";
+import { FINDERS } from "../src/real-links";
+import { switchedOn } from "../src/secrets";
+import { SOURCE_APPS } from "../src/source-apps";
+import songPageHtml from "./fixtures/apple-song.html?raw";
+import spotifyHtml from "./fixtures/spotify-track.html?raw";
+import { recordedFetcher, type Recorded } from "./helpers";
+
+function lookups(routes: Record<string, Recorded>, applePages?: ApplePages) {
+  const fake = recordedFetcher(routes);
+  const logged: Array<Record<string, unknown>> = [];
+  const log = (entry: Record<string, unknown>) => void logged.push(entry);
+  const apple = appleAccess({ gate: itunesGate(() => null), pages: applePages, now: () => 1, log });
+  const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
+  return { fake, logged, lookups: localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn({}, FINDERS), isrcSources: switchedOn({}, ISRC_SOURCES), sourceApps: switchedOn({}, SOURCE_APPS), lines: env.LINES, env: {} }) };
+}
+
+describe("lookups: every method returns data, never throws", () => {
+  it("reports a source that doesn't exist with the message for the user", async () => {
+    const { lookups: l } = lookups({ "https://open.spotify.com/": { status: 404 } });
+    const track = parseLink("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") as TrackRef;
+    expect(await l.source(track)).toEqual({ ok: false, code: "not_found", message: "Spotify doesn't have a song at that link.", calls: 1 });
+  });
+
+  it("reports an unexpected failure without a user message, and logs it", async () => {
+    const { lookups: l, logged } = lookups({});
+    const track = parseLink("https://www.deezer.com/track/14408104") as TrackRef;
+    const result = await l.source(track);
+    expect(result).toMatchObject({ ok: false, code: null, calls: 1 });
+    expect(logged[0]).toMatchObject({ event: "lookup_failed" });
+  });
+
+  it("returns the source with its link and the number of requests it took", async () => {
+    const { lookups: l } = lookups({ "https://open.spotify.com/track/": { body: spotifyHtml } });
+    const track = parseLink("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x") as TrackRef;
+    expect(await l.source(track)).toMatchObject({
+      ok: true,
+      calls: 1,
+      meta: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
+      link: { provider: "spotify", match: "source", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" },
+    });
+  });
+
+  it("counts an Apple page read elsewhere on the lookup's behalf", async () => {
+    const asked: string[] = [];
+    const applePages: ApplePages = {
+      search: async () => [],
+      song: async (id, storefront) => (asked.push(`song ${storefront} ${id}`), parseSongPage(songPageHtml, id, storefront)),
+    };
+    const { lookups: l, fake } = lookups({ "https://itunes.apple.com/": { status: 429, headers: { "Retry-After": "30" } } }, applePages);
+    const track = parseLink("https://music.apple.com/de/song/never-gonna-give-you-up/1559523359") as TrackRef;
+    // The refused Lookup, and the song page read elsewhere.
+    expect(await l.source(track)).toMatchObject({ ok: true, calls: 2, meta: { title: "Never Gonna Give You Up" }, link: { provider: "apple", match: "source" } });
+    expect(asked).toEqual(["song de 1559523359"]);
+    expect(fake.calls).toHaveLength(1);
+  });
+
+  it("answers a source app that is switched off with a failure, and asks nobody", async () => {
+    const { lookups: l, fake, logged } = lookups({});
+    const track: TrackRef = { kind: "track", provider: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" };
+    expect(await l.source(track)).toEqual({ ok: false, code: null, message: "unknown source app: tidal", calls: 0 });
+    expect(fake.calls).toEqual([]);
+    expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source app: tidal" }]);
+  });
+});

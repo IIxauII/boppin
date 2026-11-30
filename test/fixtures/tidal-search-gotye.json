@@ -1,0 +1,98 @@
+{
+  "data": [
+    {
+      "id": "Somebody That I Used To Know Gotye, Kimbra",
+      "type": "searchResults",
+      "attributes": { "query": "Somebody That I Used To Know Gotye, Kimbra", "trackingId": "00000000-0000-4000-8000-000000000001" },
+      "relationships": {
+        "tracks": {
+          "data": [
+            { "id": "13467719", "type": "tracks" },
+            { "id": "900000001", "type": "tracks" },
+            { "id": "900000002", "type": "tracks" }
+          ],
+          "links": { "self": "/searchResults/Somebody%20That%20I%20Used%20To%20Know%20Gotye%2C%20Kimbra/relationships/tracks?countryCode=DE&include=tracks", "next": "/searchResults/Somebody%20That%20I%20Used%20To%20Know%20Gotye%2C%20Kimbra/relationships/tracks?countryCode=DE&include=tracks&page%5Bcursor%5D=REMOVED" }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "13467719",
+      "type": "tracks",
+      "attributes": {
+        "title": "Somebody That I Used To Know",
+        "isrc": "AUZS21100040",
+        "duration": "PT4M5S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.88,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/13467719", "meta": { "type": "TIDAL_SHARING" } }]
+      },
+      "relationships": {
+        "artists": {
+          "data": [
+            { "id": "3652822", "type": "artists" },
+            { "id": "3653207", "type": "artists" }
+          ],
+          "links": { "self": "/tracks/13467719/relationships/artists?countryCode=DE" }
+        }
+      }
+    },
+    {
+      "id": "900000001",
+      "type": "tracks",
+      "attributes": {
+        "title": "Somebody That I Used To Know",
+        "version": "Tiësto Remix",
+        "isrc": "AUZS21100099",
+        "duration": "PT4M5S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.41,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/900000001", "meta": { "type": "TIDAL_SHARING" } }]
+      },
+      "relationships": {
+        "artists": {
+          "data": [
+            { "id": "3652822", "type": "artists" },
+            { "id": "3653207", "type": "artists" }
+          ],
+          "links": { "self": "/tracks/900000001/relationships/artists?countryCode=DE" }
+        }
+      }
+    },
+    {
+      "id": "900000002",
+      "type": "tracks",
+      "attributes": {
+        "title": "Somebody That I Used To Know",
+        "isrc": "QZPRB2600099",
+        "duration": "PT4M2S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.12,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/900000002", "meta": { "type": "TIDAL_SHARING" } }]
+      },
+      "relationships": {
+        "artists": {
+          "data": [{ "id": "900000003", "type": "artists" }],
+          "links": { "self": "/tracks/900000002/relationships/artists?countryCode=DE" }
+        }
+      }
+    },
+    { "id": "3652822", "type": "artists", "attributes": { "name": "Gotye", "popularity": 0.55 } },
+    { "id": "3653207", "type": "artists", "attributes": { "name": "Kimbra", "popularity": 0.41 } },
+    { "id": "900000003", "type": "artists", "attributes": { "name": "Walk off the Earth", "popularity": 0.3 } }
+  ],
+  "links": { "self": "/searchResults?countryCode=DE&filter%5Bquery%5D=Somebody%20That%20I%20Used%20To%20Know%20Gotye%2C%20Kimbra&include=tracks%2Ctracks.artists" }
+}

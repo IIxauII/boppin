@@ -1,0 +1,47 @@
+import type { AppOptions } from "./app";
+import { itunesGate, type ItunesGate } from "./apps/apple";
+import { deezerGate, watchDeezer } from "./apps/deezer";
+import { tidalAccess, type TidalAccess } from "./apps/tidal";
+import { songSuggest } from "./song-search";
+import type { Fetcher } from "./types";
+import { visitorAllowed } from "./visitor-limit";
+
+export interface IsolateBase {
+  /** As it reaches the network: `isolateParts` puts the watch for Deezer's refusals around it. */
+  fetcher: Fetcher;
+  now(): number;
+  log(entry: Record<string, unknown>): void;
+  /** What the isolates of one data centre share; null where there is none. */
+  sharedCache(): Cache | null;
+}
+
+export interface IsolateParts {
+  readonly itunesGate: ItunesGate;
+  /** `base.fetcher`, closing the Deezer gate when Deezer refuses a call. */
+  readonly watched: Fetcher;
+  readonly tidal: TidalAccess;
+  /** The suggestions go through `watched`, under the visitor limit. */
+  appOptions(looksFor: AppOptions["looksFor"]): AppOptions;
+}
+
+/**
+ * What one isolate keeps for all its invocations, built once when the isolate starts: upstream
+ * health (the iTunes and Deezer gates) and TIDAL's token, which is then fetched once for as long
+ * as it lasts, not per look. Each is also shared, through the cache, with the data centre's other
+ * isolates.
+ */
+export function isolateParts(base: IsolateBase): IsolateParts {
+  const { now, log, sharedCache } = base;
+  const deezerThrottle = deezerGate(sharedCache);
+  const watched = watchDeezer(base.fetcher, deezerThrottle, { now, log });
+  return {
+    itunesGate: itunesGate(sharedCache),
+    watched,
+    tidal: tidalAccess({ now, sharedCache }),
+    // A suggestion call is one Deezer call, so it runs in the request's own invocation.
+    appOptions: (looksFor) => ({
+      looksFor,
+      suggestFor: (env, request) => songSuggest({ fetcher: watched, throttled: () => deezerThrottle.throttled(now()), allowed: () => visitorAllowed(env.SUGGESTIONS, request), log }),
+    }),
+  };
+}

@@ -1,0 +1,216 @@
+import { appleFinder, type AppleLook } from "./apps/apple";
+import { bandcampFinder } from "./apps/bandcamp";
+import { onAppHost } from "./apps/catalog";
+import { deezerFinder, type DeezerLook } from "./apps/deezer";
+import { musicBrainzFinder } from "./apps/musicbrainz";
+import { qqMusicFinder } from "./apps/qqmusic";
+import { tidalFinder, type TidalLook } from "./apps/tidal";
+import { youTubeFinder } from "./apps/youtube";
+import type { NeedsSecrets, SecretValues } from "./secrets";
+import type { Fetcher, MatchKind, AppId, AppLink, TrackMeta } from "./types";
+
+/** A missing, null or empty value is not known. */
+export type FoundDetails = Partial<Pick<TrackMeta, "isrc" | "title" | "artist" | "album" | "durationMs" | "artworkUrl">>;
+
+export interface LinksFound {
+  links: AppLink[];
+  details: FoundDetails;
+  /** True when an app failed, as opposed to answering "no match": worth asking again soon. */
+  failed: boolean;
+  calls: number;
+}
+
+/** It carries no count: the paste counts each step's `calls` as it answers. */
+export type RealLinks = Omit<LinksFound, "calls">;
+
+/** What the scheduler needs to know of a finder to decide whether to ask it. */
+export interface FinderPlan {
+  name: string;
+  apps: readonly AppId[];
+  canRun(details: TrackMeta): boolean;
+}
+
+/** Asked at once, in the look. */
+export interface Finder extends FinderPlan, NeedsSecrets {
+  /** Throws when the app fails; `findLinks` turns that into a failed result. */
+  find(details: TrackMeta, tools: FinderTools): Promise<Pick<LinksFound, "links" | "details">>;
+}
+
+/**
+ * Asked through its line (`src/line.ts`) once the look's own finders have answered, for a bop that
+ * one of `apps` still has no real link for. Why: ADR 2.
+ */
+export interface QueuedFinder extends FinderPlan, NeedsSecrets {
+  queued: {
+    /** The least time between two calls of its line. */
+    gapMs: number;
+    /** A call that fails goes back to the end of the line, this many times in all. */
+    tries: number;
+    /** `ask` is called at most this often in a UTC day, every try counted. */
+    perDay?: number;
+    /** A bop it answered for this recently isn't asked about again. */
+    askAgainAfterMs?: number;
+    /**
+     * The name of the queued finder it follows: it is queued once that one has answered, and only
+     * while one of its own `apps` is still without a real link. Not when that one failed, whose
+     * answer is then unknown.
+     */
+    follows?: string;
+  };
+  /**
+   * Throws when the call fails; throws `NotAnswered` (`src/lib/errors.ts`) when the App refused it
+   * for a reason that isn't the song's, and `BudgetSpent` when that reason is the App's own count
+   * of the day. `secrets` are the finder's own, by the names it gave.
+   */
+  ask(details: TrackMeta, fetcher: Fetcher, secrets: SecretValues): Promise<AppLink[]>;
+  /**
+   * Asked in `ask`'s place once the day's budget is spent, or right after an `ask` that threw
+   * `BudgetSpent`. Without it, or when it throws `NotAnswered`, the turn counts as no call made,
+   * and the bop is asked again on its next look.
+   */
+  whenBudgetSpent?(details: TrackMeta, fetcher: Fetcher, secrets: SecretValues): Promise<AppLink[]>;
+}
+
+export type AnyFinder = Finder | QueuedFinder;
+
+/** Requests through `deezer`, `apple` and `fetcher` are counted. */
+export interface FinderTools {
+  deezer: DeezerLook;
+  apple: AppleLook;
+  tidal: TidalLook;
+  fetcher: Fetcher;
+  /** The finder's own, by the names it gave. */
+  secrets: SecretValues;
+}
+
+export function foundNothing(failed: boolean): LinksFound {
+  return { links: [], details: {}, failed, calls: 0 };
+}
+
+/**
+ * Every finder boppin has, each defined in the module of the place it asks. Nothing runs from this
+ * list as it is: each `env` gives its own, through `switchedOn` (`src/secrets.ts`), without the
+ * finders whose secrets aren't set.
+ *
+ * Order matters among the ones asked at once: an earlier finder's details win over a later one's,
+ * and its link wins a tie.
+ */
+export const FINDERS: readonly AnyFinder[] = [deezerFinder, appleFinder, tidalFinder, musicBrainzFinder, youTubeFinder, qqMusicFinder, bandcampFinder];
+
+export function queuedFinders(finders: readonly AnyFinder[]): QueuedFinder[] {
+  return finders.filter((finder): finder is QueuedFinder => "queued" in finder);
+}
+
+export function findersAtOnce(finders: readonly AnyFinder[]): Finder[] {
+  return finders.filter((finder): finder is Finder => !("queued" in finder));
+}
+
+/**
+ * Only the Apps of the finders that are switched on make a look start or a bop due. A search link
+ * for any other App is swapped only when a finder asked for one of these happens to have its link.
+ */
+export function coveredApps(finders: readonly AnyFinder[]): Set<AppId> {
+  return new Set(finders.flatMap((finder) => finder.apps));
+}
+
+/**
+ * The finders a paste whose source app gave the ISRC waits for before it answers: Deezer's gives
+ * the details a TIDAL paste can't keep. A paste without an ISRC asks the ISRC sources instead
+ * (`src/isrc-sources.ts`). Every other finder asked at once runs after the answer.
+ */
+export function pasteFinders(finders: readonly AnyFinder[]): Finder[] {
+  return findersAtOnce(finders).filter((finder) => finder.name === "deezer");
+}
+
+export type FindLinks = (finder: string, details: TrackMeta) => Promise<LinksFound>;
+
+/** Gets the links that are final so far; whatever it throws, the scheduler goes on. */
+export type OnFound = (links: AppLink[]) => Promise<void>;
+
+/**
+ * Every finder that covers a `missing` App and can run on the details known so far is asked at once;
+ * each answer that adds details lets the waiting finders try again, and one that never can run is
+ * skipped. Answers merge in the finder list's order.
+ *
+ * `details` are the song's own and win over any found; the result's `details` are only the found ones.
+ *
+ * An App's link goes to `onFound` as soon as every finder covering that App has answered, so it is
+ * already the one the result holds.
+ */
+export async function findRealLinks(
+  details: TrackMeta,
+  missing: readonly AppId[],
+  findLinks: FindLinks,
+  finders: readonly FinderPlan[],
+  onFound: OnFound = async () => {},
+): Promise<RealLinks> {
+  const wanted = new Set(missing);
+  const useful = finders.filter((finder) => finder.apps.some((app) => wanted.has(app)));
+  const answers = new Map<FinderPlan, LinksFound>();
+  const started = new Set<FinderPlan>();
+  const handed = new Set<AppId>();
+  const inOrder = () => useful.flatMap((finder) => answers.get(finder) ?? []);
+  const found = () => inOrder().reduce<FoundDetails>((merged, answer) => fillGaps(merged, answer.details), {});
+
+  async function handOn(): Promise<void> {
+    const settled = bestLinks(inOrder(), wanted).filter(
+      (link) => !handed.has(link.provider) && useful.every((finder) => !finder.apps.includes(link.provider) || answers.has(finder)),
+    );
+    if (settled.length === 0) return;
+    for (const link of settled) handed.add(link.provider);
+    try {
+      await onFound(settled);
+    } catch {
+      // The result still carries every link.
+    }
+  }
+
+  async function startReady(): Promise<void> {
+    const known = fillGaps(details, found());
+    const ready = useful.filter((finder) => !started.has(finder) && finder.canRun(known));
+    for (const finder of ready) started.add(finder);
+    await Promise.all(
+      ready.map(async (finder) => {
+        answers.set(finder, await findLinks(finder.name, known));
+        await handOn();
+        await startReady();
+      }),
+    );
+  }
+
+  await startReady();
+  const all = inOrder();
+  return {
+    links: bestLinks(all, wanted),
+    details: found(),
+    failed: all.some((answer) => answer.failed),
+  };
+}
+
+/** `answers` in list order, so a tie goes to the earlier finder. */
+function bestLinks(answers: readonly LinksFound[], wanted: ReadonlySet<AppId>): AppLink[] {
+  const best = new Map<AppId, AppLink>();
+  for (const link of answers.flatMap((answer) => answer.links)) {
+    if (!wanted.has(link.provider) || !onAppHost(link) || strength(link) === 0) continue;
+    const held = best.get(link.provider);
+    if (held === undefined || strength(link) > strength(held)) best.set(link.provider, link);
+  }
+  return [...best.values()];
+}
+
+export function fillGaps<T extends FoundDetails>(details: T, more: FoundDetails): T {
+  const filled: FoundDetails = { ...details };
+  for (const key of DETAIL_KEYS) {
+    if (isGap(key, filled[key]) && !isGap(key, more[key])) Object.assign(filled, { [key]: more[key] });
+  }
+  return filled as T;
+}
+
+const DETAIL_KEYS = ["isrc", "title", "artist", "album", "durationMs", "artworkUrl"] as const;
+
+const isGap = (key: (typeof DETAIL_KEYS)[number], value: string | number | null | undefined): boolean =>
+  value === null || value === undefined || ((key === "artist" || key === "title") && value === "");
+
+/** Any other match kind is not a finder's link. */
+const STRENGTH: Partial<Record<MatchKind, number>> = { isrc: 2, fuzzy: 1 };
+const strength = (link: AppLink): number => STRENGTH[link.match] ?? 0;

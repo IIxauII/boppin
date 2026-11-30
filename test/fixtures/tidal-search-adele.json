@@ -1,0 +1,67 @@
+{
+  "data": [
+    {
+      "id": "Rolling in the Deep Adele",
+      "type": "searchResults",
+      "attributes": { "query": "Rolling in the Deep Adele", "trackingId": "00000000-0000-4000-8000-000000000002" },
+      "relationships": {
+        "tracks": {
+          "data": [
+            { "id": "900000011", "type": "tracks" },
+            { "id": "900000012", "type": "tracks" }
+          ],
+          "links": { "self": "/searchResults/Rolling%20in%20the%20Deep%20Adele/relationships/tracks?countryCode=DE&include=tracks" }
+        }
+      }
+    }
+  ],
+  "included": [
+    {
+      "id": "900000011",
+      "type": "tracks",
+      "attributes": {
+        "title": "Rolling in the Deep",
+        "isrc": "GBBKS1000335",
+        "duration": "PT3M48S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.86,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/900000011", "meta": { "type": "TIDAL_SHARING" } }]
+      },
+      "relationships": {
+        "artists": {
+          "data": [{ "id": "900000013", "type": "artists" }],
+          "links": { "self": "/tracks/900000011/relationships/artists?countryCode=DE" }
+        }
+      }
+    },
+    {
+      "id": "900000012",
+      "type": "tracks",
+      "attributes": {
+        "title": "Rolling in the Deep",
+        "version": "Jamie xx Shuffle",
+        "isrc": "GBBKS1100099",
+        "duration": "PT3M48S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.33,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/900000012", "meta": { "type": "TIDAL_SHARING" } }]
+      },
+      "relationships": {
+        "artists": {
+          "data": [{ "id": "900000013", "type": "artists" }],
+          "links": { "self": "/tracks/900000012/relationships/artists?countryCode=DE" }
+        }
+      }
+    },
+    { "id": "900000013", "type": "artists", "attributes": { "name": "Adele", "popularity": 0.7 } }
+  ],
+  "links": { "self": "/searchResults?countryCode=DE&filter%5Bquery%5D=Rolling%20in%20the%20Deep%20Adele&include=tracks%2Ctracks.artists" }
+}

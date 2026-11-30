@@ -1,0 +1,32 @@
+{
+  "data": {
+    "id": "1781883",
+    "type": "tracks",
+    "attributes": {
+      "title": "Never Gonna Give You Up",
+      "isrc": "GBARL0600786",
+      "duration": "PT3M33S",
+      "explicit": false,
+      "key": "UNKNOWN",
+      "keyScale": "UNKNOWN",
+      "mediaTags": ["LOSSLESS"],
+      "popularity": 0.87,
+      "accessType": "PUBLIC",
+      "externalLinks": [{ "href": "https://tidal.com/browse/track/1781883", "meta": { "type": "TIDAL_SHARING" } }]
+    },
+    "relationships": {
+      "artists": {
+        "data": [{ "id": "4356", "type": "artists" }],
+        "links": { "self": "/tracks/1781883/relationships/artists?countryCode=DE" }
+      }
+    }
+  },
+  "included": [
+    {
+      "id": "4356",
+      "type": "artists",
+      "attributes": { "name": "Rick Astley", "popularity": 0.62, "externalLinks": [{ "href": "https://tidal.com/browse/artist/4356", "meta": { "type": "TIDAL_SHARING" } }] }
+    }
+  ],
+  "links": { "self": "/tracks/1781883?countryCode=DE&include=artists" }
+}

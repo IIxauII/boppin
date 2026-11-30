@@ -1,0 +1,6 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "made-up-etag-videos-none",
+  "items": [],
+  "pageInfo": { "totalResults": 0, "resultsPerPage": 0 }
+}

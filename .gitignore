@@ -1,0 +1,12 @@
+node_modules/
+.wrangler/
+.cloudflare/
+.dev.vars
+.env
+.review-receipts/
+*.log
+__pycache__/
+.DS_Store
+worker-configuration.d.ts
+mise.local.toml
+mise.local.lock

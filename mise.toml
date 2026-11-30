@@ -1,0 +1,36 @@
+# package.json "engines" stays the compatibility floor (Node 22+); this file pins what we develop on.
+# Kept to plain [tools] and [tasks] so it loads without `mise trust`.
+
+[tools]
+node = "26"
+
+[tasks.install]
+description = "Install npm dependencies exactly as package-lock.json records them"
+run = "npm ci"
+
+[tasks.typecheck]
+description = "Generate binding types, then run tsc"
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Run vitest in the Workers runtime, no network"
+run = "npm test"
+
+[tasks.check]
+description = "Typecheck, then test: the local gate before a PR"
+run = ["npm run typecheck", "npm test"]
+
+# Run it once per machine.
+[tasks.browsers]
+description = "Install Chromium for Playwright, with its system libraries and fonts (needs sudo)"
+run = "npx playwright install --with-deps chromium"
+
+# usage: mise run browser-checks <base> <song-link> <out-dir>
+[tasks.browser-checks]
+description = "Paste a link in a real browser against a site, check it, and take the screenshots"
+run = "node scripts/live-browser.mjs"
+
+# Needs `mise run browsers` once.
+[tasks.page-checks]
+description = "Run the share and landing pages' scripts in Chromium (docs/development.md, Develop, says what they cover)"
+run = "node scripts/page-checks/run.mjs"

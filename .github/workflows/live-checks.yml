@@ -1,0 +1,74 @@
+# Checks the live site from GitHub's network.
+name: Live checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Site to check
+        default: https://boppin.de
+      spotify:
+        description: A Spotify song link
+        required: true
+      apple:
+        description: An Apple Music song link
+        required: true
+      deezer:
+        description: A Deezer song link
+        required: true
+      browser_link:
+        description: A song link for the browser to paste
+        required: true
+
+permissions:
+  contents: read
+
+# bash with pipefail, so a failing check fails the step even though its output is piped to tee.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: ${{ inputs.base }}
+      SPOTIFY: ${{ inputs.spotify }}
+      APPLE: ${{ inputs.apple }}
+      DEEZER: ${{ inputs.deezer }}
+      BROWSER_LINK: ${{ inputs.browser_link }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jdx/mise-action@v5
+
+      - name: How this runner resolves the site
+        run: |
+          host="${BASE#https://}"
+          mkdir -p out
+          {
+            echo "date: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "NS $host: $(dig +short NS "$host" | sort | tr '\n' ' ')"
+            echo "A $host: $(dig +short A "$host" | sort | tr '\n' ' ')"
+            echo "TXT $host: $(dig +short TXT "$host" | tr '\n' ' ')"
+            echo "TXT _dmarc.$host: $(dig +short TXT "_dmarc.$host" | tr '\n' ' ')"
+            curl -s -o /dev/null -w "GET $BASE/ -> %{http_code} from %{remote_ip}, certificate check %{ssl_verify_result}\n" "$BASE/"
+            curl -s -o /dev/null -w "GET https://www.$host/s/x?y=1 -> %{http_code} Location: %{redirect_url}, certificate check %{ssl_verify_result}\n" "https://www.$host/s/x?y=1" || echo "www.$host: no answer"
+          } | tee out/dns.txt
+
+      - name: Six checks with curl
+        run: python3 scripts/live-checks.py "$BASE" "$SPOTIFY" "$APPLE" "$DEEZER" | tee out/checks.txt
+
+      - name: Browser checks and screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          mise run install
+          mise run browsers
+          mise run browser-checks "$BASE" "$BROWSER_LINK" out/screenshots | tee out/browser.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-checks
+          path: out/

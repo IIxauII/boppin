@@ -1,0 +1,108 @@
+// Drives a real browser against the live site and takes the screenshots for the screenshots branch.
+// usage: node scripts/live-browser.mjs <base> <song-link> <out-dir>
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { build } from "esbuild";
+import { chromium } from "playwright";
+
+// A share page has a button for every App in the Catalog. src/ imports without file extensions,
+// which Node can't load, so the Catalog is bundled first.
+const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
+const bundle = join(bundleDir, "catalog.mjs");
+await build({ entryPoints: [new URL("../src/apps/catalog.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
+const { CATALOG } = await import(pathToFileURL(bundle).href);
+rmSync(bundleDir, { recursive: true });
+const APPS = CATALOG.map((app) => app.id);
+
+/** What keeps the buttons from being each Catalog App once, each with an https link; empty when nothing does. */
+function catalogMismatch(buttons) {
+  const names = buttons.map((button) => button.app);
+  const problems = {
+    missing: APPS.filter((app) => !names.includes(app)).sort(),
+    "not in the Catalog": names.filter((app) => !APPS.includes(app)).sort(),
+    twice: [...new Set(names.filter((app, index) => names.indexOf(app) !== index))].sort(),
+    "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.app),
+  };
+  return Object.entries(problems).filter(([, apps]) => apps.length > 0).map(([what, apps]) => `${what} ${JSON.stringify(apps)}`).join("; ");
+}
+
+const [base, link, out] = process.argv.slice(2);
+if (!base || !link || !out) {
+  console.error("usage: node scripts/live-browser.mjs <base> <song-link> <out-dir>");
+  process.exit(2);
+}
+mkdirSync(out, { recursive: true });
+
+const browser = await chromium.launch();
+let failed = false;
+const check = (name, passed, detail) => {
+  if (!passed) failed = true;
+  console.log(`[${passed ? "PASS" : "FAIL"}] browser · ${name}: ${detail}`);
+};
+
+const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+const page = await desktop.newPage();
+const landing = await page.goto(`${base}/`);
+check("landing page", landing.status() === 200, `GET ${base}/ -> ${landing.status()}`);
+const started = Date.now();
+await page.locator("#url").focus();
+await page.evaluate((value) => {
+  const input = document.getElementById("url");
+  input.value = value;
+  input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
+}, link);
+await page.waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/.test(url.pathname) && url.search === "", { timeout: 45000 }).catch(() => {});
+const id = new URL(page.url()).pathname.slice("/s/".length);
+const copyFilled = await page.locator(".pass-on [data-copy].filled").isVisible().catch(() => false);
+check("paste lands on the share page as the Maker", /^[0-9A-Za-z]{8}$/.test(id) && copyFilled, `pasted ${link} -> ${page.url()} after ${Date.now() - started} ms, Copy filled: ${copyFilled}`);
+
+await page.goto(`${base}/s/${id}`);
+const share = await page.evaluate(() => ({
+  title: document.querySelector("h1.title")?.textContent,
+  artist: document.querySelector(".artist")?.textContent,
+  coverLoaded: (() => { const img = document.querySelector(".art img"); return Boolean(img && img.complete && img.naturalWidth > 0); })(),
+  buttons: [...document.querySelectorAll(".share-wrap a.app")].map((a) => ({ app: a.dataset.app, search: a.classList.contains("is-search"), href: a.href })),
+}));
+const mismatch = catalogMismatch(share.buttons);
+const shown = JSON.stringify({ ...share, buttons: share.buttons.map((button) => button.app + (button.search ? "(search)" : "")) });
+check("share page", Boolean(share.title) && share.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${APPS.length} Apps: ${mismatch}` : ", one per Catalog App"));
+
+// Save an app the way a person does: open the song in it, then press the bar's Yes link.
+const real = (share.buttons.find((button) => !button.search && button.app !== "spotify") ?? share.buttons[0])?.app;
+const opened = desktop.waitForEvent("page");
+await page.click(`.share-wrap a.app[data-app="${real}"]`);
+await (await opened).close();
+await page.waitForSelector(".remember:not([hidden])");
+const offered = await page.textContent("[data-remember-name]");
+await Promise.all([page.waitForURL(/[?&]saved=/), page.click("[data-remember-yes]")]);
+const confirmed = await page.textContent(".notice");
+check("bar saves the app", Boolean(confirmed?.startsWith("Done.")), `bar offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`);
+const cookies = await desktop.cookies(base);
+const cookie = cookies.find((entry) => entry.name === "app");
+check("cookie set", cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax", JSON.stringify(cookie));
+const second = await desktop.request.get(`${base}/s/${id}`, { maxRedirects: 0 });
+check("second visit redirects", second.status() === 302, `GET /s/${id} with cookie -> ${second.status()} Location: ${second.headers()["location"]}`);
+await desktop.close();
+
+const sizes = {
+  375: { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  1440: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+};
+for (const [width, device] of Object.entries(sizes)) {
+  for (const scheme of ["light", "dark"]) {
+    const context = await browser.newContext({ ...device, colorScheme: scheme });
+    const shot = await context.newPage();
+    for (const [name, path] of [["landing", "/"], ["share-maker", `/s/${id}?made=1`], ["share", `/s/${id}`]]) {
+      await shot.goto(`${base}${path}`, { waitUntil: "networkidle" });
+      await shot.evaluate(() => document.activeElement?.blur());
+      await shot.screenshot({ path: `${out}/${name}-${width}-${scheme}.png`, fullPage: width === "375" && name !== "landing" });
+    }
+    await context.close();
+  }
+}
+console.log(`screenshots written to ${out}`);
+
+await browser.close();
+process.exit(failed ? 1 : 0);

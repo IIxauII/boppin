@@ -1,0 +1,55 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "boppin",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-10",
+  // Off: a workers.dev host sits outside the boppin.de zone, so the zone's bot challenge and rules
+  // would not cover it, and search engines would index a second copy of the site.
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./public" },
+  // Custom Domains: the deploy creates the DNS records and certificates. www only redirects to
+  // the bare domain (see src/app.ts).
+  "routes": [
+    { "pattern": "boppin.de", "custom_domain": true },
+    { "pattern": "www.boppin.de", "custom_domain": true }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "boppin",
+      "database_id": "6ce47180-35db-486f-9059-8bd96b0bb5ea",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Each bop lives in its own Durable Object, named by its share ID (see src/bop-object.ts). D1
+  // holds only the index: the ways from an ISRC, a track or a pasted link to a share ID.
+  // LINES holds one object per queued finder, named after it: the line of bops waiting for that
+  // finder's call (see src/line.ts).
+  "durable_objects": {
+    "bindings": [
+      { "name": "BOPS", "class_name": "BopObject" },
+      { "name": "LINES", "class_name": "Line" }
+    ]
+  },
+  // The Free plan has only SQLite-backed Durable Objects.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BopObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["MusicBrainzLine"] },
+    // The calls waiting in the old line are dropped with it: their bops fall due on the next re-check.
+    { "tag": "v3", "deleted_classes": ["MusicBrainzLine"], "new_sqlite_classes": ["Line"] }
+  ],
+  // Per visitor, keyed on the IP address: a brake on scripts, not a quota. Counts are approximate
+  // and kept per Cloudflare location (see src/visitor-limit.ts). Links aren't limited.
+  "ratelimits": [
+    { "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // The Worker calls its own LookSteps entrypoint, so each lookup at a music app and the final
+  // store run as separate invocations, each with its own CPU budget (see src/index.ts).
+  "services": [{ "binding": "STEPS", "service": "boppin", "entrypoint": "LookSteps" }],
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.1 }
+  }
+}

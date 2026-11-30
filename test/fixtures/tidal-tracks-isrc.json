@@ -1,0 +1,56 @@
+{
+  "data": [
+    {
+      "id": "51130851",
+      "type": "tracks",
+      "attributes": {
+        "title": "Never Gonna Give You Up",
+        "isrc": "GBARL0600786",
+        "duration": "PT3M34S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.31,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/51130851", "meta": { "type": "TIDAL_SHARING" } }]
+      }
+    },
+    {
+      "id": "1781883",
+      "type": "tracks",
+      "attributes": {
+        "title": "Never Gonna Give You Up",
+        "isrc": "GBARL0600786",
+        "duration": "PT3M33S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.87,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/1781883", "meta": { "type": "TIDAL_SHARING" } }]
+      }
+    },
+    {
+      "id": "96530721",
+      "type": "tracks",
+      "attributes": {
+        "title": "Never Gonna Give You Up",
+        "isrc": "GBARL0600786",
+        "duration": "PT3M33S",
+        "explicit": false,
+        "key": "UNKNOWN",
+        "keyScale": "UNKNOWN",
+        "mediaTags": ["LOSSLESS"],
+        "popularity": 0.04,
+        "accessType": "PUBLIC",
+        "externalLinks": [{ "href": "https://tidal.com/browse/track/96530721", "meta": { "type": "TIDAL_SHARING" } }]
+      }
+    }
+  ],
+  "links": {
+    "self": "/tracks?countryCode=DE&filter%5Bisrc%5D=GBARL0600786",
+    "next": "/tracks?countryCode=DE&filter%5Bisrc%5D=GBARL0600786&page%5Bcursor%5D=REMOVED"
+  }
+}

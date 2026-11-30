@@ -1,0 +1,213 @@
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "../src/app";
+import type { PasteLook, LookResult } from "../src/bop-store";
+import type { TrackRef } from "../src/lib/parse-url";
+import { bindingSteps, type Steps } from "../src/look-steps";
+import { songSuggest } from "../src/song-search";
+import type { TrackMeta } from "../src/types";
+import { looksEnded, resetBops } from "./bops";
+import searchPageHtml from "./fixtures/apple-search.html?raw";
+import songPageHtml from "./fixtures/apple-song.html?raw";
+import { itunesGate as newItunesGate } from "../src/apps/apple";
+import { HEALTHY, recordedFetcher, testLooksFor, type Recorded } from "./helpers";
+
+const META: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
+const TRACK: TrackRef = { kind: "track", provider: "spotify", id: "4uLU6hMCjMI75M1A2tKUQC", storefront: null, canonical: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" };
+
+const cpu = () => Promise.reject(new Error("Worker exceeded CPU time limit."));
+
+function cutOff(): Steps {
+  return {
+    expand: cpu,
+    isrc: cpu,
+    source: cpu,
+    findLinks: cpu,
+    findIsrcs: cpu,
+    recordPaste: cpu,
+    recordFound: cpu,
+    recordLook: cpu,
+  };
+}
+
+function overCutOffBinding() {
+  const logged: Array<Record<string, unknown>> = [];
+  return { logged, steps: bindingSteps(cutOff(), (entry) => void logged.push(entry)) };
+}
+
+describe("binding adapter: a lookup whose call is refused or cut off", () => {
+  const failed = { ok: false, code: null, message: "Worker exceeded CPU time limit.", calls: 0 };
+  const lookups: Array<[string, (steps: Steps) => Promise<unknown>, unknown]> = [
+    ["expand", (steps) => steps.expand({ kind: "short", provider: "spotify", url: "https://spotify.link/abc", canonical: "https://spotify.link/abc" }), failed],
+    ["isrc", (steps) => steps.isrc("GBARL0600786"), failed],
+    ["source", (steps) => steps.source(TRACK), failed],
+    // A finder's step is logged under the finder's name.
+    ["deezer", (steps) => steps.findLinks("deezer", META), { links: [], details: {}, failed: true, calls: 0 }],
+    ["apple", (steps) => steps.findLinks("apple", META), { links: [], details: {}, failed: true, calls: 0 }],
+    // So is an ISRC source's.
+    ["musicbrainz", (steps) => steps.findIsrcs("musicbrainz", { track: TRACK, details: META, until: Date.now() + 3000 }), { isrcs: [], links: [], details: {}, failed: true, calls: 0 }],
+  ];
+
+  it.each(lookups)("%s becomes its failure result and logs step_failed", async (step, call, expected) => {
+    const { steps, logged } = overCutOffBinding();
+    await expect(call(steps)).resolves.toEqual(expected);
+    expect(logged).toEqual([{ event: "step_failed", step, error: "Worker exceeded CPU time limit." }]);
+  });
+
+  it("passes a failing record step on, so it fails the paste", async () => {
+    const { steps } = overCutOffBinding();
+    await expect(steps.recordPaste({} as PasteLook)).rejects.toThrow("Worker exceeded CPU time limit.");
+    await expect(steps.recordFound("Ab3dE9xZ", [])).rejects.toThrow("Worker exceeded CPU time limit.");
+    await expect(steps.recordLook({} as LookResult)).rejects.toThrow("Worker exceeded CPU time limit.");
+  });
+});
+
+
+const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+const PASTE_FAILED = "A music service didn&#39;t answer. Try again in a minute.";
+
+type Fetch = (request: Request) => Promise<Response>;
+
+function form(url: string): Request {
+  return new Request("https://boppin.test/api/paste", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url }).toString() });
+}
+
+/** Each App's match kind on the share page: `search` or `real`. */
+async function sharePage(fetch: Fetch, location: string): Promise<Record<string, string>> {
+  const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
+  return Object.fromEntries([...page.matchAll(/<a class="app app-([\w-]+)( is-search)?"/g)].map((match) => [match[1], match[2] === undefined ? "real" : "search"]));
+}
+
+function appOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
+  const fake = recordedFetcher(HEALTHY);
+  const logged: Array<Record<string, unknown>> = [];
+  const itunesGate = newItunesGate(() => null);
+  const log = (entry: Record<string, unknown>) => void logged.push(entry);
+  const app = createApp({
+    looksFor: (env) =>
+      testLooksFor(env, fake.fetch, {
+        now: () => Date.now(),
+        log,
+        itunesGate,
+        steps: (inProcess) => bindingSteps({ ...inProcess, ...cut(inProcess) }, log),
+      }),
+    suggestFor: () => songSuggest({ fetcher: fake.fetch, throttled: async () => false, allowed: async () => true, log }),
+  });
+  const contexts: ExecutionContext[] = [];
+  const fetch: Fetch = (request) => {
+    const ctx = createExecutionContext();
+    contexts.push(ctx);
+    return app.fetch(request, env, ctx);
+  };
+  const settled = () => Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
+  return { fetch, settled, logged };
+}
+
+describe("binding adapter in a paste", () => {
+  beforeEach(resetBops);
+
+  it("keeps the bop when Apple's call is cut off after the answer: Apple keeps its search link", async () => {
+    const { fetch, settled, logged } = appOverBinding((inProcess) => ({
+      findLinks: (finder, details) => (finder === "apple" ? cpu() : inProcess.findLinks(finder, details)),
+    }));
+    const response = await fetch(form(SPOTIFY_LINK));
+    expect(response.status).toBe(303);
+    await settled();
+    expect(await sharePage(fetch, response.headers.get("Location")!)).toMatchObject({ spotify: "real", deezer: "real", apple: "search" });
+    expect(logged).toContainEqual({ event: "step_failed", step: "apple", error: "Worker exceeded CPU time limit." });
+  });
+
+  it("answers a cut-off source step with the same 502 as an app that doesn't answer", async () => {
+    const { fetch, logged } = appOverBinding(() => ({ source: cpu }));
+    const response = await fetch(form(SPOTIFY_LINK));
+    expect(response.status).toBe(502);
+    expect(await response.text()).toContain(PASTE_FAILED);
+    expect(logged).toContainEqual({ event: "step_failed", step: "source", error: "Worker exceeded CPU time limit." });
+  });
+
+  it("fails the paste when the record step is cut off", async () => {
+    const { fetch } = appOverBinding(() => ({ recordPaste: cpu }));
+    const response = await fetch(form(SPOTIFY_LINK));
+    expect(response.status).toBe(502);
+    expect(await response.text()).toContain(PASTE_FAILED);
+  });
+
+  it("keeps the paste's answer when the look's record steps are cut off after it", async () => {
+    const { fetch, settled, logged } = appOverBinding(() => ({ recordFound: cpu, recordLook: cpu }));
+    const response = await fetch(form(SPOTIFY_LINK));
+    expect(response.status).toBe(303);
+    await settled();
+    expect(logged).toContainEqual(expect.objectContaining({ event: "found_write_failed" }));
+    expect(logged).toContainEqual(expect.objectContaining({ event: "look_failed", error: "Worker exceeded CPU time limit." }));
+  });
+});
+
+/** Runs every step through the real STEPS binding. */
+const throughWorker: Fetch = (request) => exports.default.fetch(request);
+
+/** The look runs after the Worker's answer, where the test can't wait on it: read the page until Apple's link is in. */
+async function onceAppleIsIn(location: string): Promise<Record<string, string>> {
+  for (let tries = 0; tries < 50; tries++) {
+    const shown = await sharePage(throughWorker, location);
+    if (shown.apple === "real") return shown;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return sharePage(throughWorker, location);
+}
+
+/**
+ * Answers the music apps from recordings. The steps run in this test's isolate, so they see this
+ * stub. The queued finders' lines have a fetcher of their own (`test/lines.ts`).
+ */
+function appsAnswer(routes: Record<string, Recorded>) {
+  const fake = recordedFetcher(routes);
+  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => fake.fetch(input instanceof Request ? input.url : String(input), init));
+  return fake;
+}
+
+// In this order: the throttled case closes the Worker's iTunes gate for the rest of the file.
+describe("production wiring: the Worker over the STEPS binding", () => {
+  beforeEach(resetBops);
+  // The look outlives the Worker's answer: let it end on the recorded answers before they go.
+  afterEach(async () => {
+    await looksEnded();
+    vi.restoreAllMocks();
+  });
+
+  it("pastes a Spotify link with each step an invocation of its own, and finds Apple's link after the answer", async () => {
+    const fake = appsAnswer(HEALTHY);
+    const response = await throughWorker(form(`${SPOTIFY_LINK}?si=abc`));
+    expect(response.status).toBe(303);
+    expect(response.headers.get("X-Boppin-Upstream-Calls")).toBe("2");
+    expect(await onceAppleIsIn(response.headers.get("Location")!)).toEqual({
+      spotify: "real",
+      apple: "real",
+      deezer: "real",
+      youtube: "search",
+      tidal: "search",
+      amazon: "search",
+      soundcloud: "search",
+      qobuz: "search",
+      audiomack: "search",
+      bandcamp: "search",
+      qqmusic: "search",
+    });
+    expect(fake.calls).toHaveLength(3);
+  });
+
+  it("reads Apple's pages after the answer when the iTunes API is throttled", async () => {
+    const fake = appsAnswer({
+      ...HEALTHY,
+      "https://itunes.apple.com/search": { status: 429, headers: { "Retry-After": "30" } },
+      "https://music.apple.com/de/search": { body: searchPageHtml },
+      "https://music.apple.com/de/song/": { body: songPageHtml },
+    });
+    const response = await throughWorker(form(SPOTIFY_LINK));
+    expect(response.status).toBe(303);
+    expect((await onceAppleIsIn(response.headers.get("Location")!)).apple).toBe("real");
+    // The search page, then three song pages: every hit's recorded page is on "3 Originals", not
+    // the shared "Whenever You Need Somebody", so none stops the reading before the cap.
+    expect(fake.calls.filter((url) => url.startsWith("https://music.apple.com/"))).toHaveLength(4);
+  });
+});

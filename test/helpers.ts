@@ -1,0 +1,131 @@
+import { createApp } from "../src/app";
+import type { BopStore } from "../src/bop-store";
+import { log } from "../src/lib/log";
+import { isolateParts } from "../src/isolate-parts";
+import { lookParts } from "../src/look-parts";
+import { appleAccess, type ItunesGate } from "../src/apps/apple";
+import { tidalAccess, type TidalAccess } from "../src/apps/tidal";
+import type { Looks } from "../src/looks";
+import type { Steps } from "../src/look-steps";
+import type { IsrcSource } from "../src/isrc-sources";
+import type { AnyFinder } from "../src/real-links";
+import type { SourceApp } from "../src/source-apps";
+import type { Fetcher } from "../src/types";
+import deezerSearchJson from "./fixtures/deezer-search.json?raw";
+import deezerTrackJson from "./fixtures/deezer-track.json?raw";
+import itunesLookupJson from "./fixtures/itunes-lookup.json?raw";
+import itunesSearchJson from "./fixtures/itunes-search.json?raw";
+import spotifyHtml from "./fixtures/spotify-track.html?raw";
+import { linesBase } from "./lines";
+
+export const HEALTHY: Record<string, Recorded> = {
+  "https://open.spotify.com/track/": { body: spotifyHtml },
+  "https://api.deezer.com/search": { body: deezerSearchJson },
+  "https://api.deezer.com/track/14408104": { body: deezerTrackJson },
+  "https://itunes.apple.com/search": { body: itunesSearchJson },
+  "https://itunes.apple.com/lookup": { body: itunesLookupJson },
+};
+
+export interface TestLooksOptions {
+  now(): number;
+  log(entry: Record<string, unknown>): void;
+  /** Keep one across pastes to see it stay closed. */
+  itunesGate: ItunesGate;
+  /** Keep one across pastes to keep its token. One of its own for each `Looks` by default. */
+  tidal?: TidalAccess;
+  steps?: (inProcess: Steps) => Steps;
+  /** Every finder there is, before `secrets` switches any off. Today's by default. */
+  finders?: readonly AnyFinder[];
+  /** Every ISRC source there is, before `secrets` switches any off. Today's by default. */
+  isrcSources?: readonly IsrcSource[];
+  /** Every source app there is, before `secrets` switches any off. Today's by default. */
+  sourceApps?: readonly SourceApp[];
+  /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
+  secrets?: Record<string, string>;
+}
+
+export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptions): { looks: Looks; store: BopStore; sourceApps: readonly SourceApp[] } {
+  const { now, log } = options;
+  const lines = linesBase(env);
+  const parts = lookParts(env, {
+    now,
+    log,
+    allFinders: options.finders ?? lines.allFinders,
+    allIsrcSources: options.isrcSources ?? lines.allIsrcSources,
+    allSourceApps: options.sourceApps,
+    secrets: options.secrets ?? lines.secrets,
+  });
+  const inProcess = parts.inProcessSteps({ fetcher, apple: appleAccess({ gate: options.itunesGate, now, log }), tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }) });
+  return parts.forRequest(options.steps?.(inProcess) ?? inProcess);
+}
+
+/** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
+export function testApp(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceApps"> = {}): ReturnType<typeof createApp> {
+  const { now = () => Date.now(), log: logTo = log, secrets, sourceApps } = options;
+  const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
+  return createApp(parts.appOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceApps })));
+}
+
+/** A recorded TIDAL search answer, keeping only the hits with these track IDs. */
+export function tidalSearchKeeping(json: string, ...ids: string[]): Recorded {
+  const body = JSON.parse(json) as { data: { relationships: { tracks: { data: { id: string }[] } } }[] };
+  const tracks = body.data[0]!.relationships.tracks;
+  tracks.data = tracks.data.filter((hit) => ids.includes(hit.id));
+  return { body: JSON.stringify(body) };
+}
+
+export interface Recorded {
+  status?: number;
+  body?: string;
+  headers?: Record<string, string>;
+}
+
+export interface FakeFetcher {
+  fetch: Fetcher;
+  calls: string[];
+}
+
+export interface TrackedBody {
+  stream: ReadableStream<Uint8Array>;
+  cancelled(): boolean;
+  pulls(): number;
+}
+
+/** Nothing is pulled until it is read (highWaterMark 0), so a body released unread shows 0 pulls. */
+export function trackedBody(parts: string[] = [], options: { failWith?: Error } = {}): TrackedBody {
+  const encoder = new TextEncoder();
+  let pulled = 0;
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      pull(controller) {
+        const part = parts[pulled++];
+        if (part !== undefined) controller.enqueue(encoder.encode(part));
+        else if (options.failWith !== undefined) controller.error(options.failWith);
+        else controller.close();
+      },
+      cancel() {
+        cancelled = true;
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return { stream, cancelled: () => cancelled, pulls: () => pulled };
+}
+
+/** A route that throws makes the request reject, as a timeout or a network error does. */
+export function recordedFetcher(routes: Record<string, Recorded | (() => Recorded)>): FakeFetcher {
+  const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
+  const calls: string[] = [];
+  return {
+    calls,
+    fetch: async (url) => {
+      calls.push(url);
+      const prefix = prefixes.find((candidate) => url.startsWith(candidate));
+      if (prefix === undefined) throw new Error(`unexpected request in test: ${url}`);
+      const route = routes[prefix] as Recorded | (() => Recorded);
+      const recorded = typeof route === "function" ? route() : route;
+      return new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers });
+    },
+  };
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "youtube#videoListResponse",
+  "etag": "made-up-etag-videos",
+  "items": [
+    {
+      "kind": "youtube#video",
+      "etag": "made-up-etag-4",
+      "id": "coverTopic1",
+      "snippet": {
+        "publishedAt": "2019-03-01T08:00:00Z",
+        "channelId": "UCmadeupcoverchannel0001",
+        "title": "Never Gonna Give You Up",
+        "description": "Provided to YouTube by Made Up Distribution\n\nNever Gonna Give You Up · Cake & Covers\n\nCovers Vol. 1",
+        "channelTitle": "Cake & Covers - Topic",
+        "categoryId": "10",
+        "liveBroadcastContent": "none"
+      },
+      "contentDetails": { "duration": "PT3M33S", "dimension": "2d", "definition": "hd", "caption": "false", "licensedContent": true, "contentRating": {}, "projection": "rectangular" }
+    },
+    {
+      "kind": "youtube#video",
+      "etag": "made-up-etag-5",
+      "id": "rickTopic01",
+      "snippet": {
+        "publishedAt": "2015-11-07T05:41:09Z",
+        "channelId": "UCmadeuprickastleytopic1",
+        "title": "Never Gonna Give You Up",
+        "description": "Provided to YouTube by Sony Music Entertainment\n\nNever Gonna Give You Up · Rick Astley\n\nWhenever You Need Somebody",
+        "channelTitle": "Rick Astley - Topic",
+        "categoryId": "10",
+        "liveBroadcastContent": "none"
+      },
+      "contentDetails": { "duration": "PT3M34S", "dimension": "2d", "definition": "hd", "caption": "false", "licensedContent": true, "contentRating": {}, "projection": "rectangular" }
+    }
+  ]
+}

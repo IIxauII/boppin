@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { ARTWORK_SOURCES } from "../src/apps/catalog";
+import { html } from "../src/ui/html";
+import { messagePage, pageResponse, type PageOptions } from "../src/ui/layout";
+
+const OPTIONS: PageOptions = {
+  title: "A page",
+  description: "What it is",
+  bodyClass: "plain",
+  body: html`<main>Hi</main>`,
+  script: "void 0;",
+  markdown: () => "Hi",
+};
+
+async function nonces(response: Response): Promise<{ style: string; script: string; styleTag: string; scriptTag: string }> {
+  const policy = response.headers.get("Content-Security-Policy") ?? "";
+  const page = await response.text();
+  return {
+    style: /style-src 'nonce-([^']+)'/.exec(policy)?.[1] ?? "",
+    script: /script-src 'nonce-([^']+)'/.exec(policy)?.[1] ?? "",
+    styleTag: /<style nonce="([^"]+)">/.exec(page)?.[1] ?? "",
+    scriptTag: /<script nonce="([^"]+)">/.exec(page)?.[1] ?? "",
+  };
+}
+
+describe("pageResponse", () => {
+  it("allows exactly the nonce the page's inline style and script carry", async () => {
+    const found = await nonces(pageResponse(OPTIONS));
+    expect(found.style).not.toBe("");
+    expect(found).toEqual({ style: found.style, script: found.style, styleTag: found.style, scriptTag: found.style });
+  });
+
+  it("makes a new nonce for every response", async () => {
+    const first = await nonces(pageResponse(OPTIONS));
+    const second = await nonces(pageResponse(OPTIONS));
+    expect(second.style).not.toBe(first.style);
+  });
+
+  it("sends the policy that allows only what a page loads", async () => {
+    const response = pageResponse(OPTIONS);
+    const { style: nonce } = await nonces(response.clone());
+    expect(response.headers.get("Content-Security-Policy")).toBe(
+      [
+        "default-src 'none'",
+        `style-src 'nonce-${nonce}'`,
+        `script-src 'nonce-${nonce}'`,
+        ["img-src", "'self'", "data:", ...ARTWORK_SOURCES].join(" "),
+        "connect-src 'self'",
+        "form-action 'self'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+      ].join("; "),
+    );
+  });
+
+  it("loads no font file: pages use the device's own font", async () => {
+    const page = await pageResponse(OPTIONS).text();
+    expect(page).not.toContain("@font-face");
+    expect(page).not.toContain('as="font"');
+  });
+
+  it("sends HTML that no shared cache keeps, and the status asked for", () => {
+    const response = pageResponse(OPTIONS, 404);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
+    expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
+    expect(pageResponse(OPTIONS).status).toBe(200);
+  });
+});
+
+describe("messagePage", () => {
+  it("is a page response with the message, kept out of search results", async () => {
+    const response = messagePage({ title: "Nothing here", text: "That <page> doesn't exist." }, 404);
+    expect(response.status).toBe(404);
+    const found = await nonces(response.clone());
+    expect(found.styleTag).toBe(found.style);
+    const page = await response.text();
+    expect(page).toContain("<h1>Nothing here</h1>");
+    expect(page).toContain("<p>That &lt;page&gt; doesn&#39;t exist.</p>");
+    expect(page).toContain('<meta name="robots" content="noindex">');
+  });
+});

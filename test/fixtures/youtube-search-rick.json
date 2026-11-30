@@ -1,0 +1,54 @@
+{
+  "kind": "youtube#searchListResponse",
+  "etag": "made-up-etag-search",
+  "nextPageToken": "CAoQAA",
+  "regionCode": "DE",
+  "pageInfo": { "totalResults": 1000000, "resultsPerPage": 10 },
+  "items": [
+    {
+      "kind": "youtube#searchResult",
+      "etag": "made-up-etag-1",
+      "id": { "kind": "youtube#video", "videoId": "dQw4w9WgXcQ" },
+      "snippet": {
+        "publishedAt": "2009-10-25T06:57:33Z",
+        "channelId": "UCuAXFkgsw1L7xaCfnd5JJOw",
+        "title": "Rick Astley - Never Gonna Give You Up (Official Music Video)",
+        "description": "The official video for “Never Gonna Give You Up” by Rick Astley.",
+        "thumbnails": { "default": { "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg", "width": 120, "height": 90 } },
+        "channelTitle": "Rick Astley",
+        "liveBroadcastContent": "none",
+        "publishTime": "2009-10-25T06:57:33Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "made-up-etag-2",
+      "id": { "kind": "youtube#video", "videoId": "coverTopic1" },
+      "snippet": {
+        "publishedAt": "2019-03-01T08:00:00Z",
+        "channelId": "UCmadeupcoverchannel0001",
+        "title": "Never Gonna Give You Up",
+        "description": "Provided to YouTube by Made Up Distribution",
+        "thumbnails": { "default": { "url": "https://i.ytimg.com/vi/coverTopic1/default.jpg", "width": 120, "height": 90 } },
+        "channelTitle": "Cake &amp; Covers - Topic",
+        "liveBroadcastContent": "none",
+        "publishTime": "2019-03-01T08:00:00Z"
+      }
+    },
+    {
+      "kind": "youtube#searchResult",
+      "etag": "made-up-etag-3",
+      "id": { "kind": "youtube#video", "videoId": "rickTopic01" },
+      "snippet": {
+        "publishedAt": "2015-11-07T05:41:09Z",
+        "channelId": "UCmadeuprickastleytopic1",
+        "title": "Never Gonna Give You Up",
+        "description": "Provided to YouTube by Sony Music Entertainment",
+        "thumbnails": { "default": { "url": "https://i.ytimg.com/vi/rickTopic01/default.jpg", "width": 120, "height": 90 } },
+        "channelTitle": "Rick Astley - Topic",
+        "liveBroadcastContent": "none",
+        "publishTime": "2015-11-07T05:41:09Z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
+import { log } from "../src/lib/log";
+import type { LineBase } from "../src/line";
+import { FINDERS, type AnyFinder, type QueuedFinder } from "../src/real-links";
+import { secretsFor, type SecretValues } from "../src/secrets";
+import type { Fetcher, AppLink, TrackMeta } from "../src/types";
+import { bandcampFetch, forgetBandcamp } from "./bandcamp";
+import { forgetMusicBrainz, musicBrainzFetch } from "./musicbrainz";
+import { forgetQqMusic, qqMusicFetch } from "./qqmusic";
+import { forgetYouTube, youTubeFetch, youTubeSecrets } from "./youtube";
+
+/** Whether a bop in a line is still unanswered, or its answer not yet stored. */
+export async function linesWaiting(): Promise<boolean> {
+  const ids = await listDurableObjectIds(env.LINES);
+  const waiting = await Promise.all(
+    ids.map((id) => runInDurableObject(env.LINES.get(id), async (_, state) => state.storage.sql.exec("SELECT 1 FROM waiting").toArray().length > 0 || (await state.storage.getAlarm()) !== null)),
+  );
+  return waiting.includes(true);
+}
+
+/** Until every bop in every line has been answered and its answer stored. */
+export async function linesDrained(timeoutMs = 10_000): Promise<void> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    if (!(await linesWaiting())) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error("the lines never drained");
+}
+
+const added: AnyFinder[] = [];
+const addedSources: IsrcSource[] = [];
+
+/**
+ * What the tests' lines are built over (`test/worker.ts`), and by default a test's store and
+ * `Looks` too, so all of them go by the same lists. Of `env`'s secrets only `TEST_SECRET` is
+ * read: a developer's own keys in `.dev.vars` would otherwise switch real finders on here. A
+ * request no queued finder's App answers is refused, so no test reaches the network.
+ */
+export function linesBase(env: object): LineBase {
+  return {
+    log,
+    fetcher: (url) => musicBrainzFetch(url) ?? qqMusicFetch(url) ?? bandcampFetch(url) ?? youTubeFetch(url) ?? Promise.reject(new Error(`unexpected request in a line: ${url}`)),
+    allFinders: [...FINDERS, ...added],
+    allIsrcSources: [...ISRC_SOURCES, ...addedSources],
+    secrets: { ...secretsFor(env, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
+  };
+}
+
+export interface FakeQueuedFinder {
+  finder: QueuedFinder;
+  /** The details of each `ask`, in order. */
+  asked: TrackMeta[];
+  /** The details of each call made once the day's budget was spent. */
+  askedOverBudget: TrackMeta[];
+  secretsGiven: SecretValues[];
+}
+
+export type FakeQueuedFinderOptions = Partial<Pick<QueuedFinder, "apps" | "canRun" | "secrets">> & {
+  queued?: Partial<QueuedFinder["queued"]>;
+  answer?: (details: TrackMeta, fetcher: Fetcher) => AppLink[] | Promise<AppLink[]>;
+  fallback?: (details: TrackMeta) => AppLink[];
+};
+
+/** A queued finder, in the finder list until the next `resetLines`. */
+export function addQueuedFinder(name: string, options: FakeQueuedFinderOptions = {}): FakeQueuedFinder {
+  const fake = fakeQueuedFinder(name, options);
+  added.push(fake.finder);
+  return fake;
+}
+
+/**
+ * A queued finder in no list. It makes no request unless its `answer` does. `fallback` is what it
+ * finds once its day's budget is spent; without one it has no `whenBudgetSpent`.
+ */
+export function fakeQueuedFinder(name: string, options: FakeQueuedFinderOptions = {}): FakeQueuedFinder {
+  const asked: TrackMeta[] = [];
+  const askedOverBudget: TrackMeta[] = [];
+  const secretsGiven: SecretValues[] = [];
+  const { fallback } = options;
+  const finder: QueuedFinder = {
+    name,
+    apps: options.apps ?? ["youtube"],
+    secrets: options.secrets ?? [],
+    canRun: options.canRun ?? (() => true),
+    queued: { gapMs: 0, tries: 1, ...options.queued },
+    async ask(details, fetcher, secrets) {
+      asked.push(details);
+      secretsGiven.push(secrets);
+      return (await options.answer?.(details, fetcher)) ?? [];
+    },
+    ...(fallback === undefined
+      ? {}
+      : {
+          async whenBudgetSpent(details: TrackMeta) {
+            askedOverBudget.push(details);
+            return fallback(details);
+          },
+        }),
+  };
+  return { finder, asked, askedOverBudget, secretsGiven };
+}
+
+/** A queued ISRC source whose call waits in `line`, in the source list until the next `resetLines`. */
+export function addQueuedIsrcSource(name: string, line: string, inLine: QueuedIsrcSource["inLine"]): void {
+  addedSources.push(fakeQueuedIsrcSource(name, line, inLine));
+}
+
+/** A queued ISRC source in no list. It finds no ISRC for a paste; only the line's `askFirst` calls `inLine`. */
+export function fakeQueuedIsrcSource(name: string, line: string, inLine: QueuedIsrcSource["inLine"]): QueuedIsrcSource {
+  return { name, kind: "by-name", wait: "queued", line, secrets: [], inLine, find: async () => ({ isrcs: [], links: [], details: {} }) };
+}
+
+/** Lets the last test's calls finish first: a call still out would answer into this test's lines. */
+export async function resetLines(): Promise<void> {
+  forgetMusicBrainz({ calls: false });
+  forgetQqMusic({ calls: false });
+  forgetBandcamp({ calls: false });
+  forgetYouTube({ calls: false });
+  await linesDrained();
+  forgetMusicBrainz({ calls: true });
+  forgetQqMusic({ calls: true });
+  forgetBandcamp({ calls: true });
+  forgetYouTube({ calls: true });
+  added.length = 0;
+  addedSources.length = 0;
+  const ids = await listDurableObjectIds(env.LINES);
+  await Promise.all(
+    ids.map((id) =>
+      runInDurableObject(env.LINES.get(id), async (_, state) => {
+        await state.storage.deleteAlarm();
+        for (const table of ["waiting", "answered", "spent", "clock"]) state.storage.sql.exec(`DELETE FROM ${table}`);
+      }),
+    ),
+  );
+}

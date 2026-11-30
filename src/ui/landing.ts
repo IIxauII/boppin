@@ -1,0 +1,69 @@
+import { appName } from "../apps/catalog";
+import type { LandingView, QuietLandingView } from "../saved-app";
+import type { SourceApp } from "../source-apps";
+import { html, type SafeHtml } from "./html";
+import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
+import { landingMarkdown } from "./markdown-pages";
+import { noticeText } from "./notice";
+import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
+import { sourceAppNames } from "./paste-instead";
+import { pageScript } from "./scripts";
+import { SUGGESTIONS_SCRIPT } from "./suggestions";
+
+/** `sourceApps` are the switched-on ones: the page's description names them. */
+export type LandingContext = { origin: string; sourceApps: readonly SourceApp[] } & (
+  | { shows: "paste-box"; savedApp: LandingView }
+  | { shows: "paste-failed"; pasted: string; error: string; savedApp: QuietLandingView }
+);
+
+// Plain links in a <details>, so it works without JavaScript.
+function changeMenu(menu: NonNullable<LandingView["changeMenu"]>): SafeHtml {
+  return html`<details class="switch"><summary>Change</summary><ul aria-label="Open links in">${menu.switchTo.map(
+    (entry) => html`<li><a href="${entry.url}" rel="nofollow">${appName(entry.app)}</a></li>`,
+  )}<li><a href="${menu.askEachTimeUrl}" rel="nofollow">Ask each time</a></li></ul></details>`;
+}
+
+const SCRIPT = pageScript(`${PASTE_BOX_SCRIPT}
+${SUGGESTIONS_SCRIPT}
+setup();`);
+
+export function landingPage(context: LandingContext, status = 200): Response {
+  return pageResponse(landingPageOptions(context), status);
+}
+
+/** Pure, so warm-up can run it. */
+export function landingPageOptions(context: LandingContext): PageOptions {
+  const { savedApp } = context;
+  const value = context.shows === "paste-failed" ? context.pasted : "";
+  const error = context.shows === "paste-failed" ? context.error : null;
+  return {
+    title: SITE_NAME,
+    description: `Paste a song link from ${sourceAppNames(context.sourceApps)}, or type a song's name, and get one short link that opens in every music app.`,
+    bodyClass: "landing",
+    og: {
+      type: "website",
+      title: SITE_NAME,
+      description: SITE_PITCH,
+      image: `${context.origin}/og.png`,
+      url: `${context.origin}/`,
+    },
+    script: SCRIPT,
+    markdown: () => landingMarkdown(context, error),
+    body: html`<main class="wrap" id="app">
+  <header class="hero">
+    ${wordmark()}
+  </header>
+  ${pasteBox({ value, error, autofocus: true })}
+  ${noticeText(savedApp.notice)}
+</main>
+<footer class="foot">
+  ${PRIVACY_LINK}
+  ${
+    savedApp.current === null || savedApp.changeMenu === null
+      ? ""
+      : html`<span>Links open in ${appName(savedApp.current)}</span>${changeMenu(savedApp.changeMenu)}`
+  }
+</footer>
+${deck()}`,
+  };
+}

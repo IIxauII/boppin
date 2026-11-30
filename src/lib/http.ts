@@ -1,0 +1,216 @@
+/**
+ * Every request to an App goes through `ask`, which hands back one classified answer; what an answer
+ * means is each App module's own rule. `readAll`, `readUntil` and `retryAfterSeconds` are exported
+ * for their own tests only.
+ */
+import type { Fetcher } from "../types";
+import { AnsweredError } from "./errors";
+
+export const USER_AGENT = "boppin/1.0 (+https://boppin.de)";
+export const TIMEOUT_MS = 6000;
+const JSON_LIMIT_BYTES = 256 * 1024;
+
+export type Read =
+  | "json"
+  /** Reaching `maxBytes` before `until` is not a failure. With `after`, the read stops at the first `until` that follows it. */
+  | { until: string; after?: string; maxBytes: number }
+  /** A body over `maxBytes` answers null, not a failure. */
+  | { maxBytes: number }
+  /** For a request whose redirect is the answer that matters. */
+  | "none";
+
+export interface AskOptions {
+  label: string;
+  read: Read;
+  headers?: HeadersInit;
+  refuses?: readonly number[];
+  /** For an App that says only in a refusal's body why it refused. Over `maxBytes`, the body is null. */
+  readRefusal?: { maxBytes: number };
+  redirect?: "manual";
+  form?: Record<string, string>;
+  json?: unknown;
+}
+
+/**
+ * When `ask` resolves, the body has been read or cancelled: nothing is left to read or release.
+ * Every kind but `answered` carries an `error` ready to throw. Kinds may be added later, so callers
+ * test for the kinds they handle and treat the rest as one.
+ */
+export type Answer<T> =
+  | { kind: "answered"; body: T }
+  | { kind: "refused"; status: number; retryAfterSeconds: number; body: string | null; error: Error }
+  /** `location` is the header as sent, not yet resolved against the request URL. A 3xx without a Location is `failed`. */
+  | { kind: "redirected"; status: number; location: string; error: Error }
+  | { kind: "missing"; status: 404; error: Error }
+  /** `status` is null when the request itself rejected (the timeout, a network error). */
+  | { kind: "failed"; status: number | null; error: Error };
+
+/**
+ * Never rejects, and calls `fetcher` exactly once: no retry, so the Look's counting fetcher counts
+ * one call per `ask`. The timeout runs from the request until the body is read.
+ */
+export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "json" }): Promise<Answer<unknown>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: { until: string; after?: string; maxBytes: number } }): Promise<Answer<string>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: { maxBytes: number } }): Promise<Answer<string | null>>;
+export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "none" }): Promise<Answer<null>>;
+export async function ask(fetcher: Fetcher, url: string, options: AskOptions): Promise<Answer<unknown>> {
+  const { label, read } = options;
+  let response: Response;
+  try {
+    const headers = requestHeaders(options.headers);
+    const init: RequestInit = { headers, signal: AbortSignal.timeout(TIMEOUT_MS) };
+    if (options.redirect !== undefined) init.redirect = options.redirect;
+    if (options.form !== undefined) {
+      init.method = "POST";
+      init.body = new URLSearchParams(options.form).toString();
+      headers.set("Content-Type", "application/x-www-form-urlencoded");
+    }
+    if (options.json !== undefined) {
+      init.method = "POST";
+      init.body = JSON.stringify(options.json);
+      headers.set("Content-Type", "application/json");
+    }
+    response = await fetcher(url, init);
+  } catch (error) {
+    return { kind: "failed", status: null, error: asError(error) };
+  }
+  try {
+    if (options.refuses?.includes(response.status) === true) {
+      // A body that can't be read doesn't make the refusal a failure: the status said what matters.
+      const body = options.readRefusal === undefined ? null : await readAll(response, options.readRefusal.maxBytes).catch(() => null);
+      return { kind: "refused", status: response.status, retryAfterSeconds: retryAfterSeconds(response), body, error: answeredError(label, response.status) };
+    }
+    const location = response.headers.get("Location");
+    if (options.redirect === "manual" && response.status >= 300 && response.status < 400 && location !== null) {
+      return { kind: "redirected", status: response.status, location, error: answeredError(label, response.status) };
+    }
+    if (response.status === 404) return { kind: "missing", status: 404, error: answeredError(label, 404) };
+    if (!response.ok) return { kind: "failed", status: response.status, error: answeredError(label, response.status) };
+    if (read === "json") {
+      const text = await readAll(response, JSON_LIMIT_BYTES);
+      if (text === null) return { kind: "failed", status: response.status, error: new Error(`${label} answered more than ${JSON_LIMIT_BYTES} bytes`) };
+      return { kind: "answered", body: JSON.parse(text) as unknown };
+    }
+    if (read === "none") return { kind: "answered", body: null };
+    if ("until" in read) return { kind: "answered", body: await readUntil(response, read.until, read.maxBytes, read.after) };
+    return { kind: "answered", body: await readAll(response, read.maxBytes) };
+  } catch (error) {
+    return { kind: "failed", status: response.status, error: asError(error) };
+  } finally {
+    // A read leaves the stream locked to its reader, and cancelling a locked stream throws.
+    if (!response.bodyUsed) await response.body?.cancel().catch(() => undefined);
+  }
+}
+
+function answeredError(label: string, status: number): Error {
+  return new AnsweredError(label, status);
+}
+
+function asError(value: unknown): Error {
+  return value instanceof Error ? value : new Error(String(value));
+}
+
+function requestHeaders(init: HeadersInit | undefined): Headers {
+  const headers = new Headers(init);
+  if (!headers.has("User-Agent")) headers.set("User-Agent", USER_AGENT);
+  return headers;
+}
+
+/** Track pages are hundreds of kilobytes but carry what we need in `<head>`, a few chunks in. */
+export async function readUntil(response: Response, until: string, maxBytes: number, after?: string): Promise<string> {
+  if (response.body === null) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  let untilFrom: number | null = after === undefined ? 0 : null;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      text += decoder.decode(value, { stream: true });
+      // A marker can straddle two chunks, so look back over the seam.
+      const seam = text.length - value.byteLength;
+      if (untilFrom === null && after !== undefined) {
+        const start = text.indexOf(after, Math.max(0, seam - after.length));
+        if (start !== -1) untilFrom = start + after.length;
+      }
+      if (untilFrom !== null) {
+        const end = text.indexOf(until, Math.max(untilFrom, seam - until.length));
+        if (end !== -1) return text.slice(0, end + until.length);
+      }
+      if (bytes >= maxBytes) break;
+    }
+    return text + decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
+export async function readSmall(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<string | null> {
+  if (body === null) return "";
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    if (bytes > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/**
+ * A body that doesn't declare its length is read in full before the check, which then counts UTF-16
+ * code units: fine for pages from the Apps themselves, where the trade is worth it. This
+ * deliberately uses the runtime's `text()`: decoding a 700 kB page chunk by chunk in JavaScript
+ * measured 10 to 40 ms of CPU on Workers, `text()` 3 to 5 ms.
+ */
+export async function readAll(response: Response, maxBytes: number): Promise<string | null> {
+  const declared = Number(response.headers.get("Content-Length") ?? "0");
+  if (declared > maxBytes) {
+    await response.body?.cancel();
+    return null;
+  }
+  const text = await response.text();
+  return text.length > maxBytes ? null : text;
+}
+
+export function retryAfterSeconds(response: Response, fallback = 60): number {
+  const value = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(value) && value > 0 ? Math.min(value, 600) : fallback;
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+export function decodeEntities(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
+    if (body[0] === "#") {
+      const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITIES[body.toLowerCase()] ?? whole;
+  });
+}
+
+export function metaContent(html: string, key: string): string | null {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const tag = new RegExp(`<meta\\s[^>]*(?:property|name)=["']${escaped}["'][^>]*>`, "i").exec(html)?.[0];
+  if (tag === undefined) return null;
+  const content = /\scontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+  if (content === null) return null;
+  return decodeEntities(content[1] ?? content[2] ?? "");
+}
+
+export function isoDurationMs(value: string | null | undefined): number | null {
+  if (typeof value !== "string") return null;
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value);
+  if (match === null || (match[1] === undefined && match[2] === undefined && match[3] === undefined)) return null;
+  return Math.round((Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0)) * 1000);
+}
