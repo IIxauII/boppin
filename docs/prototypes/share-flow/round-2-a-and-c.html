@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>boppin Share Flow</title>
+<style>
+/* PROTOTYPE, throwaway. Question (issue #12): what happens tap by tap from a music app's share sheet
+   until the bop's short link is in the chat, on iOS and Android? Four flows, switched by the bar at
+   the bottom, the arrow keys or #flow-a to #flow-d.
+   Layout: controls on top, then one storyboard strip per platform, then what the flow costs.
+   Colours and type follow boppin.de: flat black and white, hairlines, the device's own font. */
+:root{--bg:#fff;--fg:#0b0b0b;--muted:#6b6b6b;--line:rgba(0,0,0,.14);--strong:rgba(0,0,0,.3);--fill:#f4f4f4;--fill2:#e7e7e7;
+  --scrim:rgba(0,0,0,.45);--hot:#0a5cff;--hotbg:rgba(10,92,255,.12);--c1:#6f9d8b;--c2:#22443b;--c3:#e9d9a6;--bad:#b3261e;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--fill2:#262626;--scrim:rgba(0,0,0,.6);--hot:#7da8ff;--hotbg:rgba(125,168,255,.18);--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--fg:#f5f5f5;--muted:#9a9a9a;--line:rgba(255,255,255,.17);--strong:rgba(255,255,255,.36);--fill:#161616;--fill2:#262626;--scrim:rgba(0,0,0,.6);--hot:#7da8ff;--hotbg:rgba(125,168,255,.18);--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--font)}
+.page{max-width:1240px;margin:0 auto;padding-block:28px 120px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+.page>*{min-width:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:19px;margin:0;letter-spacing:-.01em}
+p{margin:0}
+.lead{max-width:65ch;color:var(--muted);margin-top:8px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.controls{display:grid;gap:14px;border-block:1px solid var(--line);padding-block:18px}
+.ctl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 16px;align-items:start}
+.ctl>span{font-size:13px;color:var(--muted);padding-top:7px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:1px solid var(--line);background:none;border-radius:999px;padding:5px 13px;font-size:14px;min-height:34px;text-align:left}
+.opts button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+@media(max-width:620px){.ctl{grid-template-columns:1fr}.ctl>span{padding-top:0}}
+.flowhead{display:grid;gap:6px;max-width:70ch}
+.plat{display:grid;gap:12px}
+.plathead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.plathead b{font-weight:600;font-variant-numeric:tabular-nums}
+.plathead span{color:var(--muted);font-size:14px}
+.plathead button{margin-left:auto;border:1px solid var(--strong);background:none;border-radius:10px;padding:6px 14px;font-size:14px}
+.strip{display:flex;gap:14px;overflow-x:auto;padding:4px 4px 14px;scroll-snap-type:x proximity}
+.step{flex:0 0 216px;scroll-snap-align:start;display:grid;gap:8px;align-content:start}
+.step.branch .phone{border-style:dashed}
+.n{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--muted);min-height:22px}
+.n i{font-style:normal;font-weight:600;color:var(--bg);background:var(--hot);border-radius:999px;padding:1px 9px}
+.n em{font-style:normal;border:1px solid var(--line);border-radius:999px;padding:1px 9px}
+.cap{font-size:13px;line-height:1.4;color:var(--muted)}
+.cap b{color:var(--fg);font-weight:600}
+/* phone */
+.phone{position:relative;width:216px;height:430px;border:1px solid var(--strong);border-radius:26px;overflow:hidden;background:var(--bg);font-size:11px;line-height:1.3;color:var(--fg)}
+.phone.and{border-radius:20px}
+.phone *{min-width:0}
+.abs{position:absolute;inset:0}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.np{padding:30px 18px;display:grid;gap:12px;justify-items:center;align-content:start}
+.cover{width:150px;aspect-ratio:1;border-radius:6px;background:radial-gradient(circle at 68% 30%,var(--c3) 0 16%,transparent 16.5%),linear-gradient(165deg,var(--c1) 0 52%,var(--c2) 52.5%)}
+.cover.s{width:34px;border-radius:4px;flex:none}.cover.m{width:92px}
+.np .t{font-weight:600;font-size:14px}.mut{color:var(--muted)}
+.bar{width:100%;height:3px;border-radius:2px;background:var(--fill2)}.bar::after{content:"";display:block;width:38%;height:3px;background:var(--fg);border-radius:2px}
+.ctrls{display:flex;gap:20px;align-items:center;justify-content:center}
+.gl{width:30px;height:30px;display:grid;place-items:center;border-radius:8px}
+.gl svg{width:18px;height:18px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 12px 16px;display:grid;gap:12px}
+.ios .sheet.sys{border-radius:20px;left:5px;right:5px;bottom:5px;border:1px solid var(--line)}
+.grab{width:34px;height:4px;border-radius:2px;background:var(--fill2);justify-self:center}
+.head{display:flex;gap:9px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.head div:last-child{display:grid;overflow:hidden}
+.head b,.head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.it{display:grid;justify-items:center;gap:4px;font-size:9.5px;text-align:center;border:0;background:none;padding:4px 0;border-radius:10px;color:inherit;overflow:hidden}
+.it span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ic{width:34px;height:34px;border-radius:9px;background:var(--fill2);display:grid;place-items:center;font-weight:600;color:var(--muted)}
+.ic.r{border-radius:50%}
+.ic.b{background:#fff;border:1px solid var(--line);overflow:hidden}
+.hot{outline:2px solid var(--hot);outline-offset:1px;background:var(--hotbg)!important;border-radius:10px}
+.btn{border:1px solid var(--strong);background:none;border-radius:10px;padding:8px 10px;font-size:11.5px;font-weight:500;width:100%;color:inherit}
+.btn.f{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.hot{color:var(--fg);}
+.btn.f.hot{background:var(--fg)!important;color:var(--bg)}
+.list{display:grid}.li{display:flex;gap:9px;align-items:center;padding:8px 6px;border:0;background:none;text-align:left;color:inherit;font-size:11.5px;width:100%}
+.li div:last-child{display:grid}
+.ext{position:absolute;left:0;right:0;bottom:0;background:var(--bg);display:grid;gap:12px;padding:14px;border-top:1px solid var(--line)}
+.ios .ext{top:26px;border-radius:18px 18px 0 0;align-content:start}
+.and .ext{border-radius:22px 22px 0 0}
+.top{display:flex;align-items:center;gap:8px;font-weight:600}
+.top .x{margin-left:auto;font-weight:400;color:var(--muted);border:0;background:none;padding:2px 6px;font-size:11px}
+.ctr{display:grid;justify-items:center;gap:8px;text-align:center;padding-block:10px}
+.ios .ctr{padding-top:56px}
+.disc{width:64px;height:64px}
+.disc svg{width:100%;height:100%;animation:spin 2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.disc svg{animation:none}}
+.err{font-size:12.5px;line-height:1.4;text-align:center;text-wrap:balance}
+.link{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+.chat{position:absolute;inset:0;display:flex;flex-direction:column}
+.chat .h{padding:26px 14px 9px;border-bottom:1px solid var(--line);font-weight:600}
+.chat .b{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;justify-content:flex-end}
+.bub{max-width:84%;padding:7px 10px;border-radius:13px;background:var(--fill2)}
+.bub.me{align-self:flex-end;background:var(--fill);border:1px solid var(--line);padding:0;overflow:hidden;width:150px}
+.bub.me .p{padding:7px 10px;display:grid;gap:2px;overflow-wrap:anywhere}
+.bub.me .cover{width:100%;aspect-ratio:1.5;border-radius:0}
+.f{font-weight:600}
+.cmp{display:flex;gap:6px;padding:9px;border-top:1px solid var(--line);align-items:center}
+.cmp div{flex:1;border:1px solid var(--line);border-radius:14px;padding:6px 9px;overflow-wrap:anywhere}
+.send{border:0;border-radius:12px;padding:6px 9px;background:var(--fg);color:var(--bg);font-size:11px}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:54px;background:var(--fg);color:var(--bg);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 32px;border-top:1px solid var(--line);padding-top:20px}
+.cost h3{font-size:14px;margin:0 0 6px}.cost ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:14px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:100%}
+th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--muted)}td{font-variant-numeric:tabular-nums}
+tr.on td:first-child{font-weight:600}
+.switch{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.switch div{pointer-events:auto;display:flex;align-items:center;gap:4px;background:var(--hot);color:var(--bg);border-radius:999px;padding:5px;max-width:100%}
+.switch button{border:0;background:none;border-radius:50%;width:38px;height:38px;font-size:18px}
+.switch b{font-weight:600;font-size:14px;min-width:0;padding:0 4px;text-align:center}
+dialog{border:1px solid var(--strong);border-radius:20px;background:var(--bg);color:var(--fg);padding:18px;max-width:calc(100vw - 32px)}
+dialog::backdrop{background:var(--scrim)}
+.dl{display:grid;gap:12px;justify-items:center;width:232px;max-width:100%}
+.dl .row{display:flex;gap:8px;width:100%}.dl .row button{flex:1;border:1px solid var(--strong);background:none;border-radius:10px;padding:7px}
+.dl .cap{min-height:56px}
+</style>
+
+<main class="page">
+  <header>
+    <h1>From the share sheet to the chat</h1>
+    <p class="lead">Prototype for boppin's apps. Someone taps Share on a song and picks boppin. Compare two ways the short link gets into a chat, then break each one with the cases below. Blue marks the next tap. Phones are sketches of what each platform allows, not its exact look.</p>
+  </header>
+  <section class="controls" id="controls" aria-label="What to show"></section>
+  <section class="flowhead" id="flowhead"></section>
+  <section class="plat" id="ios"></section>
+  <section class="plat" id="and"></section>
+  <section class="cost" id="cost"></section>
+  <section class="tw"><table id="table"></table></section>
+</main>
+<div class="switch"><div><button type="button" id="prev" aria-label="Previous flow">←</button><b id="label"></b><button type="button" id="next" aria-label="Next flow">→</button></div></div>
+<dialog id="walk" aria-label="Walk through the flow"><div class="dl"><div id="wphone"></div><p class="cap" id="wcap"></p><div class="row"><button type="button" id="wback">Back</button><button type="button" id="wclose">Close</button></div></div></dialog>
+
+<script>
+var FLOWS = {
+  a:{name:"Straight through", text:"boppin makes the link and opens the share sheet again by itself. The song shows in that sheet's own header. There is no boppin screen except the wait.",
+    good:["Fewest taps: one more than sharing the music app's own link.","The second sheet already has Copy, so the clipboard costs nothing extra."],
+    bad:["Closing the second sheet by mistake ends the flow: the link is gone and the person starts over.","iOS: Apple's design guide advises against a second sheet over an extension. No rejection for it was found."]},
+  b:{name:"Show the song first", text:"boppin shows the song and its short link with Share and Copy. The share sheet opens only on a tap.",
+    good:["Nothing happens that the person didn't tap, and no sheet opens on its own.","What comparable iOS apps do."],
+    bad:["One more tap, every time.","It checks little: the song shown is read from the very link that was shared, so it is rarely wrong. A wrong match would sit in another App's link, which this card doesn't show."]},
+  c:{name:"Copy and close", text:"boppin copies the link, says so and closes. The person goes to the chat and pastes.",
+    good:["The simplest to build, and works for a chat that isn't in any share sheet."],
+    bad:["About twice the taps, and the person has to find the chat themselves.","Overwrites whatever was on the clipboard, every time."]},
+  d:{name:"Sheet over the song", text:"Flow A with flow B underneath: the sheet opens by itself, and closing it uncovers the song with Share and Copy.",
+    good:["The same taps as A.","Closing the sheet by mistake costs one tap, not the whole flow.","Copy has a place of its own."],
+    bad:["One more screen to build, and on most runs nobody looks at it.","After a share, boppin has to close itself so the card isn't left standing.","The same iOS design-guide caveat as A."]}
+};
+delete FLOWS.b; delete FLOWS.d; // dropped by the owner after round 1
+var CASES = {ok:"It works",slow:"Slow answer",album:"An album, not a song",amazon:"Amazon Music song",down:"Music app didn't answer",offline:"No connection"};
+var OPT = {
+  kase:["What happens",CASES],
+  from:["Music app",{own:"Has its own share screen",direct:"Opens the system sheet"}],
+  ext:["iOS entry",{share:"Share extension (app row)",action:"Action extension (behind More)"}],
+  text:["What is sent",{link:"Short link alone",both:"Title, then short link"}],
+  out:["A refusal offers",{close:"Close only",orig:"Share the original link"}],
+  srch:["Title in the shared text",{no:"Ignore it",yes:"Offer a song search"}]
+};
+var S = {flow:"a",kase:"ok",from:"own",ext:"share",text:"link",out:"close",srch:"no"};
+
+var REC = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0b0b0b" stroke="#777"/><g fill="none" stroke="#3a3a3a"><circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="17"/></g><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 24.5v3.5" stroke="#0b0b0b" stroke-width="1.6"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>';
+var SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/></svg>';
+var LINK = "boppin.de/s/ind7C2jd";
+function msg(){return S.text==="both"?"Sweden – C418 "+LINK:LINK;}
+function h(on){return on?" hot":"";}
+function phone(p,inner){return '<div class="phone '+p+'">'+inner+"</div>";}
+function np(hot){return '<div class="abs np"><div class="mut">Music app</div><div class="cover"></div><div style="text-align:center"><div class="t">Sweden</div><div class="mut">C418</div></div><div class="bar"></div><div class="ctrls"><span class="gl mut">◂◂</span><span class="gl">▮▮</span><span class="gl mut">▸▸</span><span class="gl'+h(hot)+'"'+(hot?" data-hot":"")+'>'+SHARE+"</span></div></div>";}
+function own(){var li=function(t,hot){return '<div class="li'+h(hot)+'"'+(hot?" data-hot":"")+'><span class="ic">'+t[0]+"</span><div>"+t+"</div></div>";};
+  return np(false)+'<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="list">'+li("Copy link")+li("Messages")+li("Stories")+li("More",true)+"</div></div>";}
+function it(t,cls,hot,inner){return '<div class="it'+h(hot)+'"'+(hot?" data-hot":"")+'><span class="ic '+cls+'">'+(inner||t[0])+"</span><span>"+t+"</span></div>";}
+function boppin(hot){return it("boppin","b",hot,'<span style="width:30px;height:30px">'+REC+"</span>");}
+function sys(p,what,hot,behind){
+  var short=what==="short";
+  var title=short?"Sweden – C418":"Sweden", sub=short?"boppin.de":(what==="orig"?"music app's link":"music app");
+  var head='<div class="head"><div class="cover s"></div><div><b>'+title+'</b><span class="mut">'+sub+"</span></div></div>";
+  var people='<div class="row4">'+it("Mia","r",hot==="mia")+it("Flat 3","r")+it("Jo","r")+it("Sam","r")+"</div>";
+  var entry=short||what==="orig"?it("Notes",""):(p==="ios"&&S.ext==="action"?it("Notes",""):boppin(hot==="boppin"));
+  var apps='<div class="row4">'+it("Messages","")+entry+it("Mail","")+it("More","")+"</div>";
+  var acts=p==="ios"?'<div class="row4">'+it("Copy","r",hot==="copy")+it("Save","r")+it("Read","r")+it("More","r",hot==="more")+"</div>":"";
+  var copy=p==="and"?'<div class="row4">'+it("Copy","r",hot==="copy")+it("Nearby","r")+"</div>":"";
+  return (behind||np(false))+'<div class="scrim"></div><div class="sheet sys"><div class="grab"></div>'+head+(p==="and"?copy:"")+people+apps+acts+"</div>";
+}
+function actions(){var li=function(t,hot){return '<div class="li'+h(hot)+'"'+(hot?" data-hot":"")+"><div>"+t+"</div></div>";};
+  return np(false)+'<div class="scrim"></div><div class="sheet sys"><div class="grab"></div><b>Actions</b><div class="list">'+li("Copy")+li("Add to reading list")+li("Make a short link",true)+li("Edit actions")+"</div></div>";}
+function ext(inner){return np(false)+'<div class="scrim"></div><div class="ext"><div class="top"><span style="width:20px;height:20px">'+REC+'</span>boppin<span class="x">Close</span></div>'+inner+"</div>";}
+function waiting(slow){return ext('<div class="ctr"><div class="disc">'+REC+'</div><div class="f">bopping</div>'+(slow?'<div class="mut">Your music app is taking a while.</div>':"")+"</div>");}
+function song(share,copied){return ext('<div class="ctr"'+'><div class="cover m"></div><div><div class="f" style="font-size:14px">Sweden</div><div class="mut">C418</div></div><div class="link">'+LINK+'</div></div>'+(copied?'<div class="btn" style="text-align:center">Copied</div>':'<div class="btn f'+h(share)+'" style="text-align:center"'+(share?" data-hot":"")+'>Share</div><div class="btn" style="text-align:center">Copy link</div>'));}
+function bad(text,buttons){return ext('<div class="ctr"><div class="err">'+text+"</div></div>"+buttons.map(function(b){return '<div class="btn'+(b[1]?" f":"")+h(b[2])+'" style="text-align:center"'+(b[2]?" data-hot":"")+">"+b[0]+"</div>";}).join(""));}
+function picks(){var li=function(t,a,hot){return '<div class="li'+h(hot)+'"'+(hot?" data-hot":"")+'><div class="cover s"></div><div><b>'+t+'</b><span class="mut">'+a+"</span></div></div>";};
+  return ext('<div class="mut">Songs for “Sweden C418”</div><div class="list">'+li("Sweden","C418",true)+li("Sweden (piano)","Another artist")+li("Sweden","Another artist")+"</div>");}
+function chat(p,stage,paste){
+  var card='<div class="bub me"><div class="cover"></div><div class="p"><span class="f">Sweden – C418</span><span class="mut">Listen on the music app you use.</span><span>'+(S.text==="both"?msg():LINK)+"</span></div></div>";
+  var orig='<div class="bub me"><div class="p"><span>the music app\'s own link</span></div></div>';
+  var field=stage==="compose"?(paste?'<span class="mut">Message</span>':(stage2==="orig"?"the music app's own link":msg())):'<span class="mut">Message</span>';
+  return '<div class="chat"><div class="h">Mia</div><div class="b"><div class="bub">what was that song?</div>'+(stage==="sent"?(stage2==="orig"?orig:card):"")+'</div><div class="cmp"><div class="'+(paste?"hot":"")+'"'+(paste?" data-hot":"")+">"+field+'</div><span class="send'+h(stage==="compose"&&!paste)+'"'+(stage==="compose"&&!paste?" data-hot":"")+">Send</span></div></div>";}
+var stage2="short";
+function home(){var g="";["Chat","Mail","Maps","Photos","Notes","Music","Web","Clock"].forEach(function(t,i){g+=it(t,"",i===0);});
+  return '<div class="abs" style="padding:60px 16px;display:grid;align-content:start"><div class="row4" style="row-gap:16px">'+g+"</div></div>";}
+
+function tail(p,out){
+  var f=S.flow;
+  if(f==="b") out.push({x:song(true),c:"The song and its short link. <b>Share</b> opens the sheet, <b>Copy</b> is the other way out.",n:1});
+  if(f==="c"){
+    out.push({x:song(false,true),c:p==="ios"?"Copied. Closes by itself after about a second, back to the music app.":"Copied. Closes by itself. Android 13 and up also shows its own copy confirmation.",w:1300});
+    out.push({x:home(),c:"Leave the music app, open the chat app.",n:2});
+    out.push({x:chat(p,"compose",true),c:"Tap the field, then Paste.",n:2});
+    out.push({x:chat(p,"compose"),c:"Send.",n:1});
+    out.push({x:chat(p,"sent"),c:"The bop, with its link preview.",end:1});
+    return;
+  }
+  var behind=f==="d"||f==="b"?song(false):null;
+  out.push({x:sys(p,"short","mia",behind),c:(f==="b"?"The share sheet with the short link.":"The share sheet opens <b>by itself</b>, now with the short link.")+(p==="and"?" boppin leaves itself out of it.":" Whether boppin shows in it again needs a phone to check."),n:1});
+  out.push({x:chat(p,"compose"),c:p==="ios"?"The chat app's compose view.":"The chat app opens with the message filled in.",n:1});
+  out.push({x:chat(p,"sent"),c:(p==="ios"?"The bop in the chat. The person is back in the music app; drawn here to show the result.":"The bop in the chat, with its link preview."),end:1});
+  if(f==="a") out.push({x:sys(p,"short","copy"),c:"<b>Or Copy in that same sheet:</b> the link is on the clipboard after 2 taps.",branch:1});
+  if(f==="a") out.push({x:np(false),c:"<b>If the second sheet is closed instead:</b> back in the music app, with no link.",branch:1});
+  if(f==="d") out.push({x:song(true),c:"<b>If the second sheet is closed instead:</b> the song is still there, with Share and Copy.",branch:1});
+}
+function refusal(p,out,text,first,why){
+  var orig=S.out==="orig", b=[];
+  if(first) b.push([first,true,!orig]);
+  if(orig) b.push(["Share the original link",!first,true]);
+  if(!first&&!orig) b.push(["Close",false,true]); else b.push(["Close",false,false]);
+  out.push({x:bad(text,b),c:why,n:1});
+  if(orig){
+    stage2="orig";
+    out.push({x:sys(p,"orig","mia"),c:"The sheet again, with the link the music app handed over.",n:1});
+    out.push({x:chat(p,"compose"),c:"Send.",n:1});
+    out.push({x:chat(p,"sent"),c:"The person's song still got there, as a plain link.",end:1});
+  } else if(first) out.push({x:waiting(false),c:"Asks once more, with the same shared link.",end:1});
+  else out.push({x:np(false),c:"Back in the music app.",end:1});
+}
+function frames(p){
+  var out=[],k=S.kase; stage2="short";
+  out.push({x:np(true),c:"Tap Share on the song.",pre:1});
+  if(S.from==="own") out.push({x:own(),c:"The music app's own share screen. The system sheet is behind <b>More</b>.",pre:1});
+  if(p==="ios"&&S.ext==="action"){
+    out.push({x:sys(p,"music","more"),c:"The system sheet. An action extension sits behind <b>More</b>.",n:1});
+    out.push({x:actions(),c:"Named by a verb, as Apple asks: no product name, a one-colour icon.",n:1});
+  } else out.push({x:sys(p,"music","boppin"),c:"The system sheet. boppin's icon and the name <b>boppin</b>.",n:1});
+  if(k==="offline"){refusal(p,out,"No connection. Check it and try again.","Try again","Shown at once. The phone knows before asking.");return out;}
+  if(k==="album"){out.push({x:waiting(false),c:"Under 0.1 s: the Worker refuses without asking anyone.",w:400});
+    refusal(p,out,"boppin converts single songs for now, not albums, playlists or artists.",null,"The Worker's own words.");return out;}
+  if(k==="amazon"){out.push({x:waiting(false),c:"Under 0.1 s: refused by name.",w:400});
+    if(S.srch==="yes"){
+      out.push({x:bad("Amazon Music links can't be converted yet.",[["Find “Sweden C418”",true,true],["Close",false,false]]),c:"The shared text held the title and the artist, so boppin offers to look for them.",n:1});
+      out.push({x:picks(),c:"The Suggestions, as under the Paste box. Picking one makes the bop.",n:1});
+      out.push({x:waiting(false),c:"As for any paste.",w:800});
+      tail(p,out);return out;}
+    refusal(p,out,"Amazon Music links can't be converted yet.",null,"Today's message goes on with “Paste a Spotify … song link.” In a share sheet there is nothing to paste, so the app leaves that off.");return out;}
+  if(k==="down"){out.push({x:waiting(true),c:"After 2 s it says why. After 15 s it gives up.",w:2000});
+    refusal(p,out,"A music service isn't answering right now. Try again in a minute.","Try again","The Worker's own words, also used when the 15 s run out.");return out;}
+  out.push({x:waiting(false),c:p==="ios"?"The wait, in a sheet over the music app. A new song took 0.2 to 1 s from a server; a known one 0.02 s.":"The wait, in a small card over the music app. A new song took 0.2 to 1 s from a server; a known one 0.02 s.",w:k==="slow"?1500:700});
+  if(k==="slow") out.push({x:waiting(true),c:"From 2 s on it says so. Close always works. At 15 s it becomes “didn't answer”.",w:2000});
+  tail(p,out);
+  return out;
+}
+function taps(fr){return fr.reduce(function(s,f){return s+(f.n||0);},0);}
+function cap(f,fr,i){
+  var t=0;fr.slice(0,i+1).forEach(function(g){t+=g.n||0;});
+  var tag=f.pre?"<em>before the sheet</em>":f.branch?"<em>otherwise</em>":f.n?"<i>tap "+(f.n>1?(t-f.n+1)+"–"+t:t)+"</i>":f.w?"<em>no tap</em>":"<em>done</em>";
+  return '<div class="n">'+tag+"</div>";
+}
+function plat(p){
+  var fr=frames(p), el=document.getElementById(p), name=p==="ios"?"iOS":"Android", done=S.kase==="ok"||S.kase==="slow"||(S.kase==="amazon"&&S.srch==="yes");
+  el.innerHTML='<div class="plathead"><h2>'+name+"</h2><b>"+taps(fr)+" taps</b><span>"+(done?"from the open system sheet until the message is sent. Without boppin: 2.":"from the open system sheet to the end of this case.")+'</span><button type="button" data-walk="'+p+'">Walk through it</button></div><div class="strip" tabindex="0" aria-label="'+name+' screens">'+fr.map(function(f,i){return '<div class="step'+(f.branch?" branch":"")+'">'+cap(f,fr,i)+phone(p,f.x)+'<p class="cap">'+f.c+"</p></div>";}).join("")+"</div>";
+}
+function render(){
+  document.getElementById("controls").innerHTML=Object.keys(OPT).map(function(k){
+    return '<div class="ctl"><span>'+OPT[k][0]+'</span><div class="opts" role="group" aria-label="'+OPT[k][0]+'">'+Object.keys(OPT[k][1]).map(function(v){return '<button type="button" data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(S[k]===v)+'">'+OPT[k][1][v]+"</button>";}).join("")+"</div></div>";}).join("");
+  var f=FLOWS[S.flow], L=S.flow.toUpperCase();
+  document.getElementById("flowhead").innerHTML="<h2>Flow "+L+": "+f.name+"</h2><p>"+f.text+"</p>";
+  plat("ios");plat("and");
+  var ul=function(a){return "<ul>"+a.map(function(x){return "<li>"+x+"</li>";}).join("")+"</ul>";};
+  document.getElementById("cost").innerHTML="<div><h3>For flow "+L+"</h3>"+ul(f.good)+"</div><div><h3>Against flow "+L+"</h3>"+ul(f.bad)+"</div><div><h3>Same in every flow</h3>"+ul(["The person never sees the full app. iOS forbids it from the extension; Android matches.","The short link can't go back into the first sheet, and boppin can't list chats under its own icon.","Not checked on a phone: how the second sheet looks on iOS, and how large iOS draws the waiting sheet."])+"</div>";
+  var keep=S.flow, rows="";
+  Object.keys(FLOWS).forEach(function(k){S.flow=k;var i=taps(frames("ios")),a=taps(frames("and"));rows+="<tr"+(k===keep?' class="on"':"")+"><td>"+k.toUpperCase()+" "+FLOWS[k].name+"</td><td>"+i+"</td><td>"+a+"</td></tr>";});
+  S.flow=keep;
+  document.getElementById("table").innerHTML="<thead><tr><th>Flow, in this case</th><th>iOS taps</th><th>Android taps</th></tr></thead><tbody>"+rows+"</tbody>";
+  document.getElementById("label").textContent="Flow "+L+": "+f.name;
+}
+function go(d){var k=Object.keys(FLOWS),i=k.indexOf(S.flow);S.flow=k[(i+d+k.length)%k.length];try{history.replaceState(null,"","#flow-"+S.flow);}catch(e){}render();}
+document.getElementById("prev").onclick=function(){go(-1);};
+document.getElementById("next").onclick=function(){go(1);};
+document.addEventListener("keydown",function(e){if(dlg.open||/INPUT|TEXTAREA/.test(e.target.tagName)||(e.target.classList&&e.target.classList.contains("strip")))return;if(e.key==="ArrowLeft")go(-1);if(e.key==="ArrowRight")go(1);});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-k]");
+  if(b){S[b.dataset.k]=b.dataset.v;var sel='[data-k="'+b.dataset.k+'"][data-v="'+b.dataset.v+'"]';render();document.querySelector(sel).focus();return;}
+  var w=e.target.closest("[data-walk]");if(w)walk(w.dataset.walk);
+});
+var dlg=document.getElementById("walk"),W=null,timer;
+function walk(p){W={p:p,fr:frames(p).filter(function(f){return !f.branch;}),i:0};dlg.showModal();show();}
+function show(){
+  clearTimeout(timer);var f=W.fr[W.i];
+  document.getElementById("wphone").innerHTML=phone(W.p,f.x);
+  document.getElementById("wcap").innerHTML=(W.i+1)+" of "+W.fr.length+". "+f.c;
+  var hot=document.querySelector("#wphone [data-hot]");
+  if(f.w) timer=setTimeout(step,f.w);
+  else if(hot&&!f.end){hot.style.cursor="pointer";hot.setAttribute("role","button");hot.tabIndex=0;hot.onclick=step;hot.onkeydown=function(e){if(e.key==="Enter"||e.key===" ")step();};}
+  else if(!f.end) timer=setTimeout(step,1500);
+}
+function step(){if(W.i<W.fr.length-1){W.i++;show();}}
+document.getElementById("wback").onclick=function(){if(W.i>0){W.i--;if(W.fr[W.i].w&&W.i>0)W.i--;show();}};
+document.getElementById("wclose").onclick=function(){dlg.close();};
+dlg.addEventListener("close",function(){clearTimeout(timer);});
+function fromHash(){var m=/^#flow-([ac])$/.exec(location.hash);if(m)S.flow=m[1];render();}
+window.addEventListener("hashchange",fromHash);
+fromHash();
+</script>
