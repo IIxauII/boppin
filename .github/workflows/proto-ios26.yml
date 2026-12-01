@@ -1,0 +1,60 @@
+# PROTOTYPE for #17: built with Xcode 27.2, tested on a runner that has an iOS 26 simulator preinstalled.
+name: proto-ios26
+
+on:
+  push:
+    branches: [prototype/repo-layout]
+    paths: [".github/workflows/proto-ios26.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -project ios/Boppin.xcodeproj -scheme Boppin -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd build-for-testing 2>&1 | tail -5
+          tar -czf products.tgz -C dd/Build Products
+          ls dd/Build/Products
+      - uses: actions/upload-artifact@v4
+        with:
+          name: products
+          path: products.tgz
+
+  test:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: products
+      - run: |
+          xcodebuild -version
+          xcrun simctl list runtimes | grep iOS
+          mkdir -p dd/Build && tar -xzf products.tgz -C dd/Build
+          run="$(find dd/Build/Products -name '*.xctestrun' | head -1)"; echo "$run"
+          mkdir -p out
+          time xcodebuild test-without-building -xctestrun "$run" \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' -resultBundlePath out/Test.xcresult \
+            > out/test.log 2>&1 || { tail -60 out/test.log; exit 1; }
+          grep -E "Test Case|TEST " out/test.log
+      - if: always()
+        run: xcrun xcresulttool export attachments --path out/Test.xcresult --output-path out/shots || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proto-ios26-split
+          path: out/
