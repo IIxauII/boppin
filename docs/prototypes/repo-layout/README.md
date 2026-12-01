@@ -1,31 +1,34 @@
 # Repo layout prototype
 
 Throwaway prototype for #17 (map: #2). Never merged: the decision is in #17's resolution comment.
-The tree is this branch. `node docs/prototypes/repo-layout/what-runs.mjs [path ...]` reads the workflow files and
-prints what a change to a path starts. Android is stub files only and was never built.
+This page shows the tree that was decided. The branch's own files are the first proposal (Worker at the root), and
+`what-runs.mjs` reads those. Android is stub files only and was never built.
 
-## The tree (★ = new)
+## The tree
 
 ```
-/                      the Worker, unmoved: src/ test/ public/ migrations/ package.json wrangler.jsonc mise.toml
+/                      package.json pnpm-workspace.yaml pnpm-lock.yaml mise.toml mise.lock
                        CLAUDE.md, GLOSSARY.md, docs/adr/ for the whole repo
-├─ api-answers/      ★ saved/ (written by the Worker's tests), by-hand/ (unknown App, "Update boppin", ...)
-├─ ios/              ★ CLAUDE.md  Boppin.xcodeproj/project.xcproj  Config/*.xcconfig
-│                      App/  Share/  BoppinKit/ (Swift package)  UITests/  fastlane/  references.txt
-├─ android/          ★ CLAUDE.md  settings.gradle.kts  gradle/libs.versions.toml  app/  fastlane/  references.txt
-├─ scripts/            page-checks/ ..., and ★ marks/  compare/  listing/ (images.txt), worker-is-current.sh
-└─ .github/workflows/  deploy.yml (path filter, new tip check), live-checks.yml
-                       ★ ios-build  ios-screens  android-build  android-screens
+├─ worker/             CLAUDE.md  mise.toml  package.json  wrangler.jsonc  src/  test/  migrations/
+├─ website/            CLAUDE.md  mise.toml  package.json  src/  test/  public/  checks/
+├─ libs/
+│  ├─ catalog/           the Apps, their order, their marks, the script that writes the marks for the apps; answers/
+│  ├─ bop/               Bop, links, live links, share IDs (depends on catalog); answers/
+│  └─ paste/             link and ISRC patterns, refusals, Suggestions; answers/
+├─ ios/                CLAUDE.md  Boppin.xcodeproj/  Config/  App/  Share/  BoppinKit/  UITests/  fastlane/  references.txt
+├─ android/            CLAUDE.md  settings.gradle.kts  gradle/  app/  fastlane/  references.txt
+├─ tools/              compare/  listing/ (images.txt)
+├─ scripts/            worker-is-current.sh
+└─ .github/workflows/  deploy  live-checks  ios-build  ios-screens  android-build  android-screens
 ```
 
-The three lines that name a commit on the `screenshots` branch: `ios/references.txt`, `android/references.txt`,
-`scripts/listing/images.txt`.
+Each `answers/` holds that subject's example API answers: `saved/` (written by the Worker's tests) and `by-hand/`.
 
 ## The `screenshots` branch
 
 ```
-screenshots/<sha>/...     as today: pictures for PRs, .webp; an app's are named ios-... or android-...
-references/<app>/<sha>/   what Screens compares with, .png
+screenshots/<sha>/...             as today: pictures for PRs, .webp; an app's are named ios-... or android-...
+references/<app>/<sha>/           what Screens compares with, .png
 listing/<sha>/<store>/<locale>/   store images, .png or .jpg
 ```
 
@@ -33,26 +36,18 @@ listing/<sha>/<store>/<locale>/   store images, .png or .jpg
 
 ## What runs
 
-`proto-ios.yml` is the runner experiment and is not part of the layout.
+By the decided lists, not read from a workflow file.
 
-| Changed path | Worker deploy (on merge) | iOS Build (on PR) | Android Build (on PR) |
+| Changed path | Deploy (on merge) | iOS Build (on PR) | Android Build (on PR) |
 | --- | --- | --- | --- |
-| `src/share-route.ts` | yes |  |  |
-| `public/.well-known/assetlinks.json` | yes |  |  |
-| `migrations/0003_x.sql` | yes |  |  |
-| `package-lock.json` | yes |  |  |
-| `a-new-file-at-the-root.ts` | yes |  |  |
-| `ios/App/BoppinApp.swift` |  | yes |  |
-| `ios/references.txt` |  | yes |  |
-| `ios/fastlane/metadata/en-US/subtitle.txt` |  |  |  |
-| `android/app/build.gradle.kts` |  |  | yes |
-| `android/references.txt` |  |  | yes |
-| `api-answers/saved/bop.json` | yes | yes | yes |
-| `src/ui/app-icons.ts` | yes |  |  |
-| `scripts/marks/write.mjs` | yes |  |  |
-| `scripts/compare/compare.mjs` |  |  |  |
-| `scripts/listing/images.txt` |  |  |  |
-| `GLOSSARY.md` |  |  |  |
-| `docs/adr/0003-x.md` |  |  |  |
-| `.github/workflows/ios-build.yml` |  | yes |  |
+| `worker/`, `website/` | yes |  |  |
+| `libs/*/` without `answers/` | yes |  |  |
+| `libs/*/answers/` | yes | yes | yes |
+| root Node and mise files | yes |  |  |
+| `ios/` without `ios/fastlane/` |  | yes |  |
+| `android/` without `android/fastlane/` |  |  | yes |
+| `ios/fastlane/`, `android/fastlane/` |  |  |  |
+| `tools/`, `docs/`, `GLOSSARY.md`, other root docs |  |  |  |
 | `.github/workflows/deploy.yml` | yes |  |  |
+| `.github/workflows/ios-build.yml` |  | yes |  |
+| `.github/workflows/android-build.yml` |  |  | yes |
