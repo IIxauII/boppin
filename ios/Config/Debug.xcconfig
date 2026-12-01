@@ -1,0 +1,4 @@
+#include "Base.xcconfig"
+// A debug build asks a stand-in: an iOS test's launch settings don't reach the share extension.
+BOPPIN_API_HOST = localhost:8899
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)

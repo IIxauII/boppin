@@ -1,0 +1,123 @@
+# PROTOTYPE for #17: runs only on this throwaway branch. A new workflow can be started by hand only once it is
+# on main, so a push starts it here.
+name: proto-ios
+
+on:
+  push:
+    branches: [prototype/repo-layout]
+    paths: ["ios/**", "api-answers/**", ".github/workflows/proto-ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The project file is in Apple's own format
+        run: |
+          git clone -q --depth 1 --branch 0.1.0 https://github.com/apple/xcode-project-format "$RUNNER_TEMP/xpf"
+          (cd "$RUNNER_TEMP/xpf" && swift build -c release --product xcprojformatter 2>&1 | tail -3)
+          "$RUNNER_TEMP/xpf/.build/release/xcprojformatter" --help | head -20 || true
+          "$RUNNER_TEMP/xpf/.build/release/xcprojformatter" < ios/Boppin.xcodeproj/project.xcproj > "$RUNNER_TEMP/out.xcproj"
+          diff "$RUNNER_TEMP/out.xcproj" ios/Boppin.xcodeproj/project.xcproj && echo "already in canonical form" || echo "differs from canonical form"
+          mkdir -p out && cp "$RUNNER_TEMP/out.xcproj" out/canonical.xcproj
+      - name: xcodebuild reads it
+        run: xcodebuild -version && xcodebuild -project ios/Boppin.xcodeproj -list
+      - name: Unit tests of the Swift package
+        run: cd ios/BoppinKit && time swift test
+      - name: Build for the simulator, ad-hoc signed
+        run: |
+          set -o pipefail
+          time xcodebuild -project ios/Boppin.xcodeproj -scheme Boppin -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath dd build CODE_SIGNING_ALLOWED=YES | tail -40
+      - name: The entitlements survive ad-hoc signing
+        run: |
+          find dd/Build/Products -maxdepth 3 -name '*.app' -o -maxdepth 3 -name '*.appex'
+          app="$(find dd/Build/Products -maxdepth 2 -name 'Boppin.app' | head -1)"
+          for b in "$app" "$app/PlugIns/Share.appex"; do
+            echo "== $b"; codesign -d --entitlements - "$b" 2>&1 || true
+            f="$(find "$b" -maxdepth 1 -name '*.xcent*' | head -1)"; [ -n "$f" ] && cat "$f"
+            /usr/libexec/PlistBuddy -c 'Print :BoppinAPIHost' "$b/Info.plist" 2>/dev/null || true
+          done
+          find dd -name '*Simulated.xcent' -print -exec cat {} \;
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proto-ios-build
+          path: out/
+
+  share-test:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Share from Safari to boppin
+        run: |
+          xcrun simctl list devices available | head -40
+          set -o pipefail
+          time xcodebuild -project ios/Boppin.xcodeproj -scheme Boppin -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' -resultBundlePath out/Test.xcresult \
+            -derivedDataPath dd test 2>&1 | tee out-test.log | grep -vE 'SAFARI-TREE' | tail -150
+      - if: always()
+        run: mkdir -p out && cp out-test.log out/ || true; xcrun xcresulttool export attachments --path out/Test.xcresult --output-path out/shots || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proto-ios-share
+          path: out/
+
+  ios26:
+    needs: build
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Which iOS 26 simulators can be downloaded
+        run: |
+          df -h / | tail -1
+          xcrun simctl runtime list || true
+          xcodebuild -downloadPlatform iOS -showdownloads 2>&1 | head -30 || true
+      - name: Download the iOS 26 simulator
+        run: |
+          start=$(date +%s)
+          xcodebuild -downloadPlatform iOS -buildVersion 26.5 2>&1 | tail -15 || echo "26.5 failed"
+          echo "seconds: $(( $(date +%s) - start ))"
+          df -h / | tail -1
+          xcrun simctl runtime list
+          du -sh /Library/Developer/CoreSimulator/Images 2>/dev/null || true
+      - name: Boot it and run the app on it
+        run: |
+          xcrun simctl list runtimes
+          rt="$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-26[^ ]*' | head -1)"
+          xcrun simctl create old com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$rt"
+          time xcrun simctl bootstatus old -b
+          xcodebuild -project ios/Boppin.xcodeproj -scheme Boppin -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath dd build | tail -5
+          xcrun simctl install old "$(find dd/Build/Products -name Boppin.app -maxdepth 2 | head -1)"
+          xcrun simctl launch old de.boppin
+          sleep 5; mkdir -p out; xcrun simctl io old screenshot out/ios26.png
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proto-ios26
+          path: out/

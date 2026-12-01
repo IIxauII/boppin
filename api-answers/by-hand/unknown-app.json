@@ -1,0 +1,11 @@
+{
+  "bop": {
+    "id": "abc",
+    "shortLink": "https://boppin.de/s/abc",
+    "title": "Blade Runner Blues",
+    "artist": "Vangelis",
+    "shown": 1,
+    "apps": [{ "id": "not-in-this-app", "name": "Someday", "url": "https://example.com", "real": true }]
+  },
+  "looking": false
+}
