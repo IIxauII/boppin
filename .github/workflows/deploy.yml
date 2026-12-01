@@ -79,7 +79,8 @@ jobs:
           fetch-depth: 0
 
       - name: Still no later Worker change on main
-        run: scripts/worker-is-current.sh "$GITHUB_SHA" || { echo "::error::main has a newer Worker change than $GITHUB_SHA: not deploying an older commit"; exit 1; }
+        run: |
+          scripts/worker-is-current.sh "$GITHUB_SHA" || { echo "::error::main has a newer Worker change than $GITHUB_SHA: not deploying an older commit"; exit 1; }
 
       - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 
