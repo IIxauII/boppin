@@ -111,12 +111,12 @@ jobs:
         run: |
           xcrun simctl list runtimes
           rt="$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-26[^ ]*' | head -1)"
-          xcrun simctl create old com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$rt"
-          time xcrun simctl bootstatus old -b
+          old="$(xcrun simctl create old com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$rt")"
+          time xcrun simctl bootstatus "$old" -b
           xcodebuild -project ios/Boppin.xcodeproj -scheme Boppin -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath dd build | tail -5
-          xcrun simctl install old "$(find dd/Build/Products -name Boppin.app -maxdepth 2 | head -1)"
-          xcrun simctl launch old de.boppin
-          sleep 5; mkdir -p out; xcrun simctl io old screenshot out/ios26.png
+          xcrun simctl install "$old" "$(find dd/Build/Products -name Boppin.app -maxdepth 2 | head -1)"
+          xcrun simctl launch "$old" de.boppin
+          sleep 5; mkdir -p out; xcrun simctl io "$old" screenshot out/ios26.png
       - if: always()
         uses: actions/upload-artifact@v4
         with:
