@@ -47,9 +47,11 @@ tip of `main` skips the deploy, so re-running an old run can't roll back past a 
 run's summary says so, and a "Re-run failed jobs" on such a run fails instead. To redeploy `main`
 without a merge, or when the tip's own run didn't deploy: `gh workflow run deploy.yml`.
 
-The workflow needs two secrets in the `production` environment (Settings > Environments), whose
-deployment branches are limited to `main`. As repo secrets, a workflow pushed to any branch could
-use them. GitHub creates a missing environment without that limit, so make it before anything names it:
+The workflow's secrets live in the `production` environment (Settings > Environments), limited to the
+branch `main` and with no required reviewer, so a merge deploys without a click. Make it before a run
+uses it: GitHub creates a missing environment with no limits. Keep no repo secrets of the same names:
+a workflow on any branch can use those, and they stand in for a missing environment secret. The two
+secrets:
 
 - `CLOUDFLARE_API_TOKEN`: an API token from the "Edit Cloudflare Workers" template, limited
   to this account and the `boppin.de` zone, plus **Account > D1 > Edit** for the migrations. If
