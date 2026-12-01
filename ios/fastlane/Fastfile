@@ -1,0 +1,25 @@
+# PROTOTYPE for #21: does fastlane's build_app work with a project in Xcode 27.2's JSON format?
+# No Apple account: the archive is made without a team, so nothing here signs for the store or uploads.
+platform :ios do
+  lane :probe_unsigned do
+    build_app(
+      project: "Boppin.xcodeproj", scheme: "Boppin",
+      skip_codesigning: true, skip_package_ipa: true,
+      archive_path: "../out/unsigned.xcarchive",
+      xcargs: "CURRENT_PROJECT_VERSION=#{ENV.fetch('BUILD')} MARKETING_VERSION=1.2.3"
+    )
+  end
+
+  lane :probe_adhoc do
+    build_app(
+      project: "Boppin.xcodeproj", scheme: "Boppin",
+      skip_package_ipa: true, skip_profile_detection: true,
+      archive_path: "../out/adhoc.xcarchive",
+      xcargs: "CURRENT_PROJECT_VERSION=#{ENV.fetch('BUILD')} MARKETING_VERSION=1.2.3 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES"
+    )
+  end
+
+  lane :probe_version_action do
+    get_version_number(xcodeproj: "Boppin.xcodeproj", target: "Boppin")
+  end
+end

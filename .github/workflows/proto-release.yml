@@ -1,0 +1,78 @@
+# PROTOTYPE for #21: runs only on this throwaway branch, with no secret and no store.
+name: proto-release
+
+on:
+  push:
+    branches: [prototype/release-pipeline]
+    paths: ["ios/**", "android/**", ".github/workflows/proto-release.yml"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      BUILD: ${{ github.run_number }}
+      FASTLANE_OPT_OUT_USAGE: "1"
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: fastlane --version | tail -1; xcodebuild -version
+      - name: Control, a plain unsigned archive
+        if: ${{ !cancelled() }}
+        run: cd ios && time xcodebuild -project Boppin.xcodeproj -scheme Boppin -destination 'generic/platform=iOS' -archivePath ../out/control.xcarchive CODE_SIGNING_ALLOWED=NO archive 2>&1 | tail -5
+      - name: fastlane build_app, unsigned
+        if: ${{ !cancelled() }}
+        run: cd ios && time fastlane ios probe_unsigned 2>&1 | tail -60
+      - name: fastlane build_app, ad-hoc signed
+        if: ${{ !cancelled() }}
+        run: cd ios && time fastlane ios probe_adhoc 2>&1 | tail -60
+      - name: fastlane's own version action, expected to fail on the JSON format
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: cd ios && fastlane ios probe_version_action 2>&1 | tail -30
+      - name: Versions and entitlements in each archive
+        if: ${{ !cancelled() }}
+        run: |
+          ls out
+          for a in out/*.xcarchive; do
+            for b in "$a/Products/Applications/Boppin.app" "$a/Products/Applications/Boppin.app/PlugIns/Share.appex"; do
+              echo "== $b"
+              /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' "$b/Info.plist" || true
+              codesign -d --entitlements - "$b" 2>&1 || true
+            done
+          done
+
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: A throwaway upload key, passed the way the real one would be
+        run: |
+          pw="$(openssl rand -hex 16)"; echo "::add-mask::$pw"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/made.jks" -alias upload -keyalg RSA -keysize 4096 -validity 10000 -storepass "$pw" -dname CN=prototype 2>/dev/null
+          base64 -w0 "$RUNNER_TEMP/made.jks" > "$RUNNER_TEMP/upload.b64"
+          base64 -d "$RUNNER_TEMP/upload.b64" > "$RUNNER_TEMP/upload.jks"
+          echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          echo "UPLOAD_KEYSTORE_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - name: Bundle, signed
+        run: cd android && time gradle -q :app:bundleRelease -PversionCode="$GITHUB_RUN_NUMBER" -PversionName=1.2.3
+      - name: What came out
+        run: |
+          f=android/app/build/outputs/bundle/release/app-release.aab
+          ls -l "$f"
+          jarsigner -verify "$f" | head -3
+          keytool -printcert -jarfile "$f" | grep -E 'Owner|SHA256:'
+          unzip -p "$f" base/manifest/AndroidManifest.xml | strings | grep -A3 -E 'versionCode|versionName' || true

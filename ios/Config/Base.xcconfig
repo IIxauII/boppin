@@ -1,0 +1,10 @@
+// The identity settled in #19. Version numbers live here so no release step edits the project file.
+BOPPIN_BUNDLE_ID = de.boppin
+MARKETING_VERSION = 0.0.1
+CURRENT_PROJECT_VERSION = 1
+SWIFT_STRICT_CONCURRENCY = complete
+CODE_SIGN_STYLE = Automatic
+// Ad-hoc signing on the runner: it keeps the entitlements that switching signing off drops.
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -
+BOPPIN_API_HOST = boppin.de
+ALWAYS_SEARCH_USER_PATHS = NO

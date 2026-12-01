@@ -1,0 +1,150 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    { "name": "Debug", "file": "Config/Debug.xcconfig" },
+    { "name": "Release", "file": "Config/Release.xcconfig" },
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+      "de",
+    ],
+  },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "BoppinKit",
+    },
+  ],
+  "files": [
+    {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Base.xcconfig" },
+        { "path": "Debug.xcconfig" },
+        { "path": "Release.xcconfig" },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "App",
+      "target-membership": [
+        "Boppin",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Boppin",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "Share",
+      "target-membership": [
+        "Share",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Share",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    },
+    { "kind": "folder", "path": "UITests", "target-membership": [ "UITests" ] },
+    {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "Boppin",
+      "id": "B0BB1E000000000000000001",
+      "product": "Products/Boppin.app",
+      "product-type": "application",
+      "dependencies": [
+        "Share",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "App/App.entitlements",
+        "INFOPLIST_FILE": "App/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)",
+        "PRODUCT_NAME": "Boppin",
+      },
+    }, {
+      "name": "Share",
+      "id": "B0BB1E000000000000000002",
+      "product": "Products/Share.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "Share/Share.entitlements",
+        "INFOPLIST_FILE": "Share/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share",
+        "PRODUCT_NAME": "Share",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "UITests",
+      "id": "B0BB1E000000000000000003",
+      "product": "Products/UITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "test-host-target": "Boppin",
+      "dependencies": [
+        "Boppin",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).uitests",
+        "PRODUCT_NAME": "UITests",
+        "TEST_TARGET_NAME": "Boppin",
+      },
+    },
+  ],
+  "build-settings": {
+    "IPHONEOS_DEPLOYMENT_TARGET": "26.0",
+    "SDKROOT": "iphoneos",
+    "SWIFT_VERSION": "6.0",
+  },
+}

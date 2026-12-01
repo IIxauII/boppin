@@ -1,0 +1,9 @@
+#include "Base.xcconfig"
+// A debug build asks a stand-in: an iOS test's launch settings don't reach the share extension.
+BOPPIN_API_HOST = localhost:8899
+// Xcode's template sets these in the project file; a hand-written one has to.
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+ONLY_ACTIVE_ARCH = YES
+ENABLE_TESTABILITY = YES
+DEBUG_INFORMATION_FORMAT = dwarf
