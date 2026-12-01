@@ -1,6 +1,7 @@
 # PROTOTYPE for #21: runs only on this throwaway branch, with no secret and no store.
-# Run 1 (https://github.com/IIxauII/boppin/actions/runs/46632049985) also ran the lanes in ios/fastlane/Fastfile
-# and signed an Android bundle.
+# Run 1 (https://github.com/IIxauII/boppin/actions/runs/46632049985): the lanes in ios/fastlane/Fastfile, and a
+# signed Android bundle. Run 2 (https://github.com/IIxauII/boppin/actions/runs/46632614548): archives without
+# build_app, and curl against boppin.de.
 name: proto-release
 
 on:
@@ -11,54 +12,14 @@ on:
 permissions:
   contents: read
 
-defaults:
-  run:
-    shell: bash
-
 jobs:
-  ios:
+  mac:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      BUILD: ${{ github.run_number }}${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Archive unsigned
-        run: cd ios && time xcodebuild -project Boppin.xcodeproj -scheme Boppin -destination 'generic/platform=iOS' -archivePath ../out/unsigned.xcarchive CURRENT_PROJECT_VERSION="$BUILD" MARKETING_VERSION=1.2.3 CODE_SIGNING_ALLOWED=NO archive 2>&1 | tail -3
-      - name: Archive ad-hoc signed
-        if: ${{ !cancelled() }}
-        run: cd ios && time xcodebuild -project Boppin.xcodeproj -scheme Boppin -destination 'generic/platform=iOS' -archivePath ../out/adhoc.xcarchive CURRENT_PROJECT_VERSION="$BUILD" MARKETING_VERSION=1.2.3 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES archive 2>&1 | grep -E 'error|ARCHIVE' | tail -12
-      - name: Versions and entitlements in each archive
-        if: ${{ !cancelled() }}
-        run: |
-          ls out
-          for a in out/*.xcarchive; do
-            for b in "$a/Products/Applications/Boppin.app" "$a/Products/Applications/Boppin.app/PlugIns/Share.appex"; do
-              echo "== $b"
-              /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' "$b/Info.plist" || true
-              codesign -d --entitlements - "$b" 2>&1 || true
-            done
-          done
-      - name: Does boppin.de answer this runner
-        if: ${{ !cancelled() }}
-        run: |
-          for ua in 'boppin/1 CFNetwork/3900.100.1 Darwin/27.0.0' 'curl/8'; do
-            for p in / /privacy /s/nothing-here /.well-known/apple-app-site-association; do
-              echo "$ua $p $(curl -s -o /dev/null -A "$ua" -w '%{http_code} cf-mitigated=%header{cf-mitigated}' "https://boppin.de$p")"
-            done
-          done
-
-  android:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    steps:
-      - name: Does boppin.de answer this runner
-        run: |
-          for ua in 'okhttp/5.3.0' 'curl/8'; do
-            for p in / /privacy /s/nothing-here /.well-known/assetlinks.json; do
-              echo "$ua $p $(curl -s -o /dev/null -A "$ua" -w '%{http_code} cf-mitigated=%header{cf-mitigated}' "https://boppin.de$p")"
-            done
-          done
+      - run: swift docs/prototypes/release-pipeline/ask.swift

@@ -1,0 +1,276 @@
+<title>boppin Release Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* PROTOTYPE for #21, throwaway. Layout: shape picker, the three lanes drawn, what is where, scenario steps, then tables. */
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --fg: #171a21; --soft: #5a6273; --line: #d5dae3;
+  --accent: #2447c9; --on-accent: #ffffff; --good: #14734a; --bad: #a82a2a; --code: #eaeef5;
+  --display: "Space Grotesk", system-ui, sans-serif; --text: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --surface: #1b1f28; --fg: #e8ebf2; --soft: #9aa3b5; --line: #3b4252;
+  --accent: #8ea6ff; --on-accent: #10131a; --good: #58c795; --bad: #f08a8a; --code: #232834; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1b1f28; --fg: #e8ebf2; --soft: #9aa3b5; --line: #3b4252;
+  --accent: #8ea6ff; --on-accent: #10131a; --good: #58c795; --bad: #f08a8a; --code: #232834; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--text); }
+main { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 26px; }
+main > *, .panes > * { min-width: 0; }
+section { display: grid; gap: 12px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: 28px; } h2 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+.soft { color: var(--soft); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; cursor: pointer; text-align: left; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button[aria-selected="true"], button.next { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+button[disabled] { opacity: .45; cursor: default; }
+.scroll { overflow-x: auto; }
+figure { margin: 0; display: grid; gap: 8px; }
+figcaption { font-size: 13px; color: var(--soft); max-width: 80ch; }
+svg { display: block; width: 100%; min-width: 900px; height: auto; color: var(--fg); }
+.n rect { fill: var(--surface); stroke: var(--line); }
+.n.you rect { stroke: var(--accent); stroke-width: 1.6; }
+.n.store rect { stroke-dasharray: 4 3; stroke: var(--soft); }
+.n.on rect { fill: var(--accent); stroke: var(--accent); }
+.n text { fill: var(--fg); font: 500 12px var(--text); text-anchor: middle; }
+.n.on text { fill: var(--on-accent); }
+.lane { fill: var(--soft); font: 600 12px var(--text); }
+.panes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; }
+dt { color: var(--soft); } dd { margin: 0; font-variant-numeric: tabular-nums; }
+dd.changed { color: var(--good); font-weight: 600; }
+.note { border-left: 0; background: var(--code); border-radius: 6px; padding: 10px 12px; }
+.note.no { color: var(--bad); }
+table { border-collapse: collapse; width: 100%; min-width: 560px; } td, th { text-align: left; vertical-align: top; border-top: 1px solid var(--line); padding: 8px 14px 8px 0; } th { font-weight: 600; }
+code { font-family: var(--mono); font-size: .9em; }
+ol, ul { margin: 0; padding-left: 20px; max-width: 72ch; display: grid; gap: 4px; }
+@media (max-width: 760px) { .panes { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<main>
+  <section>
+    <h1>From a merge to both stores</h1>
+    <p>Throwaway prototype for <b>Prototype the release pipeline to both stores</b>. The question: how does a change get from a merge to a release in each store, beside the Worker's deploy, and what is left for you to press?</p>
+    <p class="soft">Pick a shape, then press through the scenarios. Nothing here talks to a store. What ran for real is listed at the bottom.</p>
+  </section>
+
+  <section>
+    <h2>The shape</h2>
+    <div class="row" role="tablist" id="shapes"></div>
+    <p id="shapeAbout"></p>
+    <figure>
+      <div class="scroll"><svg id="lanes" viewBox="0 0 1060 300" role="img" aria-label="Three lanes: the Worker deploys on merge, each app moves from a merge through checks and testers to its store"></svg></div>
+      <figcaption>Blue outline: you. Grey outline: GitHub. Dashed: the store. Filled: where that build is now. The Worker never waits for an app, and an app never deploys the Worker.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Scenarios</h2>
+    <div class="row" role="tablist" id="tabs"></div>
+    <p id="about"></p>
+    <div class="row" id="steps"></div>
+    <div class="note" id="note" role="status"></div>
+  </section>
+
+  <div class="panes">
+    <section><h2>What is where</h2><dl id="state"></dl></section>
+    <section>
+      <h2>Press anything</h2>
+      <div class="row" id="free"></div>
+      <div class="row"><label><input type="checkbox" id="closed"> Play's 14-day closed test applies</label></div>
+      <div class="row"><button id="reset" type="button">Start over, both apps already in the stores</button><button id="fresh" type="button">Start over, nothing in the stores</button></div>
+    </section>
+  </div>
+
+  <section>
+    <h2>What you still do by hand</h2>
+    <div class="scroll"><table>
+      <tr><th>When</th><th>iOS</th><th>Android</th></tr>
+      <tr><td>Once</td><td>Register <code>boppin</code> (or <code>de.boppin</code>) and <code>.share</code> with App Groups and Associated Domains; create the app record; make the API key; privacy, age and trader answers</td><td>Create the app in Play Console; make and back up the upload key; Google Cloud project with the keyless login; data safety, content rating and trader answers; upload the first bundle by hand (the run keeps it for download); put Play's key fingerprint in the Worker before anyone installs it</td></tr>
+      <tr><td>Each release</td><td>Merge the release notes in both languages; press Start; approve; look at the TestFlight build; approve again</td><td>The same, with the build from the internal track</td></tr>
+      <tr><td>Each year</td><td>Renew the membership, accept Apple's agreements; a new certificate and two profiles if cloud signing didn't work</td><td>Raise the target SDK when Play asks</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Keys</h2>
+    <p>One GitHub environment per store, limited to <code>main</code>, with you as the required reviewer and no bypass for administrators. Release workflows have no pull request trigger and a read-only token.</p>
+    <div class="scroll"><table>
+      <tr><th>What</th><th>Where</th><th>If it leaks</th><th>Replace it</th></tr>
+      <tr><td>App Store Connect API key (App Manager), its ID and issuer</td><td><code>app-store</code>, three secrets</td><td>Can act on every app of the team until revoked</td><td>New key in App Store Connect, revoke the old one</td></tr>
+      <tr><td>Distribution certificate and two profiles, only if cloud signing with an App Manager key fails</td><td><code>app-store</code>, Base64</td><td>Signs as the team until revoked; apps already on phones keep working</td><td>Yearly: <code>openssl</code> on Linux and the browser, no Mac</td></tr>
+      <tr><td>Android upload key and its password</td><td><code>google-play</code>, Base64, and your password manager</td><td>Can't sign what people install: Google holds that key</td><td>Reset in Play Console</td></tr>
+      <tr><td>Google login</td><td>Nothing stored: the run logs in as itself, if it is this repo and this environment</td><td>Nothing to leak</td><td>None</td></tr>
+      <tr><td>Review contact: name, phone, mail</td><td><code>app-store</code></td><td>Personal, so a secret and not a file</td><td>Change the secret</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Listing text and images</h2>
+    <ul>
+      <li>Text comes from <code>ios/fastlane/</code> and <code>android/fastlane/</code> on <code>main</code>; images from the folder that <code>tools/listing/images.txt</code> names on the <code>screenshots</code> branch.</li>
+      <li>App Store: pushed with a release, since Apple ties most fields to a new version.</li>
+      <li>Google Play: pushed with a release, or alone by a Listing button.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Measured on GitHub's runners</h2>
+    <div id="measured"><p class="soft">See the runs linked in the branch's readme.</p></div>
+  </section>
+</main>
+<script>
+/* ---- The model: pure, no DOM. (state, action) => state ---- */
+const Model = (() => {
+  const NAME = { ios: 'iPhone', android: 'Android' };
+  const STORE = { ios: 'App Store', android: 'Google Play' };
+  const SETUP = {
+    ios: ['Create the app record, the IDs and the API key'],
+    android: ['Create the app in Play Console', 'Press Start: the signed bundle is kept for download, upload it by hand', "Put Play's key fingerprint in the Worker"],
+  };
+  const app = live => ({ setup: live ? 99 : 0, change: live ? 1 : 0, needs: 1, stage: 'none', build: null, testers: live, live, closedDone: !!live, nextBuild: live ? 2 : 1 });
+  const start = (shape, fresh, closed) => ({ shape, closed, worker: 1, ios: app(fresh ? null : 1), android: app(fresh ? null : 1), note: '', no: false });
+  const say = (s, note, no = false) => ({ ...s, note, no });
+  const put = (s, id, patch, note) => say({ ...s, [id]: { ...s[id], ...patch } }, note);
+
+  function refuse(s, a) {
+    const x = a.app && s[a.app];
+    if (a.t === 'setup') return x.setup >= SETUP[a.app].length ? 'The setup is done.' : null;
+    if (a.t === 'start') {
+      if (s.shape === 'C') return 'In this shape a merge starts the build.';
+      if (x.setup < SETUP[a.app].length) return `Nothing to upload to yet: ${SETUP[a.app][x.setup].toLowerCase()}.`;
+      if (x.stage !== 'none' && x.stage !== 'testers') return 'A run is under way.';
+      if (!x.change) return 'No app code on main yet.';
+    }
+    if (a.t === 'checks' && x.stage !== 'checks') return 'No checks are running.';
+    if (a.t === 'checksFail' && x.stage !== 'checks') return 'No checks are running.';
+    if (a.t === 'approveUpload' && x.stage !== 'approveUpload') return 'No upload is waiting for you.';
+    if (a.t === 'release') {
+      if (s.shape === 'A') return 'In this shape the same run waits for you; there is no second button.';
+      if (x.stage !== 'testers') return 'No build is with the testers.';
+    }
+    if (a.t === 'approveRelease') {
+      const stage = s.shape === 'A' ? 'testers' : 'approveRelease';
+      if (x.stage !== stage) return 'No release is waiting for you.';
+      if (a.app === 'android' && s.closed && !x.closedDone) return 'Play refuses production: the 14-day closed test with 12 testers comes first.';
+    }
+    if (a.t === 'closedTest') {
+      if (!s.closed) return "Play's closed test doesn't apply.";
+      if (x.closedDone) return 'Already done.';
+      if (!['testers', 'approveRelease'].includes(x.stage)) return 'A build has to be with the testers first.';
+    }
+    if (a.t === 'reject' && !['testers', 'approveUpload', 'approveRelease'].includes(x.stage)) return 'Nothing is waiting for you.';
+    if ((a.t === 'storeOk' || a.t === 'storeNo') && x.stage !== 'review') return 'Nothing is in review.';
+    return null;
+  }
+
+  function next(s, a) {
+    const why = refuse(s, a);
+    if (why) return say(s, why, true);
+    const id = a.app, x = id && s[id], n = id && NAME[id], st = id && STORE[id];
+    switch (a.t) {
+      case 'mergeWorker': return say({ ...s, worker: s.worker + 1 }, 'The Worker deployed by itself. No app was built.');
+      case 'setup': return put(s, id, { setup: x.setup + 1 }, `Done by hand: ${SETUP[id][x.setup]}.`);
+      case 'mergeApp': {
+        const p = { change: x.change + 1, needs: a.needsWorker ? s.worker + 1 : x.needs };
+        if (s.shape !== 'C' || x.setup < SETUP[id].length) return put(s, id, p, `Merged. Build ran on the PR. boppin.de was not deployed and no store build started.`);
+        return put(s, id, { ...p, stage: 'checks', build: x.nextBuild, nextBuild: x.nextBuild + 1 }, 'Merged, and the store build started by itself.');
+      }
+      case 'start': return put(s, id, { stage: 'checks', build: x.nextBuild, nextBuild: x.nextBuild + 1 }, 'Checks run: Screens on the newest and oldest OS, and one live test against boppin.de. No secret is in reach yet.');
+      case 'checks':
+        if (x.needs > s.worker) return say(put(s, id, { stage: 'none', build: null }), 'The live test failed: boppin.de doesn\'t have the Worker change yet. The run stopped before any upload.', true);
+        if (s.shape === 'C') return put(s, id, { stage: 'testers', testers: x.build }, `Built, signed and uploaded with nobody asked. Testers have build ${x.build}.`);
+        return put(s, id, { stage: 'approveUpload' }, 'Checks passed. The run waits for you before it may read the keys.');
+      case 'checksFail': return say(put(s, id, { stage: 'none', build: null }), 'A check failed. The run stopped before any upload.', true);
+      case 'approveUpload': return put(s, id, { stage: 'testers', testers: x.build }, `Built, signed and uploaded. Testers have build ${x.build}.` + (s.shape === 'A' ? ' The same run now waits for you, up to 30 days.' : ' The run ended.'));
+      case 'release': return put(s, id, { stage: 'approveRelease' }, `You named build ${x.testers}. The run waits for your approval.`);
+      case 'approveRelease': return put(s, id, { stage: 'review', build: x.testers }, `Build ${x.testers}, the one testers had, is submitted with the listing. Nothing was rebuilt.`);
+      case 'closedTest': return put(s, id, { closedDone: true }, 'By hand in Play Console: 12 testers, 14 days in a row, then production access (usually within 7 days).');
+      case 'reject': return put(s, id, { stage: 'none' }, `Stopped. ${st} still shows ${x.live ? 'build ' + x.live : 'nothing'}. Fix it on main and start again.`);
+      case 'storeOk': return put(s, id, { stage: 'none', live: x.build }, `${st} approved it and it goes live by itself. ${n} build ${x.build}.`);
+      case 'storeNo': return say(put(s, id, { stage: 'none' }), `${st} said no. Answer in its console, or fix and start again with a higher build number.`, true);
+    }
+    return s;
+  }
+  return { start, next, refuse, SETUP, NAME, STORE };
+})();
+
+/* ---- The page ---- */
+const SHAPES = {
+  A: ['A · One run that waits', 'You press Start on main. One run checks, waits for you, uploads to testers, waits for you again, and releases that same build. Recommended.'],
+  B: ['B · Two buttons', 'A Test button ends when testers have the build. A Release button later takes that build by its number.'],
+  C: ['C · Every merge goes to testers', 'A merge that touches an app uploads it to testers with nobody asked. A Release button takes one of those builds. Upload keys are then in reach of any merge.'],
+};
+const NODES = {
+  A: ['Merge|gh', 'You press Start|you|none', 'Checks|gh|checks', 'You approve|you|approveUpload', 'Build, sign, upload|gh', 'Testers|store|testers', 'You approve|you|approveRelease', 'Listing, submit|gh', 'Review|store|review', 'Live|store|live'],
+  B: ['Merge|gh', 'You press Test|you|none', 'Checks|gh|checks', 'You approve|you|approveUpload', 'Build, sign, upload|gh', 'Testers|store|testers', 'You press Release|you|approveRelease', 'Listing, submit|gh', 'Review|store|review', 'Live|store|live'],
+  C: ['Merge|gh|none', 'Checks|gh|checks', 'Build, sign, upload|gh', 'Testers|store|testers', 'You press Release|you|approveRelease', 'Listing, submit|gh', 'Review|store|review', 'Live|store|live'],
+};
+const A = (t, app, label, extra = {}) => ({ t, app, label, ...extra });
+const go = (app, shape) => {
+  const n = app === 'ios' ? 'iPhone' : 'Android';
+  const head = shape === 'C' ? [A('checks', app, 'Checks pass')] : [A('start', app, `Press Start (${n})`), A('checks', app, 'Checks pass'), A('approveUpload', app, 'Approve the upload')];
+  const rel = shape === 'A' ? [] : [A('release', app, 'Press Release')];
+  return { head, rel: [...rel, A('approveRelease', app, 'Approve the release')], end: [A('storeOk', app, 'The store says yes')] };
+};
+const SCENARIOS = {
+  'An ordinary update': sh => [false, 'A fix in the Android app goes out. Watch that the build testers had is the one that goes live.', [A('mergeApp', 'android', 'Merge the fix'), ...go('android', sh).head, ...go('android', sh).rel, ...go('android', sh).end]],
+  'First iPhone release': sh => [true, 'Apple wants the app record made by hand. After that the first build already comes from the run.', [A('mergeApp', 'ios', 'Merge the app'), ...(sh === 'C' ? [] : [A('start', 'ios', 'Press Start too early')]), A('setup', 'ios', 'Set up App Store Connect'), ...(sh === 'C' ? [A('mergeApp', 'ios', 'Merge again')] : []), ...go('ios', sh).head, ...go('ios', sh).rel, ...go('ios', sh).end]],
+  'First Android release': (sh, closed) => [true, "Google wants the first bundle by hand, and the links need Play's key fingerprint on boppin.de. Tick the closed test to see its lap.", [A('mergeApp', 'android', 'Merge the app'), A('setup', 'android', 'Create the app'), A('setup', 'android', 'First bundle by hand'), A('setup', 'android', 'Fingerprint to the Worker'), ...(sh === 'C' ? [A('mergeApp', 'android', 'Merge again')] : []), ...go('android', sh).head, ...go('android', sh).rel, ...(closed ? [A('closedTest', 'android', 'Finish the closed test'), A('approveRelease', 'android', 'Approve the release again')] : []), ...go('android', sh).end]],
+  'Testers find a bug': sh => [false, 'You look at the TestFlight build and it is wrong.', [A('mergeApp', 'ios', 'Merge a change'), ...go('ios', sh).head, A('reject', 'ios', 'Say no'), A('mergeApp', 'ios', 'Merge the fix'), ...go('ios', sh).head, ...go('ios', sh).rel, ...go('ios', sh).end]],
+  'The app needs a Worker change': sh => [false, 'The app calls something boppin.de doesn\'t have yet. Watch the live test.', [A('mergeApp', 'ios', 'Merge the app first', { needsWorker: true }), ...(sh === 'C' ? [] : [A('start', 'ios', 'Press Start (iPhone)')]), A('checks', 'ios', 'Checks run'), A('mergeWorker', null, 'Merge the Worker change'), ...(sh === 'C' ? [A('mergeApp', 'ios', 'Merge the app again')] : []), ...go('ios', sh).head, ...go('ios', sh).rel, ...go('ios', sh).end]],
+  'Apple says no': sh => [false, 'Review refuses the version.', [A('mergeApp', 'ios', 'Merge a change'), ...go('ios', sh).head, ...go('ios', sh).rel, A('storeNo', 'ios', 'Apple says no'), A('mergeApp', 'ios', 'Merge the answer'), ...go('ios', sh).head, ...go('ios', sh).rel, ...go('ios', sh).end]],
+};
+let s, shape = 'A', tab = 'An ordinary update', step = 0, before = {};
+const $ = id => document.getElementById(id);
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), { textContent: text, ...props });
+const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+function lanes() {
+  const out = ['<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="currentColor"/></marker></defs>'];
+  const lane = (y, title, nodes, on) => {
+    out.push(`<text class="lane" x="8" y="${y - 10}">${title}</text>`);
+    const gap = 18, w = (1044 - gap * (nodes.length - 1)) / nodes.length;
+    nodes.forEach((raw, i) => {
+      const [label, who, key] = raw.split('|'), x = 8 + i * (w + gap), words = label.split(' '), mid = Math.ceil(words.length / 2);
+      const lines = w > 110 || words.length === 1 ? [label] : [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+      out.push(`<g class="n ${who}${key && on.includes(key) ? ' on' : ''}"><rect x="${x}" y="${y}" width="${w}" height="48" rx="6"/>` + lines.map((t, j) => `<text x="${x + w / 2}" y="${y + 28 + (j - (lines.length - 1) / 2) * 15}">${esc(t)}</text>`).join('') + '</g>');
+      if (i) out.push(`<line x1="${x - gap + 1}" y1="${y + 24}" x2="${x - 1}" y2="${y + 24}" stroke="currentColor" marker-end="url(#ah)"/>`);
+    });
+  };
+  lane(30, 'Worker and website: every merge that touches them', ['Merge|gh', 'Checks|gh', 'Deploy|gh', 'boppin.de|store|live'], ['live']);
+  const on = id => { const x = s[id]; const r = []; if (x.live) r.push('live'); if (x.stage === 'none') r.push('none'); else r.push(x.stage); if (x.stage === 'testers' && shape === 'A') r.push('approveRelease'); return r; };
+  lane(130, 'iOS: TestFlight, then the App Store', NODES[shape], on('ios'));
+  lane(230, 'Android: internal track, then Google Play', NODES[shape], on('android'));
+  $('lanes').innerHTML = out.join('');
+}
+function facts() {
+  const b = (x, v) => v ? `build ${v}` : 'nothing';
+  const wait = id => ({ none: null, checks: `GitHub, checks of ${Model.NAME[id]} build ${s[id].build}`, approveUpload: `you, to let ${Model.NAME[id]} build ${s[id].build} upload`, testers: shape === 'A' ? `you, to release ${Model.NAME[id]} build ${s[id].testers}` : null, approveRelease: `you, to release ${Model.NAME[id]} build ${s[id].testers}`, review: `${Model.STORE[id]} review of build ${s[id].build}` })[s[id].stage];
+  return { 'boppin.de': `Worker change ${s.worker}`, 'iPhone testers': b(s.ios, s.ios.testers), 'App Store': b(s.ios, s.ios.live), 'Android testers': b(s.android, s.android.testers), 'Google Play': b(s.android, s.android.live), 'Waiting for': [wait('ios'), wait('android')].filter(Boolean).join('; ') || 'nobody' };
+}
+function render() {
+  lanes();
+  const now = facts();
+  $('state').replaceChildren(...Object.entries(now).flatMap(([k, v]) => [el('dt', k), el('dd', v, { className: before[k] !== undefined && before[k] !== v ? 'changed' : '' })]));
+  before = now;
+  $('note').textContent = s.note || 'Press the first step.'; $('note').className = 'note' + (s.no ? ' no' : '');
+  $('shapes').replaceChildren(...Object.entries(SHAPES).map(([k, [t]]) => { const b = el('button', t, { type: 'button', onclick: () => { shape = k; open(tab); } }); b.setAttribute('aria-selected', k === shape); return b; }));
+  $('shapeAbout').textContent = SHAPES[shape][1];
+  $('tabs').replaceChildren(...Object.keys(SCENARIOS).map(k => { const b = el('button', k, { type: 'button', onclick: () => open(k) }); b.setAttribute('aria-selected', k === tab); return b; }));
+  const [, about, steps] = SCENARIOS[tab](shape, $('closed').checked);
+  $('about').textContent = about;
+  $('steps').replaceChildren(...steps.map((a, i) => el('button', a.label, { type: 'button', disabled: i !== step, className: i === step ? 'next' : '', onclick: () => { s = Model.next(s, a); step++; render(); } })));
+  const free = [A('mergeWorker', null, 'Merge a Worker change')];
+  for (const id of ['ios', 'android']) { const n = Model.NAME[id]; free.push(A('mergeApp', id, `Merge a ${n} change`), A('start', id, `Start (${n})`), A('checks', id, `Checks pass (${n})`), A('checksFail', id, `Checks fail (${n})`), A('approveUpload', id, `Approve upload (${n})`), A('release', id, `Press Release (${n})`), A('approveRelease', id, `Approve release (${n})`), A('reject', id, `Say no (${n})`), A('storeOk', id, `Store says yes (${n})`), A('storeNo', id, `Store says no (${n})`)); }
+  free.push(A('closedTest', 'android', "Finish Play's closed test"));
+  $('free').replaceChildren(...free.map(a => el('button', a.label, { type: 'button', onclick: () => { s = Model.next(s, a); render(); } })));
+}
+function open(k) { tab = k; step = 0; before = {}; s = Model.start(shape, SCENARIOS[k](shape, $('closed').checked)[0], $('closed').checked); render(); }
+$('closed').onchange = () => open(tab);
+$('reset').onclick = () => { s = Model.start(shape, false, $('closed').checked); before = {}; step = 99; render(); };
+$('fresh').onclick = () => { s = Model.start(shape, true, $('closed').checked); before = {}; step = 99; render(); };
+open(tab);
+</script>
