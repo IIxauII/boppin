@@ -1,0 +1,1 @@
+Stub for #17. `node scripts/marks/write.mjs` reads `src/ui/app-icons.ts` and writes `ios/App/Assets.xcassets/Marks/` and `android/app/src/main/res/drawable/`. With `--check` it only says whether they are current, for `mise run check`.

@@ -1,0 +1,21 @@
+# PROTOTYPE for #17. Started by hand on a branch, once it is on main (Screens, #16).
+name: ios-screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      oldest_os:
+        description: Also run on iOS 26 (before a release)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: echo "UI tests, screenshots, comparison with ios/references.txt"

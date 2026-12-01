@@ -7,7 +7,10 @@ final class ShareViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         let label = UILabel(frame: CGRect(x: 20, y: 80, width: 320, height: 40))
-        label.text = "boppin is making the link"
+        let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.de.boppin") != nil
+        let host = Bundle.main.object(forInfoDictionaryKey: "BoppinAPIHost") as? String ?? "none"
+        label.text = "making the link, group: \(group), host: \(host)"
+        label.font = .systemFont(ofSize: 12)
         label.accessibilityIdentifier = "boppin-waiting"
         view.addSubview(label)
     }

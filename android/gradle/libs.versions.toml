@@ -1,0 +1,4 @@
+# PROTOTYPE for #17. Exact versions are pinned when the build is written (#15).
+[versions]
+minSdk = "26"
+targetSdk = "37"

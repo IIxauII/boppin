@@ -1,0 +1,1 @@
+Stub for #17. Draws the poster images, the icon and the feature graphic (#20). `images.txt` names the commit whose `listing/` folder on the `screenshots` branch is live; the release pipeline fetches it.

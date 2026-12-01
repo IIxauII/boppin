@@ -4,6 +4,17 @@ name: Deploy
 on:
   push:
     branches: [main]
+    # What neither the Worker nor its tests read. An ignore list, so a new Worker file deploys without
+    # anyone adding it here. scripts/worker-is-current.sh repeats it.
+    paths-ignore:
+      - "ios/**"
+      - "android/**"
+      - "docs/**"
+      - "**.md"
+      - "scripts/listing/**"
+      - "scripts/compare/**"
+      - ".github/workflows/ios-*.yml"
+      - ".github/workflows/android-*.yml"
   workflow_dispatch:
 
 permissions:
@@ -30,17 +41,18 @@ jobs:
     outputs:
       is_tip: ${{ steps.tip.outputs.is_tip }}
     steps:
-      - name: This commit is still the tip of main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: No later Worker change is on main
         id: tip
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          if [ "$tip" = "$GITHUB_SHA" ]; then
+          if scripts/worker-is-current.sh "$GITHUB_SHA"; then
             echo "is_tip=true" >> "$GITHUB_OUTPUT"
           else
             echo "is_tip=false" >> "$GITHUB_OUTPUT"
-            echo "Not deployed: main is now at $tip, not $GITHUB_SHA. If $tip's own run didn't deploy, run: gh workflow run deploy.yml" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Not deployed: main has a newer Worker change than $GITHUB_SHA. If its own run didn't deploy, run: gh workflow run deploy.yml" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
   deploy:
@@ -61,16 +73,13 @@ jobs:
           exit "$missing"
 
       # "Re-run failed jobs" re-runs only this job and keeps the tip job's old answer, so ask again.
-      - name: Still the tip of main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [ "$tip" = "$GITHUB_SHA" ] || { echo "::error::main is now at $tip, not $GITHUB_SHA: not deploying an older commit"; exit 1; }
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Still no later Worker change on main
+        run: scripts/worker-is-current.sh "$GITHUB_SHA" || { echo "::error::main has a newer Worker change than $GITHUB_SHA: not deploying an older commit"; exit 1; }
 
       - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 

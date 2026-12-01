@@ -1,0 +1,21 @@
+# PROTOTYPE for #17. Started by hand on a branch, once it is on main (Screens, #16).
+name: android-screens
+
+on:
+  workflow_dispatch:
+    inputs:
+      oldest_os:
+        description: Also run on Android 8 (before a release)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: echo "emulator, UI tests, comparison with android/references.txt"

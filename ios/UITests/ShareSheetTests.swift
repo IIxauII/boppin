@@ -35,6 +35,7 @@ final class ShareSheetTests: XCTestCase {
         entry.tap()
         sleep(1)
         shot("3-waiting")
+        print("WAITING-TREE\n\(safari.debugDescription)")
         sleep(6)
         shot("4-second-sheet")
         print("SECOND-TREE\n\(safari.debugDescription)")
