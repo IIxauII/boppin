@@ -118,7 +118,7 @@ ol, ul { margin: 0; padding-left: 20px; max-width: 72ch; display: grid; gap: 4px
 
   <section>
     <h2>Measured on GitHub's runners</h2>
-    <div id="measured"><p class="soft">See the runs linked in the branch's readme.</p></div>
+    <div id="measured"><ul><li><b>fastlane can't build this project.</b> Its <code>build_app</code> (2.242.0) crashes on the JSON project: it looks for <code>project.pbxproj</code>. Plain <code>xcodebuild</code> archives it in 58 s. By reading its source, fastlane's upload and listing tools never open the project, so they stay.</li><li><b>Version and build number</b> passed on the command line reach the app and the share extension. No file is edited.</li><li><b>Signing the archive ad hoc keeps the link entitlement.</b> An unsigned archive carries no signature to read one from. Signing it for the store on top of that needs an Apple account and is untried.</li><li><b>Android</b>: a bundle signed with a key passed as Base64 verifies, 1 min 33 s for the build.</li><li><b>boppin.de answers the runners</b>: Apple's own networking from the Mac runner (9 of 9), and curl with OkHttp's name from the Linux runner. Only reads were tried, no bop was made. Plain curl is challenged.</li></ul><p class="soft">Not run: anything that needs a store account, the keyless login, an upload, the approval step.</p></div>
   </section>
 </main>
 <script>
