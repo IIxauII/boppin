@@ -47,7 +47,11 @@ tip of `main` skips the deploy, so re-running an old run can't roll back past a 
 run's summary says so, and a "Re-run failed jobs" on such a run fails instead. To redeploy `main`
 without a merge, or when the tip's own run didn't deploy: `gh workflow run deploy.yml`.
 
-The workflow needs two repo secrets:
+The workflow's secrets live in the `production` environment (Settings > Environments), limited to the
+branch `main` and with no required reviewer, so a merge deploys without a click. Make it before a run
+uses it: GitHub creates a missing environment with no limits. Keep no repo secrets of the same names:
+a workflow on any branch can use those, and they stand in for a missing environment secret. The two
+secrets:
 
 - `CLOUDFLARE_API_TOKEN`: an API token from the "Edit Cloudflare Workers" template, limited
   to this account and the `boppin.de` zone, plus **Account > D1 > Edit** for the migrations. If
@@ -59,8 +63,8 @@ The workflow needs two repo secrets:
   wrangler has to work out the account from the token, and fails in CI if it sees more than one.
 
 ```sh
-gh secret set CLOUDFLARE_API_TOKEN
-gh secret set CLOUDFLARE_ACCOUNT_ID
+gh secret set CLOUDFLARE_API_TOKEN --env production
+gh secret set CLOUDFLARE_ACCOUNT_ID --env production
 ```
 
 To deploy by hand from a machine where `wrangler login` has run:

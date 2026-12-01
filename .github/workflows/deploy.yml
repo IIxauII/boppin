@@ -1,4 +1,5 @@
-# Needs the repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (docs/development.md, "Deploy").
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the `production` environment
+# (docs/development.md, "Deploy").
 name: Deploy
 
 on:
@@ -23,7 +24,7 @@ jobs:
   # A re-run of an older run would put old code live on top of newer migrations, which only go
   # forward. So deploy only while this commit is still the tip of main.
   tip:
-    # Only main reaches production: a dispatch on another branch would apply its migrations too.
+    # The production environment takes only main: a dispatch on another branch skips here, not fails there.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -46,6 +47,8 @@ jobs:
   deploy:
     needs: tip
     if: needs.tip.outputs.is_tip == 'true'
+    # Limited to main in the repo's settings, so a workflow on another branch can't use its secrets.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -56,8 +59,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           missing=0
-          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Repo secret CLOUDFLARE_API_TOKEN is not set"; missing=1; }
-          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Repo secret CLOUDFLARE_ACCOUNT_ID is not set"; missing=1; }
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Secret CLOUDFLARE_API_TOKEN is not set in the production environment"; missing=1; }
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in the production environment"; missing=1; }
           exit "$missing"
 
       # "Re-run failed jobs" re-runs only this job and keeps the tip job's old answer, so ask again.
