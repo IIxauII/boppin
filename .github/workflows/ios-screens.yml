@@ -94,11 +94,12 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
-      # Background processes outlive their step and end with the job.
+      # Background processes outlive their step and end with the job. Node's first start on the runner has
+      # taken from 5 to over 11 seconds.
       - name: Start the stand-in server
         run: |
           node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
-          curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
       # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
       - name: Build the boppin app and its UI tests
