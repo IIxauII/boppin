@@ -12,8 +12,8 @@ npm run dev             # http://localhost:8787
 mise run check          # typecheck, then test: the gate before a PR
 ```
 
-Without mise, run `npm ci` in place of the first two lines. With mise but no shell activation,
-prefix the `npm` lines with `mise x --`.
+Without mise, run `npm ci` in place of the first two lines and `npm run typecheck && npm test`
+in place of the last. With mise but no shell activation, prefix the `npm` lines with `mise x --`.
 
 Tests run in the Workers runtime and never touch the network: they answer from recorded
 responses in `test/fixtures/`, whose README says where and how each was recorded.
@@ -31,7 +31,7 @@ migrations, then deploys the Worker. To redeploy `main` without a merge: `gh wor
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
 
-A finder or source app whose Worker secret isn't set is switched off.
+A finder, source app or ISRC source missing a Worker secret it needs is switched off.
 
 ## Check the live site
 
