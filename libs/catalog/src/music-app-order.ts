@@ -1,6 +1,6 @@
 // The Worker's order of the Catalog's music apps for a reader's country, and how many of them show
 // before "More apps". The Saved music app's move to the front is not here: boppin.de and the boppin
-// apps each make it on this order (libs/catalog/cases/). Everything here is a static table: nothing
+// apps each make it on this order (cases/). Everything here is a static table: nothing
 // is looked up while a page is built. The rows come from the per-country research for #85 (branch
 // research/apps-by-country).
 
@@ -74,7 +74,6 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
   return country === null ? rule.only.size > 1 : rule.only.has(country);
 }
 
-/** Every music app in the Catalog, the ones that play in the country first. */
 export function countryOrder(country: Country | null): MusicAppId[] {
   const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];

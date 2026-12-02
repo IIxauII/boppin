@@ -1,12 +1,25 @@
 import { describe, expect, it } from "vitest";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
 import linkRow from "@boppin/paste/cases/link-row.json";
-import { musicAppsToShow } from "../src/music-app-order";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
-import { PASTE_BOX_RULES, type Arrival } from "../src/paste-box-rules";
+import { musicAppsToShow } from "../src/music-app-order";
+import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule. A case is one line, and so is its test's name.
+
+declare global {
+  interface ImportMeta {
+    glob(pattern: string): Record<string, unknown>;
+  }
+}
+
+const READ = ["../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json"];
+
+// A rule case the website doesn't read would let boppin.de drift from it unseen.
+it("reads every rule case in the libraries", () => {
+  expect(Object.keys(import.meta.glob("../../libs/*/cases/*.json")).sort()).toEqual(READ);
+});
 
 interface Rule<Case> {
   rule: string;
@@ -31,7 +44,7 @@ eachCase(
 );
 
 eachCase(
-  linkRow as Rule<{ text: string; arrived: "typed" | "pasted"; then: Arrival }>,
+  linkRow as Rule<{ text: string; arrived: Arrived; then: OnArrival }>,
   ({ text, arrived, then }) => `${quoted(text)} ${arrived} → ${then}`,
   ({ text, arrived, then }) => expect(PASTE_BOX_RULES.onArrival(text, arrived)).toBe(then),
 );

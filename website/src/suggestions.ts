@@ -80,10 +80,6 @@ function setupSuggestions(form) {
 function suggestPanel() { return document.querySelector(".suggest"); }
 function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
 
-// The server holds a call to the same rules: this only saves the request. A bare host and path is
-// asked about too: the answer says whether it is a link.
-function suggestWords(text) { return pasteBoxRules.songsAskedFor(text); }
-function isLink(text) { return pasteBoxRules.isLink(text); }
 function getsLinkRow(text, arrived) {
   var arrival = pasteBoxRules.onArrival(text, arrived);
   return arrival === "link row" || arrival === "isrc row";
@@ -94,7 +90,7 @@ function answered(words) {
   var panel = suggestPanel();
   return !!panel && words !== null && panel.getAttribute("data-words") === words;
 }
-function rowsKey(input) { var text = input.value.trim(); return isLink(text) ? text : suggestWords(input.value); }
+function rowsKey(input) { var text = input.value.trim(); return pasteBoxRules.isLink(text) ? text : pasteBoxRules.songsAskedFor(input.value); }
 function rowsFit(input) { return answered(rowsKey(input)) && suggestRows().length > 0; }
 function noneFound(words) { return answered(words) && suggestRows().length === 0; }
 
@@ -235,7 +231,7 @@ function submitTyped(form) {
     if (!panel.hidden && on) pick(on); else showSuggestions(true);
     return true;
   }
-  var words = suggestWords(input.value);
+  var words = pasteBoxRules.songsAskedFor(input.value);
   if (getsLinkRow(text, "typed")) {
     setLinkRow(text);
   } else if (words === null) {
@@ -281,7 +277,7 @@ document.addEventListener("input", function (event) {
   var input = event.target, panel = suggestPanel();
   if (input.id !== "url" || !panel) return;
   stopAsking();
-  var text = input.value.trim(), words = suggestWords(input.value);
+  var text = input.value.trim(), words = pasteBoxRules.songsAskedFor(input.value);
   if (getsLinkRow(input.value, event.inputType === "insertFromPaste" ? "pasted" : "typed") && !input.form.classList.contains("busy")) {
     setLinkRow(text);
     showSuggestions(true);
