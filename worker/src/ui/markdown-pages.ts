@@ -6,7 +6,7 @@ import { isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
 import { SITE_NAME, SITE_PITCH } from "./layout";
 import { mdLink, mdText } from "./markdown";
-import { sourceAppNames } from "./paste-instead";
+import { sourceAppNames } from "@boppin/paste";
 import type { SharePageContext } from "./share";
 
 function makeALink(context: LandingContext): string {

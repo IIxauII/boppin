@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { USER_AGENT } from "../../src/lib/http";
-import { parseLink, type TrackRef } from "../../src/lib/parse-url";
+import { parseLink, type TrackRef } from "@boppin/paste";
 import { findQqMusicLink, qqMusicLook, readQqMusicSong } from "../../src/apps/qqmusic";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import detailJson from "../fixtures/qqmusic-detail.json?raw";

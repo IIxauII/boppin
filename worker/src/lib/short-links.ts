@@ -1,7 +1,6 @@
-import { PasteError, musicServiceNotAnswering } from "./errors";
+import { PasteError, findTrackUrl, musicServiceNotAnswering, parseLink, type ShortLinkRoute, type ShortRef, type SourceAppId, type TrackRef } from "@boppin/paste";
 import { ask, type Answer } from "./http";
-import { findTrackUrl, parseLink, type ShortRef, type SourceAppId, type TrackRef } from "./parse-url";
-import { SOURCE_APPS, type ShortLinkRoute } from "../source-apps";
+import { SOURCE_APPS } from "../source-apps";
 import type { Fetcher } from "../types";
 
 const MAX_HOPS = 5;

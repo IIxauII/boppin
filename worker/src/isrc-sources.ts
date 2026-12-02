@@ -1,5 +1,5 @@
 import { canMatchFuzzily, isFuzzyMatch } from "./lib/normalize";
-import type { TrackRef } from "./lib/parse-url";
+import type { TrackRef } from "@boppin/paste";
 import { asLink } from "./apps/app-links";
 import type { AppId } from "@boppin/catalog";
 import type { DeezerLook } from "./apps/deezer";

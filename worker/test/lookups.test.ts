@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { parseLink, type TrackRef } from "../src/lib/parse-url";
+import { parseLink, type TrackRef } from "@boppin/paste";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
 import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/apps/apple";

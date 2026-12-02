@@ -1,8 +1,7 @@
 import type { BopStore, PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import type { IsrcAsk, IsrcsFound } from "./isrc-sources";
-import type { PasteErrorCode } from "./lib/errors";
+import type { PasteErrorCode, ShortRef, TrackRef } from "@boppin/paste";
 import { describe } from "./lib/log";
-import type { ShortRef, TrackRef } from "./lib/parse-url";
 import { localLookups, type LocalLookupOptions } from "./lookups";
 import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
 import type { Bop, AppLink } from "@boppin/bop";

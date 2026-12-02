@@ -3,7 +3,7 @@ import { createApp } from "./app";
 export { BopObject } from "./bop-object";
 import type { PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import { Line as LineObject } from "./line";
-import type { ShortRef, TrackRef } from "./lib/parse-url";
+import type { ShortRef, TrackRef } from "@boppin/paste";
 import { log, logError } from "./lib/log";
 import * as apple from "./apps/apple";
 import type { IsrcAsk } from "./isrc-sources";

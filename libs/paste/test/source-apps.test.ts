@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, type SourceAppId } from "../src/lib/parse-url";
-import { SOURCE_APPS } from "../src/source-apps";
+import { parseLink, SOURCE_APP_IDS, type SourceAppId } from "../src";
 
 // Keyed by source app, so a new entry doesn't compile until it has a link here.
 const A_SONG_LINK: Record<SourceAppId, string> = {
@@ -15,7 +14,7 @@ const A_SONG_LINK: Record<SourceAppId, string> = {
 };
 
 describe("every source app's link facts", () => {
-  it.each(SOURCE_APPS.map((app) => app.id))("read %s's canonical link back as the same track", (id) => {
+  it.each(SOURCE_APP_IDS)("read %s's canonical link back as the same track", (id) => {
     const track = parseLink(A_SONG_LINK[id]);
     expect(track).toMatchObject({ kind: "track", provider: id });
     if (track.kind !== "track") return;

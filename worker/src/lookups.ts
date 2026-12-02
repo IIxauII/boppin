@@ -1,4 +1,5 @@
-import { keyRejected, PasteError, ThrottledError } from "./lib/errors";
+import { keyRejected, ThrottledError } from "./lib/errors";
+import { PasteError } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { expandShortLink } from "./lib/short-links";
 import type { AppleAccess } from "./apps/apple";

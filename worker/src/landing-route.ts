@@ -1,4 +1,4 @@
-// The only module that reads the landing page's old `/?r=` address (parse-url.ts recognises a
+// The only module that reads the landing page's old `/?r=` address (`@boppin/paste` recognises a
 // pasted `/?r=` link on its own and never imports this module). Which Saved app notice a state shows
 // is decided in saved-app.ts.
 
@@ -8,7 +8,7 @@ import type { SourceApp } from "./source-apps";
 import { landingPage } from "./ui/landing";
 
 /**
- * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not parse-url's
+ * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not `parseLink`'s
  * limit on a trimmed paste: same number, separate rules.
  */
 const ECHO_LIMIT = 2048;

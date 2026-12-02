@@ -6,7 +6,7 @@ import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
-import { sourceAppNames } from "./paste-instead";
+import { sourceAppNames } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT } from "./suggestions";
 

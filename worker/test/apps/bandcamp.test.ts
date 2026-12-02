@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, type TrackRef } from "../../src/lib/parse-url";
+import { parseLink, type TrackRef } from "@boppin/paste";
 import { bandcampLook, findBandcampLink } from "../../src/apps/bandcamp";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import challengeHtml from "../fixtures/bandcamp-challenge.html?raw";
