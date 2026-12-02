@@ -1,0 +1,14 @@
+{
+  "request": "POST /api/v1/bops",
+  "status": 400,
+  "body": {
+    "refusal": {
+      "code": "notASongLink",
+      "values": {
+        "musicApp": "Spotify"
+      },
+      "canRetry": false,
+      "pasteInstead": null
+    }
+  }
+}

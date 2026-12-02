@@ -57,6 +57,8 @@ export interface Pasted {
   /** True when the link was already known and no music app had to be asked before the answer. */
   cached: boolean;
   upstreamCalls: number;
+  /** True while a look for the bop runs, this paste's own or an earlier one. */
+  looking: boolean;
   look: Promise<void> | null;
 }
 
@@ -73,7 +75,10 @@ export function createLooks(options: LooksOptions): Looks {
       const counter = counting(options.steps);
       const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...options, steps: counter.steps });
       // The look isn't counted: it runs after the answer.
-      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, options, nextLook) };
+      const look = nextLook === null ? null : lookFor(bop, options, nextLook);
+      // Another paste's or opening's look may hold the lock: only the bop's object knows.
+      const looking = look !== null || ((await options.store.open(bop.recording.id))?.looking ?? false);
+      return { bop, cached, upstreamCalls: counter.calls(), looking, look };
     },
 
     async open(id, byPerson) {

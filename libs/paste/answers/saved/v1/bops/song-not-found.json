@@ -1,0 +1,12 @@
+{
+  "request": "POST /api/v1/bops",
+  "status": 404,
+  "body": {
+    "refusal": {
+      "code": "songNotFound",
+      "values": {},
+      "canRetry": false,
+      "pasteInstead": null
+    }
+  }
+}
