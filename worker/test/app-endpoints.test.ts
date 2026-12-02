@@ -2,12 +2,13 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { describe, expect, it } from "vitest";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
-import type { MusicAppsAnswer } from "../src/app-endpoints";
+import { refused } from "@boppin/paste";
+import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
 
 const ORIGIN = "https://boppin.test";
 
-async function request(path: string, init: RequestInit & { country?: string } = {}): Promise<Response> {
-  const router = testRouter(recordedFetcher(HEALTHY).fetch);
+async function request(path: string, init: RequestInit & { country?: string; endedVersions?: ReadonlySet<string> } = {}): Promise<Response> {
+  const router = testRouter(recordedFetcher(HEALTHY).fetch, { endedVersions: init.endedVersions });
   const ctx = createExecutionContext();
   const response = await router.fetch(new Request(`${ORIGIN}${path}`, { ...init, cf: { country: init.country } }), env, ctx);
   await waitOnExecutionContext(ctx);
@@ -35,9 +36,84 @@ describe("GET /api/v1/music-apps", () => {
     await expectSavedAnswer("../libs/catalog/answers/saved/v1/music-apps/FR.json", { request: "GET /api/v1/music-apps", country: "FR", response });
   });
 
-  it("takes only GET and HEAD", async () => {
+  it("takes only GET and HEAD, refusing anything else as an address no endpoint answers", async () => {
     const response = await request("/api/v1/music-apps", { method: "POST" });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    expect(await response.json()).toEqual({ error: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
+  });
+});
+
+describe("a refusal from an app endpoint", () => {
+  it("is the code, the values its text needs, whether trying again can help, and the music apps the Paste box hint names: no text", async () => {
+    const response = refusalAnswer(refused("notASourceMusicApp", { musicApp: "Amazon Music" }), [{ id: "spotify" }, { id: "apple" }]);
+    expect(response.status).toBe(422);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.json()).toEqual({
+      error: {
+        code: "notASourceMusicApp",
+        values: { musicApp: "Amazon Music" },
+        canRetry: false,
+        pasteInstead: {
+          kind: "songLink",
+          musicApps: [
+            { id: "spotify", name: "Spotify" },
+            { id: "apple", name: "Apple Music" },
+          ],
+        },
+      },
+    });
+  });
+
+  it("says when trying again can help", async () => {
+    const response = refusalAnswer(refused("musicAppNotAnswering"), []);
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null } });
+  });
+});
+
+describe("an ended version", () => {
+  // No version is ended in the deployed Worker: this test ends one for itself.
+  const ended = { endedVersions: new Set(["/api/v1/music-apps"]) };
+
+  it("answers 410 appTooOld, so the boppin app says to update boppin", async () => {
+    const response = await request("/api/v1/music-apps", { ...ended, country: "DE" });
+    expect(response.status).toBe(410);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(await response.json()).toEqual({ error: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null } });
+  });
+
+  it("answers so at every address and method under the ended version, and leaves the others be", async () => {
+    for (const [path, method] of [
+      ["/api/v1/music-apps", "POST"],
+      ["/api/v1/music-apps/anything", "GET"],
+    ] as const) {
+      const response = await request(path, { ...ended, method });
+      expect(response.status, `${method} ${path}`).toBe(410);
+    }
+    expect((await request("/api/v1/music-apps-and-more", ended)).status).toBe(404);
+    expect((await request("/api/v1/music-apps", { endedVersions: new Set(["/api/v2/music-apps"]) })).status).toBe(200);
+  });
+});
+
+describe("an address under /api/ that no endpoint answers", () => {
+  it("answers the noSuchEndpoint refusal, not the 404 page", async () => {
+    const response = await request("/api/v1/no-such-endpoint");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(await response.clone().json()).toEqual({ error: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
+    await expectSavedAnswer("../libs/paste/answers/saved/v1/no-such-endpoint.json", { request: "GET /api/v1/no-such-endpoint", response });
+  });
+
+  it("answers the same to a post, under no version and under a version that doesn't exist", async () => {
+    for (const [path, method] of [
+      ["/api/v1/no-such-endpoint", "POST"],
+      ["/api/no-such-endpoint", "GET"],
+      ["/api/v9/music-apps", "GET"],
+    ] as const) {
+      const response = await request(path, { method });
+      expect(response.status, `${method} ${path}`).toBe(404);
+      expect(await response.json(), `${method} ${path}`).toMatchObject({ error: { code: "noSuchEndpoint" } });
+    }
   });
 });

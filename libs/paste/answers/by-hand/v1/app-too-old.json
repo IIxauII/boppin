@@ -1,0 +1,13 @@
+{
+  "byHand": "No version is ended yet: this is what any address under an ended version answers, \"Update boppin\".",
+  "request": "GET /api/v1/music-apps",
+  "status": 410,
+  "body": {
+    "error": {
+      "code": "appTooOld",
+      "values": {},
+      "canRetry": false,
+      "pasteInstead": null
+    }
+  }
+}

@@ -31,6 +31,8 @@
   "songNotFound": { "builds": ["worker"], "text": "boppin couldn't find this song." },
   "musicAppNotAnswering": { "builds": ["worker"], "text": "A music service isn't answering right now. Try again in a minute." },
   "lookFailed": { "builds": ["worker"], "text": "A music service didn't answer. Try again in a minute." },
+  "noSuchEndpoint": { "builds": ["worker"], "text": "boppin can't answer that. Updating boppin may help." },
+  "appTooOld": { "builds": ["worker"], "text": "This version of boppin no longer works. Update boppin to keep using it." },
   "pasteInsteadSongLink": { "builds": ["worker"], "text": "Paste a {musicApps} song link." },
   "pasteInsteadSongLinkAn": { "builds": ["worker"], "text": "Paste an {musicApps} song link." },
   "pasteInsteadSongLinkOrSong": { "builds": ["worker"], "text": "Paste a {musicApps} song link, or search for a song." },

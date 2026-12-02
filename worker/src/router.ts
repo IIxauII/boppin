@@ -9,7 +9,7 @@ import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
-import { appEndpoint } from "./app-endpoints";
+import { appEndpoint, ENDED_VERSIONS } from "./app-endpoints";
 import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
@@ -20,6 +20,8 @@ export interface RouterOptions {
   looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "connect">; sourceMusicApps: readonly SourceMusicApp[] };
   /** Per request: the visitor's limit is counted from the request. */
   suggestFor(env: Env, request: Request): SongSuggest;
+  /** `ENDED_VERSIONS` unless a test ends one for itself. */
+  endedVersions?: ReadonlySet<string>;
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
@@ -119,9 +121,10 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handleSuggest(request, env, url);
         }
+        if (pathname.startsWith("/api/") && !BOP_PAGE_ENDPOINTS.test(pathname)) {
+          return appEndpoint(request, pathname, { sourceMusicApps: options.looksFor(env).sourceMusicApps, endedVersions: options.endedVersions ?? ENDED_VERSIONS });
+        }
         if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
-        const endpointAnswer = appEndpoint(request, pathname);
-        if (endpointAnswer !== null) return endpointAnswer;
         const { looks, store, sourceMusicApps } = options.looksFor(env);
         const find = (id: string) => store.find({ id });
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);

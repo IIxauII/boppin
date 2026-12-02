@@ -1,0 +1,13 @@
+{
+  "byHand": "A code a newer Worker may answer that this boppin app has no text for: it shows its one generic text, and Try again because canRetry says so.",
+  "request": "POST /api/v1/bops",
+  "status": 422,
+  "body": {
+    "error": {
+      "code": "aCodeNoAppKnows",
+      "values": { "musicApp": "Spotify" },
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}
