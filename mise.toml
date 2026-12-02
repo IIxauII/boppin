@@ -29,7 +29,7 @@ run = "pnpm install --frozen-lockfile"
 # and this one has to run on a headless Linux machine.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
-depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check"]
+depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//tools:check"]
 
 # Needs `mise run browsers` once.
 [tasks.page-checks]
