@@ -3,7 +3,11 @@
 ## Folders
 
 - `worker/`: the Worker: its code, tests, recorded responses, D1 migrations and
-  `wrangler.jsonc`. For now it also holds boppin.de's pages and their page checks.
+  `wrangler.jsonc`.
+- `website/`: boppin.de's pages, their browser-side scripts, the Saved app rules that pick what
+  a page shows, the static files in `public/`, the page checks and the pages' tests. The Worker
+  imports it as `@boppin/website` and serves it in the same deploy; the website imports only
+  the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
   the order a page lists its music apps in, and their marks.
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
@@ -47,17 +51,17 @@ pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it und
 
 The Worker's tests run in the Workers runtime and never touch the network: they answer from
 recorded responses in `worker/test/fixtures/`, whose README says where and how each was
-recorded. A library's tests run under Node.
+recorded. The website's and the libraries' tests run under Node.
 
 The pages' browser-side scripts (share page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
-`mise run check`: run it after a change to what the pages show or run. Install Chromium once
-with `mise run browsers` (asks for sudo).
+`mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
+module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
 
 ## Deploy
 
-A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, a library
-it uses, or a file in no folder of its own, such as the root's mise and Node files, the deploy
+A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
+website, a library they use, or a file in no folder of its own, such as the root's mise and Node files, the deploy
 workflow or the docs. The workflow compares the newest `main` with the commit of its last successful run, so a
 merge that waited behind a running deploy is never skipped, and its log shows mise's reasons
 (`--affected-explain`). Then it runs the checks and page checks, applies new D1 migrations, and

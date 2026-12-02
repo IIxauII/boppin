@@ -2,8 +2,8 @@
 // reads or writes the Saved app cookie or builds a Saved app URL: each route's decision returns the
 // redirect itself or what the page should show, and the pages only word it.
 
-import { isPreviewBot } from "./lib/bots";
-import { redirect } from "./lib/redirect";
+import { isPreviewBot } from "./bots";
+import { redirect } from "./redirect";
 import { isAppId, CATALOG, type AppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type AppLink, type Bop } from "@boppin/bop";
 

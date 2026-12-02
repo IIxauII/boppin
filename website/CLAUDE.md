@@ -1,0 +1,9 @@
+## The website
+
+boppin.de's pages: `src/` holds the pages, their browser-side scripts (strings the pages inline), and the Saved app rules that pick what a page shows; `public/` the static files; `checks/` the page checks; `test/` the pages' tests, run by vitest under Node. It is no Worker of its own: the Worker imports it as `@boppin/website` (`src/index.ts` names what it may use), serves `public/`, and ships it in the same deploy.
+
+It imports only the libraries its `package.json` declares, never `../worker/`.
+
+Paths in this folder's code, comments and docs are relative to `website/`.
+
+Here, `mise run check` runs the website's typecheck and tests, and `mise run page-checks` the page checks: the real pages and their scripts in Chromium (installed once with `mise run //:browsers`). The repo's rules are in the root `CLAUDE.md`.

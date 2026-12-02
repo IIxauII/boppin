@@ -1,5 +1,5 @@
 import { appName } from "@boppin/catalog";
-import type { Notice } from "../saved-app";
+import type { Notice } from "./saved-app";
 import { html, type SafeHtml } from "./html";
 
 export function noticeText(notice: Notice | null): SafeHtml | string {

@@ -4,8 +4,7 @@
 
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { landingDecision, shownUrl } from "./saved-app";
-import type { SourceApp } from "./source-apps";
-import { landingPage } from "./ui/landing";
+import { landingPage, type SourceAppsOnPage } from "./landing";
 
 /**
  * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not `parseLink`'s
@@ -17,7 +16,7 @@ const ECHO_LIMIT = 2048;
  * `/?r=<id>` once showed a finished bop under the paste box. Such links are still around, so they go
  * to the share page, unlooked-up: the share page answers for an ID that doesn't exist.
  */
-export function landingRoute(request: Request, url: URL, sourceApps: readonly SourceApp[]): Response {
+export function landingRoute(request: Request, url: URL, sourceApps: SourceAppsOnPage): Response {
   const id = url.searchParams.get("r");
   if (id !== null && SHARE_ID_PATTERN.test(id)) {
     return new Response(null, { status: 301, headers: { Location: shownUrl(id), "Cache-Control": "public, max-age=86400" } });
@@ -26,7 +25,7 @@ export function landingRoute(request: Request, url: URL, sourceApps: readonly So
 }
 
 /** The paste goes back in the box untrimmed. */
-export function pasteFailedPage(request: Request, url: URL, failure: { pasted: string; message: string; status: number; sourceApps: readonly SourceApp[] }): Response {
+export function pasteFailedPage(request: Request, url: URL, failure: { pasted: string; message: string; status: number; sourceApps: SourceAppsOnPage }): Response {
   const savedApp = landingDecision(request, url, "paste-failed");
   return landingPage({ shows: "paste-failed", origin: url.origin, sourceApps: failure.sourceApps, pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message, savedApp }, failure.status);
 }

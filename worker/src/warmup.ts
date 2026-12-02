@@ -3,13 +3,10 @@ import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./apps/apple";
 import { searchLink } from "./apps/app-links";
 import { parseTrackPage } from "./apps/spotify";
-import { arrivalUrl, landingDecision } from "./saved-app";
-import { shareOutcome } from "./share-route";
+import { arrivalUrl, landingDecision, landingPageOptions, renderPage, shareOutcome } from "@boppin/website";
 import { SOURCE_APPS } from "./source-apps";
 import type { Bop } from "@boppin/bop";
 import type { Candidate } from "./types";
-import { landingPageOptions } from "./ui/landing";
-import { renderPage } from "./ui/layout";
 
 const SAMPLE: Candidate = {
   providerId: "1",

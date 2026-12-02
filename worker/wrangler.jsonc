@@ -7,7 +7,8 @@
   // would not cover it, and search engines would index a second copy of the site.
   "workers_dev": false,
   "preview_urls": false,
-  "assets": { "directory": "./public" },
+  // boppin.de's static files are the website's, served from here in the same deploy.
+  "assets": { "directory": "../website/public" },
   // Custom Domains: the deploy creates the DNS records and certificates. www only redirects to
   // the bare domain (see src/app.ts).
   "routes": [

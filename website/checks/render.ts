@@ -1,18 +1,30 @@
 // Renders the real share page for one bop, and the landing page, as the Worker answers them, so the
 // checks drive the same markup, styles, CSP and scripts without a Worker or a Bop's object behind them.
-import { shareOutcome } from "../../src/share-route";
-import { pageResponse } from "../../src/ui/layout";
-import { landingPage } from "../../src/ui/landing";
-import { suggestAnswer } from "../../src/ui/suggestions";
+import { shareOutcome } from "../src/share-outcome";
+import { pageResponse } from "../src/layout";
+import { landingPage } from "../src/landing";
+import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
-import { arrivalUrl, landingDecision } from "../../src/saved-app";
-import { pasteFailedPage } from "../../src/landing-route";
-import type { PasteAnswer } from "../../src/app";
-import { CATALOG } from "@boppin/catalog";
-import { searchLink } from "../../src/apps/app-links";
-import { liveLinks, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
-import { SOURCE_APPS } from "../../src/source-apps";
-import { exampleLinks } from "../../test/apps";
+import { arrivalUrl, landingDecision } from "../src/saved-app";
+import { pasteFailedPage } from "../src/landing-route";
+import type { PasteAnswer } from "../src/paste-box";
+import { CATALOG, type AppId, type AppInfo } from "@boppin/catalog";
+import { liveLinks, type AppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
+import { SOURCE_APPS } from "../test/source-apps";
+
+// The Worker's search link for this song, which its finders hand over for an App with no real link.
+// Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
+// the Worker's search would cut.
+function searchLink(app: AppId, song: { title: string; artist: string }): AppLink {
+  const info = CATALOG.find((entry) => entry.id === app);
+  if (info === undefined) throw new Error(`unknown App: ${app}`);
+  return { provider: app, providerId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
+}
+
+/** One per link host, as a finder would hand them over. */
+function exampleLinks(app: AppInfo): LiveLink[] {
+  return (app.linkHosts ?? []).map((host) => ({ provider: app.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
+}
 
 export const ID = "Ab3dE9xZ";
 export const PAGE = `https://boppin.test/s/${ID}`;

@@ -3,27 +3,17 @@ import { CATALOG, onAppHost } from "@boppin/catalog";
 import { asLink, searchLink } from "../src/apps/app-links";
 import { MUSICBRAINZ_LINK_APPS } from "../src/apps/musicbrainz";
 import { coveredApps, FINDERS } from "../src/real-links";
-import { appIcon } from "../src/ui/app-icons";
-import { APP_ID_PATTERN } from "../src/ui/share";
 import { exampleLinks } from "./apps";
 
 // What one App is lives in several places, and the compiler checks only some of them. This walks
-// every Catalog entry through each one; `mise run page-checks` does the same on the page itself.
+// every Catalog entry through the Worker's; the website's tests walk it through the pages', and
+// `mise run page-checks` does the same on the page itself.
 describe.each(CATALOG.map((app) => [app.id, app] as const))("the catalog's %s", (id, app) => {
-  it("has a mark", () => {
-    expect(String(appIcon(id))).toMatch(/<svg[^>]*>.*<(path|circle)/);
-  });
-
   it("has a search link that carries the song", () => {
     const link = searchLink(id, { title: "Blue Monday", artist: "New Order" });
     expect(link.match).toBe("search");
     expect(new URL(link.url).protocol).toBe("https:");
     expect(decodeURIComponent(link.url.replaceAll("+", " "))).toContain("New Order Blue Monday");
-  });
-
-  // The page puts the id into a selector, so it swaps no link in for an id its check refuses.
-  it("has an id the share page's script accepts", () => {
-    expect(id).toMatch(APP_ID_PATTERN);
   });
 
   it("keeps a real link on each of its link hosts", () => {
@@ -41,15 +31,5 @@ describe("the catalog", () => {
     const apps = new Set([...coveredApps(FINDERS), ...MUSICBRAINZ_LINK_APPS]);
     const withoutHosts = [...apps].filter((app) => (CATALOG.find((entry) => entry.id === app)?.linkHosts ?? []).length === 0);
     expect(withoutHosts).toEqual([]);
-  });
-});
-
-describe("the share page script's App id check", () => {
-  it.each(["spotify", "qq-music", "music163"])("accepts %s", (id) => {
-    expect(id).toMatch(APP_ID_PATTERN);
-  });
-
-  it.each(['apple"]', "apple music", "Apple", "", "a.b"])("refuses %j", (id) => {
-    expect(id).not.toMatch(APP_ID_PATTERN);
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ARTWORK_SOURCES } from "@boppin/catalog";
-import { html } from "../src/ui/html";
-import { messagePage, pageResponse, type PageOptions } from "../src/ui/layout";
+import { html } from "../src/html";
+import { messagePage, pageResponse, type PageOptions } from "../src/layout";
 
 const OPTIONS: PageOptions = {
   title: "A page",

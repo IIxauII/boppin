@@ -2,7 +2,7 @@
 // <script> are always the same, and every page has its markdown for a request that asks for it.
 
 import { ARTWORK_SOURCES } from "@boppin/catalog";
-import { prefersMarkdown } from "../lib/accept";
+import { prefersMarkdown } from "./accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
 import { STYLES } from "./styles";

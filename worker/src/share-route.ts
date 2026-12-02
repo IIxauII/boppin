@@ -1,12 +1,6 @@
-// Whether a request gets a Saved app redirect or the page is decided in saved-app.ts.
-
-import { isPreviewBot } from "./lib/bots";
-import { visitorCountry } from "./visitor-country";
-import { shareDecision } from "./saved-app";
+import { isPreviewBot, messagePage, pageResponse, shareOutcome } from "@boppin/website";
 import { liveLinks, SHARE_ID_PATTERN, type Bop, type LinksAnswer } from "@boppin/bop";
 import type { FindBop } from "./types";
-import { messagePage, pageResponse, type PageOptions } from "./ui/layout";
-import { sharePageOptions } from "./ui/share";
 
 /** A person's opening may start a look; `looking` says whether one runs now. */
 export type OpenBop = (id: string, byPerson: boolean) => Promise<{ bop: Bop; looking: boolean } | null>;
@@ -19,15 +13,6 @@ export async function shareRoute(request: Request, url: URL, id: string, open: O
   if (opened === null) return notFound();
   const outcome = shareOutcome(request, url, opened.bop, opened.looking);
   return outcome instanceof Response ? outcome : pageResponse(outcome);
-}
-
-/** Pure, so warm-up can run it. */
-export function shareOutcome(request: Request, url: URL, bop: Bop, looking: boolean): Response | PageOptions {
-  const decision = shareDecision(request, url, bop);
-  if (decision instanceof Response) return decision;
-  // A Preview bot's country is its data centre's.
-  const country = isPreviewBot(request.headers.get("User-Agent")) ? null : visitorCountry(request);
-  return sharePageOptions(bop, { origin: url.origin, country, savedApp: decision, looking });
 }
 
 /** A share page's socket, open while a look for the bop runs. */

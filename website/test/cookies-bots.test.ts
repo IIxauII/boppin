@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPreviewBot } from "../src/lib/bots";
+import { isPreviewBot } from "../src/bots";
 import { landingDecision } from "../src/saved-app";
 
 function savedApp(cookie: string | null): string | null {

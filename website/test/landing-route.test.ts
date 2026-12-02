@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { landingRoute, pasteFailedPage } from "../src/landing-route";
-import { SOURCE_APPS } from "../src/source-apps";
+import { SOURCE_APPS } from "./source-apps";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";

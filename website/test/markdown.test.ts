@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { landingDecision } from "../src/saved-app";
-import { SOURCE_APPS } from "../src/source-apps";
-import { docMarkdown, mdLink, mdText } from "../src/ui/markdown";
-import { landingMarkdown } from "../src/ui/markdown-pages";
+import { SOURCE_APPS } from "./source-apps";
+import { docMarkdown, mdLink, mdText } from "../src/markdown";
+import { landingMarkdown } from "../src/markdown-pages";
 
 describe("mdText", () => {
   it("keeps a music app's text text: no markup, no line break", () => {

@@ -55,7 +55,7 @@ importers:
         specifier: ^1.65.1
         version: 1.65.1
 
-  worker:
+  website:
     dependencies:
       '@boppin/bop':
         specifier: workspace:*
@@ -67,15 +67,37 @@ importers:
         specifier: workspace:*
         version: link:../libs/paste
     devDependencies:
-      '@cloudflare/vitest-plugin':
-        specifier: ^1.10.1
-        version: 1.10.1(vitest@4.1.12(vite@8.3.5(esbuild@0.28.2)))
       esbuild:
         specifier: ^0.28.1
         version: 0.28.2
       playwright:
         specifier: ^1.65.1
         version: 1.65.1
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(vite@8.3.5(esbuild@0.28.2))
+
+  worker:
+    dependencies:
+      '@boppin/bop':
+        specifier: workspace:*
+        version: link:../libs/bop
+      '@boppin/catalog':
+        specifier: workspace:*
+        version: link:../libs/catalog
+      '@boppin/paste':
+        specifier: workspace:*
+        version: link:../libs/paste
+      '@boppin/website':
+        specifier: workspace:*
+        version: link:../website
+    devDependencies:
+      '@cloudflare/vitest-plugin':
+        specifier: ^1.10.1
+        version: 1.10.1(vitest@4.1.12(vite@8.3.5(esbuild@0.28.2)))
       typescript:
         specifier: ^7.0.2
         version: 7.0.2

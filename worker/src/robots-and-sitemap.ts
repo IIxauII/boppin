@@ -1,4 +1,4 @@
-import { CONTENT_SIGNAL } from "./ui/markdown";
+import { CONTENT_SIGNAL } from "@boppin/website";
 
 // URLs are built from the request's origin, so each host (boppin.de, a local run, the tests) lists its own:
 // the Sitemaps protocol lets a sitemap list only URLs on its own host.
