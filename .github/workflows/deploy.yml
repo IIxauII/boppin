@@ -1,5 +1,4 @@
-# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the `production` environment
-# (docs/development.md, "Deploy").
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the `production` environment.
 name: Deploy
 
 on:
