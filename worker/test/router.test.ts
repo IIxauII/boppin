@@ -1305,6 +1305,9 @@ describe("the landing page's language", () => {
     const response = await request("/", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
     expect(response.headers.get("Content-Type")).toContain("text/markdown");
     const text = await response.text();
+    expect(text).toContain(
+      '---\ntitle: "boppin"\ndescription: "Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or type a song\'s name, and get one short link that opens in every music app."\n',
+    );
     expect(text).toContain("# boppin\n\nPaste a song link or type a song, get one short link that opens in every music app.");
     expect(text).toContain("a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp.");
   });
