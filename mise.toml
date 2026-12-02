@@ -4,7 +4,7 @@
 monorepo_root = true
 
 [monorepo]
-config_roots = ["worker", "tools", "libs/catalog"]
+config_roots = ["worker", "tools", "libs/catalog", "libs/bop"]
 
 [tools]
 node = "26"
@@ -18,7 +18,7 @@ run = "pnpm install --frozen-lockfile"
 # and this one has to run on a headless Linux machine.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
-depends = ["//worker:check", "//libs/catalog:check"]
+depends = ["//worker:check", "//libs/catalog:check", "//libs/bop:check"]
 
 # Needs `mise run browsers` once.
 [tasks.page-checks]

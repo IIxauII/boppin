@@ -7,7 +7,8 @@ import { canSearchMusicBrainz, searchMusicBrainz } from "./apps/musicbrainz";
 import { TIDAL_SECRETS, type TidalLook } from "./apps/tidal";
 import { fillGaps, type FoundDetails } from "./real-links";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "./types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "./types";
 
 /** What a paste without an ISRC gives its sources: the pasted track, and the details its App gave. */
 export interface IsrcAsk {

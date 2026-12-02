@@ -7,7 +7,8 @@ import { qqMusicFinder } from "./apps/qqmusic";
 import { tidalFinder, type TidalLook } from "./apps/tidal";
 import { youTubeFinder } from "./apps/youtube";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { Fetcher, MatchKind, AppLink, TrackMeta } from "./types";
+import type { MatchKind, AppLink } from "@boppin/bop";
+import type { Fetcher, TrackMeta } from "./types";
 
 /** A missing, null or empty value is not known. */
 export type FoundDetails = Partial<Pick<TrackMeta, "isrc" | "title" | "artist" | "album" | "durationMs" | "artworkUrl">>;

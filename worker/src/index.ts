@@ -10,7 +10,8 @@ import type { IsrcAsk } from "./isrc-sources";
 import { isolateParts } from "./isolate-parts";
 import { lookParts, type LookBase } from "./look-parts";
 import { bindingSteps, type Steps } from "./look-steps";
-import type { Bop, Candidate, AppLink, TrackMeta } from "./types";
+import type { Bop, AppLink } from "@boppin/bop";
+import type { Candidate, TrackMeta } from "./types";
 import { warmUp } from "./warmup";
 
 // A warm-up that stops warming fails silently otherwise: the Worker still starts.

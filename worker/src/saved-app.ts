@@ -3,10 +3,9 @@
 // redirect itself or what the page should show, and the pages only word it.
 
 import { isPreviewBot } from "./lib/bots";
-import { SHARE_ID_PATTERN } from "./lib/ids";
 import { redirect } from "./lib/redirect";
 import { isAppId, CATALOG, type AppId } from "@boppin/catalog";
-import { isRealMatch, type AppLink, type Bop } from "./types";
+import { isRealMatch, SHARE_ID_PATTERN, type AppLink, type Bop } from "@boppin/bop";
 
 const COOKIE = "app";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;

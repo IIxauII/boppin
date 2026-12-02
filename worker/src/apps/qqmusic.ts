@@ -10,7 +10,8 @@ import { artistsMatch, canMatchFuzzily, isFuzzyMatch, sameLiteralTitle, titleFor
 import type { LinkUrl } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 
 const HOSTS = new Set(["y.qq.com", "i.y.qq.com"]);
 const OTHER_PAGES = new Set(["albumDetail", "singer", "playlist", "mv"]);

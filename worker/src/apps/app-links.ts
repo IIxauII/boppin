@@ -1,6 +1,7 @@
 import { CATALOG, onAppHost, type AppId } from "@boppin/catalog";
 import { titleForSearch } from "../lib/normalize";
-import type { Candidate, MatchKind, AppLink, TrackMeta } from "../types";
+import type { MatchKind, AppLink } from "@boppin/bop";
+import type { Candidate, TrackMeta } from "../types";
 
 export function searchLink(app: AppId, track: Pick<TrackMeta, "title" | "artist">): AppLink {
   const info = CATALOG.find((entry) => entry.id === app);

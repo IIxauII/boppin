@@ -6,7 +6,8 @@ import { parseTrackPage } from "./apps/spotify";
 import { arrivalUrl, landingDecision } from "./saved-app";
 import { shareOutcome } from "./share-route";
 import { SOURCE_APPS } from "./source-apps";
-import type { Bop, Candidate } from "./types";
+import type { Bop } from "@boppin/bop";
+import type { Candidate } from "./types";
 import { landingPageOptions } from "./ui/landing";
 import { renderPage } from "./ui/layout";
 

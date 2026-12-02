@@ -1,5 +1,5 @@
 import type { AppInfo } from "@boppin/catalog";
-import type { LiveLink } from "../src/types";
+import type { LiveLink } from "@boppin/bop";
 
 /** One per link host, as a finder would hand them over. */
 export function exampleLinks(app: AppInfo): LiveLink[] {

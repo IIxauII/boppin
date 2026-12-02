@@ -5,7 +5,8 @@ import { TIMEOUT_MS } from "./lib/http";
 import { describe } from "./lib/log";
 import { lookParts, type LookBase, type LookParts } from "./look-parts";
 import { queuedFinders, type QueuedFinder } from "./real-links";
-import type { Fetcher, AppLink, TrackMeta } from "./types";
+import type { AppLink } from "@boppin/bop";
+import type { Fetcher, TrackMeta } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

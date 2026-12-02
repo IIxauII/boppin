@@ -2,7 +2,7 @@
 // pasted `/?r=` link on its own and never imports this module). Which Saved app notice a state shows
 // is decided in saved-app.ts.
 
-import { SHARE_ID_PATTERN } from "./lib/ids";
+import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { landingDecision, shownUrl } from "./saved-app";
 import type { SourceApp } from "./source-apps";
 import { landingPage } from "./ui/landing";

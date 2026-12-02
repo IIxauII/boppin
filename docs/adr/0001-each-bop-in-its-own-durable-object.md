@@ -31,7 +31,7 @@ KV is gone. The bops that existed before were deleted, not moved: there were no 
 The bop rules stay in the bop store (`worker/src/bop-store.ts`). The object only keeps the rows, and runs
 each write in one transaction.
 
-One number sits outside it: the look lock's length (`LOOK_LOCK_MS`) is stated in `worker/src/types.ts`,
+One number sits outside it: the look lock's length (`LOOK_LOCK_MS`) is stated in `libs/bop/src/live-links.ts`,
 because the share page listens for exactly that long and page code can't import the bop store,
 which pulls in `cloudflare:workers` through `worker/src/bop-object.ts`. The rule that uses the number
 (`lookLock`) stays in the bop store.

@@ -7,7 +7,8 @@ import { PasteError } from "../lib/errors";
 import { ask } from "../lib/http";
 import { linkIn } from "../lib/link-url";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Fetcher, TrackMeta } from "../types";
 import { onAppHost } from "@boppin/catalog";
 
 const HOSTS = new Set(["audiomack.com", "www.audiomack.com"]);

@@ -1,11 +1,11 @@
-import { newShareId } from "./lib/ids";
 import { describe } from "./lib/log";
 import { onAppHost, onArtworkHost, CATALOG, type AppId } from "@boppin/catalog";
 import { searchLink } from "./apps/app-links";
 import { coveredApps, queuedFinders, type AnyFinder, type FoundDetails, type QueuedFinder } from "./real-links";
 import { lookRunning, type BopObject, type LookLock, type QueuedPlan } from "./bop-object";
 import { lineOf, type Line, type QueuedAnswer } from "./line";
-import { isRealMatch, LOOK_LOCK_MS, type Bop, type AppLink, type Recording, type TrackMeta } from "./types";
+import { isRealMatch, LOOK_LOCK_MS, newShareId, type Bop, type AppLink, type Recording } from "@boppin/bop";
+import type { TrackMeta } from "./types";
 
 /**
  * The bop rules, over each bop's own object (`src/bop-object.ts`) and D1's index. Only real links

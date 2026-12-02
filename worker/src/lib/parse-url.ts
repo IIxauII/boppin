@@ -1,5 +1,5 @@
 import { PasteError } from "./errors";
-import { SHARE_ID_PATTERN } from "./ids";
+import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl } from "./link-url";
 import { appName } from "@boppin/catalog";
