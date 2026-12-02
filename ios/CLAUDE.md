@@ -13,6 +13,8 @@ runs in compatibility mode.
   a change there is copied here.
 - `BoppinKit/`: a local Swift package for what the boppin app and its share entry share, with its unit
   tests.
+- `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
+  (`../.github/workflows/ios-release.yml`) the boppin app's folder, its tags and its version rules.
 
 Nothing native runs on the Linux machine: no Xcode, no Swift, no simulator. The iOS Build workflow
 (`../.github/workflows/ios-build.yml`) builds and checks the boppin app on GitHub's runners, on every
