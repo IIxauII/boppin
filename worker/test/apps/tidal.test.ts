@@ -40,8 +40,8 @@ function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { n
   const tidal = tidalAccess({ sharedCache: options.sharedCache ?? (() => null), now: options.now ?? (() => START), sleep: options.sleep ?? (async () => {}) });
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
   const lookups = localLookups({ fetcher, log, apple, tidal, finders: switchedOn(SECRETS, FINDERS), isrcSources: ISRC_SOURCES, sourceApps: switchedOn(SECRETS, SOURCE_APPS), lines: env.LINES, env: SECRETS });
-  const read = (id = "1781883") => lookups.source({ kind: "track", provider: "tidal", id, storefront: null, canonical: `https://tidal.com/track/${id}` });
-  const search = (details: TrackMeta) => lookups.findIsrcs("tidal", { track: { kind: "track", provider: "spotify", id: "x", storefront: null, canonical: "https://open.spotify.com/track/x" }, details, until: Date.now() + 3000 });
+  const read = (id = "1781883") => lookups.source({ kind: "track", musicApp: "tidal", id, storefront: null, canonical: `https://tidal.com/track/${id}` });
+  const search = (details: TrackMeta) => lookups.findIsrcs("tidal", { track: { kind: "track", musicApp: "spotify", id: "x", storefront: null, canonical: "https://open.spotify.com/track/x" }, details, until: Date.now() + 3000 });
   return { sent, logged, find: (details: TrackMeta = SONG) => lookups.findLinks("tidal", details), read, search };
 }
 
@@ -69,7 +69,7 @@ describe("the Tidal finder", () => {
   it("takes the most popular of the ISRC's tracks, by its sharing link, with a client-credentials token", async () => {
     const { sent, find } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { body: tracksJson } });
     expect(await find()).toEqual({
-      links: [{ provider: "tidal", providerId: "1781883", url: "https://tidal.com/browse/track/1781883", match: "isrc" }],
+      links: [{ musicApp: "tidal", trackId: "1781883", url: "https://tidal.com/browse/track/1781883", match: "isrc" }],
       details: {},
       failed: false,
       calls: 2,
@@ -109,7 +109,7 @@ describe("a key TIDAL rejects", () => {
   it("gets a fresh token when TIDAL stops taking the one it holds, and asks again", async () => {
     const { sent, find } = setup({ [TOKEN_URL]: tokens("first", "second"), [TRACKS_URL]: inTurn({ body: tracksJson }, { status: 401 }, { body: tracksJson }) });
     await find();
-    expect(await find()).toMatchObject({ links: [{ providerId: "1781883" }], failed: false, calls: 3 });
+    expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
     expect(bearers(sent)).toEqual(["Bearer first", "Bearer first", "Bearer second"]);
   });
 
@@ -124,7 +124,7 @@ describe("TIDAL's rate limit", () => {
   it("is waited out for as long as its Retry-After says, then asked again", async () => {
     const waited: number[] = [];
     const { find } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: inTurn(THROTTLED, { body: tracksJson }) }, { sleep: async (ms) => void waited.push(ms) });
-    expect(await find()).toMatchObject({ links: [{ providerId: "1781883" }], failed: false, calls: 3 });
+    expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
     expect(waited).toEqual([4000]);
   });
 
@@ -143,7 +143,7 @@ describe("TIDAL's rate limit", () => {
 
   it("applies to the token call too", async () => {
     const { find } = setup({ [TOKEN_URL]: inTurn(THROTTLED, { body: tokenJson }), [TRACKS_URL]: { body: tracksJson } });
-    expect(await find()).toMatchObject({ links: [{ providerId: "1781883" }], failed: false, calls: 3 });
+    expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
   });
 });
 
@@ -178,7 +178,7 @@ describe("the TIDAL token", () => {
   it("is fetched as usual when the cache can't be read or written", async () => {
     const broken = { match: () => Promise.reject(new Error("no cache")), put: () => Promise.reject(new Error("no cache")) } as unknown as Cache;
     const { sent, find } = setup({ [TOKEN_URL]: tokens("first"), [TRACKS_URL]: { body: tracksJson } }, { sharedCache: () => broken });
-    expect(await find()).toMatchObject({ calls: 2, failed: false, links: [{ providerId: "1781883" }] });
+    expect(await find()).toMatchObject({ calls: 2, failed: false, links: [{ trackId: "1781883" }] });
     expect(await find()).toMatchObject({ calls: 1, failed: false });
     expect(tokenCalls(sent)).toBe(1);
   });
@@ -197,7 +197,7 @@ describe("a pasted TIDAL track", () => {
     expect(await read()).toEqual({
       ok: true,
       meta: { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_000, artworkUrl: null, isrc: "GBARL0600786", notKept: true },
-      link: { provider: "tidal", providerId: "1781883", url: "https://tidal.com/track/1781883", match: "source" },
+      link: { musicApp: "tidal", trackId: "1781883", url: "https://tidal.com/track/1781883", match: "source" },
       calls: 2,
     });
     expect(sent[1]!.url).toBe("https://openapi.tidal.com/v2/tracks/1781883?countryCode=DE&include=artists");

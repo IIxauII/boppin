@@ -117,8 +117,8 @@ export function httpsOn(url: string, hosts: readonly Host[]): boolean {
  * A track link is a button target and a redirect target, so it must be on the app it claims to be
  * on, whatever the app's API or page handed us.
  */
-export function onAppHost(link: { provider: AppId; url: string }): boolean {
-  return httpsOn(link.url, BY_ID.get(link.provider)?.linkHosts ?? []);
+export function onAppHost(link: { musicApp: AppId; url: string }): boolean {
+  return httpsOn(link.url, BY_ID.get(link.musicApp)?.linkHosts ?? []);
 }
 
 /** One list: a stored cover doesn't say which App it came from. */

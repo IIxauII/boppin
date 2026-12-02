@@ -12,7 +12,7 @@ function audiomack(answer: Recorded) {
   return { fake, look: audiomackLook(fake.fetch) };
 }
 
-const pasted = (url: string) => parseLink(url) as TrackRef & { provider: "audiomack" };
+const pasted = (url: string) => parseLink(url) as TrackRef & { musicApp: "audiomack" };
 
 const edited = (changes: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(oembedJson), ...changes });
 
@@ -29,7 +29,7 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
       isrc: null,
       noLength: true,
     });
-    expect(link).toEqual({ provider: "audiomack", providerId: "burna-boy/last-last-africa", url: "https://audiomack.com/burna-boy/song/last-last-africa", match: "source" });
+    expect(link).toEqual({ musicApp: "audiomack", trackId: "burna-boy/last-last-africa", url: "https://audiomack.com/burna-boy/song/last-last-africa", match: "source" });
     expect(fake.calls).toEqual([`${OEMBED}?format=json&url=https%3A%2F%2Faudiomack.com%2Fburna-boy%2Fsong%2Flast-last`]);
   });
 
@@ -57,7 +57,7 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     async (url) => {
       const { look } = audiomack({ body: edited({ url }) });
       const { link } = await look.source(pasted("https://audiomack.com/burna-boy/song/last-last"));
-      expect(link).toEqual({ provider: "audiomack", providerId: "burna-boy/last-last", url: "https://audiomack.com/burna-boy/song/last-last", match: "source" });
+      expect(link).toEqual({ musicApp: "audiomack", trackId: "burna-boy/last-last", url: "https://audiomack.com/burna-boy/song/last-last", match: "source" });
     },
   );
 

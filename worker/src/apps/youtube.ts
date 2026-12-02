@@ -52,7 +52,7 @@ export async function findYouTubeLink(fetcher: Fetcher, details: TrackMeta, secr
   if (ids.length === 0) return null;
   const videos = new URLSearchParams({ part: "snippet,contentDetails", id: ids.join(",") });
   const best = pickBestMatch(details, candidates(await call("YouTube videos", `${API}/videos?${videos}`)));
-  return best === null ? null : { provider: "youtube", providerId: best.providerId, url: best.url, match: "fuzzy" };
+  return best === null ? null : { musicApp: "youtube", trackId: best.trackId, url: best.url, match: "fuzzy" };
 }
 
 export interface YouTubeLook {
@@ -95,7 +95,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
         artworkUrl: null,
         isrc: null,
       };
-      return { meta, link: { provider: "youtube", providerId: track.id, url: youTubeLinks.canonical(track.id), match: "source" } };
+      return { meta, link: { musicApp: "youtube", trackId: track.id, url: youTubeLinks.canonical(track.id), match: "source" } };
     },
   };
 }
@@ -150,7 +150,7 @@ function candidates(body: unknown): Candidate[] {
     const durationMs = isoDurationMs(field(field(item, "contentDetails"), "duration") as string | undefined);
     if (typeof id !== "string" || !VIDEO_ID.test(id) || typeof title !== "string" || typeof channel !== "string" || !channel.endsWith(TOPIC)) return [];
     // The link is written for YouTube Music, the Catalog's App, as MusicBrainz's are.
-    return [{ providerId: id, url: youTubeLinks.canonical(id), title, artist: channel.slice(0, -TOPIC.length), album: null, durationMs, artworkUrl: null, isrc: null }];
+    return [{ trackId: id, url: youTubeLinks.canonical(id), title, artist: channel.slice(0, -TOPIC.length), album: null, durationMs, artworkUrl: null, isrc: null }];
   });
 }
 

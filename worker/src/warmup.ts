@@ -9,7 +9,7 @@ import type { Bop } from "@boppin/bop";
 import type { Candidate } from "./types";
 
 const SAMPLE: Candidate = {
-  providerId: "1",
+  trackId: "1",
   url: "https://www.deezer.com/track/1",
   title: "Warm Up (Remastered 2011) - Radio Edit",
   artist: "Sigur Rós & Friends",
@@ -60,7 +60,7 @@ export function warmUp(): boolean {
     const bop: Bop = {
       recording: { id: "00000000", isrc: null, title: SAMPLE.title, artist: SAMPLE.artist, album: SAMPLE.album, durationMs: 1, artworkUrl: SAMPLE.artworkUrl, createdAt: 0, checkedAt: 0 },
       links: [
-        { provider: "deezer", providerId: "1", url: SAMPLE.url, match: "source" },
+        { musicApp: "deezer", trackId: "1", url: SAMPLE.url, match: "source" },
         searchLink("tidal", SAMPLE),
       ],
     };

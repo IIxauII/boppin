@@ -133,8 +133,8 @@ async function lookFor(bop: Bop, deps: LooksDeps, outcome: LookOutcome): Promise
     let failed = false;
     const sourceLink = bop.links.find((link) => link.match === "source");
     const spotifyOn = deps.sourceApps.some((app) => app.id === "spotify");
-    if (spotifyOn && recording.artist.length === 0 && sourceLink?.provider === "spotify" && sourceLink.providerId !== null) {
-      const again = await deps.steps.source({ kind: "track", provider: "spotify", id: sourceLink.providerId, storefront: null, canonical: sourceLink.url });
+    if (spotifyOn && recording.artist.length === 0 && sourceLink?.musicApp === "spotify" && sourceLink.trackId !== null) {
+      const again = await deps.steps.source({ kind: "track", musicApp: "spotify", id: sourceLink.trackId, storefront: null, canonical: sourceLink.url });
       if (again.ok && again.meta.artist.length > 0) source = again.meta;
       else failed = true;
     }
@@ -150,7 +150,7 @@ async function lookFor(bop: Bop, deps: LooksDeps, outcome: LookOutcome): Promise
     failed = failed || found.failed;
 
     await deps.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
-    deps.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.provider), failed });
+    deps.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
   } catch (error) {
     deps.log({ event: outcome === "looked" ? "look_failed" : "refresh_failed", id: recording.id, error: describe(error) });
   }
@@ -165,8 +165,8 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   const { store } = deps;
   const parsed = parseLink(input, ownHost);
   if (parsed.kind === "words") throw notALink();
-  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceApps.some((app) => app.id === parsed.provider)) {
-    throw notASourceApp(appName(parsed.provider));
+  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceApps.some((app) => app.id === parsed.musicApp)) {
+    throw notASourceApp(appName(parsed.musicApp));
   }
 
   // A share ID is random, so a missing one has nothing to look up.
@@ -205,7 +205,7 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   }
 
   // An earlier bop pasted from another app may already link to this track.
-  const linked = await store.find({ track: { provider: track.provider, providerId: track.id } }, pastedLinks);
+  const linked = await store.find({ track: { musicApp: track.musicApp, trackId: track.id } }, pastedLinks);
   if (linked !== null) return reuse(linked, deps);
 
   let source = sourceInHand;
@@ -237,9 +237,9 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   deps.log({
     event: recorded.joined ? "joined" : "resolved",
     id: recorded.bop.recording.id,
-    source: track.provider,
+    source: track.musicApp,
     isrc: recorded.bop.recording.isrc,
-    matches: Object.fromEntries(recorded.bop.links.map((link) => [link.provider, link.match])),
+    matches: Object.fromEntries(recorded.bop.links.map((link) => [link.musicApp, link.match])),
   });
   return { bop: recorded.bop, cached: false, nextLook: recorded.startedLook ? (recorded.joined ? "refreshed" : "looked") : null };
 }
@@ -263,12 +263,12 @@ interface PasteIsrcs {
 async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, deps: LooksDeps): Promise<PasteIsrcs> {
   if (meta.isrc === null) {
     const chain = await askIsrcSources({ track, details: meta }, deps.isrcSources, (source, ask) => deps.steps.findIsrcs(source, ask));
-    if (chain.ranOut) deps.log({ event: "isrc_wait_ran_out", source: track.provider });
+    if (chain.ranOut) deps.log({ event: "isrc_wait_ran_out", source: track.musicApp });
     return { isrcs: chain.isrcs, found: chain, known: false, appFailed: chain.appFailed };
   }
   const isrcs = [meta.isrc];
   const known = pastedIsrc !== meta.isrc && (await deps.store.find({ isrcs })) !== null;
-  const missing = CATALOG.map((app) => app.id).filter((app) => app !== track.provider);
+  const missing = CATALOG.map((app) => app.id).filter((app) => app !== track.musicApp);
   const found = known ? NOTHING_FOUND : await findLinks(meta, missing, pasteFinders(deps.finders), deps);
   return { isrcs, found, known, appFailed: found.failed };
 }

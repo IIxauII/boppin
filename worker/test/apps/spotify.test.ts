@@ -9,7 +9,7 @@ import { recordedFetcher, type Recorded } from "../helpers";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const PAGE = `https://open.spotify.com/track/${ID}`;
-const PASTED = parseLink(`${PAGE}?si=abc`) as TrackRef & { provider: "spotify" };
+const PASTED = parseLink(`${PAGE}?si=abc`) as TrackRef & { musicApp: "spotify" };
 const NO_SUCH_SONG = "Spotify doesn't have a song at that link.";
 const UNAVAILABLE = "A music service isn't answering right now. Try again in a minute.";
 
@@ -47,7 +47,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
 
   it("links to the pasted track by its canonical link", async () => {
     const { look } = spotify({ [PAGE]: { body: trackHtml } });
-    expect((await look.source(PASTED)).link).toEqual({ provider: "spotify", providerId: ID, url: PAGE, match: "source" });
+    expect((await look.source(PASTED)).link).toEqual({ musicApp: "spotify", trackId: ID, url: PAGE, match: "source" });
   });
 
   it("reads title, artist, length and cover from the embed page when the track page has no Open Graph tags", async () => {
@@ -61,7 +61,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
       artworkUrl: "https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b273255e131abc1410833be95673",
       isrc: null,
     });
-    expect(link).toEqual({ provider: "spotify", providerId: ID, url: PAGE, match: "source" });
+    expect(link).toEqual({ musicApp: "spotify", trackId: ID, url: PAGE, match: "source" });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });
 
@@ -84,7 +84,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
     const { fake, look } = spotify({ [PAGE]: fails, [EMBED]: { body: embedHtml } });
     const { meta, link } = await look.source(PASTED);
     expect(meta).toMatchObject({ title: "Never Gonna Give You Up", artist: "Rick Astley", durationMs: 213_573 });
-    expect(link).toEqual({ provider: "spotify", providerId: ID, url: PAGE, match: "source" });
+    expect(link).toEqual({ musicApp: "spotify", trackId: ID, url: PAGE, match: "source" });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });
 

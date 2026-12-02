@@ -2,7 +2,7 @@ import { describe } from "./lib/log";
 import { onAppHost, onArtworkHost, CATALOG, type AppId } from "@boppin/catalog";
 import { searchLink } from "./apps/app-links";
 import { coveredApps, queuedFinders, type AnyFinder, type FoundDetails, type QueuedFinder } from "./real-links";
-import { lookRunning, type BopObject, type LookLock, type QueuedPlan } from "./bop-object";
+import { lookRunning, type BopsObject, type LookLock, type QueuedPlan } from "./bop-object";
 import { lineOf, type Line, type QueuedAnswer } from "./line";
 import { isRealMatch, LOOK_LOCK_MS, newShareId, type Bop, type AppLink, type Recording } from "@boppin/bop";
 import type { TrackMeta } from "./types";
@@ -57,7 +57,7 @@ export type WayIn =
   | { id: string }
   /** Normalised. */
   | { pastedLink: string }
-  | { track: { provider: AppId; providerId: string } }
+  | { track: { musicApp: AppId; trackId: string } }
   /** The bop of the first that leads to one. */
   | { isrcs: readonly string[] };
 
@@ -98,7 +98,7 @@ export interface LookResult {
 
 export interface BopStoreDeps {
   db: D1Database;
-  bops: DurableObjectNamespace<BopObject>;
+  bops: DurableObjectNamespace<BopsObject>;
   lines: DurableObjectNamespace<Line>;
   /** Every finder that is switched on. One left out is never queued, and its Apps make no bop due. */
   finders: readonly AnyFinder[];
@@ -118,7 +118,7 @@ function lookLock(now: number): LookLock {
 function realLinksByApp(links: readonly AppLink[]): Map<AppId, AppLink> {
   const real = new Map<AppId, AppLink>();
   for (const link of links) {
-    if (isRealMatch(link.match) && !real.has(link.provider)) real.set(link.provider, link);
+    if (isRealMatch(link.match) && !real.has(link.musicApp)) real.set(link.musicApp, link);
   }
   return real;
 }
@@ -144,7 +144,7 @@ export function bopStore(deps: BopStoreDeps): BopStore {
   async function idFor(way: WayIn): Promise<string | null> {
     if ("id" in way) return way.id;
     if ("pastedLink" in way) return index.idByPastedLink(way.pastedLink);
-    if ("track" in way) return index.idByTrack(way.track.provider, way.track.providerId);
+    if ("track" in way) return index.idByTrack(way.track.musicApp, way.track.trackId);
     return index.idByIsrcs(way.isrcs);
   }
 
@@ -323,7 +323,7 @@ function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void)
 
   return {
     idByIsrcs: (isrcs: readonly string[]) => idBy(`SELECT ${FIRST_OWNER}`, JSON.stringify(isrcs)),
-    idByTrack: (app: AppId, trackId: string) => idBy("SELECT bop_id FROM bop_by_track WHERE provider = ? AND provider_id = ?", app, trackId),
+    idByTrack: (app: AppId, trackId: string) => idBy("SELECT bop_id FROM bop_by_track WHERE music_app = ? AND track_id = ?", app, trackId),
     idByPastedLink: (link: string) => idBy("SELECT bop_id FROM bop_by_pasted_link WHERE link = ?", link),
 
     /**
@@ -346,8 +346,8 @@ function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void)
     async add(id: string, links: readonly AppLink[], pastedLinks: readonly string[]): Promise<void> {
       const statements = [
         ...links
-          .filter((link) => isRealMatch(link.match) && link.providerId !== null)
-          .map((link) => db.prepare("INSERT INTO bop_by_track (provider, provider_id, bop_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(link.provider, link.providerId, id)),
+          .filter((link) => isRealMatch(link.match) && link.trackId !== null)
+          .map((link) => db.prepare("INSERT INTO bop_by_track (music_app, track_id, bop_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(link.musicApp, link.trackId, id)),
         ...[...new Set(pastedLinks)].map((link) =>
           db.prepare("INSERT INTO bop_by_pasted_link (link, bop_id) VALUES (?, ?) ON CONFLICT (link) DO UPDATE SET bop_id = excluded.bop_id").bind(link, id),
         ),

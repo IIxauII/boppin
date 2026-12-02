@@ -16,8 +16,8 @@ const RECORDING: Recording = {
   createdAt: T0,
   checkedAt: T0,
 };
-const SPOTIFY: AppLink = { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
-const APPLE: AppLink = { provider: "apple", providerId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
+const SPOTIFY: AppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const APPLE: AppLink = { musicApp: "apple", trackId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
 const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
 
 const object = () => env.BOPS.getByName(RECORDING.id);
@@ -112,11 +112,11 @@ describe("an open share page's socket", () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
     await settle();
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ provider: "spotify", url: SPOTIFY.url }] }]);
+    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }]);
 
     await object().found([APPLE]);
     await settle();
-    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ provider: "apple", url: APPLE.url }] });
+    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] });
 
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
@@ -130,24 +130,24 @@ describe("an open share page's socket", () => {
     await object().finishLook(DETAILS, [APPLE]);
     await Promise.all(pages.map((page) => page.closed));
     for (const page of pages) {
-      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ provider: "apple", url: APPLE.url }] }, { type: "done" }]);
+      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
     }
   });
 
   it("sends a found link only once, and nothing for a link that was already real", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
-    await object().found([APPLE, { ...SPOTIFY, providerId: "other", url: "https://open.spotify.com/track/other", match: "isrc" }]);
+    await object().found([APPLE, { ...SPOTIFY, trackId: "other", url: "https://open.spotify.com/track/other", match: "isrc" }]);
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
-    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ provider: "apple", url: APPLE.url }] }, { type: "done" }]);
+    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
   });
 
   it("gets the snapshot and done at once when no look is running", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
     const page = await connect();
     await page.closed;
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ provider: "spotify", url: SPOTIFY.url }] }, { type: "done" }]);
+    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }, { type: "done" }]);
   });
 
   it("gets done when the look's time runs out before it ended", async () => {

@@ -88,8 +88,8 @@ describe("the real-link scheduler", () => {
     expect((await done).details).toEqual({ album: "First's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" });
   });
 
-  const deezer = (id: string, match: AppLink["match"]): AppLink => ({ provider: "deezer", providerId: id, url: `https://www.deezer.com/track/${id}`, match });
-  const apple = (id: string): AppLink => ({ provider: "apple", providerId: id, url: `https://music.apple.com/de/song/${id}`, match: "fuzzy" });
+  const deezer = (id: string, match: AppLink["match"]): AppLink => ({ musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match });
+  const apple = (id: string): AppLink => ({ musicApp: "apple", trackId: id, url: `https://music.apple.com/de/song/${id}`, match: "fuzzy" });
 
   it("keeps the stronger of two links for one App, and the earlier finder's on a tie", async () => {
     const finders = [finder("a", ["deezer", "apple"]), finder("b", ["deezer", "apple"]), finder("c", ["deezer"])];
@@ -120,7 +120,7 @@ describe("the real-link scheduler", () => {
       apple: async () => (await appleAnswered, { links: [apple("1")] }),
     });
     const pending = findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [finder("deezer", ["deezer"]), finder("apple", ["apple"])], async (links) => {
-      handed.push(links.map((found) => found.provider));
+      handed.push(links.map((found) => found.musicApp));
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(handed).toEqual([["deezer"]]);
@@ -152,7 +152,7 @@ describe("the Deezer finder", () => {
   it("separates Deezer failing from Deezer having no match", async () => {
     const down = realFinders({ "https://api.deezer.com/": { status: 500 } });
     expect(await down.findLinks("deezer", SOURCE)).toEqual({ links: [], details: {}, failed: true, calls: 1 });
-    expect(down.logged).toContainEqual(expect.objectContaining({ event: "target_failed", provider: "deezer" }));
+    expect(down.logged).toContainEqual(expect.objectContaining({ event: "target_failed", finder: "deezer" }));
 
     const noMatch = realFinders({ "https://api.deezer.com/search": { body: deezerSearchJson } });
     expect(await noMatch.findLinks("deezer", { ...SOURCE, durationMs: 100_000 })).toEqual({ links: [], details: {}, failed: false, calls: 1 });
@@ -163,7 +163,7 @@ describe("the Deezer finder", () => {
     expect(await findLinks("deezer", SOURCE)).toMatchObject({
       failed: false,
       calls: 1,
-      links: [{ provider: "deezer", match: "fuzzy", url: "https://www.deezer.com/track/14408104" }],
+      links: [{ musicApp: "deezer", match: "fuzzy", url: "https://www.deezer.com/track/14408104" }],
       details: { isrc: "GBARL0600786", artist: "Rick Astley", durationMs: 211_000 },
     });
   });
@@ -172,7 +172,7 @@ describe("the Deezer finder", () => {
     const { findLinks } = realFinders({ "https://api.deezer.com/search": { body: deezerSearchJson } });
     const lengthless: TrackMeta = { ...SOURCE, durationMs: null, noLength: true };
     expect(await findLinks("deezer", { ...lengthless, album: "Reeling in the Decades" })).toMatchObject({
-      links: [{ provider: "deezer", match: "fuzzy", url: "https://www.deezer.com/track/14408104" }],
+      links: [{ musicApp: "deezer", match: "fuzzy", url: "https://www.deezer.com/track/14408104" }],
       details: { isrc: "GBARL0600786", durationMs: 211_000 },
     });
     // That album is in the answer, but only with other mixes of the song.
@@ -199,7 +199,7 @@ describe("the Apple finder", () => {
 });
 
 describe("a finder that names a secret", () => {
-  const TIDAL: AppLink = { provider: "tidal", providerId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" };
+  const TIDAL: AppLink = { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" };
   const keyed: Finder = {
     name: "keyed",
     apps: ["tidal"],
@@ -229,7 +229,7 @@ describe("a finder that names a secret", () => {
   it("has failed on any other answer, as a finder without a key has", async () => {
     const { findLinks, logged } = realFinders({ "https://keyed.test/": { status: 500 } }, ALL, SET);
     expect(await findLinks("keyed", SOURCE)).toEqual({ links: [], details: {}, failed: true, calls: 1 });
-    expect(logged).toContainEqual(expect.objectContaining({ event: "target_failed", provider: "keyed" }));
+    expect(logged).toContainEqual(expect.objectContaining({ event: "target_failed", finder: "keyed" }));
   });
 
   it("leaves a 403 from a finder that names no secret a failure: there is no key to have been rejected", async () => {

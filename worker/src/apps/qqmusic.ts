@@ -21,8 +21,8 @@ export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknow
         if (read.kind === "missing") throw new PasteError("not_found", "QQ Music doesn't have a song at that link.");
         throw musicServiceNotAnswering();
       }
-      const { providerId, url, ...meta } = read.song;
-      return { meta, link: { provider: "qqmusic", providerId, url, match: "source" } };
+      const { trackId, url, ...meta } = read.song;
+      return { meta, link: { musicApp: "qqmusic", trackId, url, match: "source" } };
     },
   };
 }
@@ -111,7 +111,7 @@ export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, log:
     log({ event: "qqmusic_unusable_answer", call: "detail", mid: hit.mid, reason: whyNoSong(read) });
     return null;
   }
-  return isFuzzyMatch(details, read.song) ? { provider: "qqmusic", providerId: read.song.providerId, url: read.song.url, match: "fuzzy" } : null;
+  return isFuzzyMatch(details, read.song) ? { musicApp: "qqmusic", trackId: read.song.trackId, url: read.song.url, match: "fuzzy" } : null;
 }
 
 /** Only one hit is read, so "Song" must not read "Song (Remastered)" when both are hits. */
@@ -153,7 +153,7 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
   if (names.length === 0) return null;
   const albumMid = text(field(album, "mid"));
   return {
-    providerId: mid,
+    trackId: mid,
     url: qqMusicLinks.canonical(mid),
     title,
     // Joined as Spotify's and Apple Music's artists are.

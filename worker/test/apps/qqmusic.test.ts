@@ -15,7 +15,7 @@ import { recordedFetcher, type Recorded } from "../helpers";
 
 const MID = "000th8ka2NdnID";
 const SONG_PAGE = `https://y.qq.com/n/ryqq_v2/songDetail/${MID}`;
-const PASTED = parseLink(`https://i.y.qq.com/v8/playsong.html?songmid=${MID}`) as TrackRef & { provider: "qqmusic" };
+const PASTED = parseLink(`https://i.y.qq.com/v8/playsong.html?songmid=${MID}`) as TrackRef & { musicApp: "qqmusic" };
 const detailCall = (mid: string): string =>
   `https://u.y.qq.com/cgi-bin/musicu.fcg?data=${encodeURIComponent(`{"songinfo":{"module":"music.pf_song_detail_svr","method":"get_song_detail_yqq","param":{"song_mid":"${mid}"}}}`)}`;
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
@@ -52,12 +52,12 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
 
   it("links to the song by its ryqq_v2 page, whichever form was pasted", async () => {
     const { look } = qqMusic({ body: detailJson });
-    expect((await look.source(PASTED)).link).toEqual({ provider: "qqmusic", providerId: MID, url: SONG_PAGE, match: "source" });
+    expect((await look.source(PASTED)).link).toEqual({ musicApp: "qqmusic", trackId: MID, url: SONG_PAGE, match: "source" });
   });
 
   it("names every singer, joined as the other Apps join them", async () => {
     const { look } = qqMusic({ body: twoSingersJson });
-    const pasted = parseLink("https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc") as TrackRef & { provider: "qqmusic" };
+    const pasted = parseLink("https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc") as TrackRef & { musicApp: "qqmusic" };
     expect((await look.source(pasted)).meta).toMatchObject({ title: "Somebody That I Used to Know", artist: "Gotye, Kimbra", album: "Making Mirrors", durationMs: 244_000 });
   });
 
@@ -106,7 +106,7 @@ describe("QQ Music song reader, for a pasted song or a search hit", () => {
     expect(await readQqMusicSong(fake.fetch, MID)).toEqual({
       kind: "found",
       song: {
-        providerId: MID,
+        trackId: MID,
         url: SONG_PAGE,
         title: "Blinding Lights",
         artist: "The Weeknd",
@@ -145,7 +145,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
 
   it("links the hit whose detail length matches, as a fuzzy match, in one search and one detail call", async () => {
     const { fake, logged, find } = finder({ [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { body: detailJson } });
-    expect(await find(BLINDING_LIGHTS)).toEqual({ provider: "qqmusic", providerId: MID, url: SONG_PAGE, match: "fuzzy" });
+    expect(await find(BLINDING_LIGHTS)).toEqual({ musicApp: "qqmusic", trackId: MID, url: SONG_PAGE, match: "fuzzy" });
     expect(fake.calls).toEqual([searchCall("The Weeknd Blinding Lights"), detailCall(MID)]);
     expect(logged).toEqual([]);
   });
@@ -154,7 +154,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
     const { fake, find } = finder({ [SEARCH]: { body: searchTwoSingersJson }, [DETAIL]: { body: twoSingersJson } });
     const longer: TrackMeta = { title: "Somebody That I Used to Know", artist: "Gotye, Kimbra", album: null, durationMs: 247_500, artworkUrl: null, isrc: null };
     expect(await find(longer)).toBeNull();
-    expect(await find({ ...longer, durationMs: 246_900 })).toEqual({ provider: "qqmusic", providerId: "001JITda3sTVCc", url: "https://y.qq.com/n/ryqq_v2/songDetail/001JITda3sTVCc", match: "fuzzy" });
+    expect(await find({ ...longer, durationMs: 246_900 })).toEqual({ musicApp: "qqmusic", trackId: "001JITda3sTVCc", url: "https://y.qq.com/n/ryqq_v2/songDetail/001JITda3sTVCc", match: "fuzzy" });
     expect(fake.calls).toEqual([searchCall("Gotye, Kimbra Somebody That I Used to Know"), detailCall("001JITda3sTVCc"), searchCall("Gotye, Kimbra Somebody That I Used to Know"), detailCall("001JITda3sTVCc")]);
   });
 
@@ -170,7 +170,7 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
       { mid: MID, name: "Blinding Lights", singer: "The Weeknd" },
     ];
     const { fake, find } = finder({ [SEARCH]: { body: JSON.stringify({ code: 0, data: { song: { itemlist: hits } } }) }, [DETAIL]: { body: detailJson } });
-    expect(await find(BLINDING_LIGHTS)).toMatchObject({ providerId: MID });
+    expect(await find(BLINDING_LIGHTS)).toMatchObject({ trackId: MID });
     expect(fake.calls).toEqual([searchCall("The Weeknd Blinding Lights"), detailCall(MID)]);
   });
 

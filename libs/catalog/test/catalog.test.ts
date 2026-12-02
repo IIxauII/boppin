@@ -8,7 +8,7 @@ describe.each(CATALOG.map((app) => [app.id] as const))("the catalog's %s", (id) 
 });
 
 describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
-  const bandcamp = (url: string) => onAppHost({ provider: "bandcamp", url });
+  const bandcamp = (url: string) => onAppHost({ musicApp: "bandcamp", url });
 
   it.each(["https://artist.bandcamp.com/track/a-song", "https://some.artist.bandcamp.com/"])("accepts %s", (url) => {
     expect(bandcamp(url)).toBe(true);

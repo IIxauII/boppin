@@ -27,12 +27,12 @@ APPS = catalog_apps()
 
 def catalog_mismatch(buttons):
     """What keeps the buttons from being each Catalog App once, each with an https link; empty when nothing does."""
-    names = [b["provider"] for b in buttons]
+    names = [b["music_app"] for b in buttons]
     problems = {
         "missing": sorted(set(APPS) - set(names)),
         "not in the Catalog": sorted(set(names) - set(APPS)),
         "twice": sorted({n for n in names if names.count(n) > 1}),
-        "no https link": [b["provider"] for b in buttons if not b["url"].startswith("https://")],
+        "no https link": [b["music_app"] for b in buttons if not b["url"].startswith("https://")],
     }
     return "; ".join(f"{what} {apps}" for what, apps in problems.items() if apps)
 
@@ -61,7 +61,7 @@ def share_page(sid):
     title = re.search(r'<h1 class="title">(.*?)</h1>', page)
     artist = re.search(r'<p class="artist">(.*?)</p>', page)
     cover = re.search(r'<div class="art"><img src="([^"]+)"', page)
-    buttons = [{"provider": b[0], "search": bool(b[1]), "url": htmlmod.unescape(b[2])} for b in re.findall(r'<a class="app app-(\w+)( is-search)?" href="([^"]+)"', page)]
+    buttons = [{"music_app": b[0], "search": bool(b[1]), "url": htmlmod.unescape(b[2])} for b in re.findall(r'<a class="app app-(\w+)( is-search)?" href="([^"]+)"', page)]
     return {"status": st, "title": htmlmod.unescape(title.group(1)) if title else None, "artist": htmlmod.unescape(artist.group(1)) if artist else None,
             "cover": htmlmod.unescape(cover.group(1)) if cover else None, "buttons": buttons, "looking": "data-live=" in page}
 
@@ -95,7 +95,7 @@ pages = {svc: after_look(sid) for svc, sid in shares.items()}
 
 for svc, sid in shares.items():
     d = pages[svc]
-    names = [b["provider"] + ("(search)" if b["search"] else "") for b in d["buttons"]]
+    names = [b["music_app"] + ("(search)" if b["search"] else "") for b in d["buttons"]]
     cs = None
     if d["cover"]:
         cs = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{content_type}", "--max-time", "20", d["cover"]], capture_output=True, text=True).stdout
@@ -105,7 +105,7 @@ for svc, sid in shares.items():
 
 for svc, sid in shares.items():
     d = pages[svc]
-    by = {b["provider"]: b for b in d["buttons"]}
+    by = {b["music_app"]: b for b in d["buttons"]}
     # Titles are compared without bracketed notes and without a " - 2013 Remaster" style suffix.
     norm = lambda text: re.sub(r"[^a-z0-9]+", " ", re.sub(r"\s-\s[^-]*\b(remaster(ed)?|edit|version|mix|mono|stereo)\b.*$", "", re.sub(r"[(\[].*?[)\]]", "", (text or "").lower()))).strip()
     first_artist = norm(d["artist"]).split(" ")[0]
@@ -133,10 +133,10 @@ for svc, sid in shares.items():
 
 for svc, sid in shares.items():
     jar = tempfile.mktemp()
-    real = [b for b in pages[svc]["buttons"] if not b["search"] and b["provider"] != svc]
+    real = [b for b in pages[svc]["buttons"] if not b["search"] and b["music_app"] != svc]
     if not real:
         ok(4, svc, False, "no other service has a real track link for this share"); continue
-    target, want = real[0]["provider"], real[0]["url"]
+    target, want = real[0]["music_app"], real[0]["url"]
     st, h, _ = curl(f"{base}/s/{sid}?app={target}", "-c", jar)
     st2, h2, _ = curl(f"{base}/s/{sid}", "-b", jar)
     passed = st == 302 and "app=" + target in h.get("set-cookie", "") and st2 == 302 and h2.get("location") == want

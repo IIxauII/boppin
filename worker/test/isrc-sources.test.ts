@@ -96,7 +96,7 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") }, asked)]);
     const seed = (isrc: string, id: string) => {
       const meta: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc };
-      return store.recordPaste({ source: { meta, link: { provider: "deezer", providerId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
+      return store.recordPaste({ source: { meta, link: { musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
     };
     const first = await seed("QZPRB2600001", "1");
     const second = await seed("QZPRB2600002", "2");

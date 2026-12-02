@@ -10,8 +10,8 @@ import type { AppId } from "@boppin/catalog";
 export type MatchKind = "source" | "isrc" | "fuzzy" | "search";
 
 export interface AppLink {
-  provider: AppId;
-  providerId: string | null;
+  musicApp: AppId;
+  trackId: string | null;
   url: string;
   match: MatchKind;
 }

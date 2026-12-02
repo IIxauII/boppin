@@ -89,9 +89,9 @@ function ranked({ country, saved }: Viewer): AppId[] {
  * Cut where "More apps" starts. A link's match doesn't count, so a search link keeps its place when
  * its real link is found.
  */
-export function inVisitorOrder<T extends { provider: AppId }>(links: readonly T[], viewer: Viewer): { shown: T[]; more: T[] } {
+export function inVisitorOrder<T extends { musicApp: AppId }>(links: readonly T[], viewer: Viewer): { shown: T[]; more: T[] } {
   const order = ranked(viewer);
-  const ordered = [...links].sort((a, b) => order.indexOf(a.provider) - order.indexOf(b.provider));
+  const ordered = [...links].sort((a, b) => order.indexOf(a.musicApp) - order.indexOf(b.musicApp));
   return { shown: ordered.slice(0, APPS_SHOWN), more: ordered.slice(APPS_SHOWN) };
 }
 

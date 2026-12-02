@@ -221,7 +221,7 @@ export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: rea
 
 function askingOrder<T extends IsrcSourcePlan>(sources: readonly T[], track: TrackRef): T[] {
   const step = (source: IsrcSourcePlan) => (source.wait === "queued" ? 2 : source.kind === "by-track" ? 0 : 1);
-  return sources.filter((source) => source.kind !== "by-track" || source.app === track.provider).sort((a, b) => step(a) - step(b));
+  return sources.filter((source) => source.kind !== "by-track" || source.app === track.musicApp).sort((a, b) => step(a) - step(b));
 }
 
 /** Null when `ms` runs out first. */

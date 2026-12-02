@@ -28,7 +28,7 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
         noLength: true,
       };
       const id = songId(body.url) ?? track.id;
-      return { meta, link: { provider: "audiomack", providerId: id, url: audiomackLinks.canonical(id), match: "source" } };
+      return { meta, link: { musicApp: "audiomack", trackId: id, url: audiomackLinks.canonical(id), match: "source" } };
     },
   };
 }
@@ -51,7 +51,7 @@ function text(value: unknown): string | null {
 
 /** The answer's own link, when it is an Audiomack song: a pasted alias slug leads to it. */
 function songId(url: unknown): string | null {
-  if (typeof url !== "string" || !onAppHost({ provider: "audiomack", url })) return null;
+  if (typeof url !== "string" || !onAppHost({ musicApp: "audiomack", url })) return null;
   const link = linkIn(url);
   const read = link === null ? null : audiomackLinks.read(link);
   return read?.kind === "track" ? read.id : null;

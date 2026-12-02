@@ -29,7 +29,7 @@ function youtube(search: Recorded, videos: Recorded = { body: videosRickJson }) 
 describe("YouTube Music search finder", () => {
   it("finds the artist's Topic upload, matched on title, artist and length, as a YouTube Music link", async () => {
     const fake = youtube({ body: searchRickJson });
-    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toEqual({ provider: "youtube", providerId: "rickTopic01", url: "https://music.youtube.com/watch?v=rickTopic01", match: "fuzzy" });
+    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toEqual({ musicApp: "youtube", trackId: "rickTopic01", url: "https://music.youtube.com/watch?v=rickTopic01", match: "fuzzy" });
   });
 
   it("searches videos in Germany for the artist and title, then reads only the Topic hits", async () => {
@@ -72,7 +72,7 @@ describe("YouTube Music search finder", () => {
 
   it("matches a song credited to several artists on the Topic channel of the first", async () => {
     const fake = youtube({ body: searchRickJson });
-    expect(await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog)).toMatchObject({ providerId: "rickTopic01" });
+    expect(await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog)).toMatchObject({ trackId: "rickTopic01" });
   });
 
   it.each([
@@ -118,7 +118,7 @@ const OEMBED = "https://www.youtube.com/oembed";
 const TOPIC_LINK = "https://music.youtube.com/watch?v=-aIiQj79b6Q";
 
 function pasted(url: string) {
-  return parseLink(url) as TrackRef & { provider: "youtube" };
+  return parseLink(url) as TrackRef & { musicApp: "youtube" };
 }
 
 function pastedFrom(oembed: Recorded, videos: Recorded = { body: videosRickTopicJson }) {
@@ -133,7 +133,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     const { fake, source } = pastedFrom({ body: oembedRickTopicJson });
     const { meta, link } = await source("https://youtu.be/-aIiQj79b6Q?si=AbCdEfGh123");
     expect(meta).toEqual({ title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_000, artworkUrl: null, isrc: null });
-    expect(link).toEqual({ provider: "youtube", providerId: "-aIiQj79b6Q", url: TOPIC_LINK, match: "source" });
+    expect(link).toEqual({ musicApp: "youtube", trackId: "-aIiQj79b6Q", url: TOPIC_LINK, match: "source" });
     expect(fake.calls).toEqual([`${OEMBED}?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D-aIiQj79b6Q`, `${VIDEOS}?part=contentDetails&id=-aIiQj79b6Q`]);
   });
 

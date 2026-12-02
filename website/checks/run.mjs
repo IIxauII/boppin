@@ -286,7 +286,7 @@ for (const [name, socket] of [
   const { page, context, problems } = await open({ everyAppASearch: true, socket: (ws) => ws.send(wire.found(EVERY_APP_FOUND)) });
   await wait(800);
   const hrefs = await page.$$eval("a.app", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
-  const missed = EVERY_APP_FOUND.filter((link) => hrefs[link.provider] !== link.url).map((link) => `${link.provider}: ${hrefs[link.provider]}`);
+  const missed = EVERY_APP_FOUND.filter((link) => hrefs[link.musicApp] !== link.url).map((link) => `${link.musicApp}: ${hrefs[link.musicApp]}`);
   check("a found link swaps in for every Catalog App with a link host", EVERY_APP_FOUND.length > 0 && missed.length === 0 && problems.length === 0, [...missed, ...problems].join("; "));
   await context.close();
 }
@@ -294,10 +294,10 @@ for (const [name, socket] of [
 {
   // No Catalog App has such an id yet, so these buttons are copies of Apple's under another id.
   const found = [
-    { provider: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
-    { provider: "music163", url: "https://music.163.com/song?id=5221167" },
+    { musicApp: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
+    { musicApp: "music163", url: "https://music.163.com/song?id=5221167" },
   ];
-  const refused = { provider: 'apple"]', url: "https://evil.example/" };
+  const refused = { musicApp: 'apple"]', url: "https://evil.example/" };
   let connected;
   const socket = new Promise((resolve) => (connected = resolve));
   const { page, context, problems } = await open({ socket: connected });
@@ -310,11 +310,11 @@ for (const [name, socket] of [
       copy.setAttribute("data-app", id);
       apple.after(copy);
     }
-  }, found.map((link) => link.provider));
+  }, found.map((link) => link.musicApp));
   ws?.send(wire.found([refused, ...found]));
   await wait(800);
   const hrefs = await page.$$eval("a.app:not(.is-search)", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.href])));
-  for (const link of found) check(`a found link swaps in for the App id ${link.provider}`, hrefs[link.provider] === link.url, hrefs[link.provider] ?? "still a search link");
+  for (const link of found) check(`a found link swaps in for the App id ${link.musicApp}`, hrefs[link.musicApp] === link.url, hrefs[link.musicApp] ?? "still a search link");
   const taken = await page.$$eval("a.app", (all, url) => all.filter((a) => a.href === url).length, refused.url);
   check("a link under an id the check refuses changes nothing, with no error", (await appleState(page)).search && taken === 0 && problems.length === 0, problems.join("; "));
   await context.close();

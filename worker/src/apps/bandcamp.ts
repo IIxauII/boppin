@@ -21,7 +21,7 @@ export function bandcampLook(fetcher: Fetcher): BandcampLook {
       if (read.kind === "missing") throw new PasteError("not_found", "Bandcamp doesn't have a song at that link.");
       if (read.kind !== "found") throw musicServiceNotAnswering();
       // The parser built the link from a checked artist and slug, so it is the source link as it is.
-      const link: AppLink = { provider: "bandcamp", providerId: track.id, url, match: "source" };
+      const link: AppLink = { musicApp: "bandcamp", trackId: track.id, url, match: "source" };
       return { meta: read.track, link };
     },
   };
@@ -126,7 +126,7 @@ export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log
     log({ event: "bandcamp_unusable_answer", call: "page", url: hit.track.canonical, reason: read.kind === "missing" ? "missing" : read.reason });
     return null;
   }
-  return isFuzzyMatch(details, read.track) ? { provider: "bandcamp", providerId: hit.track.id, url: hit.track.canonical, match: "fuzzy" } : null;
+  return isFuzzyMatch(details, read.track) ? { musicApp: "bandcamp", trackId: hit.track.id, url: hit.track.canonical, match: "fuzzy" } : null;
 }
 
 /** Throws when the search gets no answer. */
@@ -173,7 +173,7 @@ function searchHits(body: unknown): SearchHit[] | Unusable {
 function bandcampTrack(url: string): TrackOf<"bandcamp"> | null {
   const link = linkIn(url);
   const read = link === null ? null : bandcampLinks.read(link);
-  return read?.kind === "track" ? { kind: "track", provider: "bandcamp", id: read.id, storefront: null, canonical: bandcampLinks.canonical(read.id) } : null;
+  return read?.kind === "track" ? { kind: "track", musicApp: "bandcamp", id: read.id, storefront: null, canonical: bandcampLinks.canonical(read.id) } : null;
 }
 
 /**

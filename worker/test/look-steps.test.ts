@@ -14,7 +14,7 @@ import { itunesGate as newItunesGate } from "../src/apps/apple";
 import { HEALTHY, recordedFetcher, testLooksFor, type Recorded } from "./helpers";
 
 const META: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
-const TRACK: TrackRef = { kind: "track", provider: "spotify", id: "4uLU6hMCjMI75M1A2tKUQC", storefront: null, canonical: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" };
+const TRACK: TrackRef = { kind: "track", musicApp: "spotify", id: "4uLU6hMCjMI75M1A2tKUQC", storefront: null, canonical: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" };
 
 const cpu = () => Promise.reject(new Error("Worker exceeded CPU time limit."));
 
@@ -39,7 +39,7 @@ function overCutOffBinding() {
 describe("binding adapter: a lookup whose call is refused or cut off", () => {
   const failed = { ok: false, code: null, message: "Worker exceeded CPU time limit.", calls: 0 };
   const lookups: Array<[string, (steps: Steps) => Promise<unknown>, unknown]> = [
-    ["expand", (steps) => steps.expand({ kind: "short", provider: "spotify", url: "https://spotify.link/abc", canonical: "https://spotify.link/abc" }), failed],
+    ["expand", (steps) => steps.expand({ kind: "short", musicApp: "spotify", url: "https://spotify.link/abc", canonical: "https://spotify.link/abc" }), failed],
     ["isrc", (steps) => steps.isrc("GBARL0600786"), failed],
     ["source", (steps) => steps.source(TRACK), failed],
     // A finder's step is logged under the finder's name.

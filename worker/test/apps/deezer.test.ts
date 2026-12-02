@@ -17,7 +17,7 @@ function deezer(routes: Record<string, Recorded | (() => Recorded)>) {
 
 const edited = (recording: string, changes: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(recording), ...changes });
 
-const pasted = (url: string) => parseLink(url) as TrackRef & { provider: "deezer" };
+const pasted = (url: string) => parseLink(url) as TrackRef & { musicApp: "deezer" };
 
 describe("Deezer look: the pasted track (recorded responses)", () => {
   it("reads the pasted track with its ISRC, and links to it", async () => {
@@ -30,7 +30,7 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
       isrc: "GBARL0600786",
     });
     expect(meta.artworkUrl).toMatch(/^https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/.+1000x1000/);
-    expect(link).toEqual({ provider: "deezer", providerId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
+    expect(link).toEqual({ musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
     expect(fake.calls).toEqual(["https://api.deezer.com/track/14408104"]);
   });
 
@@ -76,9 +76,9 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
   it("finds the track, with a ref and a link to it", async () => {
     const { fake, look } = deezer({ "https://api.deezer.com/track/isrc:GBARL0600786": { body: isrcJson } });
     const { track, meta, link } = await look.isrc("GBARL0600786");
-    expect(track).toEqual({ kind: "track", provider: "deezer", id: "14408104", storefront: null, canonical: "https://www.deezer.com/track/14408104" });
+    expect(track).toEqual({ kind: "track", musicApp: "deezer", id: "14408104", storefront: null, canonical: "https://www.deezer.com/track/14408104" });
     expect(meta).toMatchObject({ title: "Never Gonna Give You Up", artist: "Rick Astley", durationMs: 211_000, isrc: "GBARL0600786" });
-    expect(link).toEqual({ provider: "deezer", providerId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
+    expect(link).toEqual({ musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
     expect(fake.calls).toEqual(["https://api.deezer.com/track/isrc:GBARL0600786"]);
   });
 
@@ -123,7 +123,7 @@ describe("Deezer look: the real link (recorded responses)", () => {
   it("takes a playable ISRC hit without searching", async () => {
     const { fake, look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: isrcJson } });
     expect(await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" })).toEqual({
-      link: { provider: "deezer", providerId: "14408104", url: ORIGINAL, match: "isrc" },
+      link: { musicApp: "deezer", trackId: "14408104", url: ORIGINAL, match: "isrc" },
       details: { isrc: "GBARL0600786", title: "Never Gonna Give You Up", artist: "Rick Astley", album: "Reeling In The Decades", durationMs: 211_000, artworkUrl: expect.stringMatching(/^https:\/\/cdn-images\.dzcdn\.net\//) },
     });
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK]);
@@ -185,7 +185,7 @@ describe("Deezer look: the real link (recorded responses)", () => {
   it("without an ISRC, searches, and the fuzzy rule picks the original over the mixes", async () => {
     const { fake, look } = deezer({ "https://api.deezer.com/search": { body: searchJson } });
     expect(await look.findRealLink(FROM_SPOTIFY)).toMatchObject({
-      link: { provider: "deezer", providerId: "14408104", url: ORIGINAL, match: "fuzzy" },
+      link: { musicApp: "deezer", trackId: "14408104", url: ORIGINAL, match: "fuzzy" },
       details: { isrc: "GBARL0600786", artist: "Rick Astley", durationMs: 211_000 },
     });
     expect(fake.calls).toEqual(["https://api.deezer.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&limit=15"]);

@@ -71,7 +71,7 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
  * turns real goes to them in the call that stores it; the look's end, or its lock running out,
  * sends `done` and closes them.
  */
-export class BopObject extends DurableObject<Env> {
+export class BopsObject extends DurableObject<Env> {
   async read(): Promise<ReadBop | null> {
     const bop = this.rows();
     return bop === null ? null : { ...bop, lookUntil: await this.ctx.storage.getAlarm() };
@@ -108,7 +108,7 @@ export class BopObject extends DurableObject<Env> {
     // A join can add a link while another look's pages are listening.
     if (joined) this.send({ type: "link", links: madeReal });
     const bop = this.rows()!;
-    const real = new Set(bop.links.filter((link) => isRealMatch(link.match)).map((link) => link.provider));
+    const real = new Set(bop.links.filter((link) => isRealMatch(link.match)).map((link) => link.musicApp));
     const wanted = look !== null && look.forApps.some((app) => !real.has(app)) && (!joined || bop.recording.checkedAt <= look.dueIfCheckedBy);
     return { bop, joined, started: wanted && (await this.lock(look)) };
   }
@@ -209,8 +209,7 @@ export class BopObject extends DurableObject<Env> {
 
   /** The lock ran out before the look ended: the request running it died. */
   override async alarm(): Promise<void> {
-    // "musicBrainzWait" is what a look that ended before the lines replaced the MusicBrainz line left behind.
-    await this.ctx.storage.delete([QUEUED_WAIT, "musicBrainzWait"]);
+    await this.ctx.storage.delete(QUEUED_WAIT);
     this.sendDone();
   }
 
@@ -244,7 +243,7 @@ export class BopObject extends DurableObject<Env> {
   }
 
   private wanted(plans: readonly QueuedPlan[]): string[] {
-    const real = new Set(this.ctx.storage.sql.exec<{ provider: AppId }>("SELECT provider FROM link WHERE match != 'search'").toArray().map((row) => row.provider));
+    const real = new Set(this.ctx.storage.sql.exec<{ music_app: AppId }>("SELECT music_app FROM link WHERE match != 'search'").toArray().map((row) => row.music_app));
     return plans.filter((plan) => plan.apps.some((app) => !real.has(app))).map((plan) => plan.finder);
   }
 
@@ -252,7 +251,7 @@ export class BopObject extends DurableObject<Env> {
     if (!this.hasTables()) return null;
     const [row] = this.ctx.storage.sql.exec<BopRow>("SELECT * FROM bop").toArray();
     if (row === undefined) return null;
-    const links = this.ctx.storage.sql.exec<LinkRow>("SELECT provider, provider_id, url, match FROM link").toArray();
+    const links = this.ctx.storage.sql.exec<LinkRow>("SELECT music_app, track_id, url, match FROM link").toArray();
     return {
       recording: {
         id: row.id,
@@ -265,7 +264,7 @@ export class BopObject extends DurableObject<Env> {
         createdAt: row.created_at,
         checkedAt: row.checked_at,
       },
-      links: links.map((link) => ({ provider: link.provider, providerId: link.provider_id, url: link.url, match: link.match })),
+      links: links.map((link) => ({ musicApp: link.music_app, trackId: link.track_id, url: link.url, match: link.match })),
     };
   }
 
@@ -288,8 +287,8 @@ export class BopObject extends DurableObject<Env> {
         checked_at  INTEGER NOT NULL
       ) WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS link (
-        provider    TEXT PRIMARY KEY,
-        provider_id TEXT,
+        music_app   TEXT PRIMARY KEY,
+        track_id    TEXT,
         url         TEXT NOT NULL,
         match       TEXT NOT NULL CHECK (match IN ('source', 'isrc', 'fuzzy', 'search'))
       ) WITHOUT ROWID;`);
@@ -300,11 +299,11 @@ export class BopObject extends DurableObject<Env> {
     const madeReal: AppLink[] = [];
     for (const link of links) {
       const written = this.ctx.storage.sql.exec(
-        `INSERT INTO link (provider, provider_id, url, match) VALUES (?, ?, ?, ?)
-         ON CONFLICT (provider) DO UPDATE SET provider_id = excluded.provider_id, url = excluded.url, match = excluded.match
+        `INSERT INTO link (music_app, track_id, url, match) VALUES (?, ?, ?, ?)
+         ON CONFLICT (music_app) DO UPDATE SET track_id = excluded.track_id, url = excluded.url, match = excluded.match
            WHERE link.match = 'search'`,
-        link.provider,
-        link.providerId,
+        link.musicApp,
+        link.trackId,
         link.url,
         link.match,
       ).rowsWritten;
@@ -335,8 +334,8 @@ type BopRow = {
 };
 
 type LinkRow = {
-  provider: AppId;
-  provider_id: string | null;
+  music_app: AppId;
+  track_id: string | null;
   url: string;
   match: MatchKind;
 };

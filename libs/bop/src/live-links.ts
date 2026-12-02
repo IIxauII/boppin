@@ -1,11 +1,11 @@
 import { isRealMatch, type AppLink } from "./bop";
 
 /** A real link as a share page swaps it in: which App, and where it opens. */
-export type LiveLink = Pick<AppLink, "provider" | "url">;
+export type LiveLink = Pick<AppLink, "musicApp" | "url">;
 
 /** Only the real links. */
 export function liveLinks(links: readonly AppLink[]): LiveLink[] {
-  return links.filter((link) => isRealMatch(link.match)).map(({ provider, url }) => ({ provider, url }));
+  return links.filter((link) => isRealMatch(link.match)).map(({ musicApp, url }) => ({ musicApp, url }));
 }
 
 /** What `/s/<id>/links` answers a share page that comes back from the background. */

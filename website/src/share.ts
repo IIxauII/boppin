@@ -25,10 +25,10 @@ const OPEN_IN = "Open in ";
  * the name and not in it.
  */
 function appButton(link: AppLink, saveUrl: string, saved: boolean): SafeHtml {
-  const name = appName(link.provider);
+  const name = appName(link.musicApp);
   const real = isRealMatch(link.match);
   const label = real ? html`<span class="sr-only">${OPEN_IN}</span>${name}` : html`${name}<span class="sr-only"> search</span>`;
-  return html`<a class="app app-${link.provider}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-app="${link.provider}" data-name="${name}" data-save="${saveUrl}">${appIcon(link.provider)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
+  return html`<a class="app app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${appIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
 }
 
 // The record's label is the same cover image, so it costs no second download.
@@ -56,7 +56,7 @@ const NEVER_STACKED: ReadonlySet<AppId> = new Set(["tidal"]);
 // A <details>, so it opens with the page's script blocked.
 function moreApps(links: readonly AppLink[], button: (link: AppLink) => SafeHtml): SafeHtml | "" {
   if (links.length === 0) return "";
-  const marks = links.filter((link) => !NEVER_STACKED.has(link.provider)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="app-${link.provider}">${appIcon(link.provider)}</span>`);
+  const marks = links.filter((link) => !NEVER_STACKED.has(link.musicApp)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="app-${link.musicApp}">${appIcon(link.musicApp)}</span>`);
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>More apps<span class="count">${links.length}</span>${CHEVRON}</summary>
       <div class="fold">${links.map(button)}</div>
@@ -82,7 +82,7 @@ function passOn(shareUrl: string, headline: string, maker: boolean): SafeHtml {
 function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headline: string): SafeHtml {
   const { recording } = bop;
   const { savedApp } = context;
-  const button = (link: AppLink) => appButton(link, savedApp.saveUrl(link.provider), link.provider === savedApp.current);
+  const button = (link: AppLink) => appButton(link, savedApp.saveUrl(link.musicApp), link.musicApp === savedApp.current);
   const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedApp.current });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
@@ -125,8 +125,8 @@ function listen(livePath, linksPath, autoOpen) {
   var timer = setTimeout(stop, Math.max(0, LISTEN_MS - performance.now()));
 
   function turnReal(link) {
-    if (!link || !${APP_ID_PATTERN}.test(link.provider) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
-    var button = document.querySelector('a.app.is-search[data-app="' + link.provider + '"]');
+    if (!link || !${APP_ID_PATTERN}.test(link.musicApp) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
+    var button = document.querySelector('a.app.is-search[data-app="' + link.musicApp + '"]');
     if (!button) return;
     var lead = document.createElement("span");
     lead.className = "sr-only";
@@ -135,7 +135,7 @@ function listen(livePath, linksPath, autoOpen) {
     button.querySelector(".name").replaceChildren(lead, button.getAttribute("data-name"));
     button.classList.remove("is-search");
     // Later than this, a phone may no longer open an app without a tap (Android Chrome: 15 s).
-    if (link.provider === autoOpen && performance.now() < AUTO_OPEN_MS) location.replace(link.url);
+    if (link.musicApp === autoOpen && performance.now() < AUTO_OPEN_MS) location.replace(link.url);
   }
   function apply(links) {
     if (Array.isArray(links)) links.forEach(turnReal);

@@ -46,7 +46,7 @@ export async function storeRows(recording: Recording, links: readonly AppLink[])
 
 export async function storedMatches(id: string): Promise<Record<string, string>> {
   const stored = await env.BOPS.getByName(id).read();
-  return Object.fromEntries((stored?.links ?? []).map((link) => [link.provider, link.match]));
+  return Object.fromEntries((stored?.links ?? []).map((link) => [link.musicApp, link.match]));
 }
 
 export async function storedSize(id: string): Promise<number> {

@@ -27,7 +27,7 @@ describe("parseLink: Spotify", () => {
   ])("reads the track from %s", (input) => {
     expect(parseLink(input)).toEqual({
       kind: "track",
-      provider: "spotify",
+      musicApp: "spotify",
       id: SPOTIFY_ID,
       storefront: null,
       canonical: `https://open.spotify.com/track/${SPOTIFY_ID}`,
@@ -40,13 +40,13 @@ describe("parseLink: Spotify", () => {
     `Have you heard https://open.spotify.com/track/${SPOTIFY_ID}?si=abc?!`,
     `https://open.spotify.com/track/${SPOTIFY_ID}, it's great`,
   ])("ignores punctuation around the link in %j", (input) => {
-    expect(parseLink(input)).toMatchObject({ provider: "spotify", id: SPOTIFY_ID });
+    expect(parseLink(input)).toMatchObject({ musicApp: "spotify", id: SPOTIFY_ID });
   });
 
   it.each(["https://spotify.link/AbCdEf123", "https://spotify.link/AbCdEf123?si=1", "https://spotify.app.link/AbCdEf123"])(
     "treats %s as a short link to follow",
     (input) => {
-      expect(parseLink(input)).toEqual({ kind: "short", provider: "spotify", url: input.split("?")[0], canonical: input.split("?")[0] });
+      expect(parseLink(input)).toEqual({ kind: "short", musicApp: "spotify", url: input.split("?")[0], canonical: input.split("?")[0] });
     },
   );
 
@@ -73,7 +73,7 @@ describe("parseLink: Apple Music", () => {
   ])("reads the track from %s", (input, storefront) => {
     expect(parseLink(input)).toEqual({
       kind: "track",
-      provider: "apple",
+      musicApp: "apple",
       id: "1559523359",
       storefront,
       canonical: "https://music.apple.com/song/1559523359",
@@ -86,7 +86,7 @@ describe("parseLink: Apple Music", () => {
 
   it("reads the song out of the link apple.co/sagharbor lands on, which starts its tracking with a second ?", () => {
     const landed = "https://geo.music.apple.com/us/album/sag-harbor/6781030197?i=6781030199?app=music&ls=1&itscg=80005&itsct=sng_tyler_sagharbor_062426";
-    expect(parseLink(landed)).toMatchObject({ provider: "apple", id: "6781030199", storefront: "us" });
+    expect(parseLink(landed)).toMatchObject({ musicApp: "apple", id: "6781030199", storefront: "us" });
     expect(errorOf("https://music.apple.com/us/album/sag-harbor/6781030197?i=?app=music").code).toBe("unsupported_type");
   });
 
@@ -95,7 +95,7 @@ describe("parseLink: Apple Music", () => {
     ["apple.co/47OzHUx?x=1", "https://apple.co/47OzHUx"],
     ["https://www.apple.co/sagharbor", "https://apple.co/sagharbor"],
   ])("treats %s as a short link to follow", (input, short) => {
-    expect(parseLink(input)).toEqual({ kind: "short", provider: "apple", url: short, canonical: short });
+    expect(parseLink(input)).toEqual({ kind: "short", musicApp: "apple", url: short, canonical: short });
   });
 
   it("says apple.co itself is not a song", () => {
@@ -117,7 +117,7 @@ describe("parseLink: Deezer", () => {
   ])("reads the track from %s", (input) => {
     expect(parseLink(input)).toEqual({
       kind: "track",
-      provider: "deezer",
+      musicApp: "deezer",
       id: "14408104",
       storefront: null,
       canonical: "https://www.deezer.com/track/14408104",
@@ -128,13 +128,13 @@ describe("parseLink: Deezer", () => {
     "treats %s as a short link to follow",
     (input) => {
       const parsed = parseLink(input);
-      expect(parsed).toMatchObject({ kind: "short", provider: "deezer", canonical: input });
+      expect(parsed).toMatchObject({ kind: "short", musicApp: "deezer", canonical: input });
     },
   );
 
   it("ignores punctuation around the link", () => {
-    expect(parseLink("(https://www.deezer.com/track/14408104).")).toMatchObject({ provider: "deezer", id: "14408104" });
-    expect(parseLink("https://music.apple.com/de/album/x/1559523357?i=1559523359.")).toMatchObject({ provider: "apple", id: "1559523359" });
+    expect(parseLink("(https://www.deezer.com/track/14408104).")).toMatchObject({ musicApp: "deezer", id: "14408104" });
+    expect(parseLink("https://music.apple.com/de/album/x/1559523357?i=1559523359.")).toMatchObject({ musicApp: "apple", id: "1559523359" });
   });
 
   it("rejects albums and playlists", () => {
@@ -155,7 +155,7 @@ describe("parseLink: Audiomack", () => {
   ])("reads the song from %s", (input) => {
     expect(parseLink(input)).toEqual({
       kind: "track",
-      provider: "audiomack",
+      musicApp: "audiomack",
       id: "burna-boy/last-last",
       storefront: null,
       canonical: "https://audiomack.com/burna-boy/song/last-last",
@@ -193,7 +193,7 @@ describe("parseLink: TIDAL", () => {
     "tidal.com/browse/track/1781883",
     "Check this out: https://tidal.com/browse/track/1781883/u.",
   ])("reads the song from %s", (input) => {
-    expect(parseLink(input)).toEqual({ kind: "track", provider: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" });
+    expect(parseLink(input)).toEqual({ kind: "track", musicApp: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" });
   });
 
   it.each([
@@ -229,7 +229,7 @@ describe("parseLink: QQ Music", () => {
   ])("reads the song from %s", (input) => {
     expect(parseLink(input)).toEqual({
       kind: "track",
-      provider: "qqmusic",
+      musicApp: "qqmusic",
       id: MID,
       storefront: null,
       canonical: `https://y.qq.com/n/ryqq_v2/songDetail/${MID}`,
@@ -269,7 +269,7 @@ describe("parseLink: Bandcamp", () => {
     "michellezauner.bandcamp.com/track/be-sweet",
     `New one! ${BE_SWEET}.`,
   ])("reads the track from %s", (input) => {
-    expect(parseLink(input)).toEqual({ kind: "track", provider: "bandcamp", id: "michellezauner/be-sweet", storefront: null, canonical: BE_SWEET });
+    expect(parseLink(input)).toEqual({ kind: "track", musicApp: "bandcamp", id: "michellezauner/be-sweet", storefront: null, canonical: BE_SWEET });
   });
 
   it.each(["https://michellezauner.bandcamp.com/album/jubilee", "https://michellezauner.bandcamp.com/album/jubilee?label=1"])(
@@ -348,7 +348,7 @@ describe("parseLink: YouTube Music", () => {
     "music.youtube.com/watch?v=-aIiQj79b6Q",
     "Listen: https://music.youtube.com/watch?v=-aIiQj79b6Q.",
   ])("reads the video from %s, keyed as its YouTube Music link", (input) => {
-    expect(parseLink(input)).toEqual({ kind: "track", provider: "youtube", id: "-aIiQj79b6Q", storefront: null, canonical: "https://music.youtube.com/watch?v=-aIiQj79b6Q" });
+    expect(parseLink(input)).toEqual({ kind: "track", musicApp: "youtube", id: "-aIiQj79b6Q", storefront: null, canonical: "https://music.youtube.com/watch?v=-aIiQj79b6Q" });
   });
 
   it.each([
@@ -418,9 +418,9 @@ describe("parseLink: words for a song search", () => {
   });
 
   it.each([
-    ["deezer.com/track/3135556", { kind: "track", provider: "deezer", id: "3135556" }],
-    ["spotify.link/abc", { kind: "short", provider: "spotify" }],
-    ["youtube.com/watch?v=-aIiQj79b6Q", { kind: "track", provider: "youtube" }],
+    ["deezer.com/track/3135556", { kind: "track", musicApp: "deezer", id: "3135556" }],
+    ["spotify.link/abc", { kind: "short", musicApp: "spotify" }],
+    ["youtube.com/watch?v=-aIiQj79b6Q", { kind: "track", musicApp: "youtube" }],
     ["boppin.de/s/Ab3dE9xZ", { kind: "share", id: "Ab3dE9xZ" }],
   ])("still reads the bare domain %j as a link", (input, link) => {
     expect(parseLink(input)).toMatchObject(link);

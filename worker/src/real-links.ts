@@ -155,10 +155,10 @@ export async function findRealLinks(
 
   async function handOn(): Promise<void> {
     const settled = bestLinks(inOrder(), wanted).filter(
-      (link) => !handed.has(link.provider) && useful.every((finder) => !finder.apps.includes(link.provider) || answers.has(finder)),
+      (link) => !handed.has(link.musicApp) && useful.every((finder) => !finder.apps.includes(link.musicApp) || answers.has(finder)),
     );
     if (settled.length === 0) return;
-    for (const link of settled) handed.add(link.provider);
+    for (const link of settled) handed.add(link.musicApp);
     try {
       await onFound(settled);
     } catch {
@@ -192,9 +192,9 @@ export async function findRealLinks(
 function bestLinks(answers: readonly LinksFound[], wanted: ReadonlySet<AppId>): AppLink[] {
   const best = new Map<AppId, AppLink>();
   for (const link of answers.flatMap((answer) => answer.links)) {
-    if (!wanted.has(link.provider) || !onAppHost(link) || strength(link) === 0) continue;
-    const held = best.get(link.provider);
-    if (held === undefined || strength(link) > strength(held)) best.set(link.provider, link);
+    if (!wanted.has(link.musicApp) || !onAppHost(link) || strength(link) === 0) continue;
+    const held = best.get(link.musicApp);
+    if (held === undefined || strength(link) > strength(held)) best.set(link.musicApp, link);
   }
   return [...best.values()];
 }

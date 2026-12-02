@@ -163,7 +163,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
         }
         const meta = trackMeta(body, track.id);
         if (meta === null) throw new Error(`TIDAL's answer for track ${track.id} changed shape`);
-        return { meta, link: { provider: "tidal", providerId: track.id, url: tidalLinks.canonical(track.id), match: "source" } };
+        return { meta, link: { musicApp: "tidal", trackId: track.id, url: tidalLinks.canonical(track.id), match: "source" } };
       },
     }),
   };
@@ -197,7 +197,7 @@ function mostPopular(body: unknown, isrc: string): AppLink | null {
     if (typeof track.id !== "string" || typeof attributes?.isrc !== "string" || attributes.isrc.toUpperCase() !== isrc.toUpperCase()) continue;
     const href = attributes.externalLinks?.find((link) => link.meta?.type === "TIDAL_SHARING")?.href;
     if (typeof href !== "string") continue;
-    const link: AppLink = { provider: "tidal", providerId: track.id, url: href, match: "isrc" };
+    const link: AppLink = { musicApp: "tidal", trackId: track.id, url: href, match: "isrc" };
     if (!onAppHost(link)) continue;
     const popularity = typeof attributes.popularity === "number" ? attributes.popularity : 0;
     if (best === null || popularity > best.popularity) best = { link, popularity };
@@ -239,7 +239,7 @@ function searchHits(body: unknown): Candidate[] {
     const track = tracks.get(hit.id);
     const meta = track === undefined ? null : metaOf(track, names);
     if (meta === null || meta.isrc === null || typeof hit.id !== "string") return [];
-    return [{ ...meta, providerId: hit.id, url: tidalLinks.canonical(hit.id) }];
+    return [{ ...meta, trackId: hit.id, url: tidalLinks.canonical(hit.id) }];
   });
 }
 

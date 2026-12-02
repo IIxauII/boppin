@@ -20,7 +20,7 @@ export interface TrackMeta {
 }
 
 export interface Candidate extends TrackMeta {
-  providerId: string;
+  trackId: string;
   url: string;
   /** Deezer only: false when the track can't be played from the caller's region. */
   readable?: boolean;

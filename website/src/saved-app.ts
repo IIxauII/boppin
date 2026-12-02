@@ -104,7 +104,7 @@ function stopUrl(shareId: string): string {
 
 /** Only a real track link is worth Auto-opening: a search link or no link shows the share page. */
 function autoOpenLink(bop: Bop, app: AppId): AppLink | null {
-  const link = bop.links.find((candidate) => candidate.provider === app);
+  const link = bop.links.find((candidate) => candidate.musicApp === app);
   return link !== undefined && isRealMatch(link.match) ? link : null;
 }
 

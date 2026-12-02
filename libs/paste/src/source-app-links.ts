@@ -9,18 +9,18 @@ import { spotifyLinks } from "./apps/spotify";
 import { tidalLinks } from "./apps/tidal";
 import { youTubeLinks } from "./apps/youtube";
 
-export interface TrackOf<P extends string> {
+export interface TrackOf<A extends string> {
   kind: "track";
-  provider: P;
+  musicApp: A;
   id: string;
   storefront: string | null;
   /** Also the link's key in the pasted-link index. */
   canonical: string;
 }
 
-export interface ShortOf<P extends string> {
+export interface ShortOf<A extends string> {
   kind: "short";
-  provider: P;
+  musicApp: A;
   url: string;
   canonical: string;
 }

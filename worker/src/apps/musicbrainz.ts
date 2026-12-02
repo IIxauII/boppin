@@ -146,7 +146,7 @@ function linksOf(relations: unknown): AppLink[] {
   for (const relation of Array.isArray(relations) ? relations : []) {
     const resource = isObject(relation) && isObject(relation.url) ? relation.url.resource : null;
     const link = typeof resource === "string" ? trackLink(resource) : null;
-    if (link !== null && !links.has(link.provider) && onAppHost(link)) links.set(link.provider, link);
+    if (link !== null && !links.has(link.musicApp) && onAppHost(link)) links.set(link.musicApp, link);
   }
   return [...links.values()];
 }
@@ -256,7 +256,7 @@ function trackLink(resource: string): AppLink | null {
     if (!shape.hosts.includes(url.hostname)) continue;
     const id = shape.id(url);
     if (id === null) continue;
-    return { provider: shape.app, providerId: id, url: shape.url(id, url), match: "isrc" };
+    return { musicApp: shape.app, trackId: id, url: shape.url(id, url), match: "isrc" };
   }
   return null;
 }
