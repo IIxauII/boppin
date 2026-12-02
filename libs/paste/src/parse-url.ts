@@ -112,7 +112,7 @@ export function songSearchWords(input: string, ownHost?: string): string | null 
  * words, too few of them. Text a paste would be refused for counts as a link, as `songSearchWords`
  * counts it as a paste: it gets the link's row, and bopping it says why not.
  */
-export function pasteBoxText(input: string, ownHost?: string): Words | { kind: "isrc" | "link" } {
+export function readPasteBox(input: string, ownHost?: string): Words | { kind: "isrc" | "link" } {
   let parsed: ParsedLink | Words;
   try {
     parsed = parseLink(input, ownHost);

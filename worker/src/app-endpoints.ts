@@ -1,7 +1,7 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { pasteBoxText, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
+import { readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
@@ -103,7 +103,7 @@ function musicApps(country: Country | null): MusicAppsAnswer {
 
 /** The words go in the body, never the address, which goes into the Worker's logs. */
 async function suggestions(request: Request, { url, suggest }: AppCall): Promise<SuggestionsAnswer> {
-  const read = pasteBoxText(await bodyText(request), url.hostname);
+  const read = readPasteBox(await bodyText(request), url.hostname);
   if (read.kind !== "words") return { kind: read.kind, songs: [] };
   if ([...read.text].length < SUGGEST_MIN_CHARS) throw refused("songSearchShort", { letters: String(SUGGEST_MIN_CHARS) });
   const songs = await suggest(read.text);

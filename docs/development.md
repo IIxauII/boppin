@@ -19,8 +19,8 @@
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
-  `answers/` holds the refusals the app endpoints answer (see "Saved answers" in the root
-  `CLAUDE.md`).
+  `answers/` holds the Suggestions and the refusals the app endpoints answer (see "Saved answers"
+  in the root `CLAUDE.md`).
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
   each build's texts from them into `generated/`, and the iOS boppin app's String Catalog into
   `ios/BoppinKit/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
