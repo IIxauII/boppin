@@ -6,7 +6,8 @@ import { PasteError, musicServiceNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Fetcher, TrackMeta } from "../types";
 
 const HOSTS = new Set(["open.spotify.com", "play.spotify.com"]);
 const SHORT_HOSTS = new Set(["spotify.link", "spotify.app.link"]);

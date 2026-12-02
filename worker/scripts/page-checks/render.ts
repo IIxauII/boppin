@@ -11,7 +11,7 @@ import type { PasteAnswer } from "../../src/app";
 import type { SuggestRefusal } from "../../src/song-search";
 import { CATALOG } from "@boppin/catalog";
 import { searchLink } from "../../src/apps/app-links";
-import { liveLinks, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "../../src/types";
+import { liveLinks, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
 import { SOURCE_APPS } from "../../src/source-apps";
 import { exampleLinks } from "../../test/apps";
 

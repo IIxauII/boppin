@@ -5,7 +5,8 @@ import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize
 import type { Finder } from "../real-links";
 import type { SecretValues } from "../secrets";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { onAppHost } from "@boppin/catalog";
 
 const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);

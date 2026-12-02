@@ -5,7 +5,8 @@ import { describe } from "./lib/log";
 import type { ShortRef, TrackRef } from "./lib/parse-url";
 import { localLookups, type LocalLookupOptions } from "./lookups";
 import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
-import type { Bop, AppLink, TrackMeta } from "./types";
+import type { Bop, AppLink } from "@boppin/bop";
+import type { TrackMeta } from "./types";
 
 export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; code: PasteErrorCode | null; message: string; calls: number };
 

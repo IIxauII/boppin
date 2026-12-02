@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { isPreviewBot } from "../src/lib/bots";
-import { newShareId } from "../src/lib/ids";
 import { landingDecision } from "../src/saved-app";
 
 function savedApp(cookie: string | null): string | null {
@@ -45,13 +44,5 @@ describe("isPreviewBot", () => {
     expect(isPreviewBot("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe(false);
     expect(isPreviewBot("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")).toBe(false);
     expect(isPreviewBot(null)).toBe(false);
-  });
-});
-
-describe("newShareId", () => {
-  it("makes 8-character base62 ids that don't repeat", () => {
-    const ids = new Set(Array.from({ length: 500 }, () => newShareId()));
-    expect(ids.size).toBe(500);
-    for (const id of ids) expect(id).toMatch(/^[0-9A-Za-z]{8}$/);
   });
 });

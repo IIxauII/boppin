@@ -7,7 +7,8 @@ import { NotAnswered } from "../lib/errors";
 import { ask } from "../lib/http";
 import { field } from "../lib/json";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 
 /** The Worker secret that turns the fallback on when it is `on`: set or deleted without a deploy. */
 export const INNERTUBE_SWITCH = "YOUTUBE_INNERTUBE";

@@ -6,6 +6,8 @@
   `wrangler.jsonc`. For now it also holds boppin.de's pages and their page checks.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
   the order a page lists its music apps in, and their marks.
+- `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
+  the Live links a bop page is sent, and share IDs. It builds on `@boppin/catalog`.
 - `tools/`: scripts that are no build of their own: the Live checks.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One

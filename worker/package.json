@@ -15,6 +15,7 @@
     "migrate:remote": "wrangler d1 migrations apply boppin --remote"
   },
   "dependencies": {
+    "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*"
   },
   "devDependencies": {

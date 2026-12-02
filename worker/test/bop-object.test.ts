@@ -1,6 +1,6 @@
 import { env, runDurableObjectAlarm } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LiveMessage, AppLink, Recording } from "../src/types";
+import type { LiveMessage, AppLink, Recording } from "@boppin/bop";
 import { resetBops } from "./bops";
 
 const T0 = Date.now();

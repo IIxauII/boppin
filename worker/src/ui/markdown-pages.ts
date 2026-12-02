@@ -2,7 +2,7 @@
 // as the request it posts, so an agent can make a bop the way the paste box does.
 
 import { inVisitorOrder, appName } from "@boppin/catalog";
-import { isRealMatch, LOOK_LOCK_MS, type Bop } from "../types";
+import { isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
 import { SITE_NAME, SITE_PITCH } from "./layout";
 import { mdLink, mdText } from "./markdown";

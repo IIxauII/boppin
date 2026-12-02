@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { arrivalUrl, changeDecision, landingDecision, shareDecision, shownUrl, type ShareView } from "../src/saved-app";
-import type { Bop } from "../src/types";
+import type { Bop } from "@boppin/bop";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";

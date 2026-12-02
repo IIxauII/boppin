@@ -1,10 +1,10 @@
 // Whether a request gets a Saved app redirect or the page is decided in saved-app.ts.
 
 import { isPreviewBot } from "./lib/bots";
-import { SHARE_ID_PATTERN } from "./lib/ids";
 import { visitorCountry } from "./visitor-country";
 import { shareDecision } from "./saved-app";
-import { liveLinks, type Bop, type FindBop, type LinksAnswer } from "./types";
+import { liveLinks, SHARE_ID_PATTERN, type Bop, type LinksAnswer } from "@boppin/bop";
+import type { FindBop } from "./types";
 import { messagePage, pageResponse, type PageOptions } from "./ui/layout";
 import { sharePageOptions } from "./ui/share";
 

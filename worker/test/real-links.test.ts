@@ -9,7 +9,8 @@ import { FINDERS, findRealLinks, type AnyFinder, type Finder, type FinderPlan, t
 import { switchedOn } from "../src/secrets";
 import { SOURCE_APPS } from "../src/source-apps";
 import type { AppId } from "@boppin/catalog";
-import type { AppLink, TrackMeta } from "../src/types";
+import type { AppLink } from "@boppin/bop";
+import type { TrackMeta } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
 import { recordedFetcher, type Recorded } from "./helpers";
 

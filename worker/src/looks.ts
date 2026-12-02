@@ -7,7 +7,8 @@ import type { SourceApp } from "./source-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
 import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
 import type { Steps } from "./look-steps";
-import type { Bop, AppLink, TrackMeta } from "./types";
+import type { Bop, AppLink } from "@boppin/bop";
+import type { TrackMeta } from "./types";
 
 /**
  * - Throws PasteError, carrying the user's message and status, when the input can't be converted.

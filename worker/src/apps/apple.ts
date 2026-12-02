@@ -6,7 +6,8 @@ import { ThrottleGate } from "../lib/throttle-gate";
 import { artistsMatch, canMatchFuzzily, isFullMatch, isFuzzyMatch, pickBestMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { asLink } from "./app-links";
 
 const HOSTS = new Set(["music.apple.com", "geo.music.apple.com", "embed.music.apple.com", "itunes.apple.com"]);

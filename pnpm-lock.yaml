@@ -8,6 +8,19 @@ importers:
 
   .: {}
 
+  libs/bop:
+    dependencies:
+      '@boppin/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(vite@8.3.5(esbuild@0.28.2))
+
   libs/catalog:
     devDependencies:
       typescript:
@@ -28,6 +41,9 @@ importers:
 
   worker:
     dependencies:
+      '@boppin/bop':
+        specifier: workspace:*
+        version: link:../libs/bop
       '@boppin/catalog':
         specifier: workspace:*
         version: link:../libs/catalog

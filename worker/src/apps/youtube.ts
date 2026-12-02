@@ -14,7 +14,8 @@ import type { LinkUrl } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
 import type { SecretValues } from "../secrets";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { findInnerTubeLink, INNERTUBE_SWITCH } from "./innertube";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);

@@ -5,7 +5,8 @@ import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder, FoundDetails } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { asLink } from "./app-links";
 
 const HOSTS = new Set(["deezer.com", "www.deezer.com"]);

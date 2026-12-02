@@ -1,7 +1,8 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BopStore } from "../src/bop-store";
-import type { Bop, AppLink, TrackMeta } from "../src/types";
+import type { Bop, AppLink } from "@boppin/bop";
+import type { TrackMeta } from "../src/types";
 import { resetBops, storedMatches, testBopStore, testStart } from "./bops";
 import innerTubeRickJson from "./fixtures/innertube-search-rick.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";

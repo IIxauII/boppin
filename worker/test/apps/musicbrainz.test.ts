@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { askMusicBrainz, musicBrainzLinks, type MusicBrainzRecording } from "../../src/apps/musicbrainz";
-import type { AppLink } from "../../src/types";
+import type { AppLink } from "@boppin/bop";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
 

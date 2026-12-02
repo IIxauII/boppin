@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { linksRoute, liveRoute, shareRoute } from "../src/share-route";
 import { searchLink } from "../src/apps/app-links";
 import type { AppId } from "@boppin/catalog";
-import type { Bop, LinksAnswer } from "../src/types";
+import type { Bop, LinksAnswer } from "@boppin/bop";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";

@@ -2,7 +2,8 @@ import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { bopStore, type BopStore } from "../src/bop-store";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";
-import type { Bop, AppLink, Recording, TrackMeta } from "../src/types";
+import type { Bop, AppLink, Recording } from "@boppin/bop";
+import type { TrackMeta } from "../src/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
 let began = Date.now();

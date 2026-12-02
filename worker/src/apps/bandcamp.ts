@@ -12,7 +12,8 @@ import { asIsrc } from "../lib/isrc";
 import { linkIn } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
-import type { Fetcher, AppLink, TrackMeta } from "../types";
+import type { AppLink } from "@boppin/bop";
+import type { Fetcher, TrackMeta } from "../types";
 
 /** `<artist>.bandcamp.com`: the one form a link to Bandcamp can be told by. */
 const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/;
