@@ -1,12 +1,11 @@
 import { appName } from "@boppin/catalog";
 import type { LandingView, QuietLandingView } from "./saved-app";
-import type { SourceAppId } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
-import { sourceAppNames } from "@boppin/paste";
+import { sourceAppNames, type SourceAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT } from "./suggestions";
 
