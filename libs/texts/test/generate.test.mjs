@@ -57,6 +57,12 @@ describe("generate", () => {
     await expect(readFile(texts.stringCatalog)).rejects.toThrow();
   });
 
+  it("orders the String Catalog's texts as Xcode does: case ignored, digits by number", async () => {
+    const texts = await files(...[0, 1].map(() => Object.fromEntries(["step10", "songTitle", "step2", "songs"].map((key) => [key, { builds: ["ios"], text: key }]))));
+    await generate(texts);
+    expect(Object.keys(JSON.parse(await readFile(texts.stringCatalog, "utf8")).strings)).toEqual(["songs", "songTitle", "step2", "step10"]);
+  });
+
   it("fails on a % in a text for iOS, which the String Catalog would read as a value", async () => {
     const off = (builds) => ({ off: { builds, text: "50% off" } });
     await expect(generate(await files(off(["ios"]), off(["ios"])))).rejects.toThrow("off: a % in en.json, which iOS would read as a value");

@@ -175,14 +175,23 @@ function stringCatalog(texts) {
   return `${xcodeJson({ sourceLanguage: LANGUAGES[0], strings, version: "1.0" })}\n`;
 }
 
-/** JSON as Xcode saves a String Catalog: keys sorted, `" : "` between key and value, so opening it in Xcode changes nothing. */
+/**
+ * JSON laid out as Xcode saves a String Catalog, keys sorted and `" : "` between key and value, so
+ * opening it in Xcode should change little. Unchecked on a Mac: if Xcode does change it, the check
+ * fails and `generate` puts it back.
+ */
 function xcodeJson(value, indent = "") {
   if (typeof value !== "object" || value === null) return JSON.stringify(value);
   const inner = `${indent}  `;
   const entries = Object.keys(value)
-    .sort()
+    .sort(byXcodeOrder)
     .map((key) => `${inner}${JSON.stringify(key)} : ${xcodeJson(value[key], inner)}`);
   return `{\n${entries.join(",\n")}\n${indent}}`;
+}
+
+/** Foundation's sorted keys: case ignored and digits by number (`songs` before `songTitle`, `step2` before `step10`). */
+function byXcodeOrder(a, b) {
+  return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
 /** `Hi {name}!` as `"Hi " + values.name + "!"`. */

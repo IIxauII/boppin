@@ -101,8 +101,9 @@ After a change, run `mise run //libs/texts:generate` and commit what it wrote wi
 `libs/texts/generated/` and `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`. The code
 then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
 `TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
-where each text for `ios` gets a line by hand; a value there is `%1$@`, `%2$@`, numbered in the
-alphabetical order of the values' names, as the String Catalog's comment says. `mise run check`
+where each text for `ios` gets a line by hand. In the String Catalog a value is `%1$@`, `%2$@`,
+numbered as that text's comment there says; `Texts` has no way to pass values yet, so the first
+text for `ios` with a value adds one. `mise run check`
 writes the texts again and fails if that changed one, and fails on a text missing in one language
 or a value named in only one.
 
