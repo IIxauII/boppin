@@ -249,6 +249,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     title: `${headline} · ${SITE_NAME}`,
     // The same for every song: a chat app often reads the page before a look has found the real links.
     description: texts.bopPageDescription,
+    markdownMeta: { title: `${headline} · ${SITE_NAME}`, description: TEXTS.en.bopPageDescription },
     bodyClass: "bop-page",
     noindex: true,
     og: {

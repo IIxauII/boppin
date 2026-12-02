@@ -1429,6 +1429,7 @@ describe("the bop page's language", () => {
     const response = await request(`/s/${id}`, asking("de", { Accept: "text/markdown" }));
     expect(response.status).toBe(200);
     const text = await response.text();
+    expect(text).toContain('\ndescription: "Listen on the music app you use."\n');
     expect(text).toContain("# Never Gonna Give You Up");
     expect(text).toContain("- Artist: Rick Astley");
     expect(text).toContain("## Listen on");
