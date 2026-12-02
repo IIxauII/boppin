@@ -10,7 +10,9 @@ runs in compatibility mode.
   `Info.plist` path, product name and a reference to the bundle ID.
 - `App/`: the boppin app's code, its `Info.plist`, privacy manifest (`PrivacyInfo.xcprivacy`) and
   asset catalog. The wordmark is boppin.de's (`LOGO` in `../website/src/layout.ts`), copied as an SVG:
-  a change there is copied here.
+  a change there is copied here. The app icon (`AppIcon.appiconset`) is the record in
+  `../website/public/favicon.svg` on white, written by `../tools/icons.ts`: a change to the record
+  is drawn again with `mise run //tools:icons`, and `mise run check` fails until it is.
 - `BoppinKit/`: a local Swift package for what the boppin app and its share entry share, with its unit
   tests.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow

@@ -23,7 +23,9 @@
   counts as a change of both.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks and the PR title check.
+- `tools/`: scripts that are no build of their own: the Live checks, the PR title check and the
+  icon script (`icons.ts`), which draws the boppin apps' icons from the record in
+  `website/public/favicon.svg`.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
