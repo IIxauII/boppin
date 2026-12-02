@@ -40,6 +40,10 @@ function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch, options: Param
   };
 }
 
+function asking(language: string | null, headers: Record<string, string> = {}): RequestInit {
+  return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
+}
+
 function postForm(request: Requester, url: string): Promise<Response> {
   return request("/api/paste", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url }).toString() });
 }
@@ -1136,10 +1140,6 @@ describe("the error pages' language", () => {
     return createRouter({ looksFor: fail, suggestFor: fail });
   }
 
-  function asking(language: string | null): RequestInit {
-    return { headers: language === null ? {} : { "Accept-Language": language } };
-  }
-
   it.each(ASKED)("answers Accept-Language %s with the missing page, missing bop and failure pages in its language", async (language, expected) => {
     const { request } = setup();
     const pages = [
@@ -1209,10 +1209,6 @@ describe("the landing page's language", () => {
     [null, ENGLISH],
   ] as const;
 
-  function asking(language: string | null, headers: Record<string, string> = {}): RequestInit {
-    return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
-  }
-
   it.each(ASKED)("answers Accept-Language %s with the landing page and its footer in its language", async (language, expected) => {
     const { request } = setup();
     const landing = await request("/", asking(language));
@@ -1253,7 +1249,7 @@ describe("the Paste box's language", () => {
       'data-bopping="bopping"',
       'data-list-label="Songs"',
       'data-note-finding="Songs werden gesucht"',
-      'data-note-none="Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein."',
+      'data-note-none="Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein."',
       'data-note-short="Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."',
       'data-note-empty="Füg einen Songlink ein oder such nach einem Song."',
       'data-note-limit="Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."',
@@ -1275,7 +1271,7 @@ describe("the Paste box's language", () => {
       'data-note-finding="Finding songs"',
       'data-note-none="No song found. Try other words, or paste a link."',
       'data-note-short="Keep typing: a song search needs 3 letters."',
-      'data-note-empty="Paste a song link, or search for one."',
+      'data-note-empty="Paste a song link, or search for a song."',
       'data-note-limit="Hold your horses. Try again in a minute, or paste a link."',
       'data-note-down="Song search isn&#39;t working right now. Try again in a minute, or paste a link."',
       'data-link-row="Bop this link"',
@@ -1288,10 +1284,6 @@ describe("the Paste box's language", () => {
     ["fr", ENGLISH],
     [null, ENGLISH],
   ] as const;
-
-  function asking(language: string | null): RequestInit {
-    return { headers: language === null ? {} : { "Accept-Language": language } };
-  }
 
   function bodyTag(page: string): string {
     return /<body[^>]*>/.exec(page)?.[0] ?? "";
