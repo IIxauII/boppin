@@ -40,10 +40,12 @@
     // The calls waiting in the old line are dropped with it: their bops fall due on the next re-check.
     { "tag": "v3", "deleted_classes": ["MusicBrainzLine"], "new_sqlite_classes": ["Line"] },
     // Every bop starts again in the new class, whose tables say music_app and track_id (migrations/0003
-    // empties the index with it). A line's call for a bop of the old class finds no bop. The old class
-    // isn't deleted here: Cloudflare refused that while a binding still referenced BopObject (code
-    // 10061), with BOPS already moved to BopsObject in the same upload.
-    { "tag": "v4", "new_sqlite_classes": ["BopsObject"] }
+    // empties the index with it). A line's call for a bop of the old class finds no bop.
+    { "tag": "v4", "new_sqlite_classes": ["BopsObject"] },
+    // The old class's bops are deleted with it. It goes in a version of its own: Cloudflare refuses to
+    // delete a class the live version binds (code 10061), and refuses a version that stops exporting a
+    // class it hasn't deleted (code 10064). So v4's version still exported BopObject, unbound.
+    { "tag": "v5", "deleted_classes": ["BopObject"] }
   ],
   // Per visitor, keyed on the IP address: a brake on scripts, not a quota. Counts are approximate
   // and kept per Cloudflare location (see src/visitor-limit.ts). Links aren't limited.
