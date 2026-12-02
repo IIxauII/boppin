@@ -13,6 +13,20 @@ export interface Texts {
   readonly changeMusicApp: string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
+  readonly pasteBoxLabel: string;
+  readonly pasteBoxPlaceholder: string;
+  readonly pasteBoxBop: string;
+  readonly pasteBoxBopping: string;
+  readonly pasteBoxClear: string;
+  readonly songSearchSongs: string;
+  readonly songSearchFinding: string;
+  readonly songSearchNone: string;
+  readonly songSearchShort: (values: { letters: string }) => string;
+  readonly songSearchEmpty: string;
+  readonly songSearchLimit: string;
+  readonly songSearchDown: string;
+  readonly songSearchLinkRow: string;
+  readonly songSearchIsrcRow: string;
 }
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
@@ -27,6 +41,20 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     changeMusicApp: "Change",
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
+    pasteBoxLabel: "Song link or name",
+    pasteBoxPlaceholder: "Paste a link or type a song",
+    pasteBoxBop: "bop",
+    pasteBoxBopping: "bopping",
+    pasteBoxClear: "Clear",
+    songSearchSongs: "Songs",
+    songSearchFinding: "Finding songs",
+    songSearchNone: "No song found. Try other words, or paste a link.",
+    songSearchShort: (values) => "Keep typing: a song search needs " + values.letters + " letters.",
+    songSearchEmpty: "Paste a song link, or type a song.",
+    songSearchLimit: "Hold your horses. Try again in a minute, or paste a link.",
+    songSearchDown: "Song search isn't working right now. Try again in a minute, or paste a link.",
+    songSearchLinkRow: "Bop this link",
+    songSearchIsrcRow: "Bop this ISRC",
   },
   de: {
     sitePitch: "Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
@@ -39,5 +67,19 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     changeMusicApp: "Ändern",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
+    pasteBoxLabel: "Songlink oder -name",
+    pasteBoxPlaceholder: "Füg einen Link ein oder tipp einen Song",
+    pasteBoxBop: "bop",
+    pasteBoxBopping: "bopping",
+    pasteBoxClear: "Leeren",
+    songSearchSongs: "Songs",
+    songSearchFinding: "Songs werden gesucht",
+    songSearchNone: "Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein.",
+    songSearchShort: (values) => "Tipp weiter: Eine Songsuche braucht " + values.letters + " Buchstaben.",
+    songSearchEmpty: "Füg einen Songlink ein oder tipp einen Song.",
+    songSearchLimit: "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein.",
+    songSearchDown: "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.",
+    songSearchLinkRow: "Diesen Link boppen",
+    songSearchIsrcRow: "Diese ISRC boppen",
   },
 };

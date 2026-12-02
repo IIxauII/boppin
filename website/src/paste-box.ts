@@ -1,30 +1,39 @@
+import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, type SafeHtml } from "./html";
 import { pasteBoxRulesScript } from "./paste-box-rules";
 import { PASTE_ENDPOINT } from "./endpoints";
 
-const BOP = "bop";
-const BOPPING = "bopping";
-
 /** The paste endpoint's answer to the page's script: where to go, or the message to show under the box. */
 export type PasteAnswer = { to: string } | { error: string };
 
-export function pasteBox({ value, error, autofocus }: { value: string; error: string | null; autofocus: boolean }): SafeHtml {
+export function pasteBox({ language, value, error, autofocus }: { language: Language; value: string; error: string | null; autofocus: boolean }): SafeHtml {
+  const texts = TEXTS[language];
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
-    <label class="sr-only" for="url">Song link or name</label>
+    <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
-      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a link or type a song" value="${value}"${error === null ? "" : html` aria-describedby="error"`}${autofocus ? html` autofocus` : ""}>
-      <button class="clear" type="button" data-clear aria-label="Clear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-      <button class="btn primary" type="submit"><span class="label">${BOP}</span></button>
+      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}${autofocus ? html` autofocus` : ""}>
+      <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
     ${error === null ? "" : html`<p class="error" id="error" role="alert">${error}</p>`}
   </form>`;
 }
 
+/** What the Paste box's script says, in the reader's language: for the `<body>`'s data attributes it reads them from. */
+export function pasteBoxData(language: Language): Record<string, string> {
+  return { bopping: TEXTS[language].pasteBoxBopping };
+}
+
 /**
  * Goes first in a page's own script, which calls `setup()` once its other parts are in. They may
- * call `convert`, `clearHooks` and `pasteBoxRules`; this names nothing of theirs, so it works without any of them.
+ * call `convert`, `clearHooks`, `pageSays` and `pasteBoxRules`; this names nothing of theirs, so it works without any of them.
  */
 export const PASTE_BOX_SCRIPT = `${pasteBoxRulesScript("pasteBoxRules")}
+
+// The Worker writes the page in the reader's language, so the script's texts come with it.
+function pageSays(name) {
+  return document.body.getAttribute("data-" + name) || "";
+}
 
 // The other parts hook in here: each setup hook gets the form once, and the clear hooks run when
 // the box is submitted, pasted into or cleared. A submit hook that answers true has taken the
@@ -54,7 +63,7 @@ function scriptPasteBox(form) {
 
 function setBusy(form, busy) {
   form.classList.toggle("busy", busy);
-  form.querySelector(".bopping").textContent = busy ? ${JSON.stringify(BOPPING)} : "";
+  form.querySelector(".bopping").textContent = busy ? pageSays("bopping") : "";
   turnRecords(busy);
 }
 
