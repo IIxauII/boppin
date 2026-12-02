@@ -49,7 +49,7 @@ export class ThrottledError extends Error {
   }
 }
 
-/** Names no music app: which services boppin asks behind a paste is its own business, not the visitor's. */
-export function musicServiceNotAnswering(): PasteError {
+/** Names no music app: which services boppin asks behind a paste is its own business, not the reader's. */
+export function musicAppNotAnswering(): PasteError {
   return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
 }

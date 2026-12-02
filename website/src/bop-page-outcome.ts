@@ -5,13 +5,13 @@ import { isPreviewBot } from "./bots";
 import type { PageOptions } from "./layout";
 import { bopPageDecision } from "./saved-music-app";
 import { bopPageOptions } from "./bop-page";
-import { visitorCountry } from "./visitor-country";
+import { readerCountry } from "./reader-country";
 
 /** Pure, so warm-up can run it. */
 export function bopPageOutcome(request: Request, url: URL, bop: Bop, looking: boolean): Response | PageOptions {
   const decision = bopPageDecision(request, url, bop);
   if (decision instanceof Response) return decision;
   // A Preview bot's country is its data centre's.
-  const country = isPreviewBot(request.headers.get("User-Agent")) ? null : visitorCountry(request);
+  const country = isPreviewBot(request.headers.get("User-Agent")) ? null : readerCountry(request);
   return bopPageOptions(bop, { origin: url.origin, country, savedMusicAppView: decision, looking });
 }

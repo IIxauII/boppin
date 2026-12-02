@@ -4,7 +4,7 @@
  * its official search needs a QQ Music account.
  */
 import { PasteError, type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
-import { musicServiceNotAnswering } from "../lib/errors";
+import { musicAppNotAnswering } from "../lib/errors";
 import { ask } from "../lib/http";
 import { describe, log } from "../lib/log";
 import { artistsMatch, canMatchFuzzily, isFuzzyMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
@@ -19,7 +19,7 @@ export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknow
       if (read.kind !== "found") {
         log({ event: "qqmusic_read_failed", mid: track.id, reason: whyNoSong(read) });
         if (read.kind === "missing") throw new PasteError("not_found", "QQ Music doesn't have a song at that link.");
-        throw musicServiceNotAnswering();
+        throw musicAppNotAnswering();
       }
       const { trackId, url, ...meta } = read.song;
       return { meta, link: { musicApp: "qqmusic", trackId, url, match: "source" } };

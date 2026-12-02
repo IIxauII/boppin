@@ -1,6 +1,6 @@
 import type { BopStore } from "./bop-store";
 import { PasteError, notALink, notASourceMusicApp, parseLink, type TrackRef } from "@boppin/paste";
-import { musicServiceNotAnswering } from "./lib/errors";
+import { musicAppNotAnswering } from "./lib/errors";
 import { describe } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
@@ -25,7 +25,7 @@ import type { TrackMeta } from "./types";
  * - `upstreamCalls` counts the requests made before the answer, Apple's pages read in other
  *   invocations included.
  * - Logs at most one outcome event before the answer (resolved | joined), and one after it for the
- *   look (looked | look_failed, or refreshed | refresh_failed for a re-check), plus whatever the
+ *   look (looked | look_failed, or rechecked | recheck_failed for a re-check), plus whatever the
  *   steps and the store log.
  */
 export interface Looks {
@@ -38,7 +38,7 @@ export interface Looks {
   open(id: string, byPerson: boolean): Promise<Opened | null>;
 }
 
-export interface LooksDeps {
+export interface LooksParts {
   /** Production runs each step as an invocation of its own. */
   steps: Steps;
   /** Must read the same clock as `steps`' record steps: isDue and checked_at compare against each other. */
@@ -67,23 +67,23 @@ export interface Opened {
   look: Promise<void> | null;
 }
 
-export function createLooks(deps: LooksDeps): Looks {
+export function createLooks(parts: LooksParts): Looks {
   return {
     async paste(input, ownHost) {
-      const counter = counting(deps.steps);
-      const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...deps, steps: counter.steps });
+      const counter = counting(parts.steps);
+      const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...parts, steps: counter.steps });
       // The look isn't counted: it runs after the answer.
-      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, deps, nextLook) };
+      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, parts, nextLook) };
     },
 
     async open(id, byPerson) {
-      const opened = await deps.store.open(id);
+      const opened = await parts.store.open(id);
       if (opened === null) return null;
       const { bop, looking } = opened;
-      if (looking || !byPerson || !deps.store.isDue(bop)) return { bop, looking, look: null };
+      if (looking || !byPerson || !parts.store.isDue(bop)) return { bop, looking, look: null };
       // Another opening may have taken the lock since: its look is running, so this page listens too.
-      if (!(await deps.store.startLook(id))) return { bop, looking: true, look: null };
-      return { bop, looking: true, look: lookFor(bop, deps, "refreshed") };
+      if (!(await parts.store.startLook(id))) return { bop, looking: true, look: null };
+      return { bop, looking: true, look: lookFor(bop, parts, "rechecked") };
     },
   };
 }
@@ -91,7 +91,7 @@ export function createLooks(deps: LooksDeps): Looks {
 /** `nextLook` names the look to run after the answer, its lock already taken. */
 type PastedBop = Pick<Pasted, "bop" | "cached"> & { nextLook: LookOutcome | null };
 
-type LookOutcome = "looked" | "refreshed";
+type LookOutcome = "looked" | "rechecked";
 
 function counting(steps: Steps): { steps: Steps; calls(): number } {
   let total = 0;
@@ -117,8 +117,8 @@ function counting(steps: Steps): { steps: Steps; calls(): number } {
 }
 
 /** No finder can fail the paste: a miss leaves the search link. */
-function findLinks(details: TrackMeta, missing: readonly MusicAppId[], finders: readonly FinderPlan[], deps: LooksDeps, onFound?: (links: MusicAppLink[]) => Promise<void>): Promise<RealLinks> {
-  return findRealLinks(details, missing, (finder, known) => deps.steps.findLinks(finder, known), finders, onFound);
+function findLinks(details: TrackMeta, missing: readonly MusicAppId[], finders: readonly FinderPlan[], parts: LooksParts, onFound?: (links: MusicAppLink[]) => Promise<void>): Promise<RealLinks> {
+  return findRealLinks(details, missing, (finder, known) => parts.steps.findLinks(finder, known), finders, onFound);
 }
 
 /**
@@ -126,46 +126,46 @@ function findLinks(details: TrackMeta, missing: readonly MusicAppId[], finders: 
  * Also asks Spotify again when it only gave a title the first time. Never rejects: whatever
  * isn't stored stays a search link, and the lock frees itself.
  */
-async function lookFor(bop: Bop, deps: LooksDeps, outcome: LookOutcome): Promise<void> {
+async function lookFor(bop: Bop, parts: LooksParts, outcome: LookOutcome): Promise<void> {
   const { recording } = bop;
   try {
     let source: TrackMeta | null = null;
     let failed = false;
     const sourceLink = bop.links.find((link) => link.match === "source");
-    const spotifyOn = deps.sourceMusicApps.some((musicApp) => musicApp.id === "spotify");
+    const spotifyOn = parts.sourceMusicApps.some((musicApp) => musicApp.id === "spotify");
     if (spotifyOn && recording.artist.length === 0 && sourceLink?.musicApp === "spotify" && sourceLink.trackId !== null) {
-      const again = await deps.steps.source({ kind: "track", musicApp: "spotify", id: sourceLink.trackId, storefront: null, canonical: sourceLink.url });
+      const again = await parts.steps.source({ kind: "track", musicApp: "spotify", id: sourceLink.trackId, storefront: null, canonical: sourceLink.url });
       if (again.ok && again.meta.artist.length > 0) source = again.meta;
       else failed = true;
     }
-    const ask = deps.store.recheckAsk(bop, source);
-    const found = await findLinks(ask.details, ask.musicApps, findersAtOnce(deps.finders), deps, async (links) => {
+    const ask = parts.store.recheckAsk(bop, source);
+    const found = await findLinks(ask.details, ask.musicApps, findersAtOnce(parts.finders), parts, async (links) => {
       try {
-        await deps.steps.recordFound(recording.id, links);
+        await parts.steps.recordFound(recording.id, links);
       } catch (error) {
         // The look's end stores it, and sends it to the open pages then.
-        deps.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
+        parts.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
       }
     });
     failed = failed || found.failed;
 
-    await deps.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
-    deps.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
+    await parts.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
+    parts.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
   } catch (error) {
-    deps.log({ event: outcome === "looked" ? "look_failed" : "refresh_failed", id: recording.id, error: describe(error) });
+    parts.log({ event: outcome === "looked" ? "look_failed" : "recheck_failed", id: recording.id, error: describe(error) });
   }
 }
 
-async function reuse(bop: Bop, deps: LooksDeps): Promise<PastedBop> {
-  const due = deps.store.isDue(bop) && (await deps.store.startLook(bop.recording.id));
-  return { bop, cached: true, nextLook: due ? "refreshed" : null };
+async function reuse(bop: Bop, parts: LooksParts): Promise<PastedBop> {
+  const due = parts.store.isDue(bop) && (await parts.store.startLook(bop.recording.id));
+  return { bop, cached: true, nextLook: due ? "rechecked" : null };
 }
 
-async function pasteWith(input: string, ownHost: string | undefined, deps: LooksDeps): Promise<PastedBop> {
-  const { store } = deps;
+async function pasteWith(input: string, ownHost: string | undefined, parts: LooksParts): Promise<PastedBop> {
+  const { store } = parts;
   const parsed = parseLink(input, ownHost);
   if (parsed.kind === "words") throw notALink();
-  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceMusicApps.some((musicApp) => musicApp.id === parsed.musicApp)) {
+  if ((parsed.kind === "track" || parsed.kind === "short") && !parts.sourceMusicApps.some((musicApp) => musicApp.id === parsed.musicApp)) {
     throw notASourceMusicApp(musicAppName(parsed.musicApp));
   }
 
@@ -173,7 +173,7 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   if (parsed.kind === "bop") {
     const bop = await store.find({ id: parsed.id });
     if (bop === null) throw new PasteError("not_found", "That boppin link doesn't exist any more. Paste the song link from your music app instead.");
-    return reuse(bop, deps);
+    return reuse(bop, parts);
   }
 
   const pastedLinks: string[] = [];
@@ -181,8 +181,8 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   let sourceInHand: { meta: TrackMeta; link: MusicAppLink } | null = null;
   if (parsed.kind === "isrc") {
     const byIsrc = await store.find({ isrcs: [parsed.isrc] });
-    if (byIsrc !== null) return reuse(byIsrc, deps);
-    const onDeezer = await deps.steps.isrc(parsed.isrc);
+    if (byIsrc !== null) return reuse(byIsrc, parts);
+    const onDeezer = await parts.steps.isrc(parsed.isrc);
     if (!onDeezer.ok) throw failure(onDeezer);
     track = onDeezer.track;
     sourceInHand = { meta: onDeezer.meta, link: onDeezer.link };
@@ -190,15 +190,15 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   } else {
     pastedLinks.push(parsed.canonical);
     const cached = await store.find({ pastedLink: parsed.canonical });
-    if (cached !== null) return reuse(cached, deps);
+    if (cached !== null) return reuse(cached, parts);
 
     if (parsed.kind === "short") {
-      const expanded = await deps.steps.expand(parsed);
+      const expanded = await parts.steps.expand(parsed);
       if (!expanded.ok) throw failure(expanded);
       track = expanded.track;
       pastedLinks.push(track.canonical);
       const viaTarget = await store.find({ pastedLink: track.canonical }, pastedLinks);
-      if (viaTarget !== null) return reuse(viaTarget, deps);
+      if (viaTarget !== null) return reuse(viaTarget, parts);
     } else {
       track = parsed;
     }
@@ -206,26 +206,26 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
 
   // An earlier bop pasted from another music app may already link to this track.
   const linked = await store.find({ track: { musicApp: track.musicApp, trackId: track.id } }, pastedLinks);
-  if (linked !== null) return reuse(linked, deps);
+  if (linked !== null) return reuse(linked, parts);
 
   let source = sourceInHand;
   if (source === null) {
-    const looked = await deps.steps.source(track);
+    const looked = await parts.steps.source(track);
     if (!looked.ok) throw failure(looked);
     source = looked;
   }
 
-  const { isrcs, found, known, musicAppFailed } = await isrcsOf(track, source.meta, parsed.kind === "isrc" ? parsed.isrc : null, deps);
+  const { isrcs, found, known, musicAppFailed } = await isrcsOf(track, source.meta, parsed.kind === "isrc" ? parsed.isrc : null, parts);
   // The ISRC is what keeps one bop per song. A new bop can't be made from details it may not keep:
   // it needs a finder's title (bopDetails).
   const withoutDetails = source.meta.notKept === true && !known && found.details.title === undefined;
   if (isrcs.length === 0 || withoutDetails) {
-    if (musicAppFailed) throw musicServiceNotAnswering();
+    if (musicAppFailed) throw musicAppNotAnswering();
     throw new PasteError("not_found", "boppin couldn't find this song.");
   }
 
   // A look that failed, or that had only a title to go on, is repeated sooner than a clean miss.
-  const recorded = await deps.steps.recordPaste({
+  const recorded = await parts.steps.recordPaste({
     source: { meta: source.meta, link: source.link },
     links: found.links,
     details: found.details,
@@ -234,14 +234,14 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
     pastedLinks,
   });
 
-  deps.log({
-    event: recorded.joined ? "joined" : "resolved",
+  parts.log({
+    event: recorded.joined ? "joined" : "made",
     id: recorded.bop.recording.id,
     source: track.musicApp,
     isrc: recorded.bop.recording.isrc,
     matches: Object.fromEntries(recorded.bop.links.map((link) => [link.musicApp, link.match])),
   });
-  return { bop: recorded.bop, cached: false, nextLook: recorded.startedLook ? (recorded.joined ? "refreshed" : "looked") : null };
+  return { bop: recorded.bop, cached: false, nextLook: recorded.startedLook ? (recorded.joined ? "rechecked" : "looked") : null };
 }
 
 interface PasteIsrcs {
@@ -260,16 +260,16 @@ interface PasteIsrcs {
  * bop is missing is looked for after the answer, and only when it is due. A pasted ISRC was looked
  * up before Deezer was asked. Without an ISRC from the source music app, the ISRC sources are asked.
  */
-async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, deps: LooksDeps): Promise<PasteIsrcs> {
+async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, parts: LooksParts): Promise<PasteIsrcs> {
   if (meta.isrc === null) {
-    const chain = await askIsrcSources({ track, details: meta }, deps.isrcSources, (source, ask) => deps.steps.findIsrcs(source, ask));
-    if (chain.ranOut) deps.log({ event: "isrc_wait_ran_out", source: track.musicApp });
+    const chain = await askIsrcSources({ track, details: meta }, parts.isrcSources, (source, ask) => parts.steps.findIsrcs(source, ask));
+    if (chain.ranOut) parts.log({ event: "isrc_wait_ran_out", source: track.musicApp });
     return { isrcs: chain.isrcs, found: chain, known: false, musicAppFailed: chain.musicAppFailed };
   }
   const isrcs = [meta.isrc];
-  const known = pastedIsrc !== meta.isrc && (await deps.store.find({ isrcs })) !== null;
+  const known = pastedIsrc !== meta.isrc && (await parts.store.find({ isrcs })) !== null;
   const missing = CATALOG.map((musicApp) => musicApp.id).filter((musicApp) => musicApp !== track.musicApp);
-  const found = known ? NOTHING_FOUND : await findLinks(meta, missing, pasteFinders(deps.finders), deps);
+  const found = known ? NOTHING_FOUND : await findLinks(meta, missing, pasteFinders(parts.finders), parts);
   return { isrcs, found, known, musicAppFailed: found.failed };
 }
 

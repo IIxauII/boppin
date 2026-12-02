@@ -15,7 +15,7 @@ export interface SourceMusicApp<P extends string = SourceMusicAppId> extends Nee
   id: P;
   links: SourceMusicAppLinks;
   /**
-   * Throws a `PasteError` with the visitor's message when the music app has no song at the link or isn't
+   * Throws a `PasteError` with the message for the person who pasted when the music app has no song at the link or isn't
    * answering; any other throw is the music app failing.
    *
    * A method, not a function-typed property: only a method's parameters are compared both ways, which

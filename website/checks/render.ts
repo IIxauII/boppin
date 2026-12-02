@@ -18,7 +18,7 @@ import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 function searchLink(musicApp: MusicAppId, song: { title: string; artist: string }): MusicAppLink {
   const info = CATALOG.find((entry) => entry.id === musicApp);
   if (info === undefined) throw new Error(`unknown music app: ${musicApp}`);
-  return { musicApp: musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
+  return { musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
 }
 
 /** One per link host, as a finder would hand them over. */

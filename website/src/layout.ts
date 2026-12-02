@@ -140,7 +140,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   );
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Pages depend on the visitor's cookie, so shared caches must not keep them.
+  // Pages depend on the reader's cookie, so shared caches must not keep them.
   headers.set("Cache-Control", "private, no-store");
   headers.set("Vary", "Accept");
   const response = new Response(renderPage(options, nonce), { status, headers });

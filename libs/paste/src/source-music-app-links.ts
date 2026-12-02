@@ -25,7 +25,7 @@ export interface ShortOf<A extends string> {
   canonical: string;
 }
 
-/** What a source music app makes of a link that is its own. The link reader words what the visitor is told. */
+/** What a source music app makes of a link that is its own. The link reader words what the person who pasted is told. */
 export type LinkRead =
   | { kind: "track"; id: string; storefront?: string | null }
   | { kind: "short"; url: string }

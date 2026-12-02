@@ -182,7 +182,7 @@ export type FindIsrcs = (source: string, ask: IsrcAsk) => Promise<IsrcsFound>;
 
 export interface IsrcChain extends IsrcAnswer {
   failed: boolean;
-  /** True when a source tied to a music app failed, so a miss is a music service not answering. */
+  /** True when a source tied to a music app failed, so a miss is a music app not answering. */
   musicAppFailed: boolean;
   /** True when the wait ran out before a source found an ISRC. */
   ranOut: boolean;

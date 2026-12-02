@@ -1,4 +1,4 @@
-// The order a bop page lists the Catalog's music apps in for one visitor, and which of them show before
+// The order a bop page lists the Catalog's music apps in for one reader, and which of them show before
 // "More apps". Everything here is a static table: nothing is looked up while a page is built.
 // The rows come from the per-country research for #85 (branch research/apps-by-country).
 
@@ -8,7 +8,7 @@ import { CATALOG, type MusicAppId } from "./catalog";
 export type Country = string;
 
 /** Whose bop page it is: where they are, and their Saved music app. */
-export interface Viewer {
+export interface Reader {
   country: Country | null;
   saved: MusicAppId | null;
 }
@@ -40,8 +40,8 @@ const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(COUNTRY_HEADS.fl
  * everywhere (SoundCloud, Audiomack and Bandcamp publish no list). Read in November 2026 from each music app's own page, except
  * Amazon Music's: its page refuses automated readers and wasn't found by hand, so its list is the
  * one Wikipedia takes from that page. A "not" list leaves out dependent
- * territories: a music app's list rarely names them though the parent country's service reaches them,
- * and hiding the music app a visitor uses costs more than showing one that doesn't play.
+ * territories: a music app's list rarely names them though the music app reaches them from the parent country,
+ * and hiding the music app a reader uses costs more than showing one that doesn't play.
  */
 const PLAYS: Partial<Record<MusicAppId, { only: ReadonlySet<Country> } | { not: ReadonlySet<Country> }>> = {
   spotify: { not: countries("AF CF CN CU EH ER IR KP MM RU SD SO SS SY TM VA YE") },
@@ -78,7 +78,7 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
   return country === null ? rule.only.size > 1 : rule.only.has(country);
 }
 
-function ranked({ country, saved }: Viewer): MusicAppId[] {
+function ranked({ country, saved }: Reader): MusicAppId[] {
   const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];
   const byCountry = [...byListeners.filter((musicApp) => plays(musicApp, country)), ...byListeners.filter((musicApp) => !plays(musicApp, country))];
@@ -89,8 +89,8 @@ function ranked({ country, saved }: Viewer): MusicAppId[] {
  * Cut where "More apps" starts. A link's match doesn't count, so a search link keeps its place when
  * its real link is found.
  */
-export function inVisitorOrder<T extends { musicApp: MusicAppId }>(links: readonly T[], viewer: Viewer): { shown: T[]; more: T[] } {
-  const order = ranked(viewer);
+export function inReaderOrder<T extends { musicApp: MusicAppId }>(links: readonly T[], reader: Reader): { shown: T[]; more: T[] } {
+  const order = ranked(reader);
   const ordered = [...links].sort((a, b) => order.indexOf(a.musicApp) - order.indexOf(b.musicApp));
   return { shown: ordered.slice(0, MUSIC_APPS_SHOWN), more: ordered.slice(MUSIC_APPS_SHOWN) };
 }

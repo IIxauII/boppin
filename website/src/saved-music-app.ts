@@ -41,12 +41,12 @@ export interface LandingView {
 
 export type QuietLandingView = LandingView & { notice: null };
 
-interface Visitor {
+interface Reader {
   saved: MusicAppId | null;
   bot: boolean;
 }
 
-function visitor(request: Request): Visitor {
+function reader(request: Request): Reader {
   return { saved: readCookie(request), bot: isPreviewBot(request.headers.get("User-Agent")) };
 }
 
@@ -76,7 +76,7 @@ function musicAppParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopp
   return value !== null && isMusicAppId(value) ? value : null;
 }
 
-function musicAppToSave(url: URL, who: Visitor): MusicAppId | null {
+function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
   return who.bot ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
@@ -111,7 +111,7 @@ function autoOpenLink(bop: Bop, musicApp: MusicAppId): MusicAppLink | null {
 
 export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
   const id = bop.recording.id;
-  const who = visitor(request);
+  const who = reader(request);
 
   const chosen = musicAppToSave(url, who);
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
@@ -146,7 +146,7 @@ function bopPageNotice(url: URL, bop: Bop, current: MusicAppId | null): BopPageV
 
 /** A browser with no Saved music app can't switch: a first music app is saved only from a bop page. */
 export function changeDecision(request: Request, url: URL): Response {
-  const who = visitor(request);
+  const who = reader(request);
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);
     if (chosen === null || who.saved === null) return redirect("/", 302);
@@ -162,7 +162,7 @@ export function changeDecision(request: Request, url: URL): Response {
 export function landingDecision(request: Request, url: URL, shows: "paste-box"): LandingView;
 export function landingDecision(request: Request, url: URL, shows: Exclude<LandingShows, "paste-box">): QuietLandingView;
 export function landingDecision(request: Request, url: URL, shows: LandingShows): LandingView {
-  const { saved } = visitor(request);
+  const { saved } = reader(request);
   const notice = shows === "paste-box" ? landingNotice(url, saved) : null;
   const changeMenu =
     saved === null

@@ -1,4 +1,4 @@
-/** A redirect that no shared cache keeps: where it goes can depend on the visitor's cookie. */
+/** A redirect that no shared cache keeps: where it goes can depend on the reader's cookie. */
 export function redirect(location: string, status: 302 | 303, headers: HeadersInit = {}): Response {
   const all = new Headers(headers);
   all.set("Location", location);

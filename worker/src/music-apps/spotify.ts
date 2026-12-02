@@ -3,7 +3,7 @@
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
 import { PasteError, type TrackOf, spotifyLinks } from "@boppin/paste";
-import { musicServiceNotAnswering } from "../lib/errors";
+import { musicAppNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
 import type { MusicAppLink } from "@boppin/bop";
@@ -133,5 +133,5 @@ async function getTrack(fetcher: Fetcher, id: string): Promise<TrackMeta> {
   // Any other failure of the page, a timeout and a network error included, is the embed page's turn.
   const fallback = await getFromEmbed(fetcher, id);
   if (fallback !== null) return fallback;
-  throw musicServiceNotAnswering();
+  throw musicAppNotAnswering();
 }

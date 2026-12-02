@@ -1176,7 +1176,7 @@ for (const [refusal, note, why] of [
   await page.focus("#url");
   await page.keyboard.press("End");
   await page.keyboard.type(" p");
-  check("typing removes a stale error line", before === 1 && (await page.locator("#error").count()) === 0 && (await page.locator("#url").getAttribute("aria-describedby")) === null);
+  check("typing removes an old error line", before === 1 && (await page.locator("#error").count()) === 0 && (await page.locator("#url").getAttribute("aria-describedby")) === null);
   await context.close();
 }
 

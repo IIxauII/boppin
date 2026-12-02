@@ -1,4 +1,4 @@
-import { inVisitorOrder, type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
+import { inReaderOrder, type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { BopPageView } from "./saved-music-app";
 import { isRealMatch, LOOK_LOCK_MS, type MusicAppLink, type Bop } from "@boppin/bop";
 import { musicAppIcon } from "./music-app-icons";
@@ -83,7 +83,7 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
   const { recording } = bop;
   const { savedMusicAppView } = context;
   const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
-  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
+  const { shown, more } = inReaderOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}

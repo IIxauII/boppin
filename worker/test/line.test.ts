@@ -111,7 +111,7 @@ describe("the MusicBrainz finder's line", () => {
 
   it("makes no call for a bop that got a real link for each of the finder's music apps while it waited", async () => {
     const { store, id } = await seed();
-    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({ musicApp: musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
+    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
     await store.recordFound(id, [real("apple"), real("deezer"), real("youtube"), real("tidal"), real("qobuz"), real("audiomack")]);
     await enqueue(id);
     await linesDrained();

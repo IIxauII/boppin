@@ -17,7 +17,7 @@ export interface MusicAppInfo {
 
 const q = encodeURIComponent;
 
-/** A bop page orders them for its visitor (music-app-order.ts); this order only settles the music apps no row there names. */
+/** A bop page orders them for its reader (music-app-order.ts); this order only settles the music apps no row there names. */
 export const CATALOG: readonly MusicAppInfo[] = [
   {
     id: "spotify",

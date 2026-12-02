@@ -66,7 +66,7 @@ function sourceLink(song: Candidate, id: string): MusicAppLink {
 
 const API = "https://api.deezer.com";
 const NO_DATA = 800;
-const VISITORS_COUNTRY = "DE";
+const READERS_COUNTRY = "DE";
 const GATE_KEY = "https://gate.boppin.invalid/deezer";
 
 /**
@@ -154,7 +154,7 @@ function isError(body: unknown): body is DeezerError {
 /**
  * A track from its own answer, the only one with a country list. `playable` is read from that list:
  * `readable` follows the country the request leaves from, which is the Worker's and not the
- * visitor's, and the list is the same from anywhere.
+ * reader's, and the list is the same from anywhere.
  */
 interface TrackAnswer {
   song: Candidate;
@@ -207,7 +207,7 @@ async function trackAt(fetcher: Fetcher, path: string): Promise<TrackAnswer | nu
   const body = await call(fetcher, path);
   if (isError(body)) return null;
   const track = body as DeezerTrack;
-  return { song: toCandidate(track), playable: Array.isArray(track.available_countries) && track.available_countries.includes(VISITORS_COUNTRY) };
+  return { song: toCandidate(track), playable: Array.isArray(track.available_countries) && track.available_countries.includes(READERS_COUNTRY) };
 }
 
 async function search(fetcher: Fetcher, artist: string, title: string): Promise<Candidate[]> {

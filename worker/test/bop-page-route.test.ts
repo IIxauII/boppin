@@ -56,7 +56,7 @@ async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: 
 }
 
 describe("bopPageRoute: the music apps of a bop page", () => {
-  it("orders them by the visitor's country, five showing and the rest behind \"More apps\"", async () => {
+  it("orders them by the reader's country, five showing and the rest behind \"More apps\"", async () => {
     expect(await musicAppsFor({ country: "DE" })).toEqual({ shown: ["spotify", "youtube", "amazon", "apple", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(await musicAppsFor({ country: "FR" })).toEqual({ shown: ["spotify", "deezer", "youtube", "apple", "amazon"], more: ["qobuz", "tidal", "soundcloud", "audiomack", "bandcamp", "qqmusic"] });
     expect(await musicAppsFor({ country: "NG" })).toEqual({ shown: ["audiomack", "spotify", "apple", "youtube", "deezer"], more: ["tidal", "soundcloud", "bandcamp", "amazon", "qobuz", "qqmusic"] });
@@ -72,7 +72,7 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     expect(await musicAppsFor({ country })).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
   });
 
-  it("puts the music apps that don't play in the visitor's country after the ones that do, looking the same", async () => {
+  it("puts the music apps that don't play in the reader's country after the ones that do, looking the same", async () => {
     // South Korea: no Amazon Music, Deezer, Tidal or Qobuz.
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "KR" });
     const page = await response.text();

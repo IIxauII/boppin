@@ -167,7 +167,7 @@ function musicAppsAnswer(routes: Record<string, Recorded>) {
 }
 
 // In this order: the throttled case closes the Worker's iTunes gate for the rest of the file.
-describe("production wiring: the Worker over the STEPS binding", () => {
+describe("production: the Worker over the STEPS binding", () => {
   beforeEach(resetBops);
   // The look outlives the Worker's answer: let it end on the recorded answers before they go.
   afterEach(async () => {

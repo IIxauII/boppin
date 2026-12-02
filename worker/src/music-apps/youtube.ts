@@ -5,7 +5,7 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered, musicServiceNotAnswering } from "../lib/errors";
+import { BudgetSpent, NotAnswered, musicAppNotAnswering } from "../lib/errors";
 import { PasteError, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
@@ -79,7 +79,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       try {
         videos = await call("YouTube videos", `${API}/videos?${new URLSearchParams({ part: "contentDetails", id: track.id })}`);
       } catch (error) {
-        if (error instanceof NotAnswered) throw musicServiceNotAnswering();
+        if (error instanceof NotAnswered) throw musicAppNotAnswering();
         throw error;
       }
       const items = field(videos, "items");

@@ -59,7 +59,7 @@ describe("bopPageDecision: /s/:id", () => {
     ["no music app, a person saves a music app with only a search link: saved too", null, "person", "?music-app=tidal", go(`/s/${ID}?show=1&saved=tidal`, SAVE_COOKIE("tidal"))],
     ["no music app, a Preview bot never saves", null, "bot", "?music-app=deezer", show(null)],
     ["no music app, an unknown music app to save: the page", null, "person", "?music-app=napster", show(null)],
-    ["no music app, a stale ?saved=: no confirmation", null, "person", "?show=1&saved=deezer", show(null)],
+    ["no music app, an old ?saved=: no confirmation", null, "person", "?show=1&saved=deezer", show(null)],
     ["no music app, just stopped: says which music app stopped", null, "person", "?stopped=deezer", show(null, "stopped deezer")],
     ["no music app, an unknown stopped music app: no notice", null, "person", "?stopped=napster", show(null)],
     ["no music app, a Preview bot after stopping: still says so", null, "bot", "?stopped=deezer", show(null, "stopped deezer")],

@@ -31,7 +31,7 @@ export interface Words {
 
 const BOPPIN_HOSTS = new Set(["boppin.de", "www.boppin.de"]);
 
-// Services boppin links *to* but can't read *from* yet.
+// Music apps boppin links *to* but can't read *from* yet.
 const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
   [/(^|\.)amazon\.[a-z.]+$/, "Amazon Music"],
   [/(^|\.)soundcloud\.com$/, "SoundCloud"],
@@ -129,13 +129,13 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   return null;
 }
 
-/** What the visitor is told about a link that is `music app`'s but no song's is worded here, for every music app alike. */
+/** What the person who pasted is told about a link that is `music app`'s but no song's is worded here, for every music app alike. */
 function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
-      return { kind: "track", musicApp: musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
+      return { kind: "track", musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
     case "short":
-      return { kind: "short", musicApp: musicApp, url: read.url, canonical: read.url };
+      return { kind: "short", musicApp, url: read.url, canonical: read.url };
     case "other-page":
       throw new PasteError("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
     case "no-song":

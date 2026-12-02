@@ -18,7 +18,7 @@ const STATUS: Record<PasteErrorCode, number> = {
 };
 
 /**
- * What the visitor is told to paste instead, after the message. Only a page knows which source music apps
+ * What the person who pasted is told to paste instead, after the message. Only a page knows which source music apps
  * are switched on, so `withPasteInstead` (`src/paste-instead.ts`) words it with the ones the page hands it.
  */
 export type PasteInstead = "song-link" | "song-link-or-song";

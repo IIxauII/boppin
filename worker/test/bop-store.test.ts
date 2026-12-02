@@ -575,7 +575,7 @@ describe("re-check timing", () => {
 
   it("is due for a covered music app a bop has no link for at all, not even a search link", () => {
     const store = testBopStore(() => T0 + DAY);
-    const realLinks = (musicApps: readonly MusicAppId[]): MusicAppLink[] => musicApps.map((musicApp) => ({ musicApp: musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" }));
+    const realLinks = (musicApps: readonly MusicAppId[]): MusicAppLink[] => musicApps.map((musicApp) => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" }));
     const [missing, ...others] = [...COVERED_MUSIC_APPS];
     const allCovered = { recording: stored(), links: realLinks([...COVERED_MUSIC_APPS]) };
     const oneMissing = { recording: stored(), links: realLinks(others) };

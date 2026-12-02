@@ -3,7 +3,7 @@ import { parseLink, type ShortRef } from "@boppin/paste";
 import { expandShortLink } from "../src/lib/short-links";
 import { recordedFetcher } from "./helpers";
 
-// The Spotify and Deezer responses here are modelled on the services' documented behaviour (a
+// The Spotify and Deezer responses here are modelled on the music apps' documented behaviour (a
 // redirect, or a landing page containing the track URL); no real short link was available to record.
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 
@@ -124,7 +124,7 @@ describe("expandShortLink", () => {
     await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("never follows a hop to a host outside the services' own", async () => {
+  it("never follows a hop to a host outside the music apps' own", async () => {
     const fake = recordedFetcher({ "https://spotify.link/": { status: 302, headers: { Location: "https://internal.example/admin" } } });
     await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "not_found" });
     expect(fake.calls).toEqual(["https://spotify.link/x"]);

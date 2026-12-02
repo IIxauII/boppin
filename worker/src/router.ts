@@ -66,14 +66,14 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
     } catch (error) {
       const known = error instanceof PasteError;
       const message = known ? withPasteInstead(error, sourceMusicApps) : "A music service didn't answer. Try again in a minute.";
-      if (!known) logError({ event: "resolve_failed", error: describe(error) });
+      if (!known) logError({ event: "paste_failed", error: describe(error) });
       const status = known ? error.status : 502;
       if (json) return pasteAnswer({ error: message }, status);
       return pasteFailedPage(request, url, { pasted, message, status, sourceMusicApps });
     }
     if (result.look !== null) ctx.waitUntil(result.look);
 
-    // The number of requests made to music services before the answer, so a cache hit can be shown to have made none.
+    // The number of requests made to music apps before the answer, so a cache hit can be shown to have made none.
     const headers = { "X-Boppin-Cache": result.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(result.upstreamCalls) };
     const to = arrivalUrl(result.bop.recording.id);
     if (json) return pasteAnswer({ to }, 200, headers);

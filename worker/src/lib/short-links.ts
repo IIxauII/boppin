@@ -1,5 +1,5 @@
 import { PasteError, findTrackUrl, parseLink, SOURCE_MUSIC_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceMusicAppId, type TrackRef } from "@boppin/paste";
-import { musicServiceNotAnswering } from "./errors";
+import { musicAppNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
 import type { Fetcher } from "../types";
 
@@ -49,7 +49,7 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
     if (answer.kind === "failed") {
       const { status } = answer;
       if (status === null || (status >= 200 && status < 300)) throw answer.error;
-      if (status === 403 || status === 429 || status >= 500) throw musicServiceNotAnswering();
+      if (status === 403 || status === 429 || status >= 500) throw musicAppNotAnswering();
     }
     // Any other status, a page off the route's page hosts (never read, so without a body), and a page over the cap all lead nowhere.
     if (answer.kind !== "answered" || answer.body === null) throw gone;

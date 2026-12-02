@@ -5,7 +5,7 @@ export const DURATION_TOLERANCE_MS = 3000;
 // Letters NFKD doesn't decompose.
 const LETTER_MAP: Record<string, string> = { "ß": "ss", "ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" };
 
-// Version notes that describe the same recording on another service.
+// Version notes that describe the same recording in another music app.
 const NOISE =
   /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/i;
 const FEATURING = /^\s*(?:feat\.?|ft\.?|featuring|with)\s/i;
@@ -85,7 +85,7 @@ export function splitArtists(artist: string): string[] {
 }
 
 /**
- * Services credit collaborations differently ("A & B" vs. just "A"), so two credits match when the
+ * Music apps credit collaborations differently ("A & B" vs. just "A"), so two credits match when the
  * whole string is equal or when either side's first-named artist appears in the other.
  */
 export function artistsMatch(a: string, b: string): boolean {

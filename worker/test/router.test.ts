@@ -605,7 +605,7 @@ describe("GET /s/<id>", () => {
     expect(await storedTables("Zz9Yy8Xx")).toEqual([]);
   });
 
-  it("escapes everything that came from a music service, and falls back to the default preview image", async () => {
+  it("escapes everything that came from a music app, and falls back to the default preview image", async () => {
     const { request } = setup();
     const bop = await seedBop(
       { title: '<img src=x onerror=alert(1)> "Quoted"', artist: "Tom & Jerry <b>", album: null, durationMs: null, artworkUrl: null, isrc: null },
@@ -794,7 +794,7 @@ describe("switching the Saved music app on the landing page", () => {
     return [...menu.matchAll(/<a href="([^"]+)" rel="nofollow">([^<]+)<\/a>/g)].map((match) => [match[2] as string, match[1] as string]);
   }
 
-  it("offers every other music app in catalogue order, then Ask each time, instead of a Stop auto-opening link", async () => {
+  it("offers every other music app in Catalog order, then Ask each time, instead of a Stop auto-opening link", async () => {
     const { request } = setup();
     const page = await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text();
     expect(page).toContain("<span>Links open in Spotify</span>");
@@ -927,7 +927,7 @@ describe("GET /privacy", () => {
     expect(page).toContain("Deezer receives the words of a song search");
   });
 
-  it("names the visitor's rights and gives no contact address", async () => {
+  it("names the reader's rights and gives no contact address", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     for (const right of ["access", "erasure", "object", "complain to a data protection supervisory authority"]) expect(page).toContain(right);

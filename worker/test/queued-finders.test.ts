@@ -170,7 +170,7 @@ describe("a queued finder left out of the store's finders", () => {
 
     expect(musicBrainzCalls).toEqual([]);
     expect((await storeAt(T0).open(bop.recording.id))?.looking).toBe(false);
-    const real = (musicApp: "apple" | "deezer" | "qqmusic" | "bandcamp"): MusicAppLink => ({ musicApp: musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
+    const real = (musicApp: "apple" | "deezer" | "qqmusic" | "bandcamp"): MusicAppLink => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
     await storeAt(T0).recordFound(bop.recording.id, [real("apple"), real("deezer"), real("qqmusic"), real("bandcamp")]);
     const missingTidalAndYouTube = (await storeAt(T0).find({ id: bop.recording.id }))!;
     expect(storeAt(T0 + DAY).isDue(missingTidalAndYouTube)).toBe(false);

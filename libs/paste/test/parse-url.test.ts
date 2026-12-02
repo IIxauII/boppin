@@ -381,7 +381,7 @@ describe("parseLink: everything else", () => {
     ["https://play.qobuz.com/track/200804904", /Qobuz/],
     ["https://www.qobuz.com/de-de/album/flowers-miley-cyrus/ezc4lvzlbfdkb", /Qobuz/],
     ["https://example.com/some/page", /doesn't know that site/],
-  ])("names the unsupported service in %s", (input, message) => {
+  ])("names the music app it can't read from in %s", (input, message) => {
     const error = errorOf(input);
     expect(error.code).toBe("unsupported_service");
     expect(error.message).toMatch(message);

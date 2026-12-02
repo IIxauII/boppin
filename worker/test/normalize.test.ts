@@ -48,7 +48,7 @@ describe("normalizeTitle", () => {
     expect(normalizeTitle(input)).toBe(expected);
   });
 
-  it("drops featuring credits, which services put in different places", () => {
+  it("drops featuring credits, which music apps put in different places", () => {
     expect(normalizeTitle("Titanium (feat. Sia)")).toBe("titanium");
     expect(normalizeTitle("Stay (with Justin Bieber)")).toBe("stay");
   });

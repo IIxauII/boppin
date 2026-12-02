@@ -8,7 +8,7 @@ export function sourceMusicAppNames(musicApps: readonly { id: SourceMusicAppId }
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)!}`;
 }
 
-/** The error's message for the visitor, then what to paste instead, naming `music apps`, the switched-on source music apps. */
+/** The error's message for the person who pasted, then what to paste instead, naming `music apps`, the switched-on source music apps. */
 export function withPasteInstead(error: PasteError, musicApps: readonly { id: SourceMusicAppId }[]): string {
   if (error.pasteInstead === null) return error.message;
   const named = sourceMusicAppNames(musicApps);
