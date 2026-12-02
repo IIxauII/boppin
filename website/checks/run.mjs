@@ -1,4 +1,4 @@
-// The Workers test pool has no browser, so this is the only place the share page's and the
+// The website's tests run no browser, so this is the only place the share page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // /s/<id>/links, /api/paste, /api/suggest and every address outside the site.
 import { mkdtempSync, rmSync } from "node:fs";

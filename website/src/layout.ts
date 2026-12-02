@@ -2,7 +2,7 @@
 // <script> are always the same, and every page has its markdown for a request that asks for it.
 
 import { ARTWORK_SOURCES } from "@boppin/catalog";
-import { prefersMarkdown } from "../lib/accept";
+import { prefersMarkdown } from "./accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
 import { STYLES } from "./styles";
@@ -149,7 +149,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
 }
 
 // Pages are built deep in their routes, most of them without the request. Remembering each page's
-// options here lets app.ts pick the format once, for every page, instead of every route and page
+// options here lets the Worker's app.ts pick the format once, for every page, instead of every route and page
 // builder taking the request only to pass it down.
 const PAGES = new WeakMap<Response, PageOptions>();
 

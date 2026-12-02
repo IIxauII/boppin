@@ -1,5 +1,6 @@
 packages:
   - worker
+  - website
   - tools
   - libs/catalog
   - libs/bop

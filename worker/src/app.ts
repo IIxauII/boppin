@@ -1,18 +1,12 @@
-import { asksForJson } from "./lib/accept";
+import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, pasteFailedPage, privacyPage, redirect, suggestAnswer, type PasteAnswer } from "@boppin/website";
 import { PasteError, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
-import { redirect } from "./lib/redirect";
 import type { Pasted, Looks } from "./looks";
-import { landingRoute, pasteFailedPage } from "./landing-route";
 import type { SongSuggest } from "./song-search";
-import { arrivalUrl, changeDecision } from "./saved-app";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, shareRoute } from "./share-route";
-import { suggestAnswer } from "./ui/suggestions";
-import { inAskedFormat, messagePage } from "./ui/layout";
-import { privacyPage } from "./ui/privacy";
 import type { SourceApp } from "./source-apps";
 
 export interface AppOptions {
@@ -26,9 +20,6 @@ export interface AppOptions {
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
-
-/** The paste endpoint's answer to the page's script: where to go, or the message to show under the box. */
-export type PasteAnswer = { to: string } | { error: string };
 
 /** Kept by no shared cache, as the 303 it stands in for. */
 function pasteAnswer(answer: PasteAnswer, status: number, headers: Record<string, string> = {}): Response {

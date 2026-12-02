@@ -25,13 +25,14 @@ No comment by default: the code says what it does. Comment only the why it can't
 
 ### Folders
 
-- `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`; for now also boppin.de's pages and their page checks. Read `worker/CLAUDE.md` before working there.
+- `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`. Read `worker/CLAUDE.md` before working there.
+- `website/`: boppin.de's pages, their browser-side scripts, the Saved app rules that pick what a page shows, `public/`, the page checks and the pages' tests, imported by the Worker as `@boppin/website`. The Worker serves it, in the same deploy. Read `website/CLAUDE.md` before working there.
 - `libs/catalog/`: the Catalog, the order a page lists its music apps in, and their marks, imported as `@boppin/catalog`.
 - `libs/bop/`: a bop and its links, the Live links a bop page is sent, and share IDs, imported as `@boppin/bop`; it builds on `@boppin/catalog`.
 - `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`.
 - `tools/`: scripts that are no build of their own: the Live checks.
 
-A library under `libs/` imports nothing from another folder but the libraries its `package.json` declares, and code becomes a library only when two builds use it: the rest stays in the build's folder.
+A library under `libs/`, and the website, import nothing from another folder but the libraries their `package.json` declares: the website never imports `worker/`. Code becomes a library only when two builds use it: the rest stays in the build's folder.
 
 ### Tooling
 
@@ -39,6 +40,6 @@ Node and pnpm come from the root `mise.toml`. If `node` or `pnpm` is not on PATH
 
 mise runs in monorepo mode: each folder has its own `mise.toml`, and its tasks run as `//<folder>:<task>` from anywhere (`mise run //worker:check` runs the Worker's checks alone). From inside a folder, a bare task name means that folder's task; write a root task as `//:<task>`.
 
-The local gate before a PR is `mise run check` at the root: every Node folder's `check`, nothing native. A new Node folder adds its `check` to the root task's list in `mise.toml`. It leaves out the page checks: after a change to `worker/src/ui/`, `worker/scripts/page-checks/` or a module `worker/scripts/page-checks/render.ts` imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.
+The local gate before a PR is `mise run check` at the root: every Node folder's `check`, nothing native. A new Node folder adds its `check` to the root task's list in `mise.toml`. It leaves out the page checks: after a change to `website/src/`, `website/checks/` or a library module the website imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.
 
 A merge deploys only when `mise run --affected` finds a project boppin.de ships affected: `mise tasks graph` shows the projects and their dependencies, `DEPLOYED_PROJECTS` in `.github/workflows/deploy.yml` names the shipped ones, and a new one goes there. mise learns the iOS app only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library the iOS app starts reading goes in its `depends_add`. To see what a change selects: `mise run --affected --affected-explain --affected-base origin/main --dry-run '//...:check'`.

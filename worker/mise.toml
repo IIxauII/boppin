@@ -11,8 +11,3 @@ run = "pnpm test"
 [tasks.check]
 description = "Typecheck, then test"
 run = ["pnpm run typecheck", "pnpm test"]
-
-# Needs `mise run //:browsers` once.
-[tasks.page-checks]
-description = "Run the share and landing pages' scripts in Chromium"
-run = "node scripts/page-checks/run.mjs"

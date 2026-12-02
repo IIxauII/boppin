@@ -36,7 +36,7 @@ jobs:
       deploy: ${{ steps.affected.outputs.deploy }}
     env:
       # The projects boppin.de's deploy ships, as `mise tasks graph` names them.
-      DEPLOYED_PROJECTS: node:@boppin/worker
+      DEPLOYED_PROJECTS: node:@boppin/worker node:@boppin/website
     steps:
       # The newest main, not the commit that started this run, with all of its history so the base is in the clone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

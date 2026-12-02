@@ -17,12 +17,11 @@
   "dependencies": {
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
-    "@boppin/paste": "workspace:*"
+    "@boppin/paste": "workspace:*",
+    "@boppin/website": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
-    "esbuild": "^0.28.1",
-    "playwright": "^1.65.1",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.169.1"

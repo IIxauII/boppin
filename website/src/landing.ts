@@ -1,17 +1,19 @@
 import { appName } from "@boppin/catalog";
-import type { LandingView, QuietLandingView } from "../saved-app";
-import type { SourceApp } from "../source-apps";
+import type { LandingView, QuietLandingView } from "./saved-app";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
-import { sourceAppNames } from "@boppin/paste";
+import { sourceAppNames, type SourceAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT } from "./suggestions";
 
+/** A page names a source app by its id alone; the Worker's entries for them carry how each is asked. */
+export type SourceAppsOnPage = readonly { id: SourceAppId }[];
+
 /** `sourceApps` are the switched-on ones: the page's description names them. */
-export type LandingContext = { origin: string; sourceApps: readonly SourceApp[] } & (
+export type LandingContext = { origin: string; sourceApps: SourceAppsOnPage } & (
   | { shows: "paste-box"; savedApp: LandingView }
   | { shows: "paste-failed"; pasted: string; error: string; savedApp: QuietLandingView }
 );

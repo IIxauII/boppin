@@ -4,6 +4,9 @@ import { html, type SafeHtml } from "./html";
 const BOP = "bop";
 const BOPPING = "bopping";
 
+/** The paste endpoint's answer to the page's script: where to go, or the message to show under the box. */
+export type PasteAnswer = { to: string } | { error: string };
+
 export function pasteBox({ value, error, autofocus }: { value: string; error: string | null; autofocus: boolean }): SafeHtml {
   return html`<form class="convert" method="post" action="/api/paste" novalidate>
     <label class="sr-only" for="url">Song link or name</label>

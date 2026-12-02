@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prefersMarkdown } from "../src/lib/accept";
+import { prefersMarkdown } from "../src/accept";
 
 describe("prefersMarkdown", () => {
   it("takes markdown when the request names it, alone or first", () => {
