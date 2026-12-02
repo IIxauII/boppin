@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
 
-const SAVED = [new URL("../../libs/catalog/answers/saved", import.meta.url).pathname];
+const SAVED = [fileURLToPath(new URL("../../libs/catalog/answers/saved", import.meta.url))];
 const saved = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/catalog/answers/saved/${path}`, import.meta.url), "utf8"));
 
 let standIn: StandIn | undefined;

@@ -21,10 +21,8 @@ final class ScreensTests: XCTestCase {
     }
 
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
-    /// pictures. The workflow runs every test once light and once dark, setting the simulator's
-    /// appearance before each pass and naming it in `THEME`: `XCUIDevice.shared.appearance` set from a
-    /// test left the app light on iOS 27.2. Written to `SCREENS_DIR` when the run names one, and
-    /// attached to the test either way.
+    /// pictures. The workflow runs every test once light and once dark and names the pass in `THEME`.
+    /// Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
     @MainActor private func capture(_ screen: String) {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()

@@ -41,7 +41,7 @@ export interface Folders {
   out: string;
 }
 
-const MARK = [255, 0, 255, 255];
+const DIFF_MAGENTA = [255, 0, 255, 255];
 
 export async function compareScreens(folders: Folders, tolerance: Tolerance = TOLERANCE): Promise<Report> {
   const references = await pngsIn(folders.references);
@@ -82,7 +82,6 @@ const ABOUT: Record<Verdict, (screen: ScreenReport) => string> = {
   unreferenced: () => "a screen with no reference",
 };
 
-/** A line per screen, then the outcome, for a run's log. */
 export function reportLines(report: Report): string[] {
   const lines = report.screens.map((screen) => {
     const about = ABOUT[screen.verdict](screen);
@@ -107,7 +106,7 @@ function difference(reference: Picture, screen: Picture, channel: number): { dif
     for (let c = 0; c < 4; c++) if (Math.abs(reference.rgba[i + c]! - screen.rgba[i + c]!) > channel) differs = true;
     if (differs) {
       differing++;
-      rgba.set(MARK, i);
+      rgba.set(DIFF_MAGENTA, i);
     } else {
       const grey = 200 + Math.round((reference.rgba[i]! + reference.rgba[i + 1]! + reference.rgba[i + 2]!) / 15);
       rgba.set([grey, grey, grey, 255], i);

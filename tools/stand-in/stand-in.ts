@@ -18,7 +18,6 @@ export interface StandInOptions {
   country?: string;
   /** 0 picks a free port. */
   port?: number;
-  /** Called with a line per request answered. */
   log?: (line: string) => void;
 }
 
