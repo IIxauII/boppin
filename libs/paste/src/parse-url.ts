@@ -107,6 +107,23 @@ export function songSearchWords(input: string, ownHost?: string): string | null 
   }
 }
 
+/**
+ * What the Paste box holds, for Suggestions: words to search for, an ISRC, or a link. Empty text is
+ * words, too few of them. Text a paste would be refused for counts as a link, as `songSearchWords`
+ * counts it as a paste: it gets the link's row, and bopping it says why not.
+ */
+export function pasteBoxText(input: string, ownHost?: string): Words | { kind: "isrc" | "link" } {
+  let parsed: ParsedLink | Words;
+  try {
+    parsed = parseLink(input, ownHost);
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    return error.code === "emptyPasteBox" ? { kind: "words", text: "" } : { kind: "link" };
+  }
+  if (parsed.kind === "words") return parsed;
+  return { kind: parsed.kind === "isrc" ? "isrc" : "link" };
+}
+
 /** Null when boppin doesn't know the link's host. */
 function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   const link = linkUrl(url);

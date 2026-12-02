@@ -1,16 +1,24 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { refused, type PasteInstead, type Refusal, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
+import { pasteBoxText, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
 import { pastedHeaders, pasteRefusal, type Looks } from "./looks";
+import type { SongSuggest } from "./song-search";
 
 export interface MusicAppsAnswer {
   /** How many of `musicApps` come before More apps. */
   shown: number;
   musicApps: { id: MusicAppId; name: string }[];
+}
+
+export interface SuggestionsAnswer {
+  /** Words get songs. A link or an ISRC gets none: the boppin app shows its "Bop this link" row. */
+  kind: "words" | "link" | "isrc";
+  /** Up to five, in Deezer's order. A picked one's `link` is the text the boppin app pastes. */
+  songs: SongRow[];
 }
 
 /** Everything a bop page shows, so the boppin app holds no Catalog. */
@@ -61,10 +69,13 @@ interface AppCall {
   url: URL;
   ctx: ExecutionContext;
   parts: AppParts;
+  /** The browser's song search, under the same Visitor limit: boppin apps and browsers are treated alike. */
+  suggest: SongSuggest;
 }
 
 interface Endpoint {
   methods: readonly string[];
+  /** Throws a Refusal to refuse. */
   answer(request: Request, call: AppCall): Promise<Response>;
 }
 
@@ -88,6 +99,30 @@ export function refusalAnswer(refusal: Refusal, sourceMusicApps: readonly { id: 
 /** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself (`@boppin/catalog/cases/`). */
 function musicApps(country: Country | null): MusicAppsAnswer {
   return { shown: MUSIC_APPS_SHOWN, musicApps: named(countryOrder(country)) };
+}
+
+/** The words go in the body, never the address, which goes into the Worker's logs. */
+async function suggestions(request: Request, { url, suggest }: AppCall): Promise<SuggestionsAnswer> {
+  const read = pasteBoxText(await bodyText(request), url.hostname);
+  if (read.kind !== "words") return { kind: read.kind, songs: [] };
+  if ([...read.text].length < SUGGEST_MIN_CHARS) throw refused("songSearchShort", { letters: String(SUGGEST_MIN_CHARS) });
+  const songs = await suggest(read.text);
+  if (typeof songs === "string") throw refused(songs === "limit" ? "songSearchLimit" : "songSearchDown");
+  return { kind: "words", songs };
+}
+
+/**
+ * The `text` of a body `{ "text": … }`. A body that isn't one counts as an empty Paste box. JSON.parse's
+ * error quotes the body, which may hold the typed words, so it never reaches a log.
+ */
+async function bodyText(request: Request): Promise<string> {
+  const body = await readSmall(request.body, MAX_BODY_BYTES);
+  try {
+    const parsed: unknown = JSON.parse(body ?? "");
+    return typeof parsed === "object" && parsed !== null && "text" in parsed && typeof parsed.text === "string" ? parsed.text : "";
+  } catch {
+    return "";
+  }
 }
 
 /** The bop page's order with no Saved music app, for the same reason as `musicApps`. */
@@ -145,6 +180,7 @@ const READ = ["GET", "HEAD"];
 const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
   ["/api/v1/music-apps", { methods: READ, answer: async (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }) }],
   ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
+  ["/api/v1/suggestions", { methods: ["POST"], answer: async (request, call) => Response.json(await suggestions(request, call), { headers: PRIVATE }) }],
 ]);
 
 const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })]];
@@ -177,7 +213,11 @@ export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;
 
 /** Every address under `/api/` but the browser's endpoints: an address no endpoint answers is refused as JSON too. */
-export async function appEndpoint(request: Request, pathname: string, { endedVersions, ctx, parts }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts }): Promise<Response> {
+export async function appEndpoint(
+  request: Request,
+  pathname: string,
+  { endedVersions, ctx, parts, suggest }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts; suggest: SongSuggest },
+): Promise<Response> {
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
   if (version !== undefined && endedVersions.has(version)) return refusalAnswer(refused("appTooOld"), sourceMusicApps);
@@ -186,5 +226,10 @@ export async function appEndpoint(request: Request, pathname: string, { endedVer
   if (!endpoint.methods.includes(request.method)) {
     return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
   }
-  return endpoint.answer(request, { url: new URL(request.url), ctx, parts });
+  try {
+    return await endpoint.answer(request, { url: new URL(request.url), ctx, parts, suggest });
+  } catch (error) {
+    if (error instanceof Refusal) return refusalAnswer(error, sourceMusicApps);
+    throw error;
+  }
 }

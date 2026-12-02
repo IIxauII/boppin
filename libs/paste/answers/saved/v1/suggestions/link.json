@@ -1,0 +1,8 @@
+{
+  "request": "POST /api/v1/suggestions",
+  "status": 200,
+  "body": {
+    "kind": "link",
+    "songs": []
+  }
+}

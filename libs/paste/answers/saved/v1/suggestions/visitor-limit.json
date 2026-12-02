@@ -1,0 +1,12 @@
+{
+  "request": "POST /api/v1/suggestions",
+  "status": 429,
+  "body": {
+    "refusal": {
+      "code": "songSearchLimit",
+      "values": {},
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}

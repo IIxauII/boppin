@@ -3,7 +3,7 @@ import { REFUSAL_CODES, Refusal, refused, type RefusalCode, type RefusalFacts } 
 import { refusalText } from "../src/refusal-text";
 
 const SPOTIFY_ONLY = [{ id: "spotify" }] as const;
-const SAMPLE_VALUES = { musicApp: "Tidal", isrc: "USXXX2600001" };
+const SAMPLE_VALUES = { musicApp: "Tidal", isrc: "USXXX2600001", letters: "3" };
 
 function sample(code: RefusalCode): Refusal {
   return new Refusal({ code, values: SAMPLE_VALUES } as RefusalFacts);
@@ -36,6 +36,9 @@ describe("every Refusal code", () => {
     ["songNotFound", "boppin couldn't find this song."],
     ["musicAppNotAnswering", "A music service isn't answering right now. Try again in a minute."],
     ["lookFailed", "A music service didn't answer. Try again in a minute."],
+    ["songSearchShort", "Keep typing: a song search needs 3 letters."],
+    ["songSearchLimit", "Hold your horses. Try again in a minute, or paste a link."],
+    ["songSearchDown", "Song search isn't working right now. Try again in a minute, or paste a link."],
   ])("writes %s in English as %j", (code, english) => {
     expect(refusalText(sample(code), "en", SPOTIFY_ONLY)).toBe(english);
   });
@@ -55,7 +58,7 @@ describe("what to paste instead, after a Refusal", () => {
 });
 
 describe("whether trying again can help", () => {
-  it("is so only when a music app didn't answer", () => {
-    expect(REFUSAL_CODES.filter((code) => sample(code).tryAgain)).toEqual(["musicAppNotAnswering", "lookFailed"]);
+  it("is so only when a music app or the Song search didn't answer, or the Visitor limit was reached", () => {
+    expect(REFUSAL_CODES.filter((code) => sample(code).tryAgain)).toEqual(["musicAppNotAnswering", "lookFailed", "songSearchLimit", "songSearchDown"]);
   });
 });

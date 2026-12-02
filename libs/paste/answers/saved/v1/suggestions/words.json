@@ -1,0 +1,44 @@
+{
+  "request": "POST /api/v1/suggestions",
+  "status": 200,
+  "body": {
+    "kind": "words",
+    "songs": [
+      {
+        "link": "https://www.deezer.com/track/908604612",
+        "title": "Blinding Lights",
+        "artist": "The Weeknd",
+        "album": null,
+        "cover": "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg"
+      },
+      {
+        "link": "https://www.deezer.com/track/3638278102",
+        "title": "Blinding Lights",
+        "artist": "Emily Dawn",
+        "album": null,
+        "cover": "https://cdn-images.dzcdn.net/images/cover/a0a1bec307256fe6a99bbc7d71303e70/250x250-000000-80-0-0.jpg"
+      },
+      {
+        "link": "https://www.deezer.com/track/2695430402",
+        "title": "Blinding Lights (Country Version)",
+        "artist": "Tebey",
+        "album": null,
+        "cover": "https://cdn-images.dzcdn.net/images/cover/9ee55b6d172852e4473fbed9bd232ba3/250x250-000000-80-0-0.jpg"
+      },
+      {
+        "link": "https://www.deezer.com/track/851937072",
+        "title": "Blinding Lights (Acoustic Version)",
+        "artist": "Victoria Voss",
+        "album": null,
+        "cover": "https://cdn-images.dzcdn.net/images/cover/0395001edac75ba51b1d838ab22bb7e3/250x250-000000-80-0-0.jpg"
+      },
+      {
+        "link": "https://www.deezer.com/track/1486911192",
+        "title": "Blinding Lights",
+        "artist": "Loi",
+        "album": null,
+        "cover": "https://cdn-images.dzcdn.net/images/cover/76b15cefa4d1f4d447bb4592b079876b/250x250-000000-80-0-0.jpg"
+      }
+    ]
+  }
+}

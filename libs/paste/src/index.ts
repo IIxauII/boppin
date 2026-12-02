@@ -5,6 +5,7 @@ export {
   notALink,
   notASourceMusicApp,
   parseLink,
+  pasteBoxText,
   songSearchWords,
   type IsrcRef,
   type ParsedLink,
