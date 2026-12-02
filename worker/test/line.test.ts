@@ -4,7 +4,7 @@ import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
 import type { AppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, storedMatches, testBopStore } from "./bops";
+import { resetBops, storedMatches, storedTables, testBopStore } from "./bops";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, addQueuedIsrcSource, linesDrained } from "./lines";
 import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
@@ -17,8 +17,8 @@ const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley
 const OTHER: TrackMeta = { title: "Get Lucky", artist: "Daft Punk", album: null, durationMs: 248_413, artworkUrl: null, isrc: "USQX91300809" };
 const THIRD: TrackMeta = { title: "Take On Me", artist: "a-ha", album: null, durationMs: 225_280, artworkUrl: null, isrc: "NOAAA8500001" };
 
-const spotify = (id: string): AppLink => ({ provider: "spotify", providerId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
-const youtube = (id: string): AppLink => ({ provider: "youtube", providerId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
+const spotify = (id: string): AppLink => ({ musicApp: "spotify", trackId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
+const youtube = (id: string): AppLink => ({ musicApp: "youtube", trackId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
 
 /** A bop as a paste stores it, checked now. */
 async function seed(meta: TrackMeta = RICK) {
@@ -102,13 +102,34 @@ describe("the MusicBrainz finder's line", () => {
 
   it("makes no call for a bop that got a real link for each of the finder's Apps while it waited", async () => {
     const { store, id } = await seed();
-    const real = (app: AppLink["provider"]): AppLink => ({ provider: app, providerId: "1", url: `https://example.test/${app}`, match: "fuzzy" });
+    const real = (app: AppLink["musicApp"]): AppLink => ({ musicApp: app, trackId: "1", url: `https://example.test/${app}`, match: "fuzzy" });
     await store.recordFound(id, [real("apple"), real("deezer"), real("youtube"), real("tidal"), real("qobuz"), real("audiomack")]);
     await enqueue(id);
     await linesDrained();
     expect(musicBrainzCalls).toEqual([]);
   });
+
+  // A deploy that deletes every bop's object keeps the lines, so their waiting calls can name a bop that is gone.
+  it("ends a waiting call for a bop that no longer exists without making a bop or filling its empty object", async () => {
+    await enqueue(GONE);
+    await linesDrained();
+    expect(musicBrainzCalls).toEqual([]);
+    await expectNoBop(GONE);
+  });
+
+  it("stores nothing when the answer comes for a bop that no longer exists", async () => {
+    await testBopStore(() => Date.now()).recordQueued(GONE, "musicbrainz", { kind: "answered", links: [youtube("dQw4w9WgXcQ")] });
+    await expectNoBop(GONE);
+  });
 });
+
+const GONE = "Gone1234";
+
+async function expectNoBop(id: string): Promise<void> {
+  expect(await env.BOPS.getByName(id).read()).toBeNull();
+  expect(await storedTables(id)).toEqual([]);
+  expect(await env.DB.prepare("SELECT bop_id FROM bop_by_track WHERE bop_id = ?").bind(id).all()).toMatchObject({ results: [] });
+}
 
 describe("a paste's call waited for at the front of the MusicBrainz line", () => {
   const GOTYE: TrackMeta = { title: "Somebody That I Used To Know", artist: "Gotye, Kimbra", album: null, durationMs: 244_973, artworkUrl: null, isrc: null };
@@ -291,7 +312,7 @@ describe("a line with a day's budget", () => {
 
     expect(fake.asked.map((details) => details.isrc)).toEqual(["GBARL0600786", "USQX91300809"]);
     expect(fake.askedOverBudget.map((details) => details.isrc)).toEqual(["NOAAA8500001"]);
-    const links = await Promise.all(bops.map(async (bop) => (await env.BOPS.getByName(bop.id).read())!.links.find((link) => link.provider === "youtube")?.providerId));
+    const links = await Promise.all(bops.map(async (bop) => (await env.BOPS.getByName(bop.id).read())!.links.find((link) => link.musicApp === "youtube")?.trackId));
     expect(links).toEqual(["searched", "searched", "fellBack"]);
   });
 

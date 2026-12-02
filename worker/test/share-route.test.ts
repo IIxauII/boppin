@@ -10,14 +10,14 @@ const SPOTIFY_TRACK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const BOP: Bop = {
   recording: { id: ID, isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
   links: [
-    { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_TRACK, match: "source" },
-    { provider: "tidal", providerId: null, url: "https://tidal.com/search?q=never", match: "search" },
+    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_TRACK, match: "source" },
+    { musicApp: "tidal", trackId: null, url: "https://tidal.com/search?q=never", match: "search" },
   ],
 };
 
 const EVERY_APP: readonly AppId[] = ["spotify", "apple", "deezer", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
 /** A link for every App, stored in the Catalog's own order. */
-const FULL_BOP: Bop = { ...BOP, links: EVERY_APP.map((app) => BOP.links.find((link) => link.provider === app) ?? searchLink(app, BOP.recording)) };
+const FULL_BOP: Bop = { ...BOP, links: EVERY_APP.map((app) => BOP.links.find((link) => link.musicApp === app) ?? searchLink(app, BOP.recording)) };
 
 function store(looking = false, bop: Bop = BOP) {
   const asked: Array<{ id: string; byPerson: boolean }> = [];
@@ -113,7 +113,7 @@ describe("shareRoute: the Apps of a share page", () => {
   });
 
   it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other App: \"Tidal search\" or \"Open in Tidal\"", async () => {
-    const realTidal: Bop = { ...BOP, links: [...BOP.links.filter((link) => link.provider !== "tidal"), { provider: "tidal", providerId: "1582390", url: "https://tidal.com/track/1582390", match: "isrc" }] };
+    const realTidal: Bop = { ...BOP, links: [...BOP.links.filter((link) => link.musicApp !== "tidal"), { musicApp: "tidal", trackId: "1582390", url: "https://tidal.com/track/1582390", match: "isrc" }] };
     const rows = await Promise.all([BOP, realTidal].map(async (bop) => appRow(await (await visit(ID, store(false, bop).open, { query: "?show=1" })).text(), "tidal")));
     for (const row of rows) expect(row).toMatch(/^<a [^>]*><svg class="ic" viewBox="0 0 24 24" [^>]*fill="currentColor" aria-hidden="true"[^>]*><path d="M12 4l-4 4/);
     expect(rows[0]).toContain('<span class="name">Tidal<span class="sr-only"> search</span></span>');
@@ -226,7 +226,7 @@ describe("linksRoute: GET /s/<id>/links", () => {
   it("gives the bop's real links, not its search links", async () => {
     const response = await linksRoute(ID, async (id) => (id === ID ? BOP : null));
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect(await response.json()).toEqual<LinksAnswer>({ links: [{ provider: "spotify", url: SPOTIFY_TRACK }] });
+    expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_TRACK }] });
   });
 
   it("answers 404 for an unknown or malformed id", async () => {

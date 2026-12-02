@@ -58,7 +58,7 @@ export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, lo
     throw new NotAnswered(`InnerTube's answer is unusable: ${read.reason}`);
   }
   const best = pickBestMatch(details, read.songs);
-  return best === null ? null : { provider: "youtube", providerId: best.providerId, url: best.url, match: "fuzzy" };
+  return best === null ? null : { musicApp: "youtube", trackId: best.trackId, url: best.url, match: "fuzzy" };
 }
 
 function readSongs(text: string): SongsRead {
@@ -104,7 +104,7 @@ function readItem(item: unknown): ItemRead {
   return {
     kind: "song",
     song: {
-      providerId: id,
+      trackId: id,
       url: `https://music.youtube.com/watch?v=${id}`,
       title,
       artist: parts[0]!,

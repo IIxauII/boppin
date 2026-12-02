@@ -15,9 +15,9 @@ const DEEZER_TRACK = "https://www.deezer.com/track/14408104";
 const BOP: Bop = {
   recording: { id: ID, isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
   links: [
-    { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
-    { provider: "deezer", providerId: "14408104", url: DEEZER_TRACK, match: "isrc" },
-    { provider: "tidal", providerId: null, url: "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", match: "search" },
+    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
+    { musicApp: "deezer", trackId: "14408104", url: DEEZER_TRACK, match: "isrc" },
+    { musicApp: "tidal", trackId: null, url: "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", match: "search" },
   ],
 };
 

@@ -17,7 +17,7 @@ function innerTube(search: Recorded) {
 describe("YouTube Music's InnerTube search", () => {
   it("finds the song's art track, matched on title, artist and length, as a YouTube Music link", async () => {
     const fake = innerTube({ body: searchRickJson });
-    expect(await findInnerTubeLink(fake.fetch, RICK, noLog)).toEqual({ provider: "youtube", providerId: "lYBUbBu4W08", url: "https://music.youtube.com/watch?v=lYBUbBu4W08", match: "fuzzy" });
+    expect(await findInnerTubeLink(fake.fetch, RICK, noLog)).toEqual({ musicApp: "youtube", trackId: "lYBUbBu4W08", url: "https://music.youtube.com/watch?v=lYBUbBu4W08", match: "fuzzy" });
     expect(fake.calls).toHaveLength(1);
   });
 
@@ -60,7 +60,7 @@ describe("YouTube Music's InnerTube search", () => {
   });
 
   it("matches a song credited to several artists on the first", async () => {
-    expect(await findInnerTubeLink(innerTube({ body: searchRickJson }).fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, noLog)).toMatchObject({ providerId: "lYBUbBu4W08" });
+    expect(await findInnerTubeLink(innerTube({ body: searchRickJson }).fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, noLog)).toMatchObject({ trackId: "lYBUbBu4W08" });
   });
 
   it.each([

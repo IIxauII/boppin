@@ -7,7 +7,7 @@ function track(title: string, artist: string, seconds: number | null): TrackMeta
 }
 
 function candidate(id: string, title: string, artist: string, seconds: number, readable?: boolean): Candidate {
-  return { ...track(title, artist, seconds), providerId: id, url: `https://example.test/${id}`, readable };
+  return { ...track(title, artist, seconds), trackId: id, url: `https://example.test/${id}`, readable };
 }
 
 describe("normalizeTitle", () => {
@@ -231,7 +231,7 @@ describe("pickBestMatch", () => {
       candidate("far", "Never Gonna Give You Up", "Rick Astley", 211),
       candidate("near", "Never Gonna Give You Up", "Rick Astley", 213),
     ]);
-    expect(best?.providerId).toBe("near");
+    expect(best?.trackId).toBe("near");
   });
 
   it("prefers the release from the same album over a closer length on a compilation", () => {
@@ -240,7 +240,7 @@ describe("pickBestMatch", () => {
       { ...candidate("compilation", "Never Gonna Give You Up", "Rick Astley", 214), album: "80s Hits" },
       { ...candidate("album", "Never Gonna Give You Up", "Rick Astley", 212), album: "Whenever You Need Somebody (Deluxe Edition)" },
     ]);
-    expect(best?.providerId).toBe("album");
+    expect(best?.trackId).toBe("album");
   });
 
   it("picks the candidate on the same album for a song whose App gives no length, in the App's order on a tie", () => {
@@ -250,7 +250,7 @@ describe("pickBestMatch", () => {
       { ...candidate("first", "Never Gonna Give You Up", "Rick Astley", 214), album: "Whenever You Need Somebody" },
       { ...candidate("shorter", "Never Gonna Give You Up", "Rick Astley", 180), album: "Whenever You Need Somebody" },
     ]);
-    expect(best?.providerId).toBe("first");
+    expect(best?.trackId).toBe("first");
   });
 
   it("prefers a playable track over an unplayable one", () => {
@@ -258,6 +258,6 @@ describe("pickBestMatch", () => {
       candidate("blocked", "Never Gonna Give You Up", "Rick Astley", 214, false),
       candidate("playable", "Never Gonna Give You Up", "Rick Astley", 212, true),
     ]);
-    expect(best?.providerId).toBe("playable");
+    expect(best?.trackId).toBe("playable");
   });
 });

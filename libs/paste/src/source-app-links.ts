@@ -11,7 +11,7 @@ import { youTubeLinks } from "./apps/youtube";
 
 export interface TrackOf<P extends string> {
   kind: "track";
-  provider: P;
+  musicApp: P;
   id: string;
   storefront: string | null;
   /** Also the link's key in the pasted-link index. */
@@ -20,7 +20,7 @@ export interface TrackOf<P extends string> {
 
 export interface ShortOf<P extends string> {
   kind: "short";
-  provider: P;
+  musicApp: P;
   url: string;
   canonical: string;
 }

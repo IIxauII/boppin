@@ -11,7 +11,7 @@ import trackHtml from "../fixtures/bandcamp-track.html?raw";
 import { recordedFetcher, trackedBody, type Recorded } from "../helpers";
 
 const PAGE = "https://michellezauner.bandcamp.com/track/be-sweet";
-const PASTED = parseLink(`${PAGE}?from=embed`) as TrackRef & { provider: "bandcamp" };
+const PASTED = parseLink(`${PAGE}?from=embed`) as TrackRef & { musicApp: "bandcamp" };
 const SWEDEN = "https://c418.bandcamp.com/track/sweden";
 const UNAVAILABLE = "A music service isn't answering right now. Try again in a minute.";
 
@@ -38,12 +38,12 @@ describe("Bandcamp look: the pasted track", () => {
 
   it("links to the pasted track by its link without the query", async () => {
     const { look } = bandcamp({ [PAGE]: { body: trackHtml } });
-    expect((await look.source(PASTED)).link).toEqual({ provider: "bandcamp", providerId: "michellezauner/be-sweet", url: PAGE, match: "source" });
+    expect((await look.source(PASTED)).link).toEqual({ musicApp: "bandcamp", trackId: "michellezauner/be-sweet", url: PAGE, match: "source" });
   });
 
   it("gives no ISRC when the artist entered none", async () => {
     const { look } = bandcamp({ [SWEDEN]: { body: noIsrcHtml } });
-    const track = parseLink(SWEDEN) as TrackRef & { provider: "bandcamp" };
+    const track = parseLink(SWEDEN) as TrackRef & { musicApp: "bandcamp" };
     expect((await look.source(track)).meta).toMatchObject({ title: "Sweden", artist: "C418", album: "Minecraft - Volume Alpha", durationMs: 215_000, isrc: null });
   });
 
@@ -109,7 +109,7 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
 
   it("links the official track, past the edits listed before it, as a fuzzy match, in one search and one page read", async () => {
     const { fake, bodies, logged, find } = finder({ [SEARCH]: { body: searchBeSweetJson }, [PAGE]: { body: trackHtml } });
-    expect(await find(BE_SWEET)).toEqual({ provider: "bandcamp", providerId: "michellezauner/be-sweet", url: PAGE, match: "fuzzy" });
+    expect(await find(BE_SWEET)).toEqual({ musicApp: "bandcamp", trackId: "michellezauner/be-sweet", url: PAGE, match: "fuzzy" });
     expect(fake.calls).toEqual([SEARCH, PAGE]);
     expect(bodies[0]).toBe(searchBody("Japanese Breakfast Be Sweet"));
     expect(logged).toEqual([]);
@@ -118,7 +118,7 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
   it("takes the first hit with the song's own title and artist, 14th in the list, over a later copy under the same names", async () => {
     const sweden: TrackMeta = { title: "Sweden", artist: "C418", album: "Minecraft - Volume Alpha", durationMs: 215_500, artworkUrl: null, isrc: "TCAAW1157087" };
     const { fake, bodies, find } = finder({ [SEARCH]: { body: searchSwedenJson }, [SWEDEN]: { body: noIsrcHtml } });
-    expect(await find(sweden)).toEqual({ provider: "bandcamp", providerId: "c418/sweden", url: SWEDEN, match: "fuzzy" });
+    expect(await find(sweden)).toEqual({ musicApp: "bandcamp", trackId: "c418/sweden", url: SWEDEN, match: "fuzzy" });
     expect(fake.calls).toEqual([SEARCH, SWEDEN]);
     expect(bodies[0]).toBe(searchBody("C418 Sweden"));
   });

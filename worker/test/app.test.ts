@@ -57,9 +57,9 @@ async function paste(request: Requester, url: string): Promise<string> {
 }
 
 /** Each App button's App, whether it is a search link, and its href, in page order. */
-function buttons(page: string): Array<{ provider: string; search: boolean; href: string }> {
+function buttons(page: string): Array<{ musicApp: string; search: boolean; href: string }> {
   return [...page.matchAll(/<a class="app app-([\w-]+)( is-search)?" href="([^"]+)"/g)].map((match) => ({
-    provider: match[1] as string,
+    musicApp: match[1] as string,
     search: match[2] !== undefined,
     href: match[3] as string,
   }));
@@ -417,7 +417,7 @@ describe("GET /s/<id>", () => {
     expect(page).toContain('<p class="artist">Rick Astley</p>');
     expect(page).toContain('src="https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"');
     const shown = buttons(page);
-    expect(shown.map((button) => button.provider)).toEqual(["spotify", "youtube", "apple", "amazon", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(shown.map((button) => button.musicApp)).toEqual(["spotify", "youtube", "apple", "amazon", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
     expect(shown.map((button) => button.search)).toEqual([false, true, false, true, false, true, true, true, true, true, true]);
     expect(shown[4]?.href).toBe(DEEZER_LINK);
     expect(page).not.toContain("/change?id=");
@@ -435,10 +435,10 @@ describe("GET /s/<id>", () => {
     const { request } = setup();
     const bop = await seedBop(
       { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" },
-      { provider: "deezer", providerId: "14408104", url: DEEZER_LINK, match: "source" },
+      { musicApp: "deezer", trackId: "14408104", url: DEEZER_LINK, match: "source" },
     );
     const page = await (await request(`/s/${bop.recording.id}`)).text();
-    expect(buttons(page).map((button) => [button.provider, button.search])).toEqual([
+    expect(buttons(page).map((button) => [button.musicApp, button.search])).toEqual([
       ["spotify", true],
       ["youtube", true],
       ["apple", true],
@@ -609,7 +609,7 @@ describe("GET /s/<id>", () => {
     const { request } = setup();
     const bop = await seedBop(
       { title: '<img src=x onerror=alert(1)> "Quoted"', artist: "Tom & Jerry <b>", album: null, durationMs: null, artworkUrl: null, isrc: null },
-      { provider: "deezer", providerId: "1", url: "https://www.deezer.com/track/1?a=1&b=2", match: "source" },
+      { musicApp: "deezer", trackId: "1", url: "https://www.deezer.com/track/1?a=1&b=2", match: "source" },
     );
     const page = await (await request(`/s/${bop.recording.id}`)).text();
     expect(page).not.toContain("<img src=x");
@@ -628,14 +628,14 @@ describe("a share page while a look runs", () => {
 
     const during = await (await request(`/s/${id}`)).text();
     expect(bodyData(during)).toEqual({ current: "", live: `/s/${id}/live`, links: `/s/${id}/links`, "auto-open": "" });
-    expect(buttons(during).find((button) => button.provider === "apple")?.search).toBe(true);
+    expect(buttons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
     apple.release();
     await settled();
     await linesDrained();
     const after = await (await request(`/s/${id}`)).text();
     expect(bodyData(after)).toEqual({ current: "" });
-    expect(buttons(after).find((button) => button.provider === "apple")).toEqual({ provider: "apple", search: false, href: APPLE_LINK.replace(/&/g, "&amp;") });
+    expect(buttons(after).find((button) => button.musicApp === "apple")).toEqual({ musicApp: "apple", search: false, href: APPLE_LINK.replace(/&/g, "&amp;") });
   });
 
   it("shows Qobuz and Audiomack as real links when MusicBrainz has them for the bop's ISRC", async () => {
@@ -649,9 +649,9 @@ describe("a share page while a look runs", () => {
     await linesDrained();
 
     const shown = buttons(await (await request(`/s/${id}`)).text());
-    expect(shown.filter((button) => button.provider === "qobuz" || button.provider === "audiomack")).toMatchObject([
-      { provider: "qobuz", search: false, href: "https://open.qobuz.com/track/200804904" },
-      { provider: "audiomack", search: false, href: "https://audiomack.com/rickastley/song/never-gonna-give-you-up" },
+    expect(shown.filter((button) => button.musicApp === "qobuz" || button.musicApp === "audiomack")).toMatchObject([
+      { musicApp: "qobuz", search: false, href: "https://open.qobuz.com/track/200804904" },
+      { musicApp: "audiomack", search: false, href: "https://audiomack.com/rickastley/song/never-gonna-give-you-up" },
     ]);
   });
 
@@ -663,7 +663,7 @@ describe("a share page while a look runs", () => {
 
     const shown = await (await request(`/s/${id}`)).text();
     expect(bodyData(shown)).toMatchObject({ live: `/s/${id}/live` });
-    expect(buttons(shown).filter((button) => button.search).map((button) => button.provider)).toEqual(["youtube", "amazon", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(buttons(shown).filter((button) => button.search).map((button) => button.musicApp)).toEqual(["youtube", "amazon", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
     const live = await listen(request, id);
 
     musicBrainz.release();
@@ -674,15 +674,15 @@ describe("a share page while a look runs", () => {
       {
         type: "link",
         links: [
-          { provider: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is" },
-          { provider: "tidal", url: "https://tidal.com/track/490851477" },
+          { musicApp: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is" },
+          { musicApp: "tidal", url: "https://tidal.com/track/490851477" },
         ],
       },
       { type: "done" },
     ]);
     const after = await (await request(`/s/${id}`)).text();
     expect(bodyData(after)).toEqual({ current: "" });
-    expect(buttons(after).filter((button) => button.search).map((button) => button.provider)).toEqual(["amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(buttons(after).filter((button) => button.search).map((button) => button.musicApp)).toEqual(["amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
   });
 
   it("waits on the page for the Saved app's real link, and Auto-opens by redirect once it is stored", async () => {
@@ -723,7 +723,7 @@ describe("a share page while a look runs", () => {
     expect(bodyData(byPerson)).toMatchObject({ live: `/s/${id}/live` });
     await settled();
     expect(fake.calls.slice(calls)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
-    expect(buttons(await (await request(`/s/${id}`)).text()).find((button) => button.provider === "apple")?.search).toBe(false);
+    expect(buttons(await (await request(`/s/${id}`)).text()).find((button) => button.musicApp === "apple")?.search).toBe(false);
   });
 
   it("gives the bop's real links as JSON at /s/<id>/links", async () => {
@@ -734,7 +734,7 @@ describe("a share page while a look runs", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     const { links } = await response.json<LinksAnswer>();
-    expect(links.map((link) => link.provider).sort()).toEqual(["apple", "deezer", "spotify"]);
+    expect(links.map((link) => link.musicApp).sort()).toEqual(["apple", "deezer", "spotify"]);
     expect((await request("/s/AAAAAAAA/links")).status).toBe(404);
   });
 

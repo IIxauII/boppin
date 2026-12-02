@@ -18,12 +18,12 @@ import { SOURCE_APPS } from "../test/source-apps";
 function searchLink(app: AppId, song: { title: string; artist: string }): AppLink {
   const info = CATALOG.find((entry) => entry.id === app);
   if (info === undefined) throw new Error(`unknown App: ${app}`);
-  return { provider: app, providerId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
+  return { musicApp: app, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
 }
 
 /** One per link host, as a finder would hand them over. */
 function exampleLinks(app: AppInfo): LiveLink[] {
-  return (app.linkHosts ?? []).map((host) => ({ provider: app.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
+  return (app.linkHosts ?? []).map((host) => ({ musicApp: app.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
 }
 
 export const ID = "Ab3dE9xZ";
@@ -36,9 +36,9 @@ const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
 const BOP: Bop = {
   recording: { id: ID, isrc: "GBARL0600786", ...track, album: null, durationMs: 213_573, artworkUrl: null, createdAt: 1, checkedAt: 1 },
   links: [
-    { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
+    { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
     searchLink("apple", track),
-    { provider: "deezer", providerId: "14408104", url: "https://www.deezer.com/track/14408104", match: "fuzzy" },
+    { musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "fuzzy" },
     ...(["youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] as const).map((app) => searchLink(app, track)),
   ],
 };
@@ -48,8 +48,8 @@ const EVERY_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((app) => searchLink
 
 export const EVERY_APP_FOUND: LiveLink[] = CATALOG.flatMap((app) => exampleLinks(app).slice(0, 1));
 
-export const APPLE_LINK: LiveLink = { provider: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" };
-export const TIDAL_LINK: LiveLink = { provider: "tidal", url: "https://tidal.com/track/1582390" };
+export const APPLE_LINK: LiveLink = { musicApp: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" };
+export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
 
 /** What the Bop's object sends a socket and what /s/<id>/links answers, as the text that travels. */
 export const wire = {

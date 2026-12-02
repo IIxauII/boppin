@@ -77,7 +77,7 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
         options.log({ event: "finder_throttled", finder: name, retryAfterSeconds: error.retryAfterSeconds });
         return { ...foundNothing(false), calls: counter.calls() };
       }
-      options.log({ event: "target_failed", provider: name, error: describe(error) });
+      options.log({ event: "target_failed", finder: name, error: describe(error) });
       return { ...foundNothing(true), calls: counter.calls() };
     }
   }
@@ -112,7 +112,7 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
         options.log({ event: "source_throttled", source: name, retryAfterSeconds: error.retryAfterSeconds });
         return noIsrc(false);
       }
-      options.log({ event: "target_failed", provider: name, error: describe(error) });
+      options.log({ event: "target_failed", source: name, error: describe(error) });
       return noIsrc(true);
     }
   }
@@ -124,8 +124,8 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
 
     source: (track) =>
       outcome((fetcher, count) => {
-        const app = options.sourceApps.find((candidate) => candidate.id === track.provider);
-        if (app === undefined) throw new Error(`unknown source app: ${track.provider}`);
+        const app = options.sourceApps.find((candidate) => candidate.id === track.musicApp);
+        if (app === undefined) throw new Error(`unknown source app: ${track.musicApp}`);
         return app.source(track, {
           fetcher,
           apple: options.apple.forLook(fetcher, count),

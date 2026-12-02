@@ -43,7 +43,7 @@ describe("lookups: every method returns data, never throws", () => {
       ok: true,
       calls: 1,
       meta: { title: "Never Gonna Give You Up", artist: "Rick Astley" },
-      link: { provider: "spotify", match: "source", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" },
+      link: { musicApp: "spotify", match: "source", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" },
     });
   });
 
@@ -56,14 +56,14 @@ describe("lookups: every method returns data, never throws", () => {
     const { lookups: l, fake } = lookups({ "https://itunes.apple.com/": { status: 429, headers: { "Retry-After": "30" } } }, applePages);
     const track = parseLink("https://music.apple.com/de/song/never-gonna-give-you-up/1559523359") as TrackRef;
     // The refused Lookup, and the song page read elsewhere.
-    expect(await l.source(track)).toMatchObject({ ok: true, calls: 2, meta: { title: "Never Gonna Give You Up" }, link: { provider: "apple", match: "source" } });
+    expect(await l.source(track)).toMatchObject({ ok: true, calls: 2, meta: { title: "Never Gonna Give You Up" }, link: { musicApp: "apple", match: "source" } });
     expect(asked).toEqual(["song de 1559523359"]);
     expect(fake.calls).toHaveLength(1);
   });
 
   it("answers a source app that is switched off with a failure, and asks nobody", async () => {
     const { lookups: l, fake, logged } = lookups({});
-    const track: TrackRef = { kind: "track", provider: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" };
+    const track: TrackRef = { kind: "track", musicApp: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" };
     expect(await l.source(track)).toEqual({ ok: false, code: null, message: "unknown source app: tidal", calls: 0 });
     expect(fake.calls).toEqual([]);
     expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source app: tidal" }]);

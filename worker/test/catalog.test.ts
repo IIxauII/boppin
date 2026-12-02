@@ -19,7 +19,7 @@ describe.each(CATALOG.map((app) => [app.id, app] as const))("the catalog's %s", 
   it("keeps a real link on each of its link hosts", () => {
     for (const link of exampleLinks(app)) {
       expect(onAppHost(link), link.url).toBe(true);
-      expect(asLink(id, { providerId: "1", url: link.url, title: "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: null }, "isrc")?.url).toBe(link.url);
+      expect(asLink(id, { trackId: "1", url: link.url, title: "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: null }, "isrc")?.url).toBe(link.url);
     }
   });
 });

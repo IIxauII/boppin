@@ -22,9 +22,9 @@ import { recordedFetcher, type Recorded } from "../helpers";
 const SOURCE = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
 const ALBUM_TRACK_URL = "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421";
 const TRACK_URL = "https://music.apple.com/de/album/never-gonna-give-you-up/1559523357?i=1559523359";
-const pasted = (id: string, storefront: string | null): TrackRef & { provider: "apple" } => ({
+const pasted = (id: string, storefront: string | null): TrackRef & { musicApp: "apple" } => ({
   kind: "track",
-  provider: "apple",
+  musicApp: "apple",
   id,
   storefront,
   canonical: `https://music.apple.com/song/${id}`,
@@ -64,7 +64,7 @@ describe("Apple access: iTunes Search/Lookup API (recorded responses)", () => {
       durationMs: 213_573,
     });
     expect(meta.artworkUrl).toMatch(/\/600x600bb\.jpg$/);
-    expect(link).toEqual({ provider: "apple", providerId: "1559885421", url: ALBUM_TRACK_URL, match: "source" });
+    expect(link).toEqual({ musicApp: "apple", trackId: "1559885421", url: ALBUM_TRACK_URL, match: "source" });
     expect(fake.calls).toEqual(["https://itunes.apple.com/lookup?id=1559885421&country=de&entity=song"]);
   });
 
@@ -77,7 +77,7 @@ describe("Apple access: iTunes Search/Lookup API (recorded responses)", () => {
   it("finds the track by the fuzzy rule: not a mix, not the piano version, and the closest length of the rest", async () => {
     const { fake, look } = apple({ "https://itunes.apple.com/search": { body: searchJson } });
     // Three releases pass the rule (214.72 s, 213.56 s remaster, 213.57 s); the literal title closest to 214 s wins.
-    expect(await look().findRealLink(SOURCE)).toEqual({ provider: "apple", providerId: "1559885421", url: ALBUM_TRACK_URL, match: "fuzzy" });
+    expect(await look().findRealLink(SOURCE)).toEqual({ musicApp: "apple", trackId: "1559885421", url: ALBUM_TRACK_URL, match: "fuzzy" });
     expect(fake.calls).toHaveLength(1);
   });
 
@@ -103,7 +103,7 @@ describe("Apple access: iTunes Search/Lookup API (recorded responses)", () => {
 describe("Apple access: public pages, used when the iTunes API throttles (recorded responses)", () => {
   it("reads a song from its page's JSON-LD", () => {
     expect(parseSongPage(songHtml, "1559523359", "de")).toEqual({
-      providerId: "1559523359",
+      trackId: "1559523359",
       url: "https://music.apple.com/de/song/never-gonna-give-you-up/1559523359",
       title: "Never Gonna Give You Up",
       artist: "Rick Astley",
@@ -123,7 +123,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
   it("reads the song rows from the search page", () => {
     const hits = parseSearchPage(searchHtml);
     expect(hits.length).toBeGreaterThan(5);
-    expect(hits[0]).toMatchObject({ providerId: "1559523359", title: "Never Gonna Give You Up", artist: "Rick Astley", url: TRACK_URL, durationMs: null });
+    expect(hits[0]).toMatchObject({ trackId: "1559523359", title: "Never Gonna Give You Up", artist: "Rick Astley", url: TRACK_URL, durationMs: null });
     expect(parseSearchPage("<html></html>")).toEqual([]);
   });
 
@@ -143,7 +143,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
     });
     const { meta, link } = await look().source(pasted("1559523359", "de"));
     expect(meta).toMatchObject({ title: "Never Gonna Give You Up", artist: "Rick Astley", durationMs: 214_000 });
-    expect(link).toEqual({ provider: "apple", providerId: "1559523359", url: "https://music.apple.com/de/song/never-gonna-give-you-up/1559523359", match: "source" });
+    expect(link).toEqual({ musicApp: "apple", trackId: "1559523359", url: "https://music.apple.com/de/song/never-gonna-give-you-up/1559523359", match: "source" });
     expect(logged).toEqual([{ event: "itunes_throttled", retryAfterSeconds: 28 }]);
     expect(fake.calls).toHaveLength(2);
   });
@@ -155,7 +155,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
       "https://music.apple.com/de/song/": { body: songHtml },
     });
     // The link is the search hit's album URL; the length came from the song page.
-    expect(await look().findRealLink(SOURCE)).toEqual({ provider: "apple", providerId: "1559523359", url: TRACK_URL, match: "fuzzy" });
+    expect(await look().findRealLink(SOURCE)).toEqual({ musicApp: "apple", trackId: "1559523359", url: TRACK_URL, match: "fuzzy" });
     expect(logged).toEqual([{ event: "itunes_throttled", retryAfterSeconds: 60 }]);
     expect(fake.calls).toEqual([
       "https://itunes.apple.com/search?term=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&entity=song&country=de&limit=15",
@@ -170,7 +170,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
       "https://music.apple.com/de/search": { body: searchHtml },
       "https://music.apple.com/de/song/": { body: songHtml },
     });
-    expect(await look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     expect((await look().source(pasted("1559523359", "de"))).meta).toMatchObject({ title: "Never Gonna Give You Up" });
     expect(logged).toEqual([
       { event: "itunes_failed", error: "iTunes answered 500" },
@@ -213,10 +213,10 @@ const itunesCalls = (calls: string[]) => calls.filter((url) => url.startsWith("h
 describe("Apple access: the iTunes throttle gate", () => {
   it("skips the API entirely, on later looks too, once it has throttled", async () => {
     const { fake, look } = apple({ "https://itunes.apple.com/": THROTTLED, ...PAGES_ANSWER });
-    expect(await look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     expect(itunesCalls(fake.calls)).toBe(1);
 
-    expect(await look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     expect(await look().source(pasted("1559523359", "de"))).toMatchObject({ meta: { title: "Never Gonna Give You Up" } });
     expect(itunesCalls(fake.calls)).toBe(1);
   });
@@ -227,7 +227,7 @@ describe("Apple access: the iTunes throttle gate", () => {
   ])("takes a %s from the API as a refusal that starts the back-off", async (_, refusal, seconds) => {
     let time = 1;
     const { fake, logged, look } = apple({ "https://itunes.apple.com/": refusal, ...PAGES_ANSWER }, { now: () => time });
-    expect(await look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     expect(logged).toEqual([{ event: "itunes_throttled", retryAfterSeconds: seconds }]);
     time = 600_000;
     await look().findRealLink(SOURCE);
@@ -287,7 +287,7 @@ describe("Apple access: the iTunes throttle gate", () => {
     expect(stored.size).toBe(1);
 
     const isolateB = apple(routes, { gate: itunesGate(() => cache) });
-    expect(await isolateB.look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await isolateB.look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     expect(itunesCalls(isolateB.fake.calls)).toBe(0);
   });
 
@@ -297,7 +297,7 @@ describe("Apple access: the iTunes throttle gate", () => {
       put: () => Promise.reject(new Error("cache down")),
     } as unknown as Cache;
     const { fake, look } = apple({ "https://itunes.apple.com/": THROTTLED, ...PAGES_ANSWER }, { gate: itunesGate(() => broken) });
-    expect(await look().findRealLink(SOURCE)).toMatchObject({ providerId: "1559523359" });
+    expect(await look().findRealLink(SOURCE)).toMatchObject({ trackId: "1559523359" });
     // The isolate's own memory still closed the gate.
     await look().findRealLink(SOURCE);
     expect(itunesCalls(fake.calls)).toBe(1);
@@ -335,14 +335,14 @@ describe("Apple access: counting every request a look makes", () => {
   it("counts pages read elsewhere, which the look's fetcher never sees", async () => {
     const elsewhere = pagesElsewhere();
     const real = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
-    expect(await real.look().findRealLink(SOURCE)).toEqual({ provider: "apple", providerId: "1559523359", url: TRACK_URL, match: "fuzzy" });
+    expect(await real.look().findRealLink(SOURCE)).toEqual({ musicApp: "apple", trackId: "1559523359", url: TRACK_URL, match: "fuzzy" });
     expect(elsewhere.asked).toEqual(["search de Rick Astley Never Gonna Give You Up", "song de 1559523359"]);
     expect(real.fake.calls).toHaveLength(1);
     expect(real.calls()).toBe(3);
 
     const forSource = pagesElsewhere();
     const source = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: forSource.pages });
-    expect(await source.look().source(pasted("1559523359", "de"))).toMatchObject({ meta: { title: "Never Gonna Give You Up" }, link: { provider: "apple", match: "source" } });
+    expect(await source.look().source(pasted("1559523359", "de"))).toMatchObject({ meta: { title: "Never Gonna Give You Up" }, link: { musicApp: "apple", match: "source" } });
     expect(forSource.asked).toEqual(["song de 1559523359"]);
     expect(source.fake.calls).toHaveLength(1);
     expect(source.calls()).toBe(2);
@@ -380,7 +380,7 @@ describe("Apple access: what a look answers", () => {
     const elsewhere = pagesElsewhere({ appleSongPage: async (id, storefront) => ({ ...(parseSongPage(songHtml, id, storefront) as NonNullable<ReturnType<typeof parseSongPage>>), url: "https://evil.example/song" }) });
     const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
     const { link } = await look().source(pasted("1559523359", null));
-    expect(link).toEqual({ provider: "apple", providerId: "1559523359", url: "https://music.apple.com/de/song/1559523359", match: "source" });
+    expect(link).toEqual({ musicApp: "apple", trackId: "1559523359", url: "https://music.apple.com/de/song/1559523359", match: "source" });
     expect(elsewhere.asked).toEqual(["song de 1559523359"]);
   });
 
@@ -410,12 +410,12 @@ const hitUrl = (id: string) => `https://music.apple.com/de/album/x/1?i=${id}`;
 function pagesListing(releases: Release[]) {
   const elsewhere = pagesElsewhere({
     appleSearchPage: async () =>
-      releases.map((r) => ({ providerId: r.id, url: hitUrl(r.id), title: r.title, artist: SONG.artist, album: null, durationMs: null, artworkUrl: null, isrc: null })),
+      releases.map((r) => ({ trackId: r.id, url: hitUrl(r.id), title: r.title, artist: SONG.artist, album: null, durationMs: null, artworkUrl: null, isrc: null })),
     appleSongPage: async (id) => {
       const r = releases.find((release) => release.id === id);
       return r === undefined
         ? null
-        : { providerId: id, url: `https://music.apple.com/de/song/x/${id}`, title: r.title, artist: SONG.artist, album: r.album, durationMs: r.durationMs ?? SONG.durationMs, artworkUrl: null, isrc: null };
+        : { trackId: id, url: `https://music.apple.com/de/song/x/${id}`, title: r.title, artist: SONG.artist, album: r.album, durationMs: r.durationMs ?? SONG.durationMs, artworkUrl: null, isrc: null };
     },
   });
   const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
@@ -429,7 +429,7 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       { id: "1", title: "Song (Remastered)", album: "Album" },
       { id: "2", title: "Song", album: "Album" },
     ]);
-    expect(await look().findRealLink(SONG)).toEqual({ provider: "apple", providerId: "2", url: hitUrl("2"), match: "fuzzy" });
+    expect(await look().findRealLink(SONG)).toEqual({ musicApp: "apple", trackId: "2", url: hitUrl("2"), match: "fuzzy" });
     // Hits carry their titles, so the order is settled before any song page is read.
     expect(songsRead()).toEqual(["2"]);
   });
@@ -439,7 +439,7 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       { id: "1", title: "Song", album: "Greatest Hits" },
       { id: "2", title: "Song", album: "Album" },
     ]);
-    expect(await look().findRealLink(SONG)).toMatchObject({ providerId: "2", url: hitUrl("2") });
+    expect(await look().findRealLink(SONG)).toMatchObject({ trackId: "2", url: hitUrl("2") });
     expect(songsRead()).toEqual(["1", "2"]);
   });
 
@@ -450,11 +450,11 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       { id: "3", title: "Song", album: "Greatest Hits" },
     ];
     const withAlbum = pagesListing(releases);
-    expect(await withAlbum.look().findRealLink(SONG)).toMatchObject({ providerId: "1" });
+    expect(await withAlbum.look().findRealLink(SONG)).toMatchObject({ trackId: "1" });
     expect(withAlbum.songsRead()).toEqual(["1"]);
 
     const noAlbum = pagesListing(releases);
-    expect(await noAlbum.look().findRealLink({ ...SONG, album: null })).toMatchObject({ providerId: "1" });
+    expect(await noAlbum.look().findRealLink({ ...SONG, album: null })).toMatchObject({ trackId: "1" });
     expect(noAlbum.songsRead()).toEqual(["1"]);
   });
 
@@ -465,7 +465,7 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       { id: "3", title: "Song (Radio Edit)", album: "Album" },
       { id: "4", title: "Song", album: "Album" },
     ]);
-    expect(await look().findRealLink(SONG)).toMatchObject({ providerId: "4" });
+    expect(await look().findRealLink(SONG)).toMatchObject({ trackId: "4" });
     expect(songsRead()).toEqual(["4"]);
   });
 
@@ -477,7 +477,7 @@ describe("Apple access: picking among public-page hits that all fit", () => {
       { id: "4", title: "Song (Radio Edit)", album: "Album" },
     ]);
     // "Song" first, then the versions in search order; none is a full match, so the literal title wins.
-    expect(await look().findRealLink(SONG)).toMatchObject({ providerId: "2" });
+    expect(await look().findRealLink(SONG)).toMatchObject({ trackId: "2" });
     expect(songsRead()).toEqual(["2", "1", "3"]);
   });
 });

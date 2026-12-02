@@ -19,10 +19,10 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
       if (song === null) throw new PasteError("not_found", `boppin couldn't find a song with the ISRC ${isrc}. Paste a song link instead.`);
       // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
-      if (!/^\d+$/.test(song.providerId)) throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.providerId)}`);
-      const track: TrackOf<"deezer"> = { kind: "track", provider: "deezer", id: song.providerId, storefront: null, canonical: deezerLinks.canonical(song.providerId) };
+      if (!/^\d+$/.test(song.trackId)) throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
+      const track: TrackOf<"deezer"> = { kind: "track", musicApp: "deezer", id: song.trackId, storefront: null, canonical: deezerLinks.canonical(song.trackId) };
       // The ISRC answer is the whole track, so the paste needs no second call to Deezer.
-      return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.providerId) };
+      return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.trackId) };
     },
 
     async byIsrc(isrc) {
@@ -37,10 +37,10 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
         if (exact?.playable === true) hit = { candidate: exact.song, match: "isrc" };
       }
       if (hit === null && canMatchFuzzily(details)) {
-        const unplayable = exact?.song.providerId;
-        const best = pickBestMatch(details, (await search(fetcher, details.artist, details.title)).filter((found) => found.providerId !== unplayable));
+        const unplayable = exact?.song.trackId;
+        const best = pickBestMatch(details, (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable));
         // An exact but unplayable ISRC hit loses only to a playable twin of the same recording. A search hit has no country list, so the twin's own track answer is read.
-        if (best !== null && (exact === null || (await lookTrack(fetcher, best.providerId))?.playable === true)) hit = { candidate: best, match: "fuzzy" };
+        if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true)) hit = { candidate: best, match: "fuzzy" };
       }
       if (hit === null && exact !== null) hit = { candidate: exact.song, match: "isrc" };
       const link = hit === null ? null : asLink("deezer", hit.candidate, hit.match);
@@ -61,7 +61,7 @@ export interface DeezerLook {
 
 /** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */
 function sourceLink(song: Candidate, id: string): AppLink {
-  return asLink("deezer", song, "source") ?? { provider: "deezer", providerId: id, url: deezerLinks.canonical(id), match: "source" };
+  return asLink("deezer", song, "source") ?? { musicApp: "deezer", trackId: id, url: deezerLinks.canonical(id), match: "source" };
 }
 
 const API = "https://api.deezer.com";
@@ -163,7 +163,7 @@ interface TrackAnswer {
 
 function toCandidate(track: DeezerTrack): Candidate {
   return {
-    providerId: String(track.id),
+    trackId: String(track.id),
     url: `https://www.deezer.com/track/${track.id}`,
     title: track.title,
     artist: track.artist?.name ?? "",

@@ -76,14 +76,14 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
           const country = storefront ?? DEFAULT_STOREFRONT;
           const looked = await viaItunes(() => itunesLookup(fetcher, id, country));
           // Lookup may answer with no result or another track's: not a failure, so the song page answers without a log.
-          let song = looked.ok ? looked.value.find((candidate) => candidate.providerId === id) : undefined;
+          let song = looked.ok ? looked.value.find((candidate) => candidate.trackId === id) : undefined;
           if (song === undefined) {
             const page = await pages.song(id, country);
             if (page === null) throw new PasteError("not_found", "Apple Music doesn't have a song at that link.");
             song = page;
           }
           // The pasted link itself is the fallback: its ID was validated by the parser.
-          const link = asLink("apple", song, "source") ?? { provider: "apple", providerId: id, url: `${WEB}/${country}/song/${id}`, match: "source" };
+          const link = asLink("apple", song, "source") ?? { musicApp: "apple", trackId: id, url: `${WEB}/${country}/song/${id}`, match: "source" };
           return { meta: song as TrackMeta, link };
         },
 
@@ -187,7 +187,7 @@ function fromItunes(song: ItunesSong): Candidate | null {
   const url = new URL(song.trackViewUrl);
   url.searchParams.delete("uo");
   return {
-    providerId: String(song.trackId),
+    trackId: String(song.trackId),
     url: url.toString(),
     title: song.trackName,
     artist: song.artistName ?? "",
@@ -240,7 +240,7 @@ export function parseSongPage(html: string, id: string, storefront: string): Can
   if (typeof data.name !== "string" || data.name.length === 0) return null;
   const artists = (data.audio?.byArtist ?? []).map((artist) => artist.name).filter((name): name is string => typeof name === "string");
   return {
-    providerId: id,
+    trackId: id,
     url: metaContent(html, "og:url") ?? data.url ?? `${WEB}/${storefront}/song/${id}`,
     title: data.name,
     artist: artists.join(", "),
@@ -316,7 +316,7 @@ export function parseSearchPage(html: string): Candidate[] {
     const id = descriptor?.identifiers?.storeAdamID;
     if (descriptor?.kind !== "song" || id === undefined || descriptor.url === undefined || item.title === undefined) continue;
     candidates.push({
-      providerId: id,
+      trackId: id,
       url: descriptor.url,
       title: item.title,
       artist: (item.subtitleLinks ?? []).map((link) => link.title ?? "").filter((name) => name.length > 0).join(", "),
@@ -348,7 +348,7 @@ async function matchViaPages(pages: ApplePages, source: TrackMeta, storefront: s
   // One page at a time, stopping at a fit nothing could beat but by length; otherwise rank every fit read.
   const fits: Candidate[] = [];
   for (const hit of ordered) {
-    const song = await pages.song(hit.providerId, storefront);
+    const song = await pages.song(hit.trackId, storefront);
     if (song === null || !isFuzzyMatch(source, song)) continue;
     const fit = { ...song, url: hit.url };
     if (isFullMatch(source, fit)) return fit;

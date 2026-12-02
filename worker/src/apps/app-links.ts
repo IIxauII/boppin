@@ -7,10 +7,10 @@ export function searchLink(app: AppId, track: Pick<TrackMeta, "title" | "artist"
   const info = CATALOG.find((entry) => entry.id === app);
   if (info === undefined) throw new Error(`unknown App: ${app}`);
   const query = [track.artist, titleForSearch(track.title)].filter((part) => part.length > 0).join(" ");
-  return { provider: app, providerId: null, url: info.searchUrl(query), match: "search" };
+  return { musicApp: app, trackId: null, url: info.searchUrl(query), match: "search" };
 }
 
 export function asLink(app: AppId, candidate: Candidate, match: MatchKind): AppLink | null {
-  if (!onAppHost({ provider: app, url: candidate.url })) return null;
-  return { provider: app, providerId: candidate.providerId, url: new URL(candidate.url).toString(), match };
+  if (!onAppHost({ musicApp: app, url: candidate.url })) return null;
+  return { musicApp: app, trackId: candidate.trackId, url: new URL(candidate.url).toString(), match };
 }

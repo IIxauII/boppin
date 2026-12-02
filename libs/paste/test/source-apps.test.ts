@@ -16,7 +16,7 @@ const A_SONG_LINK: Record<SourceAppId, string> = {
 describe("every source app's link facts", () => {
   it.each(SOURCE_APP_IDS)("read %s's canonical link back as the same track", (id) => {
     const track = parseLink(A_SONG_LINK[id]);
-    expect(track).toMatchObject({ kind: "track", provider: id });
+    expect(track).toMatchObject({ kind: "track", musicApp: id });
     if (track.kind !== "track") return;
     // The canonical link is the pasted-link key: a bop's own link, pasted again, has to find the bop.
     expect(track.canonical).not.toBe(A_SONG_LINK[id]);

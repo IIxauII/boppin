@@ -9,7 +9,7 @@ const BODY_LIMIT_BYTES = 512 * 1024;
 function asTrack(url: string, app: SourceAppId): TrackRef | null {
   try {
     const parsed = parseLink(url);
-    return parsed.kind === "track" && parsed.provider === app ? parsed : null;
+    return parsed.kind === "track" && parsed.musicApp === app ? parsed : null;
   } catch (error) {
     if (error instanceof PasteError && error.code === "unsupported_type") throw error;
     return null;
@@ -32,15 +32,15 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
  */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {
   const gone = new PasteError("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
-  const route = SOURCE_APP_LINKS[short.provider].shortLinks;
-  if (route === undefined) throw new Error(`no short links: ${short.provider}`);
+  const route = SOURCE_APP_LINKS[short.musicApp].shortLinks;
+  if (route === undefined) throw new Error(`no short links: ${short.musicApp}`);
   let url = short.url;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
     const answer = await askHop(fetcher, url, route);
     if (answer.kind === "redirected") {
       const next = new URL(answer.location, url);
       if (next.protocol !== "https:") throw gone;
-      const track = asTrack(next.toString(), short.provider);
+      const track = asTrack(next.toString(), short.musicApp);
       if (track !== null) return track;
       if (!route.hops?.test(next.hostname)) throw gone;
       url = next.toString();
@@ -53,8 +53,8 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
     }
     // Any other status, a page off the route's page hosts (never read, so without a body), and a page over the cap all lead nowhere.
     if (answer.kind !== "answered" || answer.body === null) throw gone;
-    const found = findTrackUrl(answer.body, short.provider);
-    const track = found === null ? null : asTrack(found, short.provider);
+    const found = findTrackUrl(answer.body, short.musicApp);
+    const track = found === null ? null : asTrack(found, short.musicApp);
     if (track !== null) return track;
     throw gone;
   }

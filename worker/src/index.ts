@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { createApp } from "./app";
-export { BopObject } from "./bop-object";
+export { BopsObject } from "./bop-object";
 import type { PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import { Line as LineObject } from "./line";
 import type { ShortRef, TrackRef } from "@boppin/paste";

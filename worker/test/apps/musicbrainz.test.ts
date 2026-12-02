@@ -24,7 +24,7 @@ function recording(lengthMs: number | null, urls: string[]): unknown {
 
 const answering = (...recordings: unknown[]): Recorded => ({ body: JSON.stringify({ isrc: ISRC, recordings }) });
 
-const byApp = (links: readonly AppLink[]) => Object.fromEntries(links.map((link) => [link.provider, link.url]));
+const byApp = (links: readonly AppLink[]) => Object.fromEntries(links.map((link) => [link.musicApp, link.url]));
 
 describe("asking MusicBrainz by ISRC (recorded response)", () => {
   it("makes one call, the ISRC lookup with URL relationships, as boppin", async () => {
@@ -42,11 +42,11 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
     const links = musicBrainzLinks(await recordingsOf({ body: isrcJson }), 213_573);
     expect(links).toEqual(
       expect.arrayContaining<AppLink>([
-        { provider: "tidal", providerId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" },
-        { provider: "youtube", providerId: "Om61naQC8is", url: "https://music.youtube.com/watch?v=Om61naQC8is", match: "isrc" },
-        { provider: "spotify", providerId: "1Ojc3QD0dfJ5HG8uzLsfTg", url: "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg", match: "isrc" },
-        { provider: "deezer", providerId: "3750996072", url: "https://www.deezer.com/track/3750996072", match: "isrc" },
-        { provider: "apple", providerId: "1624945512", url: "https://music.apple.com/gb/song/1624945512", match: "isrc" },
+        { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" },
+        { musicApp: "youtube", trackId: "Om61naQC8is", url: "https://music.youtube.com/watch?v=Om61naQC8is", match: "isrc" },
+        { musicApp: "spotify", trackId: "1Ojc3QD0dfJ5HG8uzLsfTg", url: "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg", match: "isrc" },
+        { musicApp: "deezer", trackId: "3750996072", url: "https://www.deezer.com/track/3750996072", match: "isrc" },
+        { musicApp: "apple", trackId: "1624945512", url: "https://music.apple.com/gb/song/1624945512", match: "isrc" },
       ]),
     );
     expect(links).toHaveLength(5);
@@ -76,8 +76,8 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
       answering(recording(200_000, ["https://open.qobuz.com/track/200804904", "https://audiomack.com/oasis/song/songbird-6907985"])),
     );
     expect(musicBrainzLinks(recordings, 200_000)).toEqual<AppLink[]>([
-      { provider: "qobuz", providerId: "200804904", url: "https://open.qobuz.com/track/200804904", match: "isrc" },
-      { provider: "audiomack", providerId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
+      { musicApp: "qobuz", trackId: "200804904", url: "https://open.qobuz.com/track/200804904", match: "isrc" },
+      { musicApp: "audiomack", trackId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
     ]);
   });
 

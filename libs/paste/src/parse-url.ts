@@ -133,9 +133,9 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
 function parsed(app: SourceAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
-      return { kind: "track", provider: app, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_APP_LINKS[app].canonical(read.id) };
+      return { kind: "track", musicApp: app, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_APP_LINKS[app].canonical(read.id) };
     case "short":
-      return { kind: "short", provider: app, url: read.url, canonical: read.url };
+      return { kind: "short", musicApp: app, url: read.url, canonical: read.url };
     case "other-page":
       throw new PasteError("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
     case "no-song":
