@@ -237,7 +237,7 @@ describe("landing page", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     const page = await response.text();
-    expect(page).toContain('<form class="convert" method="post" action="/api/paste"');
+    expect(page).toContain('<form class="convert" method="post" action="/api/v1/paste"');
     expect(page).toContain('name="url"');
     expect(page).toContain('<button class="btn primary" type="submit"><span class="label">bop</span></button>');
     expect(page).not.toContain("One link for every music app");
@@ -627,7 +627,7 @@ describe("a bop page while a look runs", () => {
     const id = await paste(request, SPOTIFY_LINK);
 
     const during = await (await request(`/s/${id}`)).text();
-    expect(bodyData(during)).toEqual({ "saved-music-app": "", live: `/s/${id}/live`, links: `/s/${id}/links`, "auto-open": "" });
+    expect(bodyData(during)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${id}/live`, links: `/api/v1/bop-pages/${id}/links`, "auto-open": "" });
     expect(buttons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
     apple.release();
@@ -662,7 +662,7 @@ describe("a bop page while a look runs", () => {
     await settled();
 
     const shown = await (await request(`/s/${id}`)).text();
-    expect(bodyData(shown)).toMatchObject({ live: `/s/${id}/live` });
+    expect(bodyData(shown)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
     expect(buttons(shown).filter((button) => button.search).map((button) => button.musicApp)).toEqual(["youtube", "amazon", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
     const live = await listen(request, id);
 
@@ -720,7 +720,7 @@ describe("a bop page while a look runs", () => {
     expect(fake.calls).toHaveLength(calls);
 
     const byPerson = await (await request(`/s/${id}`)).text();
-    expect(bodyData(byPerson)).toMatchObject({ live: `/s/${id}/live` });
+    expect(bodyData(byPerson)).toMatchObject({ live: `/api/v1/bop-pages/${id}/live` });
     await settled();
     expect(fake.calls.slice(calls)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
     expect(buttons(await (await request(`/s/${id}`)).text()).find((button) => button.musicApp === "apple")?.search).toBe(false);
@@ -750,6 +750,97 @@ describe("a bop page while a look runs", () => {
     expect((await request("/s/AAAAAAAA/live", upgrade)).status).toBe(404);
     expect((await request("/s/nope/live", upgrade)).status).toBe(404);
     expect(await storedTables("AAAAAAAA")).toEqual([]);
+  });
+});
+
+// The pages call these; the unversioned addresses tested above keep answering for pages loaded before a deploy.
+describe("the browser's endpoints at their versioned addresses", () => {
+  const FORM = { "Content-Type": "application/x-www-form-urlencoded" };
+
+  it("POST /api/v1/paste answers a form post with a 303 to the bop page, and the script's post with JSON saying where to go", async () => {
+    const { request, settled } = setup();
+    const body = new URLSearchParams({ url: SPOTIFY_LINK }).toString();
+
+    const form = await request("/api/v1/paste", { method: "POST", headers: FORM, body });
+    expect(form.status).toBe(303);
+    expect(form.headers.get("Location")).toMatch(/^\/s\/[0-9A-Za-z]{8}\?made=1$/);
+    expect(form.headers.get("Cache-Control")).toBe("private, no-store");
+
+    const script = await request("/api/v1/paste", { method: "POST", headers: { ...FORM, Accept: "application/json" }, body });
+    expect(script.status).toBe(200);
+    expect(await script.json()).toEqual({ to: form.headers.get("Location") });
+    expect(script.headers.get("X-Boppin-Cache")).toBe("HIT");
+    await settled();
+  });
+
+  it("POST /api/v1/paste answers a refused paste with its message, and other methods with 405", async () => {
+    const { request } = setup();
+    const refused = await request("/api/v1/paste", { method: "POST", headers: { ...FORM, Accept: "application/json" }, body: new URLSearchParams({ url: "https://example.com/song" }).toString() });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toEqual({ error: expect.stringContaining("boppin doesn't know that site.") });
+
+    const got = await request("/api/v1/paste");
+    expect(got.status).toBe(405);
+    expect(got.headers.get("Allow")).toBe("POST");
+  });
+
+  it("POST /api/v1/suggest marks a link as a paste, asking no music app, and other methods get 405", async () => {
+    const fake = recordedFetcher({});
+    const { request } = setup(fake.fetch);
+    const response = await request("/api/v1/suggest", { method: "POST", headers: FORM, body: new URLSearchParams({ q: SPOTIFY_LINK }).toString() });
+    expect(response.status).toBe(200);
+    expect(response.headers.has("X-Boppin-Paste")).toBe(true);
+    expect(await response.text()).toBe("");
+    expect(fake.calls).toEqual([]);
+
+    expect((await request("/api/v1/suggest")).status).toBe(405);
+  });
+
+  it("GET /api/v1/bop-pages/<id>/links gives the bop's real links as JSON, and a missing bop none with 404", async () => {
+    const { request, settled } = setup();
+    const id = await paste(request, SPOTIFY_LINK);
+    await settled();
+    const response = await request(`/api/v1/bop-pages/${id}/links`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const { links } = await response.json<LinksAnswer>();
+    expect(links.map((link) => link.musicApp).sort()).toEqual(["apple", "deezer", "spotify"]);
+
+    const missing = await request("/api/v1/bop-pages/AAAAAAAA/links");
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toEqual({ links: [] });
+  });
+
+  it("GET /api/v1/bop-pages/<id>/live opens the bop page's socket for a bop that exists, and 404s any other ID", async () => {
+    const { request, settled } = setup();
+    const id = await paste(request, SPOTIFY_LINK);
+    await settled();
+    const upgrade = { headers: { Upgrade: "websocket" } };
+    const response = await request(`/api/v1/bop-pages/${id}/live`, upgrade);
+    expect(response.status).toBe(101);
+    response.webSocket?.accept();
+    response.webSocket?.close();
+    expect((await request("/api/v1/bop-pages/AAAAAAAA/live", upgrade)).status).toBe(404);
+    expect((await request("/api/v1/bop-pages/nope/live", upgrade)).status).toBe(404);
+    expect(await storedTables("AAAAAAAA")).toEqual([]);
+  });
+
+  it("the bop page listens at the addresses its data names, and gets the paste's look's links there", async () => {
+    const apple = appleHeld();
+    const { request, settled } = setup(apple.fetch);
+    const id = await paste(request, SPOTIFY_LINK);
+    const data = bodyData(await (await request(`/s/${id}`)).text());
+
+    const live = await request(data.live ?? "", { headers: { Upgrade: "websocket" } });
+    expect(live.status).toBe(101);
+    live.webSocket?.accept();
+    live.webSocket?.close();
+
+    apple.release();
+    await settled();
+    await linesDrained();
+    const { links } = await (await request(data.links ?? "")).json<LinksAnswer>();
+    expect(links.map((link) => link.musicApp)).toContain("apple");
   });
 });
 
@@ -1067,7 +1158,7 @@ describe("markdown for agents", () => {
     const text = await markdownOf(response);
     expect(text.startsWith(`---\ntitle: "boppin"\ndescription: "Paste a song link from `)).toBe(true);
     expect(text).toContain(`\nimage: "${ORIGIN}/og.png"\n---\n\n# boppin\n\n`);
-    expect(text).toContain(`## Make a link\n\nPost the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${ORIGIN}/api/paste`);
+    expect(text).toContain(`## Make a link\n\nPost the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${ORIGIN}/api/v1/paste`);
     expect(text).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
     expect(text).not.toMatch(/<[a-z]/);
   });

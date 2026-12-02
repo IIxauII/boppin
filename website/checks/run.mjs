@@ -1,6 +1,6 @@
 // The website's tests run no browser, so this is the only place the bop page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
-// /s/<id>/links, /api/paste, /api/suggest and every address outside the site.
+// the links endpoint, the paste and suggest endpoints, and every address outside the site.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,7 +60,7 @@ const browser = await chromium.launch();
 
 /**
  * `socket(ws, seen)` plays the Bop's object; `socket: null` leaves the socket unrouted, so it fails
- * to open. `links` are the links /s/<id>/links answers. `beforeLoad(context)` runs before the page loads.
+ * to open. `links` are the links LINKS answers. `beforeLoad(context)` runs before the page loads.
  * `everyMusicAppASearch` renders a search link for every Catalog music app, and `song` another title, artist or album.
  */
 async function open({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = { width: 390, height: 844 }, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad }) {
@@ -682,9 +682,9 @@ const LANDING = "https://boppin.test/";
 const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
 
 /**
- * The landing page, counting the paste box's submits to /api/paste and its suggestion calls to
- * /api/suggest. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
- * call: its rows and how long it takes (a link gets the paste mark). /api/paste answers only once
+ * The landing page, counting the paste box's submits to /api/v1/paste and its suggestion calls to
+ * /api/v1/suggest. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
+ * call: its rows and how long it takes (a link gets the paste mark). /api/v1/paste answers only once
  * `held` resolves, and `answer` says how: "bop" as the Worker answers a paste that makes the bop
  * (JSON to the script, the bop page to a form post), "refused" as it answers one it
  * refuses, "fail-fetch" by failing the script's post (a plain submit then gets the bop). `posts`
@@ -714,7 +714,7 @@ async function openLanding({ script = true, failed = null, viewport = { width: 3
     await route.fulfill(await render(url, cookie, true, null));
   });
   if (socket !== null) await page.routeWebSocket(LIVE, (ws) => socket(ws));
-  await page.route(`${LANDING}api/paste`, async (route) => {
+  await page.route(`${LANDING}api/v1/paste`, async (route) => {
     const url = new URLSearchParams(route.request().postData() ?? "").get("url");
     const by = route.request().resourceType() === "fetch" ? "script" : "form";
     submits.push(url);
@@ -726,7 +726,7 @@ async function openLanding({ script = true, failed = null, viewport = { width: 3
     // the page the Worker's 303 leads to, at the post's address.
     await route.fulfill(by === "script" ? await renderPasted() : await render(ARRIVAL, cookie, true, null));
   });
-  await page.route(`${LANDING}api/suggest`, async (route) => {
+  await page.route(`${LANDING}api/v1/suggest`, async (route) => {
     const words = new URLSearchParams(route.request().postData() ?? "").get("q");
     suggests.push(words);
     const { rows, delay } = suggest(words);

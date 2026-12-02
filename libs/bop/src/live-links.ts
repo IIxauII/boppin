@@ -8,7 +8,7 @@ export function liveLinks(links: readonly MusicAppLink[]): LiveLink[] {
   return links.filter((link) => isRealMatch(link.match)).map(({ musicApp, url }) => ({ musicApp, url }));
 }
 
-/** What `/s/<id>/links` answers a bop page that comes back from the background. */
+/** What a bop page's links endpoint answers it when it comes back from the background. */
 export interface LinksAnswer {
   links: LiveLink[];
 }

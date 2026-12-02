@@ -169,7 +169,7 @@ describe("bopPageRoute: GET /s/<id>", () => {
 
   it("tells the page where to listen while a look runs", async () => {
     const page = await (await visit(ID, store(true).open)).text();
-    expect(liveData(page)).toEqual({ "saved-music-app": "", live: `/s/${ID}/live`, links: `/s/${ID}/links`, "auto-open": "" });
+    expect(liveData(page)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${ID}/live`, links: `/api/v1/bop-pages/${ID}/links`, "auto-open": "" });
   });
 
   it("names the Saved music app the page Auto-opens if its real link arrives while a look runs", async () => {

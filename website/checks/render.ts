@@ -28,8 +28,8 @@ function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
 
 export const ID = "Ab3dE9xZ";
 export const PAGE = `https://boppin.test/s/${ID}`;
-export const LIVE = `${PAGE.replace(/^https/, "wss")}/live`;
-export const LINKS = `${PAGE}/links`;
+export const LIVE = `wss://boppin.test/api/v1/bop-pages/${ID}/live`;
+export const LINKS = `https://boppin.test/api/v1/bop-pages/${ID}/links`;
 /** Where a paste of the bop lands: its bop page, as the Maker. */
 export const ARRIVAL = new URL(arrivalUrl(ID), PAGE).href;
 const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
@@ -51,7 +51,7 @@ export const EVERY_MUSIC_APP_FOUND: LiveLink[] = CATALOG.flatMap((musicApp) => e
 export const APPLE_LINK: LiveLink = { musicApp: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" };
 export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
 
-/** What the Bop's object sends a socket and what /s/<id>/links answers, as the text that travels. */
+/** What the Bop's object sends a socket and what LINKS answers, as the text that travels. */
 export const wire = {
   snapshot: (more: readonly LiveLink[] = []): string => JSON.stringify({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] } satisfies LiveMessage),
   found: (links: readonly LiveLink[]): string => JSON.stringify({ type: "link", links: [...links] } satisfies LiveMessage),
@@ -86,12 +86,12 @@ export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilme
   return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found." }), 404));
 }
 
-/** /api/paste's answer to the page's script for a paste of the bop. */
+/** The paste endpoint's answer to the page's script for a paste of the bop. */
 export function renderPasted(): Promise<Fulfilment> {
   return fulfilment(Response.json({ to: arrivalUrl(ID) } satisfies PasteAnswer));
 }
 
-/** /api/paste's answer to a paste it refuses: the message as JSON for the script, the landing page for a form post. */
+/** The paste endpoint's answer to a paste it refuses: the message as JSON for the script, the landing page for a form post. */
 export function renderRefused(byScript: boolean, url: string, pasted: string, message: string): Promise<Fulfilment> {
   if (byScript) return fulfilment(Response.json({ error: message } satisfies PasteAnswer, { status: 422 }));
   const request = new Request(url, { method: "POST" });
@@ -106,7 +106,7 @@ export const SUGGESTED_ROWS = [
   { link: "https://www.deezer.com/track/1486911192", title: "Blinding Lights", artist: "Loi", album: null, cover: null },
 ];
 
-/** /api/suggest's answer for `typed`: these rows, none, or a refusal for any words; the paste mark for a link. */
+/** The suggest endpoint's answer for `typed`: these rows, none, or a refusal for any words; the paste mark for a link. */
 export function renderSuggestions(typed: string, answer: typeof SUGGESTED_ROWS | SuggestRefusal): Promise<Fulfilment> {
   return fulfilment(suggestAnswer(songSearchWords(typed, new URL(PAGE).hostname) === null ? "paste" : answer));
 }

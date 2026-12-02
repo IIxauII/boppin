@@ -1,5 +1,6 @@
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
+import { SUGGEST_ENDPOINT } from "./endpoints";
 
 /**
  * The options of the paste box's combobox, which the landing script puts in its listbox. The
@@ -23,7 +24,7 @@ const LINK_ROW_SAYS = { link: "Bop this link", isrc: "Bop this ISRC" };
 const PASTE_HEADER = "X-Boppin-Paste";
 
 /**
- * /api/suggest's answer: the rows for words, or none and the paste mark for text that is a paste.
+ * The suggest endpoint's answer: the rows for words, or none and the paste mark for text that is a paste.
  * A refusal gets its own status, so the panel can say which.
  */
 export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefusal): Response {
@@ -195,7 +196,7 @@ function askForSuggestions(words) {
   var call = new AbortController();
   pending.call = call;
   pending.words = words;
-  fetch("/api/suggest", { method: "POST", body: new URLSearchParams({ q: words }), signal: call.signal })
+  fetch(${JSON.stringify(SUGGEST_ENDPOINT)}, { method: "POST", body: new URLSearchParams({ q: words }), signal: call.signal })
     .then(function (response) {
       if (REFUSED[response.status]) return { refused: REFUSED[response.status] };
       if (!response.ok) return { markup: "", paste: false };

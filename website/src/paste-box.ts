@@ -1,5 +1,6 @@
 import { html, type SafeHtml } from "./html";
 import { pasteBoxRulesScript } from "./paste-box-rules";
+import { PASTE_ENDPOINT } from "./endpoints";
 
 const BOP = "bop";
 const BOPPING = "bopping";
@@ -8,7 +9,7 @@ const BOPPING = "bopping";
 export type PasteAnswer = { to: string } | { error: string };
 
 export function pasteBox({ value, error, autofocus }: { value: string; error: string | null; autofocus: boolean }): SafeHtml {
-  return html`<form class="convert" method="post" action="/api/paste" novalidate>
+  return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
     <label class="sr-only" for="url">Song link or name</label>
     <div class="field">
       <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a link or type a song" value="${value}"${error === null ? "" : html` aria-describedby="error"`}${autofocus ? html` autofocus` : ""}>
