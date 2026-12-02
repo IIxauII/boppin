@@ -12,10 +12,11 @@ npm run dev             # http://localhost:8787
 mise run check          # typecheck, then test: the gate before a PR
 ```
 
-Without mise shell activation, prefix these with `mise x --`.
+Without mise, run `npm ci` in place of the first two lines. With mise but no shell activation,
+prefix the `npm` lines with `mise x --`.
 
 Tests run in the Workers runtime and never touch the network: they answer from recorded
-responses in `test/fixtures/`, whose README says how to re-record one.
+responses in `test/fixtures/`, whose README says where and how each was recorded.
 
 The pages' browser-side scripts (share page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
@@ -30,11 +31,12 @@ migrations, then deploys the Worker. To redeploy `main` without a merge: `gh wor
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
 
-Finders whose API keys aren't set on the Worker are switched off.
+A finder or source app whose Worker secret isn't set is switched off.
 
 ## Check the live site
 
-Run from the commit that is live:
+Run from the commit that is live: the checks expect one button per App in this checkout's
+`src/apps/catalog.ts`.
 
 ```sh
 python3 scripts/live-checks.py https://boppin.de '<spotify link>' '<apple music link>' '<deezer link>'
