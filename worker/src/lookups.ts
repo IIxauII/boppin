@@ -45,9 +45,9 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
     try {
       return { ok: true, ...(await work(counter.fetcher, counter.count)), calls: counter.calls() };
     } catch (error) {
-      if (error instanceof Refusal) return { ok: false, code: error.code, message: error.message, calls: counter.calls() };
+      if (error instanceof Refusal) return { ok: false, refused: error.facts, calls: counter.calls() };
       options.log({ event: "lookup_failed", error: describe(error) });
-      return { ok: false, code: null, message: describe(error), calls: counter.calls() };
+      return { ok: false, refused: null, error: describe(error), calls: counter.calls() };
     }
   }
 

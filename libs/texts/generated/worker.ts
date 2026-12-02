@@ -9,6 +9,27 @@ export interface Texts {
   readonly bopMissingText: string;
   readonly failedTitle: string;
   readonly failedText: string;
+  readonly emptyPasteBox: string;
+  readonly pasteTooLong: string;
+  readonly notALink: string;
+  readonly songSearchNeedsScript: string;
+  readonly unknownSite: string;
+  readonly notASourceMusicApp: (values: { musicApp: string }) => string;
+  readonly boppinLinkNotABop: string;
+  readonly noSuchBop: string;
+  readonly notASong: string;
+  readonly notASongLink: (values: { musicApp: string }) => string;
+  readonly musicAppShortLinkNotASong: string;
+  readonly musicAppHasNoSong: (values: { musicApp: string }) => string;
+  readonly isrcNotFound: (values: { isrc: string }) => string;
+  readonly songNotFound: string;
+  readonly musicAppNotAnswering: string;
+  readonly lookFailed: string;
+  readonly pasteInsteadSongLink: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkAn: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSong: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSongAn: (values: { musicApps: string }) => string;
+  readonly musicAppsOr: (values: { musicApp: string; musicApps: string }) => string;
 }
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
@@ -19,6 +40,27 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     bopMissingText: "It may have been mistyped. You can make a new one in a few seconds.",
     failedTitle: "Something went wrong",
     failedText: "That's on boppin, not on you. Try again in a moment.",
+    emptyPasteBox: "Nothing to convert yet.",
+    pasteTooLong: "That's too long to be a song link.",
+    notALink: "That doesn't look like a link.",
+    songSearchNeedsScript: "Song search needs JavaScript.",
+    unknownSite: "boppin doesn't know that site.",
+    notASourceMusicApp: (values) => values.musicApp + " links can't be converted yet.",
+    boppinLinkNotABop: "That boppin link doesn't point to a song.",
+    noSuchBop: "That boppin link doesn't exist any more.",
+    notASong: "boppin converts single songs for now, not albums, playlists or artists.",
+    notASongLink: (values) => "That " + values.musicApp + " link doesn't point to a song.",
+    musicAppShortLinkNotASong: "That short link doesn't lead to a song.",
+    musicAppHasNoSong: (values) => values.musicApp + " doesn't have a song at that link.",
+    isrcNotFound: (values) => "boppin couldn't find a song with the ISRC " + values.isrc + ".",
+    songNotFound: "boppin couldn't find this song.",
+    musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
+    lookFailed: "A music service didn't answer. Try again in a minute.",
+    pasteInsteadSongLink: (values) => "Paste a " + values.musicApps + " song link.",
+    pasteInsteadSongLinkAn: (values) => "Paste an " + values.musicApps + " song link.",
+    pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or type a song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or type a song.",
+    musicAppsOr: (values) => values.musicApps + " or " + values.musicApp,
   },
   de: {
     pageMissingTitle: "404",
@@ -27,5 +69,26 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     bopMissingText: "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.",
     failedTitle: "Etwas ist schiefgelaufen",
     failedText: "Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.",
+    emptyPasteBox: "Noch nichts zum Umwandeln.",
+    pasteTooLong: "Das ist zu lang für einen Songlink.",
+    notALink: "Das sieht nicht nach einem Link aus.",
+    songSearchNeedsScript: "Die Songsuche braucht JavaScript.",
+    unknownSite: "boppin kennt diese Website nicht.",
+    notASourceMusicApp: (values) => "Links von " + values.musicApp + " lassen sich noch nicht umwandeln.",
+    boppinLinkNotABop: "Dieser boppin-Link führt zu keinem Song.",
+    noSuchBop: "Diesen boppin-Link gibt es nicht mehr.",
+    notASong: "boppin wandelt bisher nur einzelne Songs um, keine Alben, Playlists oder Künstler.",
+    notASongLink: (values) => "Dieser Link von " + values.musicApp + " führt zu keinem Song.",
+    musicAppShortLinkNotASong: "Dieser Kurzlink führt zu keinem Song.",
+    musicAppHasNoSong: (values) => values.musicApp + " hat unter diesem Link keinen Song.",
+    isrcNotFound: (values) => "boppin hat keinen Song mit der ISRC " + values.isrc + " gefunden.",
+    songNotFound: "boppin hat diesen Song nicht gefunden.",
+    musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
+    lookFailed: "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.",
+    pasteInsteadSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
+    musicAppsOr: (values) => values.musicApps + " oder " + values.musicApp,
   },
 };

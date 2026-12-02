@@ -5,8 +5,8 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered, musicAppNotAnswering } from "../lib/errors";
-import { Refusal, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
+import { BudgetSpent, NotAnswered, musicAppNotAnswering, noSongAt } from "../lib/errors";
+import { type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
@@ -68,7 +68,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
     async source(track) {
       const watch = `https://www.youtube.com/watch?v=${track.id}`;
       const oembed = await ask(fetcher, `${OEMBED}?format=json&url=${encodeURIComponent(watch)}`, { label: "YouTube oEmbed", read: "json", refuses: NO_VIDEO });
-      if (oembed.kind === "missing" || oembed.kind === "refused") throw noSong();
+      if (oembed.kind === "missing" || oembed.kind === "refused") throw noSongAt("youtube");
       if (oembed.kind !== "answered") throw oembed.error;
       const title = text(field(oembed.body, "title"));
       if (title === null) throw new Error("YouTube's oEmbed answered without a title");
@@ -84,7 +84,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       }
       const items = field(videos, "items");
       const video = Array.isArray(items) ? items.find((item) => field(item, "id") === track.id) : undefined;
-      if (video === undefined) throw noSong();
+      if (video === undefined) throw noSongAt("youtube");
 
       const meta: TrackMeta = {
         title,
@@ -98,10 +98,6 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       return { meta, link: { musicApp: "youtube", trackId: track.id, url: youTubeLinks.canonical(track.id), match: "source" } };
     },
   };
-}
-
-function noSong(): Refusal {
-  return new Refusal("not_found", "YouTube Music doesn't have a song at that link.");
 }
 
 /** Throws `NotAnswered` when YouTube refuses the key or the quota is spent, and any other error when a call gets no answer. */

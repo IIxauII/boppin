@@ -130,7 +130,7 @@ describe("POST /api/paste", () => {
   it.each<[string, string, number, string]>([
     ["a site boppin doesn't know", "https://example.com/x", 422, "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link."],
     ["an empty box", "  ", 400, "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or type a song."],
-    ["words", "never gonna give you up", 400, "Song search needs JavaScript. Paste a song link."],
+    ["words", "never gonna give you up", 400, "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link."],
   ])("answers the script's post of %s with the message as JSON, with the failure's status", async (_name, pasted, status, message) => {
     const { request } = setup();
     const response = await postAsScript(request, pasted);
@@ -138,6 +138,37 @@ describe("POST /api/paste", () => {
     expect(response.headers.get("Content-Type")).toBe("application/json");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ error: message });
+  });
+
+  describe("a Refusal in the reader's language", () => {
+    const ENGLISH = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
+    const GERMAN = "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.";
+    const ASKED = [
+      ["de", GERMAN],
+      ["en", ENGLISH],
+      ["fr", ENGLISH],
+      [null, ENGLISH],
+    ] as const;
+
+    function post(request: Requester, accept: string, language: string | null): Promise<Response> {
+      const headers: Record<string, string> = { Accept: accept, "Content-Type": "application/x-www-form-urlencoded" };
+      if (language !== null) headers["Accept-Language"] = language;
+      return request("/api/paste", { method: "POST", headers, body: new URLSearchParams({ url: "https://example.com/x" }).toString() });
+    }
+
+    it.each(ASKED)("answers the script's post with Accept-Language %s in its language", async (language, message) => {
+      const { request } = setup();
+      const response = await post(request, "application/json", language);
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({ error: message });
+    });
+
+    it.each(ASKED)("shows a form post's Refusal with Accept-Language %s under the box in its language", async (language, message) => {
+      const { request } = setup();
+      const response = await post(request, "text/html", language);
+      expect(response.status).toBe(422);
+      expect(await response.text()).toContain(`<p class="error" id="error" role="alert">${message.replaceAll("'", "&#39;")}</p>`);
+    });
   });
 
   it("answers the script's post with JSON when the source music app doesn't answer", async () => {
@@ -1307,6 +1338,19 @@ describe("markdown for agents", () => {
     const text = await markdownOf(response);
     expect(text).toContain("boppin doesn't know that site.");
     expect(text).not.toContain("example.com");
+  });
+
+  it("writes a refused paste's message in English when German is asked for", async () => {
+    const { request } = setup();
+    const response = await request("/api/paste", {
+      method: "POST",
+      headers: { ...MARKDOWN, "Accept-Language": "de", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
+    });
+    expect(response.status).toBe(422);
+    const text = await markdownOf(response);
+    expect(text).toContain("boppin doesn't know that site. Paste a Spotify,");
+    expect(text).not.toContain("kennt diese Website");
   });
 
   it("answers Privacy and terms with every heading and link the page has", async () => {

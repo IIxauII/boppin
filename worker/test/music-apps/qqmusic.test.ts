@@ -19,7 +19,6 @@ const PASTED = parseLink(`https://i.y.qq.com/v8/playsong.html?songmid=${MID}`) a
 const detailCall = (mid: string): string =>
   `https://u.y.qq.com/cgi-bin/musicu.fcg?data=${encodeURIComponent(`{"songinfo":{"module":"music.pf_song_detail_svr","method":"get_song_detail_yqq","param":{"song_mid":"${mid}"}}}`)}`;
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
-const UNAVAILABLE = "A music service isn't answering right now. Try again in a minute.";
 
 function qqMusic(route: Recorded | (() => Recorded)) {
   const fake = recordedFetcher({ [DETAIL]: route });
@@ -63,7 +62,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
 
   it("says the song doesn't exist when QQ Music answers 404 for it, and logs it", async () => {
     const { look, logged } = qqMusic({ body: notFoundJson });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "not_found", message: "QQ Music doesn't have a song at that link." });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "QQ Music" } });
     expect(logged).toEqual([{ event: "qqmusic_read_failed", mid: MID, reason: "songinfo code 404" }]);
   });
 
@@ -80,7 +79,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
     ["a page in place of JSON", "<html>QQ音乐</html>", "changed shape"],
   ])("fails the read on %s, and logs it", async (_, body, reason) => {
     const { look, logged } = qqMusic({ body });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(logged).toEqual([{ event: "qqmusic_read_failed", mid: MID, reason }]);
   });
 
@@ -95,7 +94,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
     ],
   ])("fails the read on %s, and logs it", async (_, route, reason) => {
     const { look, logged } = qqMusic(route);
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(logged).toEqual([{ event: "qqmusic_read_failed", mid: MID, reason }]);
   });
 });

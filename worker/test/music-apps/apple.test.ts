@@ -190,7 +190,7 @@ describe("Apple access: public pages, used when the iTunes API throttles (record
 
   it("says the song doesn't exist when the page is a 404", async () => {
     const { look } = apple({ "https://itunes.apple.com/": THROTTLED, "https://music.apple.com/": { status: 404 } });
-    await expect(look().source(pasted("1", "de"))).rejects.toMatchObject({ code: "not_found", message: "Apple Music doesn't have a song at that link." });
+    await expect(look().source(pasted("1", "de"))).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Apple Music" } });
   });
 });
 
@@ -363,7 +363,7 @@ describe("Apple access: what a look answers", () => {
   it("says the song doesn't exist when the page read elsewhere finds none", async () => {
     const elsewhere = pagesElsewhere({ appleSongPage: async () => null });
     const { look } = apple({ "https://itunes.apple.com/": THROTTLED }, { pages: elsewhere.pages });
-    await expect(look().source(pasted("1", "de"))).rejects.toMatchObject({ code: "not_found", message: "Apple Music doesn't have a song at that link." });
+    await expect(look().source(pasted("1", "de"))).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Apple Music" } });
   });
 
   it("reads the song page, without logging, when Lookup knows no such track", async () => {

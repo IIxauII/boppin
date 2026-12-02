@@ -1,4 +1,5 @@
-import { Refusal } from "@boppin/paste";
+import { musicAppName, type MusicAppId } from "@boppin/catalog";
+import { refused, type Refusal } from "@boppin/paste";
 
 /** A request was answered with a status that isn't an answer. The status is kept for the callers that tell some apart. */
 export class AnsweredError extends Error {
@@ -51,5 +52,9 @@ export class ThrottledError extends Error {
 
 /** Names no music app: which music apps boppin asks behind a paste is its own business, not the reader's. */
 export function musicAppNotAnswering(): Refusal {
-  return new Refusal("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
+  return refused("musicAppNotAnswering");
+}
+
+export function noSongAt(musicApp: MusicAppId): Refusal {
+  return refused("musicAppHasNoSong", { musicApp: musicAppName(musicApp) });
 }

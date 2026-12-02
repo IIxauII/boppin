@@ -83,7 +83,7 @@ export function renderLanding(url: string): Promise<Fulfilment> {
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found." }), 404));
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found.", englishError: "No song found." }), 404));
 }
 
 /** The paste endpoint's answer to the page's script for a paste of the bop. */
@@ -95,7 +95,7 @@ export function renderPasted(): Promise<Fulfilment> {
 export function renderRefused(byScript: boolean, url: string, pasted: string, message: string): Promise<Fulfilment> {
   if (byScript) return fulfilment(Response.json({ error: message } satisfies PasteAnswer, { status: 422 }));
   const request = new Request(url, { method: "POST" });
-  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message, status: 422, sourceMusicApps: SOURCE_MUSIC_APPS }));
+  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message: () => message, status: 422, sourceMusicApps: SOURCE_MUSIC_APPS }));
 }
 
 export const SUGGESTED_ROWS = [

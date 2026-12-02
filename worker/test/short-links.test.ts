@@ -48,8 +48,8 @@ describe("expandShortLink", () => {
   it("says a music service isn't answering when a hop fails with a server error", async () => {
     const failing = recordedFetcher({ "https://spotify.link/": { status: 503, body: "<html>error</html>" } });
     await expect(expandShortLink(failing.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({
-      code: "source_unavailable",
-      message: "A music service isn't answering right now. Try again in a minute.",
+      code: "musicAppNotAnswering",
+      values: {},
     });
   });
 
@@ -65,8 +65,8 @@ describe("expandShortLink", () => {
   ])("says a music service isn't answering when $link answers $status", async ({ link, status }) => {
     const refusing = recordedFetcher({ [link]: { status } });
     await expect(expandShortLink(refusing.fetch, short(link))).rejects.toMatchObject({
-      code: "source_unavailable",
-      message: "A music service isn't answering right now. Try again in a minute.",
+      code: "musicAppNotAnswering",
+      values: {},
     });
   });
 
@@ -75,12 +75,12 @@ describe("expandShortLink", () => {
       "https://deezer.page.link/AbC": { status: 302, headers: { Location: "https://link.deezer.com/s/xyz" } },
       "https://link.deezer.com/s/xyz": { status: 503 },
     });
-    await expect(expandShortLink(fake.fetch, short("https://deezer.page.link/AbC"))).rejects.toMatchObject({ code: "source_unavailable" });
+    await expect(expandShortLink(fake.fetch, short("https://deezer.page.link/AbC"))).rejects.toMatchObject({ code: "musicAppNotAnswering" });
   });
 
   it.each([404, 410, 400])("still calls a short link whose host answers %i a dead link", async (status) => {
     const gone = recordedFetcher({ "https://apple.co/x": { status } });
-    await expect(expandShortLink(gone.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "not_found" });
+    await expect(expandShortLink(gone.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
   });
 
   it("follows several hops", async () => {
@@ -112,7 +112,7 @@ describe("expandShortLink", () => {
       "https://link.deezer.com/s/album": { status: 302, headers: { Location: "https://www.deezer.com/de/album/123" } },
       "https://www.deezer.com/": { body: '<a href="https://www.deezer.com/track/14408104">first track</a>' },
     });
-    await expect(expandShortLink(fake.fetch, short("https://link.deezer.com/s/album"))).rejects.toMatchObject({ code: "unsupported_type" });
+    await expect(expandShortLink(fake.fetch, short("https://link.deezer.com/s/album"))).rejects.toMatchObject({ code: "notASong" });
     expect(fake.calls).toEqual(["https://link.deezer.com/s/album"]);
   });
 
@@ -121,12 +121,12 @@ describe("expandShortLink", () => {
       "https://spotify.link/x": { status: 302, headers: { Location: "https://open.spotify.com/some/landing" } },
       "https://open.spotify.com/": { body: `<a href="https://open.spotify.com/track/${SPOTIFY_ID}">a song</a>` },
     });
-    await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "not_found" });
+    await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
   });
 
   it("never follows a hop to a host outside the music apps' own", async () => {
     const fake = recordedFetcher({ "https://spotify.link/": { status: 302, headers: { Location: "https://internal.example/admin" } } });
-    await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "not_found" });
+    await expect(expandShortLink(fake.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
     expect(fake.calls).toEqual(["https://spotify.link/x"]);
   });
 
@@ -149,19 +149,19 @@ describe("expandShortLink", () => {
 
     it("refuses a link that lands on an album as not a single song", async () => {
       const fake = recordedFetcher({ "https://apple.co/thatguy": { status: 302, headers: { Location: ALBUM } } });
-      await expect(expandShortLink(fake.fetch, short("https://apple.co/thatguy"))).rejects.toMatchObject({ code: "unsupported_type" });
+      await expect(expandShortLink(fake.fetch, short("https://apple.co/thatguy"))).rejects.toMatchObject({ code: "notASong" });
       expect(fake.calls).toEqual(["https://apple.co/thatguy"]);
     });
 
     it("calls a link that lands on any other Apple page a dead link, without asking that page", async () => {
       const fake = recordedFetcher({ "https://apple.co/47OzHUx": { status: 301, headers: { Location: SUBSCRIBE } } });
-      await expect(expandShortLink(fake.fetch, short("https://apple.co/47OzHUx"))).rejects.toMatchObject({ code: "not_found" });
+      await expect(expandShortLink(fake.fetch, short("https://apple.co/47OzHUx"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
       expect(fake.calls).toEqual(["https://apple.co/47OzHUx"]);
     });
 
     it("refuses a link that lands on a song in another music app", async () => {
       const fake = recordedFetcher({ "https://apple.co/x": { status: 302, headers: { Location: `https://open.spotify.com/track/${SPOTIFY_ID}` } } });
-      await expect(expandShortLink(fake.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "not_found" });
+      await expect(expandShortLink(fake.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
     });
 
     it("never hops on through another music app's short link", async () => {
@@ -169,28 +169,28 @@ describe("expandShortLink", () => {
         "https://apple.co/x": { status: 302, headers: { Location: "https://link.deezer.com/s/xyz" } },
         "https://link.deezer.com/s/xyz": { status: 302, headers: { Location: "https://www.deezer.com/track/14408104" } },
       });
-      await expect(expandShortLink(fake.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "not_found" });
+      await expect(expandShortLink(fake.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
       expect(fake.calls).toEqual(["https://apple.co/x"]);
     });
 
     it("never reads a page apple.co answers with, nor hops through apple.co again", async () => {
       const page = recordedFetcher({ "https://apple.co/x": { body: `<a href="https://open.spotify.com/track/${SPOTIFY_ID}">a song</a>` } });
-      await expect(expandShortLink(page.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "not_found" });
+      await expect(expandShortLink(page.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
       const again = recordedFetcher({ "https://apple.co/": { status: 302, headers: { Location: "https://apple.co/y" } } });
-      await expect(expandShortLink(again.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "not_found" });
+      await expect(expandShortLink(again.fetch, short("https://apple.co/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
       expect(again.calls).toEqual(["https://apple.co/x"]);
     });
   });
 
   it("gives a clear message for a dead link, a non-https hop and a redirect loop", async () => {
     await expect(expandShortLink(recordedFetcher({ "https://spotify.link/": { status: 404 } }).fetch, short("https://spotify.link/x"))).rejects.toMatchObject({
-      code: "not_found",
+      code: "musicAppShortLinkNotASong",
     });
     await expect(
       expandShortLink(recordedFetcher({ "https://spotify.link/": { status: 302, headers: { Location: "http://10.0.0.1/" } } }).fetch, short("https://spotify.link/x")),
-    ).rejects.toMatchObject({ code: "not_found" });
+    ).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
     const loop = recordedFetcher({ "https://spotify.link/": { status: 302, headers: { Location: "https://spotify.link/x" } } });
-    await expect(expandShortLink(loop.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "not_found" });
+    await expect(expandShortLink(loop.fetch, short("https://spotify.link/x"))).rejects.toMatchObject({ code: "musicAppShortLinkNotASong" });
     expect(loop.calls).toHaveLength(5);
   });
 });

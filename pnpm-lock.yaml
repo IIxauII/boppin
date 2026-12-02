@@ -48,6 +48,9 @@ importers:
       '@boppin/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@boppin/texts':
+        specifier: workspace:*
+        version: link:../texts
     devDependencies:
       typescript:
         specifier: ^7.0.2

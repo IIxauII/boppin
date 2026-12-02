@@ -17,10 +17,11 @@ export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
 /** `sourceMusicApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = { origin: string; language: Language; sourceMusicApps: SourceMusicAppsOnPage } & (
   | { shows: "paste-box"; savedMusicAppView: LandingView }
-  | { shows: "paste-failed"; pasted: string; error: string; savedMusicAppView: QuietLandingView }
+  | { shows: "paste-failed"; pasted: string; error: string; englishError: string; savedMusicAppView: QuietLandingView }
 );
 
-type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string };
+/** A failed paste's `error` is in the reader's language; `englishError` is for the Markdown page, which stays English. */
+type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string; englishError: string };
 
 export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage, state: LandingState): LandingContext {
   const page = { origin: url.origin, language: readerLanguage(request.headers.get("Accept-Language")), sourceMusicApps };
@@ -73,7 +74,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       url: `${context.origin}/`,
     },
     script: SCRIPT,
-    markdown: () => landingMarkdown(context, error),
+    markdown: () => landingMarkdown(context, context.shows === "paste-failed" ? context.englishError : null),
     body: html`<main class="wrap" id="main">
   <header class="hero">
     ${wordmark(language)}

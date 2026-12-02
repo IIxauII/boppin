@@ -229,7 +229,7 @@ describe("pasting a new song", () => {
   it("refuses an apple.co link that lands on an album, and makes no bop", async () => {
     const album = "https://music.apple.com/us/album/that-guy-single/6781040566?app=music&ls=1&itscg=80005&itsct=sng_tyler_thatguy_062426";
     const { fake, paste } = setup({ ...HEALTHY, "https://apple.co/thatguy": { status: 302, headers: { Location: album } } });
-    expect(await failureOf(paste("https://apple.co/thatguy"))).toMatchObject({ code: "unsupported_type" });
+    expect(await failureOf(paste("https://apple.co/thatguy"))).toMatchObject({ code: "notASong" });
     expect(fake.calls).toEqual(["https://apple.co/thatguy"]);
   });
 
@@ -239,10 +239,10 @@ describe("pasting a new song", () => {
     const { fake, paste } = setup({ ...HEALTHY, "https://apple.co/rickroll": () => answers.shift() ?? { status: 500 } });
     const asked = () => fake.calls.filter((url) => url === "https://apple.co/rickroll").length;
 
-    const unavailable = { code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." };
+    const unavailable = { code: "musicAppNotAnswering", status: 502, values: {} };
     expect(await failureOf(paste("https://apple.co/rickroll"))).toMatchObject(unavailable);
     expect(await failureOf(paste("https://apple.co/rickroll"))).toMatchObject(unavailable);
-    expect(await failureOf(paste("https://apple.co/rickroll"))).toMatchObject({ code: "not_found" });
+    expect(await failureOf(paste("https://apple.co/rickroll"))).toMatchObject({ code: "musicAppShortLinkNotASong", values: {} });
     expect(asked()).toBe(3);
 
     const result = await paste("https://apple.co/rickroll");
@@ -364,13 +364,13 @@ describe("pasting an Audiomack song", () => {
   it("finds no ISRC when the album differs from every candidate's, and says boppin couldn't find the song", async () => {
     const otherAlbum = JSON.stringify({ ...JSON.parse(audiomackOembedJson), album: "Twice as Tall" });
     const { store, paste } = setup(audiomack(otherAlbum));
-    expect(await failureOf(paste(ALIAS))).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(ALIAS))).toMatchObject({ code: "songNotFound", status: 404, values: {} });
     expect(await store.find({ pastedLink: ALIAS })).toBeNull();
   });
 
   it.each(["https://audiomack.com/burna-boy/album/love-damini", "https://audiomack.com/burna-boy/playlist/hits"])("refuses %s as unsupported, asking nobody", async (pasted) => {
     const { fake, paste } = setup(audiomack());
-    expect(await failureOf(paste(pasted))).toMatchObject({ code: "unsupported_type", status: 422 });
+    expect(await failureOf(paste(pasted))).toMatchObject({ code: "notASong", status: 422 });
     expect(fake.calls).toHaveLength(0);
   });
 });
@@ -444,8 +444,8 @@ describe("pasting a QQ Music song", () => {
   });
 
   it.each([
-    ["404", qqMusicNotFoundJson, { code: "not_found", status: 404, message: "QQ Music doesn't have a song at that link." }, "songinfo code 404"],
-    ["misshaped", JSON.stringify({ code: 0, songinfo: { code: 0, data: {} } }), { code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." }, "changed shape"],
+    ["404", qqMusicNotFoundJson, { code: "musicAppHasNoSong", status: 404, values: { musicApp: "QQ Music" } }, "songinfo code 404"],
+    ["misshaped", JSON.stringify({ code: 0, songinfo: { code: 0, data: {} } }), { code: "musicAppNotAnswering", status: 502, values: {} }, "changed shape"],
   ])("fails the paste on a %s detail answer, logs it, and makes no bop", async (_, body, failure, reason) => {
     const { fake, logged, store, paste } = setup({ ...QQ_ROUTES, [QQ_DETAIL]: { body } });
     const pasted = "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID";
@@ -499,13 +499,13 @@ describe("pasting a Bandcamp track", () => {
 
   it("says boppin couldn't find the song when there is no ISRC on the page and Deezer has no match, and stores nothing", async () => {
     const { store, paste } = setup({ ...BANDCAMP, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
-    expect(await failureOf(paste(SWEDEN))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(SWEDEN))).toMatchObject({ code: "songNotFound", values: {} });
     expect(await store.find({ pastedLink: SWEDEN })).toBeNull();
   });
 
   it("refuses an album link as unsupported, and asks nobody", async () => {
     const { fake, paste } = setup(BANDCAMP);
-    expect(await failureOf(paste("https://michellezauner.bandcamp.com/album/jubilee"))).toMatchObject({ code: "unsupported_type", status: 422 });
+    expect(await failureOf(paste("https://michellezauner.bandcamp.com/album/jubilee"))).toMatchObject({ code: "notASong", status: 422 });
     expect(fake.calls).toEqual([]);
   });
 });
@@ -618,14 +618,14 @@ describe("a Spotify paste Deezer's search misses (recorded MusicBrainz and Deeze
   it("keeps none of a recording's several ISRCs when Deezer confirms none, and makes no bop", async () => {
     musicBrainzSearchAnswers(() => searchListing(["QZPRB2600001", "CAEZ11200024"]));
     const { store, paste } = setup(ROUTES);
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "songNotFound", values: {} });
     expect(await store.find({ pastedLink: GOTYE_LINK })).toBeNull();
   });
 
   it("drops a recording's one ISRC when Deezer's track for it is another song", async () => {
     musicBrainzSearchAnswers(() => searchListing(["CAEZ11200024"]));
     const { paste } = setup(ROUTES);
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "songNotFound", values: {} });
   });
 
   it("keeps the ISRCs Deezer confirms when another one's check fails", async () => {
@@ -639,14 +639,14 @@ describe("a Spotify paste Deezer's search misses (recorded MusicBrainz and Deeze
   it("fails MusicBrainz's answer, not just misses, when no ISRC of several could be checked", async () => {
     musicBrainzSearchAnswers(() => searchListing(["QZPRB2600001", "QZPRB2600002"]));
     const { logged, paste } = setup({ ...ROUTES, "https://api.deezer.com/track/isrc:": { status: 500 } });
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "not_found" });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "songNotFound", values: {} });
     expect(logged).toContainEqual(expect.objectContaining({ event: "target_failed", source: "musicbrainz" }));
   });
 
   it("says boppin couldn't find the song when MusicBrainz fails too, not that a music service isn't answering", async () => {
     musicBrainzSearchAnswers(() => ({ status: 500 }));
     const { logged, paste } = setup(ROUTES);
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "songNotFound", values: {} });
     expect(logged).toContainEqual(expect.objectContaining({ event: "target_failed", source: "musicbrainz" }));
   });
 });
@@ -699,14 +699,14 @@ describe("a Spotify paste Deezer's search misses, with TIDAL's secrets set", () 
 
   it("says boppin couldn't find the song, not that a music service isn't answering, when TIDAL rejects the key and MusicBrainz misses", async () => {
     const { logged, paste } = setup({ ...ROUTES, "https://auth.tidal.com/v1/oauth2/token": { status: 401 } }, { secrets: TIDAL_SET });
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "songNotFound", values: {} });
     expect(logged).toContainEqual(expect.objectContaining({ event: "key_rejected", source: "tidal" }));
     expect(musicBrainzSearches).toHaveLength(1);
   });
 
   it("says a music service isn't answering when TIDAL's search fails and MusicBrainz misses", async () => {
     const { paste } = setup({ ...ROUTES, [TIDAL_SEARCH]: { status: 500 } }, { secrets: TIDAL_SET });
-    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
+    expect(await failureOf(paste(GOTYE_LINK))).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(musicBrainzSearches).toHaveLength(1);
   });
 });
@@ -716,7 +716,7 @@ describe("a paste with no ISRC makes no bop", () => {
     const { store, paste } = setup({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
     const error = await failureOf(paste(SPOTIFY_LINK));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find this song." });
+    expect(error).toMatchObject({ code: "songNotFound", status: 404, values: {} });
     expect(await store.find({ pastedLink: SPOTIFY_LINK })).toBeNull();
     expect(await store.find({ track: { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC" } })).toBeNull();
   });
@@ -724,7 +724,7 @@ describe("a paste with no ISRC makes no bop", () => {
   it("says a music service isn't answering when Deezer fails, and stores nothing", async () => {
     const { logged, store, paste } = setup({ ...HEALTHY, "https://api.deezer.com/search": { status: 500 } });
     const error = await failureOf(paste(SPOTIFY_LINK));
-    expect(error).toMatchObject({ code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." });
+    expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
     expect(logged).toContainEqual(expect.objectContaining({ event: "target_failed", source: "deezer" }));
     expect(await store.find({ pastedLink: SPOTIFY_LINK })).toBeNull();
   });
@@ -732,7 +732,7 @@ describe("a paste with no ISRC makes no bop", () => {
   it("says boppin couldn't find the song when Spotify gives only a title, without asking Deezer", async () => {
     const titleOnly = '<script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"name":"Never Gonna Give You Up"}}}}}}</script>';
     const { fake, paste } = setup({ "https://open.spotify.com/track/": { status: 403 }, "https://open.spotify.com/embed/track/": { body: titleOnly } });
-    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "not_found", message: "boppin couldn't find this song." });
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "songNotFound", values: {} });
     expect(fake.calls).toEqual([SPOTIFY_LINK, "https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC"]);
   });
 });
@@ -1005,9 +1005,10 @@ describe("a paste that can't be converted", () => {
     const error = await failureOf(paste("https://boppin.de/s/AAAAAAAA"));
     expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({
-      code: "not_found",
+      code: "noSuchBop",
+      values: {},
       status: 404,
-      message: "That boppin link doesn't exist any more. Paste the song link from your music app instead.",
+      pasteInstead: "songLink",
     });
     expect(fake.calls).toHaveLength(0);
   });
@@ -1025,21 +1026,20 @@ describe("a paste that can't be converted", () => {
     const { paste } = setup({ "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson } });
     const error = await failureOf(paste("USXXX2600001"));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find a song with the ISRC USXXX2600001. Paste a song link instead." });
+    expect(error).toMatchObject({ code: "isrcNotFound", values: { isrc: "USXXX2600001" }, status: 404, pasteInstead: "songLink" });
   });
 
   it.each([
-    ["", 400, "empty"],
-    ["hello there", 400, "not_a_link"],
-    ["https://example.com/song", 422, "unsupported_service"],
-    ["https://tidal.com/browse/track/1", 422, "unsupported_service"],
-    ["https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", 422, "unsupported_type"],
+    ["", 400, "emptyPasteBox"],
+    ["hello there", 400, "notALink"],
+    ["https://example.com/song", 422, "unknownSite"],
+    ["https://tidal.com/browse/track/1", 422, "notASourceMusicApp"],
+    ["https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", 422, "notASong"],
   ])("rejects %j with %d %s", async (input, status, code) => {
     const { fake, paste } = setup();
     const error = await failureOf(paste(input));
     expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ status, code });
-    expect((error as Refusal).message.length).toBeGreaterThan(10);
     expect(fake.calls).toHaveLength(0);
   });
 
@@ -1049,9 +1049,9 @@ describe("a paste that can't be converted", () => {
     expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({
       status: 400,
-      code: "not_a_link",
-      message: "That doesn't look like a link.",
-      pasteInstead: "song-link",
+      code: "notALink",
+      values: {},
+      pasteInstead: "songLink",
     });
     expect(fake.calls).toHaveLength(0);
   });
@@ -1060,7 +1060,7 @@ describe("a paste that can't be converted", () => {
     const { paste } = setup({ "https://open.spotify.com/": { status: 503 } });
     const error = await failureOf(paste(SPOTIFY_LINK));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." });
+    expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
   });
 
   it("reports a network failure of the source as a music app failure, not a message for the user", async () => {
@@ -1251,21 +1251,21 @@ describe("pasting a TIDAL song", () => {
     const { fake, paste } = setup(ROUTES);
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "Tidal links can't be converted yet.", pasteInstead: "song-link" });
+    expect(error).toMatchObject({ code: "notASourceMusicApp", values: { musicApp: "Tidal" }, status: 422, pasteInstead: "songLink" });
     expect(fake.calls).toHaveLength(0);
   });
 
   it("makes no bop when Deezer has no match, since a bop can't keep TIDAL's details", async () => {
     const { store, paste } = setup({ ...ROUTES, [DEEZER_BY_ISRC]: { body: deezerNotFoundJson }, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } }, { secrets: SECRETS });
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
-    expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find this song." });
+    expect(error).toMatchObject({ code: "songNotFound", status: 404, values: {} });
     expect(await store.find({ isrcs: ["GBARL0600786"] })).toBeNull();
   });
 
   it("says a music service isn't answering when Deezer fails, and makes no bop", async () => {
     const { store, paste } = setup({ ...ROUTES, [DEEZER_BY_ISRC]: { status: 500 } }, { secrets: SECRETS });
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
-    expect(error).toMatchObject({ code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." });
+    expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
     expect(await store.find({ isrcs: ["GBARL0600786"] })).toBeNull();
   });
 });
@@ -1321,7 +1321,7 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
     const routes = { ...ROUTES, [OEMBED]: { body: youTubeOembedBbcJson }, [VIDEOS]: { body: youTubeVideosBbcJson }, "https://api.deezer.com/search": { body: deezerSearchBbcJson } };
     const { store, paste } = setup(routes, { secrets: SECRETS });
     const error = await failureOf(paste(BBC_LINK));
-    expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find this song." });
+    expect(error).toMatchObject({ code: "songNotFound", status: 404, values: {} });
     expect(await store.find({ pastedLink: "https://music.youtube.com/watch?v=XGxIE1hr0w4" })).toBeNull();
   });
 
@@ -1329,14 +1329,14 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
     const { fake, paste } = setup(ROUTES);
     const error = await failureOf(paste(TOPIC_LINK));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "YouTube Music links can't be converted yet.", pasteInstead: "song-link" });
+    expect(error).toMatchObject({ code: "notASourceMusicApp", values: { musicApp: "YouTube Music" }, status: 422, pasteInstead: "songLink" });
     expect(fake.calls).toHaveLength(0);
   });
 
   it("says a music service isn't answering when YouTube Music's day's quota is spent, and makes no bop", async () => {
     const { store, paste } = setup({ ...ROUTES, [VIDEOS]: { status: 403, body: youTubeQuotaExceededJson } }, { secrets: SECRETS });
     const error = await failureOf(paste(TOPIC_LINK));
-    expect(error).toMatchObject({ code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." });
+    expect(error).toMatchObject({ code: "musicAppNotAnswering", status: 502, values: {} });
     expect(await store.find({ isrcs: ["GBARL0600786"] })).toBeNull();
   });
 });
@@ -1348,7 +1348,7 @@ describe("a source music app that names a secret", () => {
     const { fake, paste } = setup(HEALTHY, { sourceMusicApps });
     const error = await failureOf(paste(pasted));
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "Spotify links can't be converted yet.", pasteInstead: "song-link" });
+    expect(error).toMatchObject({ code: "notASourceMusicApp", values: { musicApp: "Spotify" }, status: 422, pasteInstead: "songLink" });
     expect(fake.calls).toHaveLength(0);
   });
 
@@ -1413,7 +1413,7 @@ describe("a source music app handed in with its own source", () => {
   it("is refused while its secret is unset, and never read", async () => {
     const { read, sourceMusicApps } = fakeSpotify();
     const { fake, paste } = setup({ ...HEALTHY, "https://fake.test/": { body: "{}" } }, { sourceMusicApps });
-    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "unsupported_service" });
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "notASourceMusicApp", values: { musicApp: "Spotify" } });
     expect(read).toEqual([]);
     expect(fake.calls).toHaveLength(0);
   });

@@ -1,5 +1,6 @@
 /** How boppin reaches Deezer: its public API, without a key. */
-import { Refusal, type TrackOf, deezerLinks } from "@boppin/paste";
+import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
+import { noSongAt } from "../lib/errors";
 import { ask, retryAfterSeconds } from "../lib/http";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
@@ -17,7 +18,7 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
 
     async isrc(isrc) {
       const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
-      if (song === null) throw new Refusal("not_found", `boppin couldn't find a song with the ISRC ${isrc}. Paste a song link instead.`);
+      if (song === null) throw refused("isrcNotFound", { isrc });
       // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
       if (!/^\d+$/.test(song.trackId)) throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
       const track: TrackOf<"deezer"> = { kind: "track", musicApp: "deezer", id: song.trackId, storefront: null, canonical: deezerLinks.canonical(song.trackId) };
@@ -191,7 +192,7 @@ async function call(fetcher: Fetcher, path: string): Promise<unknown> {
 
 async function getTrack(fetcher: Fetcher, id: string): Promise<Candidate> {
   const answer = await lookTrack(fetcher, id);
-  if (answer === null) throw new Refusal("not_found", "Deezer doesn't have a song at that link.");
+  if (answer === null) throw noSongAt("deezer");
   return answer.song;
 }
 
