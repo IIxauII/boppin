@@ -5,9 +5,9 @@ first built in #68.
 
 ## Context
 
-The boppin apps call the Worker for JSON. An installed app keeps calling what it was built
+The boppin apps call the Worker for JSON. An installed boppin app keeps calling what it was built
 against, sometimes for years, and nobody updates it for us. A change to an answer that a boppin
-app reads can break it without any test noticing, because the Worker's tests don't run the apps.
+app reads can break it without any test noticing, because the Worker's tests don't run the boppin apps.
 
 ## Decision
 
@@ -16,7 +16,7 @@ app reads can break it without any test noticing, because the Worker's tests don
   `v1`. Paths and fields use the glossary's words.
 - **Adding a field needs no new version.** The boppin apps pass unknown fields by.
 - **Removing a field, or changing what one means, needs a new version**, even when every test is
-  green: the tests don't run installed apps.
+  green: the tests don't run installed boppin apps.
 - **A PR that adds a `v2` leaves `v1` and its saved answers in place**, and opens one issue per
   boppin app to move to `v2`.
 - **An old version is ended case by case**, after reading who still calls it in the request logs.

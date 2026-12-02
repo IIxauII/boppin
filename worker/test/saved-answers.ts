@@ -10,7 +10,10 @@ export interface SavedAnswer {
   body: unknown;
 }
 
-/** vitest's file snapshot does the writing, so `-u` rewrites a changed saved answer on purpose. */
+/**
+ * vitest's file snapshot does the writing, so `-u` rewrites a changed saved answer on purpose. It
+ * resolves from the calling test file, not this one, so `../${path}` holds only for tests in `test/`.
+ */
 export async function expectSavedAnswer(path: string, { request, country, response }: { request: string; country?: string; response: Response }): Promise<void> {
   const saved: SavedAnswer = { request, ...(country === undefined ? {} : { country }), status: response.status, body: await response.json() };
   await expect(`${JSON.stringify(saved, null, 2)}\n`).toMatchFileSnapshot(`../${path}`, `the saved answer ${path}`);

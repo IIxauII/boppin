@@ -22,11 +22,8 @@ const ENDPOINTS: ReadonlyMap<string, (request: Request) => unknown> = new Map([
 ]);
 
 export function appEndpoint(request: Request, pathname: string): Response | null {
-  const answer = ENDPOINTS.get(pathname);
-  if (answer === undefined) return null;
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  }
+  const answerFor = ENDPOINTS.get(pathname);
+  if (answerFor === undefined) return null;
   // The answer can depend on the request's country, which no shared cache keys on.
-  return Response.json(answer(request), { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(answerFor(request), { headers: { "Cache-Control": "private, no-store" } });
 }
