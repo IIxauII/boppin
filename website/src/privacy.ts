@@ -1,85 +1,110 @@
-// Change this page, and its "Last updated" date, whenever boppin starts storing, reading or sending
-// something new: a cookie, browser storage, a new field in a bop or a log line, a new service that
-// receives data. It covers YouTube's Developer Policies III.A.1 and III.A.2 and the GDPR's
+// Change this page, and LAST_UPDATED, whenever boppin starts storing, reading or sending something
+// new: a cookie, browser storage, a new field in a bop or a log line, a new service that receives
+// data. Its texts are the privacy… ones in libs/texts, in both languages, and neither language is
+// the binding one. It covers YouTube's Developer Policies III.A.1 and III.A.2 and the GDPR's
 // information duties.
 
-import { html, trusted } from "./html";
+import { TEXTS, type Language } from "@boppin/texts/website";
+import { escapeHtml, html, trusted, type SafeHtml } from "./html";
 import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
-const TITLE = "Privacy and terms";
-const LAST_UPDATED = "2 December 2026";
+const LAST_UPDATED = new Date("2026-12-02T00:00:00Z");
+const CONTACT = "boppin@boppin.de";
 
-const GOOGLE_PRIVACY = trusted('<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>');
-const YOUTUBE_TERMS = trusted('<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>');
+// en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
+const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 
-// The markdown is read from this markup, so the policy is written once.
-const BODY = html`<main class="doc-wrap">
-  ${wordmark("en")}
-  <h1>${TITLE}</h1>
-  <p class="updated">Last updated ${LAST_UPDATED}</p>
-  <p>boppin turns a song link into one short link that opens in every music app. It has no accounts, no ads, no analytics and no trackers. This page says what boppin keeps and reads, why, for how long, and who else receives it. By using boppin you agree to it.</p>
+/**
+ * A text whose values are markup, such as a link: the text is escaped, the markup is not. Each
+ * value is first a marker of NUL characters, which no text holds and escaping leaves alone.
+ */
+function withMarkup<Value extends string>(text: (values: Record<Value, string>) => string, markup: Record<Value, SafeHtml>): SafeHtml {
+  const names = Object.keys(markup) as Value[];
+  const markers = Object.fromEntries(names.map((name) => [name, `\u0000${name}\u0000`])) as Record<Value, string>;
+  return trusted(escapeHtml(text(markers)).replace(/\u0000([A-Za-z0-9]+)\u0000/g, (marker, name: string) => markup[name as Value]?.value ?? marker));
+}
 
-  <h2 id="what">What boppin keeps and reads</h2>
+function link(href: string, text: string): SafeHtml {
+  return html`<a href="${href}">${text}</a>`;
+}
 
-  <h3 id="saved-music-app">The Saved music app cookie</h3>
-  <p>If you choose to open boppin links straight in one music app, boppin sets a cookie named <code>saved-music-app</code>. It holds only that app's name, for example <code>spotify</code>, and keeps your choice for one year. boppin sets it only when you save an app.</p>
-  <p>To remove it, choose “Stop auto-opening” at the foot of a share page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else on your device: no local storage, no session storage.</p>
-  <p>Why: to open links in the app you asked for. The cookie is strictly necessary for that setting, so it needs no consent (Art. 5(3) ePrivacy Directive); the legal basis is boppin's legitimate interest in providing the setting you chose (Art. 6(1)(f) GDPR).</p>
+function body(language: Language): SafeHtml {
+  const t = TEXTS[language];
+  const date = new Intl.DateTimeFormat(DATE_LOCALES[language], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(LAST_UPDATED);
+  return html`<main class="doc-wrap">
+  ${wordmark(language)}
+  <h1>${t.privacyTitle}</h1>
+  <p class="updated">${t.privacyUpdated({ date })}</p>
+  <p>${t.privacyIntro}</p>
 
-  <h3 id="bops">Bops</h3>
-  <p>A bop is one song as boppin knows it: its title, artist, album, length, ISRC (the song's recording code), a link to its cover art, its links in each music app, the song links people pasted for it, and when it was made and last checked. A pasted link is kept without anything after its address, such as a sharing code: a track link as the track's plain address (a YouTube link as its video's address in YouTube Music), an app's own short link (like spotify.link/…) as its address alone.</p>
-  <p>A bop is not tied to the person who pasted it: boppin keeps no name, account, cookie or IP address with it. Bops are kept for as long as boppin runs, so a boppin short link keeps working.</p>
-  <p>Why: to give every boppin short link the same song and links each time it opens (Art. 6(1)(f) GDPR, legitimate interest).</p>
+  <h2 id="what">${t.privacyKeptHeading}</h2>
 
-  <h3 id="song-search">Song search</h3>
-  <p>When you type words into the box instead of pasting a link, boppin sends the words so far to Deezer each time you pause, and when you press Enter, and shows up to five songs Deezer finds under the box. boppin neither keeps nor logs the words you type: its log line for a song search holds only how many characters they had and how many songs came back. A song you pick becomes a bop, as a pasted link does.</p>
-  <p>Why: to find the song you mean (Art. 6(1)(f) GDPR, legitimate interest).</p>
+  <h3 id="saved-music-app">${t.privacyCookieHeading}</h3>
+  <p>${withMarkup(t.privacyCookieWhat, { cookieName: html`<code>saved-music-app</code>`, appExample: html`<code>spotify</code>` })}</p>
+  <p>${t.privacyCookieRemove}</p>
+  <p>${t.privacyCookieWhy}</p>
 
-  <h3 id="country">Your country</h3>
-  <p>When you open a share page, boppin reads the country Cloudflare gives for your connection, to put the music apps people use in your country first. boppin does not store it.</p>
-  <p>Why: to show you the apps you are most likely to use (Art. 6(1)(f) GDPR, legitimate interest).</p>
+  <h3 id="bops">${t.privacyBopsHeading}</h3>
+  <p>${t.privacyBopsWhat}</p>
+  <p>${t.privacyBopsKept}</p>
+  <p>${t.privacyBopsWhy}</p>
 
-  <h3 id="logs">Request logs</h3>
-  <p>boppin's host, Cloudflare, logs each request to boppin: the address asked for, the method, the time, the answer, and other details of the request Cloudflare has. Those details can include your IP address, your browser and your approximate location. For one request in ten, Cloudflare also keeps a trace of how long each step took. boppin's own log lines name songs, bops and errors, never visitors; but a line naming the bop a paste made sits beside Cloudflare's log of that request. The logs and traces are deleted after 3 days.</p>
-  <p>Why: to find and fix faults and abuse (Art. 6(1)(f) GDPR, legitimate interest).</p>
+  <h3 id="song-search">${t.privacySearchHeading}</h3>
+  <p>${t.privacySearchWhat}</p>
+  <p>${t.privacySearchWhy}</p>
 
-  <h3 id="cover-art">Cover art</h3>
-  <p>A song's cover art is loaded straight from the music app it came from, such as Spotify, Apple Music or Deezer. Your browser asks that app's servers for the image, so they see your IP address and browser. boppin tells your browser not to say which page the image is on.</p>
+  <h3 id="country">${t.privacyCountryHeading}</h3>
+  <p>${t.privacyCountryWhat}</p>
+  <p>${t.privacyCountryWhy}</p>
 
-  <h2 id="youtube">YouTube</h2>
-  <p>boppin uses YouTube API Services. To find a song's link in YouTube Music, or to read the song behind a pasted YouTube link, boppin sends YouTube the song's title and artist, or the pasted video's ID, nothing about you, and reads no YouTube account data. Google's handling of data is described in the ${GOOGLE_PRIVACY}.</p>
+  <h3 id="logs">${t.privacyLogsHeading}</h3>
+  <p>${t.privacyLogsWhat}</p>
+  <p>${t.privacyLogsWhy}</p>
 
-  <h2 id="recipients">Who else receives data</h2>
+  <h3 id="cover-art">${t.privacyCoverArtHeading}</h3>
+  <p>${t.privacyCoverArtWhat}</p>
+
+  <h2 id="youtube">${t.privacyYoutubeHeading}</h2>
+  <p>${withMarkup(t.privacyYoutubeWhat, { googlePrivacyPolicy: link("https://www.google.com/policies/privacy", t.privacyGooglePolicyLink) })}</p>
+
+  <h2 id="recipients">${t.privacyRecipientsHeading}</h2>
   <ul>
-    <li>Cloudflare, Inc., which hosts boppin, processes every request on boppin's behalf, including your IP address. Cloudflare is based in the USA; it transfers data there under its certification to the EU-U.S. Data Privacy Framework.</li>
-    <li>The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, never anything about you. Deezer receives the words of a song search as well, with nothing that says who typed them.</li>
-    <li>When you open a link to a music app, you leave boppin; that app's own privacy policy applies.</li>
+    <li>${t.privacyRecipientsCloudflare}</li>
+    <li>${t.privacyRecipientsMusicApps}</li>
+    <li>${t.privacyRecipientsLeaving}</li>
   </ul>
 
-  <h2 id="rights">Your rights</h2>
-  <p>You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR).</p>
-  <p>You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR).</p>
+  <h2 id="rights">${t.privacyRightsHeading}</h2>
+  <p>${t.privacyRightsWhat}</p>
+  <p>${t.privacyRightsComplain}</p>
 
-  <h2 id="terms">Terms</h2>
-  <p>boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the ${YOUTUBE_TERMS}.</p>
+  <h2 id="contact">${t.privacyContactHeading}</h2>
+  <p>${withMarkup(t.privacyContactWhat, { email: link(`mailto:${CONTACT}`, CONTACT) })}</p>
 
-  <h2 id="changes">Changes</h2>
-  <p>This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed.</p>
+  <h2 id="terms">${t.privacyTermsHeading}</h2>
+  <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
+
+  <h2 id="changes">${t.privacyChangesHeading}</h2>
+  <p>${t.privacyChangesWhat}</p>
 </main>
 <footer class="foot">
-  ${wordmark("en")}
-  <a href="/">Share a bop</a>
-  ${privacyLink("en")}
+  ${wordmark(language)}
+  <a href="/">${t.shareBopLink}</a>
+  ${privacyLink(language)}
 </footer>`;
+}
 
-export function privacyPage(): Response {
+/** The markdown stays English, as every page's does. */
+export function privacyPage(language: Language): Response {
+  const t = TEXTS[language];
   return pageResponse({
-    language: "en",
-    title: `${TITLE} · ${SITE_NAME}`,
-    description: "What boppin keeps, what it reads, who receives it, and the terms of using boppin.",
+    language,
+    title: `${t.privacyTitle} · ${SITE_NAME}`,
+    description: t.privacyDescription,
     bodyClass: "doc",
-    body: BODY,
-    markdown: () => docMarkdown(BODY.value),
+    body: body(language),
+    markdownMeta: { title: `${TEXTS.en.privacyTitle} · ${SITE_NAME}`, description: TEXTS.en.privacyDescription },
+    markdown: () => docMarkdown(body("en").value),
   });
 }

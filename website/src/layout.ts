@@ -41,6 +41,8 @@ export interface PageOptions {
    * `origin` is for pages built without one: an agent follows absolute links only.
    */
   markdown: (origin: string) => string;
+  /** The markdown's frontmatter for a page in another language, since markdown stays English. */
+  markdownMeta?: { title: string; description: string };
 }
 
 /**
@@ -177,6 +179,7 @@ export function messagePage(language: Language, message: Message, status: number
       description: TEXTS[language].sitePitch,
       bodyClass: "plain",
       noindex: true,
+      markdownMeta: { title: `${message("en").title} · ${SITE_NAME}`, description: TEXTS.en.sitePitch },
       markdown: (origin) => {
         const english = message("en");
         return `# ${mdText(english.title)}\n\n${mdText(english.text)}\n\n${mdLink(TEXTS.en.convertSongLink, `${origin}/`)}`;

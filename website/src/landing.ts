@@ -75,6 +75,10 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     },
     script: SCRIPT,
     data: { ...pasteBoxData(language), ...suggestionsData(language) },
+    markdownMeta: {
+      title: SITE_NAME,
+      description: TEXTS.en.landingDescription({ musicApps: musicAppList("en", context.sourceMusicApps) }),
+    },
     markdown: () => landingMarkdown(context, context.shows === "paste-failed" ? context.englishError : null),
     body: html`<main class="wrap" id="main">
   <header class="hero">
