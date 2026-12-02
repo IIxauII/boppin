@@ -230,14 +230,14 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .app .find,.app.is-search .go{opacity:0;transform:scale(.6)}
 .app.is-search .find{opacity:1;transform:none}
 /* The one pane of glass, on purpose: it floats over the page, and it is small and only there when asked. */
-.remember{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
+.save-offer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
   display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;padding:16px;border-radius:16px;border:1px solid var(--line-strong);
   background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s cubic-bezier(.2,.8,.2,1)}
-.remember p{flex:1 1 100%;font-size:16px;line-height:1.4}
-.remember .btn{flex:1;min-height:46px;padding:0 14px;font-size:14px}
-.remember .yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.remember .yes:hover{opacity:.85}
-.remember .no{background:transparent}
+.save-offer p{flex:1 1 100%;font-size:16px;line-height:1.4}
+.save-offer .btn{flex:1;min-height:46px;padding:0 14px;font-size:14px}
+.save-offer .yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.save-offer .yes:hover{opacity:.85}
+.save-offer .no{background:transparent}
 @keyframes rise{from{opacity:0;transform:translate(-50%,14px)}}
 
 @media (min-width:880px){

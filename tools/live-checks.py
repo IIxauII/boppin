@@ -137,22 +137,22 @@ for svc, sid in shares.items():
     if not real:
         ok(4, svc, False, "no other service has a real track link for this share"); continue
     target, want = real[0]["music_app"], real[0]["url"]
-    st, h, _ = curl(f"{base}/s/{sid}?app={target}", "-c", jar)
+    st, h, _ = curl(f"{base}/s/{sid}?music-app={target}", "-c", jar)
     st2, h2, _ = curl(f"{base}/s/{sid}", "-b", jar)
-    passed = st == 302 and "app=" + target in h.get("set-cookie", "") and st2 == 302 and h2.get("location") == want
-    ok(4, svc, passed, f"GET /s/{sid}?app={target} -> {st}, Set-Cookie: {h.get('set-cookie')}; second GET /s/{sid} with cookie -> {st2} Location: {h2.get('location')}")
+    passed = st == 302 and "saved-music-app=" + target in h.get("set-cookie", "") and st2 == 302 and h2.get("location") == want
+    ok(4, svc, passed, f"GET /s/{sid}?music-app={target} -> {st}, Set-Cookie: {h.get('set-cookie')}; second GET /s/{sid} with cookie -> {st2} Location: {h2.get('location')}")
     os.path.exists(jar) and os.remove(jar)
 
 # Link-preview bots must get the page, not the redirect, even with the cookie.
 for name, ua in [("iMessage", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0"), ("WhatsApp", "WhatsApp/2.23.20.0 A")]:
     for svc, sid in shares.items():
-        cmd = ["curl", "-s", "--max-time", "30", "-D", "-", "-A", ua, "-H", "Cookie: app=deezer"] + pin + [f"{base}/s/{sid}"]
+        cmd = ["curl", "-s", "--max-time", "30", "-D", "-", "-A", ua, "-H", "Cookie: saved-music-app=deezer"] + pin + [f"{base}/s/{sid}"]
         raw = subprocess.run(cmd, capture_output=True, text=True).stdout
         head, _, page = raw.partition("\n\n")
         st = int(head.split()[1])
         og = {k: (re.search(rf'<meta property="og:{k}" content="([^"]*)"', page) or [None, None])[1] for k in ("title", "image", "url")}
         passed = st == 200 and all(og.values()) and og["url"] == f"{base}/s/{sid}"
-        ok(5, f"{name}/{svc}", passed, f"GET /s/{sid} (UA {name}, Cookie app=deezer) -> {st}; og:title={htmlmod.unescape(og['title'] or '')!r} og:image={og['image']} og:url={og['url']}")
+        ok(5, f"{name}/{svc}", passed, f"GET /s/{sid} (UA {name}, Cookie saved-music-app=deezer) -> {st}; og:title={htmlmod.unescape(og['title'] or '')!r} og:image={og['image']} og:url={og['url']}")
 
 for svc, sid in shares.items():
     st, h, _ = post(links[svc] + ("&" if "?" in links[svc] else "?") + "utm_source=again")

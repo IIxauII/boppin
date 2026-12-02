@@ -92,17 +92,17 @@ async function open({ cookie = null, looking = true, country = null, script = tr
 }
 
 const TIDAL = TIDAL_LINK.url;
-const order = (page) => page.$$eval("a.app", (all) => all.map((a) => a.dataset.app).join(" "));
+const order = (page) => page.$$eval("a.app", (all) => all.map((a) => a.dataset.musicApp).join(" "));
 const buttonStyles = (page) => page.$$eval("a.app", (all) => new Set(all.map((a) => { const s = getComputedStyle(a); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.color, s.opacity, s.fontWeight, a.getBoundingClientRect().height].join("|"); })).size);
 const boxes = (page) => page.$$eval("a.app", (all) => all.map((a) => { const r = a.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }));
 const appleState = (page) =>
-  page.$eval('a.app[data-app="apple"]', (a) => ({
+  page.$eval('a.app[data-music-app="apple"]', (a) => ({
     search: a.classList.contains("is-search"),
     href: a.href,
     go: Number(getComputedStyle(a.querySelector(".go")).opacity),
     find: Number(getComputedStyle(a.querySelector(".find")).opacity),
   }));
-const appleTurnsReal = (page, timeout) => page.waitForFunction(() => !document.querySelector('a.app[data-app="apple"]').classList.contains("is-search"), null, { timeout });
+const appleTurnsReal = (page, timeout) => page.waitForFunction(() => !document.querySelector('a.app[data-music-app="apple"]').classList.contains("is-search"), null, { timeout });
 /** Records every change to the page outside Apple's button, from now on. */
 const watchOutsideApple = (page) =>
   page.evaluate(() => {
@@ -110,7 +110,7 @@ const watchOutsideApple = (page) =>
     new MutationObserver((records) => {
       for (const record of records) {
         const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
-        if (!element?.closest('a.app[data-app="apple"]')) window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
+        if (!element?.closest('a.app[data-music-app="apple"]')) window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
       }
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   });
@@ -150,10 +150,10 @@ const watchOutsideApple = (page) =>
 {
   const { page, context, problems } = await open({ country: "DE", socket: (ws) => setTimeout(() => ws.send(wire.found([TIDAL_LINK])), 500) });
   const before = await order(page);
-  const tidal = page.locator('a.app[data-app="tidal"]');
+  const tidal = page.locator('a.app[data-music-app="tidal"]');
   check("from Germany five Apps show and the rest are behind a closed \"More apps\"", before === "spotify youtube amazon apple deezer tidal soundcloud qobuz audiomack bandcamp qqmusic" && (await page.locator("a.app:visible").count()) === 5 && !(await tidal.isVisible()), before);
   check('"More apps" says how many it holds', (await page.locator("details.more summary").innerText()).replace(/\s+/g, " ").trim() === "More apps 6");
-  await page.waitForFunction(() => !document.querySelector('a.app[data-app="tidal"]').classList.contains("is-search"), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('a.app[data-music-app="tidal"]').classList.contains("is-search"), null, { timeout: 5000 }).catch(() => {});
   check("a real link swaps into a button behind the closed \"More apps\", and nothing is reordered", (await tidal.getAttribute("href")) === TIDAL && !(await tidal.isVisible()) && (await order(page)) === before && problems.length === 0, `${await tidal.getAttribute("href")} ${await order(page)} ${problems.join("; ")}`);
   await page.locator("details.more summary").click();
   check("opened, it shows the found link as a real one", (await tidal.isVisible()) && (await page.getByRole("link", { name: "Open in Tidal", exact: true }).count()) === 1);
@@ -164,10 +164,10 @@ const watchOutsideApple = (page) =>
 for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 255, 255)"]]) {
   const { page, context } = await open({ country: "DE", looking: false, colorScheme });
   await page.locator("details.more summary").click();
-  const tidal = page.locator('a.app[data-app="tidal"]');
+  const tidal = page.locator('a.app[data-music-app="tidal"]');
   const row = await tidal.evaluate((a) => {
     const font = (name) => { const style = getComputedStyle(name); return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" "); };
-    const spotify = document.querySelector('a.app[data-app="spotify"]');
+    const spotify = document.querySelector('a.app[data-music-app="spotify"]');
     return { fill: getComputedStyle(a.querySelector("svg.ic path")).fill, font: font(a.querySelector(".name")), spotifyFont: font(spotify.querySelector(".name")), height: a.getBoundingClientRect().height, spotify: spotify.getBoundingClientRect().height };
   });
   check(`${colorScheme}: TIDAL's diamond is ${ink}, its name in the same font as Spotify's, on a row as tall as the others`, row.fill === ink && row.font === row.spotifyFont && row.height === row.spotify, JSON.stringify(row));
@@ -179,7 +179,7 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
 
 {
   const { page, context } = await open({ country: "DE", script: false, looking: false });
-  const hidden = page.locator('a.app[data-app="soundcloud"]');
+  const hidden = page.locator('a.app[data-music-app="soundcloud"]');
   const closed = !(await hidden.isVisible());
   await page.locator("details.more summary").click();
   check('"More apps" opens with the page\'s script blocked', closed && (await hidden.isVisible()) && (await page.locator("a.app:visible").count()) === 11);
@@ -190,11 +190,11 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
 }
 
 {
-  const { page, context } = await open({ country: "DE", cookie: "app=tidal", looking: false });
+  const { page, context } = await open({ country: "DE", cookie: "saved-music-app=tidal", looking: false });
   const first = page.locator("a.app").first();
   const tag = first.locator(".tag");
   const gap = await first.evaluate((a) => a.querySelector(".tag").getBoundingClientRect().left - a.querySelector(".name").getBoundingClientRect().right);
-  check('the Saved app is first, with "Saved" right after its name', (await first.getAttribute("data-app")) === "tidal" && (await tag.innerText()) === "Saved" && gap >= 0 && gap <= 12, `gap ${gap}`);
+  check('the Saved music app is first, with "Saved" right after its name', (await first.getAttribute("data-music-app")) === "tidal" && (await tag.innerText()) === "Saved" && gap >= 0 && gap <= 12, `gap ${gap}`);
   await context.close();
 }
 
@@ -202,7 +202,7 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
   const { page, context } = await open({ reducedMotion: "reduce", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 500) });
   await appleTurnsReal(page, 5000);
   const state = await appleState(page);
-  const duration = await page.$eval('a.app[data-app="apple"] .go', (svg) => getComputedStyle(svg).transitionDuration);
+  const duration = await page.$eval('a.app[data-music-app="apple"] .go', (svg) => getComputedStyle(svg).transitionDuration);
   check("with reduced motion it changes without the fade", state.go === 1 && state.find === 0 && /^0s/.test(duration), `${JSON.stringify(state)} transition ${duration}`);
   await context.close();
 }
@@ -229,18 +229,18 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
 }
 
 {
-  const { page, context } = await open({ cookie: "app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 2000) });
+  const { page, context } = await open({ cookie: "saved-music-app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 2000) });
   await page.waitForURL(APPLE, { timeout: 8000 }).catch(() => {});
-  check("Auto-open opens the Saved app's link that arrives within 10 s", page.url() === APPLE, `now at ${page.url()}`);
+  check("Auto-open opens the Saved music app's link that arrives within 10 s", page.url() === APPLE, `now at ${page.url()}`);
   await context.close();
 }
 
 {
-  const { page, context } = await open({ cookie: "app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 10500) });
+  const { page, context } = await open({ cookie: "saved-music-app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 10500) });
   // A wrong Auto-open navigates away mid-wait; the URL check below names that failure.
   const turned = await appleTurnsReal(page, 15000).then(() => true, () => false);
   await wait(800);
-  check("a Saved app's link after 10 s turns its button real and opens nothing", turned && page.url() === PAGE, `now at ${page.url()}`);
+  check("a Saved music app's link after 10 s turns its button real and opens nothing", turned && page.url() === PAGE, `now at ${page.url()}`);
   await context.close();
 }
 
@@ -285,7 +285,7 @@ for (const [name, socket] of [
 {
   const { page, context, problems } = await open({ everyAppASearch: true, socket: (ws) => ws.send(wire.found(EVERY_APP_FOUND)) });
   await wait(800);
-  const hrefs = await page.$$eval("a.app", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
+  const hrefs = await page.$$eval("a.app", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-music-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
   const missed = EVERY_APP_FOUND.filter((link) => hrefs[link.musicApp] !== link.url).map((link) => `${link.musicApp}: ${hrefs[link.musicApp]}`);
   check("a found link swaps in for every Catalog App with a link host", EVERY_APP_FOUND.length > 0 && missed.length === 0 && problems.length === 0, [...missed, ...problems].join("; "));
   await context.close();
@@ -304,16 +304,16 @@ for (const [name, socket] of [
   const ws = await Promise.race([socket, wait(5000)]);
   check("the page opens its socket", ws !== undefined);
   await page.evaluate((ids) => {
-    const apple = document.querySelector('a.app[data-app="apple"]');
+    const apple = document.querySelector('a.app[data-music-app="apple"]');
     for (const id of ids) {
       const copy = apple.cloneNode(true);
-      copy.setAttribute("data-app", id);
+      copy.setAttribute("data-music-app", id);
       apple.after(copy);
     }
   }, found.map((link) => link.musicApp));
   ws?.send(wire.found([refused, ...found]));
   await wait(800);
-  const hrefs = await page.$$eval("a.app:not(.is-search)", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.href])));
+  const hrefs = await page.$$eval("a.app:not(.is-search)", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-music-app"), a.href])));
   for (const link of found) check(`a found link swaps in for the App id ${link.musicApp}`, hrefs[link.musicApp] === link.url, hrefs[link.musicApp] ?? "still a search link");
   const taken = await page.$$eval("a.app", (all, url) => all.filter((a) => a.href === url).length, refused.url);
   check("a link under an id the check refuses changes nothing, with no error", (await appleState(page)).search && taken === 0 && problems.length === 0, problems.join("; "));
@@ -645,35 +645,35 @@ for (const [colorScheme, ink, paper] of [["light", "rgb(0, 0, 0)", "rgb(255, 255
 
 {
   const { page, context, problems } = await open({ looking: false });
-  const bar = page.locator(".remember");
-  const shows = async () => ((await bar.isVisible()) ? { says: (await bar.locator("p").innerText()).trim(), yes: await bar.locator("[data-remember-yes]").evaluate((a) => a.href) } : null);
+  const offer = page.locator(".save-offer");
+  const shows = async () => ((await offer.isVisible()) ? { says: (await offer.locator("p").innerText()).trim(), yes: await offer.locator("[data-save-offer-yes]").evaluate((a) => a.href) } : null);
   const atLoad = await shows();
-  await page.click('a.app[data-app="spotify"]');
+  await page.click('a.app[data-music-app="spotify"]');
   const spotify = await shows();
-  await page.click('a.app[data-app="deezer"]');
+  await page.click('a.app[data-music-app="deezer"]');
   const deezer = await shows();
-  await page.click("[data-remember-no]");
+  await page.click("[data-save-offer-no]");
   const dismissed = await shows();
-  const want = (name, id) => JSON.stringify({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${PAGE}?app=${id}` });
-  check("a click on an App's button shows the bar that offers to save that App, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
+  const want = (name, id) => JSON.stringify({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${PAGE}?music-app=${id}` });
+  check("a click on an App's button shows the offer to save that App, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
   check('a click on another App\'s button moves the offer to that App, and "Not now" hides it', JSON.stringify(deezer) === want("Deezer", "deezer") && dismissed === null && problems.length === 0, JSON.stringify({ deezer, dismissed, problems }));
   await context.close();
 }
 
 {
   // Tidal has only a search link here, so the page shows and is not Auto-opened.
-  const { page, context } = await open({ looking: false, cookie: "app=tidal" });
-  await page.click('a.app[data-app="tidal"]');
-  const onSaved = await page.locator(".remember").isVisible();
-  await page.click('a.app[data-app="spotify"]');
-  check("a click on the Saved app's own button offers nothing, and one on another App's offers to save that one", !onSaved && (await page.locator(".remember [data-remember-name]").innerText()) === "Spotify" && (await page.locator(".remember").isVisible()));
+  const { page, context } = await open({ looking: false, cookie: "saved-music-app=tidal" });
+  await page.click('a.app[data-music-app="tidal"]');
+  const onSaved = await page.locator(".save-offer").isVisible();
+  await page.click('a.app[data-music-app="spotify"]');
+  check("a click on the Saved music app's own button offers nothing, and one on another App's offers to save that one", !onSaved && (await page.locator(".save-offer [data-save-offer-name]").innerText()) === "Spotify" && (await page.locator(".save-offer").isVisible()));
   await context.close();
 }
 
 {
   const { page, context } = await open({ looking: false, script: false });
-  await page.click('a.app[data-app="spotify"]');
-  check("with the page's script blocked the offer to save an App never shows", !(await page.locator(".remember").isVisible()));
+  await page.click('a.app[data-music-app="spotify"]');
+  check("with the page's script blocked the offer to save an App never shows", !(await page.locator(".save-offer").isVisible()));
   await context.close();
 }
 
@@ -688,7 +688,7 @@ const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, De
  * (JSON to the script, the share page to a form post), "refused" as it answers one it
  * refuses, "fail-fetch" by failing the script's post (a plain submit then gets the bop). `posts`
  * says which of the two sent each. `loads` lists each load of the landing page and the share page.
- * The share page is rendered with the Saved app in `cookie`, and `socket(ws)` plays the Bop's
+ * The share page is rendered with the Saved music app in `cookie`, and `socket(ws)` plays the Bop's
  * object for it. `beforeLoad(context)` runs before the page loads.
  */
 async function openLanding({ script = true, failed = null, viewport = { width: 390, height: 844 }, suggest = () => ({ rows: SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null, beforeLoad } = {}) {
@@ -1373,7 +1373,7 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
 {
   // Apple Music is saved and has only a search link, so a Receiver would be Auto-opened on its real link arriving.
   const { page, context, problems } = await openLanding({
-    cookie: "app=apple",
+    cookie: "saved-music-app=apple",
     socket: (ws) => {
       ws.send(wire.snapshot());
       setTimeout(() => ws.send(APPLE_FOUND), 600);
@@ -1385,7 +1385,7 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   await appleTurnsReal(page, 5000).catch(() => {});
   await wait(500);
   const apple = await appleState(page);
-  check("a Maker with a Saved app stays on the share page when that App's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
+  check("a Maker with a Saved music app stays on the share page when that App's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
   await context.close();
 }
 

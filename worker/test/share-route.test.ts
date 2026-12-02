@@ -39,14 +39,14 @@ function liveData(page: string): Record<string, string> {
 
 /** A share page's Apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function apps(page: string): { shown: string[]; more: string[] } {
-  const ids = (part: string) => [...part.matchAll(/<a class="app [^>]*data-app="(\w+)"/g)].map((match) => match[1] ?? "");
+  const ids = (part: string) => [...part.matchAll(/<a class="app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
   const [shown = "", more = ""] = page.split("<details");
   return { shown: ids(shown), more: ids(more) };
 }
 
 /** One App's button on a share page, from its opening tag to its closing one. */
 function appRow(page: string, app: AppId): string {
-  return new RegExp(`<a class="app [^>]*data-app="${app}".*?</a>`, "s").exec(page)?.[0] ?? "";
+  return new RegExp(`<a class="app [^>]*data-music-app="${app}".*?</a>`, "s").exec(page)?.[0] ?? "";
 }
 
 async function appsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: string[]; more: string[] }> {
@@ -104,12 +104,12 @@ describe("shareRoute: the Apps of a share page", () => {
     expect(await stack("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
   });
 
-  it("puts the Saved app first whatever the country, tagged \"Saved\"", async () => {
-    const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE", headers: { Cookie: "app=tidal" } });
+  it("puts the Saved music app first whatever the country, tagged \"Saved\"", async () => {
+    const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE", headers: { Cookie: "saved-music-app=tidal" } });
     const page = await response.text();
     expect(apps(page)).toEqual({ shown: ["tidal", "spotify", "youtube", "amazon", "apple"], more: ["deezer", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(page.match(/<span class="tag">Saved<\/span>/g)).toHaveLength(1);
-    expect(page).toMatch(/data-app="tidal"[^>]*>.*?Tidal.*?<span class="tag">Saved<\/span>.*?data-app="spotify"/s);
+    expect(page).toMatch(/data-music-app="tidal"[^>]*>.*?Tidal.*?<span class="tag">Saved<\/span>.*?data-music-app="spotify"/s);
   });
 
   it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other App: \"Tidal search\" or \"Open in Tidal\"", async () => {
@@ -121,7 +121,7 @@ describe("shareRoute: the Apps of a share page", () => {
   });
 
   it("gives a Preview bot the default order and no \"Saved\" tag, whatever cookie and country its request carries", async () => {
-    const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "FR", headers: { Cookie: "app=tidal", "User-Agent": "Slackbot-LinkExpanding 1.0" } })).text();
+    const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "FR", headers: { Cookie: "saved-music-app=tidal", "User-Agent": "Slackbot-LinkExpanding 1.0" } })).text();
     expect(apps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(page).not.toContain("Saved");
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
@@ -164,41 +164,41 @@ describe("shareRoute: GET /s/<id>", () => {
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
     const page = await response.text();
     expect(page).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
-    expect(liveData(page)).toEqual({ current: "" });
+    expect(liveData(page)).toEqual({ "saved-music-app": "" });
   });
 
   it("tells the page where to listen while a look runs", async () => {
     const page = await (await visit(ID, store(true).open)).text();
-    expect(liveData(page)).toEqual({ current: "", live: `/s/${ID}/live`, links: `/s/${ID}/links`, "auto-open": "" });
+    expect(liveData(page)).toEqual({ "saved-music-app": "", live: `/s/${ID}/live`, links: `/s/${ID}/links`, "auto-open": "" });
   });
 
-  it("names the Saved app the page Auto-opens if its real link arrives while a look runs", async () => {
-    const waits = await visit(ID, store(true).open, { headers: { Cookie: "app=tidal" } });
+  it("names the Saved music app the page Auto-opens if its real link arrives while a look runs", async () => {
+    const waits = await visit(ID, store(true).open, { headers: { Cookie: "saved-music-app=tidal" } });
     expect(waits.status).toBe(200);
-    expect(liveData(await waits.text())).toMatchObject({ current: "tidal", "auto-open": "tidal" });
-    const shown = await visit(ID, store(true).open, { query: "?show=1", headers: { Cookie: "app=tidal" } });
-    expect(liveData(await shown.text())).toMatchObject({ current: "tidal", "auto-open": "" });
+    expect(liveData(await waits.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "tidal" });
+    const shown = await visit(ID, store(true).open, { query: "?show=1", headers: { Cookie: "saved-music-app=tidal" } });
+    expect(liveData(await shown.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "" });
   });
 
-  it("saves the App named by ?app= and comes back to the page, which confirms it", async () => {
-    const response = await visit(ID, store().open, { query: "?app=tidal" });
+  it("saves the App named by ?music-app= and comes back to the page, which confirms it", async () => {
+    const response = await visit(ID, store().open, { query: "?music-app=tidal" });
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(`/s/${ID}?show=1&saved=tidal`);
-    expect(response.headers.get("Set-Cookie")).toBe("app=tidal; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
+    expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=tidal; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
   });
 
-  it("Auto-opens the Saved app's real link, even while a look runs", async () => {
+  it("Auto-opens the Saved music app's real link, even while a look runs", async () => {
     for (const looking of [false, true]) {
-      const response = await visit(ID, store(looking).open, { headers: { Cookie: "app=spotify" } });
+      const response = await visit(ID, store(looking).open, { headers: { Cookie: "saved-music-app=spotify" } });
       expect(response.status).toBe(302);
       expect(response.headers.get("Location")).toBe(SPOTIFY_TRACK);
     }
   });
 
   it.each([
-    ["the page is asked for with ?show=1", { query: "?show=1", headers: { Cookie: "app=spotify" } }],
-    ["a Preview bot asks", { headers: { Cookie: "app=spotify", "User-Agent": "Slackbot-LinkExpanding 1.0" } }],
-    ["the Saved app has only a search link", { headers: { Cookie: "app=tidal" } }],
+    ["the page is asked for with ?show=1", { query: "?show=1", headers: { Cookie: "saved-music-app=spotify" } }],
+    ["a Preview bot asks", { headers: { Cookie: "saved-music-app=spotify", "User-Agent": "Slackbot-LinkExpanding 1.0" } }],
+    ["the Saved music app has only a search link", { headers: { Cookie: "saved-music-app=tidal" } }],
   ])("shows the page instead of Auto-opening when %s", async (_, init) => {
     const response = await visit(ID, store().open, init);
     expect(response.status).toBe(200);

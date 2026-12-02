@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { isPreviewBot } from "../src/bots";
-import { landingDecision } from "../src/saved-app";
+import { landingDecision } from "../src/saved-music-app";
 
-function savedApp(cookie: string | null): string | null {
+function savedMusicApp(cookie: string | null): string | null {
   const request = new Request("https://boppin.test/", { headers: cookie === null ? {} : { Cookie: cookie } });
   return landingDecision(request, new URL(request.url), "paste-box").current;
 }
 
-describe("the Saved app cookie", () => {
+describe("the Saved music app cookie", () => {
   it.each([
-    ["app=deezer", "deezer"],
-    ["a=1; app=apple; b=2", "apple"],
-    ["app=spotify;other=x", "spotify"],
-    ["app=unknown", null],
-    ["app=", null],
-    ["notapp=deezer", null],
-    ["xapp=deezer", null],
+    ["saved-music-app=deezer", "deezer"],
+    ["a=1; saved-music-app=apple; b=2", "apple"],
+    ["saved-music-app=spotify;other=x", "spotify"],
+    ["saved-music-app=unknown", null],
+    ["saved-music-app=", null],
+    ["notsaved-music-app=deezer", null],
+    ["xsaved-music-app=deezer", null],
     ["svc=deezer", null],
     [null, null],
   ])("%j → %s", (cookie, expected) => {
-    expect(savedApp(cookie)).toBe(expected);
+    expect(savedMusicApp(cookie)).toBe(expected);
   });
 });
 

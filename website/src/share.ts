@@ -1,5 +1,5 @@
 import { inVisitorOrder, type Country, appName, type AppId } from "@boppin/catalog";
-import type { ShareView } from "./saved-app";
+import type { ShareView } from "./saved-music-app";
 import { isRealMatch, LOOK_LOCK_MS, type AppLink, type Bop } from "@boppin/bop";
 import { appIcon } from "./app-icons";
 import { html, trusted, type SafeHtml } from "./html";
@@ -19,7 +19,7 @@ const END = trusted(
 const OPEN_IN = "Open in ";
 
 /**
- * `data-save` is the link the remember bar's Yes button takes to save this App. The accessible name
+ * `data-save` is the link the save offer's Yes button takes to save this App. The accessible name
  * is "Open in Spotify" for a real link and "YouTube Music search" for a search link; the page's
  * script writes the same when it swaps a real link in, which is why the "Saved" tag sits beside
  * the name and not in it.
@@ -28,7 +28,7 @@ function appButton(link: AppLink, saveUrl: string, saved: boolean): SafeHtml {
   const name = appName(link.musicApp);
   const real = isRealMatch(link.match);
   const label = real ? html`<span class="sr-only">${OPEN_IN}</span>${name}` : html`${name}<span class="sr-only"> search</span>`;
-  return html`<a class="app app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${appIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
+  return html`<a class="app app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${appIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
 }
 
 // The record's label is the same cover image, so it costs no second download.
@@ -81,14 +81,14 @@ function passOn(shareUrl: string, headline: string, maker: boolean): SafeHtml {
 
 function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headline: string): SafeHtml {
   const { recording } = bop;
-  const { savedApp } = context;
-  const button = (link: AppLink) => appButton(link, savedApp.saveUrl(link.musicApp), link.musicApp === savedApp.current);
-  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedApp.current });
+  const { savedMusicAppView } = context;
+  const button = (link: AppLink) => appButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
+  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
     ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
-    ${passOn(shareUrl, headline, savedApp.maker !== null)}
+    ${passOn(shareUrl, headline, savedMusicAppView.maker !== null)}
   </div>
   <nav class="apps" aria-label="Listen on">
     ${shown.map(button)}
@@ -100,7 +100,7 @@ export interface SharePageContext {
   origin: string;
   /** Null for no country, and for a Preview bot whatever its request says. */
   country: Country | null;
-  savedApp: ShareView;
+  savedMusicAppView: ShareView;
   /** A look for the bop is running: the page listens for its real links. */
   looking: boolean;
 }
@@ -126,7 +126,7 @@ function listen(livePath, linksPath, autoOpen) {
 
   function turnReal(link) {
     if (!link || !${APP_ID_PATTERN}.test(link.musicApp) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
-    var button = document.querySelector('a.app.is-search[data-app="' + link.musicApp + '"]');
+    var button = document.querySelector('a.app.is-search[data-music-app="' + link.musicApp + '"]');
     if (!button) return;
     var lead = document.createElement("span");
     lead.className = "sr-only";
@@ -187,29 +187,29 @@ var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
 if (live) listen(live, body.getAttribute("data-links"), body.getAttribute("data-auto-open"));
-var bar = document.querySelector(".remember");
-if (!bar) return;
+var offer = document.querySelector(".save-offer");
+if (!offer) return;
 
 document.addEventListener("click", function (event) {
   var app = event.target.closest("a.app");
   if (app) {
-    if (app.getAttribute("data-app") === body.getAttribute("data-current")) return;
-    bar.querySelector("[data-remember-name]").textContent = app.getAttribute("data-name");
-    bar.querySelector("[data-remember-yes]").href = app.getAttribute("data-save");
-    bar.hidden = false;
+    if (app.getAttribute("data-music-app") === body.getAttribute("data-saved-music-app")) return;
+    offer.querySelector("[data-save-offer-name]").textContent = app.getAttribute("data-name");
+    offer.querySelector("[data-save-offer-yes]").href = app.getAttribute("data-save");
+    offer.hidden = false;
     return;
   }
-  if (event.target.closest("[data-remember-no]")) bar.hidden = true;
+  if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
 });`);
 
 /** Pure, so warm-up can run it. */
 export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptions {
   const { recording } = bop;
-  const { savedApp } = context;
+  const { savedMusicAppView } = context;
   const shareUrl = `${context.origin}/s/${recording.id}`;
   const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
   const live: Record<string, string> = context.looking
-    ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedApp.autoOpen ?? "" }
+    ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedMusicAppView.autoOpen ?? "" }
     : {};
 
   return {
@@ -224,25 +224,25 @@ export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptio
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
       url: shareUrl,
     },
-    data: { current: savedApp.current ?? "", ...live, ...(savedApp.maker === null ? {} : { address: savedApp.maker.address }) },
+    data: { "saved-music-app": savedMusicAppView.current ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
     markdown: () => shareMarkdown(bop, context),
     body: html`<main class="share-wrap">
   ${artwork(bop, shareUrl)}
   <div class="info">
     ${cardInfo(bop, context, shareUrl, headline)}
-    ${noticeText(savedApp.notice)}
+    ${noticeText(savedMusicAppView.notice)}
   </div>
 </main>
-<div class="remember" role="region" aria-label="Remember this app" hidden>
-  <p>Go straight to <span data-remember-name></span> next time? boppin links will skip this page.</p>
-  <a class="btn yes" data-remember-yes href="/" rel="nofollow">Yes, skip it</a>
-  <button class="btn no" type="button" data-remember-no>Not now</button>
+<div class="save-offer" role="region" aria-label="Remember this app" hidden>
+  <p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>
+  <a class="btn yes" data-save-offer-yes href="/" rel="nofollow">Yes, skip it</a>
+  <button class="btn no" type="button" data-save-offer-no>Not now</button>
 </div>
 <footer class="foot">
   ${wordmark()}
   <a href="/">Share a bop</a>
-  ${savedApp.current === null || savedApp.stopUrl === null ? "" : html`<a href="${savedApp.stopUrl}" rel="nofollow">Stop auto-opening ${appName(savedApp.current)}</a>`}
+  ${savedMusicAppView.current === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${appName(savedMusicAppView.current)}</a>`}
   ${PRIVACY_LINK}
 </footer>`,
   };
