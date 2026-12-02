@@ -1,0 +1,13 @@
+# Node and pnpm come from the root mise.toml.
+
+[tasks.typecheck]
+description = "Run tsc"
+run = "pnpm run typecheck"
+
+[tasks.test]
+description = "Run vitest under Node"
+run = "pnpm test"
+
+[tasks.check]
+description = "Typecheck, then test"
+run = ["pnpm run typecheck", "pnpm test"]

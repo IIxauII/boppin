@@ -5,7 +5,7 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered, PasteError } from "../lib/errors";
+import { BudgetSpent, NotAnswered, PasteError, musicServiceNotAnswering } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
@@ -15,7 +15,6 @@ import type { QueuedFinder } from "../real-links";
 import type { SecretValues } from "../secrets";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
-import { musicServiceNotAnswering } from "./catalog";
 import { findInnerTubeLink, INNERTUBE_SWITCH } from "./innertube";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);

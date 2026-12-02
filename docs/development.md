@@ -4,6 +4,8 @@
 
 - `worker/`: the Worker: its code, tests, recorded responses, D1 migrations and
   `wrangler.jsonc`. For now it also holds boppin.de's pages and their page checks.
+- `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
+  the order a page lists its music apps in, and their marks.
 - `tools/`: scripts that are no build of their own: the Live checks.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
@@ -24,7 +26,7 @@ mise run check                     # every folder's check: the gate before a PR
 
 Without mise, install pnpm at the version `mise.toml` pins, then run
 `pnpm install --frozen-lockfile` in place of the first two lines and
-`pnpm -C worker run typecheck && pnpm -C worker test` in place of the last. With mise but no
+`pnpm -r run typecheck && pnpm -r test` in place of the last. With mise but no
 shell activation, prefix the `pnpm` lines with `mise x --`.
 
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
@@ -38,8 +40,9 @@ adds its `check` there.
 pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it under
 `allowBuilds`; `mise run install` fails on one that isn't listed.
 
-Tests run in the Workers runtime and never touch the network: they answer from recorded
-responses in `worker/test/fixtures/`, whose README says where and how each was recorded.
+The Worker's tests run in the Workers runtime and never touch the network: they answer from
+recorded responses in `worker/test/fixtures/`, whose README says where and how each was
+recorded. A library's tests run under Node.
 
 The pages' browser-side scripts (share page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
@@ -59,7 +62,7 @@ A finder, source app or ISRC source missing a Worker secret it needs is switched
 ## Check the live site
 
 Run from the commit that is live: the checks expect one button per App in this checkout's
-`worker/src/apps/catalog.ts`.
+`libs/catalog/src/catalog.ts`.
 
 ```sh
 python3 tools/live-checks.py https://boppin.de '<spotify link>' '<apple music link>' '<deezer link>'

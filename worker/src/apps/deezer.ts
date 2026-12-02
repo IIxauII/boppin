@@ -6,7 +6,7 @@ import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize
 import type { Finder, FoundDetails } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
-import { asLink } from "./catalog";
+import { asLink } from "./app-links";
 
 const HOSTS = new Set(["deezer.com", "www.deezer.com"]);
 const SHORT_HOSTS = new Set(["deezer.page.link", "dzr.page.link", "link.deezer.com"]);

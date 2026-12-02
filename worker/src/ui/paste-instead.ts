@@ -1,5 +1,5 @@
 import type { PasteError } from "../lib/errors";
-import { appName } from "../apps/catalog";
+import { appName } from "@boppin/catalog";
 import type { SourceApp } from "../source-apps";
 
 /** `apps` in the order the source app entries table has them: "Spotify, Apple Music or Deezer". */

@@ -1,6 +1,4 @@
-import { PasteError } from "../lib/errors";
-import { titleForSearch } from "../lib/normalize";
-import type { Candidate, MatchKind, AppId, AppLink, TrackMeta } from "../types";
+export type AppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "soundcloud" | "tidal" | "qobuz" | "audiomack" | "qqmusic" | "bandcamp";
 
 /**
  * An exact host (`open.spotify.com`), or `*.` and a domain for its subdomains but not the domain
@@ -102,18 +100,6 @@ export function appName(id: AppId): string {
   return BY_ID.get(id)?.name ?? id;
 }
 
-/** Names no App: which services boppin asks behind a paste is its own business, not the visitor's. */
-export function musicServiceNotAnswering(): PasteError {
-  return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
-}
-
-export function searchLink(app: AppId, track: Pick<TrackMeta, "title" | "artist">): AppLink {
-  const info = BY_ID.get(app);
-  if (info === undefined) throw new Error(`unknown App: ${app}`);
-  const query = [track.artist, titleForSearch(track.title)].filter((part) => part.length > 0).join(" ");
-  return { provider: app, providerId: null, url: info.searchUrl(query), match: "search" };
-}
-
 function matchesHost(host: Host, hostname: string): boolean {
   return host.startsWith("*.") ? hostname.endsWith(host.slice(1)) : hostname === host;
 }
@@ -131,7 +117,7 @@ export function httpsOn(url: string, hosts: readonly Host[]): boolean {
  * A track link is a button target and a redirect target, so it must be on the app it claims to be
  * on, whatever the app's API or page handed us.
  */
-export function onAppHost(link: Pick<AppLink, "provider" | "url">): boolean {
+export function onAppHost(link: { provider: AppId; url: string }): boolean {
   return httpsOn(link.url, BY_ID.get(link.provider)?.linkHosts ?? []);
 }
 
@@ -144,8 +130,3 @@ export function onArtworkHost(url: string): boolean {
 }
 
 export const ARTWORK_SOURCES: readonly string[] = ANY_APP_ARTWORK.map((host) => `https://${host}`);
-
-export function asLink(app: AppId, candidate: Candidate, match: MatchKind): AppLink | null {
-  if (!onAppHost({ provider: app, url: candidate.url })) return null;
-  return { provider: app, providerId: candidate.providerId, url: new URL(candidate.url).toString(), match };
-}

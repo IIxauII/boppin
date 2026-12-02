@@ -5,8 +5,8 @@
 import { isPreviewBot } from "./lib/bots";
 import { SHARE_ID_PATTERN } from "./lib/ids";
 import { redirect } from "./lib/redirect";
-import { isAppId, CATALOG } from "./apps/catalog";
-import { isRealMatch, type AppId, type AppLink, type Bop } from "./types";
+import { isAppId, CATALOG, type AppId } from "@boppin/catalog";
+import { isRealMatch, type AppLink, type Bop } from "./types";
 
 const COOKIE = "app";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;

@@ -2,7 +2,7 @@ import { PasteError } from "./errors";
 import { SHARE_ID_PATTERN } from "./ids";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl } from "./link-url";
-import { appName } from "../apps/catalog";
+import { appName } from "@boppin/catalog";
 import { SOURCE_APPS, type LinkRead, type ShortOf, type SourceApp, type SourceAppId, type TrackOf } from "../source-apps";
 
 export { asIsrc, ISRC_PATTERN } from "./isrc";

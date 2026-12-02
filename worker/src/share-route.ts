@@ -2,7 +2,7 @@
 
 import { isPreviewBot } from "./lib/bots";
 import { SHARE_ID_PATTERN } from "./lib/ids";
-import { visitorCountry } from "./apps/app-order";
+import { visitorCountry } from "./visitor-country";
 import { shareDecision } from "./saved-app";
 import { liveLinks, type Bop, type FindBop, type LinksAnswer } from "./types";
 import { messagePage, pageResponse, type PageOptions } from "./ui/layout";

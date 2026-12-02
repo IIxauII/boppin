@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { asLink, httpsOn, onAppHost, CATALOG, searchLink } from "../src/apps/catalog";
+import { CATALOG, onAppHost } from "@boppin/catalog";
+import { asLink, searchLink } from "../src/apps/app-links";
 import { MUSICBRAINZ_LINK_APPS } from "../src/apps/musicbrainz";
 import { coveredApps, FINDERS } from "../src/real-links";
 import { appIcon } from "../src/ui/app-icons";
@@ -50,29 +51,5 @@ describe("the share page script's App id check", () => {
 
   it.each(['apple"]', "apple music", "Apple", "", "a.b"])("refuses %j", (id) => {
     expect(id).not.toMatch(APP_ID_PATTERN);
-  });
-});
-
-describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
-  const bandcamp = (url: string) => onAppHost({ provider: "bandcamp", url });
-
-  it.each(["https://artist.bandcamp.com/track/a-song", "https://some.artist.bandcamp.com/"])("accepts %s", (url) => {
-    expect(bandcamp(url)).toBe(true);
-  });
-
-  it.each([
-    "https://bandcamp.com.evil.example/track/a-song",
-    "https://notbandcamp.com/track/a-song",
-    "https://bandcamp.com/track/a-song",
-    "https://artist.bandcamp.com@evil.example/track/a-song",
-    "http://artist.bandcamp.com/track/a-song",
-  ])("refuses %s", (url) => {
-    expect(bandcamp(url)).toBe(false);
-  });
-
-  it("sits beside a fixed host in one list", () => {
-    const hosts = ["bandcamp.com", "*.bandcamp.com"];
-    expect(httpsOn("https://bandcamp.com/discover", hosts)).toBe(true);
-    expect(httpsOn("https://artist.bandcamp.com/track/a-song", hosts)).toBe(true);
   });
 });

@@ -2,8 +2,7 @@
 // "More apps". Everything here is a static table: nothing is looked up while a page is built.
 // The rows come from the per-country research for #85 (branch research/apps-by-country).
 
-import type { AppId } from "../types";
-import { CATALOG } from "./catalog";
+import { CATALOG, type AppId } from "./catalog";
 
 /** ISO 3166-1 alpha-2, upper case. */
 export type Country = string;
@@ -96,8 +95,3 @@ export function inVisitorOrder<T extends { provider: AppId }>(links: readonly T[
   return { shown: ordered.slice(0, APPS_SHOWN), more: ordered.slice(APPS_SHOWN) };
 }
 
-/** Cloudflare's guess from the IP address. `XX` is its "no data" and `T1` is Tor: both count as no country. */
-export function visitorCountry(request: Request): Country | null {
-  const country: unknown = (request.cf as { country?: unknown } | undefined)?.country;
-  return typeof country === "string" && /^[A-Z]{2}$/.test(country) && country !== "XX" ? country : null;
-}

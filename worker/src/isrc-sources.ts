@@ -1,12 +1,13 @@
 import { canMatchFuzzily, isFuzzyMatch } from "./lib/normalize";
 import type { TrackRef } from "./lib/parse-url";
-import { asLink } from "./apps/catalog";
+import { asLink } from "./apps/app-links";
+import type { AppId } from "@boppin/catalog";
 import type { DeezerLook } from "./apps/deezer";
 import { canSearchMusicBrainz, searchMusicBrainz } from "./apps/musicbrainz";
 import { TIDAL_SECRETS, type TidalLook } from "./apps/tidal";
 import { fillGaps, type FoundDetails } from "./real-links";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { Candidate, Fetcher, AppId, AppLink, TrackMeta } from "./types";
+import type { Candidate, Fetcher, AppLink, TrackMeta } from "./types";
 
 /** What a paste without an ISRC gives its sources: the pasted track, and the details its App gave. */
 export interface IsrcAsk {

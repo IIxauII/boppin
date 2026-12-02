@@ -1,7 +1,6 @@
-import { inVisitorOrder, type Country } from "../apps/app-order";
-import { appName } from "../apps/catalog";
+import { inVisitorOrder, type Country, appName, type AppId } from "@boppin/catalog";
 import type { ShareView } from "../saved-app";
-import { isRealMatch, LOOK_LOCK_MS, type AppId, type AppLink, type Bop } from "../types";
+import { isRealMatch, LOOK_LOCK_MS, type AppLink, type Bop } from "../types";
 import { appIcon } from "./app-icons";
 import { html, trusted, type SafeHtml } from "./html";
 import { PRIVACY_LINK, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";

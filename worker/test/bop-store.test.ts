@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { PasteLook } from "../src/bop-store";
-import { CATALOG, searchLink } from "../src/apps/catalog";
+import { CATALOG, type AppId } from "@boppin/catalog";
+import { searchLink } from "../src/apps/app-links";
 import { coveredApps, FINDERS, type Finder, type FoundDetails } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import type { AppId, AppLink, TrackMeta } from "../src/types";
+import type { AppLink, TrackMeta } from "../src/types";
 import { failWrites, resetBops, storedMatches, storedSize, storeRows, testBopStore, testStart } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";

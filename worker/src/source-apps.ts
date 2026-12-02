@@ -8,7 +8,8 @@ import { spotifyLinks, spotifyLook } from "./apps/spotify";
 import { TIDAL_SECRETS, tidalLinks, type TidalLook } from "./apps/tidal";
 import { YOUTUBE_SECRETS, youTubeLinks, youTubeLook } from "./apps/youtube";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { Fetcher, AppId, AppLink, TrackMeta } from "./types";
+import type { AppId } from "@boppin/catalog";
+import type { Fetcher, AppLink, TrackMeta } from "./types";
 
 export interface TrackOf<P extends string> {
   kind: "track";

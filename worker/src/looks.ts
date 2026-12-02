@@ -1,13 +1,13 @@
 import type { BopStore } from "./bop-store";
-import { PasteError } from "./lib/errors";
+import { PasteError, musicServiceNotAnswering } from "./lib/errors";
 import { describe } from "./lib/log";
 import { notALink, notASourceApp, parseLink, type TrackRef } from "./lib/parse-url";
-import { musicServiceNotAnswering, CATALOG, appName } from "./apps/catalog";
+import { CATALOG, appName, type AppId } from "@boppin/catalog";
 import type { SourceApp } from "./source-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
 import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
 import type { Steps } from "./look-steps";
-import type { Bop, AppId, AppLink, TrackMeta } from "./types";
+import type { Bop, AppLink, TrackMeta } from "./types";
 
 /**
  * - Throws PasteError, carrying the user's message and status, when the input can't be converted.
