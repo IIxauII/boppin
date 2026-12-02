@@ -1,5 +1,6 @@
 # Its job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
-# A PR's title becomes its squash commit's title on main, and the release workflows read its type.
+# A PR's title becomes its squash commit's title on main, and the boppin apps' release workflows
+# (#52) are to read its type.
 name: PR title
 
 on:

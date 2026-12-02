@@ -60,15 +60,17 @@ module the website imports. Install Chromium once with `mise run browsers` (asks
 
 ## Pull requests
 
-`main` takes squash merges only, and the PR's title becomes the commit's title. That title decides
-releases: the app release workflows read its type, so it is typed as
+`main` takes squash merges only, and the PR's title becomes the commit's title, with no body. That
+title decides releases: the boppin apps' release workflows
+([#52](https://github.com/IIxauII/boppin/issues/52)) are to read its type, so it is typed as
 `<type>(<scope>): <what changes>`, the scope optional.
 
-- `feat:` releases a new middle number of each app the PR changes; `fix:` and `perf:` a new last
-  number. A revert that should release is titled `fix:`.
+- `feat:` releases a new middle number of each boppin app the PR changes; `fix:` and `perf:` a new
+  last number. A revert that should release is titled `fix:`.
 - `chore:`, `refactor:`, `docs:`, `test:`, `ci:`, `build:`, `style:` and `revert:` release
   nothing; their change ships with the next release.
-- No `!`: only the owner raises an app's first number, by a release run started by hand.
+- No `!` after the type: only the owner raises a boppin app's first number, by a release run
+  started by hand.
 
 The required check "PR title is typed" refuses any other title and says what to fix; it runs again
 when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
