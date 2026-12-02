@@ -1,0 +1,17 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["UH6472V43Q.boppin"],
+        "components": [
+          { "/": "/s/*/live", "exclude": true },
+          { "/": "/s/*/links", "exclude": true },
+          { "/": "/s/*", "?": { "music-app": "?*" }, "exclude": true },
+          { "/": "/s/*", "?": { "made": "?*" }, "exclude": true },
+          { "/": "/s/*", "?": { "show": "?*" }, "exclude": true },
+          { "/": "/s/????????" }
+        ]
+      }
+    ]
+  }
+}

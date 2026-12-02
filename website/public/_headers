@@ -1,0 +1,3 @@
+# An extensionless file is served with no Content-Type: Apple's claim file is JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
