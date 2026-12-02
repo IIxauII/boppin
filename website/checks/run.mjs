@@ -645,8 +645,8 @@ for (const [colorScheme, ink, paper] of [["light", "rgb(0, 0, 0)", "rgb(255, 255
 
 {
   const { page, context, problems } = await open({ looking: false });
-  const bar = page.locator(".save-offer");
-  const shows = async () => ((await bar.isVisible()) ? { says: (await bar.locator("p").innerText()).trim(), yes: await bar.locator("[data-save-offer-yes]").evaluate((a) => a.href) } : null);
+  const offer = page.locator(".save-offer");
+  const shows = async () => ((await offer.isVisible()) ? { says: (await offer.locator("p").innerText()).trim(), yes: await offer.locator("[data-save-offer-yes]").evaluate((a) => a.href) } : null);
   const atLoad = await shows();
   await page.click('a.app[data-music-app="spotify"]');
   const spotify = await shows();
@@ -655,7 +655,7 @@ for (const [colorScheme, ink, paper] of [["light", "rgb(0, 0, 0)", "rgb(255, 255
   await page.click("[data-save-offer-no]");
   const dismissed = await shows();
   const want = (name, id) => JSON.stringify({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${PAGE}?music-app=${id}` });
-  check("a click on an App's button shows the bar that offers to save that App, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
+  check("a click on an App's button shows the offer to save that App, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
   check('a click on another App\'s button moves the offer to that App, and "Not now" hides it', JSON.stringify(deezer) === want("Deezer", "deezer") && dismissed === null && problems.length === 0, JSON.stringify({ deezer, dismissed, problems }));
   await context.close();
 }

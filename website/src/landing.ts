@@ -14,8 +14,8 @@ export type SourceAppsOnPage = readonly { id: SourceAppId }[];
 
 /** `sourceApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = { origin: string; sourceApps: SourceAppsOnPage } & (
-  | { shows: "paste-box"; savedMusicApp: LandingView }
-  | { shows: "paste-failed"; pasted: string; error: string; savedMusicApp: QuietLandingView }
+  | { shows: "paste-box"; savedMusicAppView: LandingView }
+  | { shows: "paste-failed"; pasted: string; error: string; savedMusicAppView: QuietLandingView }
 );
 
 // Plain links in a <details>, so it works without JavaScript.
@@ -35,7 +35,7 @@ export function landingPage(context: LandingContext, status = 200): Response {
 
 /** Pure, so warm-up can run it. */
 export function landingPageOptions(context: LandingContext): PageOptions {
-  const { savedMusicApp } = context;
+  const { savedMusicAppView } = context;
   const value = context.shows === "paste-failed" ? context.pasted : "";
   const error = context.shows === "paste-failed" ? context.error : null;
   return {
@@ -56,14 +56,14 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     ${wordmark()}
   </header>
   ${pasteBox({ value, error, autofocus: true })}
-  ${noticeText(savedMusicApp.notice)}
+  ${noticeText(savedMusicAppView.notice)}
 </main>
 <footer class="foot">
   ${PRIVACY_LINK}
   ${
-    savedMusicApp.current === null || savedMusicApp.changeMenu === null
+    savedMusicAppView.current === null || savedMusicAppView.changeMenu === null
       ? ""
-      : html`<span>Links open in ${appName(savedMusicApp.current)}</span>${changeMenu(savedMusicApp.changeMenu)}`
+      : html`<span>Links open in ${appName(savedMusicAppView.current)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
   }
 </footer>
 ${deck()}`,

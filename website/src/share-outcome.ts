@@ -13,5 +13,5 @@ export function shareOutcome(request: Request, url: URL, bop: Bop, looking: bool
   if (decision instanceof Response) return decision;
   // A Preview bot's country is its data centre's.
   const country = isPreviewBot(request.headers.get("User-Agent")) ? null : visitorCountry(request);
-  return sharePageOptions(bop, { origin: url.origin, country, savedMusicApp: decision, looking });
+  return sharePageOptions(bop, { origin: url.origin, country, savedMusicAppView: decision, looking });
 }

@@ -21,11 +21,11 @@ export function landingRoute(request: Request, url: URL, sourceApps: SourceAppsO
   if (id !== null && SHARE_ID_PATTERN.test(id)) {
     return new Response(null, { status: 301, headers: { Location: shownUrl(id), "Cache-Control": "public, max-age=86400" } });
   }
-  return landingPage({ shows: "paste-box", origin: url.origin, sourceApps, savedMusicApp: landingDecision(request, url, "paste-box") });
+  return landingPage({ shows: "paste-box", origin: url.origin, sourceApps, savedMusicAppView: landingDecision(request, url, "paste-box") });
 }
 
 /** The paste goes back in the box untrimmed. */
 export function pasteFailedPage(request: Request, url: URL, failure: { pasted: string; message: string; status: number; sourceApps: SourceAppsOnPage }): Response {
-  const savedMusicApp = landingDecision(request, url, "paste-failed");
-  return landingPage({ shows: "paste-failed", origin: url.origin, sourceApps: failure.sourceApps, pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message, savedMusicApp }, failure.status);
+  const savedMusicAppView = landingDecision(request, url, "paste-failed");
+  return landingPage({ shows: "paste-failed", origin: url.origin, sourceApps: failure.sourceApps, pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message, savedMusicAppView }, failure.status);
 }

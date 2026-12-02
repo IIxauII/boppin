@@ -69,7 +69,7 @@ const mismatch = catalogMismatch(share.buttons);
 const shown = JSON.stringify({ ...share, buttons: share.buttons.map((button) => button.app + (button.search ? "(search)" : "")) });
 check("share page", Boolean(share.title) && share.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${APPS.length} Apps: ${mismatch}` : ", one per Catalog App"));
 
-// Save an app the way a person does: open the song in it, then press the bar's Yes link.
+// Save an app the way a person does: open the song in it, then press the save offer's Yes link.
 const real = (share.buttons.find((button) => !button.search && button.app !== "spotify") ?? share.buttons[0])?.app;
 const opened = desktop.waitForEvent("page");
 await page.click(`.share-wrap a.app[data-music-app="${real}"]`);
@@ -78,9 +78,9 @@ await page.waitForSelector(".save-offer:not([hidden])");
 const offered = await page.textContent("[data-save-offer-name]");
 await Promise.all([page.waitForURL(/[?&]saved=/), page.click("[data-save-offer-yes]")]);
 const confirmed = await page.textContent(".notice");
-check("bar saves the app", Boolean(confirmed?.startsWith("Done.")), `bar offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`);
+check("the save offer saves the app", Boolean(confirmed?.startsWith("Done.")), `offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`);
 const cookies = await desktop.cookies(base);
-const cookie = cookies.find((entry) => entry.name === "app");
+const cookie = cookies.find((entry) => entry.name === "saved-music-app");
 check("cookie set", cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax", JSON.stringify(cookie));
 const second = await desktop.request.get(`${base}/s/${id}`, { maxRedirects: 0 });
 check("second visit redirects", second.status() === 302, `GET /s/${id} with cookie -> ${second.status()} Location: ${second.headers()["location"]}`);

@@ -81,14 +81,14 @@ function passOn(shareUrl: string, headline: string, maker: boolean): SafeHtml {
 
 function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headline: string): SafeHtml {
   const { recording } = bop;
-  const { savedMusicApp } = context;
-  const button = (link: AppLink) => appButton(link, savedMusicApp.saveUrl(link.musicApp), link.musicApp === savedMusicApp.current);
-  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedMusicApp.current });
+  const { savedMusicAppView } = context;
+  const button = (link: AppLink) => appButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
+  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
     ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
-    ${passOn(shareUrl, headline, savedMusicApp.maker !== null)}
+    ${passOn(shareUrl, headline, savedMusicAppView.maker !== null)}
   </div>
   <nav class="apps" aria-label="Listen on">
     ${shown.map(button)}
@@ -100,7 +100,7 @@ export interface SharePageContext {
   origin: string;
   /** Null for no country, and for a Preview bot whatever its request says. */
   country: Country | null;
-  savedMusicApp: ShareView;
+  savedMusicAppView: ShareView;
   /** A look for the bop is running: the page listens for its real links. */
   looking: boolean;
 }
@@ -187,29 +187,29 @@ var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
 if (live) listen(live, body.getAttribute("data-links"), body.getAttribute("data-auto-open"));
-var bar = document.querySelector(".save-offer");
-if (!bar) return;
+var offer = document.querySelector(".save-offer");
+if (!offer) return;
 
 document.addEventListener("click", function (event) {
   var app = event.target.closest("a.app");
   if (app) {
     if (app.getAttribute("data-music-app") === body.getAttribute("data-saved-music-app")) return;
-    bar.querySelector("[data-save-offer-name]").textContent = app.getAttribute("data-name");
-    bar.querySelector("[data-save-offer-yes]").href = app.getAttribute("data-save");
-    bar.hidden = false;
+    offer.querySelector("[data-save-offer-name]").textContent = app.getAttribute("data-name");
+    offer.querySelector("[data-save-offer-yes]").href = app.getAttribute("data-save");
+    offer.hidden = false;
     return;
   }
-  if (event.target.closest("[data-save-offer-no]")) bar.hidden = true;
+  if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
 });`);
 
 /** Pure, so warm-up can run it. */
 export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptions {
   const { recording } = bop;
-  const { savedMusicApp } = context;
+  const { savedMusicAppView } = context;
   const shareUrl = `${context.origin}/s/${recording.id}`;
   const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
   const live: Record<string, string> = context.looking
-    ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedMusicApp.autoOpen ?? "" }
+    ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedMusicAppView.autoOpen ?? "" }
     : {};
 
   return {
@@ -224,14 +224,14 @@ export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptio
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
       url: shareUrl,
     },
-    data: { "saved-music-app": savedMusicApp.current ?? "", ...live, ...(savedMusicApp.maker === null ? {} : { address: savedMusicApp.maker.address }) },
+    data: { "saved-music-app": savedMusicAppView.current ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
     markdown: () => shareMarkdown(bop, context),
     body: html`<main class="share-wrap">
   ${artwork(bop, shareUrl)}
   <div class="info">
     ${cardInfo(bop, context, shareUrl, headline)}
-    ${noticeText(savedMusicApp.notice)}
+    ${noticeText(savedMusicAppView.notice)}
   </div>
 </main>
 <div class="save-offer" role="region" aria-label="Remember this app" hidden>
@@ -242,7 +242,7 @@ export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptio
 <footer class="foot">
   ${wordmark()}
   <a href="/">Share a bop</a>
-  ${savedMusicApp.current === null || savedMusicApp.stopUrl === null ? "" : html`<a href="${savedMusicApp.stopUrl}" rel="nofollow">Stop auto-opening ${appName(savedMusicApp.current)}</a>`}
+  ${savedMusicAppView.current === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${appName(savedMusicAppView.current)}</a>`}
   ${PRIVACY_LINK}
 </footer>`,
   };

@@ -8,6 +8,7 @@ import { isAppId, CATALOG, type AppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type AppLink, type Bop } from "@boppin/bop";
 
 const COOKIE = "saved-music-app";
+const MUSIC_APP_PARAM = "music-app";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
@@ -70,13 +71,13 @@ function clearedCookie(): string {
   return `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
 }
 
-function appParam(url: URL, name: "music-app" | "saved" | "stopped" | "switched"): AppId | null {
+function appParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopped" | "switched"): AppId | null {
   const value = url.searchParams.get(name);
   return value !== null && isAppId(value) ? value : null;
 }
 
 function appToSave(url: URL, who: Visitor): AppId | null {
-  return who.bot ? null : appParam(url, "music-app");
+  return who.bot ? null : appParam(url, MUSIC_APP_PARAM);
 }
 
 const STOP_URL = "/change";
@@ -130,7 +131,7 @@ export function shareDecision(request: Request, url: URL, bop: Bop): Response | 
     stopUrl: current === null ? null : stopUrl(id),
     autoOpen,
     maker: made && !who.bot ? { address: sharePath(id) } : null,
-    saveUrl: (app) => `${sharePath(id)}?music-app=${app}`,
+    saveUrl: (app) => `${sharePath(id)}?${MUSIC_APP_PARAM}=${app}`,
   };
 }
 
@@ -146,7 +147,7 @@ function shareNotice(url: URL, bop: Bop, current: AppId | null): ShareView["noti
 /** A browser with no Saved music app can't switch: a first App is saved only from a share page. */
 export function changeDecision(request: Request, url: URL): Response {
   const who = visitor(request);
-  if (url.searchParams.has("music-app")) {
+  if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = appToSave(url, who);
     if (chosen === null || who.saved === null) return redirect("/", 302);
     return redirect(`/?switched=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
@@ -169,7 +170,7 @@ export function landingDecision(request: Request, url: URL, shows: LandingShows)
       : {
           switchTo: CATALOG.map(({ id }) => id)
             .filter((app) => app !== saved)
-            .map((app) => ({ app, url: `/change?music-app=${app}` })),
+            .map((app) => ({ app, url: `/change?${MUSIC_APP_PARAM}=${app}` })),
           askEachTimeUrl: STOP_URL,
         };
   return { current: saved, notice, changeMenu };

@@ -90,7 +90,7 @@ describe("shareDecision: /s/:id", () => {
 
     ["unknown app saved: the page, as if nothing were saved", "saved-music-app=napster", "person", "", show(null)],
     ["unknown app saved, a Preview bot: the page", "saved-music-app=napster", "bot", "", show(null)],
-    ["empty app cookie: the page", "saved-music-app=", "person", "", show(null)],
+    ["empty saved-music-app cookie: the page", "saved-music-app=", "person", "", show(null)],
     ["unknown app saved, a person saves Deezer: saved and back", "saved-music-app=napster", "person", "?music-app=deezer", go(`/s/${ID}?show=1&saved=deezer`, SAVE_COOKIE("deezer"))],
     ["the old svc cookie is ignored: the page, no Auto-open", "svc=deezer", "person", "", show(null)],
     ["the old svc cookie is ignored with ?show=1 too", "svc=deezer", "person", "?show=1", show(null)],

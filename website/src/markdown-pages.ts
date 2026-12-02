@@ -44,7 +44,7 @@ export function shareMarkdown(bop: Bop, context: SharePageContext): string {
   ]
     .filter((fact) => fact !== null)
     .map((fact) => `- ${fact}`);
-  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: context.savedMusicApp.current });
+  const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: context.savedMusicAppView.current });
   // A search link says so: it opens the app's search for the song, not the song.
   const links = [...shown, ...more].map((link) => `- ${mdLink(appName(link.musicApp), link.url)}${isRealMatch(link.match) ? "" : " (search)"}`);
   const looking = context.looking

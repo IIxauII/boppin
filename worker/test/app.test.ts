@@ -540,7 +540,7 @@ describe("GET /s/<id>", () => {
     expect(back).toContain(`<h1 class="title">Never Gonna Give You Up</h1>`);
   });
 
-  it("auto-opens the saved music app's track link, among other cookies", async () => {
+  it("auto-opens the Saved music app's track link, among other cookies", async () => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`, { headers: { Cookie: "theme=dark; saved-music-app=apple; other=1" } });
     expect(response.status).toBe(302);
@@ -548,7 +548,7 @@ describe("GET /s/<id>", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("shows the page with no notice when the saved music app only has a search link, and offers to stop auto-opening", async () => {
+  it("shows the page with no notice when the Saved music app only has a search link, and offers to stop auto-opening", async () => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=tidal" } });
     expect(response.status).toBe(200);
@@ -787,7 +787,7 @@ describe("GET /change", () => {
   });
 });
 
-describe("switching the saved music app on the landing page", () => {
+describe("switching the Saved music app on the landing page", () => {
   function changeMenuEntries(page: string): Array<[string, string]> {
     const menu = /<details class="switch">([\s\S]*?)<\/details>/.exec(page)?.[1];
     if (menu === undefined) return [];
@@ -831,7 +831,7 @@ describe("switching the saved music app on the landing page", () => {
     expect(changeMenuEntries(page).map(([label]) => label)).toContain("Spotify");
   });
 
-  it("Ask each time clears the saved music app and says it won't open automatically any more", async () => {
+  it("Ask each time clears the Saved music app and says it won't open automatically any more", async () => {
     const { request } = setup();
     const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
     const ask = menu.find(([label]) => label === "Ask each time")?.[1];
@@ -843,7 +843,7 @@ describe("switching the saved music app on the landing page", () => {
     expect(page).not.toContain("<summary>Change</summary>");
   });
 
-  it("shows no Change menu without a saved music app, and leaves the share page's own footer link", async () => {
+  it("shows no Change menu without a Saved music app, and leaves the share page's own footer link", async () => {
     const { request } = setup();
     const landing = await (await request("/")).text();
     expect(landing).not.toContain("<summary>Change</summary>");

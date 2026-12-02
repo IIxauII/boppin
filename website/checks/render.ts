@@ -80,14 +80,14 @@ export async function render(
 export function renderLanding(url: string): Promise<Fulfilment> {
   const request = new Request(url);
   const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-box", origin: parsed.origin, sourceApps: SOURCE_APPS, savedMusicApp: landingDecision(request, parsed, "paste-box") }));
+  return fulfilment(landingPage({ shows: "paste-box", origin: parsed.origin, sourceApps: SOURCE_APPS, savedMusicAppView: landingDecision(request, parsed, "paste-box") }));
 }
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
   const request = new Request(url);
   const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-failed", origin: parsed.origin, sourceApps: SOURCE_APPS, pasted, error: "No song found.", savedMusicApp: landingDecision(request, parsed, "paste-failed") }, 404));
+  return fulfilment(landingPage({ shows: "paste-failed", origin: parsed.origin, sourceApps: SOURCE_APPS, pasted, error: "No song found.", savedMusicAppView: landingDecision(request, parsed, "paste-failed") }, 404));
 }
 
 /** /api/paste's answer to the page's script for a paste of the bop. */
