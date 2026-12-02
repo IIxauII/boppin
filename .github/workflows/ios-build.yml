@@ -96,11 +96,29 @@ jobs:
           [ "$name" = AppIcon ] || { echo "::error::The boppin app's icon is \"$name\", not AppIcon"; exit 1; }
           echo "The boppin app's icon: $name"
 
+  # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
+  # Catalog affects only the iOS boppin app, so this is where that edit fails.
+  texts:
+    needs: affected
+    if: needs.affected.outputs.ios == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      # The script needs Node alone, no install.
+      - name: The String Catalog is what the texts files write
+        run: node libs/texts/generate.mjs --check
+
   # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
   # runs always() and fails unless the build passed or was rightly skipped.
   result:
     name: iOS Build
-    needs: [affected, build]
+    needs: [affected, build, texts]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -110,10 +128,13 @@ jobs:
           AFFECTED: ${{ needs.affected.result }}
           IOS: ${{ needs.affected.outputs.ios }}
           BUILD: ${{ needs.build.result }}
+          TEXTS: ${{ needs.texts.result }}
         run: |
           [ "$AFFECTED" = success ] || { echo "::error::Asking mise whether the iOS boppin app is affected ended in $AFFECTED"; exit 1; }
           if [ "$IOS" = true ]; then
             [ "$BUILD" = success ] || { echo "::error::Building the iOS boppin app ended in $BUILD"; exit 1; }
+            [ "$TEXTS" = success ] || { echo "::error::Checking the String Catalog against the texts files ended in $TEXTS"; exit 1; }
           else
             [ "$BUILD" = skipped ] || { echo "::error::Building the iOS boppin app should have been skipped, but ended in $BUILD"; exit 1; }
+            [ "$TEXTS" = skipped ] || { echo "::error::Checking the String Catalog should have been skipped, but ended in $TEXTS"; exit 1; }
           fi

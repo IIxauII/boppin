@@ -37,7 +37,7 @@
   "pasteInsteadSongLinkOrSongAn": { "builds": ["worker"], "text": "Füg einen Songlink von {musicApps} ein oder such nach einem Song." },
   "musicAppsOr": { "builds": ["worker"], "text": "{musicApps} oder {musicApp}" },
   "pasteBoxLabel": { "builds": ["website"], "text": "Songlink oder -name" },
-  "pasteBoxPlaceholder": { "builds": ["website"], "text": "Link einfügen oder suchen" },
+  "pasteBoxPlaceholder": { "builds": ["website", "ios"], "text": "Link einfügen oder suchen" },
   "pasteBoxBop": { "builds": ["website"], "text": "bop" },
   "pasteBoxBopping": { "builds": ["website"], "text": "bopping" },
   "pasteBoxClear": { "builds": ["website"], "text": "Eingabe löschen" },
