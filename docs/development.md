@@ -111,6 +111,21 @@ title decides releases: the boppin apps' release workflows
 The required check "PR title is typed" refuses any other title and says what to fix; it runs again
 when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
 
+## Release the iOS app
+
+Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
+deploy. Its first job asks semantic-release, in a dry run over the newest `main`, whether a `feat:`,
+`fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
+run's summary shows the answer, the build number and semantic-release's log. It builds nothing yet.
+
+- The rules are in `ios/release.config.mjs`. `ios/package.json` is no Node project: it names the
+  app's folder and its tags for semantic-release-monorepo.
+- The seed tag `ios-v0.0.0` keeps versions at `0.x.y` until the owner raises the first number by
+  hand: `gh workflow run ios-release.yml -f version=1.0.0`. A version by hand must be higher than
+  the last tag.
+- The build number is the run number × 100 + the attempt, so the workflow file keeps its name:
+  a renamed file starts its run count again.
+
 ## Deploy
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the

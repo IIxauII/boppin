@@ -1,0 +1,124 @@
+# Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
+name: iOS release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release this version instead of the next one, such as 1.0.0: the only way to raise the first number"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# A merge that lands mid-run waits, and only the newest waiting one runs.
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Whether this merge releases iOS, and as which version: semantic-release's dry run over the
+  # titles of merges into ios/ since the last ios-v tag (#33). Builds nothing yet.
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      # The newest main, not the commit that started this run, with its history and tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      # semantic-release and its two plugins only, the root package's devDependencies.
+      - run: pnpm install --frozen-lockfile --filter boppin
+
+      - name: Ask semantic-release for the next version
+        id: version
+        env:
+          VERSION_BY_HAND: ${{ inputs.version }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          log="$RUNNER_TEMP/dry-run.log"
+          local_main="$RUNNER_TEMP/main.git"
+          for try in 1 2 3 4 5; do
+            # semantic-release checks that it may push to the repository it is given, in a dry run
+            # too, and this job's token may not. So it is given a copy of this checkout, and the
+            # comparison below stands in for its own check that main hasn't moved on.
+            rm -rf "$local_main"
+            git clone --quiet --bare . "$local_main"
+            (cd ios && ../node_modules/.bin/semantic-release --dry-run --repository-url "file://$local_main") 2>&1 \
+              | sed 's/\x1b\[[0-9;]*m//g' | tee "$log"
+            tip="$(git ls-remote origin refs/heads/main | cut -f1)"
+            [ "$tip" != "$(git rev-parse HEAD)" ] || break
+            [ "$try" != 5 ] || fail "main kept moving while semantic-release was asked; run it again"
+            echo "main moved on to $tip: asking again" | tee -a "$GITHUB_STEP_SUMMARY"
+            git fetch --quiet --tags origin main
+            git checkout --quiet -B main FETCH_HEAD
+          done
+
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # Without the seed tag, the first feat: would make 1.0.0 instead of 0.1.0.
+          last="$(git tag --merged HEAD --list 'ios-v*' --sort=-v:refname | head -n 1)"
+          [ -n "$last" ] || fail "No ios-v tag on main: tag main's first commit ios-v0.0.0 and push the tag"
+
+          if grep -q 'There are no relevant changes, so no new version is released' "$log"; then
+            next=""
+            answer="no feat:, fix: or perf: merge into ios/ since $last"
+          else
+            next="$(sed -n 's/.*The next release version is \([0-9][0-9.]*\)$/\1/p' "$log")"
+            [ -n "$next" ] || fail "semantic-release gave neither a version nor no release: see its log"
+            answer="$next"
+          fi
+
+          version="$next"
+          if [ -n "$VERSION_BY_HAND" ]; then
+            [[ "$VERSION_BY_HAND" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+              || fail "\"$VERSION_BY_HAND\" is no version: give three numbers, such as 1.0.0"
+            [ "$VERSION_BY_HAND" != "${last#ios-v}" ] && [ "$(printf '%s\n' "${last#ios-v}" "$VERSION_BY_HAND" | sort -V | tail -n 1)" = "$VERSION_BY_HAND" ] \
+              || fail "$VERSION_BY_HAND is not higher than $last"
+            version="$VERSION_BY_HAND"
+          fi
+
+          if [ -n "$version" ]; then
+            build=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+            printf 'release=true\nversion=%s\nbuild=%s\n' "$version" "$build" >> "$GITHUB_OUTPUT"
+            if [ -n "$VERSION_BY_HAND" ]; then
+              source="set by hand; semantic-release's answer: $answer"
+            else
+              source="from semantic-release; the last release is $last"
+            fi
+            headline="**Releases iOS $version, build $build**, from $sha. Version $source. Build: run $GITHUB_RUN_NUMBER × 100 + attempt $GITHUB_RUN_ATTEMPT."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            headline="**No iOS release** at $sha: $answer."
+          fi
+
+          {
+            echo "$headline"
+            echo
+            echo "<details><summary>semantic-release's dry run</summary>"
+            echo
+            echo '```text'
+            cat "$log"
+            echo '```'
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
