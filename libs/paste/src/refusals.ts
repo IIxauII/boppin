@@ -32,6 +32,10 @@ const REFUSALS = {
   musicAppNotAnswering: { status: 502, pasteInstead: null, tryAgain: true },
   // A failed step that isn't a Refusal: the paste ends in this one.
   lookFailed: { status: 502, pasteInstead: null, tryAgain: true },
+  // Only a boppin app's calls end in these: an address or method under /api/ that no endpoint answers,
+  // and "Update boppin", for a version that is ended (../../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
+  noSuchEndpoint: { status: 404, pasteInstead: null, tryAgain: false },
+  appTooOld: { status: 410, pasteInstead: null, tryAgain: false },
 } as const satisfies Record<string, RefusalKind>;
 
 export type RefusalCode = keyof typeof REFUSALS;

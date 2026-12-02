@@ -1,0 +1,13 @@
+{
+  "byHand": "No version is ended in the deployed Worker: this is what every address under an ended version answers, \"Update boppin\".",
+  "request": "GET /api/v1/music-apps",
+  "status": 410,
+  "body": {
+    "refusal": {
+      "code": "appTooOld",
+      "values": {},
+      "canRetry": false,
+      "pasteInstead": null
+    }
+  }
+}

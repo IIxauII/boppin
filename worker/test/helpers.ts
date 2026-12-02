@@ -1,4 +1,4 @@
-import { createRouter } from "../src/router";
+import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bop-store";
 import { log } from "../src/lib/log";
 import { isolateParts } from "../src/isolate-parts";
@@ -60,10 +60,14 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
 }
 
 /** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
-export function testRouter(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> = {}): ReturnType<typeof createRouter> {
-  const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps } = options;
+export function testRouter(
+  fetcher: Fetcher,
+  options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> & Pick<RouterOptions, "endedVersions"> = {},
+): ReturnType<typeof createRouter> {
+  const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps, endedVersions } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  return createRouter(parts.routerOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps })));
+  const looksFor = (env: Env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps });
+  return createRouter({ ...parts.routerOptions(looksFor), endedVersions });
 }
 
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */
