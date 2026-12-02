@@ -61,7 +61,7 @@ function table<K extends MusicAppId>(entries: { [P in K]: SourceMusicAppLinks })
   return entries;
 }
 
-// In the order the "Paste a ... song link" message and the landing page's description name the switched-on ones (`src/paste-instead.ts`).
+// In the order the landing page's description (`src/paste-instead.ts`) and what to paste instead after a refusal (the Worker's) name the switched-on ones.
 const LINKS = table({
   spotify: spotifyLinks,
   apple: appleLinks,

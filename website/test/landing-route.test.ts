@@ -27,7 +27,7 @@ describe("landingRoute: GET /", () => {
 describe("pasteFailedPage", () => {
   function failed(pasted: string): Promise<string> {
     const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
-    return pasteFailedPage(request, new URL(request.url), { pasted, message: "No.", status: 400, sourceMusicApps: SOURCE_MUSIC_APPS }).text();
+    return pasteFailedPage(request, new URL(request.url), { pasted, message: () => "No.", status: 400, sourceMusicApps: SOURCE_MUSIC_APPS }).text();
   }
 
   it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {

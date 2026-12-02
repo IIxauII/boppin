@@ -226,12 +226,12 @@ describe("a pasted TIDAL track", () => {
   });
 
   it.each([
-    ["TIDAL has no such track", { status: 404 }, { code: "not_found", message: "Tidal doesn't have a song at that link." }],
-    ["TIDAL refuses twice", THROTTLED, { code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." }],
-    ["TIDAL fails", { status: 503 }, { code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." }],
+    ["TIDAL has no such track", { status: 404 }, { code: "musicAppHasNoSong", values: { musicApp: "Tidal" } }],
+    ["TIDAL refuses twice", THROTTLED, { code: "musicAppNotAnswering", values: {} }],
+    ["TIDAL fails", { status: 503 }, { code: "musicAppNotAnswering", values: {} }],
   ])("fails the paste with a message for the person when %s", async (_, answer, failure) => {
     const { read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
-    expect(await read()).toMatchObject({ ok: false, ...failure });
+    expect(await read()).toMatchObject({ ok: false, refused: failure });
   });
 
   it.each([
@@ -239,7 +239,7 @@ describe("a pasted TIDAL track", () => {
     ["an answer without a title", withTrack((document) => void (document.data.attributes.title = ""))],
   ])("takes %s as TIDAL failing, not as a message for the person", async (_, answer) => {
     const { logged, read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
-    expect(await read()).toMatchObject({ ok: false, code: null });
+    expect(await read()).toMatchObject({ ok: false, refused: null });
     expect(logged).toContainEqual({ event: "lookup_failed", error: "TIDAL's answer for track 1781883 changed shape" });
   });
 });

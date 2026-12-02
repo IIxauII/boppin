@@ -61,6 +61,6 @@ const ENTRIES = table({
  * Every source music app boppin has. Each `env` gives its own through `switchedOn` (`src/secrets.ts`): a
  * paste from one left out is refused like a paste from a music app boppin can't read from. Its link is
  * still recognised: the link reader goes by `@boppin/paste`'s table, not by an `env`'s. In that
- * table's order, which the "Paste a ... song link" message names them in.
+ * table's order, which what to paste instead after a refusal names them in (`src/refusal-text.ts`).
  */
 export const SOURCE_MUSIC_APPS: readonly SourceMusicApp[] = SOURCE_MUSIC_APP_IDS.map((id): SourceMusicApp => ({ ...ENTRIES[id], links: SOURCE_MUSIC_APP_LINKS[id] }));

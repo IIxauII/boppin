@@ -1,5 +1,5 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
-import { AnsweredError, ThrottledError, musicAppNotAnswering } from "../lib/errors";
+import { AnsweredError, ThrottledError, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { Refusal, type TrackOf, tidalLinks } from "@boppin/paste";
 import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
@@ -157,7 +157,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
         try {
           body = await askWithToken(fetcher, secrets, url, "TIDAL track");
         } catch (error) {
-          if (error instanceof AnsweredError && error.status === 404) throw new Refusal("not_found", "Tidal doesn't have a song at that link.");
+          if (error instanceof AnsweredError && error.status === 404) throw noSongAt("tidal");
           if (error instanceof ThrottledError || (error instanceof AnsweredError && error.status >= 500)) throw musicAppNotAnswering();
           throw error;
         }

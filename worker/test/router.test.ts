@@ -129,8 +129,8 @@ describe("POST /api/paste", () => {
 
   it.each<[string, string, number, string]>([
     ["a site boppin doesn't know", "https://example.com/x", 422, "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link."],
-    ["an empty box", "  ", 400, "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or type a song."],
-    ["words", "never gonna give you up", 400, "Song search needs JavaScript. Paste a song link."],
+    ["an empty box", "  ", 400, "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song."],
+    ["words", "never gonna give you up", 400, "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link."],
   ])("answers the script's post of %s with the message as JSON, with the failure's status", async (_name, pasted, status, message) => {
     const { request } = setup();
     const response = await postAsScript(request, pasted);
@@ -138,6 +138,37 @@ describe("POST /api/paste", () => {
     expect(response.headers.get("Content-Type")).toBe("application/json");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ error: message });
+  });
+
+  describe("a Refusal in the reader's language", () => {
+    const ENGLISH = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
+    const GERMAN = "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.";
+    const ASKED = [
+      ["de", GERMAN],
+      ["en", ENGLISH],
+      ["fr", ENGLISH],
+      [null, ENGLISH],
+    ] as const;
+
+    function post(request: Requester, accept: string, language: string | null): Promise<Response> {
+      const headers: Record<string, string> = { Accept: accept, "Content-Type": "application/x-www-form-urlencoded" };
+      if (language !== null) headers["Accept-Language"] = language;
+      return request("/api/paste", { method: "POST", headers, body: new URLSearchParams({ url: "https://example.com/x" }).toString() });
+    }
+
+    it.each(ASKED)("answers the script's post with Accept-Language %s in its language", async (language, message) => {
+      const { request } = setup();
+      const response = await post(request, "application/json", language);
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({ error: message });
+    });
+
+    it.each(ASKED)("shows a form post's Refusal with Accept-Language %s under the box in its language", async (language, message) => {
+      const { request } = setup();
+      const response = await post(request, "text/html", language);
+      expect(response.status).toBe(422);
+      expect(await response.text()).toContain(`<p class="error" id="error" role="alert">${message.replaceAll("'", "&#39;")}</p>`);
+    });
   });
 
   it("answers the script's post with JSON when the source music app doesn't answer", async () => {
@@ -262,18 +293,18 @@ describe("landing page", () => {
     const { request } = setup();
     const page = await (await request("/")).text();
     expect(page).toContain(
-      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or type a song&#39;s name, and get one short link that opens in every music app.">',
+      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app.">',
     );
-    expect(page).toContain('<meta property="og:description" content="Paste a song link or type a song, get one short link that opens in every music app.">');
+    expect(page).toContain('<meta property="og:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">');
   });
 
   it("names every source music app, in the entries table's order, while every one is switched on", async () => {
     const { request } = setup(undefined, { secrets: EVERY_SOURCE_MUSIC_APP_ON });
     expect(await (await request("/")).text()).toContain(
-      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music, or type a song&#39;s name, and get one short link that opens in every music app.">',
+      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music, or search for a song, and get one short link that opens in every music app.">',
     );
     expect(await (await postForm(request, "  ")).text()).toContain(
-      '<p class="error" id="error" role="alert">Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music song link, or type a song.</p>',
+      '<p class="error" id="error" role="alert">Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music song link, or search for a song.</p>',
     );
   });
 
@@ -327,7 +358,7 @@ describe("landing page", () => {
     const response = await postForm(request, "  ");
     expect(response.status).toBe(400);
     expect(await response.text()).toContain(
-      '<p class="error" id="error" role="alert">Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or type a song.</p>',
+      '<p class="error" id="error" role="alert">Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song.</p>',
     );
   });
 
@@ -1072,7 +1103,7 @@ describe("the error pages' language", () => {
     failed: ["<h1>Etwas ist schiefgelaufen</h1>", "<p>Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.</p>"],
     layout: [
       '<html lang="de">',
-      '<meta name="description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta name="description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
       '<a class="btn primary" href="/">Songlink umwandeln</a>',
       '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
@@ -1084,7 +1115,7 @@ describe("the error pages' language", () => {
     failed: ["<h1>Something went wrong</h1>", "<p>That&#39;s on boppin, not on you. Try again in a moment.</p>"],
     layout: [
       '<html lang="en">',
-      '<meta name="description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
+      '<meta name="description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
       '<a class="btn primary" href="/">Convert a song link</a>',
       '<a href="/privacy">Privacy and terms</a>',
@@ -1138,14 +1169,14 @@ describe("the landing page's language", () => {
   const GERMAN = {
     page: [
       '<html lang="de">',
-      '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder tipp den Namen eines Songs, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
       '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
-      '<meta property="og:description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
-      '<meta name="twitter:description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta property="og:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta name="twitter:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
     ],
     footer: [
       "<span>Links öffnen sich in Apple Music</span>",
@@ -1156,14 +1187,14 @@ describe("the landing page's language", () => {
   const ENGLISH = {
     page: [
       '<html lang="en">',
-      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or type a song&#39;s name, and get one short link that opens in every music app.">',
+      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
       '<a href="/privacy">Privacy and terms</a>',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
-      '<meta property="og:description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
-      '<meta name="twitter:description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
+      '<meta property="og:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
+      '<meta name="twitter:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
     ],
     footer: [
       "<span>Links open in Apple Music</span>",
@@ -1205,7 +1236,7 @@ describe("the landing page's language", () => {
     const response = await request("/", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
     expect(response.headers.get("Content-Type")).toContain("text/markdown");
     const text = await response.text();
-    expect(text).toContain("# boppin\n\nPaste a song link or type a song, get one short link that opens in every music app.");
+    expect(text).toContain("# boppin\n\nPaste a song link or search for a song, get one short link that opens in every music app.");
     expect(text).toContain("a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp.");
   });
 });
@@ -1399,6 +1430,19 @@ describe("markdown for agents", () => {
     const text = await markdownOf(response);
     expect(text).toContain("boppin doesn't know that site.");
     expect(text).not.toContain("example.com");
+  });
+
+  it("writes a refused paste's message in English when German is asked for", async () => {
+    const { request } = setup();
+    const response = await request("/api/paste", {
+      method: "POST",
+      headers: { ...MARKDOWN, "Accept-Language": "de", "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ url: "https://example.com/x" }).toString(),
+    });
+    expect(response.status).toBe(422);
+    const text = await markdownOf(response);
+    expect(text).toContain("boppin doesn't know that site. Paste a Spotify,");
+    expect(text).not.toContain("kennt diese Website");
   });
 
   it("answers Privacy and terms with every heading and link the page has", async () => {

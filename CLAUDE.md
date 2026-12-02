@@ -53,7 +53,7 @@ No comment by default: the code says what it does. Comment only the why it can't
 - `website/`: boppin.de's pages, their browser-side scripts, the Saved music app rules that pick what a page shows, `public/`, the page checks and the pages' tests, imported by the Worker as `@boppin/website`. The Worker serves it, in the same deploy. Read `website/CLAUDE.md` before working there.
 - `libs/catalog/`: the Catalog, the Worker's order of its music apps by country, and their marks, imported as `@boppin/catalog`.
 - `libs/bop/`: a bop and its links, the Live links a bop page is sent, and share IDs, imported as `@boppin/bop`; it builds on `@boppin/catalog`.
-- `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`.
+- `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals as codes and values, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`, and names each refusal code by its text in `@boppin/texts`.
 - `ios/`: the iOS boppin app, built and checked only on GitHub's runners by the iOS Build workflow. Read `ios/CLAUDE.md` before working there.
 - `tools/`: scripts that are no build of their own: the Live checks.
 

@@ -31,11 +31,11 @@ export interface Texts {
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
   en: {
-    sitePitch: "Paste a song link or type a song, get one short link that opens in every music app.",
+    sitePitch: "Paste a song link or search for a song, get one short link that opens in every music app.",
     homeLink: "boppin, home",
     privacyLink: "Privacy and terms",
     convertSongLink: "Convert a song link",
-    landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or type a song's name, and get one short link that opens in every music app.",
+    landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or search for a song, and get one short link that opens in every music app.",
     orList: (values) => values.list + " or " + values.last,
     linksOpenIn: (values) => "Links open in " + values.musicApp,
     changeMusicApp: "Change",
@@ -57,11 +57,11 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     songSearchIsrcRow: "Bop this ISRC",
   },
   de: {
-    sitePitch: "Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
+    sitePitch: "Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     homeLink: "boppin, Startseite",
     privacyLink: "Datenschutz und Nutzungsbedingungen",
     convertSongLink: "Songlink umwandeln",
-    landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp den Namen eines Songs, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
+    landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     orList: (values) => values.list + " oder " + values.last,
     linksOpenIn: (values) => "Links öffnen sich in " + values.musicApp,
     changeMusicApp: "Ändern",
