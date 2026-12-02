@@ -1,7 +1,8 @@
 import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
 import type { BopPageView } from "./saved-music-app";
-import { isRealMatch, LOOK_LOCK_MS, type MusicAppLink, type Bop } from "@boppin/bop";
+import { isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
+import { bopPageRulesScript } from "./bop-page-rules";
 import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
 import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
@@ -109,37 +110,36 @@ export interface BopPageContext {
 // The same for every song: a chat app often reads the page before a look has found the real links.
 const LISTEN_ON = "Listen on the music app you use.";
 
-// The page's script builds a selector from a found link's music app id, so it takes no id outside this
-// shape. test/catalog.test.ts holds every Catalog id to it.
-export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
-
-const AUTO_OPEN_MS = 10 * 1000;
-
-// The page renders data-live only while a look for its bop runs. It listens for about 35 s from
-// loading, the look's longest life, and then changes nothing until it is reloaded. A page coming
-// back from the background asks once for the links instead of reopening the socket: iOS kills it
-// in the background (WebKit bug 308073), and #63 saw that within 12 s.
+// The page renders data-live only while a look for its bop runs; bopPageRules says how long it
+// listens. A page coming back from the background asks once for the links instead of reopening the
+// socket: iOS kills it in the background (WebKit bug 308073), and #63 saw that within 12 s.
 const SCRIPT = pageScript(`
-function listen(livePath, linksPath, autoOpen) {
-  var LISTEN_MS = ${LOOK_LOCK_MS}, AUTO_OPEN_MS = ${AUTO_OPEN_MS};
-  var listening = true, socket = null;
-  var timer = setTimeout(stop, Math.max(0, LISTEN_MS - performance.now()));
+${bopPageRulesScript("bopPageRules")}
 
-  function turnReal(link) {
-    if (!link || !${MUSIC_APP_ID_PATTERN}.test(link.musicApp) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
-    var button = document.querySelector('a.music-app.is-search[data-music-app="' + link.musicApp + '"]');
-    if (!button) return;
+function listen(livePath, linksPath, reader) {
+  var listening = true, socket = null, doneAt = null;
+  var timer = setTimeout(stop, Math.max(0, bopPageRules.stopsListeningAt(null) - performance.now()));
+
+  function buttonOf(musicApp) {
+    return document.querySelector('a.music-app[data-music-app="' + musicApp + '"]');
+  }
+  function shows(musicApp) {
+    var button = buttonOf(musicApp);
+    return !button ? "no button" : button.classList.contains("is-search") ? "search" : "real";
+  }
+  function turnReal(link, sentAt) {
+    if (!bopPageRules.replaces(link, sentAt, doneAt, shows)) return;
+    var button = buttonOf(link.musicApp);
     var lead = document.createElement("span");
     lead.className = "sr-only";
     lead.textContent = ${JSON.stringify(OPEN_IN)};
     button.href = link.url;
     button.querySelector(".name").replaceChildren(lead, button.getAttribute("data-name"));
     button.classList.remove("is-search");
-    // Later than this, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
-    if (link.musicApp === autoOpen && performance.now() < AUTO_OPEN_MS) location.replace(link.url);
+    if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, performance.now())) location.replace(link.url);
   }
-  function apply(links) {
-    if (Array.isArray(links)) links.forEach(turnReal);
+  function apply(links, sentAt) {
+    if (Array.isArray(links)) links.forEach(function (link) { turnReal(link, sentAt); });
   }
   function stop() {
     listening = false;
@@ -158,8 +158,10 @@ function listen(livePath, linksPath, autoOpen) {
       var message;
       try { message = JSON.parse(event.data); } catch (error) { return; }
       if (!listening || !message) return;
-      apply(message.links);
-      if (message.type === "done") stop();
+      var now = performance.now();
+      if (message.type === "done") doneAt = now;
+      apply(message.links, now);
+      if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
     };
     socket.onclose = function () { socket = null; };
   } catch (error) {
@@ -170,9 +172,11 @@ function listen(livePath, linksPath, autoOpen) {
     if (document.visibilityState !== "visible" || !listening) return;
     // A socket that survived keeps listening; otherwise this answer is the page's last change.
     if (!socket || socket.readyState !== WebSocket.OPEN) stop();
+    // The answer's links count as sent when they were asked for, while the page still listened.
+    var askedAt = performance.now();
     fetch(linksPath, { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (answer) { if (answer) apply(answer.links); })
+      .then(function (answer) { if (answer) apply(answer.links, askedAt); })
       .catch(function () {});
   });
 }
@@ -187,7 +191,7 @@ var body = document.body;
 var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
-if (live) listen(live, body.getAttribute("data-links"), body.getAttribute("data-auto-open"));
+if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") });
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
 

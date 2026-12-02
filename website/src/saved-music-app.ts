@@ -6,6 +6,7 @@ import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { isMusicAppId, CATALOG, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type MusicAppLink, type Bop } from "@boppin/bop";
+import { BOP_PAGE_RULES } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
 const MUSIC_APP_PARAM = "music-app";
@@ -117,11 +118,12 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
 
   const made = url.searchParams.has(MADE);
-  const autoOpen = who.bot || made || url.searchParams.has("show") ? null : who.savedMusicApp;
-  if (autoOpen !== null) {
-    const link = autoOpenLink(bop, autoOpen);
-    if (link !== null) return redirect(link.url, 302);
-  }
+  // A Preview bot and `?show=` hold Auto-open back on boppin.de only; the rest is the rule the apps share.
+  const held = who.bot || url.searchParams.has("show");
+  const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
+  const stored = bop.links.find((link) => link.musicApp === autoOpenReader.savedMusicApp);
+  if (stored !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: stored.musicApp, real: isRealMatch(stored.match) }, 0)) return redirect(stored.url, 302);
+  const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   // A Preview bot sees the page as if nothing were saved.
   const savedMusicApp = who.bot ? null : who.savedMusicApp;

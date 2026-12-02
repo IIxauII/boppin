@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { musicAppIcon } from "../src/music-app-icons";
-import { MUSIC_APP_ID_PATTERN } from "../src/bop-page";
+import { MUSIC_APP_ID_PATTERN } from "../src/bop-page-rules";
 
 // What one music app is lives in several places, and the compiler checks only some of them. This walks
 // every Catalog entry through the pages'; the Worker's tests walk it through the Worker's, and
