@@ -3,25 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "type": "module",
   "description": "Music link converter: paste a song link, get one short link for every service.",
-  "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test": "vitest run",
-    "types": "wrangler types",
-    "typecheck": "wrangler types && tsc --noEmit",
-    "migrate:local": "wrangler d1 migrations apply boppin --local",
-    "migrate:remote": "wrangler d1 migrations apply boppin --remote"
-  },
-  "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.1",
-    "esbuild": "^0.28.1",
-    "playwright": "^1.65.1",
-    "typescript": "^7.0.2",
-    "vitest": "^4.1.12",
-    "wrangler": "^4.169.1"
-  },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"
   }

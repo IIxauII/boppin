@@ -1,0 +1,8 @@
+# Node and pnpm come from the root mise.toml.
+
+# usage: mise run //tools:browser-checks <base> <song-link> <out-dir>
+# Runs where it is called from, so <out-dir> is relative to there.
+[tasks.browser-checks]
+description = "Paste a link in a real browser against a site, check it, and take the screenshots"
+dir = "{{cwd}}"
+run = "node {{config_root}}/live-browser.mjs"

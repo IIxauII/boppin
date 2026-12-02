@@ -26,12 +26,12 @@
 ```sh
 mise install
 mise run install
-pnpm run migrate:local
-pnpm run dev
+pnpm -C worker run migrate:local
+pnpm -C worker run dev
 mise run check
 ```
 
-`pnpm run dev` serves on <http://localhost:8787>; `mise run check` is the gate before a PR. Merging to `main` deploys.
+`pnpm -C worker run dev` serves on <http://localhost:8787>; `mise run check` is the gate before a PR. Merging to `main` deploys.
 
 More: [develop and deploy](docs/development.md), [glossary](GLOSSARY.md).
 
