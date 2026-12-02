@@ -1,0 +1,143 @@
+# Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
+# again on a later commit, take the label off and put it back.
+# Takes the boppin app's screens light and dark on the simulator, with a recording, and compares them with the
+# references ios/references.txt names. The files go to the run; the agent puts them on the screenshots branch.
+name: iOS Screens
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  screens:
+    if: github.event.label.name == 'screens'
+    # On the job, not the workflow: any other label starts a run too, and must not cancel this one.
+    concurrency:
+      group: ios-screens-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    # The runner the references are recorded on: a new image, or another runner, records a new set first.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # The newest iOS on this image, on one iPhone (#53).
+      DEVICE: iPhone 17
+      RUNTIME: iOS 27.2
+      STAND_IN: http://127.0.0.1:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node only: the stand-in and the comparison import nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Name the commit the pictures are of
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mkdir -p "$OUT/screens" "$OUT/diffs"
+          echo "$HEAD_SHA" > "$OUT/commit.txt"
+          echo "Screens of $HEAD_SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The repo is public, so the screenshots branch is fetched without the token.
+      - name: Fetch the references ios/references.txt names
+        id: references
+        run: |
+          sha="$(head -n 1 ios/references.txt | tr -d '[:space:]')"
+          if [ -z "$sha" ]; then
+            echo "named=false" >> "$GITHUB_OUTPUT"
+            echo "ios/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git fetch --no-tags --depth 1 origin screenshots
+          mkdir -p "$RUNNER_TEMP/references"
+          git archive FETCH_HEAD "references/ios/$sha" | tar -x -C "$RUNNER_TEMP/references"
+          echo "folder=$RUNNER_TEMP/references/references/ios/$sha" >> "$GITHUB_OUTPUT"
+          echo "named=true" >> "$GITHUB_OUTPUT"
+          echo "Comparing with references/ios/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A fresh simulator with a fixed status bar, so the clock and battery never make a screen differ.
+      - name: Boot the simulator
+        run: |
+          runtime="$(xcrun simctl list runtimes -j | jq -r --arg name "$RUNTIME" '.runtimes[] | select(.name == $name and .isAvailable) | .identifier')"
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator on this runner"; xcrun simctl list runtimes; exit 1; }
+          udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      # Background processes outlive their step and end with the job.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --silent --show-error --retry 10 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      - name: Start the recording
+        run: |
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/screens.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
+          echo "RECORDING=$!" >> "$GITHUB_ENV"
+
+      # TEST_RUNNER_ variables reach the UI tests without the prefix. The build settings reach the app's
+      # Info.plist (BuildSettings in BoppinKit).
+      - name: UI tests
+        id: tests
+        run: >-
+          TEST_RUNNER_SCREENS_DIR="$OUT/screens"
+          TEST_RUNNER_STAND_IN="$STAND_IN"
+          xcodebuild test
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination "id=$UDID"
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          -resultBundlePath "$OUT/Screens.xcresult"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_STILL_RECORD=YES
+
+      # SIGINT, so simctl finishes the file instead of leaving it unplayable.
+      - name: Stop the recording
+        if: always() && env.RECORDING != ''
+        run: |
+          kill -INT "$RECORDING" || true
+          for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
+          cat "$RUNNER_TEMP/record.log"
+
+      - name: Compare with the references
+        if: always() && steps.tests.outcome != 'skipped'
+        env:
+          NAMED: ${{ steps.references.outputs.named }}
+          REFERENCES: ${{ steps.references.outputs.folder }}
+        run: |
+          if [ "$NAMED" != true ]; then
+            echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"
+            exit 1
+          fi
+          node tools/compare/main.ts "$REFERENCES" "$OUT/screens" "$OUT/diffs" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the screens, diffs, recording and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screens
+          path: out/
+          if-no-files-found: error

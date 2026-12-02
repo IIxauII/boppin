@@ -7,6 +7,13 @@
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
+   <TestAction buildConfiguration = "Debug" shouldUseLaunchSchemeArgsEnv = "YES">
+      <Testables>
+         <TestableReference skipped = "NO">
+            <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B0BB1E000000000000000003" BuildableName = "UITests.xctest" BlueprintName = "UITests" ReferencedContainer = "container:Boppin.xcodeproj"/>
+         </TestableReference>
+      </Testables>
+   </TestAction>
    <LaunchAction buildConfiguration = "Debug">
       <BuildableProductRunnable runnableDebuggingMode = "0">
          <BuildableReference BuildableIdentifier = "primary" BlueprintIdentifier = "B0BB1E000000000000000001" BuildableName = "Boppin.app" BlueprintName = "Boppin" ReferencedContainer = "container:Boppin.xcodeproj"/>

@@ -3,6 +3,12 @@
 // Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`.
 BOPPIN_BUNDLE_ID = boppin
 
+// Read through BuildSettings in BoppinKit. The iOS Screens workflow passes the stand-in server's address
+// and YES on the command line; every other build talks to boppin.de with the record turning.
+// `$()` keeps `//` from starting a comment.
+BOPPIN_API_BASE = https:/$()/boppin.de
+BOPPIN_STILL_RECORD = NO
+
 // A release passes both on the command line (#52); these are what every other build carries.
 MARKETING_VERSION = 0.0.0
 CURRENT_PROJECT_VERSION = 1

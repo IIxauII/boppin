@@ -5,7 +5,7 @@ description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.test]
-description = "Run vitest under Node: the PR title rule"
+description = "Run vitest under Node: the PR title rule, the picture comparison and the stand-in server"
 run = "pnpm test"
 
 [tasks.check]

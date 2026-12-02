@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { readPng } from "../compare/png.ts";
+
+// Written by encoders that aren't this one: Python's zlib with each of PNG's five row filters set by hand
+// (rows 0 to 4 use filters 0 to 4, the data split over two IDAT chunks after a tEXt chunk), and Chromium's canvas.
+const PYTHON_RGB =
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFCAIAAAAPE8H1AAAAD3RFWHRDb21tZW50AGZpeHR1cmWXD8ZYAAAABUlEQVR4nGNgYBBm010AAAAySURBVD/hxn6ih/0EI7fNCTcGVSBi4jZl4DZV5Tb1YhbLS9GUPqUpHcsCEmNQ5WbwAgAZ9Am6M74SbgAAAABJRU5ErkJggg==";
+const PYTHON_RGBA =
+  "iVBORw0KGgoAAAANSUhEUgAAAAMAAAAFCAYAAACAcVaiAAAAD3RFWHRDb21tZW50AGZpeHR1cmWXD8ZYAAAABUlEQVR4nGNgYBBm010AAAA9SURBVD/x3439xPUe9hPrGbltTnxzY1C9AcJM3KYM37lNVYHY6zuzWF5Knqb0qRea0rEvWMAyDEAZBq/vAAkgFu1CsiGfAAAAAElFTkSuQmCC";
+const CHROMIUM_RGBA =
+  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAYAAAC09K7GAAAALUlEQVR4AWTIMQ0AIAwAwU91IQcRCMMBIthZEfFdm3S45QJ08F1cN8dgPqoWCQAA//9/n4NXAAAABklEQVQDAB4ZEx/5tJ9aAAAAAElFTkSuQmCC";
+
+const bytes = (base64: string) => new Uint8Array(Buffer.from(base64, "base64"));
+
+function pixelsOf(picture: { width: number; height: number; rgba: Uint8Array }): number[][][] {
+  const rows: number[][][] = [];
+  for (let y = 0; y < picture.height; y++) {
+    const row: number[][] = [];
+    for (let x = 0; x < picture.width; x++) {
+      const at = (y * picture.width + x) * 4;
+      row.push([...picture.rgba.subarray(at, at + 4)]);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+describe("reading a PNG", () => {
+  it("reads an RGB picture through every row filter, with each pixel made opaque", () => {
+    const picture = readPng(bytes(PYTHON_RGB));
+    expect([picture.width, picture.height]).toEqual([3, 5]);
+    expect(pixelsOf(picture)).toEqual([
+      [[0, 7, 200, 255], [70, 7, 200, 255], [140, 7, 200, 255]],
+      [[11, 60, 200, 255], [81, 60, 237, 255], [151, 60, 18, 255]],
+      [[22, 113, 200, 255], [92, 113, 18, 255], [162, 113, 92, 255]],
+      [[33, 166, 200, 255], [103, 166, 55, 255], [173, 166, 166, 255]],
+      [[44, 219, 200, 255], [114, 219, 92, 255], [184, 219, 240, 255]],
+    ]);
+  });
+
+  it("reads an RGBA picture's alpha as it is", () => {
+    expect(pixelsOf(readPng(bytes(PYTHON_RGBA)))).toEqual([
+      [[0, 7, 200, 255], [70, 7, 200, 215], [140, 7, 200, 175]],
+      [[11, 60, 200, 246], [81, 60, 237, 206], [151, 60, 18, 166]],
+      [[22, 113, 200, 237], [92, 113, 18, 197], [162, 113, 92, 157]],
+      [[33, 166, 200, 228], [103, 166, 55, 188], [173, 166, 166, 148]],
+      [[44, 219, 200, 219], [114, 219, 92, 179], [184, 219, 240, 139]],
+    ]);
+  });
+
+  it("reads a picture from a browser's own encoder", () => {
+    expect(pixelsOf(readPng(bytes(CHROMIUM_RGBA)))).toEqual([
+      [[0, 0, 255, 255], [60, 0, 235, 255], [120, 0, 215, 255], [180, 0, 195, 255]],
+      [[0, 100, 225, 255], [60, 100, 205, 255], [120, 100, 185, 255], [180, 100, 165, 255]],
+      [[0, 200, 195, 255], [60, 200, 175, 255], [120, 200, 155, 255], [180, 200, 135, 255]],
+    ]);
+  });
+
+  it("refuses a 16-bit picture by name instead of reading it wrong", () => {
+    const sixteenBit = bytes(PYTHON_RGB);
+    sixteenBit[24] = 16;
+    expect(() => readPng(sixteenBit)).toThrow(/bit depth 16/);
+  });
+
+  it("refuses a file that isn't a PNG", () => {
+    expect(() => readPng(new TextEncoder().encode("GIF89a"))).toThrow(/not a PNG/);
+  });
+});
