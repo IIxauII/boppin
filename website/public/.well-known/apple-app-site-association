@@ -6,9 +6,9 @@
         "components": [
           { "/": "/s/*/live", "exclude": true },
           { "/": "/s/*/links", "exclude": true },
-          { "/": "/s/*", "?": { "music-app": "*" }, "exclude": true },
-          { "/": "/s/*", "?": { "made": "*" }, "exclude": true },
-          { "/": "/s/*", "?": { "show": "*" }, "exclude": true },
+          { "/": "/s/*", "?": { "music-app": "?*" }, "exclude": true },
+          { "/": "/s/*", "?": { "made": "?*" }, "exclude": true },
+          { "/": "/s/*", "?": { "show": "?*" }, "exclude": true },
           { "/": "/s/????????" }
         ]
       }

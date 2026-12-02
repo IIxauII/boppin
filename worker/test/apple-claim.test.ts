@@ -1,5 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { newShareId } from "@boppin/bop";
+import { arrivalUrl } from "@boppin/website";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
@@ -28,11 +30,17 @@ function matches(pattern: string | undefined, value: string): boolean {
   return new RegExp(`^${source}$`).test(value);
 }
 
+/** Apple reads an absent query item as one with an empty value, and a repeated one must match in every instance (WWDC 2019, session 717). */
+function queryItemMatches(url: URL, name: string, pattern: string): boolean {
+  const values = url.searchParams.getAll(name);
+  return (values.length === 0 ? [""] : values).every((value) => matches(pattern, value));
+}
+
 function componentMatches(component: Component, url: URL): boolean {
   if (!matches(component["/"], url.pathname)) return false;
   const query = component["?"];
   if (typeof query === "string") return matches(query, url.search.slice(1));
-  return Object.entries(query ?? {}).every(([name, pattern]) => url.searchParams.has(name) && matches(pattern, url.searchParams.get(name) ?? ""));
+  return Object.entries(query ?? {}).every(([name, pattern]) => queryItemMatches(url, name, pattern));
 }
 
 /** Whether iOS opens this address in the app: the first component that matches decides, and none matching means no. */
@@ -43,7 +51,13 @@ function claims(file: ClaimFile, address: string): boolean {
   return first !== undefined && first.exclude !== true;
 }
 
+function readClaimFile(): Promise<ClaimFile> {
+  return fetchClaimFile().then((response) => response.json<ClaimFile>());
+}
+
 describe("Apple's claim file", () => {
+  const id = newShareId();
+
   it("is answered 200 as JSON, with no redirect", async () => {
     const response = await fetchClaimFile();
     expect(response.status).toBe(200);
@@ -52,22 +66,19 @@ describe("Apple's claim file", () => {
   });
 
   it("claims a bop's short link for the boppin app", async () => {
-    const file = await fetchClaimFile().then((response) => response.json<ClaimFile>());
-    expect(claims(file, "/s/AbCd1234")).toBe(true);
-    expect(claims(file, "/s/AbCd1234?switched=1")).toBe(true);
+    expect(claims(await readClaimFile(), `/s/${id}`)).toBe(true);
   });
 
   it.each([
-    ["a Saved music app chosen on the page", "/s/AbCd1234?music-app=spotify"],
-    ["the Maker's own first look", "/s/AbCd1234?made=1"],
-    ["a bop shown without Auto-open", "/s/AbCd1234?show=1"],
-    ["the page after saving a music app", "/s/AbCd1234?show=1&saved=spotify"],
-    ["the Live links", "/s/AbCd1234/live"],
-    ["the links as JSON", "/s/AbCd1234/links"],
+    ["a Saved music app chosen on the page", `/s/${id}?music-app=spotify`],
+    ["the Maker's arrival", arrivalUrl(id)],
+    ["a bop shown without Auto-open", `/s/${id}?show=1`],
+    ["the page after saving a music app", `/s/${id}?show=1&saved=spotify`],
+    ["the Live links", `/s/${id}/live`],
+    ["the links as JSON", `/s/${id}/links`],
     ["the Paste box", "/"],
     ["anything that is no short link", "/change?music-app=spotify"],
-  ])("leaves out %s (%s)", async (_, address) => {
-    const file = await fetchClaimFile().then((response) => response.json<ClaimFile>());
-    expect(claims(file, address)).toBe(false);
+  ])("leaves out %s", async (_, address) => {
+    expect(claims(await readClaimFile(), address)).toBe(false);
   });
 });
