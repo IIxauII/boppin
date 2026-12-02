@@ -10,7 +10,7 @@ struct BoppinApp: App {
                 .scaledToFit()
                 .frame(maxWidth: 220)
                 .foregroundStyle(.primary)
-                .accessibilityLabel(Boppin.name)
+                .accessibilityLabel(Boppin.noSuchName)
                 .accessibilityAddTraits(.isHeader)
         }
     }
