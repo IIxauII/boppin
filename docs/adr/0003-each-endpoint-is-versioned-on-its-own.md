@@ -6,15 +6,15 @@ first built in #68.
 ## Context
 
 The boppin apps call the Worker for JSON. An installed app keeps calling what it was built
-against, sometimes for years, and nobody updates it for us. A change to an answer that an app
-reads can break it without any test noticing, because the Worker's tests don't run the apps.
+against, sometimes for years, and nobody updates it for us. A change to an answer that a boppin
+app reads can break it without any test noticing, because the Worker's tests don't run the apps.
 
 ## Decision
 
 - **An app endpoint lives at `/api/v<N>/<endpoint>`**, and `N` counts that one endpoint's
   versions, not the API's. `GET /api/v1/music-apps` can reach `v2` while `/api/v1/bops` stays at
   `v1`. Paths and fields use the glossary's words.
-- **Adding a field needs no new version.** The apps pass unknown fields by.
+- **Adding a field needs no new version.** The boppin apps pass unknown fields by.
 - **Removing a field, or changing what one means, needs a new version**, even when every test is
   green: the tests don't run installed apps.
 - **A PR that adds a `v2` leaves `v1` and its saved answers in place**, and opens one issue per
@@ -28,7 +28,8 @@ reads can break it without any test noticing, because the Worker's tests don't r
 ## Rejected
 
 - **One version number for the whole API** (`/api/v2/…` for everything): a change to one
-  endpoint would force a new version of every other, and the apps would have to move all at once.
+  endpoint would force a new version of every other, and the boppin apps would have to move all at
+  once.
 
 ## What it costs
 

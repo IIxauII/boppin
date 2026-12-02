@@ -1,5 +1,4 @@
-// The endpoints the boppin apps call. Each is versioned on its own (docs/adr/0003): a new field is
-// added to the version there is; removing one or changing what it means adds a version beside it.
+// The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { CATALOG, inReaderOrder, type Country, type MusicAppId } from "@boppin/catalog";
 import { readerCountry } from "@boppin/website";
 
@@ -9,7 +8,7 @@ export interface MusicAppsAnswer {
   musicApps: { id: MusicAppId; name: string }[];
 }
 
-/** Ordered as a bop page orders them for the same country. The app moves its Saved music app to the front itself: it never reaches the Worker. */
+/** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself. */
 function musicApps(country: Country | null): MusicAppsAnswer {
   const { shown, more } = inReaderOrder(
     CATALOG.map(({ id, name }) => ({ musicApp: id, name })),
@@ -18,22 +17,16 @@ function musicApps(country: Country | null): MusicAppsAnswer {
   return { shown: shown.length, musicApps: [...shown, ...more].map(({ musicApp, name }) => ({ id: musicApp, name })) };
 }
 
-interface Endpoint {
-  method: "GET" | "POST";
-  answer(request: Request): Promise<unknown> | unknown;
-}
-
-/** By path, `/api/v<N>/<endpoint>`: N counts that endpoint's versions, not the API's. */
-const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map([
-  ["/api/v1/music-apps", { method: "GET", answer: (request: Request) => musicApps(readerCountry(request)) }],
+const ENDPOINTS: ReadonlyMap<string, (request: Request) => unknown> = new Map([
+  ["/api/v1/music-apps", (request: Request) => musicApps(readerCountry(request))],
 ]);
 
-/** Null for a path that is no app endpoint. */
-export async function appEndpoint(request: Request, pathname: string): Promise<Response | null> {
-  const endpoint = ENDPOINTS.get(pathname);
-  if (endpoint === undefined) return null;
-  const allowed = endpoint.method === "GET" ? ["GET", "HEAD"] : [endpoint.method];
-  if (!allowed.includes(request.method)) return new Response("Method not allowed", { status: 405, headers: { Allow: allowed.join(", ") } });
+export function appEndpoint(request: Request, pathname: string): Response | null {
+  const answer = ENDPOINTS.get(pathname);
+  if (answer === undefined) return null;
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
   // The answer can depend on the request's country, which no shared cache keys on.
-  return Response.json(await endpoint.answer(request), { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json(answer(request), { headers: { "Cache-Control": "private, no-store" } });
 }

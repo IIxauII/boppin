@@ -108,8 +108,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handleSuggest(request, env, url);
         }
-        const app = await appEndpoint(request, pathname);
-        if (app !== null) return app;
+        const endpointAnswer = appEndpoint(request, pathname);
+        if (endpointAnswer !== null) return endpointAnswer;
         if (!read) return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
         const { looks, store, sourceMusicApps } = options.looksFor(env);
         const find = (id: string) => store.find({ id });
