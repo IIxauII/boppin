@@ -33,7 +33,7 @@ log (`gh run view <id> --log-failed`). `mise run check` builds nothing here.
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
 screens`); to run it again on a later commit, take it off and put it back. The iOS Screens workflow
 (`../.github/workflows/ios-screens.yml`) runs `UITests/` on one iPhone simulator with the newest iOS,
-takes every screen light and dark with the status bar fixed at 9:41, records a video, and compares each
+once light and once dark, with the status bar fixed at 9:41, records a video, and compares each
 screen with its reference (`../tools/compare/`). A screen that differs, a screen with no reference, or a
 reference with no screen fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
@@ -44,7 +44,7 @@ commit before it is ready.
   settings because a UI test's launch arguments never reach the share entry. A screen that reads the API,
   or draws the record, reads them there.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in
-  magenta), `screens.mp4`, `stand-in.log`, `Screens.xcresult` and `commit.txt`, the PR branch's commit
+  magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per theme and `commit.txt`, the PR branch's commit
   the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
 - Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
   `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).

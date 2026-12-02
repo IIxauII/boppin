@@ -1,6 +1,6 @@
 import XCTest
 
-/// The boppin app's screens, each light and dark, for the iOS Screens workflow to compare with the
+/// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
 final class ScreensTests: XCTestCase {
     @MainActor func testTheLaunchScreen() {
@@ -20,25 +20,22 @@ final class ScreensTests: XCTestCase {
         XCTAssertNotNil(answer?["musicApps"] as? [Any], "not the saved music apps answer")
     }
 
-    /// Takes the screen as it is in light and in dark, named `ios-<screen>-<light|dark>.png` as the
-    /// screenshots branch names an app's pictures. Written to `SCREENS_DIR` when the run names one
-    /// (`TEST_RUNNER_SCREENS_DIR`), and attached to the test either way.
+    /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
+    /// pictures. The workflow runs every test once light and once dark, setting the simulator's
+    /// appearance before each pass and naming it in `THEME`: `XCUIDevice.shared.appearance` set from a
+    /// test left the app light on iOS 27.2. Written to `SCREENS_DIR` when the run names one, and
+    /// attached to the test either way.
     @MainActor private func capture(_ screen: String) {
-        for (appearance, theme) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
-            XCUIDevice.shared.appearance = appearance
-            // The switch fades over a moment; a picture taken during it would differ run to run.
-            Thread.sleep(forTimeInterval: 1.5)
-            let shot = XCUIScreen.main.screenshot()
-            let name = "ios-\(screen)-\(theme)"
-            let attachment = XCTAttachment(screenshot: shot)
-            attachment.name = name
-            attachment.lifetime = .keepAlways
-            add(attachment)
-            if let folder = ProcessInfo.processInfo.environment["SCREENS_DIR"] {
-                let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
-                XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
-            }
+        let environment = ProcessInfo.processInfo.environment
+        let shot = XCUIScreen.main.screenshot()
+        let name = "ios-\(screen)-\(environment["THEME"] ?? "light")"
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        if let folder = environment["SCREENS_DIR"] {
+            let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
+            XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
         }
-        XCUIDevice.shared.appearance = .light
     }
 }

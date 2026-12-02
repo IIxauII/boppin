@@ -102,22 +102,33 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/screens.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
-      # TEST_RUNNER_ variables reach the UI tests without the prefix. The build settings reach the app's
-      # Info.plist (BuildSettings in BoppinKit).
-      - name: UI tests
-        id: tests
+      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
+      - name: Build the boppin app and its UI tests
         run: >-
-          TEST_RUNNER_SCREENS_DIR="$OUT/screens"
-          TEST_RUNNER_STAND_IN="$STAND_IN"
-          xcodebuild test
+          xcodebuild build-for-testing
           -project ios/Boppin.xcodeproj
           -scheme Boppin
           -configuration Debug
           -destination "id=$UDID"
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
-          -resultBundlePath "$OUT/Screens.xcresult"
           BOPPIN_API_BASE="$STAND_IN"
           BOPPIN_STILL_RECORD=YES
+
+      # One pass per theme, the simulator's appearance set before the app launches: set from inside a
+      # test, it left the app light. TEST_RUNNER_ variables reach the UI tests without the prefix.
+      - name: UI tests, light and dark
+        id: tests
+        run: |
+          for theme in light dark; do
+            xcrun simctl ui "$UDID" appearance "$theme"
+            TEST_RUNNER_THEME="$theme" TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_STAND_IN="$STAND_IN" \
+              xcodebuild test-without-building \
+              -project ios/Boppin.xcodeproj \
+              -scheme Boppin \
+              -destination "id=$UDID" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -resultBundlePath "$OUT/Screens-$theme.xcresult"
+          done
 
       # SIGINT, so simctl finishes the file instead of leaving it unplayable.
       - name: Stop the recording
