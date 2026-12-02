@@ -5,15 +5,15 @@ boppin turns a song link from one music app into a short link that opens the sam
 ## Language
 
 **Music app**:
-A music app a bop page links to, such as Spotify or Apple Music.
+An app for listening to or buying music that a bop page links to, such as Spotify or Apple Music.
 _Avoid_: App (alone), service, provider, platform
 
 **Source music app**:
-A music app a paste or a share is taken from: boppin reads the song's details from it.
+A music app a pasted link, or a link shared to the share entry, is taken from: boppin reads the song's details from it.
 _Avoid_: Source app, input provider, origin
 
 **Catalog**:
-The list of every music app a bop page links to, with what boppin knows about each: its name, its search link, and the hosts its real links and cover art may be on. The order a bop page shows the music apps in is not the Catalog's: it depends on the visitor's country and their saved music app.
+The list of every music app a bop page links to, with what boppin knows about each: its name, its search link, and the hosts its real links and cover art may be on. The order a bop page shows the music apps in is not the Catalog's: it depends on the reader's country and their saved music app.
 _Avoid_: Catalogue, provider list
 
 **Bop**:
@@ -49,7 +49,7 @@ One of up to five songs shown under the paste box for the words in it, after a p
 _Avoid_: Autocomplete, typeahead, hint
 
 **Refusal**:
-The answer to a paste, a picked Suggestion or a share that ends in no bop: why, in the reader's language, and whether trying again can help.
+The answer to a paste, a picked Suggestion or a link shared to the share entry that ends in no bop: why, in the reader's language, and whether trying again can help.
 _Avoid_: Error, rejection, failure
 
 **Visitor limit**:
@@ -125,7 +125,7 @@ A bop's real links as sent to a bop page that is already open, while a look for 
 _Avoid_: Live updates, push, stream
 
 **Saved music app**:
-The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser or device, not to a person, and neither one sees the other's.
+The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's.
 _Avoid_: Saved app, remembered service, preferred app, default app
 
 **Auto-open**:
@@ -143,7 +143,7 @@ boppin's own app on an iPhone or an Android phone. "The boppin apps" means both.
 _Avoid_: The app (alone), App, native app, mobile app, client
 
 **Share entry**:
-boppin in a music app's share sheet: the part of the boppin app that turns a shared song link into a bop's short link and hands it on, without opening the full app.
+boppin in a music app's share sheet: the part of the boppin app that turns a shared song link into a bop's short link and hands it on, without opening the rest of the boppin app.
 _Avoid_: Share extension, share target, action extension
 
 **Second share sheet**:
@@ -151,5 +151,5 @@ The system share sheet the share entry opens by itself, holding the short link a
 _Avoid_: Re-share sheet, hand-off sheet
 
 **Claimed link**:
-A bop's short link that a device with the boppin app opens in the app instead of the browser.
+A bop's short link that a device with the boppin app opens in the boppin app instead of the browser.
 _Avoid_: Deep link, universal link, app link
