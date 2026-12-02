@@ -15,6 +15,10 @@
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
+- `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
+  each build's texts from them into `generated/`. The Worker imports its texts as
+  `@boppin/texts/worker`, the website its own as `@boppin/texts/website`, so a text change
+  counts as a change of both.
 - `tools/`: scripts that are no build of their own: the Live checks and the PR title check.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
@@ -62,6 +66,27 @@ The pages' browser-side scripts (bop page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
 `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
+
+## Texts
+
+A page answers in German for a browser whose `Accept-Language` asks for German, and in English
+otherwise; its markdown is always English. A text a person reads lives in `libs/texts/`, once in
+`en.json` and once in `de.json`, under the same name:
+
+```json
+"bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
+```
+
+- `builds` names every build that uses the text: `worker`, `website`. The script writes a text
+  only into the builds it names, so a build that doesn't name it can't use it.
+- A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
+  brace is refused.
+- German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
+
+After a change, run `mise run //libs/texts:generate` and commit `libs/texts/generated/` with it.
+The code then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values
+as `TEXTS[language].found({ musicApp })`. `mise run check` writes the texts again and fails
+if that changed one, and fails on a text missing in one language or a value named in only one.
 
 ## Pull requests
 

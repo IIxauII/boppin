@@ -5,6 +5,7 @@ packages:
   - libs/catalog
   - libs/bop
   - libs/paste
+  - libs/texts
 
 allowBuilds:
   esbuild: true

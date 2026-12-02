@@ -4,7 +4,7 @@ import type { BopPageView } from "./saved-music-app";
 import { isRealMatch, LOOK_LOCK_MS, type MusicAppLink, type Bop } from "@boppin/bop";
 import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
-import { PRIVACY_LINK, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
+import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { pageScript } from "./scripts";
@@ -214,6 +214,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     : {};
 
   return {
+    language: "en",
     title: `${headline} · ${SITE_NAME}`,
     description: LISTEN_ON,
     bodyClass: "bop-page",
@@ -241,10 +242,10 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   <button class="btn no" type="button" data-save-offer-no>Not now</button>
 </div>
 <footer class="foot">
-  ${wordmark()}
+  ${wordmark("en")}
   <a href="/">Share a bop</a>
   ${savedMusicAppView.savedMusicApp === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${musicAppName(savedMusicAppView.savedMusicApp)}</a>`}
-  ${PRIVACY_LINK}
+  ${privacyLink("en")}
 </footer>`,
   };
 }

@@ -4,6 +4,7 @@ import { html } from "../src/html";
 import { messagePage, pageResponse, type PageOptions } from "../src/layout";
 
 const OPTIONS: PageOptions = {
+  language: "en",
   title: "A page",
   description: "What it is",
   bodyClass: "plain",
@@ -72,7 +73,7 @@ describe("pageResponse", () => {
 
 describe("messagePage", () => {
   it("is a page response with the message, kept out of search results", async () => {
-    const response = messagePage({ title: "Nothing here", text: "That <page> doesn't exist." }, 404);
+    const response = messagePage("en", () => ({ title: "Nothing here", text: "That <page> doesn't exist." }), 404);
     expect(response.status).toBe(404);
     const found = await nonces(response.clone());
     expect(found.styleTag).toBe(found.style);

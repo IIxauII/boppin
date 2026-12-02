@@ -1,0 +1,6 @@
+{
+  "home": { "builds": ["website", "worker"], "text": "Startseite" },
+  "greeting": { "builds": ["website"], "text": "Hallo, {name}! „{song}“ gibt es bei {musicApp}." },
+  "onlyValue": { "builds": ["website"], "text": "{name}" },
+  "gone": { "builds": ["worker"], "text": "Das ist weg." }
+}

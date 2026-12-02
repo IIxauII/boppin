@@ -18,6 +18,7 @@
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
     "@boppin/paste": "workspace:*",
+    "@boppin/texts": "workspace:*",
     "@boppin/website": "workspace:*"
   },
   "devDependencies": {

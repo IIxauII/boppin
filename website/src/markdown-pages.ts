@@ -5,7 +5,8 @@ import { musicAppName } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
 import { isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
-import { SITE_NAME, SITE_PITCH } from "./layout";
+import { TEXTS } from "@boppin/texts/website";
+import { SITE_NAME } from "./layout";
 import { mdLink, mdText } from "./markdown";
 import { sourceMusicAppNames } from "@boppin/paste";
 import type { BopPageContext } from "./bop-page";
@@ -23,7 +24,7 @@ ${mdLink("Privacy and terms", `${origin}/privacy`)}`;
 }
 
 export function landingMarkdown(context: LandingContext, error: string | null): string {
-  const parts = [`# ${SITE_NAME}`, SITE_PITCH];
+  const parts = [`# ${SITE_NAME}`, TEXTS.en.sitePitch];
   if (error !== null) parts.push(mdText(error));
   parts.push(makeALink(context));
   return parts.join("\n\n");

@@ -1,0 +1,23 @@
+{
+  "name": "@boppin/texts",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Every translated text, one file per language, and the script that writes each build's texts from them.",
+  "exports": {
+    "./website": "./generated/website.ts",
+    "./worker": "./generated/worker.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  }
+}

@@ -974,6 +974,75 @@ describe("the Privacy and terms link", () => {
   });
 });
 
+describe("the error pages' language", () => {
+  const GERMAN = {
+    missingPage: ["<title>404 · boppin</title>", "<h1>404</h1>", "<p>Diese Seite gibt es nicht.</p>"],
+    missingBop: ["<h1>Diesen Link gibt es nicht</h1>", "<p>Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.</p>"],
+    failed: ["<h1>Etwas ist schiefgelaufen</h1>", "<p>Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.</p>"],
+    layout: [
+      '<html lang="de">',
+      '<meta name="description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      'aria-label="boppin, Startseite"',
+      '<a class="btn primary" href="/">Songlink umwandeln</a>',
+      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+    ],
+  };
+  const ENGLISH = {
+    missingPage: ["<title>404 · boppin</title>", "<h1>404</h1>", "<p>That page doesn&#39;t exist.</p>"],
+    missingBop: ["<h1>This link doesn&#39;t exist</h1>", "<p>It may have been mistyped. You can make a new one in a few seconds.</p>"],
+    failed: ["<h1>Something went wrong</h1>", "<p>That&#39;s on boppin, not on you. Try again in a moment.</p>"],
+    layout: [
+      '<html lang="en">',
+      '<meta name="description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
+      'aria-label="boppin, home"',
+      '<a class="btn primary" href="/">Convert a song link</a>',
+      '<a href="/privacy">Privacy and terms</a>',
+    ],
+  };
+  const ASKED = [
+    ["de", GERMAN],
+    ["en", ENGLISH],
+    ["fr", ENGLISH],
+    [null, ENGLISH],
+  ] as const;
+
+  /** A router whose every route fails, for the page of an error boppin didn't expect. */
+  function failing(): ReturnType<typeof createRouter> {
+    const fail = (): never => {
+      throw new Error("no store");
+    };
+    return createRouter({ looksFor: fail, suggestFor: fail });
+  }
+
+  function asking(language: string | null): RequestInit {
+    return { headers: language === null ? {} : { "Accept-Language": language } };
+  }
+
+  it.each(ASKED)("answers Accept-Language %s with the missing page, missing bop and failure pages in its language", async (language, expected) => {
+    const { request } = setup();
+    const pages = [
+      [await request("/nothing-here", asking(language)), 404, expected.missingPage],
+      [await request("/s/AAAAAAAA", asking(language)), 404, expected.missingBop],
+      [await failing().fetch(new Request(`${ORIGIN}/`, asking(language)), env, createExecutionContext()), 500, expected.failed],
+    ] as const;
+    for (const [response, status, says] of pages) {
+      expect(response.status).toBe(status);
+      expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
+      const page = await response.text();
+      for (const text of [...says, ...expected.layout]) expect(page).toContain(text);
+    }
+  });
+
+  it("keeps the markdown of an error page English for a reader who asks for German", async () => {
+    const { request } = setup();
+    const response = await request("/nothing-here", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
+    expect(response.status).toBe(404);
+    const text = await response.text();
+    expect(text).toContain("# 404\n\nThat page doesn't exist.");
+    expect(text).toContain(`[Convert a song link](${ORIGIN}/)`);
+  });
+});
+
 describe("markdown for agents", () => {
   const MARKDOWN = { Accept: "text/markdown" };
   const BROWSER = { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" };
@@ -1003,12 +1072,12 @@ describe("markdown for agents", () => {
     expect(text).not.toMatch(/<[a-z]/);
   });
 
-  it("keeps HTML for a browser and a request without Accept, and says the answer depends on Accept", async () => {
+  it("keeps HTML for a browser and a request without Accept, and says the answer depends on Accept and the language", async () => {
     const { request } = setup();
     for (const init of [{ headers: BROWSER }, {}]) {
       const response = await request("/", init);
       expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
-      expect(response.headers.get("Vary")).toBe("Accept");
+      expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
       expect(response.headers.get("Content-Signal")).toBeNull();
       expect(await response.text()).toContain("<!doctype html>");
     }
@@ -1100,7 +1169,7 @@ describe("markdown for agents", () => {
   it("answers a missing page and a missing bop in markdown, with their 404", async () => {
     const { request } = setup();
     for (const [path, heading] of [
-      ["/nothing-here", "# Nothing here"],
+      ["/nothing-here", "# 404"],
       ["/s/AAAAAAAA", "# This link doesn't exist"],
     ] as const) {
       const response = await request(path, { headers: MARKDOWN });
