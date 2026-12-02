@@ -24,6 +24,12 @@ defaults:
   run:
     shell: bash
 
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
 jobs:
   # Whether this merge releases iOS, and as which version: semantic-release's dry run over the
   # titles of merges into ios/ since the last ios-v tag (#33).

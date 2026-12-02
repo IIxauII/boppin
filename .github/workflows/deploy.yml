@@ -19,6 +19,12 @@ defaults:
   run:
     shell: bash
 
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
 jobs:
   # Deploys only when a change since the last successful run reaches boppin.de. Comparing with that
   # run, not with the commit before, keeps a Worker merge that waited behind a running deploy and
