@@ -19,14 +19,14 @@
   "pasteBoxPlaceholder": { "builds": ["website"], "text": "Füg einen Link ein oder tipp einen Song" },
   "pasteBoxBop": { "builds": ["website"], "text": "bop" },
   "pasteBoxBopping": { "builds": ["website"], "text": "bopping" },
-  "pasteBoxClear": { "builds": ["website"], "text": "Leeren" },
-  "songSearchSongs": { "builds": ["website"], "text": "Songs" },
+  "pasteBoxClear": { "builds": ["website"], "text": "Eingabe löschen" },
+  "songSearchListLabel": { "builds": ["website"], "text": "Songs" },
   "songSearchFinding": { "builds": ["website"], "text": "Songs werden gesucht" },
   "songSearchNone": { "builds": ["website"], "text": "Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein." },
-  "songSearchShort": { "builds": ["website"], "text": "Tipp weiter: Eine Songsuche braucht {letters} Buchstaben." },
+  "songSearchShort": { "builds": ["website"], "text": "Schreib weiter: Eine Songsuche braucht mindestens {letters} Buchstaben." },
   "songSearchEmpty": { "builds": ["website"], "text": "Füg einen Songlink ein oder tipp einen Song." },
   "songSearchLimit": { "builds": ["website"], "text": "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein." },
   "songSearchDown": { "builds": ["website"], "text": "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein." },
   "songSearchLinkRow": { "builds": ["website"], "text": "Diesen Link boppen" },
-  "songSearchIsrcRow": { "builds": ["website"], "text": "Diese ISRC boppen" }
+  "songSearchIsrcRow": { "builds": ["website"], "text": "Diesen ISRC boppen" }
 }

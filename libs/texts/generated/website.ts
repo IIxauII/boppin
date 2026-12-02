@@ -18,7 +18,7 @@ export interface Texts {
   readonly pasteBoxBop: string;
   readonly pasteBoxBopping: string;
   readonly pasteBoxClear: string;
-  readonly songSearchSongs: string;
+  readonly songSearchListLabel: string;
   readonly songSearchFinding: string;
   readonly songSearchNone: string;
   readonly songSearchShort: (values: { letters: string }) => string;
@@ -46,7 +46,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pasteBoxBop: "bop",
     pasteBoxBopping: "bopping",
     pasteBoxClear: "Clear",
-    songSearchSongs: "Songs",
+    songSearchListLabel: "Songs",
     songSearchFinding: "Finding songs",
     songSearchNone: "No song found. Try other words, or paste a link.",
     songSearchShort: (values) => "Keep typing: a song search needs " + values.letters + " letters.",
@@ -71,15 +71,15 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pasteBoxPlaceholder: "Füg einen Link ein oder tipp einen Song",
     pasteBoxBop: "bop",
     pasteBoxBopping: "bopping",
-    pasteBoxClear: "Leeren",
-    songSearchSongs: "Songs",
+    pasteBoxClear: "Eingabe löschen",
+    songSearchListLabel: "Songs",
     songSearchFinding: "Songs werden gesucht",
     songSearchNone: "Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein.",
-    songSearchShort: (values) => "Tipp weiter: Eine Songsuche braucht " + values.letters + " Buchstaben.",
+    songSearchShort: (values) => "Schreib weiter: Eine Songsuche braucht mindestens " + values.letters + " Buchstaben.",
     songSearchEmpty: "Füg einen Songlink ein oder tipp einen Song.",
     songSearchLimit: "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein.",
     songSearchDown: "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.",
     songSearchLinkRow: "Diesen Link boppen",
-    songSearchIsrcRow: "Diese ISRC boppen",
+    songSearchIsrcRow: "Diesen ISRC boppen",
   },
 };

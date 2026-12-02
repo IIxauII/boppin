@@ -33,11 +33,11 @@ export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefu
   return new Response(answer === "paste" ? "" : suggestionRows(answer).value, { headers });
 }
 
-/** What the Suggestions script says, in the reader's language: for the `<body>`'s data attributes it reads them from. */
+/** For the `<body>`'s data attributes, which the Suggestions script reads its texts from. */
 export function suggestionsData(language: Language): Record<string, string> {
   const texts = TEXTS[language];
   return {
-    songs: texts.songSearchSongs,
+    "list-label": texts.songSearchListLabel,
     "note-finding": texts.songSearchFinding,
     "note-none": texts.songSearchNone,
     "note-short": texts.songSearchShort({ letters: String(SUGGEST_MIN_CHARS) }),
@@ -73,7 +73,7 @@ function setupSuggestions(form) {
   panel.className = "suggest";
   panel.hidden = true;
   panel.innerHTML = '<ul role="listbox" id="suggest"></ul><p class="note" aria-hidden="true" hidden></p>';
-  panel.firstChild.setAttribute("aria-label", pageSays("songs"));
+  panel.querySelector("[role=listbox]").setAttribute("aria-label", pageSays("list-label"));
   form.appendChild(panel);
   var status = document.createElement("p");
   status.className = "sr-only suggest-status";

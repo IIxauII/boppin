@@ -1215,20 +1215,20 @@ describe("the Paste box's language", () => {
     box: [
       '<label class="sr-only" for="url">Songlink oder -name</label>',
       'placeholder="Füg einen Link ein oder tipp einen Song"',
-      'aria-label="Leeren"',
+      'aria-label="Eingabe löschen"',
       '<span class="label">bop</span>',
     ],
     scripts: [
       'data-bopping="bopping"',
-      'data-songs="Songs"',
+      'data-list-label="Songs"',
       'data-note-finding="Songs werden gesucht"',
       'data-note-none="Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein."',
-      'data-note-short="Tipp weiter: Eine Songsuche braucht 3 Buchstaben."',
+      'data-note-short="Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."',
       'data-note-empty="Füg einen Songlink ein oder tipp einen Song."',
       'data-note-limit="Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-note-down="Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-link-row="Diesen Link boppen"',
-      'data-isrc-row="Diese ISRC boppen"',
+      'data-isrc-row="Diesen ISRC boppen"',
     ],
   };
   const ENGLISH = {
@@ -1240,7 +1240,7 @@ describe("the Paste box's language", () => {
     ],
     scripts: [
       'data-bopping="bopping"',
-      'data-songs="Songs"',
+      'data-list-label="Songs"',
       'data-note-finding="Finding songs"',
       'data-note-none="No song found. Try other words, or paste a link."',
       'data-note-short="Keep typing: a song search needs 3 letters."',

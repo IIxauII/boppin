@@ -19,7 +19,7 @@ export function pasteBox({ language, value, error, autofocus }: { language: Lang
   </form>`;
 }
 
-/** What the Paste box's script says, in the reader's language: for the `<body>`'s data attributes it reads them from. */
+/** For the `<body>`'s data attributes, which the Paste box's script reads its texts from. */
 export function pasteBoxData(language: Language): Record<string, string> {
   return { bopping: TEXTS[language].pasteBoxBopping };
 }
