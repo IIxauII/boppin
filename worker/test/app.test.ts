@@ -334,12 +334,12 @@ describe("landing page", () => {
   it("redirects an old landing address for good to its share page, which then doesn't Auto-open", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    const old = await request(`/?r=${id}`, { headers: { Cookie: "app=deezer" } });
+    const old = await request(`/?r=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(old.status).toBe(301);
     expect(old.headers.get("Location")).toBe(`/s/${id}?show=1`);
     // Deezer has a real link for this bop, so without `?show=` the share page Auto-opens it.
-    expect((await request(`/s/${id}`, { headers: { Cookie: "app=deezer" } })).status).toBe(302);
-    const opened = await request(`/s/${id}?show=1`, { headers: { Cookie: "app=deezer" } });
+    expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
+    const opened = await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(opened.status).toBe(200);
   });
 
@@ -385,12 +385,12 @@ describe("landing page", () => {
     expect(page).toContain(`value="${"a".repeat(2048)}"`);
   });
 
-  it("lands a Maker with a Saved app on the share page, not in the App", async () => {
+  it("lands a Maker with a Saved music app on the share page, not in the App", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     // Deezer has a real link for this bop, so without the marker the share page Auto-opens it.
-    expect((await request(`/s/${id}`, { headers: { Cookie: "app=deezer" } })).status).toBe(302);
-    const landed = await request(`/s/${id}?made=1`, { headers: { Cookie: "app=deezer" } });
+    expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
+    const landed = await request(`/s/${id}?made=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(landed.status).toBe(200);
     expect(bodyData(await landed.text())["auto-open"] ?? "").toBe("");
   });
@@ -510,47 +510,47 @@ describe("GET /s/<id>", () => {
   it("offers saving an app only through the bar, whose Yes link each app button carries", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    expect(page).not.toContain(`href="/s/${id}?app=`);
-    expect(page).toMatch(new RegExp(`<a class="app app-deezer" [^>]*data-app="deezer" data-name="Deezer" data-save="/s/${id}\\?app=deezer">`));
-    expect(page).toContain("<p>Go straight to <span data-remember-name></span> next time? boppin links will skip this page.</p>");
-    expect(page).toMatch(/<a class="btn yes" data-remember-yes [^>]*>Yes, skip it<\/a>/);
-    expect(page).toMatch(/<button class="btn no" [^>]*data-remember-no>Not now<\/button>/);
+    expect(page).not.toContain(`href="/s/${id}?music-app=`);
+    expect(page).toMatch(new RegExp(`<a class="app app-deezer" [^>]*data-music-app="deezer" data-name="Deezer" data-save="/s/${id}\\?music-app=deezer">`));
+    expect(page).toContain("<p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>");
+    expect(page).toMatch(/<a class="btn yes" data-save-offer-yes [^>]*>Yes, skip it<\/a>/);
+    expect(page).toMatch(/<button class="btn no" [^>]*data-save-offer-no>Not now<\/button>/);
   });
 
   it("saving an app through the bar keeps it a year, confirms it with Undo, and Undo says it stopped", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const save = new RegExp(`data-app="deezer" [^>]*data-save="([^"]+)"`).exec(page)?.[1];
+    const save = new RegExp(`data-music-app="deezer" [^>]*data-save="([^"]+)"`).exec(page)?.[1];
     expect(save).toBeDefined();
 
     const saving = await request(save!);
     expect(saving.status).toBe(302);
     expect(saving.headers.get("Location")).toBe(`/s/${id}?show=1&saved=deezer`);
-    expect(saving.headers.get("Set-Cookie")).toBe("app=deezer; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
+    expect(saving.headers.get("Set-Cookie")).toBe("saved-music-app=deezer; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
 
-    const confirmed = await (await request(saving.headers.get("Location")!, { headers: { Cookie: "app=deezer" } })).text();
+    const confirmed = await (await request(saving.headers.get("Location")!, { headers: { Cookie: "saved-music-app=deezer" } })).text();
     const undo = `<a href="/change?id=${id}" rel="nofollow">Undo</a>`;
     expect(confirmed).toContain(`Done. In this browser, boppin links now go straight to Deezer. ${undo}`);
     expect(confirmed).not.toContain("Links open in Deezer for you");
 
-    const undone = await request(`/change?id=${id}`, { headers: { Cookie: "app=deezer" } });
-    expect(undone.headers.get("Set-Cookie")).toBe("app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+    const undone = await request(`/change?id=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
+    expect(undone.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
     const back = await (await request(undone.headers.get("Location")!)).text();
     expect(back).toContain("Links won't open in Deezer automatically any more.");
     expect(back).toContain(`<h1 class="title">Never Gonna Give You Up</h1>`);
   });
 
-  it("auto-opens the saved app's track link, among other cookies", async () => {
+  it("auto-opens the saved music app's track link, among other cookies", async () => {
     const { id, request } = await seeded();
-    const response = await request(`/s/${id}`, { headers: { Cookie: "theme=dark; app=apple; other=1" } });
+    const response = await request(`/s/${id}`, { headers: { Cookie: "theme=dark; saved-music-app=apple; other=1" } });
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(APPLE_LINK);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
-  it("shows the page with no notice when the saved app only has a search link, and offers to stop auto-opening", async () => {
+  it("shows the page with no notice when the saved music app only has a search link, and offers to stop auto-opening", async () => {
     const { id, request } = await seeded();
-    const response = await request(`/s/${id}`, { headers: { Cookie: "app=tidal" } });
+    const response = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=tidal" } });
     expect(response.status).toBe(200);
     const page = await response.text();
     expect(page).not.toContain('class="notice"');
@@ -574,7 +574,7 @@ describe("GET /s/<id>", () => {
     "WhatsApp/2.23.20.0 A",
   ])("gives the preview bot %j the page with Open Graph tags, even with an app saved", async (userAgent) => {
     const { id, request } = await seeded();
-    const response = await request(`/s/${id}`, { headers: { "User-Agent": userAgent, Cookie: "app=deezer" } });
+    const response = await request(`/s/${id}`, { headers: { "User-Agent": userAgent, Cookie: "saved-music-app=deezer" } });
     expect(response.status).toBe(200);
     const page = await response.text();
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
@@ -585,7 +585,7 @@ describe("GET /s/<id>", () => {
   it("answers HEAD like GET", async () => {
     const { id, request } = await seeded();
     expect((await request(`/s/${id}`, { method: "HEAD" })).status).toBe(200);
-    expect((await request(`/s/${id}`, { method: "HEAD", headers: { Cookie: "app=deezer" } })).status).toBe(302);
+    expect((await request(`/s/${id}`, { method: "HEAD", headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
   });
 
   it("returns a friendly 404 for unknown and malformed ids", async () => {
@@ -627,14 +627,14 @@ describe("a share page while a look runs", () => {
     const id = await paste(request, SPOTIFY_LINK);
 
     const during = await (await request(`/s/${id}`)).text();
-    expect(bodyData(during)).toEqual({ current: "", live: `/s/${id}/live`, links: `/s/${id}/links`, "auto-open": "" });
+    expect(bodyData(during)).toEqual({ "saved-music-app": "", live: `/s/${id}/live`, links: `/s/${id}/links`, "auto-open": "" });
     expect(buttons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
     apple.release();
     await settled();
     await linesDrained();
     const after = await (await request(`/s/${id}`)).text();
-    expect(bodyData(after)).toEqual({ current: "" });
+    expect(bodyData(after)).toEqual({ "saved-music-app": "" });
     expect(buttons(after).find((button) => button.musicApp === "apple")).toEqual({ musicApp: "apple", search: false, href: APPLE_LINK.replace(/&/g, "&amp;") });
   });
 
@@ -681,24 +681,24 @@ describe("a share page while a look runs", () => {
       { type: "done" },
     ]);
     const after = await (await request(`/s/${id}`)).text();
-    expect(bodyData(after)).toEqual({ current: "" });
+    expect(bodyData(after)).toEqual({ "saved-music-app": "" });
     expect(buttons(after).filter((button) => button.search).map((button) => button.musicApp)).toEqual(["amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
   });
 
-  it("waits on the page for the Saved app's real link, and Auto-opens by redirect once it is stored", async () => {
+  it("waits on the page for the Saved music app's real link, and Auto-opens by redirect once it is stored", async () => {
     const apple = appleHeld();
     const { request, settled } = setup(apple.fetch);
     const id = await paste(request, SPOTIFY_LINK);
 
-    const waiting = await request(`/s/${id}`, { headers: { Cookie: "app=apple" } });
+    const waiting = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=apple" } });
     expect(waiting.status).toBe(200);
     const page = await waiting.text();
-    expect(bodyData(page)).toMatchObject({ current: "apple", "auto-open": "apple" });
+    expect(bodyData(page)).toMatchObject({ "saved-music-app": "apple", "auto-open": "apple" });
     expect(page).not.toContain('class="notice"');
 
     apple.release();
     await settled();
-    const later = await request(`/s/${id}`, { headers: { Cookie: "app=apple" } });
+    const later = await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=apple" } });
     expect(later.status).toBe(302);
     expect(later.headers.get("Location")).toBe(APPLE_LINK);
   });
@@ -715,7 +715,7 @@ describe("a share page while a look runs", () => {
     const calls = fake.calls.length;
 
     const byBot = await (await request(`/s/${id}`, { headers: { "User-Agent": "WhatsApp/2.23.20.0 A" } })).text();
-    expect(bodyData(byBot)).toEqual({ current: "" });
+    expect(bodyData(byBot)).toEqual({ "saved-music-app": "" });
     await settled();
     expect(fake.calls).toHaveLength(calls);
 
@@ -772,10 +772,10 @@ describe("www", () => {
 describe("GET /change", () => {
   it("clears the cookie and returns to the share page, naming the app it stopped", async () => {
     const { request } = setup();
-    const response = await request("/change?id=Ab3dE9xZ", { headers: { Cookie: "app=deezer" } });
+    const response = await request("/change?id=Ab3dE9xZ", { headers: { Cookie: "saved-music-app=deezer" } });
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe("/s/Ab3dE9xZ?stopped=deezer");
-    expect(response.headers.get("Set-Cookie")).toBe("app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+    expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
   });
 
   it("says which app stopped auto-opening, on the share page and the landing page", async () => {
@@ -787,7 +787,7 @@ describe("GET /change", () => {
   });
 });
 
-describe("switching the saved app on the landing page", () => {
+describe("switching the saved music app on the landing page", () => {
   function changeMenuEntries(page: string): Array<[string, string]> {
     const menu = /<details class="switch">([\s\S]*?)<\/details>/.exec(page)?.[1];
     if (menu === undefined) return [];
@@ -796,7 +796,7 @@ describe("switching the saved app on the landing page", () => {
 
   it("offers every other app in catalogue order, then Ask each time, instead of a Stop auto-opening link", async () => {
     const { request } = setup();
-    const page = await (await request("/", { headers: { Cookie: "app=spotify" } })).text();
+    const page = await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text();
     expect(page).toContain("<span>Links open in Spotify</span>");
     expect(page).toContain("<summary>Change</summary>");
     expect(changeMenuEntries(page).map(([label]) => label)).toEqual([
@@ -817,40 +817,40 @@ describe("switching the saved app on the landing page", () => {
 
   it("choosing an app saves it for a year and the landing page confirms the new app", async () => {
     const { request } = setup();
-    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "app=spotify" } })).text());
+    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
     const apple = menu.find(([label]) => label === "Apple Music")?.[1];
     expect(apple).toBeDefined();
-    const response = await request(apple!, { headers: { Cookie: "app=spotify" } });
+    const response = await request(apple!, { headers: { Cookie: "saved-music-app=spotify" } });
     expect(response.status).toBe(302);
-    expect(response.headers.get("Set-Cookie")).toBe("app=apple; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
+    expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=apple; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
     expect(response.headers.get("Location")).toBe("/?switched=apple");
 
-    const page = await (await request(response.headers.get("Location")!, { headers: { Cookie: "app=apple" } })).text();
+    const page = await (await request(response.headers.get("Location")!, { headers: { Cookie: "saved-music-app=apple" } })).text();
     expect(page).toContain('<p class="notice" role="status">Links now open in Apple Music.</p>');
     expect(page).toContain("<span>Links open in Apple Music</span>");
     expect(changeMenuEntries(page).map(([label]) => label)).toContain("Spotify");
   });
 
-  it("Ask each time clears the saved app and says it won't open automatically any more", async () => {
+  it("Ask each time clears the saved music app and says it won't open automatically any more", async () => {
     const { request } = setup();
-    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "app=spotify" } })).text());
+    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
     const ask = menu.find(([label]) => label === "Ask each time")?.[1];
     expect(ask).toBeDefined();
-    const response = await request(ask!, { headers: { Cookie: "app=spotify" } });
-    expect(response.headers.get("Set-Cookie")).toBe("app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+    const response = await request(ask!, { headers: { Cookie: "saved-music-app=spotify" } });
+    expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
     const page = await (await request(response.headers.get("Location")!)).text();
     expect(page).toContain("Links won't open in Spotify automatically any more.");
     expect(page).not.toContain("<summary>Change</summary>");
   });
 
-  it("shows no Change menu without a saved app, and leaves the share page's own footer link", async () => {
+  it("shows no Change menu without a saved music app, and leaves the share page's own footer link", async () => {
     const { request } = setup();
     const landing = await (await request("/")).text();
     expect(landing).not.toContain("<summary>Change</summary>");
     expect(landing).not.toContain("/change");
 
     const id = await paste(request, SPOTIFY_LINK);
-    const sharePage = await (await request(`/s/${id}?show=1`, { headers: { Cookie: "app=deezer" } })).text();
+    const sharePage = await (await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } })).text();
     expect(sharePage).toContain(`<a href="/change?id=${id}" rel="nofollow">Stop auto-opening Deezer</a>`);
     expect(sharePage).not.toContain("<summary>Change</summary>");
   });
@@ -912,8 +912,9 @@ describe("GET /privacy", () => {
   it("names what boppin keeps and reads, with what each is for and how long it is kept", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    for (const section of ['id="saved-app"', 'id="bops"', 'id="country"', 'id="logs"', 'id="cover-art"']) expect(page).toContain(section);
-    expect(page).toContain("<code>app</code>");
+    for (const section of ['id="saved-music-app"', 'id="bops"', 'id="country"', 'id="logs"', 'id="cover-art"']) expect(page).toContain(section);
+    expect(page).toContain("The Saved music app cookie");
+    expect(page).toContain("<code>saved-music-app</code>");
     expect(page).toContain("one year");
     expect(page).toContain("3 days");
   });
@@ -964,7 +965,7 @@ describe("the Privacy and terms link", () => {
   it("is the landing page's first footer link in every state, and the only mention of it there", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    const pages = [await request("/"), await request("/", { headers: { Cookie: "app=deezer" } }), await postForm(request, "not a link")];
+    const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
     for (const response of pages) {
       const page = await response.text();
       expect(/<footer class="foot">\s*<a href="\/privacy">/.test(page)).toBe(true);
@@ -1083,7 +1084,7 @@ describe("markdown for agents", () => {
     for (const [, level, heading] of headings) expect(text).toContain(`\n${"#".repeat(Number(level))} ${heading}\n`);
     expect(text).toContain("[YouTube Terms of Service](https://www.youtube.com/t/terms)");
     expect(text).toContain("[Google Privacy Policy](https://www.google.com/policies/privacy)");
-    expect(text).toContain("named `app`");
+    expect(text).toContain("named `saved-music-app`");
   });
 
   it("builds Privacy and terms only of the elements its markdown is read from", async () => {

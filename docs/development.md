@@ -4,7 +4,7 @@
 
 - `worker/`: the Worker: its code, tests, recorded responses, D1 migrations and
   `wrangler.jsonc`.
-- `website/`: boppin.de's pages, their browser-side scripts, the Saved app rules that pick what
+- `website/`: boppin.de's pages, their browser-side scripts, the Saved music app rules that pick what
   a page shows, the static files in `public/`, the page checks and the pages' tests. The Worker
   imports it as `@boppin/website` and serves it in the same deploy; the website imports only
   the libraries, never the Worker.

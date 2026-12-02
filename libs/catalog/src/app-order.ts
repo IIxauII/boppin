@@ -7,7 +7,7 @@ import { CATALOG, type AppId } from "./catalog";
 /** ISO 3166-1 alpha-2, upper case. */
 export type Country = string;
 
-/** Whose share page it is: where they are, and their Saved app. */
+/** Whose share page it is: where they are, and their Saved music app. */
 export interface Viewer {
   country: Country | null;
   saved: AppId | null;

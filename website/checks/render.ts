@@ -5,7 +5,7 @@ import { pageResponse } from "../src/layout";
 import { landingPage } from "../src/landing";
 import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
-import { arrivalUrl, landingDecision } from "../src/saved-app";
+import { arrivalUrl, landingDecision } from "../src/saved-music-app";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type AppId, type AppInfo } from "@boppin/catalog";
@@ -80,14 +80,14 @@ export async function render(
 export function renderLanding(url: string): Promise<Fulfilment> {
   const request = new Request(url);
   const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-box", origin: parsed.origin, sourceApps: SOURCE_APPS, savedApp: landingDecision(request, parsed, "paste-box") }));
+  return fulfilment(landingPage({ shows: "paste-box", origin: parsed.origin, sourceApps: SOURCE_APPS, savedMusicApp: landingDecision(request, parsed, "paste-box") }));
 }
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
   const request = new Request(url);
   const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-failed", origin: parsed.origin, sourceApps: SOURCE_APPS, pasted, error: "No song found.", savedApp: landingDecision(request, parsed, "paste-failed") }, 404));
+  return fulfilment(landingPage({ shows: "paste-failed", origin: parsed.origin, sourceApps: SOURCE_APPS, pasted, error: "No song found.", savedMusicApp: landingDecision(request, parsed, "paste-failed") }, 404));
 }
 
 /** /api/paste's answer to the page's script for a paste of the bop. */

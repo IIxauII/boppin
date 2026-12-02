@@ -1,5 +1,5 @@
 import { appName } from "@boppin/catalog";
-import type { LandingView, QuietLandingView } from "./saved-app";
+import type { LandingView, QuietLandingView } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
@@ -14,8 +14,8 @@ export type SourceAppsOnPage = readonly { id: SourceAppId }[];
 
 /** `sourceApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = { origin: string; sourceApps: SourceAppsOnPage } & (
-  | { shows: "paste-box"; savedApp: LandingView }
-  | { shows: "paste-failed"; pasted: string; error: string; savedApp: QuietLandingView }
+  | { shows: "paste-box"; savedMusicApp: LandingView }
+  | { shows: "paste-failed"; pasted: string; error: string; savedMusicApp: QuietLandingView }
 );
 
 // Plain links in a <details>, so it works without JavaScript.
@@ -35,7 +35,7 @@ export function landingPage(context: LandingContext, status = 200): Response {
 
 /** Pure, so warm-up can run it. */
 export function landingPageOptions(context: LandingContext): PageOptions {
-  const { savedApp } = context;
+  const { savedMusicApp } = context;
   const value = context.shows === "paste-failed" ? context.pasted : "";
   const error = context.shows === "paste-failed" ? context.error : null;
   return {
@@ -56,14 +56,14 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     ${wordmark()}
   </header>
   ${pasteBox({ value, error, autofocus: true })}
-  ${noticeText(savedApp.notice)}
+  ${noticeText(savedMusicApp.notice)}
 </main>
 <footer class="foot">
   ${PRIVACY_LINK}
   ${
-    savedApp.current === null || savedApp.changeMenu === null
+    savedMusicApp.current === null || savedMusicApp.changeMenu === null
       ? ""
-      : html`<span>Links open in ${appName(savedApp.current)}</span>${changeMenu(savedApp.changeMenu)}`
+      : html`<span>Links open in ${appName(savedMusicApp.current)}</span>${changeMenu(savedMusicApp.changeMenu)}`
   }
 </footer>
 ${deck()}`,

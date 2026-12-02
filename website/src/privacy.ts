@@ -8,7 +8,7 @@ import { pageResponse, PRIVACY_LINK, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
 const TITLE = "Privacy and terms";
-const LAST_UPDATED = "27 November 2026";
+const LAST_UPDATED = "2 December 2026";
 
 const GOOGLE_PRIVACY = trusted('<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>');
 const YOUTUBE_TERMS = trusted('<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>');
@@ -22,8 +22,8 @@ const BODY = html`<main class="doc-wrap">
 
   <h2 id="what">What boppin keeps and reads</h2>
 
-  <h3 id="saved-app">The Saved app cookie</h3>
-  <p>If you choose to open boppin links straight in one music app, boppin sets a cookie named <code>app</code>. It holds only that app's name, for example <code>spotify</code>, and keeps your choice for one year. boppin sets it only when you save an app.</p>
+  <h3 id="saved-music-app">The Saved music app cookie</h3>
+  <p>If you choose to open boppin links straight in one music app, boppin sets a cookie named <code>saved-music-app</code>. It holds only that app's name, for example <code>spotify</code>, and keeps your choice for one year. boppin sets it only when you save an app.</p>
   <p>To remove it, choose “Stop auto-opening” at the foot of a share page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else on your device: no local storage, no session storage.</p>
   <p>Why: to open links in the app you asked for. The cookie is strictly necessary for that setting, so it needs no consent (Art. 5(3) ePrivacy Directive); the legal basis is boppin's legitimate interest in providing the setting you chose (Art. 6(1)(f) GDPR).</p>
 
