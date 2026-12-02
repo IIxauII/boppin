@@ -1249,14 +1249,14 @@ describe("the bop page's language", () => {
   const GERMAN = {
     page: [
       '<html lang="de">',
-      '<meta name="description" content="Hör den Song in der Musik-App, die du nutzt.">',
-      '<meta property="og:description" content="Hör den Song in der Musik-App, die du nutzt.">',
+      '<meta name="description" content="Hör den Song in deiner Musik-App.">',
+      '<meta property="og:description" content="Hör den Song in deiner Musik-App.">',
       '<span class="name"><span class="sr-only">In </span>Apple Music<span class="sr-only"> öffnen</span></span>',
       '<span class="name"><span class="sr-only">In </span>YouTube Music<span class="sr-only"> suchen</span></span>',
       '<nav class="music-apps" aria-label="Hören auf">',
       "Weitere Apps<span",
-      'data-copy-failed="Kopieren ging nicht" data-copied="Kopiert" title="Link kopieren"',
-      'data-copy-failed="Kopieren ging nicht" data-copied="Kopiert" data-flash-in="copy-said" aria-label="Link kopieren" title="Link kopieren"',
+      'data-copy-failed="Kopieren fehlgeschlagen" data-copied="Kopiert" title="Link kopieren"',
+      'data-copy-failed="Kopieren fehlgeschlagen" data-copied="Kopiert" data-flash-in="copy-said" aria-label="Link kopieren" title="Link kopieren"',
       'aria-label="Teilen" title="Teilen"',
       '<div class="save-offer" role="region" aria-label="Diese App merken" hidden>',
       "<p>Nächstes Mal direkt zu <span data-save-offer-name></span>? boppin-Links überspringen dann diese Seite.</p>",
@@ -1274,7 +1274,7 @@ describe("the bop page's language", () => {
     opensHere: ['<p class="notice" role="status">Links öffnen sich für dich in Deezer.</p>'],
     stopped: ['<p class="notice" role="status">Links öffnen sich nicht mehr automatisch in Deezer.</p>'],
     switched: ['<p class="notice" role="status">Links öffnen sich jetzt in Deezer.</p>'],
-    preview: '<meta property="og:description" content="Hör den Song in der Musik-App, die du nutzt.">',
+    preview: '<meta property="og:description" content="Hör den Song in deiner Musik-App.">',
   };
   const ENGLISH = {
     page: [
