@@ -13,6 +13,10 @@ runs in compatibility mode.
   a change there is copied here. The app icon (`AppIcon.appiconset`) is the record in
   `../website/public/favicon.svg` on white, written by `../tools/icons.ts`: a change to the record
   is drawn again with `mise run //tools:icons`, and `mise run check` fails until it is.
+  The music apps' marks in `App/Assets.xcassets/MusicApps/` (image
+  `MusicApps/<music app id>`) are written from the Catalog's by `mise run //libs/catalog:ios-marks`, never
+  by hand; `mise run check` fails while they differ from the Catalog's. A mark in the ink is a template,
+  tinted like text; the others keep their colours, with a dark variant where boppin.de has one.
 - `BoppinKit/`: a local Swift package for what the boppin app and its share entry share, with its unit
   tests.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow

@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "The Catalog of music apps boppin links to, the Worker's order of them by country, their marks, and the order's rule cases.",
+  "description": "The Catalog of music apps boppin links to, the Worker's order of them by country, their marks (and the script that writes them into the iOS boppin app), and the order's rule cases.",
   "exports": {
     ".": "./src/index.ts",
     "./cases/*": "./cases/*"
@@ -14,6 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },

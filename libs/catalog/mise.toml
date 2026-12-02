@@ -11,3 +11,8 @@ run = "pnpm test"
 [tasks.check]
 description = "Typecheck, then test"
 run = ["pnpm run typecheck", "pnpm test"]
+
+# The check fails until this has run after a change to the Catalog or its marks.
+[tasks.ios-marks]
+description = "Write the music apps' marks into the iOS boppin app's asset catalog"
+run = "node scripts/write-ios-marks.ts"
