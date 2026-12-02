@@ -51,6 +51,10 @@ Without mise, install pnpm at the version `mise.toml` pins, then run
 `pnpm -r run typecheck && pnpm -r test` in place of the last. With mise but no
 shell activation, prefix the `pnpm` lines with `mise x --`.
 
+mise sends usage to its versions host unless told not to. The workflows turn it off; to do the same on
+your machine: `mise settings set use_versions_host false` and
+`mise settings set use_versions_host_track false`.
+
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
 the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
 name means the nearest folder's task: `mise run check` at the root runs every Node folder's
