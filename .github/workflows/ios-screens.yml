@@ -77,8 +77,13 @@ jobs:
       # A fresh simulator with a fixed status bar, so the clock and battery never make a screen differ.
       - name: Boot the simulator
         run: |
-          runtime="$(xcrun simctl list runtimes -j | jq -r --arg name "$RUNTIME" '.runtimes[] | select(.name == $name and .isAvailable) | .identifier')"
-          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator on this runner"; xcrun simctl list runtimes; exit 1; }
+          # An image may also hold a runtime of the same name built for one device model only.
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
+          echo "Runtime: $runtime"
           udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
