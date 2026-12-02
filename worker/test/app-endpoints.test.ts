@@ -126,13 +126,11 @@ describe("an address under /api/ that no endpoint answers", () => {
 });
 
 describe("GET /api/v1/bops/<id>/live", () => {
-  /** The paste box's form post, as the bop page's tests make a bop: its share ID. */
   async function paste(link: string): Promise<string> {
     const response = await request("/api/v1/paste", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url: link }).toString() });
     return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
   }
 
-  /** The app's socket: every message it got, and whether it was closed. */
   async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
     const response = await request(path, { headers: { Upgrade: "websocket" } });
     expect(response.status).toBe(101);
@@ -175,21 +173,21 @@ describe("GET /api/v1/bops/<id>/live", () => {
     }
   });
 
-  it("leaves a bop page listening to the same look its own messages, naming the music app as musicApp", async () => {
+  it("leaves boppin.de's bop page listening to the same look its own messages, naming the music app as musicApp", async () => {
     const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
     const id = await paste(SPOTIFY_LINK);
     const page = await listen(`/api/v1/bop-pages/${id}/live`);
-    const app = await listen(`/api/v1/bops/${id}/live`);
+    const boppinApp = await listen(`/api/v1/bops/${id}/live`);
 
     musicBrainz.release();
     await linesDrained();
-    await Promise.all([page.closed, app.closed]);
+    await Promise.all([page.closed, boppinApp.closed]);
     expect(page.messages).toEqual([
       { type: "snapshot", links: expect.arrayContaining([{ musicApp: "spotify", url: SPOTIFY_LINK }]) },
       { type: "link", links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })] },
       { type: "done" },
     ]);
-    expect(app.messages).toEqual([
+    expect(boppinApp.messages).toEqual([
       { type: "snapshot", links: expect.arrayContaining([{ id: "spotify", url: SPOTIFY_LINK }]) },
       { type: "link", links: [expect.objectContaining({ id: "youtube" }), expect.objectContaining({ id: "tidal" })] },
       { type: "done" },

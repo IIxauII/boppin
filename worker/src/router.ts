@@ -135,7 +135,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
-          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "bopPage"));
+          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
           if (bopRoute[2] === "links") return await linksRoute(id, find);
           return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
             const opened = await looks.open(bopId, byPerson);

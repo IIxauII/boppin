@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { MusicAppId } from "@boppin/catalog";
-import { isRealMatch, liveLinks, liveMessageText, type LiveLink, type LiveListener, type LiveMessage, type MatchKind, type MusicAppLink, type Recording } from "@boppin/bop";
+import { listenerOf, listenerTagged, liveMessageText, socketTags } from "./live-messages";
+import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type MusicAppLink, type Recording } from "@boppin/bop";
 
 /** Without the search links, which the store builds on read. */
 export interface StoredBop {
@@ -51,12 +52,6 @@ interface QueuedWait {
 
 const QUEUED_WAIT = "queuedWait";
 
-/** Which listener a socket request is for, set by the bop store (`src/bop-store.ts`); a bop page when absent. */
-export const LIVE_LISTENER_HEADER = "X-Boppin-Live-Listener";
-
-/** The socket tag of a boppin app. A bop page's socket has none, as those accepted before the tag existed. */
-const APP: LiveListener = "app";
-
 /** `lookUntil` as `read` gives it. */
 export function lookRunning(lookUntil: number | null, now: number): boolean {
   return lookUntil !== null && lookUntil > now;
@@ -73,7 +68,7 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
  * openings start one look. A call that reads, awaits and then writes can still interleave with
  * another between its awaits: `queuedAnswered` keeps others out while it updates the wait.
  *
- * Open bop pages and boppin apps connect by WebSocket (Hibernation API) while a look runs. Each link the look
+ * Open bop pages connect by WebSocket (Hibernation API) while a look runs. Each link the look
  * turns real goes to them in the call that stores it; the look's end, or its lock running out,
  * sends `done` and closes them.
  */
@@ -200,14 +195,14 @@ export class BopsObject extends DurableObject<Env> {
     return { bop: this.rows()!, queued };
   }
 
-  /** A bop page's or a boppin app's socket. One that connects when no look runs gets the snapshot and `done` at once. */
+  /** A bop page's socket. A page that connects when no look runs gets the snapshot and `done` at once. */
   override async fetch(request: Request): Promise<Response> {
     const bop = this.rows();
     if (bop === null) return new Response("No such bop", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
-    const listener: LiveListener = request.headers.get(LIVE_LISTENER_HEADER) === APP ? APP : "bopPage";
-    this.ctx.acceptWebSocket(server, listener === APP ? [APP] : []);
+    const listener = listenerOf(request);
+    this.ctx.acceptWebSocket(server, socketTags(listener));
     server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }, listener));
     if (!lookRunning(await this.ctx.storage.getAlarm(), Date.now())) this.sendDone();
     return new Response(null, { status: 101, webSocket: client });
@@ -235,7 +230,7 @@ export class BopsObject extends DurableObject<Env> {
     if (message.type !== "done" && message.links.length === 0) return;
     for (const socket of this.ctx.getWebSockets()) {
       try {
-        socket.send(liveMessageText(message, this.ctx.getTags(socket).includes(APP) ? APP : "bopPage"));
+        socket.send(liveMessageText(message, listenerTagged(this.ctx.getTags(socket))));
       } catch {
         // A page that went away; its close arrives on its own.
       }

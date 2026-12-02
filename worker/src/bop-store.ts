@@ -2,10 +2,11 @@ import { describe } from "./lib/log";
 import { onMusicAppHost, onArtworkHost, CATALOG, type MusicAppId } from "@boppin/catalog";
 import { searchLink } from "./music-apps/music-app-links";
 import { coveredMusicApps, queuedFinders, type AnyFinder, type FoundDetails, type QueuedFinder } from "./real-links";
-import { LIVE_LISTENER_HEADER, lookRunning, type BopsObject, type LookLock, type QueuedPlan } from "./bop-object";
+import { lookRunning, type BopsObject, type LookLock, type QueuedPlan } from "./bop-object";
 import { lineOf, type Line, type QueuedAnswer } from "./line";
-import { isRealMatch, LOOK_LOCK_MS, newShareId, type Bop, type LiveListener, type MusicAppLink, type Recording } from "@boppin/bop";
+import { isRealMatch, LOOK_LOCK_MS, newShareId, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
 import type { TrackMeta } from "./types";
+import { LIVE_LISTENER_HEADER, type LiveListener } from "./live-messages";
 
 /**
  * The bop rules, over each bop's own object (`src/bop-object.ts`) and D1's index. Only real links
@@ -18,7 +19,7 @@ export interface BopStore {
   find(way: WayIn, pastedLinks?: readonly string[]): Promise<Bop | null>;
   /** A bop page opening: the bop, and whether a look for it is running. */
   open(id: string): Promise<{ bop: Bop; looking: boolean } | null>;
-  /** A bop page's or a boppin app's socket, answered by the bop's object. */
+  /** A bop page's socket, answered by the bop's object. */
   connect(id: string, request: Request, listener: LiveListener): Promise<Response>;
   isDue(bop: Bop): boolean;
   recheckAsk(bop: Bop, source: TrackMeta | null): RecheckAsk;
