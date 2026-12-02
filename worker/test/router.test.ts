@@ -1134,6 +1134,82 @@ describe("the error pages' language", () => {
   });
 });
 
+describe("the landing page's language", () => {
+  const GERMAN = {
+    page: [
+      '<html lang="de">',
+      '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder tipp den Namen eines Songs, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      'aria-label="boppin, Startseite"',
+      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+    ],
+    preview: [
+      '<meta property="og:title" content="boppin">',
+      '<meta property="og:description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta name="twitter:description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+    ],
+    footer: [
+      "<span>Links öffnen sich in Apple Music</span>",
+      '<summary>Ändern</summary><ul aria-label="Links öffnen in">',
+      '<li><a href="/change" rel="nofollow">Jedes Mal fragen</a></li>',
+    ],
+  };
+  const ENGLISH = {
+    page: [
+      '<html lang="en">',
+      '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or type a song&#39;s name, and get one short link that opens in every music app.">',
+      'aria-label="boppin, home"',
+      '<a href="/privacy">Privacy and terms</a>',
+    ],
+    preview: [
+      '<meta property="og:title" content="boppin">',
+      '<meta property="og:description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
+      '<meta name="twitter:description" content="Paste a song link or type a song, get one short link that opens in every music app.">',
+    ],
+    footer: [
+      "<span>Links open in Apple Music</span>",
+      '<summary>Change</summary><ul aria-label="Open links in">',
+      '<li><a href="/change" rel="nofollow">Ask each time</a></li>',
+    ],
+  };
+  const ASKED = [
+    ["de", GERMAN],
+    ["en", ENGLISH],
+    ["fr", ENGLISH],
+    [null, ENGLISH],
+  ] as const;
+
+  function asking(language: string | null, headers: Record<string, string> = {}): RequestInit {
+    return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
+  }
+
+  it.each(ASKED)("answers Accept-Language %s with the landing page and its footer in its language", async (language, expected) => {
+    const { request } = setup();
+    const landing = await request("/", asking(language));
+    expect(landing.status).toBe(200);
+    expect(landing.headers.get("Vary")).toBe("Accept, Accept-Language");
+    const page = await landing.text();
+    for (const text of [...expected.page, ...expected.preview]) expect(page).toContain(text);
+
+    const saved = await (await request("/", asking(language, { Cookie: "saved-music-app=apple" }))).text();
+    for (const text of expected.footer) expect(saved).toContain(text);
+  });
+
+  it.each(ASKED)("gives a Preview bot asking for %s the landing page's link preview in its language", async (language, expected) => {
+    const { request } = setup();
+    const page = await (await request("/", asking(language, { "User-Agent": "WhatsApp/2.23.20.0 A" }))).text();
+    for (const text of expected.preview) expect(page).toContain(text);
+  });
+
+  it("keeps the landing page's markdown English for a reader who asks for German", async () => {
+    const { request } = setup();
+    const response = await request("/", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
+    expect(response.headers.get("Content-Type")).toContain("text/markdown");
+    const text = await response.text();
+    expect(text).toContain("# boppin\n\nPaste a song link or type a song, get one short link that opens in every music app.");
+    expect(text).toContain("a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp.");
+  });
+});
+
 describe("markdown for agents", () => {
   const MARKDOWN = { Accept: "text/markdown" };
   const BROWSER = { Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" };
