@@ -1068,6 +1068,7 @@ describe("the privacy page's language", () => {
     '<h3 id="saved-music-app">Das Cookie für die gespeicherte Musik-App</h3>',
     "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
     "boppin speichert und protokolliert die Wörter nicht, die du tippst",
+    "boppin nutzt die YouTube API Services.",
     '<a href="https://www.google.com/policies/privacy">Datenschutzerklärung von Google</a>',
     '<a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a>',
     '<a href="/">Bop teilen</a>',
