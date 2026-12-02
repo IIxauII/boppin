@@ -1,49 +1,58 @@
 // Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
 // on Node alone and the folder needs no Node types.
 //
-//   node generate.mjs            write generated/
-//   node generate.mjs --check    write generated/, and fail if that changed a file
+//   node generate.mjs            write generated/ and the iOS String Catalog
+//   node generate.mjs --check    write them, and fail if that changed a file
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** English first: the language boppin is written in, and every build's fallback. */
 const LANGUAGES = ["en", "de"];
 
-/** A format is written only once a build reads it. */
-const WRITERS = {
-  website: typeScript,
-  worker: typeScript,
+/**
+ * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
+ * goes where Xcode compiles it, in the iOS boppin app's folder.
+ */
+const BUILDS = {
+  website: { write: typeScript, path: ({ to }) => join(to, "website.ts") },
+  worker: { write: typeScript, path: ({ to }) => join(to, "worker.ts") },
+  ios: { write: stringCatalog, path: ({ stringCatalog }) => stringCatalog },
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
- * Writes one file for each build a text names into `to`, and removes any other file there.
- * Returns the files it changed, added or removed.
+ * Writes one file for each build a text names, removes the file of a build no text names, and any
+ * other file in `to`. Returns the paths it changed, added or removed.
  */
-export async function generate({ from, to }) {
+export async function generate({ from, to, stringCatalog }) {
   const texts = await read(from);
   const files = new Map();
-  for (const [build, write] of Object.entries(WRITERS)) {
+  for (const [build, { write, path }] of Object.entries(BUILDS)) {
     const own = texts.filter((text) => text.builds.includes(build));
-    if (own.length > 0) files.set(`${build}.ts`, write(own));
+    files.set(path({ to, stringCatalog }), own.length > 0 ? write(own) : null);
   }
   await mkdir(to, { recursive: true });
   const changed = [];
   for (const file of await readdir(to)) {
-    if (!files.has(file)) {
-      await rm(join(to, file), { recursive: true });
-      changed.push(file);
+    const path = join(to, file);
+    if (!files.has(path)) {
+      await rm(path, { recursive: true });
+      changed.push(path);
     }
   }
-  for (const [file, content] of files) {
-    const path = join(to, file);
+  for (const [path, content] of files) {
     const old = await readFile(path, "utf8").catch(() => null);
     if (old === content) continue;
-    await writeFile(path, content);
-    changed.push(file);
+    if (content === null) {
+      await rm(path);
+    } else {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, content);
+    }
+    changed.push(path);
   }
   return { changed };
 }
@@ -90,8 +99,11 @@ function problemsWith(key, entries) {
   for (const language of LANGUAGES) {
     const { builds, text } = entries[language];
     if (builds.length === 0) problems.push(`names no build in ${language}.json`);
-    for (const build of builds) if (!Object.hasOwn(WRITERS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
+    for (const build of builds) if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
     if (/[{}]/.test(text.replace(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
+    // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
+    // on the call, so neither spelling is right everywhere.
+    if (builds.includes("ios") && text.includes("%")) problems.push(`a % in ${language}.json, which iOS would read as a value`);
   }
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
   if (new Set(builds).size > 1) problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
@@ -145,6 +157,34 @@ function typeScript(texts) {
   ].join("\n");
 }
 
+/**
+ * Xcode's String Catalog. A value becomes a numbered `%N$@`, numbered in the order of `values` so
+ * each language may place it elsewhere; the comment says which number is which value.
+ */
+function stringCatalog(texts) {
+  const strings = Object.fromEntries(
+    texts.map(({ key, values, text }) => {
+      const number = (name) => `%${values.indexOf(name) + 1}$@`;
+      const localizations = Object.fromEntries(
+        LANGUAGES.map((language) => [language, { stringUnit: { state: "translated", value: text[language].replace(VALUE, (_, name) => number(name)) } }]),
+      );
+      const comment = values.length === 0 ? {} : { comment: `${values.map((name) => `${number(name)} is {${name}}`).join(", ")}.` };
+      return [key, { ...comment, extractionState: "manual", localizations }];
+    }),
+  );
+  return `${xcodeJson({ sourceLanguage: LANGUAGES[0], strings, version: "1.0" })}\n`;
+}
+
+/** JSON as Xcode saves a String Catalog: keys sorted, `" : "` between key and value, so opening it in Xcode changes nothing. */
+function xcodeJson(value, indent = "") {
+  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+  const inner = `${indent}  `;
+  const entries = Object.keys(value)
+    .sort()
+    .map((key) => `${inner}${JSON.stringify(key)} : ${xcodeJson(value[key], inner)}`);
+  return `{\n${entries.join(",\n")}\n${indent}}`;
+}
+
 /** `Hi {name}!` as `"Hi " + values.name + "!"`. */
 function expression(text) {
   return text
@@ -156,10 +196,17 @@ function expression(text) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const here = fileURLToPath(new URL(".", import.meta.url));
+  const root = join(here, "../..");
   try {
-    const { changed } = await generate({ from: here, to: join(here, "generated") });
+    const { changed } = await generate({
+      from: here,
+      to: join(here, "generated"),
+      // BoppinKit's, not the app's: the Share entry reads the same texts, and BoppinKit's tests can.
+      stringCatalog: join(root, "ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings"),
+    });
     if (process.argv.includes("--check") && changed.length > 0) {
-      console.error(`The texts in generated/ didn't match en.json and de.json: ${changed.join(", ")}. They are rewritten now: commit them.`);
+      const files = changed.map((path) => relative(root, path)).join(", ");
+      console.error(`The written texts didn't match en.json and de.json: ${files}. They are rewritten now: commit them.`);
       process.exitCode = 1;
     }
   } catch (error) {

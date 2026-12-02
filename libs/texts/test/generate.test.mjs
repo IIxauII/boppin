@@ -1,6 +1,6 @@
 import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generate } from "../generate.mjs";
 
@@ -16,7 +16,13 @@ async function files(en, de) {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
   await writeFile(join(from, "de.json"), JSON.stringify(de));
-  return { from, to: join(from, "generated") };
+  return { from, to: join(from, "generated"), stringCatalog: join(from, "Localizable.xcstrings") };
+}
+
+/** Every file in one folder, so the output reads as one tree beside `expected/`. */
+async function output() {
+  const to = await mkdtemp(join(tmpdir(), "texts-"));
+  return { to, stringCatalog: join(to, "Localizable.xcstrings") };
 }
 
 /** Each text for the website. */
@@ -26,20 +32,35 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's typed texts, and nothing else", async () => {
-    const to = await mkdtemp(join(tmpdir(), "texts-"));
-    await generate({ from: FIXTURES, to });
+  it("writes each build's texts: typed TypeScript for the website and the Worker, a String Catalog for iOS, and nothing else", async () => {
+    const { to, stringCatalog } = await output();
+    await generate({ from: FIXTURES, to, stringCatalog });
     expect(await written(to)).toEqual(await written(EXPECTED));
   });
 
   it("says which files it changed, rewriting a hand edit and removing a file no build has", async () => {
-    const to = await mkdtemp(join(tmpdir(), "texts-"));
-    expect(await generate({ from: FIXTURES, to })).toEqual({ changed: ["website.ts", "worker.ts"] });
-    expect(await generate({ from: FIXTURES, to })).toEqual({ changed: [] });
+    const { to, stringCatalog } = await output();
+    const changed = async () => (await generate({ from: FIXTURES, to, stringCatalog })).changed.map((path) => basename(path)).sort();
+    expect(await changed()).toEqual(["Localizable.xcstrings", "website.ts", "worker.ts"]);
+    expect(await changed()).toEqual([]);
     await writeFile(join(to, "worker.ts"), "// edited by hand\n");
-    await writeFile(join(to, "ios.ts"), "");
-    expect((await generate({ from: FIXTURES, to })).changed.sort()).toEqual(["ios.ts", "worker.ts"]);
+    await writeFile(stringCatalog, "{}\n");
+    await writeFile(join(to, "android.ts"), "");
+    expect(await changed()).toEqual(["Localizable.xcstrings", "android.ts", "worker.ts"]);
     expect(await written(to)).toEqual(await written(EXPECTED));
+  });
+
+  it("removes the String Catalog once no text names iOS", async () => {
+    const texts = await pair({ home: "Home" }, { home: "Startseite" });
+    await writeFile(texts.stringCatalog, "{}\n");
+    expect((await generate(texts)).changed).toContain(texts.stringCatalog);
+    await expect(readFile(texts.stringCatalog)).rejects.toThrow();
+  });
+
+  it("fails on a % in a text for iOS, which the String Catalog would read as a value", async () => {
+    const off = (builds) => ({ off: { builds, text: "50% off" } });
+    await expect(generate(await files(off(["ios"]), off(["ios"])))).rejects.toThrow("off: a % in en.json, which iOS would read as a value");
+    await expect(generate(await files(off(["website"]), off(["website"])))).resolves.toBeDefined();
   });
 
   it("fails on a text missing in one language, naming it and the file it's missing from", async () => {

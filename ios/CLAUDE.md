@@ -14,7 +14,10 @@ runs in compatibility mode.
   `../website/public/favicon.svg` on white, written by `../tools/icons.ts`: a change to the record
   is drawn again with `mise run //tools:icons`, and `mise run check` fails until it is.
 - `BoppinKit/`: a local Swift package for what the boppin app and its share entry share, with its unit
-  tests.
+  tests. Its `Localizable.xcstrings` holds every text in English and German; `../libs/texts`
+  writes it from the texts files, so a text changes there, never here (see "Texts" in
+  `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
+  `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
   (`../.github/workflows/ios-release.yml`) the boppin app's folder, its tags and its version rules.
 
