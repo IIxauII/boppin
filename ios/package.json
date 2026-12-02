@@ -1,0 +1,5 @@
+{
+  "name": "ios",
+  "private": true,
+  "description": "No Node project: semantic-release-monorepo takes the folder of the nearest package.json as the boppin app's own folder, and its name for the tags (ios-v1.4.2). See release.config.mjs."
+}
