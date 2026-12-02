@@ -976,7 +976,7 @@ describe("the Privacy and terms link", () => {
 
 describe("the error pages' language", () => {
   const GERMAN = {
-    missingPage: ["<title>Hier ist nichts · boppin</title>", "<h1>Hier ist nichts</h1>", "<p>Diese Seite gibt es nicht.</p>"],
+    missingPage: ["<title>404 · boppin</title>", "<h1>404</h1>", "<p>Diese Seite gibt es nicht.</p>"],
     missingBop: ["<h1>Diesen Link gibt es nicht</h1>", "<p>Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.</p>"],
     failed: ["<h1>Etwas ist schiefgelaufen</h1>", "<p>Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.</p>"],
     layout: [
@@ -988,7 +988,7 @@ describe("the error pages' language", () => {
     ],
   };
   const ENGLISH = {
-    missingPage: ["<title>Nothing here · boppin</title>", "<h1>Nothing here</h1>", "<p>That page doesn&#39;t exist.</p>"],
+    missingPage: ["<title>404 · boppin</title>", "<h1>404</h1>", "<p>That page doesn&#39;t exist.</p>"],
     missingBop: ["<h1>This link doesn&#39;t exist</h1>", "<p>It may have been mistyped. You can make a new one in a few seconds.</p>"],
     failed: ["<h1>Something went wrong</h1>", "<p>That&#39;s on boppin, not on you. Try again in a moment.</p>"],
     layout: [
@@ -1038,7 +1038,7 @@ describe("the error pages' language", () => {
     const response = await request("/nothing-here", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
     expect(response.status).toBe(404);
     const text = await response.text();
-    expect(text).toContain("# Nothing here\n\nThat page doesn't exist.");
+    expect(text).toContain("# 404\n\nThat page doesn't exist.");
     expect(text).toContain(`[Convert a song link](${ORIGIN}/)`);
   });
 });
@@ -1169,7 +1169,7 @@ describe("markdown for agents", () => {
   it("answers a missing page and a missing bop in markdown, with their 404", async () => {
     const { request } = setup();
     for (const [path, heading] of [
-      ["/nothing-here", "# Nothing here"],
+      ["/nothing-here", "# 404"],
       ["/s/AAAAAAAA", "# This link doesn't exist"],
     ] as const) {
       const response = await request(path, { headers: MARKDOWN });

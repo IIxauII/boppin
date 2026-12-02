@@ -165,7 +165,7 @@ export function inAskedFormat(request: Request, response: Response): Response {
 export type Message = (language: Language) => { title: string; text: string };
 
 /**
- * A page such as "Nothing here", in the reader's language. Its markdown stays English, as every
+ * A page such as the 404 page, in the reader's language. Its markdown stays English, as every
  * page's does, so the message is asked for in each language it is written in.
  */
 export function messagePage(language: Language, message: Message, status: number): Response {

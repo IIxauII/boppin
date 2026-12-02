@@ -3,7 +3,7 @@
   "homeLink": { "builds": ["website"], "text": "boppin, Startseite" },
   "privacyLink": { "builds": ["website"], "text": "Datenschutz und Nutzungsbedingungen" },
   "convertSongLink": { "builds": ["website"], "text": "Songlink umwandeln" },
-  "pageMissingTitle": { "builds": ["worker"], "text": "Hier ist nichts" },
+  "pageMissingTitle": { "builds": ["worker"], "text": "404" },
   "pageMissingText": { "builds": ["worker"], "text": "Diese Seite gibt es nicht." },
   "bopMissingTitle": { "builds": ["worker"], "text": "Diesen Link gibt es nicht" },
   "bopMissingText": { "builds": ["worker"], "text": "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden." },

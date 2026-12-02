@@ -13,7 +13,7 @@ export interface Texts {
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
   en: {
-    pageMissingTitle: "Nothing here",
+    pageMissingTitle: "404",
     pageMissingText: "That page doesn't exist.",
     bopMissingTitle: "This link doesn't exist",
     bopMissingText: "It may have been mistyped. You can make a new one in a few seconds.",
@@ -21,7 +21,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     failedText: "That's on boppin, not on you. Try again in a moment.",
   },
   de: {
-    pageMissingTitle: "Hier ist nichts",
+    pageMissingTitle: "404",
     pageMissingText: "Diese Seite gibt es nicht.",
     bopMissingTitle: "Diesen Link gibt es nicht",
     bopMissingText: "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.",
