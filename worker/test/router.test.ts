@@ -251,7 +251,7 @@ describe("landing page", () => {
     const page = await (await request("/")).text();
     const box = /<input id="url"[^>]*>/.exec(page)?.[0] ?? "";
     expect(page).toContain('<label class="sr-only" for="url">Song link or name</label>');
-    expect(box).toContain('placeholder="Paste a link or type a song"');
+    expect(box).toContain('placeholder="Paste a link or search"');
     expect(box).not.toContain("inputmode");
     expect(box).toContain('autocorrect="off"');
     expect(box).toContain('autocapitalize="off"');
@@ -1214,7 +1214,7 @@ describe("the Paste box's language", () => {
   const GERMAN = {
     box: [
       '<label class="sr-only" for="url">Songlink oder -name</label>',
-      'placeholder="Füg einen Link ein oder such einen Song"',
+      'placeholder="Link einfügen oder suchen"',
       'aria-label="Eingabe löschen"',
       '<span class="label">bop</span>',
     ],
@@ -1224,7 +1224,7 @@ describe("the Paste box's language", () => {
       'data-note-finding="Songs werden gesucht"',
       'data-note-none="Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein."',
       'data-note-short="Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."',
-      'data-note-empty="Füg einen Songlink ein oder such einen Song."',
+      'data-note-empty="Füg einen Songlink ein oder such nach einem Song."',
       'data-note-limit="Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-note-down="Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-link-row="Diesen Link boppen"',
@@ -1234,7 +1234,7 @@ describe("the Paste box's language", () => {
   const ENGLISH = {
     box: [
       '<label class="sr-only" for="url">Song link or name</label>',
-      'placeholder="Paste a link or type a song"',
+      'placeholder="Paste a link or search"',
       'aria-label="Clear"',
       '<span class="label">bop</span>',
     ],
@@ -1244,7 +1244,7 @@ describe("the Paste box's language", () => {
       'data-note-finding="Finding songs"',
       'data-note-none="No song found. Try other words, or paste a link."',
       'data-note-short="Keep typing: a song search needs 3 letters."',
-      'data-note-empty="Paste a song link, or type a song."',
+      'data-note-empty="Paste a song link, or search for one."',
       'data-note-limit="Hold your horses. Try again in a minute, or paste a link."',
       'data-note-down="Song search isn&#39;t working right now. Try again in a minute, or paste a link."',
       'data-link-row="Bop this link"',

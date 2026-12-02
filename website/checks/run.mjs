@@ -759,7 +759,7 @@ const highlighted = async (page) => (await shownRows(page)).findIndex((row) => r
 const FINDING = "Finding songs";
 const NO_SONG = "No song found. Try other words, or paste a link.";
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
-const EMPTY_BOX = "Paste a song link, or type a song.";
+const EMPTY_BOX = "Paste a song link, or search for one.";
 const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 
 /** The note the panel shows, "" when none shows, and what a screen reader is told. */
