@@ -784,16 +784,16 @@ describe("the browser's endpoints at their versioned addresses", () => {
     expect(got.headers.get("Allow")).toBe("POST");
   });
 
-  it("POST /api/v1/suggest marks a link as a paste, asking no music app, and other methods get 405", async () => {
+  it("POST /api/v1/suggestion-rows marks a link as a paste, asking no music app, and other methods get 405", async () => {
     const fake = recordedFetcher({});
     const { request } = setup(fake.fetch);
-    const response = await request("/api/v1/suggest", { method: "POST", headers: FORM, body: new URLSearchParams({ q: SPOTIFY_LINK }).toString() });
+    const response = await request("/api/v1/suggestion-rows", { method: "POST", headers: FORM, body: new URLSearchParams({ q: SPOTIFY_LINK }).toString() });
     expect(response.status).toBe(200);
     expect(response.headers.has("X-Boppin-Paste")).toBe(true);
     expect(await response.text()).toBe("");
     expect(fake.calls).toEqual([]);
 
-    expect((await request("/api/v1/suggest")).status).toBe(405);
+    expect((await request("/api/v1/suggestion-rows")).status).toBe(405);
   });
 
   it("GET /api/v1/bop-pages/<id>/links gives the bop's real links as JSON, and a missing bop none with 404", async () => {

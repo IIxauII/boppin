@@ -683,7 +683,7 @@ const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, De
 
 /**
  * The landing page, counting the paste box's submits to /api/v1/paste and its suggestion calls to
- * /api/v1/suggest. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
+ * /api/v1/suggestion-rows. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
  * call: its rows and how long it takes (a link gets the paste mark). /api/v1/paste answers only once
  * `held` resolves, and `answer` says how: "bop" as the Worker answers a paste that makes the bop
  * (JSON to the script, the bop page to a form post), "refused" as it answers one it
@@ -726,7 +726,7 @@ async function openLanding({ script = true, failed = null, viewport = { width: 3
     // the page the Worker's 303 leads to, at the post's address.
     await route.fulfill(by === "script" ? await renderPasted() : await render(ARRIVAL, cookie, true, null));
   });
-  await page.route(`${LANDING}api/v1/suggest`, async (route) => {
+  await page.route(`${LANDING}api/v1/suggestion-rows`, async (route) => {
     const words = new URLSearchParams(route.request().postData() ?? "").get("q");
     suggests.push(words);
     const { rows, delay } = suggest(words);

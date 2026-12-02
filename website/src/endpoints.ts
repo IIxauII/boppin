@@ -4,7 +4,7 @@
 // loaded before a deploy still calls those.
 
 export const PASTE_ENDPOINT = "/api/v1/paste";
-export const SUGGEST_ENDPOINT = "/api/v1/suggest";
+export const SUGGESTION_ROWS_ENDPOINT = "/api/v1/suggestion-rows";
 
 /** The bop page's socket, open while a look for its bop runs. */
 export function liveEndpoint(id: string): string {
