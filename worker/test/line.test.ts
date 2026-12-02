@@ -2,7 +2,7 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { resetBops, storedMatches, storedTables, testBopStore } from "./bops";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
@@ -17,8 +17,8 @@ const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley
 const OTHER: TrackMeta = { title: "Get Lucky", artist: "Daft Punk", album: null, durationMs: 248_413, artworkUrl: null, isrc: "USQX91300809" };
 const THIRD: TrackMeta = { title: "Take On Me", artist: "a-ha", album: null, durationMs: 225_280, artworkUrl: null, isrc: "NOAAA8500001" };
 
-const spotify = (id: string): AppLink => ({ musicApp: "spotify", trackId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
-const youtube = (id: string): AppLink => ({ musicApp: "youtube", trackId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
+const spotify = (id: string): MusicAppLink => ({ musicApp: "spotify", trackId: id, url: `https://open.spotify.com/track/${id}`, match: "source" });
+const youtube = (id: string): MusicAppLink => ({ musicApp: "youtube", trackId: id, url: `https://music.youtube.com/watch?v=${id}`, match: "fuzzy" });
 
 /** A bop as a paste stores it, checked now. */
 async function seed(meta: TrackMeta = RICK) {
@@ -109,9 +109,9 @@ describe("the MusicBrainz finder's line", () => {
     expect(musicBrainzCalls.map((call) => call.isrc)).toEqual(["GBARL0600786", "USQX91300809", "GBARL0600786"]);
   });
 
-  it("makes no call for a bop that got a real link for each of the finder's Apps while it waited", async () => {
+  it("makes no call for a bop that got a real link for each of the finder's music apps while it waited", async () => {
     const { store, id } = await seed();
-    const real = (app: AppLink["musicApp"]): AppLink => ({ musicApp: app, trackId: "1", url: `https://example.test/${app}`, match: "fuzzy" });
+    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" });
     await store.recordFound(id, [real("apple"), real("deezer"), real("youtube"), real("tidal"), real("qobuz"), real("audiomack")]);
     await enqueue(id);
     await linesDrained();
@@ -207,9 +207,9 @@ describe("a line whose try fails before the finder is called", () => {
       },
     });
     const { id } = await seed();
-    // The line's store reads every finder's Apps as it is built, inside the try: the first read fails.
+    // The line's store reads every finder's music apps as it is built, inside the try: the first read fails.
     let reads = 0;
-    Object.defineProperty(fake.finder, "apps", {
+    Object.defineProperty(fake.finder, "musicApps", {
       get: () => {
         if (reads++ === 0) throw new Error("the bop can't be read");
         return ["youtube"];
@@ -281,7 +281,7 @@ describe("a line whose finder needs a secret", () => {
   });
 });
 
-describe("a line whose finder's App refuses a call for a reason that isn't the song's", () => {
+describe("a line whose finder's music app refuses a call for a reason that isn't the song's", () => {
   it("doesn't count it against the budget, and asks again on the bop's next look", async () => {
     let refuse = true;
     const fake = addQueuedFinder("refused", {

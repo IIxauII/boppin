@@ -1,16 +1,16 @@
 import { keyRejected, ThrottledError } from "./lib/errors";
-import { PasteError } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { expandShortLink } from "./lib/short-links";
-import type { AppleAccess } from "./apps/apple";
-import { deezerLook } from "./apps/deezer";
-import type { TidalAccess } from "./apps/tidal";
+import type { AppleAccess } from "./music-apps/apple";
+import { deezerLook } from "./music-apps/deezer";
+import type { TidalAccess } from "./music-apps/tidal";
 import type { IsrcAsk, IsrcSource, IsrcsFound } from "./isrc-sources";
 import { lineOf, type Line } from "./line";
 import { findersAtOnce, foundNothing, type AnyFinder, type LinksFound } from "./real-links";
 import { secretsFor } from "./secrets";
 import type { Outcome, Steps } from "./look-steps";
-import type { SourceApp } from "./source-apps";
+import type { SourceMusicApp } from "./source-music-apps";
 import type { Fetcher, TrackMeta } from "./types";
 
 export interface LocalLookupOptions {
@@ -24,10 +24,10 @@ export interface LocalLookupOptions {
   /** The ones switched on. */
   isrcSources: readonly IsrcSource[];
   /** The ones switched on. */
-  sourceApps: readonly SourceApp[];
+  sourceMusicApps: readonly SourceMusicApp[];
   /** Where a queued ISRC source's call waits. */
   lines: DurableObjectNamespace<Line>;
-  /** Read only for the secrets a finder, a source app or an ISRC source names. */
+  /** Read only for the secrets a finder, a source music app or an ISRC source names. */
   env: object;
 }
 
@@ -45,7 +45,7 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
     try {
       return { ok: true, ...(await work(counter.fetcher, counter.count)), calls: counter.calls() };
     } catch (error) {
-      if (error instanceof PasteError) return { ok: false, code: error.code, message: error.message, calls: counter.calls() };
+      if (error instanceof Refusal) return { ok: false, code: error.code, message: error.message, calls: counter.calls() };
       options.log({ event: "lookup_failed", error: describe(error) });
       return { ok: false, code: null, message: describe(error), calls: counter.calls() };
     }
@@ -72,7 +72,7 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
         options.log({ event: "key_rejected", finder: name, status: error.status });
         return { ...foundNothing(false), calls: counter.calls() };
       }
-      // Same reason: a busy App answers again by the next re-check.
+      // Same reason: a busy music app answers again by the next re-check.
       if (error instanceof ThrottledError) {
         options.log({ event: "finder_throttled", finder: name, retryAfterSeconds: error.retryAfterSeconds });
         return { ...foundNothing(false), calls: counter.calls() };
@@ -124,13 +124,13 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
 
     source: (track) =>
       outcome((fetcher, count) => {
-        const app = options.sourceApps.find((candidate) => candidate.id === track.musicApp);
-        if (app === undefined) throw new Error(`unknown source app: ${track.musicApp}`);
-        return app.source(track, {
+        const musicApp = options.sourceMusicApps.find((candidate) => candidate.id === track.musicApp);
+        if (musicApp === undefined) throw new Error(`unknown source music app: ${track.musicApp}`);
+        return musicApp.source(track, {
           fetcher,
           apple: options.apple.forLook(fetcher, count),
           tidal: options.tidal.forLook(fetcher),
-          secrets: secretsFor(options.env, app),
+          secrets: secretsFor(options.env, musicApp),
           log: options.log,
         });
       }),

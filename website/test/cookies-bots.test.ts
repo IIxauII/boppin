@@ -4,7 +4,7 @@ import { landingDecision } from "../src/saved-music-app";
 
 function savedMusicApp(cookie: string | null): string | null {
   const request = new Request("https://boppin.test/", { headers: cookie === null ? {} : { Cookie: cookie } });
-  return landingDecision(request, new URL(request.url), "paste-box").current;
+  return landingDecision(request, new URL(request.url), "paste-box").savedMusicApp;
 }
 
 describe("the Saved music app cookie", () => {
@@ -31,7 +31,7 @@ describe("isPreviewBot", () => {
     }
   });
 
-  it("doesn't mistake an app's in-app browser for its preview fetcher", () => {
+  it("doesn't mistake a music app's in-app browser for its preview fetcher", () => {
     const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
     expect(isPreviewBot(`${iphone} Snapchat/13.1.0.40 (like Safari/8615.1.26, panda)`)).toBe(false);
     expect(isPreviewBot(`${iphone} [Pinterest/iOS]`)).toBe(false);

@@ -2,7 +2,7 @@
 // page shows, and the request helpers the Worker's own routes use too.
 export { asksForJson } from "./accept";
 export { isPreviewBot } from "./bots";
-export { landingContext, landingPageOptions, type SourceAppsOnPage } from "./landing";
+export { landingContext, landingPageOptions, type SourceMusicAppsOnPage } from "./landing";
 export { landingRoute, pasteFailedPage } from "./landing-route";
 export { inAskedFormat, messagePage, pageResponse, renderPage } from "./layout";
 export { CONTENT_SIGNAL } from "./markdown";
@@ -10,5 +10,5 @@ export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";
 export { redirect } from "./redirect";
 export { arrivalUrl, changeDecision } from "./saved-music-app";
-export { shareOutcome } from "./share-outcome";
+export { bopPageOutcome } from "./bop-page-outcome";
 export { suggestAnswer } from "./suggestions";

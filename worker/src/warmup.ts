@@ -1,10 +1,10 @@
 import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
 import { parseLink } from "@boppin/paste";
-import { parseSearchPage, parseSongPage } from "./apps/apple";
-import { searchLink } from "./apps/app-links";
-import { parseTrackPage } from "./apps/spotify";
-import { arrivalUrl, landingContext, landingPageOptions, renderPage, shareOutcome } from "@boppin/website";
-import { SOURCE_APPS } from "./source-apps";
+import { parseSearchPage, parseSongPage } from "./music-apps/apple";
+import { searchLink } from "./music-apps/music-app-links";
+import { parseTrackPage } from "./music-apps/spotify";
+import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
+import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import type { Bop } from "@boppin/bop";
 import type { Candidate } from "./types";
 
@@ -65,14 +65,14 @@ export function warmUp(): boolean {
       ],
     };
     const landing = new URL("https://boppin.de/");
-    renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_APPS, { shows: "paste-box" })), "warm");
-    // A paste lands on its share page as the Maker, so that is the page a first paste waits for.
+    renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })), "warm");
+    // A paste lands on its bop page as the Maker, so that is the page a first paste waits for.
     const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
     const request = new Request(url);
     JSON.stringify(bop);
     const looking = true;
-    // The Maker's arrival never Auto-opens, so a redirect here means the sample no longer warms the share page.
-    const outcome = shareOutcome(request, url, bop, looking);
+    // The Maker's arrival never Auto-opens, so a redirect here means the sample no longer warms the bop page.
+    const outcome = bopPageOutcome(request, url, bop, looking);
     if (outcome instanceof Response) return false;
     renderPage(outcome, "warm");
     return true;

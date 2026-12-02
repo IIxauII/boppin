@@ -2,10 +2,10 @@ import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { lineOf } from "../src/line";
 import { lookParts } from "../src/look-parts";
-import { appleAccess, itunesGate } from "../src/apps/apple";
-import { tidalAccess } from "../src/apps/tidal";
+import { appleAccess, itunesGate } from "../src/music-apps/apple";
+import { tidalAccess } from "../src/music-apps/tidal";
 import { FINDERS, type Finder } from "../src/real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { resetBops, testBopStore, testStart } from "./bops";
 import searchRickJson from "./fixtures/youtube-search-rick.json?raw";
@@ -17,7 +17,7 @@ import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
 const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const SPOTIFY: AppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
 const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name);
 const now = () => T0;
 const log = () => {};
@@ -28,23 +28,23 @@ beforeEach(async () => {
 });
 
 describe("a look's parts", () => {
-  it("switches a finder, an ISRC source and a source app on by the same record", () => {
+  it("switches a finder, an ISRC source and a source music app on by the same record", () => {
     const off = lookParts(env, { now, log, secrets: { TIDAL_CLIENT_ID: "id" } });
     expect(names(off.finders)).not.toContain("tidal");
     expect(names(off.isrcSources)).not.toContain("tidal");
-    expect(off.sourceApps.map((app) => app.id)).not.toContain("tidal");
+    expect(off.sourceMusicApps.map((musicApp) => musicApp.id)).not.toContain("tidal");
 
     const on = lookParts(env, { now, log, secrets: { TIDAL_CLIENT_ID: "id", TIDAL_CLIENT_SECRET: "secret" } });
     expect(names(on.finders)).toEqual(["deezer", "apple", "tidal", "musicbrainz", "qqmusic", "bandcamp"]);
     expect(names(on.isrcSources)).toEqual(["deezer", "tidal", "musicbrainz"]);
-    expect(on.sourceApps.map((app) => app.id)).toContain("tidal");
+    expect(on.sourceMusicApps.map((musicApp) => musicApp.id)).toContain("tidal");
     expect(on.secretsFor(on.finders[2]!)).toEqual({ TIDAL_CLIENT_ID: "id", TIDAL_CLIENT_SECRET: "secret" });
   });
 
   const secretsGiven: unknown[] = [];
   const keyed: Finder = {
     name: "keyed",
-    apps: ["amazon"],
+    musicApps: ["amazon"],
     secrets: ["TEST_SECRET"],
     canRun: () => true,
     find: async (_, tools) => {

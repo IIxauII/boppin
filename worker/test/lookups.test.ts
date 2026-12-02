@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { parseLink, type TrackRef } from "@boppin/paste";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
-import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/apps/apple";
-import { tidalAccess } from "../src/apps/tidal";
+import { appleAccess, itunesGate, parseSongPage, type ApplePages } from "../src/music-apps/apple";
+import { tidalAccess } from "../src/music-apps/tidal";
 import { FINDERS } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import { SOURCE_APPS } from "../src/source-apps";
+import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
 import { recordedFetcher, type Recorded } from "./helpers";
@@ -18,7 +18,7 @@ function lookups(routes: Record<string, Recorded>, applePages?: ApplePages) {
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), pages: applePages, now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
-  return { fake, logged, lookups: localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn({}, FINDERS), isrcSources: switchedOn({}, ISRC_SOURCES), sourceApps: switchedOn({}, SOURCE_APPS), lines: env.LINES, env: {} }) };
+  return { fake, logged, lookups: localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn({}, FINDERS), isrcSources: switchedOn({}, ISRC_SOURCES), sourceMusicApps: switchedOn({}, SOURCE_MUSIC_APPS), lines: env.LINES, env: {} }) };
 }
 
 describe("lookups: every method returns data, never throws", () => {
@@ -61,11 +61,11 @@ describe("lookups: every method returns data, never throws", () => {
     expect(fake.calls).toHaveLength(1);
   });
 
-  it("answers a source app that is switched off with a failure, and asks nobody", async () => {
+  it("answers a source music app that is switched off with a failure, and asks nobody", async () => {
     const { lookups: l, fake, logged } = lookups({});
     const track: TrackRef = { kind: "track", musicApp: "tidal", id: "1781883", storefront: null, canonical: "https://tidal.com/track/1781883" };
-    expect(await l.source(track)).toEqual({ ok: false, code: null, message: "unknown source app: tidal", calls: 0 });
+    expect(await l.source(track)).toEqual({ ok: false, code: null, message: "unknown source music app: tidal", calls: 0 });
     expect(fake.calls).toEqual([]);
-    expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source app: tidal" }]);
+    expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source music app: tidal" }]);
   });
 });

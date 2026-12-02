@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Reading a paste: link and ISRC patterns, each source app's link facts, refusals, and what the Suggestions share.",
+  "description": "Reading a paste: link and ISRC patterns, each source music app's link facts, refusals, and what the Suggestions share.",
   "exports": {
     ".": "./src/index.ts"
   },

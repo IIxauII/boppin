@@ -2,7 +2,7 @@
 // Deezer link through the paste path (#144). Nothing is kept between calls (#161).
 
 import { describe } from "./lib/log";
-import { searchSongs, type SongHit } from "./apps/deezer";
+import { searchSongs, type SongHit } from "./music-apps/deezer";
 import type { Fetcher } from "./types";
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 

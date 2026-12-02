@@ -2,7 +2,7 @@ import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { bopStore, type BopStore } from "../src/bop-store";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";
-import type { Bop, AppLink, Recording } from "@boppin/bop";
+import type { Bop, MusicAppLink, Recording } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
@@ -11,7 +11,7 @@ let began = Date.now();
 /**
  * The runtime's time when the test began (`resetBops`): where a test's clock starts, to be stepped
  * forward from there. A bop and a line go by the runtime's time in ways no clock handed to a store
- * changes: the look lock is the alarm of the bop's object, the object answers a share page's
+ * changes: the look lock is the alarm of the bop's object, the object answers a bop page's
  * socket by `Date.now`, and a line stamps a failed answer by `Date.now`. So a lock taken on a
  * clock more than its 35 s behind has run out as it is taken, and on one a day behind a line's
  * failure no longer moves the bop's check back. The seconds a test itself takes are inside both.
@@ -31,7 +31,7 @@ export function testBopStore(
   return lookParts(env, { allFinders, secrets, now, log }).store();
 }
 
-export async function seedBop(meta: TrackMeta, link: AppLink): Promise<Bop> {
+export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop> {
   const { bop } = await testBopStore().recordPaste({ source: { meta, link }, links: [], details: {}, failed: false, pastedLinks: [] });
   return bop;
 }
@@ -40,7 +40,7 @@ export async function seedBop(meta: TrackMeta, link: AppLink): Promise<Bop> {
  * Past the store's rules, as an older boppin stored them: any links, search rows included. Nothing
  * goes into the index, so it is found by ID only.
  */
-export async function storeRows(recording: Recording, links: readonly AppLink[]): Promise<void> {
+export async function storeRows(recording: Recording, links: readonly MusicAppLink[]): Promise<void> {
   await env.BOPS.getByName(recording.id).record(recording, links, null);
 }
 

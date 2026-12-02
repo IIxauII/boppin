@@ -1,4 +1,4 @@
-export type AppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "soundcloud" | "tidal" | "qobuz" | "audiomack" | "qqmusic" | "bandcamp";
+export type MusicAppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "soundcloud" | "tidal" | "qobuz" | "audiomack" | "qqmusic" | "bandcamp";
 
 /**
  * An exact host (`open.spotify.com`), or `*.` and a domain for its subdomains but not the domain
@@ -6,19 +6,19 @@ export type AppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "sou
  */
 export type Host = string;
 
-export interface AppInfo {
-  id: AppId;
+export interface MusicAppInfo {
+  id: MusicAppId;
   name: string;
   searchUrl(query: string): string;
-  /** An App without any gets no real links. */
+  /** A music app without any gets no real links. */
   linkHosts?: readonly Host[];
   artworkHosts?: readonly Host[];
 }
 
 const q = encodeURIComponent;
 
-/** A share page orders them for its visitor (app-order.ts); this order only settles the Apps no row there names. */
-export const CATALOG: readonly AppInfo[] = [
+/** A bop page orders them for its reader (music-app-order.ts); this order only settles the music apps no row there names. */
+export const CATALOG: readonly MusicAppInfo[] = [
   {
     id: "spotify",
     name: "Spotify",
@@ -90,13 +90,13 @@ export const CATALOG: readonly AppInfo[] = [
   },
 ];
 
-const BY_ID = new Map<string, AppInfo>(CATALOG.map((app) => [app.id, app]));
+const BY_ID = new Map<string, MusicAppInfo>(CATALOG.map((musicApp) => [musicApp.id, musicApp]));
 
-export function isAppId(value: string): value is AppId {
+export function isMusicAppId(value: string): value is MusicAppId {
   return BY_ID.has(value);
 }
 
-export function appName(id: AppId): string {
+export function musicAppName(id: MusicAppId): string {
   return BY_ID.get(id)?.name ?? id;
 }
 
@@ -114,19 +114,19 @@ export function httpsOn(url: string, hosts: readonly Host[]): boolean {
 }
 
 /**
- * A track link is a button target and a redirect target, so it must be on the app it claims to be
- * on, whatever the app's API or page handed us.
+ * A track link is a button target and a redirect target, so it must be on the music app it claims to be
+ * on, whatever the music app's API or page handed us.
  */
-export function onAppHost(link: { musicApp: AppId; url: string }): boolean {
+export function onMusicAppHost(link: { musicApp: MusicAppId; url: string }): boolean {
   return httpsOn(link.url, BY_ID.get(link.musicApp)?.linkHosts ?? []);
 }
 
-/** One list: a stored cover doesn't say which App it came from. */
-const ANY_APP_ARTWORK: readonly Host[] = CATALOG.flatMap((app) => app.artworkHosts ?? []);
+/** One list: a stored cover doesn't say which music app it came from. */
+const ANY_MUSIC_APP_ARTWORK: readonly Host[] = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
 
 /** Cover art is hot-linked, so no cover off these hosts is stored or shown. */
 export function onArtworkHost(url: string): boolean {
-  return httpsOn(url, ANY_APP_ARTWORK);
+  return httpsOn(url, ANY_MUSIC_APP_ARTWORK);
 }
 
-export const ARTWORK_SOURCES: readonly string[] = ANY_APP_ARTWORK.map((host) => `https://${host}`);
+export const ARTWORK_SOURCES: readonly string[] = ANY_MUSIC_APP_ARTWORK.map((host) => `https://${host}`);

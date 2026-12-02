@@ -1,16 +1,16 @@
 import { canMatchFuzzily, isFuzzyMatch } from "./lib/normalize";
 import type { TrackRef } from "@boppin/paste";
-import { asLink } from "./apps/app-links";
-import type { AppId } from "@boppin/catalog";
-import type { DeezerLook } from "./apps/deezer";
-import { canSearchMusicBrainz, searchMusicBrainz } from "./apps/musicbrainz";
-import { TIDAL_SECRETS, type TidalLook } from "./apps/tidal";
+import { asLink } from "./music-apps/music-app-links";
+import type { MusicAppId } from "@boppin/catalog";
+import type { DeezerLook } from "./music-apps/deezer";
+import { canSearchMusicBrainz, searchMusicBrainz } from "./music-apps/musicbrainz";
+import { TIDAL_SECRETS, type TidalLook } from "./music-apps/tidal";
 import { fillGaps, type FoundDetails } from "./real-links";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "./types";
 
-/** What a paste without an ISRC gives its sources: the pasted track, and the details its App gave. */
+/** What a paste without an ISRC gives its sources: the pasted track, and the details its music app gave. */
 export interface IsrcAsk {
   track: TrackRef;
   details: TrackMeta;
@@ -24,7 +24,7 @@ export interface IsrcAsk {
  */
 export interface IsrcAnswer {
   isrcs: string[];
-  links: AppLink[];
+  links: MusicAppLink[];
   details: FoundDetails;
 }
 
@@ -37,16 +37,16 @@ export interface IsrcsFound extends IsrcAnswer {
 /** What the chain needs to know of a source to decide whether and when to ask it. */
 export interface IsrcSourcePlan {
   name: string;
-  /** `by-track`: the pasted App's own API, asked only for a paste from `app`. `by-name`: a search, kept only through the fuzzy rule. */
+  /** `by-track`: the pasted music app's own API, asked only for a paste from `musicApp`. `by-name`: a search, kept only through the fuzzy rule. */
   kind: "by-track" | "by-name";
   /** `queued`: its call waits in a line (`src/line.ts`), at the front. */
   wait: "direct" | "queued";
-  /** The App it asks: when it fails and no source finds an ISRC, the paste says a music service isn't answering, not that the song wasn't found. */
-  app?: AppId;
+  /** The music app it asks: when it fails and no source finds an ISRC, the paste says a music service isn't answering, not that the song wasn't found. */
+  musicApp?: MusicAppId;
 }
 
 interface IsrcSourceBase extends IsrcSourcePlan, NeedsSecrets {
-  /** Throws when the app fails. Gives no ISRC for details it can't search on. */
+  /** Throws when the music app fails. Gives no ISRC for details it can't search on. */
   find(ask: IsrcAsk, tools: IsrcTools): Promise<IsrcAnswer>;
 }
 
@@ -83,7 +83,7 @@ const deezerSearch: DirectIsrcSource = {
   name: "deezer",
   kind: "by-name",
   wait: "direct",
-  app: "deezer",
+  musicApp: "deezer",
   secrets: [],
   async find({ details }, { deezer }) {
     if (!canMatchFuzzily(details)) return NO_ISRC;
@@ -102,7 +102,7 @@ const tidalSearch: DirectIsrcSource = {
   name: "tidal",
   kind: "by-name",
   wait: "direct",
-  app: "tidal",
+  musicApp: "tidal",
   secrets: TIDAL_SECRETS,
   async find({ details }, { tidal, secrets }) {
     const isrc = await tidal.searchIsrc(details, secrets);
@@ -149,7 +149,7 @@ const MOST_CONFIRMED = 3;
  * track, after a second search.
  */
 async function confirmOnDeezer(listed: readonly string[], details: TrackMeta, deezer: DeezerLook): Promise<IsrcAnswer> {
-  const confirmed: { isrc: string; link: AppLink | null; details: FoundDetails }[] = [];
+  const confirmed: { isrc: string; link: MusicAppLink | null; details: FoundDetails }[] = [];
   let contradicted = false;
   let unchecked: unknown = null;
   for (const isrc of listed.slice(0, MOST_CONFIRMED)) {
@@ -182,8 +182,8 @@ export type FindIsrcs = (source: string, ask: IsrcAsk) => Promise<IsrcsFound>;
 
 export interface IsrcChain extends IsrcAnswer {
   failed: boolean;
-  /** True when a source tied to an App failed, so a miss is a music service not answering. */
-  appFailed: boolean;
+  /** True when a source tied to a music app failed, so a miss is a music app not answering. */
+  musicAppFailed: boolean;
   /** True when the wait ran out before a source found an ISRC. */
   ranOut: boolean;
 }
@@ -197,7 +197,7 @@ export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: rea
   const until = Date.now() + waitMs;
   const ask: IsrcAsk = { ...paste, until };
   const answers: IsrcsFound[] = [];
-  let appFailed = false;
+  let musicAppFailed = false;
   let ranOut = false;
   for (const source of askingOrder(sources, ask.track)) {
     const answer = await within(until - Date.now(), findIsrcs(source.name, ask));
@@ -206,7 +206,7 @@ export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: rea
       break;
     }
     answers.push(answer);
-    if (answer.failed && source.app !== undefined) appFailed = true;
+    if (answer.failed && source.musicApp !== undefined) musicAppFailed = true;
     if (answer.isrcs.length > 0) break;
   }
   return {
@@ -214,14 +214,14 @@ export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: rea
     links: answers.flatMap((answer) => answer.links),
     details: answers.reduce<FoundDetails>((merged, answer) => fillGaps(merged, answer.details), {}),
     failed: answers.some((answer) => answer.failed),
-    appFailed,
+    musicAppFailed,
     ranOut,
   };
 }
 
 function askingOrder<T extends IsrcSourcePlan>(sources: readonly T[], track: TrackRef): T[] {
   const step = (source: IsrcSourcePlan) => (source.wait === "queued" ? 2 : source.kind === "by-track" ? 0 : 1);
-  return sources.filter((source) => source.kind !== "by-track" || source.app === track.musicApp).sort((a, b) => step(a) - step(b));
+  return sources.filter((source) => source.kind !== "by-track" || source.musicApp === track.musicApp).sort((a, b) => step(a) - step(b));
 }
 
 /** Null when `ms` runs out first. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { landingContext } from "../src/landing";
-import { SOURCE_APPS } from "./source-apps";
+import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import { docMarkdown, mdLink, mdText } from "../src/markdown";
 import { landingMarkdown } from "../src/markdown-pages";
 
@@ -32,10 +32,10 @@ describe("docMarkdown", () => {
   it("writes headings, paragraphs, one list's items line by line, links and code", () => {
     const markup =
       '<main><a class="wordmark" href="/"><svg></svg></a><h1>Title</h1><p class="updated">Last &amp; first</p>' +
-      '<h2 id="a">Part</h2><p>See the <a href="https://x.test/p">policy</a>, named <code>app</code>.</p>' +
+      '<h2 id="a">Part</h2><p>See the <a href="https://x.test/p">policy</a>, named <code>saved-music-app</code>.</p>' +
       "<ul>\n<li>One</li>\n<li>Two</li></ul><h3>Sub</h3><p>End.</p></main><footer><a href=\"/\">Home</a></footer>";
     expect(docMarkdown(markup)).toBe(
-      "# Title\n\nLast & first\n\n## Part\n\nSee the [policy](https://x.test/p), named `app`.\n\n- One\n- Two\n\n### Sub\n\nEnd.",
+      "# Title\n\nLast & first\n\n## Part\n\nSee the [policy](https://x.test/p), named `saved-music-app`.\n\n- One\n- Two\n\n### Sub\n\nEnd.",
     );
   });
 });
@@ -45,7 +45,7 @@ describe("landingMarkdown", () => {
     const url = new URL("https://boppin.test/");
     const pasted = "never gonna";
     const error = "Song search needs JavaScript. Paste a song link.";
-    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_APPS, { shows: "paste-failed", pasted, error }), error);
+    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error }), error);
     expect(markdown).toContain(error);
     expect(markdown).toContain("Post the form field `url` (`application/x-www-form-urlencoded`) to https://boppin.test/api/paste: a song link from");
     expect(markdown).toContain("- A song's name is refused: finding a song by name takes the landing page's script.");

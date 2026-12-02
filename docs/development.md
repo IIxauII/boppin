@@ -53,7 +53,7 @@ The Worker's tests run in the Workers runtime and never touch the network: they 
 recorded responses in `worker/test/fixtures/`, whose README says where and how each was
 recorded. The website's and the libraries' tests run under Node.
 
-The pages' browser-side scripts (share page and landing page) are covered by
+The pages' browser-side scripts (bop page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
 `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
@@ -71,11 +71,11 @@ deploys the newest `main`, on a re-run too. To redeploy `main` without a merge, 
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
 
-A finder, source app or ISRC source missing a Worker secret it needs is switched off.
+A finder, source music app or ISRC source missing a Worker secret it needs is switched off.
 
 ## Check the live site
 
-Run from the commit that is live: the checks expect one button per App in this checkout's
+Run from the commit that is live: the checks expect one button per music app in this checkout's
 `libs/catalog/src/catalog.ts`.
 
 ```sh

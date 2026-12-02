@@ -157,7 +157,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .landing .field .btn.primary{flex:1 0 100%;min-height:54px}
 }
 
-.share-wrap{flex:1;width:100%;max-width:468px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.bop-page-wrap{flex:1;width:100%;max-width:468px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-direction:column;justify-content:center;gap:28px}
 .cover{position:relative;isolation:isolate;width:min(76%,300px);margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transform:translateX(-10%) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 .cover .disc{position:absolute;z-index:-1;top:3%;left:3%;width:94%;transform:translateX(26%);
@@ -177,7 +177,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .artist{margin-top:8px;font-size:19px;line-height:1.3}
 .album{margin-top:4px;font-size:15px;color:var(--muted)}
 /* The title has the full width; Copy and Share sit beside the artist and the album, and are no taller
-   than those two lines, so the Apps start where they would without them. The gap is the buttons'
+   than those two lines, so the music apps start where they would without them. The gap is the buttons'
    margin, not a column gap, so the lines keep the full width while the buttons are hidden. */
 .meta{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;padding-bottom:20px;border-bottom:1px solid var(--line)}
 .meta .title{grid-column:1/-1}
@@ -198,19 +198,19 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 .notice{margin-top:16px;padding:10px 14px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.5;color:var(--muted)}
 .notice a{color:var(--fg);font-weight:600;text-underline-offset:3px}
-.apps{display:grid;gap:8px;margin-top:20px}
-.app{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px 0 14px;border-radius:12px;text-decoration:none;
+.music-apps{display:grid;gap:8px;margin-top:20px}
+.music-app{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px 0 14px;border-radius:12px;text-decoration:none;
   border:1px solid var(--line-strong);font-size:17px;font-weight:600;transition:background-color .15s ease}
-.app:hover{background:var(--fill-strong)}
-/* Marks that app-icons.ts fills with currentColor get their colour here. */
-.app .ic{flex:none;color:var(--fg)}
-.app-amazon .ic{color:#0aa5b0}
-@media (prefers-color-scheme:dark){.app-amazon .ic{color:#25d1da}}
+.music-app:hover{background:var(--fill-strong)}
+/* Marks that music-app-icons.ts fills with currentColor get their colour here. */
+.music-app .ic{flex:none;color:var(--fg)}
+.music-app-amazon .ic{color:#0aa5b0}
+@media (prefers-color-scheme:dark){.music-app-amazon .ic{color:#25d1da}}
 /* y.qq.com's theme-color #31c27c is 2.3:1 on white; this shade is 3.1:1. */
-.app-qqmusic .ic{color:#27a567}
-@media (prefers-color-scheme:dark){.app-qqmusic .ic{color:#31c27c}}
-.app .name{min-width:0}
-.app .tag{flex:none;margin-left:-6px;padding:2px 7px;border:1px solid var(--line-strong);border-radius:999px;font-size:11px;font-weight:500;line-height:1.4;color:var(--muted)}
+.music-app-qqmusic .ic{color:#27a567}
+@media (prefers-color-scheme:dark){.music-app-qqmusic .ic{color:#31c27c}}
+.music-app .name{min-width:0}
+.music-app .tag{flex:none;margin-left:-6px;padding:2px 7px;border:1px solid var(--line-strong);border-radius:999px;font-size:11px;font-weight:500;line-height:1.4;color:var(--muted)}
 /* "More apps" is a row in the list, not a button of it: dashed, with the marks of what it holds. */
 .more summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px 0 14px;border:1px dashed var(--line-strong);border-radius:12px;
   font-size:16px;font-weight:500;cursor:pointer;list-style:none;transition:background-color .15s ease}
@@ -225,10 +225,10 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 /* A search link differs from a real one only by its end mark: the magnifier where a real link has the
    arrow. Both sit in one box, so a real link found while the page is open swaps in without anything
    moving; reduced motion drops the fade with every other transition. */
-.app .end{position:relative;flex:none;margin-left:auto;width:18px;height:18px;color:var(--muted)}
-.app .end svg{position:absolute;inset:0;width:18px;height:18px;transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
-.app .find,.app.is-search .go{opacity:0;transform:scale(.6)}
-.app.is-search .find{opacity:1;transform:none}
+.music-app .end{position:relative;flex:none;margin-left:auto;width:18px;height:18px;color:var(--muted)}
+.music-app .end svg{position:absolute;inset:0;width:18px;height:18px;transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.music-app .find,.music-app.is-search .go{opacity:0;transform:scale(.6)}
+.music-app.is-search .find{opacity:1;transform:none}
 /* The one pane of glass, on purpose: it floats over the page, and it is small and only there when asked. */
 .save-offer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
   display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;padding:16px;border-radius:16px;border:1px solid var(--line-strong);
@@ -241,9 +241,9 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 @keyframes rise{from{opacity:0;transform:translate(-50%,14px)}}
 
 @media (min-width:880px){
-  .share-wrap{max-width:1040px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,400px);justify-content:center;align-content:center;align-items:center;column-gap:150px;padding:48px 32px 16px}
-  .share-wrap .cover{width:100%;max-width:400px;transform:perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
-  .share-wrap .title{font-size:42px}
+  .bop-page-wrap{max-width:1040px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,400px);justify-content:center;align-content:center;align-items:center;column-gap:150px;padding:48px 32px 16px}
+  .bop-page-wrap .cover{width:100%;max-width:400px;transform:perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
+  .bop-page-wrap .title{font-size:42px}
 }
 
 .message{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:40px 24px;text-align:center}

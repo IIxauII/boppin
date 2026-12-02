@@ -5,7 +5,7 @@ export const DURATION_TOLERANCE_MS = 3000;
 // Letters NFKD doesn't decompose.
 const LETTER_MAP: Record<string, string> = { "ß": "ss", "ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" };
 
-// Version notes that describe the same recording on another service.
+// Version notes that describe the same recording in another music app.
 const NOISE =
   /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/i;
 const FEATURING = /^\s*(?:feat\.?|ft\.?|featuring|with)\s/i;
@@ -61,7 +61,7 @@ export function normalizeTitle(title: string): string {
   return squash(text);
 }
 
-/** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into an App's search box. */
+/** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into a music app's search box. */
 export function titleForSearch(title: string): string {
   let text = title.replace(/[([]([^()[\]]*)[)\]]/g, (whole, inner: string) => (isNoise(inner) ? " " : whole));
   for (;;) {
@@ -85,7 +85,7 @@ export function splitArtists(artist: string): string[] {
 }
 
 /**
- * Services credit collaborations differently ("A & B" vs. just "A"), so two credits match when the
+ * Music apps credit collaborations differently ("A & B" vs. just "A"), so two credits match when the
  * whole string is equal or when either side's first-named artist appears in the other.
  */
 export function artistsMatch(a: string, b: string): boolean {
@@ -122,13 +122,13 @@ function namesAlbum(details: TrackMeta): boolean {
 }
 
 /**
- * The album stands in for the length only where an App never gives one. It can't tell a live take
+ * The album stands in for the length only where a music app never gives one. It can't tell a live take
  * or a re-recording on the same album from the original: a risk taken by owner decision (#103).
  */
 function lengthsOrAlbumsMatch(a: TrackMeta, b: TrackMeta): boolean {
   if (a.durationMs !== null && b.durationMs !== null) return durationsMatch(a.durationMs, b.durationMs);
-  const noLengthOnlyByApp = [a, b].every((side) => side.durationMs !== null || side.noLength === true);
-  return noLengthOnlyByApp && sameAlbum(a.album, b.album);
+  const noLengthOnlyByMusicApp = [a, b].every((side) => side.durationMs !== null || side.noLength === true);
+  return noLengthOnlyByMusicApp && sameAlbum(a.album, b.album);
 }
 
 export function canMatchFuzzily(details: TrackMeta): boolean {
@@ -149,7 +149,7 @@ function rank(source: TrackMeta, candidate: Candidate): [number, number, number,
     candidate.readable === false ? 1 : 0,
     sameLiteralTitle(candidate.title, source.title) ? 0 : 1,
     sameAlbum(source.album, candidate.album) ? 0 : 1,
-    // Without a length on one side there is no closest one: the App's own order decides.
+    // Without a length on one side there is no closest one: the music app's own order decides.
     source.durationMs === null || candidate.durationMs === null ? 0 : Math.abs(candidate.durationMs - source.durationMs),
   ];
 }

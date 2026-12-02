@@ -1,7 +1,7 @@
-import type { AppOptions } from "./app";
-import { itunesGate, type ItunesGate } from "./apps/apple";
-import { deezerGate, watchDeezer } from "./apps/deezer";
-import { tidalAccess, type TidalAccess } from "./apps/tidal";
+import type { RouterOptions } from "./router";
+import { itunesGate, type ItunesGate } from "./music-apps/apple";
+import { deezerGate, watchDeezer } from "./music-apps/deezer";
+import { tidalAccess, type TidalAccess } from "./music-apps/tidal";
 import { songSuggest } from "./song-search";
 import type { Fetcher } from "./types";
 import { visitorAllowed } from "./visitor-limit";
@@ -21,7 +21,7 @@ export interface IsolateParts {
   readonly watched: Fetcher;
   readonly tidal: TidalAccess;
   /** The suggestions go through `watched`, under the visitor limit. */
-  appOptions(looksFor: AppOptions["looksFor"]): AppOptions;
+  routerOptions(looksFor: RouterOptions["looksFor"]): RouterOptions;
 }
 
 /**
@@ -39,7 +39,7 @@ export function isolateParts(base: IsolateBase): IsolateParts {
     watched,
     tidal: tidalAccess({ now, sharedCache }),
     // A suggestion call is one Deezer call, so it runs in the request's own invocation.
-    appOptions: (looksFor) => ({
+    routerOptions: (looksFor) => ({
       looksFor,
       suggestFor: (env, request) => songSuggest({ fetcher: watched, throttled: () => deezerThrottle.throttled(now()), allowed: () => visitorAllowed(env.SUGGESTIONS, request), log }),
     }),

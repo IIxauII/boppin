@@ -3,34 +3,34 @@ export { LINK_PATTERN, linkIn, linkTextIn, linkUrl, type LinkUrl } from "./link-
 export {
   findTrackUrl,
   notALink,
-  notASourceApp,
+  notASourceMusicApp,
   parseLink,
   songSearchWords,
   type IsrcRef,
   type ParsedLink,
-  type ShareRef,
+  type BopRef,
   type ShortRef,
   type TrackRef,
   type Words,
 } from "./parse-url";
-export { sourceAppNames, withPasteInstead } from "./paste-instead";
-export { PasteError, type PasteErrorCode, type PasteInstead } from "./refusals";
+export { sourceMusicAppNames, withPasteInstead } from "./paste-instead";
+export { Refusal, type RefusalCode, type PasteInstead } from "./refusals";
 export {
-  SOURCE_APP_IDS,
-  SOURCE_APP_LINKS,
+  SOURCE_MUSIC_APP_IDS,
+  SOURCE_MUSIC_APP_LINKS,
   type LinkRead,
   type ShortLinkRoute,
   type ShortOf,
-  type SourceAppId,
-  type SourceAppLinks,
+  type SourceMusicAppId,
+  type SourceMusicAppLinks,
   type TrackOf,
-} from "./source-app-links";
-export { appleLinks } from "./apps/apple";
-export { audiomackLinks } from "./apps/audiomack";
-export { bandcampLinks } from "./apps/bandcamp";
-export { deezerLinks } from "./apps/deezer";
-export { isQqMusicMid, qqMusicLinks } from "./apps/qqmusic";
-export { spotifyLinks } from "./apps/spotify";
-export { tidalLinks } from "./apps/tidal";
-export { VIDEO_ID, youTubeLinks } from "./apps/youtube";
+} from "./source-music-app-links";
+export { appleLinks } from "./music-apps/apple";
+export { audiomackLinks } from "./music-apps/audiomack";
+export { bandcampLinks } from "./music-apps/bandcamp";
+export { deezerLinks } from "./music-apps/deezer";
+export { isQqMusicMid, qqMusicLinks } from "./music-apps/qqmusic";
+export { spotifyLinks } from "./music-apps/spotify";
+export { tidalLinks } from "./music-apps/tidal";
+export { VIDEO_ID, youTubeLinks } from "./music-apps/youtube";
 export { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "./suggestions";

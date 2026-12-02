@@ -48,7 +48,7 @@ describe("normalizeTitle", () => {
     expect(normalizeTitle(input)).toBe(expected);
   });
 
-  it("drops featuring credits, which services put in different places", () => {
+  it("drops featuring credits, which music apps put in different places", () => {
     expect(normalizeTitle("Titanium (feat. Sia)")).toBe("titanium");
     expect(normalizeTitle("Stay (with Justin Bieber)")).toBe("stay");
   });
@@ -155,7 +155,7 @@ describe("isFuzzyMatch", () => {
   });
 });
 
-describe("isFuzzyMatch, when an App gives no length", () => {
+describe("isFuzzyMatch, when a music app gives no length", () => {
   const album = "Whenever You Need Somebody";
   const lengthless: TrackMeta = { ...track("Never Gonna Give You Up", "Rick Astley", null), album, noLength: true };
   const onAlbum = (name: string | null, seconds: number | null = 214): TrackMeta => ({ ...track("Never Gonna Give You Up", "Rick Astley", seconds), album: name });
@@ -165,7 +165,7 @@ describe("isFuzzyMatch, when an App gives no length", () => {
     expect(isFuzzyMatch(onAlbum(album), lengthless)).toBe(true);
   });
 
-  it("matches two songs whose Apps both give no length on the album alone", () => {
+  it("matches two songs whose music apps both give no length on the album alone", () => {
     expect(isFuzzyMatch(lengthless, { ...lengthless })).toBe(true);
     expect(isFuzzyMatch(lengthless, { ...lengthless, album: "80s Hits" })).toBe(false);
   });
@@ -186,13 +186,13 @@ describe("isFuzzyMatch, when an App gives no length", () => {
     expect(isFuzzyMatch(lengthless, { ...onAlbum(album), artist: "Barry White" })).toBe(false);
   });
 
-  it("rejects a missing length from an App that normally gives one, same album or not", () => {
+  it("rejects a missing length from a music app that normally gives one, same album or not", () => {
     expect(isFuzzyMatch(onAlbum(album, null), onAlbum(album))).toBe(false);
     expect(isFuzzyMatch(onAlbum(album), onAlbum(album, null))).toBe(false);
     expect(isFuzzyMatch(lengthless, onAlbum(album, null))).toBe(false);
   });
 
-  it("keeps the length rule when the App's song has a length after all", () => {
+  it("keeps the length rule when the music app's song has a length after all", () => {
     const filled: TrackMeta = { ...lengthless, durationMs: 214_000 };
     expect(isFuzzyMatch(filled, onAlbum(album, 209))).toBe(false);
     expect(isFuzzyMatch(filled, onAlbum("80s Hits", 213))).toBe(true);
@@ -210,7 +210,7 @@ describe("canMatchFuzzily", () => {
     expect(canMatchFuzzily({ ...noLength, album: "Whenever You Need Somebody" })).toBe(false);
   });
 
-  it("takes an album in the length's place from an App that gives no length", () => {
+  it("takes an album in the length's place from a music app that gives no length", () => {
     expect(canMatchFuzzily({ ...noLength, album: "Whenever You Need Somebody", noLength: true })).toBe(true);
     expect(canMatchFuzzily({ ...noLength, noLength: true })).toBe(false);
     expect(canMatchFuzzily({ ...noLength, artist: "", album: "Whenever You Need Somebody", noLength: true })).toBe(false);
@@ -243,7 +243,7 @@ describe("pickBestMatch", () => {
     expect(best?.trackId).toBe("album");
   });
 
-  it("picks the candidate on the same album for a song whose App gives no length, in the App's order on a tie", () => {
+  it("picks the candidate on the same album for a song whose music app gives no length, in the music app's order on a tie", () => {
     const lengthless: TrackMeta = { ...track("Never Gonna Give You Up", "Rick Astley", null), album: "Whenever You Need Somebody", noLength: true };
     const best = pickBestMatch(lengthless, [
       { ...candidate("compilation", "Never Gonna Give You Up", "Rick Astley", 214), album: "80s Hits" },

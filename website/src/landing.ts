@@ -1,27 +1,27 @@
-import { appName } from "@boppin/catalog";
+import { musicAppName } from "@boppin/catalog";
 import { landingDecision, type LandingView, type QuietLandingView } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
-import { sourceAppNames, type SourceAppId } from "@boppin/paste";
+import { sourceMusicAppNames, type SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT } from "./suggestions";
 
-/** A page names a source app by its id alone; the Worker's entries for them carry how each is asked. */
-export type SourceAppsOnPage = readonly { id: SourceAppId }[];
+/** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
+export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
 
-/** `sourceApps` are the switched-on ones: the page's description names them. */
-export type LandingContext = { origin: string; sourceApps: SourceAppsOnPage } & (
+/** `sourceMusicApps` are the switched-on ones: the page's description names them. */
+export type LandingContext = { origin: string; sourceMusicApps: SourceMusicAppsOnPage } & (
   | { shows: "paste-box"; savedMusicAppView: LandingView }
   | { shows: "paste-failed"; pasted: string; error: string; savedMusicAppView: QuietLandingView }
 );
 
 type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string };
 
-export function landingContext(request: Request, url: URL, sourceApps: SourceAppsOnPage, state: LandingState): LandingContext {
-  const page = { origin: url.origin, sourceApps };
+export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage, state: LandingState): LandingContext {
+  const page = { origin: url.origin, sourceMusicApps };
   // One branch per state, so each gets its own landingDecision overload: a failed paste shows no notice.
   return state.shows === "paste-box"
     ? { ...page, ...state, savedMusicAppView: landingDecision(request, url, state.shows) }
@@ -31,7 +31,7 @@ export function landingContext(request: Request, url: URL, sourceApps: SourceApp
 // Plain links in a <details>, so it works without JavaScript.
 function changeMenu(menu: NonNullable<LandingView["changeMenu"]>): SafeHtml {
   return html`<details class="switch"><summary>Change</summary><ul aria-label="Open links in">${menu.switchTo.map(
-    (entry) => html`<li><a href="${entry.url}" rel="nofollow">${appName(entry.app)}</a></li>`,
+    (entry) => html`<li><a href="${entry.url}" rel="nofollow">${musicAppName(entry.musicApp)}</a></li>`,
   )}<li><a href="${menu.askEachTimeUrl}" rel="nofollow">Ask each time</a></li></ul></details>`;
 }
 
@@ -50,7 +50,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
   const error = context.shows === "paste-failed" ? context.error : null;
   return {
     title: SITE_NAME,
-    description: `Paste a song link from ${sourceAppNames(context.sourceApps)}, or type a song's name, and get one short link that opens in every music app.`,
+    description: `Paste a song link from ${sourceMusicAppNames(context.sourceMusicApps)}, or type a song's name, and get one short link that opens in every music app.`,
     bodyClass: "landing",
     og: {
       type: "website",
@@ -61,7 +61,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     },
     script: SCRIPT,
     markdown: () => landingMarkdown(context, error),
-    body: html`<main class="wrap" id="app">
+    body: html`<main class="wrap" id="main">
   <header class="hero">
     ${wordmark()}
   </header>
@@ -71,9 +71,9 @@ export function landingPageOptions(context: LandingContext): PageOptions {
 <footer class="foot">
   ${PRIVACY_LINK}
   ${
-    savedMusicAppView.current === null || savedMusicAppView.changeMenu === null
+    savedMusicAppView.savedMusicApp === null || savedMusicAppView.changeMenu === null
       ? ""
-      : html`<span>Links open in ${appName(savedMusicAppView.current)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
+      : html`<span>Links open in ${musicAppName(savedMusicAppView.savedMusicApp)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
   }
 </footer>
 ${deck()}`,

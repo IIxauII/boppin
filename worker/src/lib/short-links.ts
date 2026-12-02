@@ -1,17 +1,17 @@
-import { PasteError, findTrackUrl, parseLink, SOURCE_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceAppId, type TrackRef } from "@boppin/paste";
-import { musicServiceNotAnswering } from "./errors";
+import { Refusal, findTrackUrl, parseLink, SOURCE_MUSIC_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceMusicAppId, type TrackRef } from "@boppin/paste";
+import { musicAppNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
 import type { Fetcher } from "../types";
 
 const MAX_HOPS = 5;
 const BODY_LIMIT_BYTES = 512 * 1024;
 
-function asTrack(url: string, app: SourceAppId): TrackRef | null {
+function asTrack(url: string, musicApp: SourceMusicAppId): TrackRef | null {
   try {
     const parsed = parseLink(url);
-    return parsed.kind === "track" && parsed.musicApp === app ? parsed : null;
+    return parsed.kind === "track" && parsed.musicApp === musicApp ? parsed : null;
   } catch (error) {
-    if (error instanceof PasteError && error.code === "unsupported_type") throw error;
+    if (error instanceof Refusal && error.code === "unsupported_type") throw error;
     return null;
   }
 }
@@ -25,14 +25,14 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
 
 /**
  * Short links answer with a redirect, or with an HTML page that contains the track URL. Either has
- * to lead to a song in the short link's own app, by the route its entry gives. A request that gets
- * no answer, or a page that breaks off mid-read, rejects with its own error: that is the App
- * failing, not the link leading nowhere. So is a 403, a 429 or a 5xx, the App blocking boppin or
+ * to lead to a song in the short link's own music app, by the route its entry gives. A request that gets
+ * no answer, or a page that breaks off mid-read, rejects with its own error: that is the music app
+ * failing, not the link leading nowhere. So is a 403, a 429 or a 5xx, the music app blocking boppin or
  * down: the same link can work a minute later.
  */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {
-  const gone = new PasteError("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
-  const route = SOURCE_APP_LINKS[short.musicApp].shortLinks;
+  const gone = new Refusal("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
+  const route = SOURCE_MUSIC_APP_LINKS[short.musicApp].shortLinks;
   if (route === undefined) throw new Error(`no short links: ${short.musicApp}`);
   let url = short.url;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
@@ -49,7 +49,7 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
     if (answer.kind === "failed") {
       const { status } = answer;
       if (status === null || (status >= 200 && status < 300)) throw answer.error;
-      if (status === 403 || status === 429 || status >= 500) throw musicServiceNotAnswering();
+      if (status === 403 || status === 429 || status >= 500) throw musicAppNotAnswering();
     }
     // Any other status, a page off the route's page hosts (never read, so without a body), and a page over the cap all lead nowhere.
     if (answer.kind !== "answered" || answer.body === null) throw gone;

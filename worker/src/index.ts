@@ -1,16 +1,16 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
-import { createApp } from "./app";
+import { createRouter } from "./router";
 export { BopsObject } from "./bop-object";
 import type { PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import { Line as LineObject } from "./line";
 import type { ShortRef, TrackRef } from "@boppin/paste";
 import { log, logError } from "./lib/log";
-import * as apple from "./apps/apple";
+import * as apple from "./music-apps/apple";
 import type { IsrcAsk } from "./isrc-sources";
 import { isolateParts } from "./isolate-parts";
 import { lookParts, type LookBase } from "./look-parts";
 import { bindingSteps, type Steps } from "./look-steps";
-import type { Bop, AppLink } from "@boppin/bop";
+import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { Candidate, TrackMeta } from "./types";
 import { warmUp } from "./warmup";
 
@@ -18,7 +18,7 @@ import { warmUp } from "./warmup";
 if (!warmUp()) logError({ event: "warmup_failed" });
 
 const now = () => Date.now();
-const { itunesGate, watched: fetcher, tidal, appOptions } = isolateParts({ fetcher: (url, init) => fetch(url, init), now, log, sharedCache: () => caches.default });
+const { itunesGate, watched: fetcher, tidal, routerOptions } = isolateParts({ fetcher: (url, init) => fetch(url, init), now, log, sharedCache: () => caches.default });
 // One for the request's store and for every step: `isDue` compares this clock with the time a record step wrote.
 const base: LookBase = { now, log };
 
@@ -77,7 +77,7 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, apple.App
     return this.inProcess.recordPaste(look);
   }
 
-  recordFound(id: string, links: AppLink[]): Promise<void> {
+  recordFound(id: string, links: MusicAppLink[]): Promise<void> {
     return this.inProcess.recordFound(id, links);
   }
 
@@ -90,8 +90,8 @@ function looksFor(env: Env) {
   return lookParts(env, base).forRequest(bindingSteps(env.STEPS, log));
 }
 
-const app = createApp(appOptions(looksFor));
+const router = createRouter(routerOptions(looksFor));
 
 export default {
-  fetch: (request, env, ctx) => app.fetch(request, env, ctx),
+  fetch: (request, env, ctx) => router.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;

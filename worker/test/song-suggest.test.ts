@@ -5,7 +5,7 @@ import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import deezerBlindingLightsJson from "./fixtures/deezer-track-blinding-lights.json?raw";
 import hallelujahJeffBuckleyJson from "./fixtures/deezer-songs-hallelujah-jeff-buckley.json?raw";
 import neverGonnaJson from "./fixtures/deezer-songs-never-gonna-give-you-up.json?raw";
-import { HEALTHY, recordedFetcher, testApp, type Recorded } from "./helpers";
+import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
@@ -24,12 +24,12 @@ interface Row {
 function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { now?: () => number } = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
-  const app = testApp(fake.fetch, { log: (entry) => void logged.push(entry), now: options.now });
+  const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry), now: options.now });
   const contexts: ExecutionContext[] = [];
   const request = (path: string, init: RequestInit = {}) => {
     const ctx = createExecutionContext();
     contexts.push(ctx);
-    return app.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
+    return router.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
   };
   const post = (path: string, body: Record<string, string>, init: RequestInit = {}) =>
     request(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body).toString(), ...init });
@@ -250,9 +250,9 @@ describe("a picked Suggestion", () => {
     const picked = await submit(weeknd!.link);
 
     expect(picked.status).toBe(303);
-    const sharePage = await (await request(picked.headers.get("Location")!)).text();
-    expect(sharePage).toContain('<h1 class="title">Blinding Lights</h1>');
-    expect(sharePage).toContain('<p class="artist">The Weeknd</p>');
+    const bopPage = await (await request(picked.headers.get("Location")!)).text();
+    expect(bopPage).toContain('<h1 class="title">Blinding Lights</h1>');
+    expect(bopPage).toContain('<p class="artist">The Weeknd</p>');
     await settled();
     await looksEnded();
   });

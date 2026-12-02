@@ -8,12 +8,12 @@ export interface TrackMeta {
   artworkUrl: string | null;
   isrc: string | null;
   /**
-   * Set by an App that never gives a length. A fuzzy match then compares the album in the length's
+   * Set by a music app that never gives a length. A fuzzy match then compares the album in the length's
    * place; without it a missing length is a gap, and no match.
    */
   noLength?: true;
   /**
-   * Set by a source app whose terms don't let a bop keep its details: TIDAL's. They serve only to
+   * Set by a source music app whose terms don't let a bop keep its details: TIDAL's. They serve only to
    * find the song: the bop takes the details its paste's finders found, and without any makes none.
    */
   notKept?: true;

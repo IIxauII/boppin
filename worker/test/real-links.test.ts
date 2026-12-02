@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { ask } from "../src/lib/http";
 import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
-import { appleAccess, itunesGate } from "../src/apps/apple";
-import { tidalAccess } from "../src/apps/tidal";
+import { appleAccess, itunesGate } from "../src/music-apps/apple";
+import { tidalAccess } from "../src/music-apps/tidal";
 import { FINDERS, findRealLinks, type AnyFinder, type Finder, type FinderPlan, type LinksFound } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import { SOURCE_APPS } from "../src/source-apps";
-import type { AppId } from "@boppin/catalog";
-import type { AppLink } from "@boppin/bop";
+import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
+import type { MusicAppId } from "@boppin/catalog";
+import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
 import { recordedFetcher, type Recorded } from "./helpers";
@@ -18,8 +18,8 @@ const SOURCE: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astl
 
 const NOTHING: LinksFound = { links: [], details: {}, failed: false, calls: 0 };
 
-function finder(name: string, apps: AppId[], canRun: (details: TrackMeta) => boolean = () => true): FinderPlan {
-  return { name, apps, canRun };
+function finder(name: string, musicApps: MusicAppId[], canRun: (details: TrackMeta) => boolean = () => true): FinderPlan {
+  return { name, musicApps, canRun };
 }
 
 function steps(answers: Record<string, Partial<LinksFound> | (() => Promise<Partial<LinksFound>>)> = {}) {
@@ -41,7 +41,7 @@ describe("the finder list", () => {
 });
 
 describe("the real-link scheduler", () => {
-  it("asks a finder only when it covers an App still missing a real link", async () => {
+  it("asks a finder only when it covers a music app still missing a real link", async () => {
     const step = steps();
     const finders = [finder("deezer", ["deezer"]), finder("apple", ["apple"]), finder("both", ["tidal", "youtube"])];
     await findRealLinks(SOURCE, ["apple", "youtube"], step.findLinks, finders);
@@ -88,18 +88,18 @@ describe("the real-link scheduler", () => {
     expect((await done).details).toEqual({ album: "First's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" });
   });
 
-  const deezer = (id: string, match: AppLink["match"]): AppLink => ({ musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match });
-  const apple = (id: string): AppLink => ({ musicApp: "apple", trackId: id, url: `https://music.apple.com/de/song/${id}`, match: "fuzzy" });
+  const deezer = (id: string, match: MusicAppLink["match"]): MusicAppLink => ({ musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match });
+  const apple = (id: string): MusicAppLink => ({ musicApp: "apple", trackId: id, url: `https://music.apple.com/de/song/${id}`, match: "fuzzy" });
 
-  it("keeps the stronger of two links for one App, and the earlier finder's on a tie", async () => {
+  it("keeps the stronger of two links for one music app, and the earlier finder's on a tie", async () => {
     const finders = [finder("a", ["deezer", "apple"]), finder("b", ["deezer", "apple"]), finder("c", ["deezer"])];
     const step = steps({ a: { links: [deezer("1", "fuzzy"), apple("1")] }, b: { links: [deezer("2", "isrc"), apple("2")] }, c: { links: [deezer("3", "isrc")] } });
     const result = await findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, finders);
     expect(result.links).toEqual([deezer("2", "isrc"), apple("1")]);
   });
 
-  it("drops links for an App that wasn't missing, and links off the App's own host", async () => {
-    const offHost: AppLink = { ...deezer("2", "isrc"), url: "https://evil.example/track/2" };
+  it("drops links for a music app that wasn't missing, and links off the music app's own host", async () => {
+    const offHost: MusicAppLink = { ...deezer("2", "isrc"), url: "https://evil.example/track/2" };
     const step = steps({ a: { links: [apple("1"), offHost] } });
     const result = await findRealLinks(SOURCE, ["deezer"], step.findLinks, [finder("a", ["deezer", "apple"])]);
     expect(result.links).toEqual([]);
@@ -111,7 +111,7 @@ describe("the real-link scheduler", () => {
     expect(result).toMatchObject({ failed: true });
   });
 
-  it("hands on each App's link as soon as every finder covering that App has answered", async () => {
+  it("hands on each music app's link as soon as every finder covering that music app has answered", async () => {
     let appleAnswers: () => void = () => {};
     const appleAnswered = new Promise<void>((resolve) => (appleAnswers = resolve));
     const handed: string[][] = [];
@@ -129,8 +129,8 @@ describe("the real-link scheduler", () => {
     expect(handed).toEqual([["deezer"], ["apple"]]);
   });
 
-  it("holds an App's link until its other finder answers, then hands on the stronger one", async () => {
-    const handed: AppLink[][] = [];
+  it("holds a music app's link until its other finder answers, then hands on the stronger one", async () => {
+    const handed: MusicAppLink[][] = [];
     const strong = { ...apple("2"), match: "isrc" as const };
     const step = steps({ first: { links: [apple("1")] }, second: async () => ({ links: [strong] }) });
     await findRealLinks(SOURCE, ["apple"], step.findLinks, [finder("first", ["apple"]), finder("second", ["apple"])], async (links) => void handed.push(links));
@@ -144,7 +144,7 @@ function realFinders(routes: Record<string, Recorded>, all: readonly AnyFinder[]
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
-  const lookups = localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn(secrets, all), isrcSources: ISRC_SOURCES, sourceApps: switchedOn(secrets, SOURCE_APPS), lines: env.LINES, env: secrets });
+  const lookups = localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn(secrets, all), isrcSources: ISRC_SOURCES, sourceMusicApps: switchedOn(secrets, SOURCE_MUSIC_APPS), lines: env.LINES, env: secrets });
   return { fake, logged, findLinks: lookups.findLinks };
 }
 
@@ -168,7 +168,7 @@ describe("the Deezer finder", () => {
     });
   });
 
-  it("finds Deezer's track by album for a song whose App gives no length, and nothing on another album", async () => {
+  it("finds Deezer's track by album for a song whose music app gives no length, and nothing on another album", async () => {
     const { findLinks } = realFinders({ "https://api.deezer.com/search": { body: deezerSearchJson } });
     const lengthless: TrackMeta = { ...SOURCE, durationMs: null, noLength: true };
     expect(await findLinks("deezer", { ...lengthless, album: "Reeling in the Decades" })).toMatchObject({
@@ -199,10 +199,10 @@ describe("the Apple finder", () => {
 });
 
 describe("a finder that names a secret", () => {
-  const TIDAL: AppLink = { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" };
+  const TIDAL: MusicAppLink = { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" };
   const keyed: Finder = {
     name: "keyed",
-    apps: ["tidal"],
+    musicApps: ["tidal"],
     secrets: ["TEST_KEY"],
     canRun: () => true,
     async find(_details, { fetcher, secrets }) {
@@ -220,7 +220,7 @@ describe("a finder that names a secret", () => {
     expect(fake.calls).toEqual(["https://keyed.test/search?key=s3cret"]);
   });
 
-  it.each([401, 403])("finds nothing, and hasn't failed, when the App answers its key with %i, and logs it by name", async (status) => {
+  it.each([401, 403])("finds nothing, and hasn't failed, when the music app answers its key with %i, and logs it by name", async (status) => {
     const { findLinks, logged } = realFinders({ "https://keyed.test/": { status } }, ALL, SET);
     expect(await findLinks("keyed", SOURCE)).toEqual({ links: [], details: {}, failed: false, calls: 1 });
     expect(logged).toEqual([{ event: "key_rejected", finder: "keyed", status }]);

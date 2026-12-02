@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { findTrackUrl, parseLink, PasteError } from "../src";
+import { findTrackUrl, parseLink, Refusal } from "../src";
 
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 
-function errorOf(input: string): PasteError {
+function errorOf(input: string): Refusal {
   try {
     parseLink(input);
   } catch (error) {
-    if (error instanceof PasteError) return error;
+    if (error instanceof Refusal) return error;
     throw error;
   }
   throw new Error(`expected "${input}" to be rejected`);
@@ -320,12 +320,12 @@ describe("parseLink: boppin", () => {
     "https://www.boppin.de/s/Ab3dE9xZ/?show=1",
     "https://boppin.de/?r=Ab3dE9xZ",
     "Listen to this: https://boppin.de/s/Ab3dE9xZ.",
-  ])("reads %j as a share link", (input) => {
-    expect(parseLink(input)).toEqual({ kind: "share", id: "Ab3dE9xZ" });
+  ])("reads %j as a bop's short link", (input) => {
+    expect(parseLink(input)).toEqual({ kind: "bop", id: "Ab3dE9xZ" });
   });
 
   it("reads links to the host it is served from", () => {
-    expect(parseLink("http://localhost:8787/s/Ab3dE9xZ", "localhost")).toEqual({ kind: "share", id: "Ab3dE9xZ" });
+    expect(parseLink("http://localhost:8787/s/Ab3dE9xZ", "localhost")).toEqual({ kind: "bop", id: "Ab3dE9xZ" });
     expect(errorOf("http://localhost:8787/s/Ab3dE9xZ").code).toBe("unsupported_service");
   });
 
@@ -381,7 +381,7 @@ describe("parseLink: everything else", () => {
     ["https://play.qobuz.com/track/200804904", /Qobuz/],
     ["https://www.qobuz.com/de-de/album/flowers-miley-cyrus/ezc4lvzlbfdkb", /Qobuz/],
     ["https://example.com/some/page", /doesn't know that site/],
-  ])("names the unsupported service in %s", (input, message) => {
+  ])("names the music app it can't read from in %s", (input, message) => {
     const error = errorOf(input);
     expect(error.code).toBe("unsupported_service");
     expect(error.message).toMatch(message);
@@ -421,7 +421,7 @@ describe("parseLink: words for a song search", () => {
     ["deezer.com/track/3135556", { kind: "track", musicApp: "deezer", id: "3135556" }],
     ["spotify.link/abc", { kind: "short", musicApp: "spotify" }],
     ["youtube.com/watch?v=-aIiQj79b6Q", { kind: "track", musicApp: "youtube" }],
-    ["boppin.de/s/Ab3dE9xZ", { kind: "share", id: "Ab3dE9xZ" }],
+    ["boppin.de/s/Ab3dE9xZ", { kind: "bop", id: "Ab3dE9xZ" }],
   ])("still reads the bare domain %j as a link", (input, link) => {
     expect(parseLink(input)).toMatchObject(link);
   });
@@ -443,7 +443,7 @@ describe("parseLink: words for a song search", () => {
   });
 
   it("reads a bare domain of the host boppin is served from as a link", () => {
-    expect(parseLink("bop.example.org/s/Ab3dE9xZ", "bop.example.org")).toEqual({ kind: "share", id: "Ab3dE9xZ" });
+    expect(parseLink("bop.example.org/s/Ab3dE9xZ", "bop.example.org")).toEqual({ kind: "bop", id: "Ab3dE9xZ" });
     expect(parseLink("bop.example.org/s/Ab3dE9xZ")).toEqual({ kind: "words", text: "bop.example.org/s/Ab3dE9xZ" });
   });
 
