@@ -12,8 +12,7 @@ config_roots = ["worker", "tools", "libs/catalog"]
 [monorepo.projects."node:boppin"]
 remove = true
 
-# No package manager describes the iOS app, so mise learns it here. Each library the app reads
-# goes in depends_add, so a change to that library selects iOS.
+# No package manager describes the iOS app, so mise learns it here.
 [monorepo.projects."custom:ios"]
 root = "ios"
 depends_add = ["node:@boppin/catalog"]

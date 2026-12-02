@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  # To find the last successful run, the base the next run compares against.
-  actions: read
 
 # A merge that lands mid-deploy waits, and only the newest waiting one runs.
 concurrency:
@@ -30,6 +28,10 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # To find the last successful run, the base this run compares against.
+      actions: read
     outputs:
       deploy: ${{ steps.affected.outputs.deploy }}
     env:
@@ -94,6 +96,15 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+
+      # A run follows the deploy.yml of the commit that started it, not main's: a re-run after main
+      # changed this file would ship the new code with the old steps.
+      - name: This run's deploy steps are main's
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
+          [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
 
       - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 
