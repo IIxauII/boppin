@@ -1,0 +1,16 @@
+{
+  "rule": "Auto-open sends a Receiver with a Saved music app to that music app's link instead of showing the bop page, if the link is real and is found less than 10 s after the page started loading: stored when the page is asked for (0 s), or sent as a Live link. A Search link, a link found at 10 s or later, and a link for another music app show the bop page. The Maker is never Auto-opened.",
+  "cases": [
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 0, "then": "auto-open" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 4, "then": "auto-open" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 9.9, "then": "auto-open" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 10, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 11, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "search", "foundAtS": 0, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "deezer", "link": "search", "foundAtS": 4, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Receiver", "linkFor": "apple", "link": "real", "foundAtS": 4, "then": "show the bop page" },
+    { "savedMusicApp": null, "who": "Receiver", "linkFor": "deezer", "link": "real", "foundAtS": 0, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Maker", "linkFor": "deezer", "link": "real", "foundAtS": 0, "then": "show the bop page" },
+    { "savedMusicApp": "deezer", "who": "Maker", "linkFor": "deezer", "link": "real", "foundAtS": 4, "then": "show the bop page" }
+  ]
+}

@@ -4,9 +4,10 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "A bop and its links, the Live links a bop page is sent, and share IDs.",
+  "description": "A bop and its links, the Live links a bop page is sent, share IDs, and the bop page's rule cases.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./cases/*": "./cases/*"
   },
   "scripts": {
     "test": "vitest run",

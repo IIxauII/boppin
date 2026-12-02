@@ -1,0 +1,68 @@
+import { LOOK_LOCK_MS } from "@boppin/bop";
+
+// Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
+
+interface RuleInputs {
+  listenMs: number;
+  autoOpenMs: number;
+  musicAppId: RegExp;
+}
+
+/** Whose bop page it is, as Auto-open sees them. */
+export interface AutoOpenReader {
+  savedMusicApp: string | null;
+  maker: boolean;
+}
+
+export interface FoundLink {
+  musicApp: string;
+  real: boolean;
+}
+
+/** What a music app's button on the page shows, if it has one. */
+export type ButtonShows = "search link" | "real link" | "no button";
+
+export interface BopPageRules {
+  /** Times are milliseconds since the page started loading. */
+  autoOpens(reader: AutoOpenReader, link: FoundLink, foundAtMs: number): boolean;
+  stopsListeningAt(doneAtMs: number | null): number;
+  /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
+  replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
+}
+
+/**
+ * The bop page's script inlines this function's source, so the page runs what the tests check. It
+ * reads nothing outside its arguments, and holds no named function: the Worker's bundler (keepNames)
+ * puts a call to its own helper after each one, which the page doesn't have.
+ */
+export function bopPageRules(inputs: RuleInputs): BopPageRules {
+  const rules: BopPageRules = {
+    autoOpens(reader, link, foundAtMs) {
+      return !reader.maker && reader.savedMusicApp !== null && link.musicApp === reader.savedMusicApp && link.real && foundAtMs < inputs.autoOpenMs;
+    },
+    stopsListeningAt(doneAtMs) {
+      return doneAtMs === null ? inputs.listenMs : Math.min(doneAtMs, inputs.listenMs);
+    },
+    replaces(link, sentAtMs, doneAtMs, shows) {
+      if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;
+      const { musicApp, url } = link as { musicApp?: unknown; url?: unknown };
+      return typeof musicApp === "string" && inputs.musicAppId.test(musicApp) && typeof url === "string" && url.indexOf("https://") === 0 && shows(musicApp) === "search link";
+    },
+  };
+  return rules;
+}
+
+// The page's script builds a selector from a sent link's music app id, so it takes no id outside this
+// shape. test/catalog.test.ts holds every Catalog id to it.
+export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
+
+// Later than autoOpenMs, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
+const INPUTS: RuleInputs = { listenMs: LOOK_LOCK_MS, autoOpenMs: 10 * 1000, musicAppId: MUSIC_APP_ID_PATTERN };
+
+export const BOP_PAGE_RULES = bopPageRules(INPUTS);
+
+/** For a page script: a `var` holding the rules, run from the same source. A number and a RegExp each write themselves as a literal. */
+export function bopPageRulesScript(name: string): string {
+  const inputs = Object.entries(INPUTS).map(([key, value]) => `${key}: ${String(value)}`);
+  return `var ${name} = (${bopPageRules.toString()})({ ${inputs.join(", ")} });`;
+}
