@@ -4,10 +4,17 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Scripts that are no build of their own: the Live checks.",
+  "description": "Scripts that are no build of their own: the Live checks and the PR title check.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.1",
-    "playwright": "^1.65.1"
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
   },
   "engines": {
     "node": "^22.12.0 || >=24.0.0"

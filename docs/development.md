@@ -15,7 +15,7 @@
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
-- `tools/`: scripts that are no build of their own: the Live checks.
+- `tools/`: scripts that are no build of their own: the Live checks and the PR title check.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
@@ -57,6 +57,23 @@ The pages' browser-side scripts (bop page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
 `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
+
+## Pull requests
+
+`main` takes squash merges only, and the PR's title becomes the commit's title, with no body. That
+title decides releases: the boppin apps' release workflows
+([#52](https://github.com/IIxauII/boppin/issues/52)) are to read its type, so it is typed as
+`<type>(<scope>): <what changes>`, the scope optional.
+
+- `feat:` releases a new middle number of each boppin app the PR changes; `fix:` and `perf:` a new
+  last number. A revert that should release is titled `fix:`.
+- `chore:`, `refactor:`, `docs:`, `test:`, `ci:`, `build:`, `style:` and `revert:` release
+  nothing; their change ships with the next release.
+- No `!` after the type: only the owner raises a boppin app's first number, by a release run
+  started by hand.
+
+The required check "PR title is typed" refuses any other title and says what to fix; it runs again
+when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
 
 ## Deploy
 
