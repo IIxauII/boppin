@@ -1059,6 +1059,69 @@ describe("GET /privacy", () => {
   });
 });
 
+describe("the privacy page's language", () => {
+  const GERMAN = [
+    '<html lang="de">',
+    "<title>Datenschutz und Nutzungsbedingungen · boppin</title>",
+    "<h1>Datenschutz und Nutzungsbedingungen</h1>",
+    '<p class="updated">Zuletzt aktualisiert am 2. Dezember 2026</p>',
+    '<h3 id="saved-music-app">Das Cookie für die gespeicherte Musik-App</h3>',
+    "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
+    "boppin speichert und protokolliert die Wörter nicht, die du tippst",
+    '<a href="https://www.google.com/policies/privacy">Datenschutzerklärung von Google</a>',
+    '<a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a>',
+    '<a href="/">Bop teilen</a>',
+    'aria-label="boppin, Startseite"',
+    '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+  ];
+  const ENGLISH = [
+    '<html lang="en">',
+    "<title>Privacy and terms · boppin</title>",
+    "<h1>Privacy and terms</h1>",
+    '<p class="updated">Last updated 2 December 2026</p>',
+    '<h3 id="saved-music-app">The Saved music app cookie</h3>',
+    "It holds only that app&#39;s name, for example <code>spotify</code>",
+    "boppin neither keeps nor logs the words you type",
+    '<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>',
+    '<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>',
+    '<a href="/">Share a bop</a>',
+    'aria-label="boppin, home"',
+    '<a href="/privacy">Privacy and terms</a>',
+  ];
+  const ASKED = [
+    ["de", GERMAN],
+    ["en", ENGLISH],
+    ["fr", ENGLISH],
+    [null, ENGLISH],
+  ] as const;
+
+  it.each(ASKED)("answers Accept-Language %s in its language", async (language, says) => {
+    const { request } = setup();
+    const response = await request("/privacy", { headers: language === null ? {} : { "Accept-Language": language } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
+    const page = await response.text();
+    for (const text of says) expect(page).toContain(text);
+  });
+
+  it("has the same sections in both languages, and neither calls itself the binding one", async () => {
+    const { request } = setup();
+    const ids = (page: string) => [...page.matchAll(/<h[23] id="([^"]+)">/g)].map((match) => match[1]);
+    const english = await (await request("/privacy")).text();
+    const german = await (await request("/privacy", { headers: { "Accept-Language": "de" } })).text();
+    expect(ids(german)).toEqual(ids(english));
+    for (const page of [english, german]) expect(page).not.toMatch(/binding|prevail|maßgeblich|verbindlich|Vorrang/i);
+  });
+
+  it("keeps the markdown English for a reader who asks for German", async () => {
+    const { request } = setup();
+    const english = await (await request("/privacy", { headers: { Accept: "text/markdown" } })).text();
+    const asked = await (await request("/privacy", { headers: { Accept: "text/markdown", "Accept-Language": "de" } })).text();
+    expect(asked).toBe(english);
+    expect(asked).toContain("# Privacy and terms\n\nLast updated 2 December 2026");
+  });
+});
+
 describe("the Privacy and terms link", () => {
   const LINK = '<a href="/privacy">Privacy and terms</a>';
 
@@ -1160,6 +1223,7 @@ describe("the error pages' language", () => {
     const response = await request("/nothing-here", { headers: { Accept: "text/markdown", "Accept-Language": "de" } });
     expect(response.status).toBe(404);
     const text = await response.text();
+    expect(text).toContain('description: "Paste a song link or type a song, get one short link that opens in every music app."');
     expect(text).toContain("# 404\n\nThat page doesn't exist.");
     expect(text).toContain(`[Convert a song link](${ORIGIN}/)`);
   });
