@@ -58,8 +58,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     lookFailed: "A music service didn't answer. Try again in a minute.",
     pasteInsteadSongLink: (values) => "Paste a " + values.musicApps + " song link.",
     pasteInsteadSongLinkAn: (values) => "Paste an " + values.musicApps + " song link.",
-    pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or type a song.",
-    pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or type a song.",
+    pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or search for a song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or search for a song.",
     musicAppsOr: (values) => values.musicApps + " or " + values.musicApp,
   },
   de: {
@@ -87,8 +87,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     lookFailed: "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.",
     pasteInsteadSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
     pasteInsteadSongLinkAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
-    pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
-    pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
+    pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
     musicAppsOr: (values) => values.musicApps + " oder " + values.musicApp,
   },
 };

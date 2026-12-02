@@ -1,4 +1,5 @@
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
+import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, type SafeHtml } from "./html";
 import { SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
 
@@ -17,8 +18,6 @@ function suggestionRows(rows: readonly SongRow[]): SafeHtml {
 /** The one option for a link that didn't arrive by paste. The script fills in what it says, and the link as its text and data-link. */
 const LINK_ROW = html`<li class="song" role="option" id="suggest-link" aria-selected="false"><span class="song-cover link-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="song-text"><span class="song-title"></span><span class="song-artist"></span></span></li>`;
 
-const LINK_ROW_SAYS = { link: "Bop this link", isrc: "Bop this ISRC" };
-
 // Only the server can tell a bare host and path that is a link (deezer.com/track/1) from words
 // (example.com/song), so its answer says which, and the script gives a link its row.
 const PASTE_HEADER = "X-Boppin-Paste";
@@ -34,25 +33,32 @@ export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefu
   return new Response(answer === "paste" ? "" : suggestionRows(answer).value, { headers });
 }
 
-const NOTES = {
-  finding: "Finding songs",
-  none: "No song found. Try other words, or paste a link.",
-  short: `Keep typing: a song search needs ${SUGGEST_MIN_CHARS} letters.`,
-  empty: "Paste a song link, or type a song.",
-  limit: "Hold your horses. Try again in a minute, or paste a link.",
-  down: "Song search isn't working right now. Try again in a minute, or paste a link.",
-};
+/** For the `<body>`'s data attributes, which the Suggestions script reads its texts from. */
+export function suggestionsData(language: Language): Record<string, string> {
+  const texts = TEXTS[language];
+  return {
+    "list-label": texts.songSearchListLabel,
+    "note-finding": texts.songSearchFinding,
+    "note-none": texts.songSearchNone,
+    "note-short": texts.songSearchShort({ letters: String(SUGGEST_MIN_CHARS) }),
+    "note-empty": texts.songSearchEmpty,
+    "note-limit": texts.songSearchLimit,
+    "note-down": texts.songSearchDown,
+    "link-row": texts.songSearchLinkRow,
+    "isrc-row": texts.songSearchIsrcRow,
+  };
+}
 
-/** Goes after the Paste box's script, which it hooks into and whose `convert` and `pasteBoxRules` it calls. */
+/** Goes after the Paste box's script, which it hooks into and whose `convert`, `pageSays` and `pasteBoxRules` it calls. */
 export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
 // Suggestions are the only list of songs. Words are never posted: a song search needs this script.
 // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while
 // the rows are for the text now in the box; before that it asks for them. A link that didn't arrive
 // by paste gets one row of its own, picked the same way: a pasted one bops at once.
 var pending = { timer: 0, call: null, words: null };
-var NOTES = ${JSON.stringify(NOTES)};
+var NOTES = { finding: pageSays("note-finding"), none: pageSays("note-none"), short: pageSays("note-short"), empty: pageSays("note-empty"), limit: pageSays("note-limit"), down: pageSays("note-down") };
 var LINK_ROW = ${JSON.stringify(LINK_ROW.value)};
-var LINK_ROW_SAYS = ${JSON.stringify(LINK_ROW_SAYS)};
+var LINK_ROW_SAYS = { link: pageSays("link-row"), isrc: pageSays("isrc-row") };
 
 pasteBoxHooks.setup.push(function (form) { if (form) setupSuggestions(form); });
 pasteBoxHooks.clear.push(clearSuggestions);
@@ -66,7 +72,8 @@ function setupSuggestions(form) {
   var panel = document.createElement("div");
   panel.className = "suggest";
   panel.hidden = true;
-  panel.innerHTML = '<ul role="listbox" id="suggest" aria-label="Songs"></ul><p class="note" aria-hidden="true" hidden></p>';
+  panel.innerHTML = '<ul role="listbox" id="suggest"></ul><p class="note" aria-hidden="true" hidden></p>';
+  panel.querySelector("[role=listbox]").setAttribute("aria-label", pageSays("list-label"));
   form.appendChild(panel);
   var status = document.createElement("p");
   status.className = "sr-only suggest-status";
@@ -188,7 +195,7 @@ if (window.visualViewport) {
 }
 
 // The visitor's limit (429) and Deezer not answering (503) say so. Any other failed call answers
-// as none found: a note that went on saying "Finding songs" would be worse.
+// as none found: a finding note that never went away would be worse.
 // Text the server calls a paste gets the link's row.
 var REFUSED = { 429: NOTES.limit, 503: NOTES.down };
 function refusedNote() { var text = noteText(); return text === REFUSED[429] || text === REFUSED[503]; }

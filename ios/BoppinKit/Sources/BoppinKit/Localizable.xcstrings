@@ -7,13 +7,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Füg einen Link ein oder such einen Song"
+            "value" : "Link einfügen oder suchen"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste a link or type a song"
+            "value" : "Paste a link or search"
           }
         }
       }

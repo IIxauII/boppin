@@ -20,7 +20,7 @@ describe("every Refusal code", () => {
 
   // Today's sentences, apart from what to paste instead, split off from them.
   it.each<[RefusalCode, string]>([
-    ["emptyPasteBox", "Nothing to convert yet. Paste a Spotify song link, or type a song."],
+    ["emptyPasteBox", "Nothing to convert yet. Paste a Spotify song link, or search for a song."],
     ["pasteTooLong", "That's too long to be a song link. Paste a Spotify song link."],
     ["notALink", "That doesn't look like a link. Paste a Spotify song link."],
     ["songSearchNeedsScript", "Song search needs JavaScript. Paste a Spotify song link."],
@@ -45,7 +45,7 @@ describe("what to paste instead, after a Refusal", () => {
   it("names the switched-on source music apps in German, with oder", () => {
     const apps = [{ id: "spotify" }, { id: "apple" }, { id: "deezer" }] as const;
     expect(refusalText(refused("emptyPasteBox"), "de", apps)).toBe(
-      "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music oder Deezer ein oder tipp einen Song.",
+      "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music oder Deezer ein oder such nach einem Song.",
     );
   });
 

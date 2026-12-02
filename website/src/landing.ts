@@ -6,10 +6,10 @@ import { readerLanguage } from "./accept";
 import { deck, pageResponse, privacyLink, SITE_NAME, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
-import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
+import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "./paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
-import { SUGGESTIONS_SCRIPT } from "./suggestions";
+import { SUGGESTIONS_SCRIPT, suggestionsData } from "./suggestions";
 
 /** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
 export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
@@ -74,6 +74,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       url: `${context.origin}/`,
     },
     script: SCRIPT,
+    data: { ...pasteBoxData(language), ...suggestionsData(language) },
     markdownMeta: {
       title: SITE_NAME,
       description: TEXTS.en.landingDescription({ musicApps: musicAppList("en", context.sourceMusicApps) }),
@@ -83,7 +84,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
   <header class="hero">
     ${wordmark(language)}
   </header>
-  ${pasteBox({ value, error, autofocus: true })}
+  ${pasteBox({ language, value, error, autofocus: true })}
   ${noticeText(savedMusicAppView.notice, language)}
 </main>
 <footer class="foot">
