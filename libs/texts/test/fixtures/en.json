@@ -1,6 +1,6 @@
 {
-  "home": { "builds": ["website", "worker"], "text": "Home" },
-  "greeting": { "builds": ["website"], "text": "Hello, {name}! \"{song}\" is on {musicApp}." },
+  "home": { "builds": ["website", "worker", "ios"], "text": "Home" },
+  "greeting": { "builds": ["website", "ios"], "text": "Hello, {name}! \"{song}\" is on {musicApp}." },
   "onlyValue": { "builds": ["website"], "text": "{name}" },
   "gone": { "builds": ["worker"], "text": "That's gone." }
 }

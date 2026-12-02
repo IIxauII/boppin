@@ -58,5 +58,6 @@
   "undo": { "builds": ["website"], "text": "Rückgängig" },
   "noticeOpensHere": { "builds": ["website"], "text": "Links öffnen sich für dich in {musicApp}." },
   "noticeStopped": { "builds": ["website"], "text": "Links öffnen sich nicht mehr automatisch in {musicApp}." },
-  "noticeSwitched": { "builds": ["website"], "text": "Links öffnen sich jetzt in {musicApp}." }
+  "noticeSwitched": { "builds": ["website"], "text": "Links öffnen sich jetzt in {musicApp}." },
+  "pasteBoxPlaceholder": { "builds": ["ios"], "text": "Füg einen Link ein oder such einen Song" }
 }

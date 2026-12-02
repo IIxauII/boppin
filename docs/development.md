@@ -20,9 +20,9 @@
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
-  each build's texts from them into `generated/`. The Worker imports its texts as
-  `@boppin/texts/worker`, the website its own as `@boppin/texts/website`, so a text change
-  counts as a change of both.
+  each build's texts from them into `generated/`, and the iOS boppin app's String Catalog into
+  `ios/BoppinKit/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
+  `@boppin/texts/website`, so a text change counts as a change of all three.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `tools/`: scripts that are no build of their own: the Live checks, the PR title check and the
@@ -93,16 +93,21 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
 ```
 
-- `builds` names every build that uses the text: `worker`, `website`. The script writes a text
-  only into the builds it names, so a build that doesn't name it can't use it.
+- `builds` names every build that uses the text: `worker`, `website`, `ios`. The script writes a
+  text only into the builds it names, so a build that doesn't name it can't use it.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
-  brace is refused.
+  brace is refused, and so is a `%` in a text for `ios`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
 
-After a change, run `mise run //libs/texts:generate` and commit `libs/texts/generated/` with it.
-The code then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values
-as `TEXTS[language].found({ musicApp })`. `mise run check` writes the texts again and fails
-if that changed one, and fails on a text missing in one language or a value named in only one.
+After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:
+`libs/texts/generated/` and `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`. The code
+then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
+`TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
+where each text for `ios` gets a line by hand. In the String Catalog a value is `%1$@`, `%2$@`,
+numbered as that text's comment there says; `Texts` has no way to pass values yet, so the first
+text for `ios` with a value adds one. `mise run check`
+writes the texts again and fails if that changed one, and fails on a text missing in one language
+or a value named in only one.
 
 A refusal is thrown as a code and the values its text needs, `refused("isrcNotFound", { isrc })`,
 never as a sentence: each code in `libs/paste/src/refusals.ts` is the name of its text, and a code
