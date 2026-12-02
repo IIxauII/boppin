@@ -32,10 +32,10 @@ describe("docMarkdown", () => {
   it("writes headings, paragraphs, one list's items line by line, links and code", () => {
     const markup =
       '<main><a class="wordmark" href="/"><svg></svg></a><h1>Title</h1><p class="updated">Last &amp; first</p>' +
-      '<h2 id="a">Part</h2><p>See the <a href="https://x.test/p">policy</a>, named <code>app</code>.</p>' +
+      '<h2 id="a">Part</h2><p>See the <a href="https://x.test/p">policy</a>, named <code>saved-music-app</code>.</p>' +
       "<ul>\n<li>One</li>\n<li>Two</li></ul><h3>Sub</h3><p>End.</p></main><footer><a href=\"/\">Home</a></footer>";
     expect(docMarkdown(markup)).toBe(
-      "# Title\n\nLast & first\n\n## Part\n\nSee the [policy](https://x.test/p), named `app`.\n\n- One\n- Two\n\n### Sub\n\nEnd.",
+      "# Title\n\nLast & first\n\n## Part\n\nSee the [policy](https://x.test/p), named `saved-music-app`.\n\n- One\n- Two\n\n### Sub\n\nEnd.",
     );
   });
 });

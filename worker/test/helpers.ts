@@ -1,10 +1,10 @@
-import { createApp } from "../src/app";
+import { createRouter } from "../src/router";
 import type { BopStore } from "../src/bop-store";
 import { log } from "../src/lib/log";
 import { isolateParts } from "../src/isolate-parts";
 import { lookParts } from "../src/look-parts";
-import { appleAccess, type ItunesGate } from "../src/apps/apple";
-import { tidalAccess, type TidalAccess } from "../src/apps/tidal";
+import { appleAccess, type ItunesGate } from "../src/music-apps/apple";
+import { tidalAccess, type TidalAccess } from "../src/music-apps/tidal";
 import type { Looks } from "../src/looks";
 import type { Steps } from "../src/look-steps";
 import type { IsrcSource } from "../src/isrc-sources";
@@ -60,10 +60,10 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
 }
 
 /** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
-export function testApp(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> = {}): ReturnType<typeof createApp> {
+export function testRouter(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> = {}): ReturnType<typeof createRouter> {
   const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  return createApp(parts.appOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps })));
+  return createRouter(parts.routerOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps })));
 }
 
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */

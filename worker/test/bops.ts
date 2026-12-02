@@ -2,7 +2,7 @@ import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { bopStore, type BopStore } from "../src/bop-store";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";
-import type { Bop, AppLink, Recording } from "@boppin/bop";
+import type { Bop, MusicAppLink, Recording } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
@@ -31,7 +31,7 @@ export function testBopStore(
   return lookParts(env, { allFinders, secrets, now, log }).store();
 }
 
-export async function seedBop(meta: TrackMeta, link: AppLink): Promise<Bop> {
+export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop> {
   const { bop } = await testBopStore().recordPaste({ source: { meta, link }, links: [], details: {}, failed: false, pastedLinks: [] });
   return bop;
 }
@@ -40,7 +40,7 @@ export async function seedBop(meta: TrackMeta, link: AppLink): Promise<Bop> {
  * Past the store's rules, as an older boppin stored them: any links, search rows included. Nothing
  * goes into the index, so it is found by ID only.
  */
-export async function storeRows(recording: Recording, links: readonly AppLink[]): Promise<void> {
+export async function storeRows(recording: Recording, links: readonly MusicAppLink[]): Promise<void> {
   await env.BOPS.getByName(recording.id).record(recording, links, null);
 }
 

@@ -1,4 +1,4 @@
-import { appName } from "@boppin/catalog";
+import { musicAppName } from "@boppin/catalog";
 import { landingDecision, type LandingView, type QuietLandingView } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
@@ -31,7 +31,7 @@ export function landingContext(request: Request, url: URL, sourceMusicApps: Sour
 // Plain links in a <details>, so it works without JavaScript.
 function changeMenu(menu: NonNullable<LandingView["changeMenu"]>): SafeHtml {
   return html`<details class="switch"><summary>Change</summary><ul aria-label="Open links in">${menu.switchTo.map(
-    (entry) => html`<li><a href="${entry.url}" rel="nofollow">${appName(entry.app)}</a></li>`,
+    (entry) => html`<li><a href="${entry.url}" rel="nofollow">${musicAppName(entry.musicApp)}</a></li>`,
   )}<li><a href="${menu.askEachTimeUrl}" rel="nofollow">Ask each time</a></li></ul></details>`;
 }
 
@@ -61,7 +61,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     },
     script: SCRIPT,
     markdown: () => landingMarkdown(context, error),
-    body: html`<main class="wrap" id="app">
+    body: html`<main class="wrap" id="main">
   <header class="hero">
     ${wordmark()}
   </header>
@@ -73,7 +73,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
   ${
     savedMusicAppView.current === null || savedMusicAppView.changeMenu === null
       ? ""
-      : html`<span>Links open in ${appName(savedMusicAppView.current)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
+      : html`<span>Links open in ${musicAppName(savedMusicAppView.current)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
   }
 </footer>
 ${deck()}`,

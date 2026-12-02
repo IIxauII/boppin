@@ -10,7 +10,7 @@
   // boppin.de's static files are the website's, served from here in the same deploy.
   "assets": { "directory": "../website/public" },
   // Custom Domains: the deploy creates the DNS records and certificates. www only redirects to
-  // the bare domain (see src/app.ts).
+  // the bare domain (see src/router.ts).
   "routes": [
     { "pattern": "boppin.de", "custom_domain": true },
     { "pattern": "www.boppin.de", "custom_domain": true }

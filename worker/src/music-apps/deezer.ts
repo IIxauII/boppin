@@ -4,9 +4,9 @@ import { ask, retryAfterSeconds } from "../lib/http";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder, FoundDetails } from "../real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
-import { asLink } from "./app-links";
+import { asLink } from "./music-app-links";
 
 export function deezerLook(fetcher: Fetcher): DeezerLook {
   return {
@@ -52,15 +52,15 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
 }
 
 export interface DeezerLook {
-  source(track: TrackOf<"deezer">): Promise<{ meta: TrackMeta; link: AppLink }>;
-  isrc(isrc: string): Promise<{ track: TrackOf<"deezer">; meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"deezer">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  isrc(isrc: string): Promise<{ track: TrackOf<"deezer">; meta: TrackMeta; link: MusicAppLink }>;
   /** Null when Deezer has no track with the ISRC. */
   byIsrc(isrc: string): Promise<Candidate | null>;
-  findRealLink(details: TrackMeta): Promise<{ link: AppLink; details: FoundDetails } | null>;
+  findRealLink(details: TrackMeta): Promise<{ link: MusicAppLink; details: FoundDetails } | null>;
 }
 
 /** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */
-function sourceLink(song: Candidate, id: string): AppLink {
+function sourceLink(song: Candidate, id: string): MusicAppLink {
   return asLink("deezer", song, "source") ?? { musicApp: "deezer", trackId: id, url: deezerLinks.canonical(id), match: "source" };
 }
 
@@ -177,7 +177,7 @@ function toCandidate(track: DeezerTrack): Candidate {
 
 /**
  * Deezer answers errors with HTTP 200 and an `error` object, so both layers are checked. A failed
- * request throws unchanged, so a network failure stays an app failure, not a message for the user.
+ * request throws unchanged, so a network failure stays a music app failure, not a message for the user.
  */
 async function call(fetcher: Fetcher, path: string): Promise<unknown> {
   const answer = await ask(fetcher, `${API}${path}`, { label: "Deezer", read: "json" });
@@ -244,12 +244,12 @@ export async function searchSongs(fetcher: Fetcher, words: string, limit: number
 }
 
 /**
- * Deezer is the one app that looks up an ISRC without a key. On a first look no source but Deezer
+ * Deezer is the one music app that looks up an ISRC without a key. On a first look no source but Deezer
  * itself gives an ISRC, so its links are mostly `fuzzy`.
  */
 export const deezerFinder: Finder = {
   name: "deezer",
-  apps: ["deezer"],
+  musicApps: ["deezer"],
   secrets: [],
   canRun: (details) => details.isrc !== null || canMatchFuzzily(details),
   async find(details, { deezer }) {

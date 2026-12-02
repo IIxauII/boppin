@@ -24,7 +24,7 @@ const BODY = html`<main class="doc-wrap">
 
   <h3 id="saved-music-app">The Saved music app cookie</h3>
   <p>If you choose to open boppin links straight in one music app, boppin sets a cookie named <code>saved-music-app</code>. It holds only that app's name, for example <code>spotify</code>, and keeps your choice for one year. boppin sets it only when you save an app.</p>
-  <p>To remove it, choose “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else on your device: no local storage, no session storage.</p>
+  <p>To remove it, choose “Stop auto-opening” at the foot of a share page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else on your device: no local storage, no session storage.</p>
   <p>Why: to open links in the app you asked for. The cookie is strictly necessary for that setting, so it needs no consent (Art. 5(3) ePrivacy Directive); the legal basis is boppin's legitimate interest in providing the setting you chose (Art. 6(1)(f) GDPR).</p>
 
   <h3 id="bops">Bops</h3>
@@ -37,7 +37,7 @@ const BODY = html`<main class="doc-wrap">
   <p>Why: to find the song you mean (Art. 6(1)(f) GDPR, legitimate interest).</p>
 
   <h3 id="country">Your country</h3>
-  <p>When you open a bop page, boppin reads the country Cloudflare gives for your connection, to put the music apps people use in your country first. boppin does not store it.</p>
+  <p>When you open a share page, boppin reads the country Cloudflare gives for your connection, to put the music apps people use in your country first. boppin does not store it.</p>
   <p>Why: to show you the apps you are most likely to use (Art. 6(1)(f) GDPR, legitimate interest).</p>
 
   <h3 id="logs">Request logs</h3>

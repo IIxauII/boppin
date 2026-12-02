@@ -23,14 +23,14 @@ def catalog_apps():
         sys.exit(f"could not read the App ids from libs/catalog/src/catalog.ts: {apps}")
     return apps
 
-APPS = catalog_apps()
+MUSIC_APPS = catalog_apps()
 
 def catalog_mismatch(buttons):
     """What keeps the buttons from being each Catalog App once, each with an https link; empty when nothing does."""
     names = [b["music_app"] for b in buttons]
     problems = {
-        "missing": sorted(set(APPS) - set(names)),
-        "not in the Catalog": sorted(set(names) - set(APPS)),
+        "missing": sorted(set(MUSIC_APPS) - set(names)),
+        "not in the Catalog": sorted(set(names) - set(MUSIC_APPS)),
         "twice": sorted({n for n in names if names.count(n) > 1}),
         "no https link": [b["music_app"] for b in buttons if not b["url"].startswith("https://")],
     }
@@ -61,7 +61,7 @@ def share_page(sid):
     title = re.search(r'<h1 class="title">(.*?)</h1>', page)
     artist = re.search(r'<p class="artist">(.*?)</p>', page)
     cover = re.search(r'<div class="art"><img src="([^"]+)"', page)
-    buttons = [{"music_app": b[0], "search": bool(b[1]), "url": htmlmod.unescape(b[2])} for b in re.findall(r'<a class="app app-(\w+)( is-search)?" href="([^"]+)"', page)]
+    buttons = [{"music_app": b[0], "search": bool(b[1]), "url": htmlmod.unescape(b[2])} for b in re.findall(r'<a class="music-app music-app-(\w+)( is-search)?" href="([^"]+)"', page)]
     return {"status": st, "title": htmlmod.unescape(title.group(1)) if title else None, "artist": htmlmod.unescape(artist.group(1)) if artist else None,
             "cover": htmlmod.unescape(cover.group(1)) if cover else None, "buttons": buttons, "looking": "data-live=" in page}
 
@@ -101,7 +101,7 @@ for svc, sid in shares.items():
         cs = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{content_type}", "--max-time", "20", d["cover"]], capture_output=True, text=True).stdout
     mismatch = catalog_mismatch(d["buttons"])
     passed = d["status"] == 200 and bool(d["title"]) and bool(d["artist"]) and bool(cs and cs.startswith("200 image/")) and not mismatch
-    ok(2, svc, passed, f"GET /s/{sid} -> {d['status']}; title={d['title']!r} artist={d['artist']!r} cover={cs} buttons={names}" + (f"; against the Catalog's {len(APPS)} Apps: {mismatch}" if mismatch else ", one per Catalog App"))
+    ok(2, svc, passed, f"GET /s/{sid} -> {d['status']}; title={d['title']!r} artist={d['artist']!r} cover={cs} buttons={names}" + (f"; against the Catalog's {len(MUSIC_APPS)} Apps: {mismatch}" if mismatch else ", one per Catalog App"))
 
 for svc, sid in shares.items():
     d = pages[svc]

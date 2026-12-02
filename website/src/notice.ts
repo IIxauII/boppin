@@ -1,10 +1,10 @@
-import { appName } from "@boppin/catalog";
+import { musicAppName } from "@boppin/catalog";
 import type { Notice } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
 
 export function noticeText(notice: Notice | null): SafeHtml | string {
   if (notice === null) return "";
-  const name = appName(notice.app);
+  const name = musicAppName(notice.musicApp);
   switch (notice.kind) {
     case "saved":
       return html`<p class="notice" role="status">Done. In this browser, boppin links now go straight to ${name}. <a href="${notice.undoUrl}" rel="nofollow">Undo</a></p>`;

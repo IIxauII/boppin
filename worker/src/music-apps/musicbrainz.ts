@@ -7,13 +7,13 @@
 import { ask } from "../lib/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
-import { type AppId, onAppHost } from "@boppin/catalog";
-import type { AppLink } from "@boppin/bop";
+import { type MusicAppId, onMusicAppHost } from "@boppin/catalog";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
 export interface MusicBrainzRecording {
   lengthMs: number | null;
-  links: AppLink[];
+  links: MusicAppLink[];
 }
 
 export type MusicBrainzAnswer = { kind: "answered"; recordings: MusicBrainzRecording[] } | { kind: "failed"; error: Error };
@@ -116,7 +116,7 @@ function phrase(text: string): string {
  * length, within the fuzzy rule's tolerance, gives links; without a length, only a lone recording.
  * A real link is never replaced, so a wrong pick would stay for good.
  */
-export function musicBrainzLinks(recordings: readonly MusicBrainzRecording[], durationMs: number | null): AppLink[] {
+export function musicBrainzLinks(recordings: readonly MusicBrainzRecording[], durationMs: number | null): MusicAppLink[] {
   return pick(recordings, durationMs)?.links ?? [];
 }
 
@@ -141,12 +141,12 @@ function readRecordings(body: unknown): MusicBrainzRecording[] | null {
   }));
 }
 
-function linksOf(relations: unknown): AppLink[] {
-  const links = new Map<AppId, AppLink>();
+function linksOf(relations: unknown): MusicAppLink[] {
+  const links = new Map<MusicAppId, MusicAppLink>();
   for (const relation of Array.isArray(relations) ? relations : []) {
     const resource = isObject(relation) && isObject(relation.url) ? relation.url.resource : null;
     const link = typeof resource === "string" ? trackLink(resource) : null;
-    if (link !== null && !links.has(link.musicApp) && onAppHost(link)) links.set(link.musicApp, link);
+    if (link !== null && !links.has(link.musicApp) && onMusicAppHost(link)) links.set(link.musicApp, link);
   }
   return [...links.values()];
 }
@@ -154,22 +154,22 @@ function linksOf(relations: unknown): AppLink[] {
 /** An artist's own pages share the track page's `/<artist>/<name>` shape. */
 const SOUNDCLOUD_ARTIST_PAGES = new Set(["sets", "tracks", "albums", "popular-tracks", "reposts", "likes", "followers", "following", "comments"]);
 
-type Shape = { app: AppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string, page: URL): string };
+type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string, page: URL): string };
 
 const segments = (url: URL) => url.pathname.split("/").filter((part) => part.length > 0);
 const ID = /^[A-Za-z0-9_-]+$/;
 const only = (value: string | null | undefined): string | null => (value !== undefined && value !== null && ID.test(value) ? value : null);
 
-/** The track page of each App, and how boppin writes it. YouTube's are all written for YouTube Music, the Catalog's App. */
+/** The track page of each music app, and how boppin writes it. YouTube's are all written for YouTube Music, the Catalog's music app. */
 const SHAPES: readonly Shape[] = [
   {
-    app: "spotify",
+    musicApp: "spotify",
     hosts: ["open.spotify.com"],
     id: (url) => (segments(url)[0] === "track" && segments(url).length === 2 ? only(segments(url)[1]) : null),
     url: (id) => `https://open.spotify.com/track/${id}`,
   },
   {
-    app: "apple",
+    musicApp: "apple",
     hosts: ["music.apple.com"],
     id: (url) => {
       const [storefront, kind, id, ...rest] = segments(url);
@@ -179,7 +179,7 @@ const SHAPES: readonly Shape[] = [
     url: (_, page) => `https://music.apple.com${page.pathname}`,
   },
   {
-    app: "deezer",
+    musicApp: "deezer",
     hosts: ["www.deezer.com", "deezer.com"],
     id: (url) => {
       const parts = segments(url);
@@ -189,19 +189,19 @@ const SHAPES: readonly Shape[] = [
     url: (id) => `https://www.deezer.com/track/${id}`,
   },
   {
-    app: "youtube",
+    musicApp: "youtube",
     hosts: ["www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"],
     id: (url) => (url.pathname === "/watch" ? only(url.searchParams.get("v")) : null),
     url: (id) => `https://music.youtube.com/watch?v=${id}`,
   },
   {
-    app: "youtube",
+    musicApp: "youtube",
     hosts: ["youtu.be"],
     id: (url) => (segments(url).length === 1 ? only(segments(url)[0]) : null),
     url: (id) => `https://music.youtube.com/watch?v=${id}`,
   },
   {
-    app: "tidal",
+    musicApp: "tidal",
     hosts: ["tidal.com", "www.tidal.com", "listen.tidal.com"],
     id: (url) => {
       const parts = segments(url);
@@ -211,13 +211,13 @@ const SHAPES: readonly Shape[] = [
     url: (id) => `https://tidal.com/track/${id}`,
   },
   {
-    app: "amazon",
+    musicApp: "amazon",
     hosts: ["music.amazon.com", "music.amazon.de"],
     id: (url) => (segments(url)[0] === "tracks" && segments(url).length === 2 ? only(segments(url)[1]) : null),
     url: (id) => `https://music.amazon.com/tracks/${id}`,
   },
   {
-    app: "soundcloud",
+    musicApp: "soundcloud",
     hosts: ["soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"],
     id: (url) => {
       const parts = segments(url);
@@ -226,13 +226,13 @@ const SHAPES: readonly Shape[] = [
     url: (id) => `https://soundcloud.com/${id}`,
   },
   {
-    app: "qobuz",
+    musicApp: "qobuz",
     hosts: ["open.qobuz.com"],
     id: (url) => (segments(url)[0] === "track" && segments(url).length === 2 && /^\d+$/.test(segments(url)[1]!) ? segments(url)[1]! : null),
     url: (id) => `https://open.qobuz.com/track/${id}`,
   },
   {
-    app: "audiomack",
+    musicApp: "audiomack",
     hosts: ["audiomack.com"],
     id: (url) => {
       const [artist, kind, song, ...rest] = segments(url);
@@ -242,9 +242,9 @@ const SHAPES: readonly Shape[] = [
   },
 ];
 
-export const MUSICBRAINZ_LINK_APPS: readonly AppId[] = [...new Set(SHAPES.map((shape) => shape.app))];
+export const MUSICBRAINZ_LINK_MUSIC_APPS: readonly MusicAppId[] = [...new Set(SHAPES.map((shape) => shape.musicApp))];
 
-function trackLink(resource: string): AppLink | null {
+function trackLink(resource: string): MusicAppLink | null {
   let url: URL;
   try {
     url = new URL(resource);
@@ -256,7 +256,7 @@ function trackLink(resource: string): AppLink | null {
     if (!shape.hosts.includes(url.hostname)) continue;
     const id = shape.id(url);
     if (id === null) continue;
-    return { musicApp: shape.app, trackId: id, url: shape.url(id, url), match: "isrc" };
+    return { musicApp: shape.musicApp, trackId: id, url: shape.url(id, url), match: "isrc" };
   }
   return null;
 }
@@ -270,11 +270,11 @@ function isObject(value: unknown): value is Record<string, unknown> {
  * one call a second per application, and Workers share their egress addresses.
  *
  * It seldom has an Amazon Music or SoundCloud link (#1's research), so a bop missing only those is
- * never queued or due for it: their links are taken when it is asked for another App.
+ * never queued or due for it: their links are taken when it is asked for another music app.
  */
 export const musicBrainzFinder: QueuedFinder = {
   name: "musicbrainz",
-  apps: MUSICBRAINZ_LINK_APPS.filter((app) => app !== "amazon" && app !== "soundcloud"),
+  musicApps: MUSICBRAINZ_LINK_MUSIC_APPS.filter((musicApp) => musicApp !== "amazon" && musicApp !== "soundcloud"),
   secrets: [],
   canRun: (details) => details.isrc !== null,
   queued: {

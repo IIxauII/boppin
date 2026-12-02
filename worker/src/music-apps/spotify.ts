@@ -6,7 +6,7 @@ import { PasteError, type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicServiceNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
 export function spotifyLook(fetcher: Fetcher): SpotifyLook {
@@ -14,14 +14,14 @@ export function spotifyLook(fetcher: Fetcher): SpotifyLook {
     async source(track) {
       const meta = await getTrack(fetcher, track.id);
       // The page's details carry no URL, so the source link is the pasted link itself: its ID was validated by the parser.
-      const link: AppLink = { musicApp: "spotify", trackId: track.id, url: spotifyLinks.canonical(track.id), match: "source" };
+      const link: MusicAppLink = { musicApp: "spotify", trackId: track.id, url: spotifyLinks.canonical(track.id), match: "source" };
       return { meta, link };
     },
   };
 }
 
 export interface SpotifyLook {
-  source(track: TrackOf<"spotify">): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"spotify">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 // The track page puts its Open Graph tags in the first ~10 kB of a ~280 kB document.

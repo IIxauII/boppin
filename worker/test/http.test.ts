@@ -3,7 +3,7 @@ import { ask, decodeEntities, isoDurationMs, metaContent, readAll, readSmall, re
 import type { Fetcher } from "../src/types";
 import { trackedBody } from "./helpers";
 
-const TARGET = "https://app.example/thing";
+const TARGET = "https://upstream.example/thing";
 const JSON_READ = { label: "X", read: "json" } as const;
 const HEAD_READ = { label: "X", read: { until: "</head>", maxBytes: 1024 } };
 
@@ -24,7 +24,7 @@ function rejecting(value: unknown): Fetcher {
   };
 }
 
-describe("ask: one request to an App", () => {
+describe("ask: one request to a music app", () => {
   it("sends boppin's User-Agent and a timeout signal, and keeps the caller's headers", async () => {
     const fake = answering(() => new Response("{}"));
     await ask(fake.fetch, TARGET, { ...JSON_READ, headers: { "Accept-Language": "en" } });
@@ -168,7 +168,7 @@ describe("ask: one request to an App", () => {
     expect(answer.kind === "failed" && answer.error).toBe(timeout);
   });
 
-  it("calls a request that can't reach the App failed, keeping its own error", async () => {
+  it("calls a request that can't reach the music app failed, keeping its own error", async () => {
     const down = new TypeError("network down");
     const answer = await ask(rejecting(down), TARGET, HEAD_READ);
     expect(answer).toMatchObject({ kind: "failed", status: null });

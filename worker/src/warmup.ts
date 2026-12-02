@@ -1,8 +1,8 @@
 import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
 import { parseLink } from "@boppin/paste";
-import { parseSearchPage, parseSongPage } from "./apps/apple";
-import { searchLink } from "./apps/app-links";
-import { parseTrackPage } from "./apps/spotify";
+import { parseSearchPage, parseSongPage } from "./music-apps/apple";
+import { searchLink } from "./music-apps/music-app-links";
+import { parseTrackPage } from "./music-apps/spotify";
 import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import type { Bop } from "@boppin/bop";

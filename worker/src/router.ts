@@ -9,7 +9,7 @@ import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
 
-export interface AppOptions {
+export interface RouterOptions {
   /**
    * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
    * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
@@ -51,7 +51,7 @@ async function readField(request: Request, name: string): Promise<string | null>
 
 
 /** One instance lives for the life of the isolate, so it keeps no request state. */
-export function createApp(options: AppOptions): { fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> } {
+export function createRouter(options: RouterOptions): { fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> } {
   async function handlePaste(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
     const pasted = await readField(request, "url");
     if (pasted === null) return plain('Post the paste box\'s form: a field named "url".', 400);

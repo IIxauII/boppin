@@ -75,7 +75,7 @@ A finder, source music app or ISRC source missing a Worker secret it needs is sw
 
 ## Check the live site
 
-Run from the commit that is live: the checks expect one button per App in this checkout's
+Run from the commit that is live: the checks expect one button per music app in this checkout's
 `libs/catalog/src/catalog.ts`.
 
 ```sh

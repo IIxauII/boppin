@@ -61,7 +61,7 @@ export function normalizeTitle(title: string): string {
   return squash(text);
 }
 
-/** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into an App's search box. */
+/** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into a music app's search box. */
 export function titleForSearch(title: string): string {
   let text = title.replace(/[([]([^()[\]]*)[)\]]/g, (whole, inner: string) => (isNoise(inner) ? " " : whole));
   for (;;) {
@@ -122,13 +122,13 @@ function namesAlbum(details: TrackMeta): boolean {
 }
 
 /**
- * The album stands in for the length only where an App never gives one. It can't tell a live take
+ * The album stands in for the length only where a music app never gives one. It can't tell a live take
  * or a re-recording on the same album from the original: a risk taken by owner decision (#103).
  */
 function lengthsOrAlbumsMatch(a: TrackMeta, b: TrackMeta): boolean {
   if (a.durationMs !== null && b.durationMs !== null) return durationsMatch(a.durationMs, b.durationMs);
-  const noLengthOnlyByApp = [a, b].every((side) => side.durationMs !== null || side.noLength === true);
-  return noLengthOnlyByApp && sameAlbum(a.album, b.album);
+  const noLengthOnlyByMusicApp = [a, b].every((side) => side.durationMs !== null || side.noLength === true);
+  return noLengthOnlyByMusicApp && sameAlbum(a.album, b.album);
 }
 
 export function canMatchFuzzily(details: TrackMeta): boolean {
@@ -149,7 +149,7 @@ function rank(source: TrackMeta, candidate: Candidate): [number, number, number,
     candidate.readable === false ? 1 : 0,
     sameLiteralTitle(candidate.title, source.title) ? 0 : 1,
     sameAlbum(source.album, candidate.album) ? 0 : 1,
-    // Without a length on one side there is no closest one: the App's own order decides.
+    // Without a length on one side there is no closest one: the music app's own order decides.
     source.durationMs === null || candidate.durationMs === null ? 0 : Math.abs(candidate.durationMs - source.durationMs),
   ];
 }

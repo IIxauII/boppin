@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
-import { deezerLook } from "../../src/apps/deezer";
+import { deezerLook } from "../../src/music-apps/deezer";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
 import type { TrackMeta } from "../../src/types";

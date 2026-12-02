@@ -10,7 +10,7 @@ import { field } from "../lib/json";
 import { log } from "../lib/log";
 import { artistsMatch, canMatchFuzzily, isFuzzyMatch, normalizeArtist, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
 export function bandcampLook(fetcher: Fetcher): BandcampLook {
@@ -21,14 +21,14 @@ export function bandcampLook(fetcher: Fetcher): BandcampLook {
       if (read.kind === "missing") throw new PasteError("not_found", "Bandcamp doesn't have a song at that link.");
       if (read.kind !== "found") throw musicServiceNotAnswering();
       // The parser built the link from a checked artist and slug, so it is the source link as it is.
-      const link: AppLink = { musicApp: "bandcamp", trackId: track.id, url, match: "source" };
+      const link: MusicAppLink = { musicApp: "bandcamp", trackId: track.id, url, match: "source" };
       return { meta: read.track, link };
     },
   };
 }
 
 export interface BandcampLook {
-  source(track: TrackOf<"bandcamp">): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"bandcamp">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 /**
@@ -112,7 +112,7 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<AppLink | null> {
+export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
   const hits = await search(fetcher, `${details.artist} ${titleForSearch(details.title)}`.trim());
   if (!Array.isArray(hits)) {
     log({ event: "bandcamp_unusable_answer", call: "search", reason: hits.reason });
@@ -194,7 +194,7 @@ function bestHit(details: TrackMeta, hits: readonly SearchHit[]): SearchHit | nu
  */
 export const bandcampFinder: QueuedFinder = {
   name: "bandcamp",
-  apps: ["bandcamp"],
+  musicApps: ["bandcamp"],
   secrets: [],
   canRun: canMatchFuzzily,
   queued: {

@@ -25,12 +25,12 @@ export {
   type SourceMusicAppLinks,
   type TrackOf,
 } from "./source-music-app-links";
-export { appleLinks } from "./apps/apple";
-export { audiomackLinks } from "./apps/audiomack";
-export { bandcampLinks } from "./apps/bandcamp";
-export { deezerLinks } from "./apps/deezer";
-export { isQqMusicMid, qqMusicLinks } from "./apps/qqmusic";
-export { spotifyLinks } from "./apps/spotify";
-export { tidalLinks } from "./apps/tidal";
-export { VIDEO_ID, youTubeLinks } from "./apps/youtube";
+export { appleLinks } from "./music-apps/apple";
+export { audiomackLinks } from "./music-apps/audiomack";
+export { bandcampLinks } from "./music-apps/bandcamp";
+export { deezerLinks } from "./music-apps/deezer";
+export { isQqMusicMid, qqMusicLinks } from "./music-apps/qqmusic";
+export { spotifyLinks } from "./music-apps/spotify";
+export { tidalLinks } from "./music-apps/tidal";
+export { VIDEO_ID, youTubeLinks } from "./music-apps/youtube";
 export { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "./suggestions";

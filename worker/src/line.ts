@@ -5,13 +5,13 @@ import { TIMEOUT_MS } from "./lib/http";
 import { describe } from "./lib/log";
 import { lookParts, type LookBase, type LookParts } from "./look-parts";
 import { queuedFinders, type QueuedFinder } from "./real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** `unasked`: no call was made, and none will be for this turn in the line. */
-export type QueuedAnswer = { kind: "answered"; links: AppLink[] } | { kind: "failed"; error: string } | { kind: "unasked" };
+export type QueuedAnswer = { kind: "answered"; links: MusicAppLink[] } | { kind: "failed"; error: string } | { kind: "unasked" };
 
 /** `calls` counts the calls made to the route. */
 export type WaitedAnswer = ({ kind: "answered"; isrcs: string[] } | { kind: "failed"; error: string }) & { calls: number };
@@ -198,8 +198,8 @@ export class Line extends DurableObject<Env> {
 
   /**
    * Never throws. `countFrom` is where the gap counts from (see `stampedFetcher`); null when the
-   * finder wasn't called. An `ask` the App refused as `BudgetSpent` is given back, and
-   * `whenBudgetSpent` is asked in the same turn, since the App won't take another call today either.
+   * finder wasn't called. An `ask` the music app refused as `BudgetSpent` is given back, and
+   * `whenBudgetSpent` is asked in the same turn, since the music app won't take another call today either.
    */
   private async ask(finder: QueuedFinder, bopId: string, { parts, fetcher }: Turn): Promise<{ answer: QueuedAnswer; countFrom: number | null }> {
     let calledAt: number | null = null;

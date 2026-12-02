@@ -1,11 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
-import type { AppId } from "@boppin/catalog";
-import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type AppLink, type Recording } from "@boppin/bop";
+import type { MusicAppId } from "@boppin/catalog";
+import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type MusicAppLink, type Recording } from "@boppin/bop";
 
 /** Without the search links, which the store builds on read. */
 export interface StoredBop {
   recording: Recording;
-  links: AppLink[];
+  links: MusicAppLink[];
 }
 
 export interface ReadBop extends StoredBop {
@@ -20,21 +20,21 @@ export interface LookLock {
 }
 
 /**
- * A paste's look, wanted only while one of `forApps` still has no real link once the paste is
+ * A paste's look, wanted only while one of `forMusicApps` still has no real link once the paste is
  * stored. A paste that joins also wants it only when the bop was last checked at `dueIfCheckedBy`
  * or before.
  */
 export interface PasteLookLock extends LookLock {
-  forApps: readonly AppId[];
+  forMusicApps: readonly MusicAppId[];
   dueIfCheckedBy: number;
 }
 
 export type LookedDetails = Omit<Recording, "id" | "createdAt">;
 
-/** A queued finder the bop is to wait for, wanted only while one of `apps` has no real link. */
+/** A queued finder the bop is to wait for, wanted only while one of `music apps` has no real link. */
 export interface QueuedPlan {
   finder: string;
-  apps: readonly AppId[];
+  musicApps: readonly MusicAppId[];
 }
 
 /** The bop once a write is stored, and the queued finders among the offered ones it now wants asked. */
@@ -83,7 +83,7 @@ export class BopsObject extends DurableObject<Env> {
    * another look holds it, the bop has nothing left to look for, or the paste joined a bop that
    * isn't due.
    */
-  async record(recording: Recording, links: readonly AppLink[], look: PasteLookLock | null): Promise<{ bop: StoredBop; joined: boolean; started: boolean }> {
+  async record(recording: Recording, links: readonly MusicAppLink[], look: PasteLookLock | null): Promise<{ bop: StoredBop; joined: boolean; started: boolean }> {
     const { joined, madeReal } = this.ctx.storage.transactionSync(() => {
       this.makeTables();
       const sql = this.ctx.storage.sql;
@@ -109,7 +109,7 @@ export class BopsObject extends DurableObject<Env> {
     if (joined) this.send({ type: "link", links: madeReal });
     const bop = this.rows()!;
     const real = new Set(bop.links.filter((link) => isRealMatch(link.match)).map((link) => link.musicApp));
-    const wanted = look !== null && look.forApps.some((app) => !real.has(app)) && (!joined || bop.recording.checkedAt <= look.dueIfCheckedBy);
+    const wanted = look !== null && look.forMusicApps.some((musicApp) => !real.has(musicApp)) && (!joined || bop.recording.checkedAt <= look.dueIfCheckedBy);
     return { bop, joined, started: wanted && (await this.lock(look)) };
   }
 
@@ -119,7 +119,7 @@ export class BopsObject extends DurableObject<Env> {
     return this.lock({ now, until });
   }
 
-  found(links: readonly AppLink[]): StoredBop | null {
+  found(links: readonly MusicAppLink[]): StoredBop | null {
     if (this.rows() === null) return null;
     this.send({ type: "link", links: this.ctx.storage.transactionSync(() => this.addLinks(links)) });
     return this.rows();
@@ -131,7 +131,7 @@ export class BopsObject extends DurableObject<Env> {
    * the lock lasts 35 s. With `queue`, the lock and the pages wait instead for the answer of every
    * queued finder in it the bop wants, until `until` at most.
    */
-  async finishLook(details: LookedDetails, links: readonly AppLink[], queue: { until: number; finders: readonly QueuedPlan[] } | null = null): Promise<Settled | null> {
+  async finishLook(details: LookedDetails, links: readonly MusicAppLink[], queue: { until: number; finders: readonly QueuedPlan[] } | null = null): Promise<Settled | null> {
     if (this.rows() === null) return null;
     const madeReal = this.ctx.storage.transactionSync(() => {
       this.ctx.storage.sql.exec(
@@ -164,7 +164,7 @@ export class BopsObject extends DurableObject<Env> {
    * nothing else changed. Ends the look's wait for `finder`, and in the same call starts the wait
    * for the `followers` the bop still wants, so the pages get `done` only after the last of them.
    */
-  async queuedAnswered(finder: string, links: readonly AppLink[], checkedAtMost: number | null, followers: readonly QueuedPlan[]): Promise<Settled | null> {
+  async queuedAnswered(finder: string, links: readonly MusicAppLink[], checkedAtMost: number | null, followers: readonly QueuedPlan[]): Promise<Settled | null> {
     if (this.rows() === null) return null;
     const madeReal = this.ctx.storage.transactionSync(() => {
       if (checkedAtMost !== null) this.ctx.storage.sql.exec("UPDATE bop SET checked_at = MIN(checked_at, ?)", checkedAtMost);
@@ -243,8 +243,8 @@ export class BopsObject extends DurableObject<Env> {
   }
 
   private wanted(plans: readonly QueuedPlan[]): string[] {
-    const real = new Set(this.ctx.storage.sql.exec<{ music_app: AppId }>("SELECT music_app FROM link WHERE match != 'search'").toArray().map((row) => row.music_app));
-    return plans.filter((plan) => plan.apps.some((app) => !real.has(app))).map((plan) => plan.finder);
+    const real = new Set(this.ctx.storage.sql.exec<{ music_app: MusicAppId }>("SELECT music_app FROM link WHERE match != 'search'").toArray().map((row) => row.music_app));
+    return plans.filter((plan) => plan.musicApps.some((musicApp) => !real.has(musicApp))).map((plan) => plan.finder);
   }
 
   private rows(): StoredBop | null {
@@ -295,8 +295,8 @@ export class BopsObject extends DurableObject<Env> {
   }
 
   /** A real link is never replaced; a stored search link is replaced by a real one. Returns the real links that are new. */
-  private addLinks(links: readonly AppLink[]): LiveLink[] {
-    const madeReal: AppLink[] = [];
+  private addLinks(links: readonly MusicAppLink[]): LiveLink[] {
+    const madeReal: MusicAppLink[] = [];
     for (const link of links) {
       const written = this.ctx.storage.sql.exec(
         `INSERT INTO link (music_app, track_id, url, match) VALUES (?, ?, ?, ?)
@@ -334,7 +334,7 @@ type BopRow = {
 };
 
 type LinkRow = {
-  music_app: AppId;
+  music_app: MusicAppId;
   track_id: string | null;
   url: string;
   match: MatchKind;

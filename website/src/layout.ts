@@ -149,7 +149,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
 }
 
 // Pages are built deep in their routes, most of them without the request. Remembering each page's
-// options here lets the Worker's app.ts pick the format once, for every page, instead of every route and page
+// options here lets the Worker's router.ts pick the format once, for every page, instead of every route and page
 // builder taking the request only to pass it down.
 const PAGES = new WeakMap<Response, PageOptions>();
 

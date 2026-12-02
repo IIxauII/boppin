@@ -1,12 +1,12 @@
 /**
- * An App's throttle, kept per isolate, not per request: it is upstream health. Mirrored in the data
+ * A music app's throttle, kept per isolate, not per request: it is upstream health. Mirrored in the data
  * centre's cache so a fresh isolate doesn't rediscover the throttle with a wasted call; a broken
  * cache never fails a call or a check.
  */
 export class ThrottleGate {
   private until = 0;
 
-  /** `key` is the cache key the closing time is kept under, one per App. */
+  /** `key` is the cache key the closing time is kept under, one per music app. */
   constructor(
     private readonly key: string,
     private readonly sharedCache: () => Cache | null,

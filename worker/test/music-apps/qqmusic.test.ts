@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { USER_AGENT } from "../../src/lib/http";
 import { parseLink, type TrackRef } from "@boppin/paste";
-import { findQqMusicLink, qqMusicLook, readQqMusicSong } from "../../src/apps/qqmusic";
+import { findQqMusicLink, qqMusicLook, readQqMusicSong } from "../../src/music-apps/qqmusic";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import detailJson from "../fixtures/qqmusic-detail.json?raw";
 import notFoundJson from "../fixtures/qqmusic-detail-notfound.json?raw";
@@ -55,7 +55,7 @@ describe("QQ Music look: the pasted song (recorded detail answers)", () => {
     expect((await look.source(PASTED)).link).toEqual({ musicApp: "qqmusic", trackId: MID, url: SONG_PAGE, match: "source" });
   });
 
-  it("names every singer, joined as the other Apps join them", async () => {
+  it("names every singer, joined as the other music apps join them", async () => {
     const { look } = qqMusic({ body: twoSingersJson });
     const pasted = parseLink("https://y.qq.com/n/ryqq/songDetail/001JITda3sTVCc") as TrackRef & { musicApp: "qqmusic" };
     expect((await look.source(pasted)).meta).toMatchObject({ title: "Somebody That I Used to Know", artist: "Gotye, Kimbra", album: "Making Mirrors", durationMs: 244_000 });

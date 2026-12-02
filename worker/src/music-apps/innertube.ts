@@ -7,7 +7,7 @@ import { NotAnswered } from "../lib/errors";
 import { ask } from "../lib/http";
 import { field } from "../lib/json";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 
 /** The Worker secret that turns the fallback on when it is `on`: set or deleted without a deploy. */
@@ -39,7 +39,7 @@ const unusable = (reason: string): Unusable => ({ kind: "unusable", reason });
  * being searched again for 30 days (owner decision, 2026-11-26, #152). Throws any other error when
  * the call gets no answer.
  */
-export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<AppLink | null> {
+export async function findInnerTubeLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
   const answer = await ask(fetcher, SEARCH, {
     label: "InnerTube search",
     read: { maxBytes: READ_LIMIT_BYTES },

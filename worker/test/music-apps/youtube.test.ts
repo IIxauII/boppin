@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BudgetSpent, NotAnswered } from "../../src/lib/errors";
 import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
-import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/apps/youtube";
+import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/music-apps/youtube";
 import type { TrackMeta } from "../../src/types";
 import keyInvalidJson from "../fixtures/youtube-key-invalid.json?raw";
 import oembedBbcJson from "../fixtures/youtube-oembed-bbc.json?raw";
@@ -185,7 +185,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     ["oEmbed answers 500", { status: 500 }, { body: videosRickTopicJson }],
     ["oEmbed answers without a title", { body: JSON.stringify({ ...JSON.parse(oembedRickTopicJson), title: "" }) }, { body: videosRickTopicJson }],
     ["the video's details answer 503", { body: oembedRickTopicJson }, { status: 503 }],
-  ])("fails as an app failure, not a message for the user, when %s", async (_, oembed: Recorded, videos: Recorded) => {
+  ])("fails as a music app failure, not a message for the user, when %s", async (_, oembed: Recorded, videos: Recorded) => {
     const { source } = pastedFrom(oembed, videos);
     const error = await source().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);

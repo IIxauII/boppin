@@ -1,13 +1,13 @@
-import type { AppleLook } from "./apps/apple";
-import { audiomackLook } from "./apps/audiomack";
-import { bandcampLook } from "./apps/bandcamp";
-import { deezerLook } from "./apps/deezer";
-import { qqMusicLook } from "./apps/qqmusic";
-import { spotifyLook } from "./apps/spotify";
-import { TIDAL_SECRETS, type TidalLook } from "./apps/tidal";
-import { YOUTUBE_SECRETS, youTubeLook } from "./apps/youtube";
+import type { AppleLook } from "./music-apps/apple";
+import { audiomackLook } from "./music-apps/audiomack";
+import { bandcampLook } from "./music-apps/bandcamp";
+import { deezerLook } from "./music-apps/deezer";
+import { qqMusicLook } from "./music-apps/qqmusic";
+import { spotifyLook } from "./music-apps/spotify";
+import { TIDAL_SECRETS, type TidalLook } from "./music-apps/tidal";
+import { YOUTUBE_SECRETS, youTubeLook } from "./music-apps/youtube";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import { SOURCE_MUSIC_APP_IDS, SOURCE_MUSIC_APP_LINKS, type SourceMusicAppId, type SourceMusicAppLinks, type TrackOf } from "@boppin/paste";
 import type { Fetcher, TrackMeta } from "./types";
 
@@ -15,14 +15,14 @@ export interface SourceMusicApp<P extends string = SourceMusicAppId> extends Nee
   id: P;
   links: SourceMusicAppLinks;
   /**
-   * Throws a `PasteError` with the visitor's message when the App has no song at the link or isn't
-   * answering; any other throw is the App failing.
+   * Throws a `PasteError` with the visitor's message when the music app has no song at the link or isn't
+   * answering; any other throw is the music app failing.
    *
    * A method, not a function-typed property: only a method's parameters are compared both ways, which
-   * lets one App's entry sit in a list of all. The `source` step's find by `id` keeps another App's
+   * lets one music app's entry sit in a list of all. The `source` step's find by `id` keeps another music app's
    * track away from it.
    */
-  source(track: TrackOf<P>, tools: SourceMusicAppTools): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<P>, tools: SourceMusicAppTools): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 /** Requests through `fetcher`, `apple` and `tidal` are counted. */
@@ -59,7 +59,7 @@ const ENTRIES = table({
 
 /**
  * Every source music app boppin has. Each `env` gives its own through `switchedOn` (`src/secrets.ts`): a
- * paste from one left out is refused like a paste from an App boppin can't read from. Its link is
+ * paste from one left out is refused like a paste from a music app boppin can't read from. Its link is
  * still recognised: the link reader goes by `@boppin/paste`'s table, not by an `env`'s. In that
  * table's order, which the "Paste a ... song link" message names them in.
  */

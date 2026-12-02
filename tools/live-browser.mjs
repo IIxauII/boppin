@@ -7,25 +7,25 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
-// A bop page has a button for every App in the Catalog. libs/catalog imports without file extensions,
+// A bop page has a button for every music app in the Catalog. libs/catalog imports without file extensions,
 // which Node can't load, so the Catalog is bundled first.
 const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
 const bundle = join(bundleDir, "catalog.mjs");
 await build({ entryPoints: [new URL("../libs/catalog/src/index.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
 const { CATALOG } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
-const APPS = CATALOG.map((app) => app.id);
+const MUSIC_APPS = CATALOG.map((musicApp) => musicApp.id);
 
-/** What keeps the buttons from being each Catalog App once, each with an https link; empty when nothing does. */
+/** What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does. */
 function catalogMismatch(buttons) {
-  const names = buttons.map((button) => button.app);
+  const names = buttons.map((button) => button.musicApp);
   const problems = {
-    missing: APPS.filter((app) => !names.includes(app)).sort(),
-    "not in the Catalog": names.filter((app) => !APPS.includes(app)).sort(),
-    twice: [...new Set(names.filter((app, index) => names.indexOf(app) !== index))].sort(),
-    "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.app),
+    missing: MUSIC_APPS.filter((musicApp) => !names.includes(musicApp)).sort(),
+    "not in the Catalog": names.filter((musicApp) => !MUSIC_APPS.includes(musicApp)).sort(),
+    twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].sort(),
+    "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.musicApp),
   };
-  return Object.entries(problems).filter(([, apps]) => apps.length > 0).map(([what, apps]) => `${what} ${JSON.stringify(apps)}`).join("; ");
+  return Object.entries(problems).filter(([, musicApps]) => musicApps.length > 0).map(([what, musicApps]) => `${what} ${JSON.stringify(musicApps)}`).join("; ");
 }
 
 const [base, link, out] = process.argv.slice(2);
@@ -63,22 +63,22 @@ const bopPage = await page.evaluate(() => ({
   title: document.querySelector("h1.title")?.textContent,
   artist: document.querySelector(".artist")?.textContent,
   coverLoaded: (() => { const img = document.querySelector(".art img"); return Boolean(img && img.complete && img.naturalWidth > 0); })(),
-  buttons: [...document.querySelectorAll(".bop-page-wrap a.app")].map((a) => ({ app: a.dataset.musicApp, search: a.classList.contains("is-search"), href: a.href })),
+  buttons: [...document.querySelectorAll(".bop-page-wrap a.music-app")].map((a) => ({ musicApp: a.dataset.musicApp, search: a.classList.contains("is-search"), href: a.href })),
 }));
 const mismatch = catalogMismatch(bopPage.buttons);
-const shown = JSON.stringify({ ...bopPage, buttons: bopPage.buttons.map((button) => button.app + (button.search ? "(search)" : "")) });
-check("bop page", Boolean(bopPage.title) && bopPage.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${APPS.length} Apps: ${mismatch}` : ", one per Catalog App"));
+const shown = JSON.stringify({ ...bopPage, buttons: bopPage.buttons.map((button) => button.musicApp + (button.search ? "(search)" : "")) });
+check("bop page", Boolean(bopPage.title) && bopPage.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${MUSIC_APPS.length} music apps: ${mismatch}` : ", one per Catalog music app"));
 
-// Save an app the way a person does: open the song in it, then press the save offer's Yes link.
-const real = (bopPage.buttons.find((button) => !button.search && button.app !== "spotify") ?? bopPage.buttons[0])?.app;
+// Save a music app the way a person does: open the song in it, then press the save offer's Yes link.
+const real = (bopPage.buttons.find((button) => !button.search && button.musicApp !== "spotify") ?? bopPage.buttons[0])?.musicApp;
 const opened = desktop.waitForEvent("page");
-await page.click(`.bop-page-wrap a.app[data-music-app="${real}"]`);
+await page.click(`.bop-page-wrap a.music-app[data-music-app="${real}"]`);
 await (await opened).close();
 await page.waitForSelector(".save-offer:not([hidden])");
 const offered = await page.textContent("[data-save-offer-name]");
 await Promise.all([page.waitForURL(/[?&]saved=/), page.click("[data-save-offer-yes]")]);
 const confirmed = await page.textContent(".notice");
-check("the save offer saves the app", Boolean(confirmed?.startsWith("Done.")), `offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`);
+check("the save offer saves the music app", Boolean(confirmed?.startsWith("Done.")), `offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`);
 const cookies = await desktop.cookies(base);
 const cookie = cookies.find((entry) => entry.name === "saved-music-app");
 check("cookie set", cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax", JSON.stringify(cookie));

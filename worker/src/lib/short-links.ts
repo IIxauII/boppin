@@ -6,10 +6,10 @@ import type { Fetcher } from "../types";
 const MAX_HOPS = 5;
 const BODY_LIMIT_BYTES = 512 * 1024;
 
-function asTrack(url: string, app: SourceMusicAppId): TrackRef | null {
+function asTrack(url: string, musicApp: SourceMusicAppId): TrackRef | null {
   try {
     const parsed = parseLink(url);
-    return parsed.kind === "track" && parsed.musicApp === app ? parsed : null;
+    return parsed.kind === "track" && parsed.musicApp === musicApp ? parsed : null;
   } catch (error) {
     if (error instanceof PasteError && error.code === "unsupported_type") throw error;
     return null;
@@ -25,9 +25,9 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
 
 /**
  * Short links answer with a redirect, or with an HTML page that contains the track URL. Either has
- * to lead to a song in the short link's own app, by the route its entry gives. A request that gets
- * no answer, or a page that breaks off mid-read, rejects with its own error: that is the App
- * failing, not the link leading nowhere. So is a 403, a 429 or a 5xx, the App blocking boppin or
+ * to lead to a song in the short link's own music app, by the route its entry gives. A request that gets
+ * no answer, or a page that breaks off mid-read, rejects with its own error: that is the music app
+ * failing, not the link leading nowhere. So is a 403, a 429 or a 5xx, the music app blocking boppin or
  * down: the same link can work a minute later.
  */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {

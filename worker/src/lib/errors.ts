@@ -16,7 +16,7 @@ export function keyRejected(error: unknown): error is AnsweredError {
 }
 
 /**
- * A queued finder's App refused the call for a reason that isn't the song's, such as a spent quota.
+ * A queued finder's music app refused the call for a reason that isn't the song's, such as a spent quota.
  * Its line takes it as no call made: the look isn't failed, and the bop is asked about again on its
  * next look.
  */
@@ -28,7 +28,7 @@ export class NotAnswered extends Error {
 }
 
 /**
- * The App says its own budget for the day is spent, while its line's count still allows the call:
+ * The music app says its own budget for the day is spent, while its line's count still allows the call:
  * the line takes it as no call made and asks the finder's `whenBudgetSpent` in the same turn.
  */
 export class BudgetSpent extends NotAnswered {
@@ -38,18 +38,18 @@ export class BudgetSpent extends NotAnswered {
   }
 }
 
-/** An App answered with a rate limit; the caller should fall back, not fail. */
+/** A music app answered with a rate limit; the caller should fall back, not fail. */
 export class ThrottledError extends Error {
   readonly retryAfterSeconds: number;
 
-  constructor(app: string, status: number, retryAfterSeconds: number) {
-    super(`${app} throttled the request (${status})`);
+  constructor(musicApp: string, status: number, retryAfterSeconds: number) {
+    super(`${musicApp} throttled the request (${status})`);
     this.name = "ThrottledError";
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
-/** Names no App: which services boppin asks behind a paste is its own business, not the visitor's. */
+/** Names no music app: which services boppin asks behind a paste is its own business, not the visitor's. */
 export function musicServiceNotAnswering(): PasteError {
   return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
 }

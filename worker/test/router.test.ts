@@ -1,6 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createApp } from "../src/app";
+import { createRouter } from "../src/router";
 import { CATALOG } from "@boppin/catalog";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
@@ -10,7 +10,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { HEALTHY, recordedFetcher, testApp, type Recorded } from "./helpers";
+import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { linesDrained } from "./lines";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
 
@@ -25,14 +25,14 @@ const EVERY_SOURCE_MUSIC_APP_ON = { TIDAL_CLIENT_ID: "test-id", TIDAL_CLIENT_SEC
 type Requester = (path: string, init?: RequestInit) => Promise<Response>;
 
 /** `settled` waits for the work each request left running after its answer (`ctx.waitUntil`). */
-function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch, options: Parameters<typeof testApp>[1] = {}): { request: Requester; settled: () => Promise<void> } {
-  const app = testApp(fetcher, options);
+function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch, options: Parameters<typeof testRouter>[1] = {}): { request: Requester; settled: () => Promise<void> } {
+  const router = testRouter(fetcher, options);
   const contexts: ExecutionContext[] = [];
   return {
     request: (path, init) => {
       const ctx = createExecutionContext();
       contexts.push(ctx);
-      return app.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
+      return router.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
     },
     settled: async () => {
       await Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
@@ -56,9 +56,9 @@ async function paste(request: Requester, url: string): Promise<string> {
   return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
 }
 
-/** Each App button's App, whether it is a search link, and its href, in page order. */
+/** Each music app button's music app, whether it is a search link, and its href, in page order. */
 function buttons(page: string): Array<{ musicApp: string; search: boolean; href: string }> {
-  return [...page.matchAll(/<a class="app app-([\w-]+)( is-search)?" href="([^"]+)"/g)].map((match) => ({
+  return [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?" href="([^"]+)"/g)].map((match) => ({
     musicApp: match[1] as string,
     search: match[2] !== undefined,
     href: match[3] as string,
@@ -208,7 +208,7 @@ describe("POST /api/paste", () => {
     expect(get.headers.get("Allow")).toBe("POST");
   });
 
-  it("answers a paste posted to the old /api/resolve as any unknown path, and asks no app", async () => {
+  it("answers a paste posted to the old /api/resolve as any unknown path, and asks no music app", async () => {
     const fake = recordedFetcher(HEALTHY);
     const { request } = setup(fake.fetch);
     const post = (path: string) => request(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url: SPOTIFY_LINK }).toString() });
@@ -315,7 +315,7 @@ describe("landing page", () => {
   });
 
   it("says an before a first switched-on source music app whose name starts with a vowel", async () => {
-    const sourceMusicApps = SOURCE_MUSIC_APPS.map((app) => (app.id === "spotify" ? { ...app, secrets: ["TEST_SPOTIFY_KEY"] } : app));
+    const sourceMusicApps = SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? { ...musicApp, secrets: ["TEST_SPOTIFY_KEY"] } : musicApp));
     const { request } = setup(undefined, { sourceMusicApps });
     expect(await (await postForm(request, SPOTIFY_LINK)).text()).toContain(
       '<p class="error" id="error" role="alert">Spotify links can&#39;t be converted yet. Paste an Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.</p>',
@@ -385,7 +385,7 @@ describe("landing page", () => {
     expect(page).toContain(`value="${"a".repeat(2048)}"`);
   });
 
-  it("lands a Maker with a Saved music app on the bop page, not in the App", async () => {
+  it("lands a Maker with a Saved music app on the bop page, not in the music app", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     // Deezer has a real link for this bop, so without the marker the bop page Auto-opens it.
@@ -405,7 +405,7 @@ describe("GET /s/<id>", () => {
     return { id, request };
   }
 
-  it("shows cover, title, artist and a button for every app", async () => {
+  it("shows cover, title, artist and a button for every music app", async () => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`);
     expect(response.status).toBe(200);
@@ -431,7 +431,7 @@ describe("GET /s/<id>", () => {
     expect(page).toContain('<a href="/privacy">Privacy and terms</a>');
   });
 
-  it("lists every App once, in the default order, search links among the real ones, with no group label", async () => {
+  it("lists every music app once, in the default order, search links among the real ones, with no group label", async () => {
     const { request } = setup();
     const bop = await seedBop(
       { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" },
@@ -455,12 +455,12 @@ describe("GET /s/<id>", () => {
     expect(page).not.toContain("No exact match");
   });
 
-  it("makes every button alike but for its end mark, and names it Open in <App> or <App> search", async () => {
+  it("makes every button alike but for its end mark, and names it Open in <music app> or <music app> search", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
     expect(page).toContain('<span class="name"><span class="sr-only">Open in </span>Apple Music</span>');
     expect(page).toContain('<span class="name">YouTube Music<span class="sr-only"> search</span></span>');
-    const ends = [...page.matchAll(/<a class="app [^>]*>.*?<\/span>(<span class="end" aria-hidden="true">.*?<\/span>)<\/a>/g)].map((match) => match[1]);
+    const ends = [...page.matchAll(/<a class="music-app [^>]*>.*?<\/span>(<span class="end" aria-hidden="true">.*?<\/span>)<\/a>/g)].map((match) => match[1]);
     expect(ends).toHaveLength(11);
     expect(new Set(ends).size).toBe(1);
     expect(ends[0]).toMatch(/<svg class="go" .*<svg class="find" /);
@@ -479,21 +479,21 @@ describe("GET /s/<id>", () => {
     const page = await (await request(`/s/${id}`)).text();
     expect(page).toContain(`<div class="cover" data-spin data-copy="${ORIGIN}/s/${id}"`);
     expect(page).toContain('<span class="copied" role="status" data-flash></span>');
-    const meta = page.slice(page.indexOf('<div class="meta">'), page.indexOf('<nav class="apps"'));
+    const meta = page.slice(page.indexOf('<div class="meta">'), page.indexOf('<nav class="music-apps"'));
     const pair = meta.slice(meta.indexOf('<div class="pass-on" hidden>'));
     expect(pair).toContain(`<button class="round" type="button" data-copy="${ORIGIN}/s/${id}" data-copy-failed="Couldn't copy" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">`);
     expect(pair).toContain('<span class="said" id="copy-said" role="status"></span>');
     expect(pair).toContain(`<button class="round" type="button" data-share="${ORIGIN}/s/${id}" data-title="Never Gonna Give You Up – Rick Astley" aria-label="Share" title="Share" hidden>`);
-    expect(page.slice(page.indexOf('<nav class="apps"'), page.indexOf("</main>"))).not.toContain("<button");
+    expect(page.slice(page.indexOf('<nav class="music-apps"'), page.indexOf("</main>"))).not.toContain("<button");
   });
 
-  it("starts every app button with that app's mark, hidden from screen readers and styled without inline style", async () => {
+  it("starts every music app button with that music app's mark, hidden from screen readers and styled without inline style", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
-    const buttons = [...page.matchAll(/<a class="app app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
+    const buttons = [...page.matchAll(/<a class="music-app music-app-([\w-]+)[^>]*>(.*?)<\/a>/g)];
     expect(buttons).toHaveLength(11);
-    for (const [, app, inside] of buttons) {
-      expect(inside, app).toMatch(/^<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="[^"]+" aria-hidden="true" focusable="false">.+?<\/svg><span class="name">/);
+    for (const [, musicApp, inside] of buttons) {
+      expect(inside, musicApp).toMatch(/^<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="[^"]+" aria-hidden="true" focusable="false">.+?<\/svg><span class="name">/);
     }
     expect(page).not.toContain(" style=");
   });
@@ -502,22 +502,22 @@ describe("GET /s/<id>", () => {
     const { id, request } = await seeded();
     const policy = (await request(`/s/${id}`)).headers.get("Content-Security-Policy") ?? "";
     const imgSrc = policy.split("; ").find((directive) => directive.startsWith("img-src "))?.split(" ").slice(1) ?? [];
-    const artworkHosts = CATALOG.flatMap((app) => app.artworkHosts ?? []);
+    const artworkHosts = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
     expect(artworkHosts).toContain("*.scdn.co");
     expect(imgSrc).toEqual(expect.arrayContaining(["'self'", "data:", ...artworkHosts.map((host) => `https://${host}`)]));
   });
 
-  it("offers saving an app only through the bar, whose Yes link each app button carries", async () => {
+  it("offers saving a music app only through the bar, whose Yes link each music app button carries", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
     expect(page).not.toContain(`href="/s/${id}?music-app=`);
-    expect(page).toMatch(new RegExp(`<a class="app app-deezer" [^>]*data-music-app="deezer" data-name="Deezer" data-save="/s/${id}\\?music-app=deezer">`));
+    expect(page).toMatch(new RegExp(`<a class="music-app music-app-deezer" [^>]*data-music-app="deezer" data-name="Deezer" data-save="/s/${id}\\?music-app=deezer">`));
     expect(page).toContain("<p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>");
     expect(page).toMatch(/<a class="btn yes" data-save-offer-yes [^>]*>Yes, skip it<\/a>/);
     expect(page).toMatch(/<button class="btn no" [^>]*data-save-offer-no>Not now<\/button>/);
   });
 
-  it("saving an app through the bar keeps it a year, confirms it with Undo, and Undo says it stopped", async () => {
+  it("saving a music app through the bar keeps it a year, confirms it with Undo, and Undo says it stopped", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
     const save = new RegExp(`data-music-app="deezer" [^>]*data-save="([^"]+)"`).exec(page)?.[1];
@@ -572,7 +572,7 @@ describe("GET /s/<id>", () => {
     // iMessage's link preview fetcher
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0",
     "WhatsApp/2.23.20.0 A",
-  ])("gives the preview bot %j the page with Open Graph tags, even with an app saved", async (userAgent) => {
+  ])("gives the preview bot %j the page with Open Graph tags, even with a music app saved", async (userAgent) => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`, { headers: { "User-Agent": userAgent, Cookie: "saved-music-app=deezer" } });
     expect(response.status).toBe(200);
@@ -755,8 +755,8 @@ describe("a bop page while a look runs", () => {
 
 describe("www", () => {
   it("redirects every www address to the bare domain, keeping path and query", async () => {
-    const app = testApp(recordedFetcher({}).fetch);
-    const visit = (url: string, init?: RequestInit) => app.fetch(new Request(url, init), env, createExecutionContext());
+    const router = testRouter(recordedFetcher({}).fetch);
+    const visit = (url: string, init?: RequestInit) => router.fetch(new Request(url, init), env, createExecutionContext());
 
     const page = await visit("https://www.boppin.test/s/Ab3dE9xZ?show=1");
     expect(page.status).toBe(308);
@@ -770,7 +770,7 @@ describe("www", () => {
 });
 
 describe("GET /change", () => {
-  it("clears the cookie and returns to the bop page, naming the app it stopped", async () => {
+  it("clears the cookie and returns to the bop page, naming the music app it stopped", async () => {
     const { request } = setup();
     const response = await request("/change?id=Ab3dE9xZ", { headers: { Cookie: "saved-music-app=deezer" } });
     expect(response.status).toBe(302);
@@ -778,7 +778,7 @@ describe("GET /change", () => {
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
   });
 
-  it("says which app stopped auto-opening, on the bop page and the landing page", async () => {
+  it("says which music app stopped auto-opening, on the bop page and the landing page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     const message = "Links won't open in Tidal automatically any more.";
@@ -794,7 +794,7 @@ describe("switching the Saved music app on the landing page", () => {
     return [...menu.matchAll(/<a href="([^"]+)" rel="nofollow">([^<]+)<\/a>/g)].map((match) => [match[2] as string, match[1] as string]);
   }
 
-  it("offers every other app in catalogue order, then Ask each time, instead of a Stop auto-opening link", async () => {
+  it("offers every other music app in catalogue order, then Ask each time, instead of a Stop auto-opening link", async () => {
     const { request } = setup();
     const page = await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text();
     expect(page).toContain("<span>Links open in Spotify</span>");
@@ -815,7 +815,7 @@ describe("switching the Saved music app on the landing page", () => {
     expect(page).not.toContain("Stop auto-opening");
   });
 
-  it("choosing an app saves it for a year and the landing page confirms the new app", async () => {
+  it("choosing a music app saves it for a year and the landing page confirms the new music app", async () => {
     const { request } = setup();
     const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
     const apple = menu.find(([label]) => label === "Apple Music")?.[1];
@@ -949,7 +949,7 @@ describe("the Privacy and terms link", () => {
   });
 
   it("is on the page for an error boppin didn't expect", async () => {
-    const app = createApp({
+    const router = createRouter({
       looksFor: () => {
         throw new Error("no store");
       },
@@ -957,7 +957,7 @@ describe("the Privacy and terms link", () => {
         throw new Error("no suggestions");
       },
     });
-    const response = await app.fetch(new Request(`${ORIGIN}/`), env, createExecutionContext());
+    const response = await router.fetch(new Request(`${ORIGIN}/`), env, createExecutionContext());
     expect(response.status).toBe(500);
     expect(await response.text()).toContain(LINK);
   });
@@ -1014,7 +1014,7 @@ describe("markdown for agents", () => {
     }
   });
 
-  it("answers a bop page with the song, its short link and every app's link, search links marked", async () => {
+  it("answers a bop page with the song, its short link and every music app's link, search links marked", async () => {
     const { request, settled } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     await settled();

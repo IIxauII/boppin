@@ -13,7 +13,7 @@ import { log } from "../lib/log";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import type { SecretValues } from "../secrets";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { findInnerTubeLink, INNERTUBE_SWITCH } from "./innertube";
 
@@ -45,7 +45,7 @@ export function canSearchYouTube(details: TrackMeta): boolean {
  * One search, and a second call only when it has a Topic upload. Throws `NotAnswered` when YouTube
  * refuses the key or the quota is spent, and any other error when a call gets no answer.
  */
-export async function findYouTubeLink(fetcher: Fetcher, details: TrackMeta, secrets: SecretValues, log: Log): Promise<AppLink | null> {
+export async function findYouTubeLink(fetcher: Fetcher, details: TrackMeta, secrets: SecretValues, log: Log): Promise<MusicAppLink | null> {
   const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, finder: "youtube" }));
   const query = new URLSearchParams({ part: "snippet", type: "video", regionCode: "DE", maxResults: String(SEARCH_RESULTS), q: `${details.artist} ${titleForSearch(details.title)}` });
   const ids = topicVideoIds(await call(SEARCH_LABEL, `${API}/search?${query}`));
@@ -56,7 +56,7 @@ export async function findYouTubeLink(fetcher: Fetcher, details: TrackMeta, secr
 }
 
 export interface YouTubeLook {
-  source(track: TrackOf<"youtube">): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"youtube">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 /**
@@ -149,7 +149,7 @@ function candidates(body: unknown): Candidate[] {
     const channel = field(snippet, "channelTitle");
     const durationMs = isoDurationMs(field(field(item, "contentDetails"), "duration") as string | undefined);
     if (typeof id !== "string" || !VIDEO_ID.test(id) || typeof title !== "string" || typeof channel !== "string" || !channel.endsWith(TOPIC)) return [];
-    // The link is written for YouTube Music, the Catalog's App, as MusicBrainz's are.
+    // The link is written for YouTube Music, the Catalog's music app, as MusicBrainz's are.
     return [{ trackId: id, url: youTubeLinks.canonical(id), title, artist: channel.slice(0, -TOPIC.length), album: null, durationMs, artworkUrl: null, isrc: null }];
   });
 }
@@ -171,7 +171,7 @@ function quotaExceeded(body: string | null): boolean {
  */
 export const youTubeFinder: QueuedFinder = {
   name: "youtube",
-  apps: ["youtube"],
+  musicApps: ["youtube"],
   secrets: YOUTUBE_SECRETS,
   switches: [INNERTUBE_SWITCH],
   canRun: canSearchYouTube,

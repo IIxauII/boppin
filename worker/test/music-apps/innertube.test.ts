@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NotAnswered } from "../../src/lib/errors";
-import { findInnerTubeLink } from "../../src/apps/innertube";
+import { findInnerTubeLink } from "../../src/music-apps/innertube";
 import type { TrackMeta } from "../../src/types";
 import searchNoneJson from "../fixtures/innertube-search-none.json?raw";
 import searchRickJson from "../fixtures/innertube-search-rick.json?raw";

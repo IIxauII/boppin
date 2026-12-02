@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
-import { audiomackLook } from "../../src/apps/audiomack";
+import { audiomackLook } from "../../src/music-apps/audiomack";
 import oembedJson from "../fixtures/audiomack-oembed.json?raw";
 import notFoundHtml from "../fixtures/audiomack-oembed-notfound.html?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
@@ -40,14 +40,14 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     expect(error).toMatchObject({ code: "not_found", message: "Audiomack doesn't have a song at that link." });
   });
 
-  it("fails as an app failure, not a message for the user, when oEmbed answers 500", async () => {
+  it("fails as a music app failure, not a message for the user, when oEmbed answers 500", async () => {
     const { look } = audiomack({ status: 500 });
     const error = await look.source(pasted("https://audiomack.com/burna-boy/song/last-last")).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(PasteError);
   });
 
-  it("fails as an app failure when the answer has no title", async () => {
+  it("fails as a music app failure when the answer has no title", async () => {
     const { look } = audiomack({ body: edited({ title: "" }) });
     await expect(look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).rejects.not.toBeInstanceOf(PasteError);
   });

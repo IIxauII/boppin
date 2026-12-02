@@ -44,7 +44,7 @@ export function lookParts(env: Env, base: LookBase): LookParts {
   const finders = switchedOn(secrets, base.allFinders ?? FINDERS);
   const isrcSources = switchedOn(secrets, base.allIsrcSources ?? ISRC_SOURCES);
   const sourceMusicApps = switchedOn(secrets, base.allSourceMusicApps ?? SOURCE_MUSIC_APPS);
-  // Built on first call, not here: building reads every finder's Apps, and a line counts a failure
+  // Built on first call, not here: building reads every finder's music apps, and a line counts a failure
   // there as a failed try, so it must happen inside the line's try. One that throws is tried again.
   let built: BopStore | undefined;
   const store = () => (built ??= bopStore({ db: env.DB, bops: env.BOPS, lines: env.LINES, finders, now, log }));

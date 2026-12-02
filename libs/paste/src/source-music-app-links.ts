@@ -1,13 +1,13 @@
-import type { AppId } from "@boppin/catalog";
+import type { MusicAppId } from "@boppin/catalog";
 import type { LinkUrl } from "./link-url";
-import { appleLinks } from "./apps/apple";
-import { audiomackLinks } from "./apps/audiomack";
-import { bandcampLinks } from "./apps/bandcamp";
-import { deezerLinks } from "./apps/deezer";
-import { qqMusicLinks } from "./apps/qqmusic";
-import { spotifyLinks } from "./apps/spotify";
-import { tidalLinks } from "./apps/tidal";
-import { youTubeLinks } from "./apps/youtube";
+import { appleLinks } from "./music-apps/apple";
+import { audiomackLinks } from "./music-apps/audiomack";
+import { bandcampLinks } from "./music-apps/bandcamp";
+import { deezerLinks } from "./music-apps/deezer";
+import { qqMusicLinks } from "./music-apps/qqmusic";
+import { spotifyLinks } from "./music-apps/spotify";
+import { tidalLinks } from "./music-apps/tidal";
+import { youTubeLinks } from "./music-apps/youtube";
 
 export interface TrackOf<A extends string> {
   kind: "track";
@@ -29,7 +29,7 @@ export interface ShortOf<A extends string> {
 export type LinkRead =
   | { kind: "track"; id: string; storefront?: string | null }
   | { kind: "short"; url: string }
-  /** An album, a playlist, an artist: a page of the App that isn't one song. */
+  /** An album, a playlist, an artist: a page of the music app that isn't one song. */
   | { kind: "other-page" }
   | { kind: "no-song" }
   /** A short-link host with no path: a host boppin knows, with nothing to read. */
@@ -43,9 +43,9 @@ export interface ShortLinkRoute {
 }
 
 interface LinkFacts<Read extends LinkRead> {
-  /** Null when the link isn't on one of the App's hosts. */
+  /** Null when the link isn't on one of the music app's hosts. */
   read(link: LinkUrl): Read | null;
-  /** For an App whose links have a form that is no URL. Null when `text` isn't in it. */
+  /** For a music app whose links have a form that is no URL. Null when `text` isn't in it. */
   readUri?(text: string): Read | null;
   /** `id` as `read` gave it. */
   canonical(id: string): string;
@@ -53,11 +53,11 @@ interface LinkFacts<Read extends LinkRead> {
 
 type ShortLinkRead = Extract<LinkRead, { kind: "short" | "no-path" }>;
 
-/** Only an App that gives a short-link route may read a link as a short one: the expander has a route for every short link. */
+/** Only a music app that gives a short-link route may read a link as a short one: the expander has a route for every short link. */
 export type SourceMusicAppLinks = (LinkFacts<Exclude<LinkRead, ShortLinkRead>> & { shortLinks?: undefined }) | (LinkFacts<LinkRead> & { shortLinks: ShortLinkRoute });
 
-/** Keyed by App, so none has two rows. A source music app is an App of the Catalog. */
-function table<K extends AppId>(entries: { [P in K]: SourceMusicAppLinks }): { [P in K]: SourceMusicAppLinks } {
+/** Keyed by music app, so none has two rows. A source music app is a music app of the Catalog. */
+function table<K extends MusicAppId>(entries: { [P in K]: SourceMusicAppLinks }): { [P in K]: SourceMusicAppLinks } {
   return entries;
 }
 

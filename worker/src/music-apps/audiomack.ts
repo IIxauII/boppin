@@ -5,9 +5,9 @@
  */
 import { PasteError, linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
 import { ask } from "../lib/http";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
-import { onAppHost } from "@boppin/catalog";
+import { onMusicAppHost } from "@boppin/catalog";
 
 export function audiomackLook(fetcher: Fetcher): AudiomackLook {
   return {
@@ -34,7 +34,7 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
 }
 
 export interface AudiomackLook {
-  source(track: TrackOf<"audiomack">): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"audiomack">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 interface OEmbed {
@@ -51,7 +51,7 @@ function text(value: unknown): string | null {
 
 /** The answer's own link, when it is an Audiomack song: a pasted alias slug leads to it. */
 function songId(url: unknown): string | null {
-  if (typeof url !== "string" || !onAppHost({ musicApp: "audiomack", url })) return null;
+  if (typeof url !== "string" || !onMusicAppHost({ musicApp: "audiomack", url })) return null;
   const link = linkIn(url);
   const read = link === null ? null : audiomackLinks.read(link);
   return read?.kind === "track" ? read.id : null;

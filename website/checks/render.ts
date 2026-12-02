@@ -8,22 +8,22 @@ import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
 import { arrivalUrl } from "../src/saved-music-app";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
-import { CATALOG, type AppId, type AppInfo } from "@boppin/catalog";
-import { liveLinks, type AppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
+import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
+import { liveLinks, type MusicAppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 
-// The Worker's search link for this song, which its finders hand over for an App with no real link.
+// The Worker's search link for this song, which its finders hand over for a music app with no real link.
 // Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
 // the Worker's search would cut.
-function searchLink(app: AppId, song: { title: string; artist: string }): AppLink {
-  const info = CATALOG.find((entry) => entry.id === app);
-  if (info === undefined) throw new Error(`unknown App: ${app}`);
-  return { musicApp: app, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
+function searchLink(musicApp: MusicAppId, song: { title: string; artist: string }): MusicAppLink {
+  const info = CATALOG.find((entry) => entry.id === musicApp);
+  if (info === undefined) throw new Error(`unknown music app: ${musicApp}`);
+  return { musicApp: musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
 }
 
 /** One per link host, as a finder would hand them over. */
-function exampleLinks(app: AppInfo): LiveLink[] {
-  return (app.linkHosts ?? []).map((host) => ({ musicApp: app.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
+function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
+  return (musicApp.linkHosts ?? []).map((host) => ({ musicApp: musicApp.id, url: `https://${host.replace(/^\*\./, "artist.")}/track/1` }));
 }
 
 export const ID = "Ab3dE9xZ";
@@ -39,14 +39,14 @@ const BOP: Bop = {
     { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
     searchLink("apple", track),
     { musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "fuzzy" },
-    ...(["youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] as const).map((app) => searchLink(app, track)),
+    ...(["youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] as const).map((musicApp) => searchLink(musicApp, track)),
   ],
 };
 
-/** No stored bop looks like this: it lets a found link swap in for every App at once. */
-const EVERY_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((app) => searchLink(app.id, track)) };
+/** No stored bop looks like this: it lets a found link swap in for every music app at once. */
+const EVERY_MUSIC_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((musicApp) => searchLink(musicApp.id, track)) };
 
-export const EVERY_APP_FOUND: LiveLink[] = CATALOG.flatMap((app) => exampleLinks(app).slice(0, 1));
+export const EVERY_MUSIC_APP_FOUND: LiveLink[] = CATALOG.flatMap((musicApp) => exampleLinks(musicApp).slice(0, 1));
 
 export const APPLE_LINK: LiveLink = { musicApp: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" };
 export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
@@ -66,13 +66,13 @@ export async function render(
   cookie: string | null,
   looking: boolean,
   country: string | null,
-  everyAppASearch = false,
+  everyMusicAppASearch = false,
   song: Song = {},
 ): Promise<Fulfilment> {
   const request = new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } });
   // Node's Request drops the `cf` a Worker's request carries.
   Object.defineProperty(request, "cf", { value: { country } });
-  const bop = everyAppASearch ? EVERY_APP_A_SEARCH : BOP;
+  const bop = everyMusicAppASearch ? EVERY_MUSIC_APP_A_SEARCH : BOP;
   const outcome = bopPageOutcome(request, new URL(request.url), { ...bop, recording: { ...bop.recording, ...song } }, looking);
   return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
 }

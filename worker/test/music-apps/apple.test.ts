@@ -9,7 +9,7 @@ import {
   type ApplePageCalls,
   type ApplePages,
   type ItunesGate,
-} from "../../src/apps/apple";
+} from "../../src/music-apps/apple";
 import type { TrackRef } from "@boppin/paste";
 import type { Fetcher } from "../../src/types";
 import searchHtml from "../fixtures/apple-search.html?raw";

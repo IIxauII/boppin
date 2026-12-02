@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
-import { parseTrackPage, spotifyLook } from "../../src/apps/spotify";
+import { parseTrackPage, spotifyLook } from "../../src/music-apps/spotify";
 import embedHtml from "../fixtures/spotify-embed.html?raw";
 import embedNotFoundHtml from "../fixtures/spotify-embed-notfound.html?raw";
 import embedTwoArtistsHtml from "../fixtures/spotify-embed-two-artists.html?raw";

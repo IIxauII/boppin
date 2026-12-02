@@ -1,6 +1,6 @@
 /**
- * Every request to an App goes through `ask`, which hands back one classified answer; what an answer
- * means is each App module's own rule. `readAll`, `readUntil` and `retryAfterSeconds` are exported
+ * Every request to a music app goes through `ask`, which hands back one classified answer; what an answer
+ * means is each music app module's own rule. `readAll`, `readUntil` and `retryAfterSeconds` are exported
  * for their own tests only.
  */
 import type { Fetcher } from "../types";
@@ -24,7 +24,7 @@ export interface AskOptions {
   read: Read;
   headers?: HeadersInit;
   refuses?: readonly number[];
-  /** For an App that says only in a refusal's body why it refused. Over `maxBytes`, the body is null. */
+  /** For a music app that says only in a refusal's body why it refused. Over `maxBytes`, the body is null. */
   readRefusal?: { maxBytes: number };
   redirect?: "manual";
   form?: Record<string, string>;
@@ -168,7 +168,7 @@ export async function readSmall(body: ReadableStream<Uint8Array> | null, maxByte
 
 /**
  * A body that doesn't declare its length is read in full before the check, which then counts UTF-16
- * code units: fine for pages from the Apps themselves, where the trade is worth it. This
+ * code units: fine for pages from the music apps themselves, where the trade is worth it. This
  * deliberately uses the runtime's `text()`: decoding a 700 kB page chunk by chunk in JavaScript
  * measured 10 to 40 ms of CPU on Workers, `text()` 3 to 5 ms.
  */

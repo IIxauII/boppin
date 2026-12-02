@@ -1,6 +1,6 @@
 import { env, runDurableObjectAlarm } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LiveMessage, AppLink, Recording } from "@boppin/bop";
+import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
 import { resetBops } from "./bops";
 
 const T0 = Date.now();
@@ -16,14 +16,14 @@ const RECORDING: Recording = {
   createdAt: T0,
   checkedAt: T0,
 };
-const SPOTIFY: AppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
-const APPLE: AppLink = { musicApp: "apple", trackId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
+const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const APPLE: MusicAppLink = { musicApp: "apple", trackId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
 const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
 
 const object = () => env.BOPS.getByName(RECORDING.id);
 
 /** A paste's look, wanted while Apple has no real link. A bop it joins is due unless `dueIfCheckedBy` says otherwise. */
-const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forApps: ["apple" as const], dueIfCheckedBy });
+const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forMusicApps: ["apple" as const], dueIfCheckedBy });
 
 /** A bop page's socket: every message it got, and whether the object closed it. */
 async function connect(): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
@@ -74,7 +74,7 @@ describe("a look's lock", () => {
     expect(await object().record(RECORDING, [APPLE], lock(T0 + 1))).toMatchObject({ joined: true, started: false });
   });
 
-  it("takes no lock for a paste whose bop, once joined, has a real link for every App the look is for", async () => {
+  it("takes no lock for a paste whose bop, once joined, has a real link for every music app the look is for", async () => {
     await object().record(RECORDING, [SPOTIFY, APPLE], null);
     expect(await object().record(RECORDING, [SPOTIFY], lock(T0))).toMatchObject({ joined: true, started: false });
     expect((await object().read())?.lookUntil).toBeNull();
@@ -96,7 +96,7 @@ describe("a look's lock", () => {
   });
 
   it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
-    const finders = Array.from({ length: 8 }, (_, i) => ({ finder: `finder${i}`, apps: ["youtube" as const] }));
+    const finders = Array.from({ length: 8 }, (_, i) => ({ finder: `finder${i}`, musicApps: ["youtube" as const] }));
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     // An answer undone by another shows only in some rounds.
     for (let round = 0; round < 20; round++) {

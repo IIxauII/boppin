@@ -9,7 +9,7 @@ import { ask } from "../lib/http";
 import { describe, log } from "../lib/log";
 import { artistsMatch, canMatchFuzzily, isFuzzyMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 
 export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknown>) => void): QqMusicLook {
@@ -28,7 +28,7 @@ export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknow
 }
 
 export interface QqMusicLook {
-  source(track: TrackOf<"qqmusic">): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"qqmusic">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 /**
@@ -94,7 +94,7 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<AppLink | null> {
+export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
   const key = `${details.artist} ${titleForSearch(details.title)}`.trim();
   const answer = await askQqMusic(fetcher, `${SEARCH}?key=${encodeURIComponent(key)}&format=json`, "QQ Music search");
   if (answer.kind === "failed") throw new Error(answer.reason);
@@ -171,7 +171,7 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
  */
 export const qqMusicFinder: QueuedFinder = {
   name: "qqmusic",
-  apps: ["qqmusic"],
+  musicApps: ["qqmusic"],
   secrets: [],
   canRun: canMatchFuzzily,
   queued: {

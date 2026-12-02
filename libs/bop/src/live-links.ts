@@ -1,10 +1,10 @@
-import { isRealMatch, type AppLink } from "./bop";
+import { isRealMatch, type MusicAppLink } from "./bop";
 
-/** A real link as a bop page swaps it in: which App, and where it opens. */
-export type LiveLink = Pick<AppLink, "musicApp" | "url">;
+/** A real link as a bop page swaps it in: which music app, and where it opens. */
+export type LiveLink = Pick<MusicAppLink, "musicApp" | "url">;
 
 /** Only the real links. */
-export function liveLinks(links: readonly AppLink[]): LiveLink[] {
+export function liveLinks(links: readonly MusicAppLink[]): LiveLink[] {
   return links.filter((link) => isRealMatch(link.match)).map(({ musicApp, url }) => ({ musicApp, url }));
 }
 

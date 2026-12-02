@@ -1,5 +1,5 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
-import { appName } from "@boppin/catalog";
+import { musicAppName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl } from "./link-url";
 import { PasteError } from "./refusals";
@@ -38,7 +38,7 @@ const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
   [/(^|\.)qobuz\.com$/, "Qobuz"],
 ];
 
-/** Also what `paste` answers words with, should they reach it: the app refuses words before calling `paste`. */
+/** Also what `paste` answers words with, should they reach it: the music app refuses words before calling `paste`. */
 export function notALink(): PasteError {
   return new PasteError("not_a_link", "That doesn't look like a link.", "song-link");
 }
@@ -49,7 +49,7 @@ function unknownSite(): PasteError {
 
 const BARE_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 
-/** `name` is an App boppin knows but takes no paste from, now or at all: what to paste instead names only switched-on source music apps, so never `name`. */
+/** `name` is a music app boppin knows but takes no paste from, now or at all: what to paste instead names only switched-on source music apps, so never `name`. */
 export function notASourceMusicApp(name: string): PasteError {
   return new PasteError("unsupported_service", `${name} links can't be converted yet.`, "song-link");
 }
@@ -67,9 +67,9 @@ export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
   const isrc = asIsrc(text);
   if (isrc !== null) return { kind: "isrc", isrc };
 
-  for (const app of SOURCE_MUSIC_APP_IDS) {
-    const read = SOURCE_MUSIC_APP_LINKS[app].readUri?.(text) ?? null;
-    if (read !== null) return parsed(app, read);
+  for (const musicApp of SOURCE_MUSIC_APP_IDS) {
+    const read = SOURCE_MUSIC_APP_LINKS[musicApp].readUri?.(text) ?? null;
+    if (read !== null) return parsed(musicApp, read);
   }
 
   const embedded = linkTextIn(text);
@@ -110,9 +110,9 @@ export function songSearchWords(input: string, ownHost?: string): string | null 
 /** Null when boppin doesn't know the link's host. */
 function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   const link = linkUrl(url);
-  for (const app of SOURCE_MUSIC_APP_IDS) {
-    const read = SOURCE_MUSIC_APP_LINKS[app].read(link);
-    if (read !== null) return parsed(app, read);
+  for (const musicApp of SOURCE_MUSIC_APP_IDS) {
+    const read = SOURCE_MUSIC_APP_LINKS[musicApp].read(link);
+    if (read !== null) return parsed(musicApp, read);
   }
 
   const { host, segments } = link;
@@ -129,25 +129,25 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   return null;
 }
 
-/** What the visitor is told about a link that is `app`'s but no song's is worded here, for every App alike. */
-function parsed(app: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
+/** What the visitor is told about a link that is `music app`'s but no song's is worded here, for every music app alike. */
+function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
-      return { kind: "track", musicApp: app, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[app].canonical(read.id) };
+      return { kind: "track", musicApp: musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
     case "short":
-      return { kind: "short", musicApp: app, url: read.url, canonical: read.url };
+      return { kind: "short", musicApp: musicApp, url: read.url, canonical: read.url };
     case "other-page":
       throw new PasteError("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
     case "no-song":
-      throw new PasteError("not_a_link", `That ${appName(app)} link doesn't point to a song.`);
+      throw new PasteError("not_a_link", `That ${musicAppName(musicApp)} link doesn't point to a song.`);
     // Its bare domain stays a link, and is refused as its https link is.
     case "no-path":
       throw unknownSite();
   }
 }
 
-/** The first track link of `app` in a short link's landing page. */
-export function findTrackUrl(text: string, app: SourceMusicAppId): string | null {
-  const page = SOURCE_MUSIC_APP_LINKS[app].shortLinks?.page;
+/** The first track link of `music app` in a short link's landing page. */
+export function findTrackUrl(text: string, musicApp: SourceMusicAppId): string | null {
+  const page = SOURCE_MUSIC_APP_LINKS[musicApp].shortLinks?.page;
   return page?.trackUrl.exec(text)?.[0] ?? null;
 }

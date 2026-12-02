@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { linksRoute, liveRoute, bopPageRoute } from "../src/bop-page-route";
-import { searchLink } from "../src/apps/app-links";
-import type { AppId } from "@boppin/catalog";
+import { searchLink } from "../src/music-apps/music-app-links";
+import type { MusicAppId } from "@boppin/catalog";
 import type { Bop, LinksAnswer } from "@boppin/bop";
 
 const ORIGIN = "https://boppin.test";
@@ -15,9 +15,9 @@ const BOP: Bop = {
   ],
 };
 
-const EVERY_APP: readonly AppId[] = ["spotify", "apple", "deezer", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
-/** A link for every App, stored in the Catalog's own order. */
-const FULL_BOP: Bop = { ...BOP, links: EVERY_APP.map((app) => BOP.links.find((link) => link.musicApp === app) ?? searchLink(app, BOP.recording)) };
+const EVERY_MUSIC_APP: readonly MusicAppId[] = ["spotify", "apple", "deezer", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
+/** A link for every music app, stored in the Catalog's own order. */
+const FULL_BOP: Bop = { ...BOP, links: EVERY_MUSIC_APP.map((musicApp) => BOP.links.find((link) => link.musicApp === musicApp) ?? searchLink(musicApp, BOP.recording)) };
 
 function store(looking = false, bop: Bop = BOP) {
   const asked: Array<{ id: string; byPerson: boolean }> = [];
@@ -37,68 +37,68 @@ function liveData(page: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
 
-/** A bop page's Apps top to bottom: the buttons that show, and the ones behind "More apps". */
-function apps(page: string): { shown: string[]; more: string[] } {
-  const ids = (part: string) => [...part.matchAll(/<a class="app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
+/** A bop page's music apps top to bottom: the buttons that show, and the ones behind "More apps". */
+function musicApps(page: string): { shown: string[]; more: string[] } {
+  const ids = (part: string) => [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
   const [shown = "", more = ""] = page.split("<details");
   return { shown: ids(shown), more: ids(more) };
 }
 
-/** One App's button on a bop page, from its opening tag to its closing one. */
-function appRow(page: string, app: AppId): string {
-  return new RegExp(`<a class="app [^>]*data-music-app="${app}".*?</a>`, "s").exec(page)?.[0] ?? "";
+/** One music app's button on a bop page, from its opening tag to its closing one. */
+function musicAppRow(page: string, musicApp: MusicAppId): string {
+  return new RegExp(`<a class="music-app [^>]*data-music-app="${musicApp}".*?</a>`, "s").exec(page)?.[0] ?? "";
 }
 
-async function appsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: string[]; more: string[] }> {
+async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: string[]; more: string[] }> {
   const response = await visit(ID, store(false, bop).open, { query: "?show=1", ...init });
   expect(response.status).toBe(200);
-  return apps(await response.text());
+  return musicApps(await response.text());
 }
 
-describe("bopPageRoute: the Apps of a bop page", () => {
+describe("bopPageRoute: the music apps of a bop page", () => {
   it("orders them by the visitor's country, five showing and the rest behind \"More apps\"", async () => {
-    expect(await appsFor({ country: "DE" })).toEqual({ shown: ["spotify", "youtube", "amazon", "apple", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
-    expect(await appsFor({ country: "FR" })).toEqual({ shown: ["spotify", "deezer", "youtube", "apple", "amazon"], more: ["qobuz", "tidal", "soundcloud", "audiomack", "bandcamp", "qqmusic"] });
-    expect(await appsFor({ country: "NG" })).toEqual({ shown: ["audiomack", "spotify", "apple", "youtube", "deezer"], more: ["tidal", "soundcloud", "bandcamp", "amazon", "qobuz", "qqmusic"] });
-    expect(await appsFor({ country: "KE" })).toEqual({ shown: ["spotify", "audiomack", "apple", "youtube", "deezer"], more: ["soundcloud", "bandcamp", "amazon", "tidal", "qobuz", "qqmusic"] });
+    expect(await musicAppsFor({ country: "DE" })).toEqual({ shown: ["spotify", "youtube", "amazon", "apple", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
+    expect(await musicAppsFor({ country: "FR" })).toEqual({ shown: ["spotify", "deezer", "youtube", "apple", "amazon"], more: ["qobuz", "tidal", "soundcloud", "audiomack", "bandcamp", "qqmusic"] });
+    expect(await musicAppsFor({ country: "NG" })).toEqual({ shown: ["audiomack", "spotify", "apple", "youtube", "deezer"], more: ["tidal", "soundcloud", "bandcamp", "amazon", "qobuz", "qqmusic"] });
+    expect(await musicAppsFor({ country: "KE" })).toEqual({ shown: ["spotify", "audiomack", "apple", "youtube", "deezer"], more: ["soundcloud", "bandcamp", "amazon", "tidal", "qobuz", "qqmusic"] });
   });
 
-  it("shows QQ Music first in mainland China, the one country it plays in, and the Apps that don't play there last", async () => {
-    expect(await appsFor({ country: "CN" })).toEqual({ shown: ["qqmusic", "apple", "soundcloud", "audiomack", "bandcamp"], more: ["spotify", "youtube", "amazon", "deezer", "tidal", "qobuz"] });
-    expect(await appsFor({ country: "HK" })).toEqual({ shown: ["spotify", "youtube", "apple", "tidal", "soundcloud"], more: ["audiomack", "bandcamp", "amazon", "deezer", "qobuz", "qqmusic"] });
+  it("shows QQ Music first in mainland China, the one country it plays in, and the music apps that don't play there last", async () => {
+    expect(await musicAppsFor({ country: "CN" })).toEqual({ shown: ["qqmusic", "apple", "soundcloud", "audiomack", "bandcamp"], more: ["spotify", "youtube", "amazon", "deezer", "tidal", "qobuz"] });
+    expect(await musicAppsFor({ country: "HK" })).toEqual({ shown: ["spotify", "youtube", "apple", "tidal", "soundcloud"], more: ["audiomack", "bandcamp", "amazon", "deezer", "qobuz", "qqmusic"] });
   });
 
   it.each([undefined, null, "XX", "T1", "de", "Germany"])("gives the default order to a visit with the country %s", async (country) => {
-    expect(await appsFor({ country })).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
+    expect(await musicAppsFor({ country })).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
   });
 
-  it("puts the Apps that don't play in the visitor's country after the ones that do, looking the same", async () => {
+  it("puts the music apps that don't play in the visitor's country after the ones that do, looking the same", async () => {
     // South Korea: no Amazon Music, Deezer, Tidal or Qobuz.
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "KR" });
     const page = await response.text();
-    expect(apps(page)).toEqual({ shown: ["youtube", "spotify", "apple", "soundcloud", "audiomack"], more: ["bandcamp", "amazon", "deezer", "tidal", "qobuz", "qqmusic"] });
-    const classes = [...page.matchAll(/<a class="app app-(\w+)([^"]*)"/g)].map((match) => match[2]);
+    expect(musicApps(page)).toEqual({ shown: ["youtube", "spotify", "apple", "soundcloud", "audiomack"], more: ["bandcamp", "amazon", "deezer", "tidal", "qobuz", "qqmusic"] });
+    const classes = [...page.matchAll(/<a class="music-app music-app-(\w+)([^"]*)"/g)].map((match) => match[2]);
     expect(new Set(classes)).toEqual(new Set(["", " is-search"]));
     expect(page).not.toMatch(/Not in|South Korea/);
   });
 
-  it("has no \"More apps\" for five Apps or fewer", async () => {
+  it("has no \"More apps\" for five music apps or fewer", async () => {
     const five: Bop = { ...FULL_BOP, links: FULL_BOP.links.slice(0, 5) };
     const page = await (await visit(ID, store(false, five).open, { country: "DE" })).text();
-    expect(apps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "deezer", "tidal"], more: [] });
+    expect(musicApps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "deezer", "tidal"], more: [] });
     expect(page).not.toContain("<summary");
   });
 
-  it("says how many Apps are behind \"More apps\"", async () => {
+  it("says how many music apps are behind \"More apps\"", async () => {
     const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "DE" })).text();
     expect(page).toMatch(/<summary>.*More apps<span class="count">6<\/span>.*<\/summary>/s);
   });
 
-  it("shows the marks of the Apps behind \"More apps\" on it, but never TIDAL's, whose diamond mustn't be overlapped", async () => {
+  it("shows the marks of the music apps behind \"More apps\" on it, but never TIDAL's, whose diamond mustn't be overlapped", async () => {
     const stack = async (country: string) => {
       const page = await (await visit(ID, store(false, FULL_BOP).open, { query: "?show=1", country })).text();
       const marks = /<span class="stack">(.*?)<\/span>More apps/s.exec(page)?.[1] ?? "";
-      return [...marks.matchAll(/<span class="app-(\w+)"><svg /g)].map((match) => match[1]);
+      return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /g)].map((match) => match[1]);
     };
     expect(await stack("DE")).toEqual(["soundcloud", "qobuz", "audiomack", "bandcamp"]);
     expect(await stack("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
@@ -107,14 +107,14 @@ describe("bopPageRoute: the Apps of a bop page", () => {
   it("puts the Saved music app first whatever the country, tagged \"Saved\"", async () => {
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE", headers: { Cookie: "saved-music-app=tidal" } });
     const page = await response.text();
-    expect(apps(page)).toEqual({ shown: ["tidal", "spotify", "youtube", "amazon", "apple"], more: ["deezer", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
+    expect(musicApps(page)).toEqual({ shown: ["tidal", "spotify", "youtube", "amazon", "apple"], more: ["deezer", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(page.match(/<span class="tag">Saved<\/span>/g)).toHaveLength(1);
     expect(page).toMatch(/data-music-app="tidal"[^>]*>.*?Tidal.*?<span class="tag">Saved<\/span>.*?data-music-app="spotify"/s);
   });
 
-  it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other App: \"Tidal search\" or \"Open in Tidal\"", async () => {
+  it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other music app: \"Tidal search\" or \"Open in Tidal\"", async () => {
     const realTidal: Bop = { ...BOP, links: [...BOP.links.filter((link) => link.musicApp !== "tidal"), { musicApp: "tidal", trackId: "1582390", url: "https://tidal.com/track/1582390", match: "isrc" }] };
-    const rows = await Promise.all([BOP, realTidal].map(async (bop) => appRow(await (await visit(ID, store(false, bop).open, { query: "?show=1" })).text(), "tidal")));
+    const rows = await Promise.all([BOP, realTidal].map(async (bop) => musicAppRow(await (await visit(ID, store(false, bop).open, { query: "?show=1" })).text(), "tidal")));
     for (const row of rows) expect(row).toMatch(/^<a [^>]*><svg class="ic" viewBox="0 0 24 24" [^>]*fill="currentColor" aria-hidden="true"[^>]*><path d="M12 4l-4 4/);
     expect(rows[0]).toContain('<span class="name">Tidal<span class="sr-only"> search</span></span>');
     expect(rows[1]).toContain('<span class="name"><span class="sr-only">Open in </span>Tidal</span>');
@@ -122,7 +122,7 @@ describe("bopPageRoute: the Apps of a bop page", () => {
 
   it("gives a Preview bot the default order and no \"Saved\" tag, whatever cookie and country its request carries", async () => {
     const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "FR", headers: { Cookie: "saved-music-app=tidal", "User-Agent": "Slackbot-LinkExpanding 1.0" } })).text();
-    expect(apps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
+    expect(musicApps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(page).not.toContain("Saved");
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
   });
@@ -180,7 +180,7 @@ describe("bopPageRoute: GET /s/<id>", () => {
     expect(liveData(await shown.text())).toMatchObject({ "saved-music-app": "tidal", "auto-open": "" });
   });
 
-  it("saves the App named by ?music-app= and comes back to the page, which confirms it", async () => {
+  it("saves the music app named by ?music-app= and comes back to the page, which confirms it", async () => {
     const response = await visit(ID, store().open, { query: "?music-app=tidal" });
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(`/s/${ID}?show=1&saved=tidal`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deezerGate, watchDeezer, type DeezerGate } from "../../src/apps/deezer";
+import { deezerGate, watchDeezer, type DeezerGate } from "../../src/music-apps/deezer";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
@@ -105,7 +105,7 @@ describe("the Deezer throttle gate", () => {
     expect(await throttled(gate, now)).toBe(false);
   });
 
-  it("ignores another App's 429", async () => {
+  it("ignores another music app's 429", async () => {
     const { gate, now, fetch } = isolate({ "https://itunes.apple.com/": REFUSED });
     await fetch("https://itunes.apple.com/search?term=x");
     expect(await throttled(gate, now)).toBe(false);

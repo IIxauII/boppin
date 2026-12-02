@@ -4,7 +4,7 @@ import type { PasteErrorCode, ShortRef, TrackRef } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { localLookups, type LocalLookupOptions } from "./lookups";
 import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
-import type { Bop, AppLink } from "@boppin/bop";
+import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 
 export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; code: PasteErrorCode | null; message: string; calls: number };
@@ -24,15 +24,15 @@ export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; c
  */
 export interface Steps {
   expand(short: ShortRef): Promise<Outcome<{ track: TrackRef }>>;
-  /** Asks Deezer: the one app that looks up an ISRC without a key. */
-  isrc(isrc: string): Promise<Outcome<{ track: TrackRef; meta: TrackMeta; link: AppLink }>>;
-  source(track: TrackRef): Promise<Outcome<{ meta: TrackMeta; link: AppLink }>>;
+  /** Asks Deezer: the one music app that looks up an ISRC without a key. */
+  isrc(isrc: string): Promise<Outcome<{ track: TrackRef; meta: TrackMeta; link: MusicAppLink }>>;
+  source(track: TrackRef): Promise<Outcome<{ meta: TrackMeta; link: MusicAppLink }>>;
   /** `finder` names one of the switched-on finders asked at once. A finder that can't run on `details` finds nothing. */
   findLinks(finder: string, details: TrackMeta): Promise<LinksFound>;
   /** `source` names one of the switched-on ISRC sources. */
   findIsrcs(source: string, ask: IsrcAsk): Promise<IsrcsFound>;
   recordPaste(look: PasteLook): Promise<PasteRecorded>;
-  recordFound(id: string, links: AppLink[]): Promise<void>;
+  recordFound(id: string, links: MusicAppLink[]): Promise<void>;
   recordLook(look: LookResult): Promise<Bop | null>;
 }
 

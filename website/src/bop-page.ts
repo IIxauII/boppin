@@ -1,7 +1,7 @@
-import { inVisitorOrder, type Country, appName, type AppId } from "@boppin/catalog";
+import { inVisitorOrder, type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { BopPageView } from "./saved-music-app";
-import { isRealMatch, LOOK_LOCK_MS, type AppLink, type Bop } from "@boppin/bop";
-import { appIcon } from "./app-icons";
+import { isRealMatch, LOOK_LOCK_MS, type MusicAppLink, type Bop } from "@boppin/bop";
+import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
 import { PRIVACY_LINK, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
 import { bopPageMarkdown } from "./markdown-pages";
@@ -19,16 +19,16 @@ const END = trusted(
 const OPEN_IN = "Open in ";
 
 /**
- * `data-save` is the link the save offer's Yes button takes to save this App. The accessible name
+ * `data-save` is the link the save offer's Yes button takes to save this music app. The accessible name
  * is "Open in Spotify" for a real link and "YouTube Music search" for a search link; the page's
  * script writes the same when it swaps a real link in, which is why the "Saved" tag sits beside
  * the name and not in it.
  */
-function appButton(link: AppLink, saveUrl: string, saved: boolean): SafeHtml {
-  const name = appName(link.musicApp);
+function musicAppButton(link: MusicAppLink, saveUrl: string, saved: boolean): SafeHtml {
+  const name = musicAppName(link.musicApp);
   const real = isRealMatch(link.match);
   const label = real ? html`<span class="sr-only">${OPEN_IN}</span>${name}` : html`${name}<span class="sr-only"> search</span>`;
-  return html`<a class="app app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${appIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
+  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
 }
 
 // The record's label is the same cover image, so it costs no second download.
@@ -50,13 +50,13 @@ const CHEVRON = trusted(
   '<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>',
 );
 const MARKS_ON_MORE = 4;
-// TIDAL's Design Guidelines forbid overlapping its diamond, so the next folded App's mark takes its place.
-const NEVER_STACKED: ReadonlySet<AppId> = new Set(["tidal"]);
+// TIDAL's Design Guidelines forbid overlapping its diamond, so the next folded music app's mark takes its place.
+const NEVER_STACKED: ReadonlySet<MusicAppId> = new Set(["tidal"]);
 
 // A <details>, so it opens with the page's script blocked.
-function moreApps(links: readonly AppLink[], button: (link: AppLink) => SafeHtml): SafeHtml | "" {
+function moreMusicApps(links: readonly MusicAppLink[], button: (link: MusicAppLink) => SafeHtml): SafeHtml | "" {
   if (links.length === 0) return "";
-  const marks = links.filter((link) => !NEVER_STACKED.has(link.musicApp)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="app-${link.musicApp}">${appIcon(link.musicApp)}</span>`);
+  const marks = links.filter((link) => !NEVER_STACKED.has(link.musicApp)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>More apps<span class="count">${links.length}</span>${CHEVRON}</summary>
       <div class="fold">${links.map(button)}</div>
@@ -82,7 +82,7 @@ function passOn(shortLink: string, headline: string, maker: boolean): SafeHtml {
 function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline: string): SafeHtml {
   const { recording } = bop;
   const { savedMusicAppView } = context;
-  const button = (link: AppLink) => appButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
+  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
   const { shown, more } = inVisitorOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
@@ -90,9 +90,9 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
     ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
     ${passOn(shortLink, headline, savedMusicAppView.maker !== null)}
   </div>
-  <nav class="apps" aria-label="Listen on">
+  <nav class="music-apps" aria-label="Listen on">
     ${shown.map(button)}
-    ${moreApps(more, button)}
+    ${moreMusicApps(more, button)}
   </nav>`;
 }
 
@@ -108,9 +108,9 @@ export interface BopPageContext {
 // The same for every song: a chat app often reads the page before a look has found the real links.
 const LISTEN_ON = "Listen on the music app you use.";
 
-// The page's script builds a selector from a found link's App id, so it takes no id outside this
+// The page's script builds a selector from a found link's music app id, so it takes no id outside this
 // shape. test/catalog.test.ts holds every Catalog id to it.
-export const APP_ID_PATTERN = /^[a-z0-9-]+$/;
+export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
 
 const AUTO_OPEN_MS = 10 * 1000;
 
@@ -125,8 +125,8 @@ function listen(livePath, linksPath, autoOpen) {
   var timer = setTimeout(stop, Math.max(0, LISTEN_MS - performance.now()));
 
   function turnReal(link) {
-    if (!link || !${APP_ID_PATTERN}.test(link.musicApp) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
-    var button = document.querySelector('a.app.is-search[data-music-app="' + link.musicApp + '"]');
+    if (!link || !${MUSIC_APP_ID_PATTERN}.test(link.musicApp) || typeof link.url !== "string" || link.url.indexOf("https://") !== 0) return;
+    var button = document.querySelector('a.music-app.is-search[data-music-app="' + link.musicApp + '"]');
     if (!button) return;
     var lead = document.createElement("span");
     lead.className = "sr-only";
@@ -134,7 +134,7 @@ function listen(livePath, linksPath, autoOpen) {
     button.href = link.url;
     button.querySelector(".name").replaceChildren(lead, button.getAttribute("data-name"));
     button.classList.remove("is-search");
-    // Later than this, a phone may no longer open an app without a tap (Android Chrome: 15 s).
+    // Later than this, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
     if (link.musicApp === autoOpen && performance.now() < AUTO_OPEN_MS) location.replace(link.url);
   }
   function apply(links) {
@@ -191,11 +191,11 @@ var offer = document.querySelector(".save-offer");
 if (!offer) return;
 
 document.addEventListener("click", function (event) {
-  var app = event.target.closest("a.app");
-  if (app) {
-    if (app.getAttribute("data-music-app") === body.getAttribute("data-saved-music-app")) return;
-    offer.querySelector("[data-save-offer-name]").textContent = app.getAttribute("data-name");
-    offer.querySelector("[data-save-offer-yes]").href = app.getAttribute("data-save");
+  var musicApp = event.target.closest("a.music-app");
+  if (musicApp) {
+    if (musicApp.getAttribute("data-music-app") === body.getAttribute("data-saved-music-app")) return;
+    offer.querySelector("[data-save-offer-name]").textContent = musicApp.getAttribute("data-name");
+    offer.querySelector("[data-save-offer-yes]").href = musicApp.getAttribute("data-save");
     offer.hidden = false;
     return;
   }
@@ -242,7 +242,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
 <footer class="foot">
   ${wordmark()}
   <a href="/">Share a bop</a>
-  ${savedMusicAppView.current === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${appName(savedMusicAppView.current)}</a>`}
+  ${savedMusicAppView.current === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${musicAppName(savedMusicAppView.current)}</a>`}
   ${PRIVACY_LINK}
 </footer>`,
   };

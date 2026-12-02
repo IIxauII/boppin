@@ -5,9 +5,9 @@ import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { SecretValues } from "../secrets";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
-import { onAppHost } from "@boppin/catalog";
+import { onMusicAppHost } from "@boppin/catalog";
 
 export const TIDAL_SECRETS = ["TIDAL_CLIENT_ID", "TIDAL_CLIENT_SECRET"] as const;
 
@@ -33,7 +33,7 @@ export interface TidalAccess {
 
 export interface TidalLook {
   /** The most popular of TIDAL's tracks with the ISRC, or null when TIDAL has none. Throws when TIDAL fails. */
-  findByIsrc(isrc: string, secrets: SecretValues): Promise<AppLink | null>;
+  findByIsrc(isrc: string, secrets: SecretValues): Promise<MusicAppLink | null>;
   /**
    * The ISRC of the search hit the fuzzy rule takes for `details`, or null. A paste is waiting, so
    * a refused call isn't sent again: it throws ThrottledError at once. Throws when TIDAL fails.
@@ -42,9 +42,9 @@ export interface TidalLook {
   /**
    * A pasted track's details, marked `notKept`: TIDAL's Developer Terms (v3.0) allow only
    * "temporary caching" of its metadata and cover art, so they serve to find the song on another
-   * App (#95). Throws a PasteError when TIDAL lacks the track or doesn't answer.
+   * Music app (#95). Throws a PasteError when TIDAL lacks the track or doesn't answer.
    */
-  source(track: TrackOf<"tidal">, secrets: SecretValues): Promise<{ meta: TrackMeta; link: AppLink }>;
+  source(track: TrackOf<"tidal">, secrets: SecretValues): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
 
 export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
@@ -188,17 +188,17 @@ interface TidalTrack {
 }
 
 /** One ISRC is on the original and on every compilation that carries it: the original is by far the most popular (#88). */
-function mostPopular(body: unknown, isrc: string): AppLink | null {
+function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   const data = (body as { data?: unknown } | null)?.data;
   if (!Array.isArray(data)) throw new Error("TIDAL tracks answer has no data");
-  let best: { link: AppLink; popularity: number } | null = null;
+  let best: { link: MusicAppLink; popularity: number } | null = null;
   for (const track of data as TidalTrack[]) {
     const { attributes } = track;
     if (typeof track.id !== "string" || typeof attributes?.isrc !== "string" || attributes.isrc.toUpperCase() !== isrc.toUpperCase()) continue;
     const href = attributes.externalLinks?.find((link) => link.meta?.type === "TIDAL_SHARING")?.href;
     if (typeof href !== "string") continue;
-    const link: AppLink = { musicApp: "tidal", trackId: track.id, url: href, match: "isrc" };
-    if (!onAppHost(link)) continue;
+    const link: MusicAppLink = { musicApp: "tidal", trackId: track.id, url: href, match: "isrc" };
+    if (!onMusicAppHost(link)) continue;
     const popularity = typeof attributes.popularity === "number" ? attributes.popularity : 0;
     if (best === null || popularity > best.popularity) best = { link, popularity };
   }
@@ -256,7 +256,7 @@ function metaOf(track: Resource, names: ReadonlyMap<unknown, string>): TrackMeta
   if (typeof attributes?.title !== "string" || attributes.title.length === 0) return null;
   const related = track.relationships?.artists?.data;
   const artists = (Array.isArray(related) ? related : []).flatMap((artist) => names.get(artist.id) ?? []);
-  // Other Apps put the version in the title: "Never Gonna Give You Up (Remastered)".
+  // Other music apps put the version in the title: "Never Gonna Give You Up (Remastered)".
   const version = text(attributes.version);
   return {
     title: version === null ? attributes.title : `${attributes.title} (${version})`,
@@ -289,7 +289,7 @@ function durationMs(value: unknown): number | null {
  */
 export const tidalFinder: Finder = {
   name: "tidal",
-  apps: ["tidal"],
+  musicApps: ["tidal"],
   secrets: TIDAL_SECRETS,
   canRun: (details) => details.isrc !== null,
   async find(details, { tidal, secrets }) {

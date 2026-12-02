@@ -5,7 +5,7 @@
 import type { PageOptions } from "./layout";
 
 // Values the frontmatter and the markdown body carry are written by boppin or come from a music
-// app; either way they are text, never markup.
+// Music app; either way they are text, never markup.
 const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/g;
 // Text can start a line ("- Intro" with no artist), where these would make it a heading or a list.
 const BLOCK_START = /^(?:[#+=-]|\d+(?=[.)]))/;
@@ -56,7 +56,7 @@ const BLOCK_PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", 
 
 /**
  * For a document page's own static markup only, never upstream text: it knows headings,
- * paragraphs, list items, links and code, and ../worker/test/app.test.ts fails when the privacy page uses
+ * paragraphs, list items, links and code, and ../worker/test/router.test.ts fails when the privacy page uses
  * any other element.
  */
 export function docMarkdown(markup: string): string {

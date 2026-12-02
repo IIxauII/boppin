@@ -6,9 +6,9 @@ import { describe } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
 import { artistsMatch, canMatchFuzzily, isFullMatch, isFuzzyMatch, pickBestMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
 import type { Finder } from "../real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
-import { asLink } from "./app-links";
+import { asLink } from "./music-app-links";
 
 /** Storefront for lookups that don't come with one: the German catalogue. */
 const DEFAULT_STOREFRONT = "de";
@@ -104,8 +104,8 @@ export interface AppleAccess {
 
 /** A failed page read rejects the whole call: no next hit, no retry, no gate change. */
 export interface AppleLook {
-  source(track: TrackOf<"apple">): Promise<{ meta: TrackMeta; link: AppLink }>;
-  findRealLink(details: TrackMeta): Promise<AppLink | null>;
+  source(track: TrackOf<"apple">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  findRealLink(details: TrackMeta): Promise<MusicAppLink | null>;
 }
 
 export interface ApplePages {
@@ -363,7 +363,7 @@ function searchTerm(source: TrackMeta): string {
 
 export const appleFinder: Finder = {
   name: "apple",
-  apps: ["apple"],
+  musicApps: ["apple"],
   secrets: [],
   canRun: canMatchFuzzily,
   async find(details, { apple }) {
