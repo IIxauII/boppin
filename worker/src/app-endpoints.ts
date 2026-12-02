@@ -1,5 +1,5 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
-import { CATALOG, inReaderOrder, type Country, type MusicAppId } from "@boppin/catalog";
+import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { readerCountry } from "@boppin/website";
 
 export interface MusicAppsAnswer {
@@ -8,13 +8,9 @@ export interface MusicAppsAnswer {
   musicApps: { id: MusicAppId; name: string }[];
 }
 
-/** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself. */
+/** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself (`@boppin/catalog/cases/`). */
 function musicApps(country: Country | null): MusicAppsAnswer {
-  const { shown, more } = inReaderOrder(
-    CATALOG.map(({ id, name }) => ({ musicApp: id, name })),
-    { country, savedMusicApp: null },
-  );
-  return { shown: shown.length, musicApps: [...shown, ...more].map(({ musicApp, name }) => ({ id: musicApp, name })) };
+  return { shown: MUSIC_APPS_SHOWN, musicApps: countryOrder(country).map((id) => ({ id, name: musicAppName(id) })) };
 }
 
 const ENDPOINTS: ReadonlyMap<string, (request: Request) => unknown> = new Map([
