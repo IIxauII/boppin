@@ -1,7 +1,7 @@
 import type { BopStore } from "./bop-store";
 import { Refusal, notALink, notASourceMusicApp, parseLink, refused, type TrackRef } from "@boppin/paste";
 import { musicAppNotAnswering } from "./lib/errors";
-import { describe } from "./lib/log";
+import { describe, logError } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
@@ -57,8 +57,6 @@ export interface Pasted {
   /** True when the link was already known and no music app had to be asked before the answer. */
   cached: boolean;
   upstreamCalls: number;
-  /** True while a look for the bop runs, this paste's own or an earlier one. */
-  looking: boolean;
   look: Promise<void> | null;
 }
 
@@ -75,10 +73,7 @@ export function createLooks(options: LooksOptions): Looks {
       const counter = counting(options.steps);
       const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...options, steps: counter.steps });
       // The look isn't counted: it runs after the answer.
-      const look = nextLook === null ? null : lookFor(bop, options, nextLook);
-      // Another paste's or opening's look may hold the lock: only the bop's object knows.
-      const looking = look !== null || ((await options.store.open(bop.recording.id))?.looking ?? false);
-      return { bop, cached, upstreamCalls: counter.calls(), looking, look };
+      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, options, nextLook) };
     },
 
     async open(id, byPerson) {
@@ -282,6 +277,18 @@ const NOTHING_FOUND: RealLinks = { links: [], details: {}, failed: false };
 
 function failure(outcome: Extract<Outcome<unknown>, { ok: false }>): Error {
   return outcome.refused === null ? new Error(outcome.error) : new Refusal(outcome.refused);
+}
+
+/** What a paste that threw ends in: its Refusal, or `lookFailed` for a failed step, which is logged. */
+export function pasteRefusal(error: unknown): Refusal {
+  if (error instanceof Refusal) return error;
+  logError({ event: "paste_failed", error: describe(error) });
+  return refused("lookFailed");
+}
+
+/** Whether music apps were asked before the answer, so a cache hit can be shown to have made no call. */
+export function pastedHeaders(pasted: Pick<Pasted, "cached" | "upstreamCalls">): Record<string, string> {
+  return { "X-Boppin-Cache": pasted.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(pasted.upstreamCalls) };
 }
 
 export { Refusal };

@@ -9,7 +9,8 @@ with the paste's in `libs/paste/answers/`.
 
 A share ID is random, so every saved bop holds `Ab3dE9xZ` in its place.
 
-`saved/` is written by the Worker's tests and never edited by hand; `by-hand/` holds hand-written
-answers, marked `"byHand"`: a music app no boppin app knows yet, and a bop whose look ended with a music
-app not answering. "Saved answers" in the root `CLAUDE.md` says how both work and how to rewrite the
+`saved/` is written by the Worker's tests and never edited by hand: a new song, a known song, a second
+paste while a look runs, and a bop whose look ended with a music app not answering (its link stays a
+search link). `by-hand/` holds hand-written answers, marked `"byHand"`: a music app no boppin app knows
+yet. "Saved answers" in the root `CLAUDE.md` says how both work and how to rewrite the
 saved ones on purpose.

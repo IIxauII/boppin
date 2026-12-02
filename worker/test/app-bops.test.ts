@@ -16,18 +16,22 @@ const APPLE_LINK = "https://music.apple.com/de/album/never-gonna-give-you-up/155
 /** A share ID is random: a saved answer holds this one in its place, so it changes only when the answer does. */
 const SAVED_ID = "Ab3dE9xZ";
 
-type Poster = (text: unknown, init?: { country?: string }) => Promise<Response>;
+/** As a boppin app posts: `{text}` as JSON, from Germany. */
+function bopsRequest(body: string, headers: Record<string, string> = {}): Request {
+  return new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body, cf: { country: "DE" } });
+}
+
+const textBody = (text: string) => JSON.stringify({ text });
 
 /** `settled` waits for the work each request left running after its answer (`ctx.waitUntil`). */
-function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch): { post: Poster; settled: () => Promise<void> } {
+function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch): { post: (text: string) => Promise<Response>; settled: () => Promise<void> } {
   const router = testRouter(fetcher);
   const contexts: ExecutionContext[] = [];
   return {
-    post: (text, { country = "DE" } = {}) => {
+    post: (text) => {
       const ctx = createExecutionContext();
       contexts.push(ctx);
-      const request = new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), cf: { country } });
-      return router.fetch(request, env, ctx);
+      return router.fetch(bopsRequest(textBody(text)), env, ctx);
     },
     settled: async () => {
       await Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
@@ -126,13 +130,26 @@ describe("POST /api/v1/bops", () => {
     await settled();
   });
 
+  it("leaves a search link for a music app that didn't answer during the look, with no look running after it", async () => {
+    const down = { status: 500 };
+    const { post, settled } = setup(recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": down, "https://itunes.apple.com/lookup": down }).fetch);
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+
+    const response = await post(SPOTIFY_LINK);
+    const answer = await response.clone().json<BopAnswer>();
+    expect(answer.looking).toBe(false);
+    expect(linkOf(answer, "apple")).toEqual({ id: "apple", name: "Apple Music", url: "https://music.apple.com/de/search?term=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", real: false });
+    await save("../libs/bop/answers/saved/v1/bops/music-app-not-answering.json", response, bop.id);
+  });
+
   it("keeps the paste alive past a caller that hangs up, so trying again finds the bop at once", async () => {
     const spotify = held("https://open.spotify.com/");
     const router = testRouter(spotify.fetch);
     const kept: Promise<unknown>[] = [];
     const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
-    const post = (context: ExecutionContext) =>
-      router.fetch(new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: SPOTIFY_LINK }) }), env, context);
+    const post = (context: ExecutionContext) => router.fetch(bopsRequest(textBody(SPOTIFY_LINK)), env, context);
 
     // Never awaited, as a share entry that gave up never reads it.
     void post(ctx);
@@ -155,8 +172,7 @@ describe("POST /api/v1/bops", () => {
 
     const router = testRouter(recordedFetcher(HEALTHY).fetch);
     const ctx = createExecutionContext();
-    const request = new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json", "CF-Connecting-IP": ip }, body: JSON.stringify({ text: SPOTIFY_LINK }) });
-    expect((await router.fetch(request, env, ctx)).status).toBe(200);
+    expect((await router.fetch(bopsRequest(textBody(SPOTIFY_LINK), { "CF-Connecting-IP": ip }), env, ctx)).status).toBe(200);
     await waitOnExecutionContext(ctx);
   });
 });
@@ -197,12 +213,11 @@ describe("a paste POST /api/v1/bops refuses", () => {
 
   it("a body that isn't {text} as nothing pasted, and one over 8 KiB as a paste too long", async () => {
     const router = testRouter(recordedFetcher(HEALTHY).fetch);
-    const send = (body: string, contentType = "application/json") =>
-      router.fetch(new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": contentType }, body }), env, createExecutionContext());
+    const send = (body: string) => router.fetch(bopsRequest(body), env, createExecutionContext());
     for (const body of ["", "not json", "[]", JSON.stringify({ url: SPOTIFY_LINK }), JSON.stringify({ text: 42 })]) {
       expect(await (await send(body)).json(), body).toMatchObject({ refusal: { code: "emptyPasteBox" } });
     }
-    expect(await (await send(JSON.stringify({ text: "x".repeat(9000) }))).json()).toMatchObject({ refusal: { code: "pasteTooLong" } });
+    expect(await (await send(textBody("x".repeat(9000)))).json()).toMatchObject({ refusal: { code: "pasteTooLong" } });
   });
 
   it("only a post, as any app endpoint", async () => {

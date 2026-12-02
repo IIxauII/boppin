@@ -1,11 +1,11 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, type Bop } from "@boppin/bop";
-import { Refusal, refused, type PasteInstead, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
+import { refused, type PasteInstead, type Refusal, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
+import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
-import { describe, logError } from "./lib/log";
-import type { Looks } from "./looks";
+import { pastedHeaders, pasteRefusal, type Looks } from "./looks";
 
 export interface MusicAppsAnswer {
   /** How many of `musicApps` come before More apps. */
@@ -52,6 +52,7 @@ export interface RefusalAnswer {
 /** What an app endpoint is answered with, put together for each request as the router does. */
 export interface AppParts {
   looks: Looks;
+  store: Pick<BopStore, "open">;
   /** The switched-on ones, which a Refusal's `pasteInstead` names. */
   sourceMusicApps: readonly { id: SourceMusicAppId }[];
 }
@@ -131,12 +132,11 @@ async function makeBop(request: Request, { url, ctx, parts }: AppCall): Promise<
     // The share entry gives up after 15 s: the paste carries on without it, so Try again finds the bop.
     ctx.waitUntil(pasting.then((pasted) => pasted.look ?? undefined, () => undefined));
     const pasted = await pasting;
-    // As the browser's paste: whether music apps were asked before the answer.
-    const headers = { ...PRIVATE, "X-Boppin-Cache": pasted.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(pasted.upstreamCalls) };
-    return Response.json(bopAnswer(pasted.bop, pasted.looking, url.origin, readerCountry(request)), { headers });
+    // Another paste's or opening's look may hold the lock: only the bop's object knows.
+    const looking = pasted.look !== null || ((await parts.store.open(pasted.bop.recording.id))?.looking ?? false);
+    return Response.json(bopAnswer(pasted.bop, looking, url.origin, readerCountry(request)), { headers: { ...PRIVATE, ...pastedHeaders(pasted) } });
   } catch (error) {
-    if (!(error instanceof Refusal)) logError({ event: "paste_failed", error: describe(error) });
-    return refusalAnswer(error instanceof Refusal ? error : refused("lookFailed"), parts.sourceMusicApps);
+    return refusalAnswer(pasteRefusal(error), parts.sourceMusicApps);
   }
 }
 

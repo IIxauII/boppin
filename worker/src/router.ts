@@ -4,7 +4,7 @@ import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
-import type { Pasted, Looks } from "./looks";
+import { pastedHeaders, pasteRefusal, type Pasted, type Looks } from "./looks";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
@@ -17,7 +17,7 @@ export interface RouterOptions {
    * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
    * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
    */
-  looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "connect">; sourceMusicApps: readonly SourceMusicApp[] };
+  looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "open" | "connect">; sourceMusicApps: readonly SourceMusicApp[] };
   /** Per request: the visitor's limit is counted from the request. */
   suggestFor(env: Env, request: Request): SongSuggest;
   /** `ENDED_VERSIONS` unless a test ends one for itself. */
@@ -79,16 +79,14 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       if (parseLink(pasted, url.hostname).kind === "words") throw songSearchNeedsScript();
       result = await looks.paste(pasted, url.hostname);
     } catch (error) {
-      if (!(error instanceof Refusal)) logError({ event: "paste_failed", error: describe(error) });
-      const refusal = error instanceof Refusal ? error : refused("lookFailed");
+      const refusal = pasteRefusal(error);
       const message = (language: Language) => refusalText(refusal, language, sourceMusicApps);
       if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))) }, refusal.status);
       return pasteFailedPage(request, url, { pasted, message, status: refusal.status, sourceMusicApps });
     }
     if (result.look !== null) ctx.waitUntil(result.look);
 
-    // The number of requests made to music apps before the answer, so a cache hit can be shown to have made none.
-    const headers = { "X-Boppin-Cache": result.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(result.upstreamCalls) };
+    const headers = pastedHeaders(result);
     const to = arrivalUrl(result.bop.recording.id);
     if (json) return pasteAnswer({ to }, 200, headers);
     return redirect(to, 303, headers);
