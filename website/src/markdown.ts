@@ -41,7 +41,7 @@ export function markdownResponse(options: PageOptions, markdown: string, status:
   headers.set("Content-Type", "text/markdown; charset=utf-8");
   headers.set("Vary", "Accept");
   headers.set("X-Content-Type-Options", "nosniff");
-  // The same as the HTML page: a page depends on the visitor's cookie.
+  // The same as the HTML page: a page depends on the reader's cookie.
   headers.set("Cache-Control", "private, no-store");
   headers.set("Content-Signal", CONTENT_SIGNAL);
   // The HTML page says noindex in a meta tag, which markdown has no place for.
@@ -56,7 +56,7 @@ const BLOCK_PREFIX: Record<string, string> = { h1: "# ", h2: "## ", h3: "### ", 
 
 /**
  * For a document page's own static markup only, never upstream text: it knows headings,
- * paragraphs, list items, links and code, and ../worker/test/app.test.ts fails when the privacy page uses
+ * paragraphs, list items, links and code, and ../worker/test/router.test.ts fails when the privacy page uses
  * any other element.
  */
 export function docMarkdown(markup: string): string {

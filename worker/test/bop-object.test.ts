@@ -1,6 +1,6 @@
 import { env, runDurableObjectAlarm } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LiveMessage, AppLink, Recording } from "@boppin/bop";
+import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
 import { resetBops } from "./bops";
 
 const T0 = Date.now();
@@ -16,16 +16,16 @@ const RECORDING: Recording = {
   createdAt: T0,
   checkedAt: T0,
 };
-const SPOTIFY: AppLink = { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
-const APPLE: AppLink = { provider: "apple", providerId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
+const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const APPLE: MusicAppLink = { musicApp: "apple", trackId: "1559885421", url: "https://music.apple.com/de/album/x/1559885420?i=1559885421", match: "fuzzy" };
 const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
 
 const object = () => env.BOPS.getByName(RECORDING.id);
 
 /** A paste's look, wanted while Apple has no real link. A bop it joins is due unless `dueIfCheckedBy` says otherwise. */
-const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forApps: ["apple" as const], dueIfCheckedBy });
+const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forMusicApps: ["apple" as const], dueIfCheckedBy });
 
-/** A share page's socket: every message it got, and whether the object closed it. */
+/** A bop page's socket: every message it got, and whether the object closed it. */
 async function connect(): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
   const response = await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }));
   expect(response.status).toBe(101);
@@ -74,7 +74,7 @@ describe("a look's lock", () => {
     expect(await object().record(RECORDING, [APPLE], lock(T0 + 1))).toMatchObject({ joined: true, started: false });
   });
 
-  it("takes no lock for a paste whose bop, once joined, has a real link for every App the look is for", async () => {
+  it("takes no lock for a paste whose bop, once joined, has a real link for every music app the look is for", async () => {
     await object().record(RECORDING, [SPOTIFY, APPLE], null);
     expect(await object().record(RECORDING, [SPOTIFY], lock(T0))).toMatchObject({ joined: true, started: false });
     expect((await object().read())?.lookUntil).toBeNull();
@@ -96,7 +96,7 @@ describe("a look's lock", () => {
   });
 
   it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
-    const finders = Array.from({ length: 8 }, (_, i) => ({ finder: `finder${i}`, apps: ["youtube" as const] }));
+    const finders = Array.from({ length: 8 }, (_, i) => ({ finder: `finder${i}`, musicApps: ["youtube" as const] }));
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     // An answer undone by another shows only in some rounds.
     for (let round = 0; round < 20; round++) {
@@ -107,16 +107,16 @@ describe("a look's lock", () => {
   });
 });
 
-describe("an open share page's socket", () => {
+describe("an open bop page's socket", () => {
   it("gets the bop's real links, then each real link as it is found, then done", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
     await settle();
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ provider: "spotify", url: SPOTIFY.url }] }]);
+    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }]);
 
     await object().found([APPLE]);
     await settle();
-    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ provider: "apple", url: APPLE.url }] });
+    expect(page.messages.at(-1)).toEqual<LiveMessage>({ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] });
 
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
@@ -130,24 +130,24 @@ describe("an open share page's socket", () => {
     await object().finishLook(DETAILS, [APPLE]);
     await Promise.all(pages.map((page) => page.closed));
     for (const page of pages) {
-      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ provider: "apple", url: APPLE.url }] }, { type: "done" }]);
+      expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
     }
   });
 
   it("sends a found link only once, and nothing for a link that was already real", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();
-    await object().found([APPLE, { ...SPOTIFY, providerId: "other", url: "https://open.spotify.com/track/other", match: "isrc" }]);
+    await object().found([APPLE, { ...SPOTIFY, trackId: "other", url: "https://open.spotify.com/track/other", match: "isrc" }]);
     await object().finishLook(DETAILS, [APPLE]);
     await page.closed;
-    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ provider: "apple", url: APPLE.url }] }, { type: "done" }]);
+    expect(page.messages.slice(1)).toEqual<LiveMessage[]>([{ type: "link", links: [{ musicApp: "apple", url: APPLE.url }] }, { type: "done" }]);
   });
 
   it("gets the snapshot and done at once when no look is running", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
     const page = await connect();
     await page.closed;
-    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ provider: "spotify", url: SPOTIFY.url }] }, { type: "done" }]);
+    expect(page.messages).toEqual<LiveMessage[]>([{ type: "snapshot", links: [{ musicApp: "spotify", url: SPOTIFY.url }] }, { type: "done" }]);
   });
 
   it("gets done when the look's time runs out before it ended", async () => {

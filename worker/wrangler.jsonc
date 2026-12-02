@@ -10,7 +10,7 @@
   // boppin.de's static files are the website's, served from here in the same deploy.
   "assets": { "directory": "../website/public" },
   // Custom Domains: the deploy creates the DNS records and certificates. www only redirects to
-  // the bare domain (see src/app.ts).
+  // the bare domain (see src/router.ts).
   "routes": [
     { "pattern": "boppin.de", "custom_domain": true },
     { "pattern": "www.boppin.de", "custom_domain": true }
@@ -29,7 +29,7 @@
   // finder's call (see src/line.ts).
   "durable_objects": {
     "bindings": [
-      { "name": "BOPS", "class_name": "BopObject" },
+      { "name": "BOPS", "class_name": "BopsObject" },
       { "name": "LINES", "class_name": "Line" }
     ]
   },
@@ -38,7 +38,10 @@
     { "tag": "v1", "new_sqlite_classes": ["BopObject"] },
     { "tag": "v2", "new_sqlite_classes": ["MusicBrainzLine"] },
     // The calls waiting in the old line are dropped with it: their bops fall due on the next re-check.
-    { "tag": "v3", "deleted_classes": ["MusicBrainzLine"], "new_sqlite_classes": ["Line"] }
+    { "tag": "v3", "deleted_classes": ["MusicBrainzLine"], "new_sqlite_classes": ["Line"] },
+    // Deletes every bop: the new class's tables say music_app and track_id, so no code reads the old
+    // names (migrations/0003 empties the index with it). A line's call for a deleted bop finds no bop.
+    { "tag": "v4", "deleted_classes": ["BopObject"], "new_sqlite_classes": ["BopsObject"] }
   ],
   // Per visitor, keyed on the IP address: a brake on scripts, not a quota. Counts are approximate
   // and kept per Cloudflare location (see src/visitor-limit.ts). Links aren't limited.

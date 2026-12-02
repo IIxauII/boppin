@@ -5,14 +5,14 @@ import { Line } from "../src/index";
 import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
 import { lineOf } from "../src/line";
 import { FINDERS, type AnyFinder, type QueuedFinder } from "../src/real-links";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../src/types";
 import { resetBops, testBopStore } from "./bops";
 import { fakeQueuedFinder, fakeQueuedIsrcSource } from "./lines";
 import { musicBrainzSearches } from "./musicbrainz";
 
 const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const SPOTIFY: AppLink = { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
 const DEEZER_TRACK = "https://api.deezer.com/track/3135556";
 const DEEZER_SUGGEST = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
 const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";

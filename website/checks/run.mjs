@@ -1,4 +1,4 @@
-// The website's tests run no browser, so this is the only place the share page's and the
+// The website's tests run no browser, so this is the only place the bop page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // /s/<id>/links, /api/paste, /api/suggest and every address outside the site.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -12,7 +12,7 @@ import { chromium } from "playwright";
 const bundleDir = mkdtempSync(join(tmpdir(), "page-checks-"));
 const bundle = join(bundleDir, "render.mjs");
 await build({ entryPoints: [new URL("./render.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
-const { render, renderLanding, renderPasteFailed, renderPasted, renderRefused, renderSuggestions, SUGGESTED_ROWS, ID, PAGE, ARRIVAL, LIVE, LINKS, wire, APPLE_LINK, TIDAL_LINK, EVERY_APP_FOUND } = await import(pathToFileURL(bundle).href);
+const { render, renderLanding, renderPasteFailed, renderPasted, renderRefused, renderSuggestions, SUGGESTED_ROWS, ID, PAGE, ARRIVAL, LIVE, LINKS, wire, APPLE_LINK, TIDAL_LINK, EVERY_MUSIC_APP_FOUND } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
 
 const APPLE = APPLE_LINK.url;
@@ -45,8 +45,8 @@ const stopClock = (page) => page.clock.pauseAt(Date.now() + 1000);
 const RECORD_SETTLES = 12_000;
 const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
 const clipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
-// A clicked App button opens its App in a new tab, and Auto-open goes to one: no check may reach a real one.
-const noOutsideAddress = (context) => context.route((url) => url.hostname !== "boppin.test", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>An App</title>" }));
+// A clicked music app button opens its music app in a new tab, and Auto-open goes to one: no check may reach a real one.
+const noOutsideAddress = (context) => context.route((url) => url.hostname !== "boppin.test", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>A music app</title>" }));
 const COPY_LINK = ".pass-on [data-copy]";
 const copyLinkSays = (page) => page.locator("#copy-said").textContent();
 const coverSays = (page) => page.locator(".cover .copied").textContent();
@@ -60,9 +60,9 @@ const browser = await chromium.launch();
 /**
  * `socket(ws, seen)` plays the Bop's object; `socket: null` leaves the socket unrouted, so it fails
  * to open. `links` are the links /s/<id>/links answers. `beforeLoad(context)` runs before the page loads.
- * `everyAppASearch` renders a search link for every Catalog App, and `song` another title, artist or album.
+ * `everyMusicAppASearch` renders a search link for every Catalog music app, and `song` another title, artist or album.
  */
-async function open({ cookie = null, looking = true, country = null, script = true, everyAppASearch = false, song = {}, viewport = { width: 390, height: 844 }, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad }) {
+async function open({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = { width: 390, height: 844 }, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad }) {
   const context = await browser.newContext({ reducedMotion, colorScheme, permissions, javaScriptEnabled: script, viewport });
   await noOutsideAddress(context);
   await beforeLoad?.(context);
@@ -73,7 +73,7 @@ async function open({ cookie = null, looking = true, country = null, script = tr
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });
-  await page.route(`${PAGE}*`, async (route) => route.fulfill(await render(route.request().url(), cookie, looking, country, everyAppASearch, song)));
+  await page.route(`${PAGE}*`, async (route) => route.fulfill(await render(route.request().url(), cookie, looking, country, everyMusicAppASearch, song)));
   await page.route(LINKS, async (route) => {
     seen.linkFetches++;
     await route.fulfill({ status: 200, contentType: "application/json", body: wire.links(links) });
@@ -92,17 +92,17 @@ async function open({ cookie = null, looking = true, country = null, script = tr
 }
 
 const TIDAL = TIDAL_LINK.url;
-const order = (page) => page.$$eval("a.app", (all) => all.map((a) => a.dataset.app).join(" "));
-const buttonStyles = (page) => page.$$eval("a.app", (all) => new Set(all.map((a) => { const s = getComputedStyle(a); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.color, s.opacity, s.fontWeight, a.getBoundingClientRect().height].join("|"); })).size);
-const boxes = (page) => page.$$eval("a.app", (all) => all.map((a) => { const r = a.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }));
+const order = (page) => page.$$eval("a.music-app", (all) => all.map((a) => a.dataset.musicApp).join(" "));
+const buttonStyles = (page) => page.$$eval("a.music-app", (all) => new Set(all.map((a) => { const s = getComputedStyle(a); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.color, s.opacity, s.fontWeight, a.getBoundingClientRect().height].join("|"); })).size);
+const boxes = (page) => page.$$eval("a.music-app", (all) => all.map((a) => { const r = a.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }));
 const appleState = (page) =>
-  page.$eval('a.app[data-app="apple"]', (a) => ({
+  page.$eval('a.music-app[data-music-app="apple"]', (a) => ({
     search: a.classList.contains("is-search"),
     href: a.href,
     go: Number(getComputedStyle(a.querySelector(".go")).opacity),
     find: Number(getComputedStyle(a.querySelector(".find")).opacity),
   }));
-const appleTurnsReal = (page, timeout) => page.waitForFunction(() => !document.querySelector('a.app[data-app="apple"]').classList.contains("is-search"), null, { timeout });
+const appleTurnsReal = (page, timeout) => page.waitForFunction(() => !document.querySelector('a.music-app[data-music-app="apple"]').classList.contains("is-search"), null, { timeout });
 /** Records every change to the page outside Apple's button, from now on. */
 const watchOutsideApple = (page) =>
   page.evaluate(() => {
@@ -110,7 +110,7 @@ const watchOutsideApple = (page) =>
     new MutationObserver((records) => {
       for (const record of records) {
         const element = record.target.nodeType === Node.ELEMENT_NODE ? record.target : record.target.parentElement;
-        if (!element?.closest('a.app[data-app="apple"]')) window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
+        if (!element?.closest('a.music-app[data-music-app="apple"]')) window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
       }
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   });
@@ -150,10 +150,10 @@ const watchOutsideApple = (page) =>
 {
   const { page, context, problems } = await open({ country: "DE", socket: (ws) => setTimeout(() => ws.send(wire.found([TIDAL_LINK])), 500) });
   const before = await order(page);
-  const tidal = page.locator('a.app[data-app="tidal"]');
-  check("from Germany five Apps show and the rest are behind a closed \"More apps\"", before === "spotify youtube amazon apple deezer tidal soundcloud qobuz audiomack bandcamp qqmusic" && (await page.locator("a.app:visible").count()) === 5 && !(await tidal.isVisible()), before);
+  const tidal = page.locator('a.music-app[data-music-app="tidal"]');
+  check("from Germany five music apps show and the rest are behind a closed \"More apps\"", before === "spotify youtube amazon apple deezer tidal soundcloud qobuz audiomack bandcamp qqmusic" && (await page.locator("a.music-app:visible").count()) === 5 && !(await tidal.isVisible()), before);
   check('"More apps" says how many it holds', (await page.locator("details.more summary").innerText()).replace(/\s+/g, " ").trim() === "More apps 6");
-  await page.waitForFunction(() => !document.querySelector('a.app[data-app="tidal"]').classList.contains("is-search"), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('a.music-app[data-music-app="tidal"]').classList.contains("is-search"), null, { timeout: 5000 }).catch(() => {});
   check("a real link swaps into a button behind the closed \"More apps\", and nothing is reordered", (await tidal.getAttribute("href")) === TIDAL && !(await tidal.isVisible()) && (await order(page)) === before && problems.length === 0, `${await tidal.getAttribute("href")} ${await order(page)} ${problems.join("; ")}`);
   await page.locator("details.more summary").click();
   check("opened, it shows the found link as a real one", (await tidal.isVisible()) && (await page.getByRole("link", { name: "Open in Tidal", exact: true }).count()) === 1);
@@ -164,25 +164,25 @@ const watchOutsideApple = (page) =>
 for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 255, 255)"]]) {
   const { page, context } = await open({ country: "DE", looking: false, colorScheme });
   await page.locator("details.more summary").click();
-  const tidal = page.locator('a.app[data-app="tidal"]');
+  const tidal = page.locator('a.music-app[data-music-app="tidal"]');
   const row = await tidal.evaluate((a) => {
     const font = (name) => { const style = getComputedStyle(name); return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" "); };
-    const spotify = document.querySelector('a.app[data-app="spotify"]');
+    const spotify = document.querySelector('a.music-app[data-music-app="spotify"]');
     return { fill: getComputedStyle(a.querySelector("svg.ic path")).fill, font: font(a.querySelector(".name")), spotifyFont: font(spotify.querySelector(".name")), height: a.getBoundingClientRect().height, spotify: spotify.getBoundingClientRect().height };
   });
   check(`${colorScheme}: TIDAL's diamond is ${ink}, its name in the same font as Spotify's, on a row as tall as the others`, row.fill === ink && row.font === row.spotifyFont && row.height === row.spotify, JSON.stringify(row));
   check(`${colorScheme}: a Tidal search link is named "Tidal search"`, (await page.getByRole("link", { name: "Tidal search", exact: true }).count()) === 1);
   const stack = await page.$$eval("details.more .stack > span", (all) => all.map((span) => span.className).join(" "));
-  check(`${colorScheme}: "More apps" shows no TIDAL mark`, stack === "app-soundcloud app-qobuz app-audiomack app-bandcamp", stack);
+  check(`${colorScheme}: "More apps" shows no TIDAL mark`, stack === "music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp", stack);
   await context.close();
 }
 
 {
   const { page, context } = await open({ country: "DE", script: false, looking: false });
-  const hidden = page.locator('a.app[data-app="soundcloud"]');
+  const hidden = page.locator('a.music-app[data-music-app="soundcloud"]');
   const closed = !(await hidden.isVisible());
   await page.locator("details.more summary").click();
-  check('"More apps" opens with the page\'s script blocked', closed && (await hidden.isVisible()) && (await page.locator("a.app:visible").count()) === 11);
+  check('"More apps" opens with the page\'s script blocked', closed && (await hidden.isVisible()) && (await page.locator("a.music-app:visible").count()) === 11);
   check("every button has the same border, colour, weight and height, behind \"More apps\" too", (await buttonStyles(page)) === 1);
   await page.locator("details.more summary").press("Enter");
   check("and closes again from the keyboard", !(await hidden.isVisible()));
@@ -190,11 +190,11 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
 }
 
 {
-  const { page, context } = await open({ country: "DE", cookie: "app=tidal", looking: false });
-  const first = page.locator("a.app").first();
+  const { page, context } = await open({ country: "DE", cookie: "saved-music-app=tidal", looking: false });
+  const first = page.locator("a.music-app").first();
   const tag = first.locator(".tag");
   const gap = await first.evaluate((a) => a.querySelector(".tag").getBoundingClientRect().left - a.querySelector(".name").getBoundingClientRect().right);
-  check('the Saved app is first, with "Saved" right after its name', (await first.getAttribute("data-app")) === "tidal" && (await tag.innerText()) === "Saved" && gap >= 0 && gap <= 12, `gap ${gap}`);
+  check('the Saved music app is first, with "Saved" right after its name', (await first.getAttribute("data-music-app")) === "tidal" && (await tag.innerText()) === "Saved" && gap >= 0 && gap <= 12, `gap ${gap}`);
   await context.close();
 }
 
@@ -202,7 +202,7 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
   const { page, context } = await open({ reducedMotion: "reduce", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 500) });
   await appleTurnsReal(page, 5000);
   const state = await appleState(page);
-  const duration = await page.$eval('a.app[data-app="apple"] .go', (svg) => getComputedStyle(svg).transitionDuration);
+  const duration = await page.$eval('a.music-app[data-music-app="apple"] .go', (svg) => getComputedStyle(svg).transitionDuration);
   check("with reduced motion it changes without the fade", state.go === 1 && state.find === 0 && /^0s/.test(duration), `${JSON.stringify(state)} transition ${duration}`);
   await context.close();
 }
@@ -229,18 +229,18 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
 }
 
 {
-  const { page, context } = await open({ cookie: "app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 2000) });
+  const { page, context } = await open({ cookie: "saved-music-app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 2000) });
   await page.waitForURL(APPLE, { timeout: 8000 }).catch(() => {});
-  check("Auto-open opens the Saved app's link that arrives within 10 s", page.url() === APPLE, `now at ${page.url()}`);
+  check("Auto-open opens the Saved music app's link that arrives within 10 s", page.url() === APPLE, `now at ${page.url()}`);
   await context.close();
 }
 
 {
-  const { page, context } = await open({ cookie: "app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 10500) });
+  const { page, context } = await open({ cookie: "saved-music-app=apple", socket: (ws) => setTimeout(() => ws.send(APPLE_FOUND), 10500) });
   // A wrong Auto-open navigates away mid-wait; the URL check below names that failure.
   const turned = await appleTurnsReal(page, 15000).then(() => true, () => false);
   await wait(800);
-  check("a Saved app's link after 10 s turns its button real and opens nothing", turned && page.url() === PAGE, `now at ${page.url()}`);
+  check("a Saved music app's link after 10 s turns its button real and opens nothing", turned && page.url() === PAGE, `now at ${page.url()}`);
   await context.close();
 }
 
@@ -283,39 +283,39 @@ for (const [name, socket] of [
 }
 
 {
-  const { page, context, problems } = await open({ everyAppASearch: true, socket: (ws) => ws.send(wire.found(EVERY_APP_FOUND)) });
+  const { page, context, problems } = await open({ everyMusicAppASearch: true, socket: (ws) => ws.send(wire.found(EVERY_MUSIC_APP_FOUND)) });
   await wait(800);
-  const hrefs = await page.$$eval("a.app", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
-  const missed = EVERY_APP_FOUND.filter((link) => hrefs[link.provider] !== link.url).map((link) => `${link.provider}: ${hrefs[link.provider]}`);
-  check("a found link swaps in for every Catalog App with a link host", EVERY_APP_FOUND.length > 0 && missed.length === 0 && problems.length === 0, [...missed, ...problems].join("; "));
+  const hrefs = await page.$$eval("a.music-app", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-music-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
+  const missed = EVERY_MUSIC_APP_FOUND.filter((link) => hrefs[link.musicApp] !== link.url).map((link) => `${link.musicApp}: ${hrefs[link.musicApp]}`);
+  check("a found link swaps in for every Catalog music app with a link host", EVERY_MUSIC_APP_FOUND.length > 0 && missed.length === 0 && problems.length === 0, [...missed, ...problems].join("; "));
   await context.close();
 }
 
 {
-  // No Catalog App has such an id yet, so these buttons are copies of Apple's under another id.
+  // No Catalog music app has such an id yet, so these buttons are copies of Apple's under another id.
   const found = [
-    { provider: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
-    { provider: "music163", url: "https://music.163.com/song?id=5221167" },
+    { musicApp: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
+    { musicApp: "music163", url: "https://music.163.com/song?id=5221167" },
   ];
-  const refused = { provider: 'apple"]', url: "https://evil.example/" };
+  const refused = { musicApp: 'apple"]', url: "https://evil.example/" };
   let connected;
   const socket = new Promise((resolve) => (connected = resolve));
   const { page, context, problems } = await open({ socket: connected });
   const ws = await Promise.race([socket, wait(5000)]);
   check("the page opens its socket", ws !== undefined);
   await page.evaluate((ids) => {
-    const apple = document.querySelector('a.app[data-app="apple"]');
+    const apple = document.querySelector('a.music-app[data-music-app="apple"]');
     for (const id of ids) {
       const copy = apple.cloneNode(true);
-      copy.setAttribute("data-app", id);
+      copy.setAttribute("data-music-app", id);
       apple.after(copy);
     }
-  }, found.map((link) => link.provider));
+  }, found.map((link) => link.musicApp));
   ws?.send(wire.found([refused, ...found]));
   await wait(800);
-  const hrefs = await page.$$eval("a.app:not(.is-search)", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-app"), a.href])));
-  for (const link of found) check(`a found link swaps in for the App id ${link.provider}`, hrefs[link.provider] === link.url, hrefs[link.provider] ?? "still a search link");
-  const taken = await page.$$eval("a.app", (all, url) => all.filter((a) => a.href === url).length, refused.url);
+  const hrefs = await page.$$eval("a.music-app:not(.is-search)", (all) => Object.fromEntries(all.map((a) => [a.getAttribute("data-music-app"), a.href])));
+  for (const link of found) check(`a found link swaps in for the music app id ${link.musicApp}`, hrefs[link.musicApp] === link.url, hrefs[link.musicApp] ?? "still a search link");
+  const taken = await page.$$eval("a.music-app", (all, url) => all.filter((a) => a.href === url).length, refused.url);
   check("a link under an id the check refuses changes nothing, with no error", (await appleState(page)).search && taken === 0 && problems.length === 0, problems.join("; "));
   await context.close();
 }
@@ -335,7 +335,7 @@ const PHONE_AND_DESKTOP = [{ width: 390, height: 844 }, { width: 1280, height: 8
 const shareSheet = (context) => context.addInitScript(() => { Navigator.prototype.share = function (data) { window.shared = data; return Promise.reject(new DOMException("closed", "AbortError")); }; });
 const noShareSheet = (context) => context.addInitScript(() => { delete Navigator.prototype.share; });
 const clockAndShareSheet = async (context) => { await installClock(context); await shareSheet(context); };
-const firstAppTop = (page) => page.$eval("a.app", (a) => Math.round(a.getBoundingClientRect().top));
+const firstMusicAppTop = (page) => page.$eval("a.music-app", (a) => Math.round(a.getBoundingClientRect().top));
 // The song's lines are measured as drawn, each line of text, not as their elements' boxes, which
 // span the whole column and so never overlap the buttons.
 const songLayout = (page) =>
@@ -390,19 +390,19 @@ for (const viewport of PHONE_AND_DESKTOP) {
   const { page, context, problems } = await open({ looking: false, song, viewport, beforeLoad: shareSheet });
   const layout = await songLayout(page);
   const beside = layout.copy !== null && layout.share !== null && [...layout.artist, ...layout.album].every((line) => line.right <= layout.copy.left) && layout.share.top === layout.copy.top;
-  const withScript = await firstAppTop(page);
+  const withScript = await firstMusicAppTop(page);
   const otherButtons = await page.$$eval("main button:not(.round)", (all) => all.length);
   await context.close();
   const noScript = await open({ looking: false, song, viewport, script: false });
-  const withoutScript = await firstAppTop(noScript.page);
+  const withoutScript = await firstMusicAppTop(noScript.page);
   const bareLayout = await songLayout(noScript.page);
   await noScript.context.close();
   const faults = layoutFaults(layout);
   // How far a line wraps beside the buttons depends on the font: with the CI runner's DejaVu Sans the
-  // album takes two lines at 390 px, with a narrower font one. Only the buttons' own height may not push the Apps.
+  // album takes two lines at 390 px, with a narrower font one. Only the buttons' own height may not push the music apps.
   const linesGrew = textBottom(layout) - textBottom(bareLayout);
-  const appsMoved = withScript - withoutScript;
-  check(`at ${viewport.width} px Copy then Share sit beside the artist and the album, centred on them, left-aligned lines, the first App moves down no further than the song's lines grew by wrapping beside them, and no other button is on the page`, beside && layout.titleWide && faults.length === 0 && Math.abs(appsMoved - linesGrew) <= 1 && otherButtons === 0 && problems.length === 0, JSON.stringify({ faults, appsMoved, linesGrew, withScript, withoutScript, otherButtons, problems, layout }));
+  const musicAppsMoved = withScript - withoutScript;
+  check(`at ${viewport.width} px Copy then Share sit beside the artist and the album, centred on them, left-aligned lines, the first music app moves down no further than the song's lines grew by wrapping beside them, and no other button is on the page`, beside && layout.titleWide && faults.length === 0 && Math.abs(musicAppsMoved - linesGrew) <= 1 && otherButtons === 0 && problems.length === 0, JSON.stringify({ faults, musicAppsMoved, linesGrew, withScript, withoutScript, otherButtons, problems, layout }));
 }
 
 {
@@ -645,35 +645,35 @@ for (const [colorScheme, ink, paper] of [["light", "rgb(0, 0, 0)", "rgb(255, 255
 
 {
   const { page, context, problems } = await open({ looking: false });
-  const bar = page.locator(".remember");
-  const shows = async () => ((await bar.isVisible()) ? { says: (await bar.locator("p").innerText()).trim(), yes: await bar.locator("[data-remember-yes]").evaluate((a) => a.href) } : null);
+  const offer = page.locator(".save-offer");
+  const shows = async () => ((await offer.isVisible()) ? { says: (await offer.locator("p").innerText()).trim(), yes: await offer.locator("[data-save-offer-yes]").evaluate((a) => a.href) } : null);
   const atLoad = await shows();
-  await page.click('a.app[data-app="spotify"]');
+  await page.click('a.music-app[data-music-app="spotify"]');
   const spotify = await shows();
-  await page.click('a.app[data-app="deezer"]');
+  await page.click('a.music-app[data-music-app="deezer"]');
   const deezer = await shows();
-  await page.click("[data-remember-no]");
+  await page.click("[data-save-offer-no]");
   const dismissed = await shows();
-  const want = (name, id) => JSON.stringify({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${PAGE}?app=${id}` });
-  check("a click on an App's button shows the bar that offers to save that App, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
-  check('a click on another App\'s button moves the offer to that App, and "Not now" hides it', JSON.stringify(deezer) === want("Deezer", "deezer") && dismissed === null && problems.length === 0, JSON.stringify({ deezer, dismissed, problems }));
+  const want = (name, id) => JSON.stringify({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${PAGE}?music-app=${id}` });
+  check("a click on a music app's button shows the offer to save that music app, hidden until then, with Yes as the link that saves it", atLoad === null && JSON.stringify(spotify) === want("Spotify", "spotify"), JSON.stringify({ atLoad, spotify }));
+  check('a click on another music app\'s button moves the offer to that music app, and "Not now" hides it', JSON.stringify(deezer) === want("Deezer", "deezer") && dismissed === null && problems.length === 0, JSON.stringify({ deezer, dismissed, problems }));
   await context.close();
 }
 
 {
   // Tidal has only a search link here, so the page shows and is not Auto-opened.
-  const { page, context } = await open({ looking: false, cookie: "app=tidal" });
-  await page.click('a.app[data-app="tidal"]');
-  const onSaved = await page.locator(".remember").isVisible();
-  await page.click('a.app[data-app="spotify"]');
-  check("a click on the Saved app's own button offers nothing, and one on another App's offers to save that one", !onSaved && (await page.locator(".remember [data-remember-name]").innerText()) === "Spotify" && (await page.locator(".remember").isVisible()));
+  const { page, context } = await open({ looking: false, cookie: "saved-music-app=tidal" });
+  await page.click('a.music-app[data-music-app="tidal"]');
+  const onSaved = await page.locator(".save-offer").isVisible();
+  await page.click('a.music-app[data-music-app="spotify"]');
+  check("a click on the Saved music app's own button offers nothing, and one on another music app's offers to save that one", !onSaved && (await page.locator(".save-offer [data-save-offer-name]").innerText()) === "Spotify" && (await page.locator(".save-offer").isVisible()));
   await context.close();
 }
 
 {
   const { page, context } = await open({ looking: false, script: false });
-  await page.click('a.app[data-app="spotify"]');
-  check("with the page's script blocked the offer to save an App never shows", !(await page.locator(".remember").isVisible()));
+  await page.click('a.music-app[data-music-app="spotify"]');
+  check("with the page's script blocked the offer to save a music app never shows", !(await page.locator(".save-offer").isVisible()));
   await context.close();
 }
 
@@ -685,10 +685,10 @@ const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, De
  * /api/suggest. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
  * call: its rows and how long it takes (a link gets the paste mark). /api/paste answers only once
  * `held` resolves, and `answer` says how: "bop" as the Worker answers a paste that makes the bop
- * (JSON to the script, the share page to a form post), "refused" as it answers one it
+ * (JSON to the script, the bop page to a form post), "refused" as it answers one it
  * refuses, "fail-fetch" by failing the script's post (a plain submit then gets the bop). `posts`
- * says which of the two sent each. `loads` lists each load of the landing page and the share page.
- * The share page is rendered with the Saved app in `cookie`, and `socket(ws)` plays the Bop's
+ * says which of the two sent each. `loads` lists each load of the landing page and the bop page.
+ * The bop page is rendered with the Saved music app in `cookie`, and `socket(ws)` plays the Bop's
  * object for it. `beforeLoad(context)` runs before the page loads.
  */
 async function openLanding({ script = true, failed = null, viewport = { width: 390, height: 844 }, suggest = () => ({ rows: SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null, beforeLoad } = {}) {
@@ -1176,7 +1176,7 @@ for (const [refusal, note, why] of [
   await page.focus("#url");
   await page.keyboard.press("End");
   await page.keyboard.type(" p");
-  check("typing removes a stale error line", before === 1 && (await page.locator("#error").count()) === 0 && (await page.locator("#url").getAttribute("aria-describedby")) === null);
+  check("typing removes an old error line", before === 1 && (await page.locator("#error").count()) === 0 && (await page.locator("#url").getAttribute("aria-describedby")) === null);
   await context.close();
 }
 
@@ -1311,7 +1311,7 @@ for (const [name, options] of [
 }
 
 {
-  // The page left for the share page is busy, and the bfcache gives it back as it was left. Here the
+  // The page left for the bop page is busy, and the bfcache gives it back as it was left. Here the
   // post is never answered, so the box stays busy; the check fires pageshow itself, as a real
   // back/forward in Playwright's Chromium may give a fresh page instead.
   const neverAnswered = new Promise(() => {});
@@ -1343,16 +1343,16 @@ const copyLook = (page) =>
     const style = getComputedStyle(copy);
     return { filled: copy.classList.contains("filled"), inkBackground: style.backgroundColor === ink, clear: style.backgroundColor === "rgba(0, 0, 0, 0)", visible: copy.checkVisibility() };
   });
-const landsOnShare = (page) => settled(() => page.url(), PAGE);
+const landsOnBopPage = (page) => settled(() => page.url(), PAGE);
 
 {
   const { page, context, posts, loads, problems } = await openLanding();
   await paste(page, SPOTIFY_LINK);
-  const now = await landsOnShare(page);
+  const now = await landsOnBopPage(page);
   await page.waitForLoadState();
   const maker = await copyLook(page);
-  const shareLoads = loads.filter((url) => url.startsWith(PAGE));
-  check("a pasted link ends on its share page, opened once, with Copy filled and the address bar showing the plain short link", now === PAGE && JSON.stringify(shareLoads) === JSON.stringify([ARRIVAL]) && maker.filled && maker.inkBackground && maker.visible && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }]) && problems.length === 0, JSON.stringify({ now, shareLoads, maker, posts, problems }));
+  const bopPageLoads = loads.filter((url) => url.startsWith(PAGE));
+  check("a pasted link ends on its bop page, opened once, with Copy filled and the address bar showing the plain short link", now === PAGE && JSON.stringify(bopPageLoads) === JSON.stringify([ARRIVAL]) && maker.filled && maker.inkBackground && maker.visible && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }]) && problems.length === 0, JSON.stringify({ now, bopPageLoads, maker, posts, problems }));
   await page.reload();
   const receiver = await copyLook(page);
   check("reloading it shows both buttons outlined", page.url() === PAGE && !receiver.filled && receiver.clear && receiver.visible, JSON.stringify({ now: page.url(), receiver }));
@@ -1363,17 +1363,17 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   const { page, context, posts, loads, problems } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
-  const now = await landsOnShare(page);
+  const now = await landsOnBopPage(page);
   await page.waitForLoadState();
   const maker = await copyLook(page);
-  check("a picked Suggestion ends on its share page, opened once, with Copy filled and the plain short link in the address bar", now === PAGE && loads.filter((url) => url.startsWith(PAGE)).length === 1 && maker.filled && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SUGGESTED_ROWS[0].link }]) && problems.length === 0, JSON.stringify({ now, loads, maker, posts, problems }));
+  check("a picked Suggestion ends on its bop page, opened once, with Copy filled and the plain short link in the address bar", now === PAGE && loads.filter((url) => url.startsWith(PAGE)).length === 1 && maker.filled && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SUGGESTED_ROWS[0].link }]) && problems.length === 0, JSON.stringify({ now, loads, maker, posts, problems }));
   await context.close();
 }
 
 {
   // Apple Music is saved and has only a search link, so a Receiver would be Auto-opened on its real link arriving.
   const { page, context, problems } = await openLanding({
-    cookie: "app=apple",
+    cookie: "saved-music-app=apple",
     socket: (ws) => {
       ws.send(wire.snapshot());
       setTimeout(() => ws.send(APPLE_FOUND), 600);
@@ -1381,11 +1381,11 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
     },
   });
   await paste(page, SPOTIFY_LINK);
-  await landsOnShare(page);
+  await landsOnBopPage(page);
   await appleTurnsReal(page, 5000).catch(() => {});
   await wait(500);
   const apple = await appleState(page);
-  check("a Maker with a Saved app stays on the share page when that App's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
+  check("a Maker with a Saved music app stays on the bop page when that music app's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
   await context.close();
 }
 
@@ -1419,14 +1419,14 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   await page.keyboard.press("Enter");
   await page.waitForLoadState();
   const title = await page.locator("h1.title").textContent().catch(() => null);
-  check("without the script a submitted link ends on its share page", title === "Never Gonna Give You Up" && JSON.stringify(posts) === JSON.stringify([{ by: "form", url: SPOTIFY_LINK }]), JSON.stringify({ title, now: page.url(), posts }));
+  check("without the script a submitted link ends on its bop page", title === "Never Gonna Give You Up" && JSON.stringify(posts) === JSON.stringify([{ by: "form", url: SPOTIFY_LINK }]), JSON.stringify({ title, now: page.url(), posts }));
   await context.close();
 }
 
 {
   const { page, context, suggests, problems } = await openLanding();
   await paste(page, SPOTIFY_LINK);
-  await landsOnShare(page);
+  await landsOnBopPage(page);
   await page.waitForLoadState();
   await page.goBack();
   await page.waitForLoadState();
@@ -1437,7 +1437,7 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   });
   await typeUntilSuggested(page, "blinding lig");
   const rows = (await shownRows(page)).length;
-  check("back from the share page shows the paste box empty and ready", page.url() === LANDING && JSON.stringify(back) === '{"text":"","busy":false,"errors":0}' && rows === 5 && JSON.stringify(suggests) === '["blinding lig"]' && problems.length === 0, JSON.stringify({ now: page.url(), back, rows, suggests, problems }));
+  check("back from the bop page shows the paste box empty and ready", page.url() === LANDING && JSON.stringify(back) === '{"text":"","busy":false,"errors":0}' && rows === 5 && JSON.stringify(suggests) === '["blinding lig"]' && problems.length === 0, JSON.stringify({ now: page.url(), back, rows, suggests, problems }));
   await context.close();
 }
 
@@ -1445,8 +1445,8 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   const { page, context, posts } = await openLanding({ answer: "fail-fetch" });
   await paste(page, SPOTIFY_LINK);
   await settled(() => posts.length, 2);
-  const now = await landsOnShare(page);
-  check("a paste whose post fails is submitted again as a plain form, and ends on the share page", JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }, { by: "form", url: SPOTIFY_LINK }]) && now === PAGE, JSON.stringify({ posts, now }));
+  const now = await landsOnBopPage(page);
+  check("a paste whose post fails is submitted again as a plain form, and ends on the bop page", JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }, { by: "form", url: SPOTIFY_LINK }]) && now === PAGE, JSON.stringify({ posts, now }));
   await context.close();
 }
 

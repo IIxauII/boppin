@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { IsrcAnswer, IsrcSource } from "../src/isrc-sources";
-import { itunesGate } from "../src/apps/apple";
+import { itunesGate } from "../src/music-apps/apple";
 import type { TrackMeta } from "../src/types";
 import { resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
@@ -11,14 +11,14 @@ const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
 
 /** A source that makes no request: it gives `answer`, or never answers. */
-function fakeSource(name: string, options: Partial<Pick<IsrcSource, "kind" | "app" | "secrets">> & { wait?: "direct" | "queued"; answer?: IsrcAnswer | "never"; throws?: boolean }, asked: string[]): IsrcSource {
+function fakeSource(name: string, options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & { wait?: "direct" | "queued"; answer?: IsrcAnswer | "never"; throws?: boolean }, asked: string[]): IsrcSource {
   const find = async (): Promise<IsrcAnswer> => {
     asked.push(name);
     if (options.throws === true) throw new Error(`${name} is down`);
     if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
     return options.answer ?? NOTHING;
   };
-  const shared = { name, kind: options.kind ?? "by-name", secrets: options.secrets ?? [], find, ...(options.app === undefined ? {} : { app: options.app }) };
+  const shared = { name, kind: options.kind ?? "by-name", secrets: options.secrets ?? [], find, ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }) };
   return options.wait === "queued" ? { ...shared, wait: "queued", line: "musicbrainz", inLine: async () => [] } : { ...shared, wait: "direct" };
 }
 
@@ -54,14 +54,14 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
   it("are asked by track first, then by name directly, then through a line, whatever the list's order", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("queued", { wait: "queued" }, asked), fakeSource("by-name", {}, asked), fakeSource("by-track", { kind: "by-track", app: "spotify" }, asked)]);
+    const { paste } = setup([fakeSource("queued", { wait: "queued" }, asked), fakeSource("by-name", {}, asked), fakeSource("by-track", { kind: "by-track", musicApp: "spotify" }, asked)]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(asked).toEqual(["by-track", "by-name", "queued"]);
   });
 
-  it("ask a by-track source only for a paste from its own App", async () => {
+  it("ask a by-track source only for a paste from its own music app", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("deezer-api", { kind: "by-track", app: "deezer", answer: found("QZPRB2600001") }, asked), fakeSource("by-name", { answer: found("QZPRB2600002") }, asked)]);
+    const { paste } = setup([fakeSource("deezer-api", { kind: "by-track", musicApp: "deezer", answer: found("QZPRB2600001") }, asked), fakeSource("by-name", { answer: found("QZPRB2600002") }, asked)]);
     expect((await paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600002");
     expect(asked).toEqual(["by-name"]);
   });
@@ -86,7 +86,7 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
   it("say a music service isn't answering, naming none, when a source failed and none found an ISRC", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("deezer", { app: "deezer", throws: true }, asked), fakeSource("misses", {}, asked)]);
+    const { paste } = setup([fakeSource("deezer", { musicApp: "deezer", throws: true }, asked), fakeSource("misses", {}, asked)]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
     expect(asked).toEqual(["deezer", "misses"]);
   });
@@ -96,7 +96,7 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") }, asked)]);
     const seed = (isrc: string, id: string) => {
       const meta: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc };
-      return store.recordPaste({ source: { meta, link: { provider: "deezer", providerId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
+      return store.recordPaste({ source: { meta, link: { musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
     };
     const first = await seed("QZPRB2600001", "1");
     const second = await seed("QZPRB2600002", "2");

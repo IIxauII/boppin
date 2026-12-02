@@ -1,5 +1,5 @@
 /**
- * The one way a finder, a source app or an ISRC source says it needs a key: the names of the Worker
+ * The one way a finder, a source music app or an ISRC source says it needs a key: the names of the Worker
  * secrets it reads. Its list goes through `switchedOn`, so an entry whose secrets aren't all set is
  * not in the list at all, and nothing asks it or waits for it.
  */

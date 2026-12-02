@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CATALOG, httpsOn, MARKS, onAppHost } from "../src";
+import { CATALOG, httpsOn, MARKS, onMusicAppHost } from "../src";
 
-describe.each(CATALOG.map((app) => [app.id] as const))("the catalog's %s", (id) => {
+describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's %s", (id) => {
   it("has a mark", () => {
     expect(MARKS[id].body).toMatch(/<(path|circle)/);
   });
 });
 
 describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
-  const bandcamp = (url: string) => onAppHost({ provider: "bandcamp", url });
+  const bandcamp = (url: string) => onMusicAppHost({ musicApp: "bandcamp", url });
 
   it.each(["https://artist.bandcamp.com/track/a-song", "https://some.artist.bandcamp.com/"])("accepts %s", (url) => {
     expect(bandcamp(url)).toBe(true);

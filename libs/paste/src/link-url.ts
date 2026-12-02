@@ -16,7 +16,7 @@ export function linkTextIn(text: string): string | null {
   return LINK_PATTERN.exec(text)?.[0]?.replace(/[.,;:!?)\]}]+$/, "") ?? null;
 }
 
-/** For a link an App answered with: read the way a pasted one is, so both give one pasted-link key. */
+/** For a link a music app answered with: read the way a pasted one is, so both give one pasted-link key. */
 export function linkIn(text: string): LinkUrl | null {
   const link = linkTextIn(text);
   return link !== null && URL.canParse(link) ? linkUrl(new URL(link)) : null;

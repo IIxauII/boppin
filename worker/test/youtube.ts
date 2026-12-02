@@ -1,4 +1,4 @@
-import { INNERTUBE_SWITCH } from "../src/apps/innertube";
+import { INNERTUBE_SWITCH } from "../src/music-apps/innertube";
 import searchNoneJson from "./fixtures/youtube-search-none.json?raw";
 import type { Recorded } from "./helpers";
 

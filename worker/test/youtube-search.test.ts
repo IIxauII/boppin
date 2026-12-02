@@ -1,7 +1,7 @@
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BopStore } from "../src/bop-store";
-import type { Bop, AppLink } from "@boppin/bop";
+import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { resetBops, storedMatches, testBopStore, testStart } from "./bops";
 import innerTubeRickJson from "./fixtures/innertube-search-rick.json?raw";
@@ -16,7 +16,7 @@ import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 let T0 = testStart();
 const DAY = 24 * 60 * 60 * 1000;
 const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const SPOTIFY: AppLink = { provider: "spotify", providerId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
 /** What MusicBrainz knows of the song when it has a Tidal link and no YouTube one. */
 const TIDAL_ONLY = { body: JSON.stringify({ isrc: RICK.isrc, recordings: [{ length: RICK.durationMs, relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }] }] }) };
 const FOUND = { search: { body: searchRickJson }, videos: { body: videosRickJson }, innerTube: { body: innerTubeRickJson } };
@@ -67,9 +67,9 @@ describe("the YouTube Music search finder", () => {
     const bop = await paste(storeAt(T0));
 
     expect(youTubeCalls).toEqual(["search", "videos"]);
-    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.provider === "youtube")).toEqual({
-      provider: "youtube",
-      providerId: "rickTopic01",
+    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.musicApp === "youtube")).toEqual({
+      musicApp: "youtube",
+      trackId: "rickTopic01",
       url: "https://music.youtube.com/watch?v=rickTopic01",
       match: "fuzzy",
     });
@@ -124,9 +124,9 @@ describe("the YouTube Music search finder", () => {
     const bop = await paste(storeAt(T0));
 
     expect(youTubeCalls).toEqual(["innertube"]);
-    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.provider === "youtube")).toEqual({
-      provider: "youtube",
-      providerId: "lYBUbBu4W08",
+    expect((await env.BOPS.getByName(bop.recording.id).read())!.links.find((link) => link.musicApp === "youtube")).toEqual({
+      musicApp: "youtube",
+      trackId: "lYBUbBu4W08",
       url: "https://music.youtube.com/watch?v=lYBUbBu4W08",
       match: "fuzzy",
     });

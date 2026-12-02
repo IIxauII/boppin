@@ -129,7 +129,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
       `style-src 'nonce-${nonce}'`,
       `script-src 'nonce-${nonce}'`,
       IMG_SRC,
-      // The landing script posts the paste box to /api/paste with fetch; a share page opens its
+      // The landing script posts the paste box to /api/paste with fetch; a bop page opens its
       // socket to /s/<id>/live ('self' covers wss: on the same host) and fetches /s/<id>/links.
       "connect-src 'self'",
       // Without JavaScript, the paste form itself posts to /api/paste.
@@ -140,7 +140,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   );
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  // Pages depend on the visitor's cookie, so shared caches must not keep them.
+  // Pages depend on the reader's cookie, so shared caches must not keep them.
   headers.set("Cache-Control", "private, no-store");
   headers.set("Vary", "Accept");
   const response = new Response(renderPage(options, nonce), { status, headers });
@@ -149,7 +149,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
 }
 
 // Pages are built deep in their routes, most of them without the request. Remembering each page's
-// options here lets the Worker's app.ts pick the format once, for every page, instead of every route and page
+// options here lets the Worker's router.ts pick the format once, for every page, instead of every route and page
 // builder taking the request only to pass it down.
 const PAGES = new WeakMap<Response, PageOptions>();
 

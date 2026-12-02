@@ -3,7 +3,7 @@ import { CONTENT_SIGNAL } from "@boppin/website";
 // URLs are built from the request's origin, so each host (boppin.de, a local run, the tests) lists its own:
 // the Sitemaps protocol lets a sitemap list only URLs on its own host.
 
-// Share pages are left out: each share page is noindex, so a sitemap entry would only ask search
+// Bop pages are left out: each bop page is noindex, so a sitemap entry would only ask search
 // engines to fetch a page they are told not to index. A new indexed page gets its path here.
 const INDEXED_PATHS = ["/", "/privacy"] as const;
 

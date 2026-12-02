@@ -43,7 +43,7 @@ document.addEventListener("click", function (event) {
     navigator.share({ title: share.getAttribute("data-title"), url: share.getAttribute("data-share") }).catch(function () {});
     return;
   }
-  // On the share page the sleeve also copies the link.
+  // On the bop page the sleeve also copies the link.
   var record = event.target.closest("[data-spin]");
   if (record) record.classList.toggle("spinning");
   var button = event.target.closest("[data-copy]");

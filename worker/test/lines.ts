@@ -4,7 +4,7 @@ import { log } from "../src/lib/log";
 import type { LineBase } from "../src/line";
 import { FINDERS, type AnyFinder, type QueuedFinder } from "../src/real-links";
 import { secretsFor, type SecretValues } from "../src/secrets";
-import type { AppLink } from "@boppin/bop";
+import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../src/types";
 import { bandcampFetch, forgetBandcamp } from "./bandcamp";
 import { forgetMusicBrainz, musicBrainzFetch } from "./musicbrainz";
@@ -37,7 +37,7 @@ const addedSources: IsrcSource[] = [];
  * What the tests' lines are built over (`test/worker.ts`), and by default a test's store and
  * `Looks` too, so all of them go by the same lists. Of `env`'s secrets only `TEST_SECRET` is
  * read: a developer's own keys in `.dev.vars` would otherwise switch real finders on here. A
- * request no queued finder's App answers is refused, so no test reaches the network.
+ * request no queued finder's music app answers is refused, so no test reaches the network.
  */
 export function linesBase(env: object): LineBase {
   return {
@@ -58,10 +58,10 @@ export interface FakeQueuedFinder {
   secretsGiven: SecretValues[];
 }
 
-export type FakeQueuedFinderOptions = Partial<Pick<QueuedFinder, "apps" | "canRun" | "secrets">> & {
+export type FakeQueuedFinderOptions = Partial<Pick<QueuedFinder, "musicApps" | "canRun" | "secrets">> & {
   queued?: Partial<QueuedFinder["queued"]>;
-  answer?: (details: TrackMeta, fetcher: Fetcher) => AppLink[] | Promise<AppLink[]>;
-  fallback?: (details: TrackMeta) => AppLink[];
+  answer?: (details: TrackMeta, fetcher: Fetcher) => MusicAppLink[] | Promise<MusicAppLink[]>;
+  fallback?: (details: TrackMeta) => MusicAppLink[];
 };
 
 /** A queued finder, in the finder list until the next `resetLines`. */
@@ -82,7 +82,7 @@ export function fakeQueuedFinder(name: string, options: FakeQueuedFinderOptions 
   const { fallback } = options;
   const finder: QueuedFinder = {
     name,
-    apps: options.apps ?? ["youtube"],
+    musicApps: options.musicApps ?? ["youtube"],
     secrets: options.secrets ?? [],
     canRun: options.canRun ?? (() => true),
     queued: { gapMs: 0, tries: 1, ...options.queued },

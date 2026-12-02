@@ -1,7 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { looksEnded, resetBops } from "./bops";
-import { HEALTHY, recordedFetcher, testApp } from "./helpers";
+import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const NEEDS_SCRIPT = "Song search needs JavaScript. Paste a song link.";
@@ -9,14 +9,14 @@ const NEEDS_SCRIPT = "Song search needs JavaScript. Paste a song link.";
 function setup() {
   const fake = recordedFetcher(HEALTHY);
   const logged: Array<Record<string, unknown>> = [];
-  const app = testApp(fake.fetch, { log: (entry) => void logged.push(entry) });
+  const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry) });
   const contexts: ExecutionContext[] = [];
   /** The paste box's form post, as a browser without JavaScript sends it. */
   const submit = (text: string) => {
     const ctx = createExecutionContext();
     contexts.push(ctx);
     const body = new URLSearchParams({ url: text }).toString();
-    return app.fetch(new Request(`${ORIGIN}/api/paste`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }), env, ctx);
+    return router.fetch(new Request(`${ORIGIN}/api/paste`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }), env, ctx);
   };
   const settled = () => Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
   return { submit, settled, calls: fake.calls, logged };

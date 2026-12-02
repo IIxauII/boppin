@@ -1,15 +1,15 @@
 import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
 import { parseLink } from "@boppin/paste";
-import { parseSearchPage, parseSongPage } from "./apps/apple";
-import { searchLink } from "./apps/app-links";
-import { parseTrackPage } from "./apps/spotify";
-import { arrivalUrl, landingDecision, landingPageOptions, renderPage, shareOutcome } from "@boppin/website";
-import { SOURCE_APPS } from "./source-apps";
+import { parseSearchPage, parseSongPage } from "./music-apps/apple";
+import { searchLink } from "./music-apps/music-app-links";
+import { parseTrackPage } from "./music-apps/spotify";
+import { arrivalUrl, landingContext, landingPageOptions, renderPage, bopPageOutcome } from "@boppin/website";
+import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import type { Bop } from "@boppin/bop";
 import type { Candidate } from "./types";
 
 const SAMPLE: Candidate = {
-  providerId: "1",
+  trackId: "1",
   url: "https://www.deezer.com/track/1",
   title: "Warm Up (Remastered 2011) - Radio Edit",
   artist: "Sigur Rós & Friends",
@@ -60,19 +60,19 @@ export function warmUp(): boolean {
     const bop: Bop = {
       recording: { id: "00000000", isrc: null, title: SAMPLE.title, artist: SAMPLE.artist, album: SAMPLE.album, durationMs: 1, artworkUrl: SAMPLE.artworkUrl, createdAt: 0, checkedAt: 0 },
       links: [
-        { provider: "deezer", providerId: "1", url: SAMPLE.url, match: "source" },
+        { musicApp: "deezer", trackId: "1", url: SAMPLE.url, match: "source" },
         searchLink("tidal", SAMPLE),
       ],
     };
     const landing = new URL("https://boppin.de/");
-    renderPage(landingPageOptions({ shows: "paste-box", origin: landing.origin, sourceApps: SOURCE_APPS, savedApp: landingDecision(new Request(landing), landing, "paste-box") }), "warm");
-    // A paste lands on its share page as the Maker, so that is the page a first paste waits for.
+    renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })), "warm");
+    // A paste lands on its bop page as the Maker, so that is the page a first paste waits for.
     const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
     const request = new Request(url);
     JSON.stringify(bop);
     const looking = true;
-    // The Maker's arrival never Auto-opens, so a redirect here means the sample no longer warms the share page.
-    const outcome = shareOutcome(request, url, bop, looking);
+    // The Maker's arrival never Auto-opens, so a redirect here means the sample no longer warms the bop page.
+    const outcome = bopPageOutcome(request, url, bop, looking);
     if (outcome instanceof Response) return false;
     renderPage(outcome, "warm");
     return true;
