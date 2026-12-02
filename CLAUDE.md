@@ -25,4 +25,4 @@ No comment by default: the code says what it does. Comment only the why it can't
 
 ### Tooling
 
-Node comes from `mise.toml`. If `node` is not on PATH, run `mise install`, then prefix commands with `mise x --` (for example `mise x -- npm test`). The local gate before a PR is `mise run check`. It leaves out the page checks: after a change to `src/ui/`, `scripts/page-checks/` or a module `scripts/page-checks/render.ts` imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.
+Node and pnpm come from `mise.toml`. If `node` or `pnpm` is not on PATH, run `mise install`, then prefix commands with `mise x --` (for example `mise x -- pnpm test`). Install dependencies with `mise run install`. The local gate before a PR is `mise run check`. It leaves out the page checks: after a change to `src/ui/`, `scripts/page-checks/` or a module `scripts/page-checks/render.ts` imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.

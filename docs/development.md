@@ -2,18 +2,24 @@
 
 ## Develop
 
-Needs Node 22.12 or newer (not 23). [mise](https://mise.jdx.dev) installs the pinned version from `mise.toml`:
+Needs Node 22.12 or newer (not 23) and pnpm 12. [mise](https://mise.jdx.dev) installs the
+pinned versions from `mise.toml`:
 
 ```sh
-mise install            # Node from mise.toml
-mise run install        # npm ci
-npm run migrate:local   # create the local D1 index tables
-npm run dev             # http://localhost:8787
-mise run check          # typecheck, then test: the gate before a PR
+mise install             # Node and pnpm from mise.toml
+mise run install         # pnpm install --frozen-lockfile
+pnpm run migrate:local   # create the local D1 index tables
+pnpm run dev             # http://localhost:8787
+mise run check           # typecheck, then test: the gate before a PR
 ```
 
-Without mise, run `npm ci` in place of the first two lines and `npm run typecheck && npm test`
-in place of the last. With mise but no shell activation, prefix the `npm` lines with `mise x --`.
+Without mise, install pnpm at the version `mise.toml` pins, then run
+`pnpm install --frozen-lockfile` in place of the first two lines and
+`pnpm run typecheck && pnpm test` in place of the last. With mise but no shell activation,
+prefix the `pnpm` lines with `mise x --`.
+
+pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it under
+`allowBuilds`; `mise run install` fails on one that isn't listed.
 
 Tests run in the Workers runtime and never touch the network: they answer from recorded
 responses in `test/fixtures/`, whose README says where and how each was recorded.
