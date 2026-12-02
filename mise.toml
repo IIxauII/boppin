@@ -6,6 +6,18 @@ monorepo_root = true
 [monorepo]
 config_roots = ["worker", "tools", "libs/catalog"]
 
+# The root package.json would make the root a project that owns every file outside the others,
+# such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,
+# and `--affected` then selects every project.
+[monorepo.projects."node:boppin"]
+remove = true
+
+# No package manager describes the iOS app, so mise learns it here. Each library the app reads
+# goes in depends_add, so a change to that library selects iOS.
+[monorepo.projects."custom:ios"]
+root = "ios"
+depends_add = ["node:@boppin/catalog"]
+
 [tools]
 node = "26"
 pnpm = "12.25.1"

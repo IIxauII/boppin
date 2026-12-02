@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  # To find the last successful run, the base the next run compares against.
+  actions: read
 
 # A merge that lands mid-deploy waits, and only the newest waiting one runs.
 concurrency:
@@ -20,32 +22,56 @@ defaults:
     shell: bash
 
 jobs:
-  # A re-run of an older run would put old code live on top of newer migrations, which only go
-  # forward. So deploy only while this commit is still the tip of main.
-  tip:
+  # Deploys only when a change since the last successful run reaches boppin.de. Comparing with that
+  # run, not with the commit before, keeps a Worker merge that waited behind a running deploy and
+  # was replaced in the queue by a newer merge: its change is still in the range.
+  affected:
     # The production environment takes only main: a dispatch on another branch skips here, not fails there.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      is_tip: ${{ steps.tip.outputs.is_tip }}
+      deploy: ${{ steps.affected.outputs.deploy }}
+    env:
+      # The projects boppin.de's deploy ships, as `mise tasks graph` names them.
+      DEPLOYED_PROJECTS: node:@boppin/worker
     steps:
-      - name: This commit is still the tip of main
-        id: tip
+      # The newest main, not the commit that started this run, with all of its history so the base is in the clone.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install: false
+
+      # A run that skipped the deploy counts as successful too: it found nothing between its base and
+      # the main it checked out, and its own commit is no newer than that main, so the range only grows.
+      - name: Ask mise whether boppin.de is affected
+        id: affected
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          if [ "$tip" = "$GITHUB_SHA" ]; then
-            echo "is_tip=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_tip=false" >> "$GITHUB_OUTPUT"
-            echo "Not deployed: main is now at $tip, not $GITHUB_SHA. If $tip's own run didn't deploy, run: gh workflow run deploy.yml" | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          deploy() { echo "deploy=true" >> "$GITHUB_OUTPUT"; echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] || deploy "Deploying: started by hand."
+          base="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')"
+          [ -n "$base" ] || deploy "Deploying: no earlier successful run to compare with."
+          git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
+
+          # Both revisions given, or in Actions mise takes GITHUB_SHA, the commit that started this run, as the head.
+          mise run --affected --affected-base "$base" --affected-head HEAD --affected-explain --dry-run '//...:check'
+          mise run --affected --affected-base "$base" --affected-head HEAD --affected-json '//...:check' > "$RUNNER_TEMP/affected.json"
+          # An assignment, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
+          affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
+          [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
+          echo "deploy=false" >> "$GITHUB_OUTPUT"
+          echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy:
-    needs: tip
-    if: needs.tip.outputs.is_tip == 'true'
+    needs: affected
+    if: needs.affected.outputs.deploy == 'true'
     # Limited to main in the repo's settings, so a workflow on another branch can't use its secrets.
     environment: production
     runs-on: ubuntu-latest
@@ -62,16 +88,11 @@ jobs:
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Secret CLOUDFLARE_ACCOUNT_ID is not set in the production environment"; missing=1; }
           exit "$missing"
 
-      # "Re-run failed jobs" re-runs only this job and keeps the tip job's old answer, so ask again.
-      - name: Still the tip of main
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
-          [ "$tip" = "$GITHUB_SHA" ] || { echo "::error::main is now at $tip, not $GITHUB_SHA: not deploying an older commit"; exit 1; }
-
+      # main again, not a commit handed over from the job above: "Re-run failed jobs" re-runs only this
+      # job, and it must still ship the newest main, never old code on top of newer migrations.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
           persist-credentials: false
 
       - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
