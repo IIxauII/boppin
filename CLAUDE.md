@@ -37,7 +37,25 @@ fails when one differs from its reference.
 - `<app>` is the boppin app: `ios` or `android`.
 - One set of references per folder, `.png` only, recorded on the runner the Screens run uses, so a
   comparison never fails on how another machine draws.
-- A line on `main` names the folder the Screens run uses; a new set moves that line in the same PR.
+- A line on `main` names the folder the Screens run uses (`ios/references.txt`, `android/references.txt`);
+  a new set moves that line in the same PR.
+- A set is every screen the run compares, never some of them: a run fails on a screen without a
+  reference and on a reference without a screen.
+
+#### Recording a set
+
+When a Screens run fails on a change you meant, or on a new screen, its own pictures become the new set:
+
+1. Download the run's files: `gh run download <run-id> -n ios-screens -D <folder>` (`android-screens`
+   for Android). `<folder>/commit.txt` names the PR branch's commit the pictures are of: that is
+   `<commit sha>`.
+2. Look at every picture in `<folder>/screens/`, and at `<folder>/diffs/`, which marks what changed in
+   magenta. Record only what you meant.
+3. Add every file of `<folder>/screens/` as it is, PNG and name unchanged, under
+   `references/<app>/<commit sha>/`, with the steps in "Adding pictures without leaving your branch"
+   below. Name the commit `References for <app> at <commit sha>`.
+4. On your PR branch, put `<commit sha>` as the one line of `<app>/references.txt`, push, and run
+   Screens again: it compares with the new set and passes.
 
 ### `listing/<commit sha>/<store>/<locale>/`: store listing images
 
