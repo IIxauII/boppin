@@ -3,7 +3,7 @@ import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./apps/apple";
 import { searchLink } from "./apps/app-links";
 import { parseTrackPage } from "./apps/spotify";
-import { arrivalUrl, landingDecision, landingPageOptions, renderPage, shareOutcome } from "@boppin/website";
+import { arrivalUrl, landingContext, landingPageOptions, renderPage, shareOutcome } from "@boppin/website";
 import { SOURCE_APPS } from "./source-apps";
 import type { Bop } from "@boppin/bop";
 import type { Candidate } from "./types";
@@ -65,7 +65,7 @@ export function warmUp(): boolean {
       ],
     };
     const landing = new URL("https://boppin.de/");
-    renderPage(landingPageOptions({ shows: "paste-box", origin: landing.origin, sourceApps: SOURCE_APPS, savedMusicAppView: landingDecision(new Request(landing), landing, "paste-box") }), "warm");
+    renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_APPS, { shows: "paste-box" })), "warm");
     // A paste lands on its share page as the Maker, so that is the page a first paste waits for.
     const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
     const request = new Request(url);

@@ -2,10 +2,10 @@
 // checks drive the same markup, styles, CSP and scripts without a Worker or a Bop's object behind them.
 import { shareOutcome } from "../src/share-outcome";
 import { pageResponse } from "../src/layout";
-import { landingPage } from "../src/landing";
+import { landingContext, landingPage } from "../src/landing";
 import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
-import { arrivalUrl, landingDecision } from "../src/saved-music-app";
+import { arrivalUrl } from "../src/saved-music-app";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type AppId, type AppInfo } from "@boppin/catalog";
@@ -78,16 +78,12 @@ export async function render(
 }
 
 export function renderLanding(url: string): Promise<Fulfilment> {
-  const request = new Request(url);
-  const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-box", origin: parsed.origin, sourceApps: SOURCE_APPS, savedMusicAppView: landingDecision(request, parsed, "paste-box") }));
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_APPS, { shows: "paste-box" })));
 }
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
-  const request = new Request(url);
-  const parsed = new URL(url);
-  return fulfilment(landingPage({ shows: "paste-failed", origin: parsed.origin, sourceApps: SOURCE_APPS, pasted, error: "No song found.", savedMusicAppView: landingDecision(request, parsed, "paste-failed") }, 404));
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_APPS, { shows: "paste-failed", pasted, error: "No song found." }), 404));
 }
 
 /** /api/paste's answer to the page's script for a paste of the bop. */

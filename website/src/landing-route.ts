@@ -3,8 +3,8 @@
 // is decided in saved-music-app.ts.
 
 import { SHARE_ID_PATTERN } from "@boppin/bop";
-import { landingDecision, shownUrl } from "./saved-music-app";
-import { landingPage, type SourceAppsOnPage } from "./landing";
+import { shownUrl } from "./saved-music-app";
+import { landingContext, landingPage, type SourceAppsOnPage } from "./landing";
 
 /**
  * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not `parseLink`'s
@@ -21,11 +21,11 @@ export function landingRoute(request: Request, url: URL, sourceApps: SourceAppsO
   if (id !== null && SHARE_ID_PATTERN.test(id)) {
     return new Response(null, { status: 301, headers: { Location: shownUrl(id), "Cache-Control": "public, max-age=86400" } });
   }
-  return landingPage({ shows: "paste-box", origin: url.origin, sourceApps, savedMusicAppView: landingDecision(request, url, "paste-box") });
+  return landingPage(landingContext(request, url, sourceApps, { shows: "paste-box" }));
 }
 
 /** The paste goes back in the box untrimmed. */
 export function pasteFailedPage(request: Request, url: URL, failure: { pasted: string; message: string; status: number; sourceApps: SourceAppsOnPage }): Response {
-  const savedMusicAppView = landingDecision(request, url, "paste-failed");
-  return landingPage({ shows: "paste-failed", origin: url.origin, sourceApps: failure.sourceApps, pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message, savedMusicAppView }, failure.status);
+  const state = { shows: "paste-failed", pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message } as const;
+  return landingPage(landingContext(request, url, failure.sourceApps, state), failure.status);
 }

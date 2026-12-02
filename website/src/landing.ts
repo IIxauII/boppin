@@ -1,5 +1,5 @@
 import { appName } from "@boppin/catalog";
-import type { LandingView, QuietLandingView } from "./saved-music-app";
+import { landingDecision, type LandingView, type QuietLandingView } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
 import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
@@ -17,6 +17,16 @@ export type LandingContext = { origin: string; sourceApps: SourceAppsOnPage } & 
   | { shows: "paste-box"; savedMusicAppView: LandingView }
   | { shows: "paste-failed"; pasted: string; error: string; savedMusicAppView: QuietLandingView }
 );
+
+type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string };
+
+export function landingContext(request: Request, url: URL, sourceApps: SourceAppsOnPage, state: LandingState): LandingContext {
+  const page = { origin: url.origin, sourceApps };
+  // One branch per state, so each gets its own landingDecision overload: a failed paste shows no notice.
+  return state.shows === "paste-box"
+    ? { ...page, ...state, savedMusicAppView: landingDecision(request, url, state.shows) }
+    : { ...page, ...state, savedMusicAppView: landingDecision(request, url, state.shows) };
+}
 
 // Plain links in a <details>, so it works without JavaScript.
 function changeMenu(menu: NonNullable<LandingView["changeMenu"]>): SafeHtml {
