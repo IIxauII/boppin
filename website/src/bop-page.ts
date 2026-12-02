@@ -125,7 +125,7 @@ function listen(livePath, linksPath, reader) {
   }
   function shows(musicApp) {
     var button = buttonOf(musicApp);
-    return !button ? "no button" : button.classList.contains("is-search") ? "search" : "real";
+    return !button ? "no button" : button.classList.contains("is-search") ? "search link" : "real link";
   }
   function turnReal(link, sentAt) {
     if (!bopPageRules.replaces(link, sentAt, doneAt, shows)) return;
@@ -170,10 +170,15 @@ function listen(livePath, linksPath, reader) {
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible" || !listening) return;
+    var askedAt = performance.now();
+    // A timer held back in the background may not have fired yet.
+    if (askedAt >= bopPageRules.stopsListeningAt(doneAt)) {
+      stop();
+      return;
+    }
     // A socket that survived keeps listening; otherwise this answer is the page's last change.
     if (!socket || socket.readyState !== WebSocket.OPEN) stop();
     // The answer's links count as sent when they were asked for, while the page still listened.
-    var askedAt = performance.now();
     fetch(linksPath, { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : null; })
       .then(function (answer) { if (answer) apply(answer.links, askedAt); })

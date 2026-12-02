@@ -6,7 +6,7 @@ import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { isMusicAppId, CATALOG, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type MusicAppLink, type Bop } from "@boppin/bop";
-import { BOP_PAGE_RULES } from "./bop-page-rules";
+import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
 const MUSIC_APP_PARAM = "music-app";
@@ -104,10 +104,10 @@ function stopUrl(shareId: string): string {
   return `${STOP_URL}?id=${shareId}`;
 }
 
-/** Only a real track link is worth Auto-opening: a search link or no link shows the bop page. */
-function autoOpenLink(bop: Bop, musicApp: MusicAppId): MusicAppLink | null {
-  const link = bop.links.find((candidate) => candidate.musicApp === musicApp);
-  return link !== undefined && isRealMatch(link.match) ? link : null;
+/** The stored link the bop page Auto-opens as it is asked for, if any. */
+function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | null {
+  const link = bop.links.find((candidate) => candidate.musicApp === autoOpenReader.savedMusicApp);
+  return link !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: link.musicApp, real: isRealMatch(link.match) }, 0) ? link : null;
 }
 
 export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
@@ -121,8 +121,8 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   // A Preview bot and `?show=` hold Auto-open back on boppin.de only; the rest is the rule the apps share.
   const held = who.bot || url.searchParams.has("show");
   const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
-  const stored = bop.links.find((link) => link.musicApp === autoOpenReader.savedMusicApp);
-  if (stored !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: stored.musicApp, real: isRealMatch(stored.match) }, 0)) return redirect(stored.url, 302);
+  const link = autoOpenLink(bop, autoOpenReader);
+  if (link !== null) return redirect(link.url, 302);
   const autoOpen = made ? null : autoOpenReader.savedMusicApp;
 
   // A Preview bot sees the page as if nothing were saved.
@@ -143,7 +143,8 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
   if (savedMusicApp === null) return null;
   // `?saved=` confirms only the music app the browser actually has saved.
   if (musicAppParam(url, "saved") === savedMusicApp) return { kind: "saved", musicApp: savedMusicApp, undoUrl: stopUrl(bop.recording.id) };
-  return autoOpenLink(bop, savedMusicApp) === null ? null : { kind: "opens-here", musicApp: savedMusicApp };
+  // Says what a Receiver's next visit does, whoever reads it now.
+  return autoOpenLink(bop, { savedMusicApp, maker: false }) === null ? null : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
 /** A browser with no Saved music app can't switch: a first music app is saved only from a bop page. */

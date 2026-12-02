@@ -1,6 +1,6 @@
-// Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
-
 import { LOOK_LOCK_MS } from "@boppin/bop";
+
+// Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
 
 interface RuleInputs {
   listenMs: number;
@@ -19,15 +19,15 @@ export interface FoundLink {
   real: boolean;
 }
 
-/** What a music app's button on the page shows. */
-export type Shows = "search" | "real" | "no button";
+/** What a music app's button on the page shows, if it has one. */
+export type ButtonShows = "search link" | "real link" | "no button";
 
 export interface BopPageRules {
   /** Times are milliseconds since the page started loading. */
   autoOpens(reader: AutoOpenReader, link: FoundLink, foundAtMs: number): boolean;
   stopsListeningAt(doneAtMs: number | null): number;
   /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
-  replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => Shows): boolean;
+  replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
 }
 
 /**
@@ -37,7 +37,6 @@ export interface BopPageRules {
  */
 export function bopPageRules(inputs: RuleInputs): BopPageRules {
   const rules: BopPageRules = {
-    // Later than this, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
     autoOpens(reader, link, foundAtMs) {
       return !reader.maker && reader.savedMusicApp !== null && link.musicApp === reader.savedMusicApp && link.real && foundAtMs < inputs.autoOpenMs;
     },
@@ -47,7 +46,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
     replaces(link, sentAtMs, doneAtMs, shows) {
       if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;
       const { musicApp, url } = link as { musicApp?: unknown; url?: unknown };
-      return typeof musicApp === "string" && inputs.musicAppId.test(musicApp) && typeof url === "string" && url.indexOf("https://") === 0 && shows(musicApp) === "search";
+      return typeof musicApp === "string" && inputs.musicAppId.test(musicApp) && typeof url === "string" && url.indexOf("https://") === 0 && shows(musicApp) === "search link";
     },
   };
   return rules;
@@ -57,6 +56,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
 // shape. test/catalog.test.ts holds every Catalog id to it.
 export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
 
+// Later than autoOpenMs, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
 const INPUTS: RuleInputs = { listenMs: LOOK_LOCK_MS, autoOpenMs: 10 * 1000, musicAppId: MUSIC_APP_ID_PATTERN };
 
 export const BOP_PAGE_RULES = bopPageRules(INPUTS);

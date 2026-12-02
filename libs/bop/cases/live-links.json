@@ -1,15 +1,15 @@
 {
   "rule": "A bop page takes Live links from the moment it starts loading until the look's `done` message or 35 s, whichever comes first, and then changes nothing until it is reloaded. A Live link replaces its music app's Search link. A music app already showing a real link, or with no button on the page, keeps what it shows. A link that doesn't open an https address changes nothing.",
   "cases": [
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": null, "then": "real link", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": 5, "then": "real link", "stopsListeningAtS": 5 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 34.9, "doneAtS": null, "then": "real link", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "real", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": 5, "then": "unchanged", "stopsListeningAtS": 5 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": null, "then": "real link", "stopsListeningAtS": 35 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": 5, "then": "real link", "stopsListeningAtS": 5 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 34.9, "doneAtS": null, "then": "real link", "stopsListeningAtS": 35 },
+    { "musicApp": "deezer", "shows": "real link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": 5, "then": "unchanged", "stopsListeningAtS": 5 },
     { "musicApp": "deezer", "shows": "no button", "url": "https://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "search", "url": "http://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 6, "doneAtS": 5, "then": "unchanged", "stopsListeningAtS": 5 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 35, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": 36, "doneAtS": 40, "then": "unchanged", "stopsListeningAtS": 35 },
-    { "musicApp": "deezer", "shows": "search", "url": "https://www.deezer.com/track/908604612", "sentAtS": null, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 }
+    { "musicApp": "deezer", "shows": "search link", "url": "http://www.deezer.com/track/908604612", "sentAtS": 3, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 6, "doneAtS": 5, "then": "unchanged", "stopsListeningAtS": 5 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 35, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": 36, "doneAtS": 40, "then": "unchanged", "stopsListeningAtS": 35 },
+    { "musicApp": "deezer", "shows": "search link", "url": "https://www.deezer.com/track/908604612", "sentAtS": null, "doneAtS": null, "then": "unchanged", "stopsListeningAtS": 35 }
   ]
 }
