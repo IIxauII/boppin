@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { findTrackUrl, parseLink, PasteError } from "../src";
+import { findTrackUrl, parseLink, Refusal } from "../src";
 
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 
-function errorOf(input: string): PasteError {
+function errorOf(input: string): Refusal {
   try {
     parseLink(input);
   } catch (error) {
-    if (error instanceof PasteError) return error;
+    if (error instanceof Refusal) return error;
     throw error;
   }
   throw new Error(`expected "${input}" to be rejected`);

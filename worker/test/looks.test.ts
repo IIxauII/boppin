@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { BopStore } from "../src/bop-store";
-import { PasteError } from "@boppin/paste";
+import { Refusal } from "@boppin/paste";
 import { ask } from "../src/lib/http";
 import { FINDERS, type Finder } from "../src/real-links";
 import type { SecretValues } from "../src/secrets";
@@ -450,7 +450,7 @@ describe("pasting a QQ Music song", () => {
     const { fake, logged, store, paste } = setup({ ...QQ_ROUTES, [QQ_DETAIL]: { body } });
     const pasted = "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID";
     const error = await failureOf(paste(pasted));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject(failure);
     expect(logged).toContainEqual({ event: "qqmusic_read_failed", mid: "000th8ka2NdnID", reason });
     expect(fake.calls).toHaveLength(1);
@@ -715,7 +715,7 @@ describe("a paste with no ISRC makes no bop", () => {
   it("says boppin couldn't find the song when Deezer has no match, and stores nothing", async () => {
     const { store, paste } = setup({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
     const error = await failureOf(paste(SPOTIFY_LINK));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find this song." });
     expect(await store.find({ pastedLink: SPOTIFY_LINK })).toBeNull();
     expect(await store.find({ track: { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC" } })).toBeNull();
@@ -1003,7 +1003,7 @@ describe("a paste that can't be converted", () => {
   it("says a pasted boppin link that doesn't exist is gone", async () => {
     const { fake, paste } = setup();
     const error = await failureOf(paste("https://boppin.de/s/AAAAAAAA"));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({
       code: "not_found",
       status: 404,
@@ -1016,7 +1016,7 @@ describe("a paste that can't be converted", () => {
     const { logged, paste } = setup({ "https://api.deezer.com/track/isrc:": { body: JSON.stringify({ id: "x/../1", title: "Odd" }) } });
     const error = await failureOf(paste("GBARL0600786"));
     expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(PasteError);
+    expect(error).not.toBeInstanceOf(Refusal);
     expect(logged).toContainEqual(expect.objectContaining({ event: "lookup_failed" }));
     expect(outcomes(logged)).toEqual([]);
   });
@@ -1024,7 +1024,7 @@ describe("a paste that can't be converted", () => {
   it("says when no music app knows a pasted ISRC", async () => {
     const { paste } = setup({ "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson } });
     const error = await failureOf(paste("USXXX2600001"));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "not_found", status: 404, message: "boppin couldn't find a song with the ISRC USXXX2600001. Paste a song link instead." });
   });
 
@@ -1037,16 +1037,16 @@ describe("a paste that can't be converted", () => {
   ])("rejects %j with %d %s", async (input, status, code) => {
     const { fake, paste } = setup();
     const error = await failureOf(paste(input));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ status, code });
-    expect((error as PasteError).message.length).toBeGreaterThan(10);
+    expect((error as Refusal).message.length).toBeGreaterThan(10);
     expect(fake.calls).toHaveLength(0);
   });
 
   it.each(["Bohemian Rhapsody Queen", "will.i.am", "example.com/song"])("refuses the words %j as not a link: they are a song search, which the music app refuses before `paste`", async (input) => {
     const { fake, paste } = setup();
     const error = await failureOf(paste(input));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({
       status: 400,
       code: "not_a_link",
@@ -1059,7 +1059,7 @@ describe("a paste that can't be converted", () => {
   it("reports a source that is down with a message for the user", async () => {
     const { paste } = setup({ "https://open.spotify.com/": { status: 503 } });
     const error = await failureOf(paste(SPOTIFY_LINK));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "source_unavailable", status: 502, message: "A music service isn't answering right now. Try again in a minute." });
   });
 
@@ -1070,7 +1070,7 @@ describe("a paste that can't be converted", () => {
       },
     });
     const error = await failureOf(paste(DEEZER_LINK));
-    expect(error).not.toBeInstanceOf(PasteError);
+    expect(error).not.toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ message: "network down" });
     expect(logged).toContainEqual({ event: "lookup_failed", error: "network down" });
   });
@@ -1250,7 +1250,7 @@ describe("pasting a TIDAL song", () => {
   it("refuses a TIDAL paste while TIDAL is switched off, as it does a music app it can't read from, and asks nobody", async () => {
     const { fake, paste } = setup(ROUTES);
     const error = await failureOf(paste("https://tidal.com/browse/track/1781883"));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "Tidal links can't be converted yet.", pasteInstead: "song-link" });
     expect(fake.calls).toHaveLength(0);
   });
@@ -1328,7 +1328,7 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
   it("refuses a YouTube Music paste while YouTube Music is switched off, as it does a music app it can't read from, and asks nobody", async () => {
     const { fake, paste } = setup(ROUTES);
     const error = await failureOf(paste(TOPIC_LINK));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "YouTube Music links can't be converted yet.", pasteInstead: "song-link" });
     expect(fake.calls).toHaveLength(0);
   });
@@ -1347,7 +1347,7 @@ describe("a source music app that names a secret", () => {
   it.each([SPOTIFY_LINK, "https://spotify.link/AbCdEf"])("refuses %s while the secret is unset, as it does a music app it can't read from, and asks nobody", async (pasted) => {
     const { fake, paste } = setup(HEALTHY, { sourceMusicApps });
     const error = await failureOf(paste(pasted));
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "Spotify links can't be converted yet.", pasteInstead: "song-link" });
     expect(fake.calls).toHaveLength(0);
   });

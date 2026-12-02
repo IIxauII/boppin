@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
 import { parseTrackPage, spotifyLook } from "../../src/music-apps/spotify";
 import embedHtml from "../fixtures/spotify-embed.html?raw";
 import embedNotFoundHtml from "../fixtures/spotify-embed-notfound.html?raw";
@@ -111,7 +111,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
   ])("reports Spotify as unavailable when the track page fails and the embed page %s", async (_, embed) => {
     const { fake, look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: embed });
     const failure = look.source(PASTED);
-    await expect(failure).rejects.toBeInstanceOf(PasteError);
+    await expect(failure).rejects.toBeInstanceOf(Refusal);
     await expect(failure).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });

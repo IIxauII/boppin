@@ -10,7 +10,7 @@ export type Country = string;
 /** Whose bop page it is: where they are, and their Saved music app. */
 export interface Reader {
   country: Country | null;
-  saved: MusicAppId | null;
+  savedMusicApp: MusicAppId | null;
 }
 
 const MUSIC_APPS_SHOWN = 5;
@@ -78,11 +78,11 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
   return country === null ? rule.only.size > 1 : rule.only.has(country);
 }
 
-function ranked({ country, saved }: Reader): MusicAppId[] {
+function ranked({ country, savedMusicApp }: Reader): MusicAppId[] {
   const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];
   const byCountry = [...byListeners.filter((musicApp) => plays(musicApp, country)), ...byListeners.filter((musicApp) => !plays(musicApp, country))];
-  return saved === null ? byCountry : [saved, ...byCountry.filter((musicApp) => musicApp !== saved)];
+  return savedMusicApp === null ? byCountry : [savedMusicApp, ...byCountry.filter((musicApp) => musicApp !== savedMusicApp)];
 }
 
 /**

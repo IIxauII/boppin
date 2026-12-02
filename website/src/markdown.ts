@@ -5,7 +5,7 @@
 import type { PageOptions } from "./layout";
 
 // Values the frontmatter and the markdown body carry are written by boppin or come from a music
-// Music app; either way they are text, never markup.
+// app; either way they are text, never markup.
 const MARKDOWN_SPECIALS = /[\\`*_[\]<>|~&]/g;
 // Text can start a line ("- Intro" with no artist), where these would make it a heading or a list.
 const BLOCK_START = /^(?:[#+=-]|\d+(?=[.)]))/;

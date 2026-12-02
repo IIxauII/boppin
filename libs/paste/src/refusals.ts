@@ -1,4 +1,4 @@
-export type PasteErrorCode =
+export type RefusalCode =
   | "empty"
   | "not_a_link"
   | "unsupported_service"
@@ -7,7 +7,7 @@ export type PasteErrorCode =
   | "too_many"
   | "source_unavailable";
 
-const STATUS: Record<PasteErrorCode, number> = {
+const STATUS: Record<RefusalCode, number> = {
   empty: 400,
   not_a_link: 400,
   unsupported_service: 422,
@@ -23,15 +23,15 @@ const STATUS: Record<PasteErrorCode, number> = {
  */
 export type PasteInstead = "song-link" | "song-link-or-song";
 
-/** An error whose message is written for the person who pasted the link. */
-export class PasteError extends Error {
-  readonly code: PasteErrorCode;
+/** A refusal: why a paste ends in no bop, its message written for the person who pasted the link. */
+export class Refusal extends Error {
+  readonly code: RefusalCode;
   readonly status: number;
   readonly pasteInstead: PasteInstead | null;
 
-  constructor(code: PasteErrorCode, message: string, pasteInstead: PasteInstead | null = null) {
+  constructor(code: RefusalCode, message: string, pasteInstead: PasteInstead | null = null) {
     super(message);
-    this.name = "PasteError";
+    this.name = "Refusal";
     this.code = code;
     this.status = STATUS[code];
     this.pasteInstead = pasteInstead;

@@ -1,5 +1,5 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, pasteFailedPage, privacyPage, redirect, suggestAnswer, type PasteAnswer } from "@boppin/website";
-import { PasteError, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
+import { Refusal, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
@@ -30,8 +30,8 @@ function pasteAnswer(answer: PasteAnswer, status: number, headers: Record<string
  * Words reach the paste endpoint only from a browser without the page's script: with it, the
  * Suggestions are the song search and only a picked row's link is posted.
  */
-function songSearchNeedsScript(): PasteError {
-  return new PasteError("not_a_link", "Song search needs JavaScript. Paste a song link.");
+function songSearchNeedsScript(): Refusal {
+  return new Refusal("not_a_link", "Song search needs JavaScript. Paste a song link.");
 }
 
 function plain(text: string, status: number, headers: HeadersInit = {}): Response {
@@ -64,7 +64,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       if (parseLink(pasted, url.hostname).kind === "words") throw songSearchNeedsScript();
       result = await looks.paste(pasted, url.hostname);
     } catch (error) {
-      const known = error instanceof PasteError;
+      const known = error instanceof Refusal;
       const message = known ? withPasteInstead(error, sourceMusicApps) : "A music service didn't answer. Try again in a minute.";
       if (!known) logError({ event: "paste_failed", error: describe(error) });
       const status = known ? error.status : 502;
@@ -115,11 +115,11 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         if (pathname === "/privacy") return privacyPage();
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const bopPath = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname);
-        if (bopPath !== null) {
-          const id = bopPath[1] as string;
-          if (bopPath[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));
-          if (bopPath[2] === "links") return await linksRoute(id, find);
+        const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname);
+        if (bopRoute !== null) {
+          const id = bopRoute[1] as string;
+          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));
+          if (bopRoute[2] === "links") return await linksRoute(id, find);
           return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
             const opened = await looks.open(bopId, byPerson);
             if (opened?.look) ctx.waitUntil(opened.look);

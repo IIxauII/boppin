@@ -1,6 +1,6 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
 import { AnsweredError, ThrottledError, musicAppNotAnswering } from "../lib/errors";
-import { PasteError, type TrackOf, tidalLinks } from "@boppin/paste";
+import { Refusal, type TrackOf, tidalLinks } from "@boppin/paste";
 import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";
@@ -42,7 +42,7 @@ export interface TidalLook {
   /**
    * A pasted track's details, marked `notKept`: TIDAL's Developer Terms (v3.0) allow only
    * "temporary caching" of its metadata and cover art, so they serve to find the song on another
-   * Music app (#95). Throws a PasteError when TIDAL lacks the track or doesn't answer.
+   * music app (#95). Throws a Refusal when TIDAL lacks the track or doesn't answer.
    */
   source(track: TrackOf<"tidal">, secrets: SecretValues): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
 }
@@ -157,7 +157,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
         try {
           body = await askWithToken(fetcher, secrets, url, "TIDAL track");
         } catch (error) {
-          if (error instanceof AnsweredError && error.status === 404) throw new PasteError("not_found", "Tidal doesn't have a song at that link.");
+          if (error instanceof AnsweredError && error.status === 404) throw new Refusal("not_found", "Tidal doesn't have a song at that link.");
           if (error instanceof ThrottledError || (error instanceof AnsweredError && error.status >= 500)) throw musicAppNotAnswering();
           throw error;
         }

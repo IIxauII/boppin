@@ -82,8 +82,8 @@ function passOn(shortLink: string, headline: string, maker: boolean): SafeHtml {
 function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline: string): SafeHtml {
   const { recording } = bop;
   const { savedMusicAppView } = context;
-  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
-  const { shown, more } = inReaderOrder(bop.links, { country: context.country, saved: savedMusicAppView.current });
+  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.savedMusicApp);
+  const { shown, more } = inReaderOrder(bop.links, { country: context.country, savedMusicApp: savedMusicAppView.savedMusicApp });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
@@ -224,7 +224,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
       url: shortLink,
     },
-    data: { "saved-music-app": savedMusicAppView.current ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
+    data: { "saved-music-app": savedMusicAppView.savedMusicApp ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">
@@ -242,7 +242,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
 <footer class="foot">
   ${wordmark()}
   <a href="/">Share a bop</a>
-  ${savedMusicAppView.current === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${musicAppName(savedMusicAppView.current)}</a>`}
+  ${savedMusicAppView.savedMusicApp === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${musicAppName(savedMusicAppView.savedMusicApp)}</a>`}
   ${PRIVACY_LINK}
 </footer>`,
   };

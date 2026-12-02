@@ -15,18 +15,18 @@ UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTM
 results = {}
 
 def catalog_apps():
-    """A share page has a button for every App in the Catalog, so check 2 expects the Catalog's ids, read from its source."""
+    """A bop page has a button for every music app in the Catalog, so check 2 expects the Catalog's ids, read from its source."""
     source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "libs", "catalog", "src", "catalog.ts")).read()
     catalog = re.search(r"export const CATALOG\b.*?\n\];", source, re.S)
     apps = re.findall(r'\bid: "(\w+)"', catalog.group(0)) if catalog else []
     if not apps or len(set(apps)) != len(apps):
-        sys.exit(f"could not read the App ids from libs/catalog/src/catalog.ts: {apps}")
+        sys.exit(f"could not read the music app ids from libs/catalog/src/catalog.ts: {apps}")
     return apps
 
 MUSIC_APPS = catalog_apps()
 
 def catalog_mismatch(buttons):
-    """What keeps the buttons from being each Catalog App once, each with an https link; empty when nothing does."""
+    """What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does."""
     names = [b["music_app"] for b in buttons]
     problems = {
         "missing": sorted(set(MUSIC_APPS) - set(names)),
@@ -55,8 +55,8 @@ def ok(n, name, passed, detail):
 def post(link):
     return curl(f"{base}/api/paste", "-X", "POST", "--data-urlencode", f"url={link}")
 
-def share_page(sid):
-    """The share page as a person sees it: title, artist, cover and each App button."""
+def bop_page(sid):
+    """The bop page as a person sees it: title, artist, cover and each music app button."""
     st, _, page = curl(f"{base}/s/{sid}")
     title = re.search(r'<h1 class="title">(.*?)</h1>', page)
     artist = re.search(r'<p class="artist">(.*?)</p>', page)
@@ -68,7 +68,7 @@ def share_page(sid):
 def after_look(sid):
     """Apple's link is found after the paste's answer: read the page until no look runs (at most about 40 s)."""
     for _ in range(20):
-        shown = share_page(sid)
+        shown = bop_page(sid)
         if not shown["looking"]:
             return shown
         time.sleep(2)
@@ -86,10 +86,10 @@ for svc, link in links.items():
     sid = m.group(1)
     st2, _, page = curl(f"{base}{loc}")
     short = f"{base}/s/{sid}"
-    # The Maker's share page: Copy filled, copying the short link.
+    # The Maker's bop page: Copy filled, copying the short link.
     shown = f'class="round filled" type="button" data-copy="{short}"' in page
     shares[svc] = sid
-    ok(1, svc, st == 303 and st2 == 200 and shown, f"POST form -> {st} Location {loc} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); share page {st2} with Copy filled for {short}: {shown}")
+    ok(1, svc, st == 303 and st2 == 200 and shown, f"POST form -> {st} Location {loc} (cache {h.get('x-boppin-cache')}, upstream calls {h.get('x-boppin-upstream-calls')}); bop page {st2} with Copy filled for {short}: {shown}")
 
 pages = {svc: after_look(sid) for svc, sid in shares.items()}
 
@@ -101,7 +101,7 @@ for svc, sid in shares.items():
         cs = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code} %{content_type}", "--max-time", "20", d["cover"]], capture_output=True, text=True).stdout
     mismatch = catalog_mismatch(d["buttons"])
     passed = d["status"] == 200 and bool(d["title"]) and bool(d["artist"]) and bool(cs and cs.startswith("200 image/")) and not mismatch
-    ok(2, svc, passed, f"GET /s/{sid} -> {d['status']}; title={d['title']!r} artist={d['artist']!r} cover={cs} buttons={names}" + (f"; against the Catalog's {len(MUSIC_APPS)} Apps: {mismatch}" if mismatch else ", one per Catalog App"))
+    ok(2, svc, passed, f"GET /s/{sid} -> {d['status']}; title={d['title']!r} artist={d['artist']!r} cover={cs} buttons={names}" + (f"; against the Catalog's {len(MUSIC_APPS)} music apps: {mismatch}" if mismatch else ", one per Catalog music app"))
 
 for svc, sid in shares.items():
     d = pages[svc]
@@ -115,7 +115,7 @@ for svc, sid in shares.items():
     else:
         tid = dz["url"].rsplit("/", 1)[1]
         t = json.loads(subprocess.run(["curl", "-s", "--max-time", "20", f"https://api.deezer.com/track/{tid}"], capture_output=True, text=True).stdout)
-        # The page's title and artist come from the pasted App, so this compares two Apps.
+        # The page's title and artist come from the pasted music app, so this compares two music apps.
         same = norm(t.get("title")) == norm(d["title"]) and first_artist in norm(t.get("artist", {}).get("name"))
         ok(3, f"{svc}/deezer", same, f"{dz['url']} -> Deezer says {t.get('title')!r} by {t.get('artist',{}).get('name')!r}, ISRC {t.get('isrc')} (page: {d['title']!r} by {d['artist']!r})")
     ap = by.get("apple", {"search": True, "url": None})

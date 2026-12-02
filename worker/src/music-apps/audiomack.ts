@@ -3,7 +3,7 @@
  * no ISRC, so a paste is matched on title, artist and album (#87, #103). No Data API key and no
  * direct finder: Audiomack's terms and limits for one are unpublished.
  */
-import { PasteError, linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
+import { Refusal, linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
 import { ask } from "../lib/http";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
@@ -14,7 +14,7 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
     async source(track) {
       const url = `https://creators.audiomack.com/oembed?format=json&url=${encodeURIComponent(track.canonical)}`;
       const answer = await ask(fetcher, url, { label: "Audiomack", read: "json" });
-      if (answer.kind === "missing") throw new PasteError("not_found", "Audiomack doesn't have a song at that link.");
+      if (answer.kind === "missing") throw new Refusal("not_found", "Audiomack doesn't have a song at that link.");
       if (answer.kind !== "answered") throw answer.error;
       const body = answer.body as OEmbed;
       if (typeof body.title !== "string" || body.title.length === 0) throw new Error("Audiomack's oEmbed answered without a title");

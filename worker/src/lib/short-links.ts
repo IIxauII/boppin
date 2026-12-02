@@ -1,4 +1,4 @@
-import { PasteError, findTrackUrl, parseLink, SOURCE_MUSIC_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceMusicAppId, type TrackRef } from "@boppin/paste";
+import { Refusal, findTrackUrl, parseLink, SOURCE_MUSIC_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceMusicAppId, type TrackRef } from "@boppin/paste";
 import { musicAppNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
 import type { Fetcher } from "../types";
@@ -11,7 +11,7 @@ function asTrack(url: string, musicApp: SourceMusicAppId): TrackRef | null {
     const parsed = parseLink(url);
     return parsed.kind === "track" && parsed.musicApp === musicApp ? parsed : null;
   } catch (error) {
-    if (error instanceof PasteError && error.code === "unsupported_type") throw error;
+    if (error instanceof Refusal && error.code === "unsupported_type") throw error;
     return null;
   }
 }
@@ -31,7 +31,7 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
  * down: the same link can work a minute later.
  */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {
-  const gone = new PasteError("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
+  const gone = new Refusal("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
   const route = SOURCE_MUSIC_APP_LINKS[short.musicApp].shortLinks;
   if (route === undefined) throw new Error(`no short links: ${short.musicApp}`);
   let url = short.url;

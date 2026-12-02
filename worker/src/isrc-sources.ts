@@ -37,7 +37,7 @@ export interface IsrcsFound extends IsrcAnswer {
 /** What the chain needs to know of a source to decide whether and when to ask it. */
 export interface IsrcSourcePlan {
   name: string;
-  /** `by-track`: the pasted music app's own API, asked only for a paste from `music app`. `by-name`: a search, kept only through the fuzzy rule. */
+  /** `by-track`: the pasted music app's own API, asked only for a paste from `musicApp`. `by-name`: a search, kept only through the fuzzy rule. */
   kind: "by-track" | "by-name";
   /** `queued`: its call waits in a line (`src/line.ts`), at the front. */
   wait: "direct" | "queued";

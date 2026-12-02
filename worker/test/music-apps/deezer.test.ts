@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
 import { deezerLook } from "../../src/music-apps/deezer";
 import isrcJson from "../fixtures/deezer-isrc.json?raw";
 import unreadableJson from "../fixtures/deezer-isrc-unreadable.json?raw";
@@ -38,7 +38,7 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
     const { look } = deezer({ "https://api.deezer.com/track/": { body: notFoundJson } });
     const track = pasted("https://www.deezer.com/track/99999999999999");
     await expect(look.source(track)).rejects.toMatchObject({ code: "not_found", message: "Deezer doesn't have a song at that link." });
-    await expect(look.source(track)).rejects.toBeInstanceOf(PasteError);
+    await expect(look.source(track)).rejects.toBeInstanceOf(Refusal);
   });
 
   it("fails with the network's own error, not a message for the user", async () => {
@@ -66,7 +66,7 @@ describe("Deezer look: an answer that isn't OK", () => {
     const look = deezerLook(async () => new Response(body.stream, { status: 500 }));
     const failure = look.source(pasted("https://www.deezer.com/track/14408104"));
     await expect(failure).rejects.toThrow("Deezer answered 500");
-    await expect(failure).rejects.not.toBeInstanceOf(PasteError);
+    await expect(failure).rejects.not.toBeInstanceOf(Refusal);
     expect(body.cancelled()).toBe(true);
     expect(body.pulls()).toBe(0);
   });
@@ -90,7 +90,7 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
   it("says it couldn't find a song for an ISRC Deezer doesn't have", async () => {
     const { look } = deezer({ "https://api.deezer.com/track/isrc:": { body: notFoundJson } });
     const miss = look.isrc("XX0000000000");
-    await expect(miss).rejects.toBeInstanceOf(PasteError);
+    await expect(miss).rejects.toBeInstanceOf(Refusal);
     await expect(miss).rejects.toMatchObject({
       code: "not_found",
       message: "boppin couldn't find a song with the ISRC XX0000000000. Paste a song link instead.",
@@ -102,7 +102,7 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
     const { look } = deezer({ "https://api.deezer.com/track/isrc:": { body: malformed } });
     const answer = look.isrc("GBARL0600786");
     await expect(answer).rejects.toThrow('Deezer answered ISRC GBARL0600786 with track ID "14408104/../1"');
-    await expect(answer).rejects.not.toBeInstanceOf(PasteError);
+    await expect(answer).rejects.not.toBeInstanceOf(Refusal);
   });
 });
 

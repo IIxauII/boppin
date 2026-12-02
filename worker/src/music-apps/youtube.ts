@@ -6,7 +6,7 @@
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
 import { BudgetSpent, NotAnswered, musicAppNotAnswering } from "../lib/errors";
-import { PasteError, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
+import { Refusal, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
@@ -100,8 +100,8 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
   };
 }
 
-function noSong(): PasteError {
-  return new PasteError("not_found", "YouTube Music doesn't have a song at that link.");
+function noSong(): Refusal {
+  return new Refusal("not_found", "YouTube Music doesn't have a song at that link.");
 }
 
 /** Throws `NotAnswered` when YouTube refuses the key or the quota is spent, and any other error when a call gets no answer. */

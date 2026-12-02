@@ -44,7 +44,7 @@ export function bopPageMarkdown(bop: Bop, context: BopPageContext): string {
   ]
     .filter((fact) => fact !== null)
     .map((fact) => `- ${fact}`);
-  const { shown, more } = inReaderOrder(bop.links, { country: context.country, saved: context.savedMusicAppView.current });
+  const { shown, more } = inReaderOrder(bop.links, { country: context.country, savedMusicApp: context.savedMusicAppView.savedMusicApp });
   // A search link says so: it opens the music app's search for the song, not the song.
   const links = [...shown, ...more].map((link) => `- ${mdLink(musicAppName(link.musicApp), link.url)}${isRealMatch(link.match) ? "" : " (search)"}`);
   const looking = context.looking

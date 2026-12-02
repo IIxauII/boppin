@@ -4,7 +4,7 @@ import { landingDecision } from "../src/saved-music-app";
 
 function savedMusicApp(cookie: string | null): string | null {
   const request = new Request("https://boppin.test/", { headers: cookie === null ? {} : { Cookie: cookie } });
-  return landingDecision(request, new URL(request.url), "paste-box").current;
+  return landingDecision(request, new URL(request.url), "paste-box").savedMusicApp;
 }
 
 describe("the Saved music app cookie", () => {

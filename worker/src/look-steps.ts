@@ -1,13 +1,13 @@
 import type { BopStore, PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import type { IsrcAsk, IsrcsFound } from "./isrc-sources";
-import type { PasteErrorCode, ShortRef, TrackRef } from "@boppin/paste";
+import type { RefusalCode, ShortRef, TrackRef } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { localLookups, type LocalLookupOptions } from "./lookups";
 import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 
-export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; code: PasteErrorCode | null; message: string; calls: number };
+export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; code: RefusalCode | null; message: string; calls: number };
 
 /**
  * Each method can run as an invocation of its own (production, through the STEPS binding, for its

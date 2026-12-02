@@ -2,7 +2,7 @@ import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { musicAppName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl } from "./link-url";
-import { PasteError } from "./refusals";
+import { Refusal } from "./refusals";
 import { SOURCE_MUSIC_APP_IDS, SOURCE_MUSIC_APP_LINKS, type LinkRead, type ShortOf, type SourceMusicAppId, type TrackOf } from "./source-music-app-links";
 
 export type TrackRef = TrackOf<SourceMusicAppId>;
@@ -38,20 +38,20 @@ const TARGET_ONLY: ReadonlyArray<[RegExp, string]> = [
   [/(^|\.)qobuz\.com$/, "Qobuz"],
 ];
 
-/** Also what `paste` answers words with, should they reach it: the music app refuses words before calling `paste`. */
-export function notALink(): PasteError {
-  return new PasteError("not_a_link", "That doesn't look like a link.", "song-link");
+/** Also what `paste` answers words with, should they reach it: the router refuses words before calling `paste`. */
+export function notALink(): Refusal {
+  return new Refusal("not_a_link", "That doesn't look like a link.", "song-link");
 }
 
-function unknownSite(): PasteError {
-  return new PasteError("unsupported_service", "boppin doesn't know that site.", "song-link");
+function unknownSite(): Refusal {
+  return new Refusal("unsupported_service", "boppin doesn't know that site.", "song-link");
 }
 
 const BARE_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 
 /** `name` is a music app boppin knows but takes no paste from, now or at all: what to paste instead names only switched-on source music apps, so never `name`. */
-export function notASourceMusicApp(name: string): PasteError {
-  return new PasteError("unsupported_service", `${name} links can't be converted yet.`, "song-link");
+export function notASourceMusicApp(name: string): Refusal {
+  return new Refusal("unsupported_service", `${name} links can't be converted yet.`, "song-link");
 }
 
 /**
@@ -62,8 +62,8 @@ export function notASourceMusicApp(name: string): PasteError {
  */
 export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
   const text = input.trim();
-  if (text.length === 0) throw new PasteError("empty", "Nothing to convert yet.", "song-link-or-song");
-  if (text.length > 2048) throw new PasteError("not_a_link", "That's too long to be a song link.", "song-link");
+  if (text.length === 0) throw new Refusal("empty", "Nothing to convert yet.", "song-link-or-song");
+  if (text.length > 2048) throw new Refusal("not_a_link", "That's too long to be a song link.", "song-link");
   const isrc = asIsrc(text);
   if (isrc !== null) return { kind: "isrc", isrc };
 
@@ -102,7 +102,7 @@ export function songSearchWords(input: string, ownHost?: string): string | null 
     const parsed = parseLink(input, ownHost);
     return parsed.kind === "words" ? parsed.text : null;
   } catch (error) {
-    if (error instanceof PasteError) return null;
+    if (error instanceof Refusal) return null;
     throw error;
   }
 }
@@ -120,7 +120,7 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
     // A bop page (/s/<id>) or the landing page's old address for one (/?r=<id>).
     const id = segments[0] === "s" && segments.length === 2 ? segments[1] : segments.length === 0 ? url.searchParams.get("r") : null;
     if (id != null && SHARE_ID_PATTERN.test(id)) return { kind: "bop", id };
-    throw new PasteError("not_a_link", "That boppin link doesn't point to a song.", "song-link");
+    throw new Refusal("not_a_link", "That boppin link doesn't point to a song.", "song-link");
   }
 
   for (const [pattern, name] of TARGET_ONLY) {
@@ -129,7 +129,7 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   return null;
 }
 
-/** What the person who pasted is told about a link that is `music app`'s but no song's is worded here, for every music app alike. */
+/** What the person who pasted is told about a link that is `musicApp`'s but no song's is worded here, for every music app alike. */
 function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
@@ -137,16 +137,16 @@ function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef
     case "short":
       return { kind: "short", musicApp, url: read.url, canonical: read.url };
     case "other-page":
-      throw new PasteError("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
+      throw new Refusal("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
     case "no-song":
-      throw new PasteError("not_a_link", `That ${musicAppName(musicApp)} link doesn't point to a song.`);
+      throw new Refusal("not_a_link", `That ${musicAppName(musicApp)} link doesn't point to a song.`);
     // Its bare domain stays a link, and is refused as its https link is.
     case "no-path":
       throw unknownSite();
   }
 }
 
-/** The first track link of `music app` in a short link's landing page. */
+/** The first track link of `musicApp` in a short link's landing page. */
 export function findTrackUrl(text: string, musicApp: SourceMusicAppId): string | null {
   const page = SOURCE_MUSIC_APP_LINKS[musicApp].shortLinks?.page;
   return page?.trackUrl.exec(text)?.[0] ?? null;

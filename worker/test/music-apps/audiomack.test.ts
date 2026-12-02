@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
 import { audiomackLook } from "../../src/music-apps/audiomack";
 import oembedJson from "../fixtures/audiomack-oembed.json?raw";
 import notFoundHtml from "../fixtures/audiomack-oembed-notfound.html?raw";
@@ -36,7 +36,7 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
   it("says Audiomack has no such song when oEmbed answers 404", async () => {
     const { look } = audiomack({ status: 404, body: notFoundHtml });
     const error = await look.source(pasted("https://audiomack.com/burna-boy/song/no-such-song-xyz")).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "not_found", message: "Audiomack doesn't have a song at that link." });
   });
 
@@ -44,12 +44,12 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     const { look } = audiomack({ status: 500 });
     const error = await look.source(pasted("https://audiomack.com/burna-boy/song/last-last")).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(PasteError);
+    expect(error).not.toBeInstanceOf(Refusal);
   });
 
   it("fails as a music app failure when the answer has no title", async () => {
     const { look } = audiomack({ body: edited({ title: "" }) });
-    await expect(look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).rejects.not.toBeInstanceOf(PasteError);
+    await expect(look.source(pasted("https://audiomack.com/burna-boy/song/last-last"))).rejects.not.toBeInstanceOf(Refusal);
   });
 
   it.each(["https://evil.example/burna-boy/song/last-last-africa", "https://audiomack.com/burna-boy/album/love-damini", "http://audiomack.com/burna-boy/song/last-last-africa", 7])(

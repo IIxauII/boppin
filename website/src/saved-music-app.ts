@@ -18,7 +18,7 @@ export type Notice =
   | { kind: "switched"; musicApp: MusicAppId };
 
 export interface BopPageView {
-  current: MusicAppId | null;
+  savedMusicApp: MusicAppId | null;
   notice: Extract<Notice, { kind: "saved" | "opens-here" | "stopped" }> | null;
   stopUrl: string | null;
   /**
@@ -34,7 +34,7 @@ export interface BopPageView {
 export type LandingShows = "paste-box" | "paste-failed";
 
 export interface LandingView {
-  current: MusicAppId | null;
+  savedMusicApp: MusicAppId | null;
   notice: Extract<Notice, { kind: "stopped" | "switched" }> | null;
   changeMenu: { switchTo: Array<{ musicApp: MusicAppId; url: string }>; askEachTimeUrl: string } | null;
 }
@@ -42,12 +42,12 @@ export interface LandingView {
 export type QuietLandingView = LandingView & { notice: null };
 
 interface Reader {
-  saved: MusicAppId | null;
+  savedMusicApp: MusicAppId | null;
   bot: boolean;
 }
 
 function reader(request: Request): Reader {
-  return { saved: readCookie(request), bot: isPreviewBot(request.headers.get("User-Agent")) };
+  return { savedMusicApp: readCookie(request), bot: isPreviewBot(request.headers.get("User-Agent")) };
 }
 
 function readCookie(request: Request): MusicAppId | null {
@@ -117,31 +117,31 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
 
   const made = url.searchParams.has(MADE);
-  const autoOpen = who.bot || made || url.searchParams.has("show") ? null : who.saved;
+  const autoOpen = who.bot || made || url.searchParams.has("show") ? null : who.savedMusicApp;
   if (autoOpen !== null) {
     const link = autoOpenLink(bop, autoOpen);
     if (link !== null) return redirect(link.url, 302);
   }
 
   // A Preview bot sees the page as if nothing were saved.
-  const current = who.bot ? null : who.saved;
+  const savedMusicApp = who.bot ? null : who.savedMusicApp;
   return {
-    current,
-    notice: bopPageNotice(url, bop, current),
-    stopUrl: current === null ? null : stopUrl(id),
+    savedMusicApp,
+    notice: bopPageNotice(url, bop, savedMusicApp),
+    stopUrl: savedMusicApp === null ? null : stopUrl(id),
     autoOpen,
     maker: made && !who.bot ? { address: bopPagePath(id) } : null,
     saveUrl: (musicApp) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${musicApp}`,
   };
 }
 
-function bopPageNotice(url: URL, bop: Bop, current: MusicAppId | null): BopPageView["notice"] {
+function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): BopPageView["notice"] {
   const stopped = musicAppParam(url, "stopped");
   if (stopped !== null) return { kind: "stopped", musicApp: stopped };
-  if (current === null) return null;
+  if (savedMusicApp === null) return null;
   // `?saved=` confirms only the music app the browser actually has saved.
-  if (musicAppParam(url, "saved") === current) return { kind: "saved", musicApp: current, undoUrl: stopUrl(bop.recording.id) };
-  return autoOpenLink(bop, current) === null ? null : { kind: "opens-here", musicApp: current };
+  if (musicAppParam(url, "saved") === savedMusicApp) return { kind: "saved", musicApp: savedMusicApp, undoUrl: stopUrl(bop.recording.id) };
+  return autoOpenLink(bop, savedMusicApp) === null ? null : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
 /** A browser with no Saved music app can't switch: a first music app is saved only from a bop page. */
@@ -149,11 +149,11 @@ export function changeDecision(request: Request, url: URL): Response {
   const who = reader(request);
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);
-    if (chosen === null || who.saved === null) return redirect("/", 302);
+    if (chosen === null || who.savedMusicApp === null) return redirect("/", 302);
     return redirect(`/?switched=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
   }
   const id = url.searchParams.get("id");
-  const query = who.saved === null ? "" : `?stopped=${who.saved}`;
+  const query = who.savedMusicApp === null ? "" : `?stopped=${who.savedMusicApp}`;
   const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : `/${query}`;
   return redirect(back, 302, { "Set-Cookie": clearedCookie() });
 }
@@ -162,24 +162,24 @@ export function changeDecision(request: Request, url: URL): Response {
 export function landingDecision(request: Request, url: URL, shows: "paste-box"): LandingView;
 export function landingDecision(request: Request, url: URL, shows: Exclude<LandingShows, "paste-box">): QuietLandingView;
 export function landingDecision(request: Request, url: URL, shows: LandingShows): LandingView {
-  const { saved } = reader(request);
-  const notice = shows === "paste-box" ? landingNotice(url, saved) : null;
+  const { savedMusicApp } = reader(request);
+  const notice = shows === "paste-box" ? landingNotice(url, savedMusicApp) : null;
   const changeMenu =
-    saved === null
+    savedMusicApp === null
       ? null
       : {
           switchTo: CATALOG.map(({ id }) => id)
-            .filter((musicApp) => musicApp !== saved)
+            .filter((musicApp) => musicApp !== savedMusicApp)
             .map((musicApp) => ({ musicApp, url: `/change?${MUSIC_APP_PARAM}=${musicApp}` })),
           askEachTimeUrl: STOP_URL,
         };
-  return { current: saved, notice, changeMenu };
+  return { savedMusicApp, notice, changeMenu };
 }
 
-function landingNotice(url: URL, saved: MusicAppId | null): LandingView["notice"] {
+function landingNotice(url: URL, savedMusicApp: MusicAppId | null): LandingView["notice"] {
   const stopped = musicAppParam(url, "stopped");
   if (stopped !== null) return { kind: "stopped", musicApp: stopped };
   // `?switched=` confirms only the music app the browser actually has saved.
   const switched = musicAppParam(url, "switched");
-  return switched !== null && switched === saved ? { kind: "switched", musicApp: switched } : null;
+  return switched !== null && switched === savedMusicApp ? { kind: "switched", musicApp: switched } : null;
 }

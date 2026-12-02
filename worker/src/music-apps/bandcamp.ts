@@ -3,7 +3,7 @@
  * and no account. The search endpoint is unofficial, OK'd by the owner for Bandcamp (#87), since
  * Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links.
  */
-import { PasteError, asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
+import { Refusal, asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
 import { musicAppNotAnswering } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
@@ -18,7 +18,7 @@ export function bandcampLook(fetcher: Fetcher): BandcampLook {
     async source(track) {
       const url = bandcampLinks.canonical(track.id);
       const read = await readTrackPage(fetcher, url);
-      if (read.kind === "missing") throw new PasteError("not_found", "Bandcamp doesn't have a song at that link.");
+      if (read.kind === "missing") throw new Refusal("not_found", "Bandcamp doesn't have a song at that link.");
       if (read.kind !== "found") throw musicAppNotAnswering();
       // The parser built the link from a checked artist and slug, so it is the source link as it is.
       const link: MusicAppLink = { musicApp: "bandcamp", trackId: track.id, url, match: "source" };

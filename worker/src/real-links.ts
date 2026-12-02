@@ -39,7 +39,7 @@ export interface Finder extends FinderPlan, NeedsSecrets {
 
 /**
  * Asked through its line (`src/line.ts`) once the look's own finders have answered, for a bop that
- * one of `music apps` still has no real link for. Why: ADR 2.
+ * one of `musicApps` still has no real link for. Why: ADR 2.
  */
 export interface QueuedFinder extends FinderPlan, NeedsSecrets {
   queued: {
@@ -53,7 +53,7 @@ export interface QueuedFinder extends FinderPlan, NeedsSecrets {
     askAgainAfterMs?: number;
     /**
      * The name of the queued finder it follows: it is queued once that one has answered, and only
-     * while one of its own `music apps` is still without a real link. Not when that one failed, whose
+     * while one of its own `musicApps` is still without a real link. Not when that one failed, whose
      * answer is then unknown.
      */
     follows?: string;

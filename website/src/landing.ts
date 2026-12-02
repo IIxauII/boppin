@@ -71,9 +71,9 @@ export function landingPageOptions(context: LandingContext): PageOptions {
 <footer class="foot">
   ${PRIVACY_LINK}
   ${
-    savedMusicAppView.current === null || savedMusicAppView.changeMenu === null
+    savedMusicAppView.savedMusicApp === null || savedMusicAppView.changeMenu === null
       ? ""
-      : html`<span>Links open in ${musicAppName(savedMusicAppView.current)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
+      : html`<span>Links open in ${musicAppName(savedMusicAppView.savedMusicApp)}</span>${changeMenu(savedMusicAppView.changeMenu)}`
   }
 </footer>
 ${deck()}`,

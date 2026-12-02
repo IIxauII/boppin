@@ -31,7 +31,7 @@ export interface PasteLookLock extends LookLock {
 
 export type LookedDetails = Omit<Recording, "id" | "createdAt">;
 
-/** A queued finder the bop is to wait for, wanted only while one of `music apps` has no real link. */
+/** A queued finder the bop is to wait for, wanted only while one of `musicApps` has no real link. */
 export interface QueuedPlan {
   finder: string;
   musicApps: readonly MusicAppId[];

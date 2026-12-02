@@ -2,7 +2,7 @@
  * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
-import { PasteError, type TrackOf, spotifyLinks } from "@boppin/paste";
+import { Refusal, type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicAppNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
@@ -115,8 +115,8 @@ async function getFromEmbed(fetcher: Fetcher, id: string): Promise<TrackMeta | n
   return parseEmbedPage(page.body);
 }
 
-function noSuchSong(): PasteError {
-  return new PasteError("not_found", "Spotify doesn't have a song at that link.");
+function noSuchSong(): Refusal {
+  return new Refusal("not_found", "Spotify doesn't have a song at that link.");
 }
 
 async function getTrack(fetcher: Fetcher, id: string): Promise<TrackMeta> {

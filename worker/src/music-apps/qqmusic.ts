@@ -3,7 +3,7 @@
  * unofficial route for QQ Music alone, because its song pages answer boppin with an 8-byte stub and
  * its official search needs a QQ Music account.
  */
-import { PasteError, type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
+import { Refusal, type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
 import { musicAppNotAnswering } from "../lib/errors";
 import { ask } from "../lib/http";
 import { describe, log } from "../lib/log";
@@ -18,7 +18,7 @@ export function qqMusicLook(fetcher: Fetcher, log: (entry: Record<string, unknow
       const read = await readQqMusicSong(fetcher, track.id);
       if (read.kind !== "found") {
         log({ event: "qqmusic_read_failed", mid: track.id, reason: whyNoSong(read) });
-        if (read.kind === "missing") throw new PasteError("not_found", "QQ Music doesn't have a song at that link.");
+        if (read.kind === "missing") throw new Refusal("not_found", "QQ Music doesn't have a song at that link.");
         throw musicAppNotAnswering();
       }
       const { trackId, url, ...meta } = read.song;

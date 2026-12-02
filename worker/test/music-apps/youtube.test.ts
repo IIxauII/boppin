@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BudgetSpent, NotAnswered } from "../../src/lib/errors";
-import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
 import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/music-apps/youtube";
 import type { TrackMeta } from "../../src/types";
 import keyInvalidJson from "../fixtures/youtube-key-invalid.json?raw";
@@ -160,7 +160,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   ])("says YouTube Music has no song at the link when %s, without spending a unit on its details", async (_, oembed) => {
     const { fake, source } = pastedFrom(oembed);
     const error = await source().catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "not_found", message: "YouTube Music doesn't have a song at that link." });
     expect(fake.calls).toHaveLength(1);
   });
@@ -176,7 +176,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   ])("says a music service isn't answering when %s, and logs it once", async (_, refused, event) => {
     const { events, source } = pastedFrom({ body: oembedRickTopicJson }, refused);
     const error = await source().catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(PasteError);
+    expect(error).toBeInstanceOf(Refusal);
     expect(error).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
     expect(events).toEqual([{ event, source: "youtube", call: "YouTube videos", status: refused.status }]);
   });
@@ -189,6 +189,6 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     const { source } = pastedFrom(oembed, videos);
     const error = await source().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(PasteError);
+    expect(error).not.toBeInstanceOf(Refusal);
   });
 });

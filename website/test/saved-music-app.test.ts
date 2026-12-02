@@ -33,22 +33,22 @@ function request(path: string, cookie: string | null, who: Who): { request: Requ
 /** Flattened so a table row can state it. */
 type Outcome =
   | { redirect: string; setCookie: string | null }
-  | { show: { current: string | null; notice: string | null } };
+  | { show: { savedMusicApp: string | null; notice: string | null } };
 
 function noticeLabel(notice: { kind: string; musicApp: string } | null): string | null {
   return notice === null ? null : `${notice.kind} ${notice.musicApp}`;
 }
 
-function outcome(decision: Response | { current: string | null; notice: { kind: string; musicApp: string } | null }): Outcome {
+function outcome(decision: Response | { savedMusicApp: string | null; notice: { kind: string; musicApp: string } | null }): Outcome {
   if (decision instanceof Response) {
     expect(decision.status).toBe(302);
     expect(decision.headers.get("Cache-Control")).toBe("private, no-store");
     return { redirect: decision.headers.get("Location") ?? "", setCookie: decision.headers.get("Set-Cookie") };
   }
-  return { show: { current: decision.current, notice: noticeLabel(decision.notice) } };
+  return { show: { savedMusicApp: decision.savedMusicApp, notice: noticeLabel(decision.notice) } };
 }
 
-const show = (current: string | null, notice: string | null = null): Outcome => ({ show: { current, notice } });
+const show = (savedMusicApp: string | null, notice: string | null = null): Outcome => ({ show: { savedMusicApp, notice } });
 const go = (redirect: string, setCookie: string | null = null): Outcome => ({ redirect, setCookie });
 
 describe("bopPageDecision: /s/:id", () => {
@@ -147,7 +147,7 @@ describe("arrivalUrl: where a paste lands", () => {
   it.each<[string, string | null, Outcome]>([
     ["Deezer saved, real link: the page, not Auto-open, saying it opens here", "saved-music-app=deezer", show("deezer", "opens-here deezer")],
     ["Tidal saved, search link: the page", "saved-music-app=tidal", show("tidal")],
-    ["no musicApp: the page", null, show(null)],
+    ["no music app: the page", null, show(null)],
   ])("%s", (_name, cookie, expected) => {
     expect(outcome(view(cookie, "person"))).toEqual(expected);
   });
@@ -202,7 +202,7 @@ describe("changeDecision: /change", () => {
 
 describe("landingDecision: /", () => {
   it.each<[string, string | null, Who, string, Outcome]>([
-    ["no musicApp: nothing to show", null, "person", "", show(null)],
+    ["no music app: nothing to show", null, "person", "", show(null)],
     ["Spotify saved: shown in the footer", "saved-music-app=spotify", "person", "", show("spotify")],
     ["Spotify saved, a Preview bot: the landing page never auto-opens, so it shows it too", "saved-music-app=spotify", "bot", "", show("spotify")],
     ["unknown music app saved: nothing", "saved-music-app=napster", "person", "", show(null)],

@@ -12,7 +12,7 @@ config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/
 [monorepo.projects."node:boppin"]
 remove = true
 
-# No package manager describes the iOS music app, so mise learns it here.
+# No package manager describes the iOS boppin app, so mise learns it here.
 [monorepo.projects."custom:ios"]
 root = "ios"
 depends_add = ["node:@boppin/catalog"]
