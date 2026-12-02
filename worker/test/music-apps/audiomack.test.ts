@@ -37,7 +37,7 @@ describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
     const { look } = audiomack({ status: 404, body: notFoundHtml });
     const error = await look.source(pasted("https://audiomack.com/burna-boy/song/no-such-song-xyz")).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "not_found", message: "Audiomack doesn't have a song at that link." });
+    expect(error).toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Audiomack" } });
   });
 
   it("fails as a music app failure, not a message for the user, when oEmbed answers 500", async () => {

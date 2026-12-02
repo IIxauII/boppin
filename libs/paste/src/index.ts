@@ -13,8 +13,8 @@ export {
   type TrackRef,
   type Words,
 } from "./parse-url";
-export { sourceMusicAppNames, withPasteInstead } from "./paste-instead";
-export { Refusal, type RefusalCode, type PasteInstead } from "./refusals";
+export { sourceMusicAppNames } from "./paste-instead";
+export { REFUSAL_CODES, Refusal, refused, type PasteInstead, type RefusalCode, type RefusalFacts, type RefusalValues } from "./refusals";
 export {
   SOURCE_MUSIC_APP_IDS,
   SOURCE_MUSIC_APP_LINKS,

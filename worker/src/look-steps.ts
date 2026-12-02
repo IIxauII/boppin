@@ -1,13 +1,17 @@
 import type { BopStore, PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import type { IsrcAsk, IsrcsFound } from "./isrc-sources";
-import type { RefusalCode, ShortRef, TrackRef } from "@boppin/paste";
+import type { RefusalFacts, ShortRef, TrackRef } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { localLookups, type LocalLookupOptions } from "./lookups";
 import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 
-export type Outcome<T> = ({ ok: true } & T & { calls: number }) | { ok: false; code: RefusalCode | null; message: string; calls: number };
+/** A failed lookup carries its Refusal as a code and values, or, for any other failure, what went wrong for the logs. */
+export type Outcome<T> =
+  | ({ ok: true } & T & { calls: number })
+  | { ok: false; refused: RefusalFacts; calls: number }
+  | { ok: false; refused: null; error: string; calls: number };
 
 /**
  * Each method can run as an invocation of its own (production, through the STEPS binding, for its
@@ -68,7 +72,7 @@ export function bindingSteps(binding: Steps, log: (entry: Record<string, unknown
     try {
       return await call();
     } catch (error) {
-      return { ok: false, code: null, message: logStepFailed(step, error), calls: 0 };
+      return { ok: false, refused: null, error: logStepFailed(step, error), calls: 0 };
     }
   };
   return {

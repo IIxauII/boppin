@@ -10,8 +10,6 @@ import { recordedFetcher, type Recorded } from "../helpers";
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const PAGE = `https://open.spotify.com/track/${ID}`;
 const PASTED = parseLink(`${PAGE}?si=abc`) as TrackRef & { musicApp: "spotify" };
-const NO_SUCH_SONG = "Spotify doesn't have a song at that link.";
-const UNAVAILABLE = "A music service isn't answering right now. Try again in a minute.";
 
 const EMBED = `https://open.spotify.com/embed/track/${ID}`;
 const STRIPPED_PAGE = "<html><head><title>Spotify – Web Player</title></head><body></body></html>";
@@ -72,7 +70,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
 
   it("says the song doesn't exist when the track page fails and the embed page says not found", async () => {
     const { fake, look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: { body: embedNotFoundHtml } });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "not_found", message: NO_SUCH_SONG });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Spotify" } });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });
 
@@ -90,13 +88,13 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
 
   it("says the song doesn't exist on a 404, without asking the embed page", async () => {
     const { fake, look } = spotify({ [PAGE]: { status: 404 } });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "not_found", message: NO_SUCH_SONG });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Spotify" } });
     expect(fake.calls).toEqual([PAGE]);
   });
 
   it("says the song doesn't exist when the track page fails and the embed page answers 404", async () => {
     const { look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: { status: 404 } });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "not_found", message: NO_SUCH_SONG });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Spotify" } });
   });
 
   it.each([
@@ -112,7 +110,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
     const { fake, look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: embed });
     const failure = look.source(PASTED);
     await expect(failure).rejects.toBeInstanceOf(Refusal);
-    await expect(failure).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(failure).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });
 
@@ -125,7 +123,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
   it("reports Spotify as unavailable when the embed page's data is not a track", async () => {
     const album = entityPage('{"type":"album","name":"Whenever You Need Somebody"}');
     const { look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: { body: album } });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
   });
 
   it("leaves out an artist the embed page gives no name", async () => {
@@ -136,7 +134,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
 
   it("reports Spotify as unavailable when the track page and the embed page both time out", async () => {
     const { fake, look } = spotify({ [PAGE]: timesOut, [EMBED]: timesOut });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(fake.calls).toEqual([PAGE, EMBED]);
   });
 

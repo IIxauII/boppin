@@ -5,7 +5,7 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered, musicAppNotAnswering } from "../lib/errors";
+import { BudgetSpent, NotAnswered, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { Refusal, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
@@ -101,7 +101,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
 }
 
 function noSong(): Refusal {
-  return new Refusal("not_found", "YouTube Music doesn't have a song at that link.");
+  return noSongAt("youtube");
 }
 
 /** Throws `NotAnswered` when YouTube refuses the key or the quota is spent, and any other error when a call gets no answer. */

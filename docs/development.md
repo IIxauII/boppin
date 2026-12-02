@@ -100,6 +100,11 @@ The code then reads the text by its name, as `TEXTS[language].bopMissingTitle`, 
 as `TEXTS[language].found({ musicApp })`. `mise run check` writes the texts again and fails
 if that changed one, and fails on a text missing in one language or a value named in only one.
 
+A refusal is thrown as a code and the values its text needs, `refused("isrcNotFound", { isrc })`,
+never as a sentence: each code in `libs/paste/src/refusals.ts` is the name of its text, and a code
+without one fails the typecheck. The Worker writes the text, and the Paste box hint after it, in the
+reader's language where it answers (`worker/src/refusal-text.ts`).
+
 ## Pull requests
 
 `main` takes squash merges only, and the PR's title becomes the commit's title, with no body. That

@@ -37,7 +37,7 @@ function overCutOffBinding() {
 }
 
 describe("binding adapter: a lookup whose call is refused or cut off", () => {
-  const failed = { ok: false, code: null, message: "Worker exceeded CPU time limit.", calls: 0 };
+  const failed = { ok: false, refused: null, error: "Worker exceeded CPU time limit.", calls: 0 };
   const lookups: Array<[string, (steps: Steps) => Promise<unknown>, unknown]> = [
     ["expand", (steps) => steps.expand({ kind: "short", musicApp: "spotify", url: "https://spotify.link/abc", canonical: "https://spotify.link/abc" }), failed],
     ["isrc", (steps) => steps.isrc("GBARL0600786"), failed],

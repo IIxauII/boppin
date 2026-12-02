@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@boppin/bop": "workspace:*",
-    "@boppin/catalog": "workspace:*"
+    "@boppin/catalog": "workspace:*",
+    "@boppin/texts": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

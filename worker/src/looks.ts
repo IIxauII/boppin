@@ -1,17 +1,17 @@
 import type { BopStore } from "./bop-store";
-import { Refusal, notALink, notASourceMusicApp, parseLink, type TrackRef } from "@boppin/paste";
+import { Refusal, notALink, notASourceMusicApp, parseLink, refused, type TrackRef } from "@boppin/paste";
 import { musicAppNotAnswering } from "./lib/errors";
 import { describe } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
 import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
-import type { Steps } from "./look-steps";
+import type { Outcome, Steps } from "./look-steps";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 
 /**
- * - Throws Refusal, carrying the user's message and status, when the input can't be converted.
+ * - Throws a Refusal, carrying its code, values and status, when the input can't be converted.
  *   Any other throw is a failed record step or a music app failure the caller answers with 502.
  * - A paste answers as soon as the bop is stored: the song's details and its ISRCs. When its source
  *   music app gives none, the ISRC sources are asked in turn (`askIsrcSources`). No ISRC, no bop. The
@@ -172,7 +172,7 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
   // A share ID is random, so a missing one has nothing to look up.
   if (parsed.kind === "bop") {
     const bop = await store.find({ id: parsed.id });
-    if (bop === null) throw new Refusal("not_found", "That boppin link doesn't exist any more. Paste the song link from your music app instead.");
+    if (bop === null) throw refused("noSuchBop");
     return reuse(bop, options);
   }
 
@@ -221,7 +221,7 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
   const withoutDetails = source.meta.notKept === true && !known && found.details.title === undefined;
   if (isrcs.length === 0 || withoutDetails) {
     if (musicAppFailed) throw musicAppNotAnswering();
-    throw new Refusal("not_found", "boppin couldn't find this song.");
+    throw refused("songNotFound");
   }
 
   // A look that failed, or that had only a title to go on, is repeated sooner than a clean miss.
@@ -275,8 +275,8 @@ async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | nu
 
 const NOTHING_FOUND: RealLinks = { links: [], details: {}, failed: false };
 
-function failure(outcome: { code: Refusal["code"] | null; message: string }): Error {
-  return outcome.code === null ? new Error(outcome.message) : new Refusal(outcome.code, outcome.message);
+function failure(outcome: Extract<Outcome<unknown>, { ok: false }>): Error {
+  return outcome.refused === null ? new Error(outcome.error) : new Refusal(outcome.refused);
 }
 
 export { Refusal };

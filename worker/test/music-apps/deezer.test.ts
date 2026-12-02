@@ -37,7 +37,7 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
   it("turns Deezer's 200-with-error body into a not-found message", async () => {
     const { look } = deezer({ "https://api.deezer.com/track/": { body: notFoundJson } });
     const track = pasted("https://www.deezer.com/track/99999999999999");
-    await expect(look.source(track)).rejects.toMatchObject({ code: "not_found", message: "Deezer doesn't have a song at that link." });
+    await expect(look.source(track)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Deezer" } });
     await expect(look.source(track)).rejects.toBeInstanceOf(Refusal);
   });
 
@@ -92,8 +92,8 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
     const miss = look.isrc("XX0000000000");
     await expect(miss).rejects.toBeInstanceOf(Refusal);
     await expect(miss).rejects.toMatchObject({
-      code: "not_found",
-      message: "boppin couldn't find a song with the ISRC XX0000000000. Paste a song link instead.",
+      code: "isrcNotFound",
+      values: { isrc: "XX0000000000" },
     });
   });
 

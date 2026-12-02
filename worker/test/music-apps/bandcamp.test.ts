@@ -13,7 +13,6 @@ import { recordedFetcher, trackedBody, type Recorded } from "../helpers";
 const PAGE = "https://michellezauner.bandcamp.com/track/be-sweet";
 const PASTED = parseLink(`${PAGE}?from=embed`) as TrackRef & { musicApp: "bandcamp" };
 const SWEDEN = "https://c418.bandcamp.com/track/sweden";
-const UNAVAILABLE = "A music service isn't answering right now. Try again in a minute.";
 
 const jsonLd = (json: string): string => `<html><head><script src="x.js"></script><script type="application/ld+json">${json}</script></head></html>`;
 
@@ -76,7 +75,7 @@ describe("Bandcamp look: the pasted track", () => {
 
   it("says the song isn't there when the page is a 404", async () => {
     const { look } = bandcamp({ [PAGE]: { status: 404, body: "" } });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "not_found", message: "Bandcamp doesn't have a song at that link." });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Bandcamp" } });
   });
 
   it.each([
@@ -87,7 +86,7 @@ describe("Bandcamp look: the pasted track", () => {
     ["a 503", { status: 503, body: "" }],
   ] as const)("calls Bandcamp unavailable on %s", async (_, answer) => {
     const { look } = bandcamp({ [PAGE]: answer });
-    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "source_unavailable", message: UNAVAILABLE });
+    await expect(look.source(PASTED)).rejects.toMatchObject({ code: "musicAppNotAnswering", values: {} });
   });
 });
 

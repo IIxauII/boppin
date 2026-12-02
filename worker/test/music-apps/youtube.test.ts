@@ -161,13 +161,13 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     const { fake, source } = pastedFrom(oembed);
     const error = await source().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "not_found", message: "YouTube Music doesn't have a song at that link." });
+    expect(error).toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "YouTube Music" } });
     expect(fake.calls).toHaveLength(1);
   });
 
   it("says YouTube Music has no song at the link when the video's details list no video", async () => {
     const { source } = pastedFrom({ body: oembedRickTopicJson }, { body: videosNoneJson });
-    await expect(source()).rejects.toMatchObject({ code: "not_found", message: "YouTube Music doesn't have a song at that link." });
+    await expect(source()).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "YouTube Music" } });
   });
 
   it.each([
@@ -177,7 +177,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     const { events, source } = pastedFrom({ body: oembedRickTopicJson }, refused);
     const error = await source().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
+    expect(error).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(events).toEqual([{ event, source: "youtube", call: "YouTube videos", status: refused.status }]);
   });
 
