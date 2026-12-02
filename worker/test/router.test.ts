@@ -512,7 +512,7 @@ describe("GET /s/<id>", () => {
     expect(page).toContain('<span class="copied" role="status" data-flash></span>');
     const meta = page.slice(page.indexOf('<div class="meta">'), page.indexOf('<nav class="music-apps"'));
     const pair = meta.slice(meta.indexOf('<div class="pass-on" hidden>'));
-    expect(pair).toContain(`<button class="round" type="button" data-copy="${ORIGIN}/s/${id}" data-copy-failed="Couldn't copy" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">`);
+    expect(pair).toContain(`<button class="round" type="button" data-copy="${ORIGIN}/s/${id}" data-copy-failed="Couldn&#39;t copy" data-copied="Copied" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">`);
     expect(pair).toContain('<span class="said" id="copy-said" role="status"></span>');
     expect(pair).toContain(`<button class="round" type="button" data-share="${ORIGIN}/s/${id}" data-title="Never Gonna Give You Up – Rick Astley" aria-label="Share" title="Share" hidden>`);
     expect(page.slice(page.indexOf('<nav class="music-apps"'), page.indexOf("</main>"))).not.toContain("<button");
@@ -567,7 +567,7 @@ describe("GET /s/<id>", () => {
     const undone = await request(`/change?id=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(undone.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
     const back = await (await request(undone.headers.get("Location")!)).text();
-    expect(back).toContain("Links won't open in Deezer automatically any more.");
+    expect(back).toContain("Links won&#39;t open in Deezer automatically any more.");
     expect(back).toContain(`<h1 class="title">Never Gonna Give You Up</h1>`);
   });
 
@@ -658,7 +658,7 @@ describe("a bop page while a look runs", () => {
     const id = await paste(request, SPOTIFY_LINK);
 
     const during = await (await request(`/s/${id}`)).text();
-    expect(bodyData(during)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${id}/live`, links: `/api/v1/bop-pages/${id}/links`, "auto-open": "" });
+    expect(bodyData(during)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${id}/live`, links: `/api/v1/bop-pages/${id}/links`, "auto-open": "", "open-in-before": "Open in ", "open-in-after": "" });
     expect(buttons(during).find((button) => button.musicApp === "apple")?.search).toBe(true);
 
     apple.release();
@@ -903,7 +903,7 @@ describe("GET /change", () => {
   it("says which music app stopped auto-opening, on the bop page and the landing page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    const message = "Links won't open in Tidal automatically any more.";
+    const message = "Links won&#39;t open in Tidal automatically any more.";
     expect(await (await request(`/s/${id}?stopped=tidal`)).text()).toContain(message);
     expect(await (await request("/?stopped=tidal")).text()).toContain(message);
   });
@@ -961,7 +961,7 @@ describe("switching the Saved music app on the landing page", () => {
     const response = await request(ask!, { headers: { Cookie: "saved-music-app=spotify" } });
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
     const page = await (await request(response.headers.get("Location")!)).text();
-    expect(page).toContain("Links won't open in Spotify automatically any more.");
+    expect(page).toContain("Links won&#39;t open in Spotify automatically any more.");
     expect(page).not.toContain("<summary>Change</summary>");
   });
 
@@ -1238,6 +1238,130 @@ describe("the landing page's language", () => {
     const text = await response.text();
     expect(text).toContain("# boppin\n\nPaste a song link or type a song, get one short link that opens in every music app.");
     expect(text).toContain("a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp.");
+  });
+});
+
+describe("the bop page's language", () => {
+  const PREVIEW_BOT = "WhatsApp/2.23.20.0 A";
+  const SAVED = { Cookie: "saved-music-app=deezer" };
+
+  /** What each visit says, `{id}` standing for the bop's share ID. */
+  const GERMAN = {
+    page: [
+      '<html lang="de">',
+      '<meta name="description" content="Hör den Song in der Musik-App, die du nutzt.">',
+      '<meta property="og:description" content="Hör den Song in der Musik-App, die du nutzt.">',
+      '<span class="name"><span class="sr-only">In </span>Apple Music<span class="sr-only"> öffnen</span></span>',
+      '<span class="name"><span class="sr-only">In </span>YouTube Music<span class="sr-only"> suchen</span></span>',
+      '<nav class="music-apps" aria-label="Hören auf">',
+      "Weitere Apps<span",
+      'data-copy-failed="Kopieren ging nicht" data-copied="Kopiert" title="Link kopieren"',
+      'data-copy-failed="Kopieren ging nicht" data-copied="Kopiert" data-flash-in="copy-said" aria-label="Link kopieren" title="Link kopieren"',
+      'aria-label="Teilen" title="Teilen"',
+      '<div class="save-offer" role="region" aria-label="Diese App merken" hidden>',
+      "<p>Nächstes Mal direkt zu <span data-save-offer-name></span>? boppin-Links überspringen dann diese Seite.</p>",
+      ">Ja, überspringen</a>",
+      "data-save-offer-no>Jetzt nicht</button>",
+      '<a href="/">Bop teilen</a>',
+      'aria-label="boppin, Startseite"',
+      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+    ],
+    saved: [
+      '<p class="notice" role="status">Erledigt. In diesem Browser führen boppin-Links jetzt direkt zu Deezer. <a href="/change?id={id}" rel="nofollow">Rückgängig</a></p>',
+      '<span class="tag">Gespeichert</span>',
+      '<a href="/change?id={id}" rel="nofollow">Deezer nicht mehr automatisch öffnen</a>',
+    ],
+    opensHere: ['<p class="notice" role="status">Links öffnen sich für dich in Deezer.</p>'],
+    stopped: ['<p class="notice" role="status">Links öffnen sich nicht mehr automatisch in Deezer.</p>'],
+    switched: ['<p class="notice" role="status">Links öffnen sich jetzt in Deezer.</p>'],
+    preview: '<meta property="og:description" content="Hör den Song in der Musik-App, die du nutzt.">',
+  };
+  const ENGLISH = {
+    page: [
+      '<html lang="en">',
+      '<meta name="description" content="Listen on the music app you use.">',
+      '<meta property="og:description" content="Listen on the music app you use.">',
+      '<span class="name"><span class="sr-only">Open in </span>Apple Music</span>',
+      '<span class="name">YouTube Music<span class="sr-only"> search</span></span>',
+      '<nav class="music-apps" aria-label="Listen on">',
+      "More apps<span",
+      'data-copy-failed="Couldn&#39;t copy" data-copied="Copied" title="Copy link"',
+      'data-copy-failed="Couldn&#39;t copy" data-copied="Copied" data-flash-in="copy-said" aria-label="Copy link" title="Copy link"',
+      'aria-label="Share" title="Share"',
+      '<div class="save-offer" role="region" aria-label="Remember this app" hidden>',
+      "<p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>",
+      ">Yes, skip it</a>",
+      "data-save-offer-no>Not now</button>",
+      '<a href="/">Share a bop</a>',
+      'aria-label="boppin, home"',
+      '<a href="/privacy">Privacy and terms</a>',
+    ],
+    saved: [
+      '<p class="notice" role="status">Done. In this browser, boppin links now go straight to Deezer. <a href="/change?id={id}" rel="nofollow">Undo</a></p>',
+      '<span class="tag">Saved</span>',
+      '<a href="/change?id={id}" rel="nofollow">Stop auto-opening Deezer</a>',
+    ],
+    opensHere: ['<p class="notice" role="status">Links open in Deezer for you.</p>'],
+    stopped: ['<p class="notice" role="status">Links won&#39;t open in Deezer automatically any more.</p>'],
+    switched: ['<p class="notice" role="status">Links now open in Deezer.</p>'],
+    preview: '<meta property="og:description" content="Listen on the music app you use.">',
+  };
+  const ASKED = [
+    ["de", GERMAN],
+    ["en", ENGLISH],
+    ["fr", ENGLISH],
+    [null, ENGLISH],
+  ] as const;
+
+  function asking(language: string | null, headers: Record<string, string> = {}): RequestInit {
+    return { headers: language === null ? headers : { ...headers, "Accept-Language": language } };
+  }
+
+  async function seeded(): Promise<{ id: string; request: Requester }> {
+    const { request, settled } = setup();
+    const id = await paste(request, SPOTIFY_LINK);
+    await settled();
+    return { id, request };
+  }
+
+  async function says(response: Response, texts: readonly string[], id: string): Promise<void> {
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
+    const page = await response.text();
+    for (const text of texts) expect(page).toContain(text.replaceAll("{id}", id));
+  }
+
+  it.each(ASKED)("answers Accept-Language %s with the bop page and its notices in its language", async (language, expected) => {
+    const { id, request } = await seeded();
+    await says(await request(`/s/${id}`, asking(language)), expected.page, id);
+    await says(await request(`/s/${id}?show=1&saved=deezer`, asking(language, SAVED)), expected.saved, id);
+    await says(await request(`/s/${id}?show=1`, asking(language, SAVED)), expected.opensHere, id);
+    const undone = await request(`/change?id=${id}`, asking(language, SAVED));
+    await says(await request(undone.headers.get("Location")!, asking(language)), expected.stopped, id);
+  });
+
+  it.each(ASKED)("answers Accept-Language %s with the landing page's stopped and switched notices in its language", async (language, expected) => {
+    const { request } = setup();
+    await says(await request("/?stopped=deezer", asking(language)), expected.stopped, "");
+    await says(await request("/?switched=deezer", asking(language, SAVED)), expected.switched, "");
+  });
+
+  it.each(ASKED)("answers a Preview bot asking with Accept-Language %s with the link preview in its language", async (language, expected) => {
+    const { id, request } = await seeded();
+    const response = await request(`/s/${id}`, asking(language, { "User-Agent": PREVIEW_BOT }));
+    await says(response, [expected.preview], id);
+  });
+
+  it("keeps the markdown of a bop page English for a reader who asks for German", async () => {
+    const { id, request } = await seeded();
+    const response = await request(`/s/${id}`, asking("de", { Accept: "text/markdown" }));
+    expect(response.status).toBe(200);
+    const text = await response.text();
+    expect(text).toContain("# Never Gonna Give You Up");
+    expect(text).toContain("- Artist: Rick Astley");
+    expect(text).toContain("## Listen on");
+    expect(text).toContain("[YouTube Music](https://music.youtube.com/search?q=");
+    expect(text).toContain(" (search)");
   });
 });
 
