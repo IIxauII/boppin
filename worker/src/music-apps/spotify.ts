@@ -2,7 +2,7 @@
  * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
-import { Refusal, type TrackOf, spotifyLinks } from "@boppin/paste";
+import { type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
@@ -70,7 +70,7 @@ function parseEmbedPage(html: string): TrackMeta | null {
     return null;
   }
   const page = field(field(data, "props"), "pageProps");
-  if (field(page, "status") === 404) throw noSuchSong();
+  if (field(page, "status") === 404) throw noSongAt("spotify");
   const track = field(field(field(page, "state"), "data"), "entity");
   const title = field(track, "name");
   const type = field(track, "type");
@@ -110,13 +110,9 @@ async function getFromEmbed(fetcher: Fetcher, id: string): Promise<TrackMeta | n
     read: { maxBytes: EMBED_LIMIT_BYTES },
     headers: { "Accept-Language": "en" },
   });
-  if (page.kind === "missing") throw noSuchSong();
+  if (page.kind === "missing") throw noSongAt("spotify");
   if (page.kind !== "answered" || page.body === null) return null;
   return parseEmbedPage(page.body);
-}
-
-function noSuchSong(): Refusal {
-  return noSongAt("spotify");
 }
 
 async function getTrack(fetcher: Fetcher, id: string): Promise<TrackMeta> {
@@ -125,7 +121,7 @@ async function getTrack(fetcher: Fetcher, id: string): Promise<TrackMeta> {
     read: { until: "</head>", maxBytes: HEAD_LIMIT_BYTES },
     headers: { "Accept-Language": "en" },
   });
-  if (page.kind === "missing") throw noSuchSong();
+  if (page.kind === "missing") throw noSongAt("spotify");
   if (page.kind === "answered") {
     const track = parseTrackPage(page.body);
     if (track !== null) return track;

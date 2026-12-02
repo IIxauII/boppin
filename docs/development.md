@@ -102,7 +102,7 @@ if that changed one, and fails on a text missing in one language or a value name
 
 A refusal is thrown as a code and the values its text needs, `refused("isrcNotFound", { isrc })`,
 never as a sentence: each code in `libs/paste/src/refusals.ts` is the name of its text, and a code
-without one fails the typecheck. The Worker writes the text, and the Paste box hint after it, in the
+without one fails the typecheck. The Worker writes the text, and what to paste instead after it, in the
 reader's language where it answers (`worker/src/refusal-text.ts`).
 
 ## Pull requests

@@ -18,7 +18,7 @@ describe("every Refusal code", () => {
     }
   });
 
-  // Today's sentences, apart from the Paste box hints split off from them.
+  // Today's sentences, apart from what to paste instead, split off from them.
   it.each<[RefusalCode, string]>([
     ["emptyPasteBox", "Nothing to convert yet. Paste a Spotify song link, or type a song."],
     ["pasteTooLong", "That's too long to be a song link. Paste a Spotify song link."],
@@ -41,7 +41,7 @@ describe("every Refusal code", () => {
   });
 });
 
-describe("the Paste box hint after a Refusal", () => {
+describe("what to paste instead, after a Refusal", () => {
   it("names the switched-on source music apps in German, with oder", () => {
     const apps = [{ id: "spotify" }, { id: "apple" }, { id: "deezer" }] as const;
     expect(refusalText(refused("emptyPasteBox"), "de", apps)).toBe(

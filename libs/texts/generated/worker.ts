@@ -25,10 +25,10 @@ export interface Texts {
   readonly songNotFound: string;
   readonly musicAppNotAnswering: string;
   readonly lookFailed: string;
-  readonly refusalHintSongLink: (values: { musicApps: string }) => string;
-  readonly refusalHintSongLinkAn: (values: { musicApps: string }) => string;
-  readonly refusalHintSongLinkOrSong: (values: { musicApps: string }) => string;
-  readonly refusalHintSongLinkOrSongAn: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLink: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkAn: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSong: (values: { musicApps: string }) => string;
+  readonly pasteInsteadSongLinkOrSongAn: (values: { musicApps: string }) => string;
   readonly musicAppsOr: (values: { musicApp: string; musicApps: string }) => string;
 }
 
@@ -56,10 +56,10 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     songNotFound: "boppin couldn't find this song.",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
     lookFailed: "A music service didn't answer. Try again in a minute.",
-    refusalHintSongLink: (values) => "Paste a " + values.musicApps + " song link.",
-    refusalHintSongLinkAn: (values) => "Paste an " + values.musicApps + " song link.",
-    refusalHintSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or type a song.",
-    refusalHintSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or type a song.",
+    pasteInsteadSongLink: (values) => "Paste a " + values.musicApps + " song link.",
+    pasteInsteadSongLinkAn: (values) => "Paste an " + values.musicApps + " song link.",
+    pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or type a song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or type a song.",
     musicAppsOr: (values) => values.musicApps + " or " + values.musicApp,
   },
   de: {
@@ -73,7 +73,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pasteTooLong: "Das ist zu lang für einen Songlink.",
     notALink: "Das sieht nicht nach einem Link aus.",
     songSearchNeedsScript: "Die Songsuche braucht JavaScript.",
-    unknownSite: "Diese Website kennt boppin nicht.",
+    unknownSite: "boppin kennt diese Website nicht.",
     notASourceMusicApp: (values) => "Links von " + values.musicApp + " lassen sich noch nicht umwandeln.",
     boppinLinkNotABop: "Dieser boppin-Link führt zu keinem Song.",
     noSuchBop: "Diesen boppin-Link gibt es nicht mehr.",
@@ -85,10 +85,10 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     songNotFound: "boppin hat diesen Song nicht gefunden.",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
     lookFailed: "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.",
-    refusalHintSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
-    refusalHintSongLinkAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
-    refusalHintSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
-    refusalHintSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
+    pasteInsteadSongLink: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein.",
+    pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
+    pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder tipp einen Song.",
     musicAppsOr: (values) => values.musicApps + " oder " + values.musicApp,
   },
 };

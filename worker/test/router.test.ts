@@ -142,7 +142,7 @@ describe("POST /api/paste", () => {
 
   describe("a Refusal in the reader's language", () => {
     const ENGLISH = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
-    const GERMAN = "Diese Website kennt boppin nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.";
+    const GERMAN = "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.";
     const ASKED = [
       ["de", GERMAN],
       ["en", ENGLISH],
@@ -1274,7 +1274,7 @@ describe("markdown for agents", () => {
     expect(response.status).toBe(422);
     const text = await markdownOf(response);
     expect(text).toContain("boppin doesn't know that site. Paste a Spotify,");
-    expect(text).not.toContain("Diese Website");
+    expect(text).not.toContain("kennt diese Website");
   });
 
   it("answers Privacy and terms with every heading and link the page has", async () => {

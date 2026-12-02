@@ -25,9 +25,9 @@
   "songNotFound": { "builds": ["worker"], "text": "boppin couldn't find this song." },
   "musicAppNotAnswering": { "builds": ["worker"], "text": "A music service isn't answering right now. Try again in a minute." },
   "lookFailed": { "builds": ["worker"], "text": "A music service didn't answer. Try again in a minute." },
-  "refusalHintSongLink": { "builds": ["worker"], "text": "Paste a {musicApps} song link." },
-  "refusalHintSongLinkAn": { "builds": ["worker"], "text": "Paste an {musicApps} song link." },
-  "refusalHintSongLinkOrSong": { "builds": ["worker"], "text": "Paste a {musicApps} song link, or type a song." },
-  "refusalHintSongLinkOrSongAn": { "builds": ["worker"], "text": "Paste an {musicApps} song link, or type a song." },
+  "pasteInsteadSongLink": { "builds": ["worker"], "text": "Paste a {musicApps} song link." },
+  "pasteInsteadSongLinkAn": { "builds": ["worker"], "text": "Paste an {musicApps} song link." },
+  "pasteInsteadSongLinkOrSong": { "builds": ["worker"], "text": "Paste a {musicApps} song link, or type a song." },
+  "pasteInsteadSongLinkOrSongAn": { "builds": ["worker"], "text": "Paste an {musicApps} song link, or type a song." },
   "musicAppsOr": { "builds": ["worker"], "text": "{musicApps} or {musicApp}" }
 }
