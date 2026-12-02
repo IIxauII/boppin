@@ -1,3 +1,5 @@
+import { PasteError } from "@boppin/paste";
+
 /** A request was answered with a status that isn't an answer. The status is kept for the callers that tell some apart. */
 export class AnsweredError extends Error {
   readonly status: number;
@@ -45,4 +47,9 @@ export class ThrottledError extends Error {
     this.name = "ThrottledError";
     this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+/** Names no App: which services boppin asks behind a paste is its own business, not the visitor's. */
+export function musicServiceNotAnswering(): PasteError {
+  return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
 }

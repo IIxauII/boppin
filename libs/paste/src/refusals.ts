@@ -19,7 +19,7 @@ const STATUS: Record<PasteErrorCode, number> = {
 
 /**
  * What the visitor is told to paste instead, after the message. Only a page knows which source apps
- * are switched on, so the page words it (`withPasteInstead`, `src/paste-instead.ts`).
+ * are switched on, so `withPasteInstead` (`src/paste-instead.ts`) words it with the ones the page hands it.
  */
 export type PasteInstead = "song-link" | "song-link-or-song";
 
@@ -36,9 +36,4 @@ export class PasteError extends Error {
     this.status = STATUS[code];
     this.pasteInstead = pasteInstead;
   }
-}
-
-/** Names no App: which services boppin asks behind a paste is its own business, not the visitor's. */
-export function musicServiceNotAnswering(): PasteError {
-  return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
 }

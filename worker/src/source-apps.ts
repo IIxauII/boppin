@@ -36,20 +36,25 @@ export interface SourceAppTools {
   log(entry: Record<string, unknown>): void;
 }
 
-/** Keyed by source app, so a row's `id` is its key and every source app the link reader knows has one. */
-function table(entries: { [P in SourceAppId]: SourceApp<P> }): { [P in SourceAppId]: SourceApp<P> } {
+type Entries = { [P in SourceAppId]: Omit<SourceApp<P>, "links"> };
+
+/**
+ * Keyed by source app, so a row's `id` is its key and every source app the link reader knows has
+ * one. A row's links are the library's for its key, never picked by hand.
+ */
+function table(entries: Entries): Entries {
   return entries;
 }
 
 const ENTRIES = table({
-  spotify: { id: "spotify", secrets: [], links: SOURCE_APP_LINKS.spotify, source: (track, { fetcher }) => spotifyLook(fetcher).source(track) },
-  apple: { id: "apple", secrets: [], links: SOURCE_APP_LINKS.apple, source: (track, { apple }) => apple.source(track) },
-  deezer: { id: "deezer", secrets: [], links: SOURCE_APP_LINKS.deezer, source: (track, { fetcher }) => deezerLook(fetcher).source(track) },
-  tidal: { id: "tidal", secrets: TIDAL_SECRETS, links: SOURCE_APP_LINKS.tidal, source: (track, { tidal, secrets }) => tidal.source(track, secrets) },
-  audiomack: { id: "audiomack", secrets: [], links: SOURCE_APP_LINKS.audiomack, source: (track, { fetcher }) => audiomackLook(fetcher).source(track) },
-  qqmusic: { id: "qqmusic", secrets: [], links: SOURCE_APP_LINKS.qqmusic, source: (track, { fetcher, log }) => qqMusicLook(fetcher, log).source(track) },
-  bandcamp: { id: "bandcamp", secrets: [], links: SOURCE_APP_LINKS.bandcamp, source: (track, { fetcher }) => bandcampLook(fetcher).source(track) },
-  youtube: { id: "youtube", secrets: YOUTUBE_SECRETS, links: SOURCE_APP_LINKS.youtube, source: (track, { fetcher, secrets, log }) => youTubeLook(fetcher, secrets, log).source(track) },
+  spotify: { id: "spotify", secrets: [], source: (track, { fetcher }) => spotifyLook(fetcher).source(track) },
+  apple: { id: "apple", secrets: [], source: (track, { apple }) => apple.source(track) },
+  deezer: { id: "deezer", secrets: [], source: (track, { fetcher }) => deezerLook(fetcher).source(track) },
+  tidal: { id: "tidal", secrets: TIDAL_SECRETS, source: (track, { tidal, secrets }) => tidal.source(track, secrets) },
+  audiomack: { id: "audiomack", secrets: [], source: (track, { fetcher }) => audiomackLook(fetcher).source(track) },
+  qqmusic: { id: "qqmusic", secrets: [], source: (track, { fetcher, log }) => qqMusicLook(fetcher, log).source(track) },
+  bandcamp: { id: "bandcamp", secrets: [], source: (track, { fetcher }) => bandcampLook(fetcher).source(track) },
+  youtube: { id: "youtube", secrets: YOUTUBE_SECRETS, source: (track, { fetcher, secrets, log }) => youTubeLook(fetcher, secrets, log).source(track) },
 });
 
 /**
@@ -58,4 +63,4 @@ const ENTRIES = table({
  * still recognised: the link reader goes by `@boppin/paste`'s table, not by an `env`'s. In that
  * table's order, which the "Paste a ... song link" message names them in.
  */
-export const SOURCE_APPS: readonly SourceApp[] = SOURCE_APP_IDS.map((id) => ENTRIES[id]);
+export const SOURCE_APPS: readonly SourceApp[] = SOURCE_APP_IDS.map((id): SourceApp => ({ ...ENTRIES[id], links: SOURCE_APP_LINKS[id] }));

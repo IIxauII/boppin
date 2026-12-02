@@ -3,7 +3,8 @@
  * unofficial route for QQ Music alone, because its song pages answer boppin with an 8-byte stub and
  * its official search needs a QQ Music account.
  */
-import { PasteError, musicServiceNotAnswering, type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
+import { PasteError, type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
+import { musicServiceNotAnswering } from "../lib/errors";
 import { ask } from "../lib/http";
 import { describe, log } from "../lib/log";
 import { artistsMatch, canMatchFuzzily, isFuzzyMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";

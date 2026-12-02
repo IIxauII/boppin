@@ -1,5 +1,6 @@
 import type { BopStore } from "./bop-store";
-import { PasteError, musicServiceNotAnswering, notALink, notASourceApp, parseLink, type TrackRef } from "@boppin/paste";
+import { PasteError, notALink, notASourceApp, parseLink, type TrackRef } from "@boppin/paste";
+import { musicServiceNotAnswering } from "./lib/errors";
 import { describe } from "./lib/log";
 import { CATALOG, appName, type AppId } from "@boppin/catalog";
 import type { SourceApp } from "./source-apps";

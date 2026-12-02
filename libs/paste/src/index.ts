@@ -14,7 +14,7 @@ export {
   type Words,
 } from "./parse-url";
 export { sourceAppNames, withPasteInstead } from "./paste-instead";
-export { PasteError, musicServiceNotAnswering, type PasteErrorCode, type PasteInstead } from "./refusals";
+export { PasteError, type PasteErrorCode, type PasteInstead } from "./refusals";
 export {
   SOURCE_APP_IDS,
   SOURCE_APP_LINKS,

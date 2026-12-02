@@ -1,6 +1,6 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
-import { AnsweredError, ThrottledError } from "../lib/errors";
-import { PasteError, musicServiceNotAnswering, type TrackOf, tidalLinks } from "@boppin/paste";
+import { AnsweredError, ThrottledError, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, type TrackOf, tidalLinks } from "@boppin/paste";
 import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";

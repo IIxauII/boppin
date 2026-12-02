@@ -3,7 +3,8 @@
  * and no account. The search endpoint is unofficial, OK'd by the owner for Bandcamp (#87), since
  * Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links.
  */
-import { PasteError, musicServiceNotAnswering, asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
+import { PasteError, asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
+import { musicServiceNotAnswering } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";

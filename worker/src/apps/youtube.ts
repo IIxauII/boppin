@@ -5,8 +5,8 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered } from "../lib/errors";
-import { PasteError, musicServiceNotAnswering, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
+import { BudgetSpent, NotAnswered, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";

@@ -2,7 +2,7 @@ import { appName } from "@boppin/catalog";
 import type { PasteError } from "./refusals";
 import type { SourceAppId } from "./source-app-links";
 
-/** `apps` in the order the source app entries table has them: "Spotify, Apple Music or Deezer". */
+/** `apps` in the order the link facts table has them (`src/source-app-links.ts`): "Spotify, Apple Music or Deezer". */
 export function sourceAppNames(apps: readonly { id: SourceAppId }[]): string {
   const names = apps.map((app) => appName(app.id));
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)!}`;

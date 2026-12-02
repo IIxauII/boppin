@@ -1,6 +1,6 @@
-import { PasteError, findTrackUrl, musicServiceNotAnswering, parseLink, type ShortLinkRoute, type ShortRef, type SourceAppId, type TrackRef } from "@boppin/paste";
+import { PasteError, findTrackUrl, parseLink, SOURCE_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceAppId, type TrackRef } from "@boppin/paste";
+import { musicServiceNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
-import { SOURCE_APPS } from "../source-apps";
 import type { Fetcher } from "../types";
 
 const MAX_HOPS = 5;
@@ -32,7 +32,7 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
  */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {
   const gone = new PasteError("not_found", "That short link doesn't lead to a song. Paste the full song link instead.");
-  const route = SOURCE_APPS.find((app) => app.id === short.provider)?.links.shortLinks;
+  const route = SOURCE_APP_LINKS[short.provider].shortLinks;
   if (route === undefined) throw new Error(`no short links: ${short.provider}`);
   let url = short.url;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
