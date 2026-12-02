@@ -59,6 +59,10 @@ mise sends usage to its versions host unless told not to. The workflows turn it 
 your machine: `mise settings set use_versions_host false` and
 `mise settings set use_versions_host_track false`.
 
+wrangler's usage reporting is off in `worker/wrangler.jsonc`. One prompt ignores that setting: the
+offer to update Cloudflare's agent skills, which wrangler shows only if you once installed them with
+`wrangler --install-skills`. To turn it off there too: `pnpm exec wrangler telemetry disable` in `worker/`.
+
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
 the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
 name means the nearest folder's task: `mise run check` at the root runs every Node folder's
