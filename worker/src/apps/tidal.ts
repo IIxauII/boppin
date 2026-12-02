@@ -1,12 +1,12 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
-import { AnsweredError, PasteError, ThrottledError } from "../lib/errors";
+import { AnsweredError, PasteError, ThrottledError, musicServiceNotAnswering } from "../lib/errors";
 import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { SecretValues } from "../secrets";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
-import { musicServiceNotAnswering, onAppHost } from "./catalog";
+import { onAppHost } from "@boppin/catalog";
 
 const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);
 const OTHER_PAGES = new Set(["album", "playlist", "artist", "mix", "video"]);

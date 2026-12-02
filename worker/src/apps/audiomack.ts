@@ -8,7 +8,7 @@ import { ask } from "../lib/http";
 import { linkIn } from "../lib/link-url";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Fetcher, AppLink, TrackMeta } from "../types";
-import { onAppHost } from "./catalog";
+import { onAppHost } from "@boppin/catalog";
 
 const HOSTS = new Set(["audiomack.com", "www.audiomack.com"]);
 const SLUG = /^[\w.-]+$/;

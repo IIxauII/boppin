@@ -1,4 +1,4 @@
-import { appName } from "../apps/catalog";
+import { appName } from "@boppin/catalog";
 import type { LandingView, QuietLandingView } from "../saved-app";
 import type { SourceApp } from "../source-apps";
 import { html, type SafeHtml } from "./html";

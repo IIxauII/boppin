@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type AppId, type AppLink, type Recording } from "./types";
+import type { AppId } from "@boppin/catalog";
+import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type AppLink, type Recording } from "./types";
 
 /** Without the search links, which the store builds on read. */
 export interface StoredBop {

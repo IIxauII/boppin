@@ -7,7 +7,7 @@ import { artistsMatch, canMatchFuzzily, isFullMatch, isFuzzyMatch, pickBestMatch
 import type { Finder } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Candidate, Fetcher, AppLink, TrackMeta } from "../types";
-import { asLink } from "./catalog";
+import { asLink } from "./app-links";
 
 const HOSTS = new Set(["music.apple.com", "geo.music.apple.com", "embed.music.apple.com", "itunes.apple.com"]);
 const SHORT_HOSTS = new Set(["apple.co", "www.apple.co"]);

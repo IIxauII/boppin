@@ -2,10 +2,9 @@
  * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
-import { PasteError } from "../lib/errors";
+import { PasteError, musicServiceNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
-import { musicServiceNotAnswering } from "./catalog";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Fetcher, AppLink, TrackMeta } from "../types";
 

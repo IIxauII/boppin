@@ -1,8 +1,7 @@
 // The landing and share pages in markdown: what the page says, and the form it offers written out
 // as the request it posts, so an agent can make a bop the way the paste box does.
 
-import { inVisitorOrder } from "../apps/app-order";
-import { appName } from "../apps/catalog";
+import { inVisitorOrder, appName } from "@boppin/catalog";
 import { isRealMatch, LOOK_LOCK_MS, type Bop } from "../types";
 import type { LandingContext } from "./landing";
 import { SITE_NAME, SITE_PITCH } from "./layout";

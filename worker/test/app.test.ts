@@ -1,7 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
-import { CATALOG } from "../src/apps/catalog";
+import { CATALOG } from "@boppin/catalog";
 import { SOURCE_APPS } from "../src/source-apps";
 import type { Fetcher, LinksAnswer, LiveMessage } from "../src/types";
 import { resetBops, seedBop, storedTables, testStart } from "./bops";

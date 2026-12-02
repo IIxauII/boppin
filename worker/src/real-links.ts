@@ -1,13 +1,13 @@
 import { appleFinder, type AppleLook } from "./apps/apple";
 import { bandcampFinder } from "./apps/bandcamp";
-import { onAppHost } from "./apps/catalog";
+import { onAppHost, type AppId } from "@boppin/catalog";
 import { deezerFinder, type DeezerLook } from "./apps/deezer";
 import { musicBrainzFinder } from "./apps/musicbrainz";
 import { qqMusicFinder } from "./apps/qqmusic";
 import { tidalFinder, type TidalLook } from "./apps/tidal";
 import { youTubeFinder } from "./apps/youtube";
 import type { NeedsSecrets, SecretValues } from "./secrets";
-import type { Fetcher, MatchKind, AppId, AppLink, TrackMeta } from "./types";
+import type { Fetcher, MatchKind, AppLink, TrackMeta } from "./types";
 
 /** A missing, null or empty value is not known. */
 export type FoundDetails = Partial<Pick<TrackMeta, "isrc" | "title" | "artist" | "album" | "durationMs" | "artworkUrl">>;

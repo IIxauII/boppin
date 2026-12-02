@@ -1,4 +1,4 @@
-export type AppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "soundcloud" | "tidal" | "qobuz" | "audiomack" | "qqmusic" | "bandcamp";
+import type { AppId } from "@boppin/catalog";
 
 /**
  * How an App link was found.

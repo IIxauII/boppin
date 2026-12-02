@@ -7,8 +7,8 @@
 import { ask } from "../lib/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
-import type { Fetcher, AppId, AppLink, TrackMeta } from "../types";
-import { onAppHost } from "./catalog";
+import { type AppId, onAppHost } from "@boppin/catalog";
+import type { Fetcher, AppLink, TrackMeta } from "../types";
 
 export interface MusicBrainzRecording {
   lengthMs: number | null;

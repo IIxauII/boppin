@@ -1,7 +1,6 @@
-import { PasteError } from "./errors";
+import { PasteError, musicServiceNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
 import { findTrackUrl, parseLink, type ShortRef, type SourceAppId, type TrackRef } from "./parse-url";
-import { musicServiceNotAnswering } from "../apps/catalog";
 import { SOURCE_APPS, type ShortLinkRoute } from "../source-apps";
 import type { Fetcher } from "../types";
 

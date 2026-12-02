@@ -1,7 +1,7 @@
 import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
 import { parseLink } from "./lib/parse-url";
 import { parseSearchPage, parseSongPage } from "./apps/apple";
-import { searchLink } from "./apps/catalog";
+import { searchLink } from "./apps/app-links";
 import { parseTrackPage } from "./apps/spotify";
 import { arrivalUrl, landingDecision } from "./saved-app";
 import { shareOutcome } from "./share-route";

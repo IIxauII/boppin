@@ -26,6 +26,7 @@ No comment by default: the code says what it does. Comment only the why it can't
 ### Folders
 
 - `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`; for now also boppin.de's pages and their page checks. Read `worker/CLAUDE.md` before working there.
+- `libs/catalog/`: the Catalog, the order a page lists its music apps in, and their marks, imported as `@boppin/catalog`. A library imports nothing from another folder, and code becomes a library only when two builds use it: the rest stays in the build's folder.
 - `tools/`: scripts that are no build of their own: the Live checks.
 
 ### Tooling

@@ -1,7 +1,7 @@
 // Every page boppin sends is built here, so the CSP nonce and the nonce on the inline <style> and
 // <script> are always the same, and every page has its markdown for a request that asks for it.
 
-import { ARTWORK_SOURCES } from "../apps/catalog";
+import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { prefersMarkdown } from "../lib/accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";

@@ -86,3 +86,8 @@ export class ThrottledError extends Error {
     this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+
+/** Names no App: which services boppin asks behind a paste is its own business, not the visitor's. */
+export function musicServiceNotAnswering(): PasteError {
+  return new PasteError("source_unavailable", "A music service isn't answering right now. Try again in a minute.");
+}

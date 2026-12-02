@@ -7,11 +7,11 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
-// A share page has a button for every App in the Catalog. worker/src/ imports without file extensions,
+// A share page has a button for every App in the Catalog. libs/catalog imports without file extensions,
 // which Node can't load, so the Catalog is bundled first.
 const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
 const bundle = join(bundleDir, "catalog.mjs");
-await build({ entryPoints: [new URL("../worker/src/apps/catalog.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
+await build({ entryPoints: [new URL("../libs/catalog/src/index.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
 const { CATALOG } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
 const APPS = CATALOG.map((app) => app.id);

@@ -3,7 +3,7 @@
  * and no account. The search endpoint is unofficial, OK'd by the owner for Bandcamp (#87), since
  * Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links.
  */
-import { PasteError } from "../lib/errors";
+import { PasteError, musicServiceNotAnswering } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
@@ -13,7 +13,6 @@ import { linkIn } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
 import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { Fetcher, AppLink, TrackMeta } from "../types";
-import { musicServiceNotAnswering } from "./catalog";
 
 /** `<artist>.bandcamp.com`: the one form a link to Bandcamp can be told by. */
 const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/;

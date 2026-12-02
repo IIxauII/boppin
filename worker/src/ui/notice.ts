@@ -1,4 +1,4 @@
-import { appName } from "../apps/catalog";
+import { appName } from "@boppin/catalog";
 import type { Notice } from "../saved-app";
 import { html, type SafeHtml } from "./html";
 

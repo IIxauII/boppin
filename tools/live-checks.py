@@ -16,11 +16,11 @@ results = {}
 
 def catalog_apps():
     """A share page has a button for every App in the Catalog, so check 2 expects the Catalog's ids, read from its source."""
-    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "worker", "src", "apps", "catalog.ts")).read()
+    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "libs", "catalog", "src", "catalog.ts")).read()
     catalog = re.search(r"export const CATALOG\b.*?\n\];", source, re.S)
     apps = re.findall(r'\bid: "(\w+)"', catalog.group(0)) if catalog else []
     if not apps or len(set(apps)) != len(apps):
-        sys.exit(f"could not read the App ids from worker/src/apps/catalog.ts: {apps}")
+        sys.exit(f"could not read the App ids from libs/catalog/src/catalog.ts: {apps}")
     return apps
 
 APPS = catalog_apps()
