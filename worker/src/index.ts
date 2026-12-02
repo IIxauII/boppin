@@ -1,6 +1,13 @@
-import { WorkerEntrypoint } from "cloudflare:workers";
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
 import { createRouter } from "./router";
 export { BopsObject } from "./bop-object";
+
+/**
+ * The bops from before the rename, kept only until a migration deletes them (#137). Cloudflare
+ * refuses a version that drops an undeleted class (code 10064), and refuses to delete one that the
+ * live version still binds (code 10061). So one version exports it unbound, and the next deletes it.
+ */
+export class BopObject extends DurableObject<Env> {}
 import type { PasteLook, PasteRecorded, LookResult } from "./bop-store";
 import { Line as LineObject } from "./line";
 import type { ShortRef, TrackRef } from "@boppin/paste";
