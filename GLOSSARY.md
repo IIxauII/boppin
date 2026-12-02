@@ -49,7 +49,7 @@ One of up to five songs shown under the paste box for the words in it, after a p
 _Avoid_: Autocomplete, typeahead, hint
 
 **Refusal**:
-The answer to a paste, a picked Suggestion or a link shared to the share entry that ends in no bop: why, in the reader's language, and whether trying again can help.
+The answer to a paste, a picked Suggestion or a link shared to the share entry that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, or "Update boppin" for a version that is ended. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
 _Avoid_: Error, rejection, failure
 
 **Visitor limit**:
