@@ -11,7 +11,7 @@ export interface Texts {
   readonly orList: (values: { last: string; list: string }) => string;
   readonly linksOpenIn: (values: { musicApp: string }) => string;
   readonly changeMusicApp: string;
-  readonly openLinksIn: string;
+  readonly changeMenuLabel: string;
   readonly askEachTime: string;
 }
 
@@ -25,7 +25,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " or " + values.last,
     linksOpenIn: (values) => "Links open in " + values.musicApp,
     changeMusicApp: "Change",
-    openLinksIn: "Open links in",
+    changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
   },
   de: {
@@ -37,7 +37,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " oder " + values.last,
     linksOpenIn: (values) => "Links öffnen sich in " + values.musicApp,
     changeMusicApp: "Ändern",
-    openLinksIn: "Links öffnen in",
+    changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
   },
 };

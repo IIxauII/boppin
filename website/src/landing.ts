@@ -33,12 +33,12 @@ export function landingContext(request: Request, url: URL, sourceMusicApps: Sour
 // Plain links in a <details>, so it works without JavaScript.
 function changeMenu(language: Language, menu: NonNullable<LandingView["changeMenu"]>): SafeHtml {
   const texts = TEXTS[language];
-  return html`<details class="switch"><summary>${texts.changeMusicApp}</summary><ul aria-label="${texts.openLinksIn}">${menu.switchTo.map(
+  return html`<details class="switch"><summary>${texts.changeMusicApp}</summary><ul aria-label="${texts.changeMenuLabel}">${menu.switchTo.map(
     (entry) => html`<li><a href="${entry.url}" rel="nofollow">${musicAppName(entry.musicApp)}</a></li>`,
   )}<li><a href="${menu.askEachTimeUrl}" rel="nofollow">${texts.askEachTime}</a></li></ul></details>`;
 }
 
-/** "Spotify, Apple Music or Deezer", with the reader's "or". */
+/** Not `sourceMusicAppNames`: its "or" is English, which the markdown and the refusals keep. */
 function musicAppList(language: Language, musicApps: SourceMusicAppsOnPage): string {
   const names = musicApps.map((musicApp) => musicAppName(musicApp.id));
   const last = names.pop();

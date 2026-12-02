@@ -7,7 +7,7 @@
   "orList": { "builds": ["website"], "text": "{list} or {last}" },
   "linksOpenIn": { "builds": ["website"], "text": "Links open in {musicApp}" },
   "changeMusicApp": { "builds": ["website"], "text": "Change" },
-  "openLinksIn": { "builds": ["website"], "text": "Open links in" },
+  "changeMenuLabel": { "builds": ["website"], "text": "Open links in" },
   "askEachTime": { "builds": ["website"], "text": "Ask each time" },
   "pageMissingTitle": { "builds": ["worker"], "text": "404" },
   "pageMissingText": { "builds": ["worker"], "text": "That page doesn't exist." },
