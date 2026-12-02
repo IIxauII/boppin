@@ -34,7 +34,7 @@ export async function generate({ from, to }) {
   const changed = [];
   for (const file of await readdir(to)) {
     if (!files.has(file)) {
-      await rm(join(to, file));
+      await rm(join(to, file), { recursive: true });
       changed.push(file);
     }
   }
@@ -59,7 +59,9 @@ async function read(from) {
   const problems = [];
   const texts = [];
   for (const key of keys) {
-    const found = problemsWith(key, Object.fromEntries(LANGUAGES.map((language) => [language, files[language][key]])));
+    // Not files[language][key] alone: a key such as "constructor" would find Object.prototype's.
+    const entries = Object.fromEntries(LANGUAGES.map((language) => [language, Object.hasOwn(files[language], key) ? files[language][key] : undefined]));
+    const found = problemsWith(key, entries);
     if (found.length > 0) {
       problems.push(...found.map((problem) => `${key}: ${problem}`));
       continue;
@@ -76,7 +78,6 @@ async function read(from) {
   return texts;
 }
 
-/** What keeps one text, given its entry in each language, from being written. */
 function problemsWith(key, entries) {
   // Letters and digits suit every format's names: TypeScript's, the String Catalog's, Android's.
   if (!/^[a-z][A-Za-z0-9]*$/.test(key)) return ["a name of letters and digits, starting with a lowercase letter"];

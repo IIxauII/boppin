@@ -12,7 +12,6 @@ async function written(to) {
   return Object.fromEntries(await Promise.all(files.map(async (file) => [file, await readFile(join(to, file), "utf8")])));
 }
 
-/** A folder holding en.json and de.json as given. */
 async function files(en, de) {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
@@ -20,7 +19,7 @@ async function files(en, de) {
   return { from, to: join(from, "generated") };
 }
 
-/** A folder holding en.json and de.json with these texts, each for the website. */
+/** Each text for the website. */
 function pair(en, de) {
   const file = (texts) => Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { builds: ["website"], text }]));
   return files(file(en), file(de));
@@ -46,6 +45,7 @@ describe("generate", () => {
   it("fails on a text missing in one language, naming it and the file it's missing from", async () => {
     await expect(generate(await pair({ home: "Home", gone: "Gone" }, { home: "Startseite" }))).rejects.toThrow("gone: missing in de.json");
     await expect(generate(await pair({ home: "Home" }, { home: "Startseite", gone: "Weg" }))).rejects.toThrow("gone: missing in en.json");
+    await expect(generate(await pair({ constructor: "Builder" }, {}))).rejects.toThrow("constructor: missing in de.json");
   });
 
   it("fails on a value named in only one language, so a translation can't drop a song's title", async () => {

@@ -26,7 +26,6 @@ export interface OpenGraph {
 }
 
 export interface PageOptions {
-  /** The language of the page's texts, for `<html lang>`. */
   language: Language;
   title: string;
   description: string;

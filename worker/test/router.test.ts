@@ -977,11 +977,11 @@ describe("the Privacy and terms link", () => {
 describe("the error pages' language", () => {
   const GERMAN = {
     missingPage: ["<title>Hier ist nichts · boppin</title>", "<h1>Hier ist nichts</h1>", "<p>Diese Seite gibt es nicht.</p>"],
-    missingBop: ["<h1>Diesen Link gibt es nicht</h1>", "<p>Vielleicht hat er einen Tippfehler. Einen neuen machst du in ein paar Sekunden.</p>"],
+    missingBop: ["<h1>Diesen Link gibt es nicht</h1>", "<p>Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.</p>"],
     failed: ["<h1>Etwas ist schiefgelaufen</h1>", "<p>Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.</p>"],
     layout: [
       '<html lang="de">',
-      '<meta name="description" content="Füg einen Songlink ein oder tipp einen Song ein und erhalte einen kurzen Link, der sich in jeder Musik-App öffnet.">',
+      '<meta name="description" content="Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
       '<a class="btn primary" href="/">Songlink umwandeln</a>',
       '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',

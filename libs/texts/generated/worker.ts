@@ -24,7 +24,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pageMissingTitle: "Hier ist nichts",
     pageMissingText: "Diese Seite gibt es nicht.",
     bopMissingTitle: "Diesen Link gibt es nicht",
-    bopMissingText: "Vielleicht hat er einen Tippfehler. Einen neuen machst du in ein paar Sekunden.",
+    bopMissingText: "Vielleicht ist ein Tippfehler drin. Einen neuen erstellst du in ein paar Sekunden.",
     failedTitle: "Etwas ist schiefgelaufen",
     failedText: "Das liegt an boppin, nicht an dir. Versuch es gleich noch mal.",
   },

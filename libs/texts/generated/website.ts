@@ -17,7 +17,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     convertSongLink: "Convert a song link",
   },
   de: {
-    sitePitch: "Füg einen Songlink ein oder tipp einen Song ein und erhalte einen kurzen Link, der sich in jeder Musik-App öffnet.",
+    sitePitch: "Füg einen Songlink ein oder tipp einen Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     homeLink: "boppin, Startseite",
     privacyLink: "Datenschutz und Nutzungsbedingungen",
     convertSongLink: "Songlink umwandeln",
