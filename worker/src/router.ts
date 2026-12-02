@@ -1,4 +1,4 @@
-import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, pasteFailedPage, privacyPage, readerLanguage, redirect, suggestAnswer, type Message, type PasteAnswer } from "@boppin/website";
+import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, type Message, type PasteAnswer } from "@boppin/website";
 import { Refusal, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
 import { TEXTS } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
@@ -22,6 +22,13 @@ export interface RouterOptions {
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
+
+// The browser's endpoints answer at the versioned addresses the pages call, and at the unversioned
+// ones a page loaded before a deploy still calls (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
+const PASTE_ADDRESSES: ReadonlySet<string> = new Set([PASTE_ENDPOINT, "/api/paste"]);
+const SUGGESTION_ROWS_ADDRESSES: ReadonlySet<string> = new Set([SUGGESTION_ROWS_ENDPOINT, "/api/suggest"]);
+/** Both of the bop page's endpoints, `liveEndpoint` and `linksEndpoint` in `@boppin/website`. */
+const BOP_PAGE_ENDPOINTS = /^\/api\/v1\/bop-pages\/([^/]+)\/(live|links)$/;
 
 const PAGE_MISSING: Message = (language) => ({ title: TEXTS[language].pageMissingTitle, text: TEXTS[language].pageMissingText });
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
@@ -104,11 +111,11 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       const { pathname } = url;
       const read = request.method === "GET" || request.method === "HEAD";
       try {
-        if (pathname === "/api/paste") {
+        if (PASTE_ADDRESSES.has(pathname)) {
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handlePaste(request, env, ctx, url);
         }
-        if (pathname === "/api/suggest") {
+        if (SUGGESTION_ROWS_ADDRESSES.has(pathname)) {
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handleSuggest(request, env, url);
         }
@@ -122,7 +129,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         if (pathname === "/privacy") return privacyPage();
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname);
+        const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
           if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));

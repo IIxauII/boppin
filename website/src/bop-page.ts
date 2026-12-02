@@ -8,6 +8,7 @@ import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOption
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { pageScript } from "./scripts";
+import { linksEndpoint, liveEndpoint } from "./endpoints";
 
 // Both marks are always there: a found real link cross-fades the magnifier into the arrow in place.
 const END = trusted(
@@ -210,7 +211,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const shortLink = `${context.origin}/s/${recording.id}`;
   const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
   const live: Record<string, string> = context.looking
-    ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedMusicAppView.autoOpen ?? "" }
+    ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "" }
     : {};
 
   return {

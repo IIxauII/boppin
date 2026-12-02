@@ -10,12 +10,13 @@ import { SITE_NAME } from "./layout";
 import { mdLink, mdText } from "./markdown";
 import { sourceMusicAppNames } from "@boppin/paste";
 import type { BopPageContext } from "./bop-page";
+import { PASTE_ENDPOINT } from "./endpoints";
 
 function makeALink(context: LandingContext): string {
   const { origin } = context;
   return `## Make a link
 
-Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}/api/paste: a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}.
+Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}${PASTE_ENDPOINT}: a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}.
 
 - A song link answers with a redirect to its bop page, which gives its short link.
 - A song's name is refused: finding a song by name takes the landing page's script.

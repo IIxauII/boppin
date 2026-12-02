@@ -132,10 +132,10 @@ export function pageResponse(options: PageOptions, status = 200): Response {
       `style-src 'nonce-${nonce}'`,
       `script-src 'nonce-${nonce}'`,
       IMG_SRC,
-      // The landing script posts the paste box to /api/paste with fetch; a bop page opens its
-      // socket to /s/<id>/live ('self' covers wss: on the same host) and fetches /s/<id>/links.
+      // The landing script posts the paste box and asks for Suggestions with fetch; a bop page
+      // opens its Live links socket ('self' covers wss: on the same host) and fetches its links.
       "connect-src 'self'",
-      // Without JavaScript, the paste form itself posts to /api/paste.
+      // Without JavaScript, the paste form itself posts the paste.
       "form-action 'self'",
       "base-uri 'none'",
       "frame-ancestors 'none'",
