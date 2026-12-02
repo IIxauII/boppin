@@ -3,7 +3,7 @@
 // Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`.
 BOPPIN_BUNDLE_ID = boppin
 
-// The release workflow passes both on the command line; these are what a local or PR build carries.
+// A release passes both on the command line (#52); these are what every other build carries.
 MARKETING_VERSION = 0.0.0
 CURRENT_PROJECT_VERSION = 1
 

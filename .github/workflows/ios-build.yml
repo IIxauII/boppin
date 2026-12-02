@@ -40,9 +40,9 @@ jobs:
         with:
           install: false
 
-      # The app's folder and the libraries in `depends_add` of the root mise.toml's custom:ios, and
+      # The iOS boppin app's folder and the libraries in `depends_add` of the root mise.toml's custom:ios, and
       # any file in no project (this workflow, the root mise.toml), make it affected.
-      - name: Ask mise whether the iOS app is affected
+      - name: Ask mise whether the iOS boppin app is affected
         id: affected
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
@@ -53,9 +53,9 @@ jobs:
           ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
-            echo "Building: this PR affects the iOS app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Building: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "Not built: nothing in this PR reaches the iOS app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Not built: nothing in this PR reaches the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
   build:
@@ -76,7 +76,7 @@ jobs:
         working-directory: ios/BoppinKit
         run: swift test
 
-      - name: Build the app
+      - name: Build the boppin app
         run: >-
           xcodebuild build
           -project ios/Boppin.xcodeproj
@@ -94,15 +94,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The build passed, or the PR doesn't affect the iOS app
+      - name: The build passed, or the PR doesn't affect the iOS boppin app
         env:
           AFFECTED: ${{ needs.affected.result }}
           IOS: ${{ needs.affected.outputs.ios }}
           BUILD: ${{ needs.build.result }}
         run: |
-          [ "$AFFECTED" = success ] || { echo "::error::Asking mise whether the iOS app is affected ended in $AFFECTED"; exit 1; }
+          [ "$AFFECTED" = success ] || { echo "::error::Asking mise whether the iOS boppin app is affected ended in $AFFECTED"; exit 1; }
           if [ "$IOS" = true ]; then
-            [ "$BUILD" = success ] || { echo "::error::The iOS build ended in $BUILD"; exit 1; }
+            [ "$BUILD" = success ] || { echo "::error::Building the iOS boppin app ended in $BUILD"; exit 1; }
           else
-            [ "$BUILD" = skipped ] || { echo "::error::The iOS build should have been skipped, but ended in $BUILD"; exit 1; }
+            [ "$BUILD" = skipped ] || { echo "::error::Building the iOS boppin app should have been skipped, but ended in $BUILD"; exit 1; }
           fi

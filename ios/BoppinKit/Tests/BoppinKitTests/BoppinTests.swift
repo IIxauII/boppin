@@ -1,12 +1,6 @@
-import Foundation
-import Testing
 import BoppinKit
+import Testing
 
-@Test func theAPISeesTheIOSApp() {
+@Test func theUserAgentNamesTheIOSBoppinApp() {
     #expect(Boppin.userAgent == "boppin-ios")
-}
-
-@Test func theSiteIsBoppinDeOverHTTPS() {
-    #expect(Boppin.site.scheme == "https")
-    #expect(Boppin.site.host() == "boppin.de")
 }

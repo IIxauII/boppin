@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "BoppinKit",
-    // macOS too, so the Build workflow runs the tests on the runner itself, with no simulator.
+    // macOS too, so the iOS Build workflow runs the tests on the runner itself, with no simulator.
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [.library(name: "BoppinKit", targets: ["BoppinKit"])],
     targets: [
