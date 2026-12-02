@@ -9,7 +9,9 @@
   imports it as `@boppin/website` and serves it in the same deploy; the website imports only
   the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
-  the Worker's order of its music apps by country, and their marks.
+  the Worker's order of its music apps by country, and their marks. `scripts/write-ios-marks.ts`
+  (`mise run //libs/catalog:ios-marks`) writes the marks into the iOS boppin app; `mise run check`
+  fails until it has run after a change to them.
   `answers/` holds what `GET /api/v<N>/music-apps` answers (see "Saved answers" in the root
   `CLAUDE.md`).
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
@@ -23,7 +25,9 @@
   counts as a change of both.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks and the PR title check.
+- `tools/`: scripts that are no build of their own: the Live checks, the PR title check and the
+  icon script (`icons.ts`), which draws the boppin apps' icons from the record in
+  `website/public/favicon.svg`.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.

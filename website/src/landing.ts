@@ -81,7 +81,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     ${wordmark(language)}
   </header>
   ${pasteBox({ language, value, error, autofocus: true })}
-  ${noticeText(savedMusicAppView.notice)}
+  ${noticeText(savedMusicAppView.notice, language)}
 </main>
 <footer class="foot">
   ${privacyLink(language)}
