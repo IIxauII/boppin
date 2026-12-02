@@ -53,10 +53,9 @@ describe("parseLink: Spotify", () => {
   it("rejects albums, playlists and artists with a clear message", () => {
     for (const type of ["album", "playlist", "artist"]) {
       const error = errorOf(`https://open.spotify.com/${type}/6N9PS4QXF1D0OWPk0Sxtb4`);
-      expect(error.code).toBe("unsupported_type");
-      expect(error.message).toMatch(/single songs/);
+      expect(error).toMatchObject({ code: "notASong", values: {} });
     }
-    expect(errorOf("spotify:album:6N9PS4QXF1D0OWPk0Sxtb4").code).toBe("unsupported_type");
+    expect(errorOf("spotify:album:6N9PS4QXF1D0OWPk0Sxtb4").code).toBe("notASong");
   });
 });
 
@@ -81,13 +80,13 @@ describe("parseLink: Apple Music", () => {
   });
 
   it("rejects an album link without ?i=", () => {
-    expect(errorOf("https://music.apple.com/de/album/3-originals/1559523357").code).toBe("unsupported_type");
+    expect(errorOf("https://music.apple.com/de/album/3-originals/1559523357").code).toBe("notASong");
   });
 
   it("reads the song out of the link apple.co/sagharbor lands on, which starts its tracking with a second ?", () => {
     const landed = "https://geo.music.apple.com/us/album/sag-harbor/6781030197?i=6781030199?app=music&ls=1&itscg=80005&itsct=sng_tyler_sagharbor_062426";
     expect(parseLink(landed)).toMatchObject({ musicApp: "apple", id: "6781030199", storefront: "us" });
-    expect(errorOf("https://music.apple.com/us/album/sag-harbor/6781030197?i=?app=music").code).toBe("unsupported_type");
+    expect(errorOf("https://music.apple.com/us/album/sag-harbor/6781030197?i=?app=music").code).toBe("notASong");
   });
 
   it.each([
@@ -99,12 +98,12 @@ describe("parseLink: Apple Music", () => {
   });
 
   it("says apple.co itself is not a song", () => {
-    expect(errorOf("https://apple.co/").code).toBe("unsupported_service");
+    expect(errorOf("https://apple.co/").code).toBe("unknownSite");
   });
 
   it("rejects playlists and artists", () => {
-    expect(errorOf("https://music.apple.com/de/playlist/x/pl.504a9420747e43ec93e4faa999a8bef9").code).toBe("unsupported_type");
-    expect(errorOf("https://music.apple.com/de/artist/rick-astley/669771").code).toBe("unsupported_type");
+    expect(errorOf("https://music.apple.com/de/playlist/x/pl.504a9420747e43ec93e4faa999a8bef9").code).toBe("notASong");
+    expect(errorOf("https://music.apple.com/de/artist/rick-astley/669771").code).toBe("notASong");
   });
 });
 
@@ -138,8 +137,8 @@ describe("parseLink: Deezer", () => {
   });
 
   it("rejects albums and playlists", () => {
-    expect(errorOf("https://www.deezer.com/de/album/1234").code).toBe("unsupported_type");
-    expect(errorOf("https://www.deezer.com/playlist/1234").code).toBe("unsupported_type");
+    expect(errorOf("https://www.deezer.com/de/album/1234").code).toBe("notASong");
+    expect(errorOf("https://www.deezer.com/playlist/1234").code).toBe("notASong");
   });
 });
 
@@ -170,13 +169,13 @@ describe("parseLink: Audiomack", () => {
     "https://audiomack.com/embed/playlist/burna-boy/hits",
     "https://audiomack.com/burna-boy",
   ])("refuses %s as not a single song", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "unsupported_type", status: 422 });
+    expect(errorOf(input)).toMatchObject({ code: "notASong", status: 422 });
   });
 
   it.each(["https://audiomack.com/", "https://audiomack.com/burna-boy/song", "https://audiomack.com/burna-boy/song/a%22b"])(
     "says %s is not a song",
     (input) => {
-      expect(errorOf(input)).toMatchObject({ code: "not_a_link", message: "That Audiomack link doesn't point to a song." });
+      expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Audiomack" } });
     },
   );
 });
@@ -204,13 +203,13 @@ describe("parseLink: TIDAL", () => {
     "https://listen.tidal.com/mix/0123456789abcdef",
     "https://tidal.com/browse/video/1234",
   ])("refuses %s as not a single song", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "unsupported_type", status: 422 });
+    expect(errorOf(input)).toMatchObject({ code: "notASong", status: 422 });
   });
 
   it.each(["https://tidal.com/", "https://tidal.com/browse/track/abc", "https://listen.tidal.com/track/", "https://tidal.com/search?q=never", "https://offer.tidal.com/track/1781883"])(
     "says %s doesn't point to a song",
     (input) => {
-      expect(errorOf(input)).toMatchObject({ code: "not_a_link", message: "That Tidal link doesn't point to a song." });
+      expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Tidal" } });
     },
   );
 });
@@ -239,7 +238,7 @@ describe("parseLink: QQ Music", () => {
   it.each(["https://y.qq.com/n/ryqq_v2/albumDetail/0036Ue1l4K8s3c", "https://y.qq.com/n/ryqq_v2/singer/004YnseG2vQN7h", "https://y.qq.com/n/ryqq_v2/playlist/7256912512"])(
     "rejects %s as not a single song",
     (input) => {
-      expect(errorOf(input).code).toBe("unsupported_type");
+      expect(errorOf(input).code).toBe("notASong");
     },
   );
 
@@ -250,9 +249,7 @@ describe("parseLink: QQ Music", () => {
     "https://i.y.qq.com/v8/playsong.html?songmid=not-a-mid",
     "https://i.y.qq.com/n2/m/index.html",
   ])("says %s doesn't point to a song", (input) => {
-    const error = errorOf(input);
-    expect(error.code).toBe("not_a_link");
-    expect(error.message).toBe("That QQ Music link doesn't point to a song.");
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "QQ Music" } });
   });
 });
 
@@ -275,7 +272,7 @@ describe("parseLink: Bandcamp", () => {
   it.each(["https://michellezauner.bandcamp.com/album/jubilee", "https://michellezauner.bandcamp.com/album/jubilee?label=1"])(
     "refuses the album %s as unsupported",
     (input) => {
-      expect(errorOf(input)).toMatchObject({ code: "unsupported_type", status: 422, message: expect.stringMatching(/single songs/) });
+      expect(errorOf(input)).toMatchObject({ code: "notASong", status: 422 });
     },
   );
 
@@ -287,16 +284,16 @@ describe("parseLink: Bandcamp", () => {
     "https://bandcamp.com/discover",
     "https://daily.bandcamp.com/features/some-story",
   ])("says %s is not a song", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "not_a_link", message: "That Bandcamp link doesn't point to a song." });
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "Bandcamp" } });
   });
 
   it.each(["https://bandcamp.com.evil.example/track/be-sweet", "https://notbandcamp.com/track/be-sweet"])("doesn't take %s for Bandcamp", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "unsupported_service", message: expect.stringMatching(/doesn't know that site/) });
+    expect(errorOf(input)).toMatchObject({ code: "unknownSite", values: {} });
   });
 
   // An artist's own domain serves the same pages, but nothing in the host says it is Bandcamp's.
   it("refuses a track on an artist's own domain as an unknown site", () => {
-    expect(errorOf("https://music.someartist.example/track/be-sweet")).toMatchObject({ code: "unsupported_service", status: 422 });
+    expect(errorOf("https://music.someartist.example/track/be-sweet")).toMatchObject({ code: "unknownSite", status: 422 });
   });
 });
 
@@ -326,13 +323,11 @@ describe("parseLink: boppin", () => {
 
   it("reads links to the host it is served from", () => {
     expect(parseLink("http://localhost:8787/s/Ab3dE9xZ", "localhost")).toEqual({ kind: "bop", id: "Ab3dE9xZ" });
-    expect(errorOf("http://localhost:8787/s/Ab3dE9xZ").code).toBe("unsupported_service");
+    expect(errorOf("http://localhost:8787/s/Ab3dE9xZ").code).toBe("unknownSite");
   });
 
   it.each(["https://boppin.de/", "https://boppin.de/s/short", "https://boppin.de/change?id=Ab3dE9xZ"])("says %j is not a song", (input) => {
-    const error = errorOf(input);
-    expect(error.code).toBe("not_a_link");
-    expect(error.message).toMatch(/boppin link doesn't point to a song/);
+    expect(errorOf(input)).toMatchObject({ code: "boppinLinkNotABop", values: {} });
   });
 });
 
@@ -358,7 +353,7 @@ describe("parseLink: YouTube Music", () => {
     "https://music.youtube.com/channel/UCwZEU0wAwIyZb4x5G_KJp2w",
     "https://www.youtube.com/@RickAstleyYT",
   ])("refuses %s as not a single song", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "unsupported_type", status: 422 });
+    expect(errorOf(input)).toMatchObject({ code: "notASong", status: 422 });
   });
 
   it.each([
@@ -369,31 +364,31 @@ describe("parseLink: YouTube Music", () => {
     "https://youtu.be/",
     "https://music.youtube.com/search?q=never+gonna",
   ])("says %s doesn't point to a song", (input) => {
-    expect(errorOf(input)).toMatchObject({ code: "not_a_link", message: "That YouTube Music link doesn't point to a song." });
+    expect(errorOf(input)).toMatchObject({ code: "notASongLink", values: { musicApp: "YouTube Music" } });
   });
 });
 
 describe("parseLink: everything else", () => {
   it.each([
-    ["https://music.amazon.de/albums/B0123?trackAsin=B0456", /Amazon Music/],
-    ["https://soundcloud.com/artist/track", /SoundCloud/],
-    ["https://open.qobuz.com/track/200804904", /Qobuz links can't be converted yet/],
-    ["https://play.qobuz.com/track/200804904", /Qobuz/],
-    ["https://www.qobuz.com/de-de/album/flowers-miley-cyrus/ezc4lvzlbfdkb", /Qobuz/],
-    ["https://example.com/some/page", /doesn't know that site/],
-  ])("names the music app it can't read from in %s", (input, message) => {
-    const error = errorOf(input);
-    expect(error.code).toBe("unsupported_service");
-    expect(error.message).toMatch(message);
-    expect(error.status).toBe(422);
+    ["https://music.amazon.de/albums/B0123?trackAsin=B0456", "Amazon Music"],
+    ["https://soundcloud.com/artist/track", "SoundCloud"],
+    ["https://open.qobuz.com/track/200804904", "Qobuz"],
+    ["https://play.qobuz.com/track/200804904", "Qobuz"],
+    ["https://www.qobuz.com/de-de/album/flowers-miley-cyrus/ezc4lvzlbfdkb", "Qobuz"],
+  ])("names the music app it can't read from in %s", (input, musicApp) => {
+    expect(errorOf(input)).toMatchObject({ code: "notASourceMusicApp", values: { musicApp }, status: 422 });
+  });
+
+  it("says it doesn't know the site of any other link", () => {
+    expect(errorOf("https://example.com/some/page")).toMatchObject({ code: "unknownSite", values: {}, status: 422 });
   });
 
   it.each([
-    ["", "empty"],
-    ["   ", "empty"],
-    ["https://open.spotify.com/track/short", "not_a_link"],
-    ["https://open.spotify.com/", "not_a_link"],
-    ["x".repeat(3000), "not_a_link"],
+    ["", "emptyPasteBox"],
+    ["   ", "emptyPasteBox"],
+    ["https://open.spotify.com/track/short", "notASongLink"],
+    ["https://open.spotify.com/", "notASongLink"],
+    ["x".repeat(3000), "pasteTooLong"],
   ] as const)("rejects %j as %s", (input, code) => {
     expect(errorOf(input).code).toBe(code);
   });
@@ -427,19 +422,19 @@ describe("parseLink: words for a song search", () => {
   });
 
   it.each([
-    ["youtube.com/watch?v=x", "not_a_link"],
-    ["soundcloud.com/artist/track", "unsupported_service"],
-    ["music.amazon.de/albums/B0123", "unsupported_service"],
-    ["open.qobuz.com/track/1", "unsupported_service"],
-    ["spotify.link", "unsupported_service"],
-    ["open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", "unsupported_type"],
+    ["youtube.com/watch?v=x", "notASongLink"],
+    ["soundcloud.com/artist/track", "notASourceMusicApp"],
+    ["music.amazon.de/albums/B0123", "notASourceMusicApp"],
+    ["open.qobuz.com/track/1", "notASourceMusicApp"],
+    ["spotify.link", "unknownSite"],
+    ["open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", "notASong"],
   ])("refuses the bare domain %j of a known host as its https link is refused (%s)", (input, code) => {
-    expect(errorOf(input).code).toBe(code);
-    expect(errorOf(input).message).toBe(errorOf(`https://${input}`).message);
+    const { values } = errorOf(`https://${input}`);
+    expect(errorOf(input)).toMatchObject({ code, values });
   });
 
   it("refuses a spotify: text that is no URI as not a link, not as words", () => {
-    expect(errorOf("spotify:foo")).toMatchObject({ code: "not_a_link", message: expect.stringMatching(/doesn't look like a link/) });
+    expect(errorOf("spotify:foo")).toMatchObject({ code: "notALink", values: {} });
   });
 
   it("reads a bare domain of the host boppin is served from as a link", () => {
@@ -448,11 +443,11 @@ describe("parseLink: words for a song search", () => {
   });
 
   it("still says it doesn't know the site behind an http(s) link", () => {
-    expect(errorOf("https://example.com/song")).toMatchObject({ code: "unsupported_service", message: expect.stringMatching(/doesn't know that site/) });
+    expect(errorOf("https://example.com/song")).toMatchObject({ code: "unknownSite", values: {} });
   });
 
   it("still refuses text over 2048 characters as too long", () => {
-    expect(errorOf("x".repeat(3000))).toMatchObject({ code: "not_a_link", message: expect.stringMatching(/too long/) });
+    expect(errorOf("x".repeat(3000))).toMatchObject({ code: "pasteTooLong", values: {} });
   });
 });
 

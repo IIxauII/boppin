@@ -9,7 +9,9 @@
   imports it as `@boppin/website` and serves it in the same deploy; the website imports only
   the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
-  the Worker's order of its music apps by country, and their marks.
+  the Worker's order of its music apps by country, and their marks. `scripts/write-ios-marks.ts`
+  (`mise run //libs/catalog:ios-marks`) writes the marks into the iOS boppin app; `mise run check`
+  fails until it has run after a change to them.
   `answers/` holds what `GET /api/v<N>/music-apps` answers (see "Saved answers" in the root
   `CLAUDE.md`).
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
@@ -18,13 +20,15 @@
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
-  each build's texts from them into `generated/`. The Worker imports its texts as
-  `@boppin/texts/worker`, the website its own as `@boppin/texts/website`, so a text change
-  counts as a change of both.
+  each build's texts from them into `generated/`, and the iOS boppin app's String Catalog into
+  `ios/BoppinKit/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
+  `@boppin/texts/website`, so a text change counts as a change of all three.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks, the PR title check, and for
-  the boppin apps' Screens workflows the picture comparison and the stand-in server.
+- `tools/`: scripts that are no build of their own: the Live checks, the PR title check, the
+  icon script (`icons.ts`), which draws the boppin apps' icons from the record in
+  `website/public/favicon.svg`, and for the boppin apps' Screens workflows the picture comparison
+  and the stand-in server.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
@@ -55,6 +59,10 @@ shell activation, prefix the `pnpm` lines with `mise x --`.
 mise sends usage to its versions host unless told not to. The workflows turn it off; to do the same on
 your machine: `mise settings set use_versions_host false` and
 `mise settings set use_versions_host_track false`.
+
+wrangler's usage reporting is off in `worker/wrangler.jsonc`. One prompt ignores that setting: the
+offer to update Cloudflare's agent skills, which wrangler shows only if you once installed them with
+`wrangler --install-skills`. To turn it off there too: `pnpm exec wrangler telemetry disable` in `worker/`.
 
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
 the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
@@ -90,16 +98,26 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
 ```
 
-- `builds` names every build that uses the text: `worker`, `website`. The script writes a text
-  only into the builds it names, so a build that doesn't name it can't use it.
+- `builds` names every build that uses the text: `worker`, `website`, `ios`. The script writes a
+  text only into the builds it names, so a build that doesn't name it can't use it.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
-  brace is refused.
+  brace is refused, and so is a `%` in a text for `ios`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
 
-After a change, run `mise run //libs/texts:generate` and commit `libs/texts/generated/` with it.
-The code then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values
-as `TEXTS[language].found({ musicApp })`. `mise run check` writes the texts again and fails
-if that changed one, and fails on a text missing in one language or a value named in only one.
+After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:
+`libs/texts/generated/` and `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`. The code
+then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
+`TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
+where each text for `ios` gets a line by hand. In the String Catalog a value is `%1$@`, `%2$@`,
+numbered as that text's comment there says; `Texts` has no way to pass values yet, so the first
+text for `ios` with a value adds one. `mise run check`
+writes the texts again and fails if that changed one, and fails on a text missing in one language
+or a value named in only one.
+
+A refusal is thrown as a code and the values its text needs, `refused("isrcNotFound", { isrc })`,
+never as a sentence: each code in `libs/paste/src/refusals.ts` is the name of its text, and a code
+without one fails the typecheck. The Worker writes the text, and what to paste instead after it, in the
+reader's language where it answers (`worker/src/refusal-text.ts`).
 
 ## Pull requests
 

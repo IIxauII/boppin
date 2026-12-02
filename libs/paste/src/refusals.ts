@@ -1,39 +1,75 @@
-export type RefusalCode =
-  | "empty"
-  | "not_a_link"
-  | "unsupported_service"
-  | "unsupported_type"
-  | "not_found"
-  | "too_many"
-  | "source_unavailable";
-
-const STATUS: Record<RefusalCode, number> = {
-  empty: 400,
-  not_a_link: 400,
-  unsupported_service: 422,
-  unsupported_type: 422,
-  not_found: 404,
-  too_many: 429,
-  source_unavailable: 502,
-};
+import type { Texts } from "@boppin/texts/worker";
 
 /**
- * What the person who pasted is told to paste instead, after the message. Only a page knows which source music apps
- * are switched on, so `withPasteInstead` (`src/paste-instead.ts`) words it with the ones the page hands it.
+ * What the person who pasted is told to paste instead, after the Refusal's own text. Only the Worker knows which
+ * source music apps are switched on, so it names them when it writes the text.
  */
-export type PasteInstead = "song-link" | "song-link-or-song";
+export type PasteInstead = "songLink" | "songLinkOrSong";
 
-/** A refusal: why a paste ends in no bop, its message written for the person who pasted the link. */
+interface RefusalKind {
+  status: number;
+  /** Null when the text says enough: a link to a music app boppin reads, which isn't a song, needs no list of them. */
+  pasteInstead: PasteInstead | null;
+  tryAgain: boolean;
+}
+
+/** Every Refusal, by code. Each code is also the name of its text in libs/texts, which the Worker writes it with. */
+const REFUSALS = {
+  emptyPasteBox: { status: 400, pasteInstead: "songLinkOrSong", tryAgain: false },
+  pasteTooLong: { status: 400, pasteInstead: "songLink", tryAgain: false },
+  notALink: { status: 400, pasteInstead: "songLink", tryAgain: false },
+  songSearchNeedsScript: { status: 400, pasteInstead: "songLink", tryAgain: false },
+  boppinLinkNotABop: { status: 400, pasteInstead: "songLink", tryAgain: false },
+  notASongLink: { status: 400, pasteInstead: null, tryAgain: false },
+  unknownSite: { status: 422, pasteInstead: "songLink", tryAgain: false },
+  notASourceMusicApp: { status: 422, pasteInstead: "songLink", tryAgain: false },
+  notASong: { status: 422, pasteInstead: null, tryAgain: false },
+  noSuchBop: { status: 404, pasteInstead: "songLink", tryAgain: false },
+  musicAppShortLinkNotASong: { status: 404, pasteInstead: "songLink", tryAgain: false },
+  musicAppHasNoSong: { status: 404, pasteInstead: null, tryAgain: false },
+  isrcNotFound: { status: 404, pasteInstead: "songLink", tryAgain: false },
+  songNotFound: { status: 404, pasteInstead: null, tryAgain: false },
+  musicAppNotAnswering: { status: 502, pasteInstead: null, tryAgain: true },
+  // A failed step that isn't a Refusal: the paste ends in this one.
+  lookFailed: { status: 502, pasteInstead: null, tryAgain: true },
+} as const satisfies Record<string, RefusalKind>;
+
+export type RefusalCode = keyof typeof REFUSALS;
+
+export const REFUSAL_CODES = Object.keys(REFUSALS) as RefusalCode[];
+
+// Named by the code's text, so a code with no text in libs/texts fails the typecheck here.
+type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : Record<never, never>;
+export type RefusalValues<Code extends RefusalCode> = ValuesOf<Texts[Code]>;
+
+/** A Refusal as plain data, as it crosses the look's steps. */
+export type RefusalFacts = { [Code in RefusalCode]: { code: Code; values: RefusalValues<Code> } }[RefusalCode];
+
+/** A Refusal: why a paste ends in no bop, as a code and the values its text needs. Its text is written only where the answer is. */
 export class Refusal extends Error {
   readonly code: RefusalCode;
+  readonly values: Readonly<Record<string, string>>;
   readonly status: number;
   readonly pasteInstead: PasteInstead | null;
+  readonly tryAgain: boolean;
 
-  constructor(code: RefusalCode, message: string, pasteInstead: PasteInstead | null = null) {
-    super(message);
+  constructor(facts: RefusalFacts) {
+    super(facts.code);
     this.name = "Refusal";
-    this.code = code;
-    this.status = STATUS[code];
-    this.pasteInstead = pasteInstead;
+    this.code = facts.code;
+    this.values = facts.values;
+    const kind: RefusalKind = REFUSALS[facts.code];
+    this.status = kind.status;
+    this.pasteInstead = kind.pasteInstead;
+    this.tryAgain = kind.tryAgain;
   }
+
+  get facts(): RefusalFacts {
+    return { code: this.code, values: this.values } as RefusalFacts;
+  }
+}
+
+/** `refused("isrcNotFound", { isrc })`; a code whose text needs no values takes none. */
+export function refused<Code extends RefusalCode>(code: Code, ...values: keyof RefusalValues<Code> extends never ? [] : [RefusalValues<Code>]): Refusal {
+  return new Refusal({ code, values: values[0] ?? {} } as RefusalFacts);
 }

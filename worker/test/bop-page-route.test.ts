@@ -169,7 +169,12 @@ describe("bopPageRoute: GET /s/<id>", () => {
 
   it("tells the page where to listen while a look runs", async () => {
     const page = await (await visit(ID, store(true).open)).text();
-    expect(liveData(page)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${ID}/live`, links: `/api/v1/bop-pages/${ID}/links`, "auto-open": "" });
+    expect(liveData(page)).toEqual({ "saved-music-app": "", live: `/api/v1/bop-pages/${ID}/live`, links: `/api/v1/bop-pages/${ID}/links`, "auto-open": "", "open-in-before": "Open in ", "open-in-after": "" });
+  });
+
+  it("gives the page's script the words around a music app's name for a real link it swaps in, in the reader's language", async () => {
+    const page = await (await visit(ID, store(true).open, { headers: { "Accept-Language": "de-DE,de;q=0.9,en;q=0.8" } })).text();
+    expect(liveData(page)).toMatchObject({ "open-in-before": "In ", "open-in-after": " öffnen" });
   });
 
   it("names the Saved music app the page Auto-opens if its real link arrives while a look runs", async () => {

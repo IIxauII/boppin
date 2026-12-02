@@ -5,12 +5,17 @@ description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.test]
-description = "Run vitest under Node: the PR title rule, the picture comparison and the stand-in server"
+description = "Run vitest under Node: the PR title rule, the icon script, the picture comparison and the stand-in server"
 run = "pnpm test"
 
+[tasks.icons]
+description = "Draw the boppin apps' icons from the favicon's record"
+run = "node icons.ts"
+
+# Writes the icons too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
-description = "Typecheck, then test"
-run = ["pnpm run typecheck", "pnpm test"]
+description = "Draw the icons and fail if that changed any, then typecheck and test"
+run = ["node icons.ts --check", "pnpm run typecheck", "pnpm test"]
 
 # usage: mise run //tools:browser-checks <base> <song-link> <out-dir>
 # Runs where it is called from, so <out-dir> is relative to there.

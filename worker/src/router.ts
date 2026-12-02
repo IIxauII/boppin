@@ -1,6 +1,6 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, type Message, type PasteAnswer } from "@boppin/website";
-import { Refusal, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
-import { TEXTS } from "@boppin/texts/worker";
+import { Refusal, parseLink, refused, songSearchWords } from "@boppin/paste";
+import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
@@ -10,6 +10,7 @@ import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
 import { appEndpoint } from "./app-endpoints";
+import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
   /**
@@ -43,7 +44,7 @@ function pasteAnswer(answer: PasteAnswer, status: number, headers: Record<string
  * Suggestions are the song search and only a picked row's link is posted.
  */
 function songSearchNeedsScript(): Refusal {
-  return new Refusal("not_a_link", "Song search needs JavaScript. Paste a song link.");
+  return refused("songSearchNeedsScript");
 }
 
 function plain(text: string, status: number, headers: HeadersInit = {}): Response {
@@ -76,12 +77,11 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       if (parseLink(pasted, url.hostname).kind === "words") throw songSearchNeedsScript();
       result = await looks.paste(pasted, url.hostname);
     } catch (error) {
-      const known = error instanceof Refusal;
-      const message = known ? withPasteInstead(error, sourceMusicApps) : "A music service didn't answer. Try again in a minute.";
-      if (!known) logError({ event: "paste_failed", error: describe(error) });
-      const status = known ? error.status : 502;
-      if (json) return pasteAnswer({ error: message }, status);
-      return pasteFailedPage(request, url, { pasted, message, status, sourceMusicApps });
+      if (!(error instanceof Refusal)) logError({ event: "paste_failed", error: describe(error) });
+      const refusal = error instanceof Refusal ? error : refused("lookFailed");
+      const message = (language: Language) => refusalText(refusal, language, sourceMusicApps);
+      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))) }, refusal.status);
+      return pasteFailedPage(request, url, { pasted, message, status: refusal.status, sourceMusicApps });
     }
     if (result.look !== null) ctx.waitUntil(result.look);
 
@@ -126,7 +126,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         const find = (id: string) => store.find({ id });
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
-        if (pathname === "/privacy") return privacyPage();
+        if (pathname === "/privacy") return privacyPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
         const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);

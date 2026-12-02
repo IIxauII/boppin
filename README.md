@@ -6,7 +6,7 @@
 
 ## What it does
 
-- **Paste a song link or type a song's name**, and get one short link: `boppin.de/s/<id>`.
+- **Paste a song link or search for a song**, and get one short link: `boppin.de/s/<id>`.
 - **A friend opens it** and sees the cover and one button per music app.
 - **Picked an app once?** Next time the link opens the track there straight away.
 

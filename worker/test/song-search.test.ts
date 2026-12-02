@@ -4,7 +4,7 @@ import { looksEnded, resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
-const NEEDS_SCRIPT = "Song search needs JavaScript. Paste a song link.";
+const NEEDS_SCRIPT = "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
 
 function setup() {
   const fake = recordedFetcher(HEALTHY);

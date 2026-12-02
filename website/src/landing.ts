@@ -6,10 +6,10 @@ import { readerLanguage } from "./accept";
 import { deck, pageResponse, privacyLink, SITE_NAME, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
-import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
+import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "./paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
-import { SUGGESTIONS_SCRIPT } from "./suggestions";
+import { SUGGESTIONS_SCRIPT, suggestionsData } from "./suggestions";
 
 /** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
 export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
@@ -17,10 +17,11 @@ export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
 /** `sourceMusicApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = { origin: string; language: Language; sourceMusicApps: SourceMusicAppsOnPage } & (
   | { shows: "paste-box"; savedMusicAppView: LandingView }
-  | { shows: "paste-failed"; pasted: string; error: string; savedMusicAppView: QuietLandingView }
+  | { shows: "paste-failed"; pasted: string; error: string; englishError: string; savedMusicAppView: QuietLandingView }
 );
 
-type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string };
+/** A failed paste's `error` is in the reader's language; `englishError` is for the Markdown page, which stays English. */
+type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string; englishError: string };
 
 export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage, state: LandingState): LandingContext {
   const page = { origin: url.origin, language: readerLanguage(request.headers.get("Accept-Language")), sourceMusicApps };
@@ -73,13 +74,18 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       url: `${context.origin}/`,
     },
     script: SCRIPT,
-    markdown: () => landingMarkdown(context, error),
+    data: { ...pasteBoxData(language), ...suggestionsData(language) },
+    markdownMeta: {
+      title: SITE_NAME,
+      description: TEXTS.en.landingDescription({ musicApps: musicAppList("en", context.sourceMusicApps) }),
+    },
+    markdown: () => landingMarkdown(context, context.shows === "paste-failed" ? context.englishError : null),
     body: html`<main class="wrap" id="main">
   <header class="hero">
     ${wordmark(language)}
   </header>
-  ${pasteBox({ value, error, autofocus: true })}
-  ${noticeText(savedMusicAppView.notice)}
+  ${pasteBox({ language, value, error, autofocus: true })}
+  ${noticeText(savedMusicAppView.notice, language)}
 </main>
 <footer class="foot">
   ${privacyLink(language)}

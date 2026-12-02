@@ -5,6 +5,8 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { shownUrl } from "./saved-music-app";
 import { landingContext, landingPage, type SourceMusicAppsOnPage } from "./landing";
+import type { Language } from "@boppin/texts/website";
+import { readerLanguage } from "./accept";
 
 /**
  * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not `parseLink`'s
@@ -24,8 +26,17 @@ export function landingRoute(request: Request, url: URL, sourceMusicApps: Source
   return landingPage(landingContext(request, url, sourceMusicApps, { shows: "paste-box" }));
 }
 
-/** The paste goes back in the box untrimmed. */
-export function pasteFailedPage(request: Request, url: URL, failure: { pasted: string; message: string; status: number; sourceMusicApps: SourceMusicAppsOnPage }): Response {
-  const state = { shows: "paste-failed", pasted: failure.pasted.slice(0, ECHO_LIMIT), error: failure.message } as const;
+/** The paste goes back in the box untrimmed, under it the message in the reader's language. */
+export function pasteFailedPage(
+  request: Request,
+  url: URL,
+  failure: { pasted: string; message: (language: Language) => string; status: number; sourceMusicApps: SourceMusicAppsOnPage },
+): Response {
+  const state = {
+    shows: "paste-failed",
+    pasted: failure.pasted.slice(0, ECHO_LIMIT),
+    error: failure.message(readerLanguage(request.headers.get("Accept-Language"))),
+    englishError: failure.message("en"),
+  } as const;
   return landingPage(landingContext(request, url, failure.sourceMusicApps, state), failure.status);
 }

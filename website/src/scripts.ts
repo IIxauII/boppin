@@ -48,9 +48,10 @@ document.addEventListener("click", function (event) {
   if (record) record.classList.toggle("spinning");
   var button = event.target.closest("[data-copy]");
   if (!button) return;
+  // The button carries its texts in the page's language, so this script holds none.
   copyText(button.getAttribute("data-copy")).then(
-    function () { flash(button, "Copied"); },
-    function () { flash(button, button.getAttribute("data-copy-failed") || "Press and hold to copy"); }
+    function () { flash(button, button.getAttribute("data-copied")); },
+    function () { flash(button, button.getAttribute("data-copy-failed")); }
   );
 });
 `;

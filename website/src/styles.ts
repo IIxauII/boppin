@@ -1,3 +1,5 @@
+import { MARKS } from "@boppin/catalog";
+
 // The look is flat black and white (the system setting picks which way round), hairline borders, no
 // shadows and the device's own font; the only colour is album covers and the music apps' own marks.
 // A page is one request and loads no font.
@@ -10,6 +12,14 @@ function grain(ink: 0 | 1, strength: number): string {
     `<rect width='220' height='220' filter='url(#n)'/></svg>`;
   return `url("data:image/svg+xml,${svg.replace(/</g, "%3C").replace(/>/g, "%3E").replace(/#/g, "%23")}")`;
 }
+
+const SHADES = Object.entries(MARKS)
+  .flatMap(([musicApp, { shades }]) =>
+    shades === undefined
+      ? []
+      : [`.music-app-${musicApp} .ic{color:${shades.light}}`, `@media (prefers-color-scheme:dark){.music-app-${musicApp} .ic{color:${shades.dark}}}`],
+  )
+  .join("\n");
 
 export const STYLES = `
 :root{
@@ -204,11 +214,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .music-app:hover{background:var(--fill-strong)}
 /* Marks that music-app-icons.ts fills with currentColor get their colour here. */
 .music-app .ic{flex:none;color:var(--fg)}
-.music-app-amazon .ic{color:#0aa5b0}
-@media (prefers-color-scheme:dark){.music-app-amazon .ic{color:#25d1da}}
-/* y.qq.com's theme-color #31c27c is 2.3:1 on white; this shade is 3.1:1. */
-.music-app-qqmusic .ic{color:#27a567}
-@media (prefers-color-scheme:dark){.music-app-qqmusic .ic{color:#31c27c}}
+${SHADES}
 .music-app .name{min-width:0}
 .music-app .tag{flex:none;margin-left:-6px;padding:2px 7px;border:1px solid var(--line-strong);border-radius:999px;font-size:11px;font-weight:500;line-height:1.4;color:var(--muted)}
 /* "More apps" is a row in the list, not a button of it: dashed, with the marks of what it holds. */

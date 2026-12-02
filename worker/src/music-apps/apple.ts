@@ -1,6 +1,6 @@
 /** How boppin reaches Apple Music: the iTunes Search/Lookup API while it isn't throttling us, else Apple's public pages. */
-import { ThrottledError } from "../lib/errors";
-import { Refusal, type TrackOf } from "@boppin/paste";
+import { ThrottledError, noSongAt } from "../lib/errors";
+import type { TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { describe } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
@@ -79,7 +79,7 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
           let song = looked.ok ? looked.value.find((candidate) => candidate.trackId === id) : undefined;
           if (song === undefined) {
             const page = await pages.song(id, country);
-            if (page === null) throw new Refusal("not_found", "Apple Music doesn't have a song at that link.");
+            if (page === null) throw noSongAt("apple");
             song = page;
           }
           // The pasted link itself is the fallback: its ID was validated by the parser.

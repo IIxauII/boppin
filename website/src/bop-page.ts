@@ -3,6 +3,7 @@ import { inReaderOrder } from "./music-app-order";
 import type { BopPageView } from "./saved-music-app";
 import { isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
 import { bopPageRulesScript } from "./bop-page-rules";
+import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
 import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
@@ -19,7 +20,18 @@ const END = trusted(
     "</span>",
 );
 
-const OPEN_IN = "Open in ";
+/**
+ * A text around a music app's name, split at the name, so markup can go between: in German the
+ * name sits mid-sentence ("In Spotify öffnen"). No text holds the NUL that marks the name.
+ */
+function aroundName(text: (values: { musicApp: string }) => string): readonly [before: string, after: string] {
+  const [before = "", after = ""] = text({ musicApp: "\u0000" }).split("\u0000");
+  return [before, after];
+}
+
+function srOnly(text: string): SafeHtml | "" {
+  return text === "" ? "" : html`<span class="sr-only">${text}</span>`;
+}
 
 /**
  * `data-save` is the link the save offer's Yes button takes to save this music app. The accessible name
@@ -27,26 +39,27 @@ const OPEN_IN = "Open in ";
  * script writes the same when it swaps a real link in, which is why the "Saved" tag sits beside
  * the name and not in it.
  */
-function musicAppButton(link: MusicAppLink, saveUrl: string, saved: boolean): SafeHtml {
+function musicAppButton(link: MusicAppLink, saveUrl: string, saved: boolean, language: Language): SafeHtml {
   const name = musicAppName(link.musicApp);
   const real = isRealMatch(link.match);
-  const label = real ? html`<span class="sr-only">${OPEN_IN}</span>${name}` : html`${name}<span class="sr-only"> search</span>`;
-  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${label}</span>${saved ? html`<span class="tag">Saved</span>` : ""}${END}</a>`;
+  const [before, after] = aroundName(real ? TEXTS[language].openIn : TEXTS[language].searchIn);
+  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${saved ? html`<span class="tag">${TEXTS[language].savedTag}</span>` : ""}${END}</a>`;
 }
 
 // The record's label is the same cover image, so it costs no second download.
-function artwork(bop: Bop, shortLink: string): SafeHtml {
+function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
   const { recording } = bop;
+  const texts = TEXTS[language];
   // Where the click's "Copied" shows (flash() in scripts.ts), read out by screen readers too.
   const copied = trusted('<span class="copied" role="status" data-flash></span>');
   let label: SafeHtml = RECORD_LABEL;
   let sleeve = html`<div class="art noart"></div>`;
   if (recording.artworkUrl !== null) {
-    const alt = recording.album === null ? `Cover art for ${recording.title}` : `Cover of ${recording.album}`;
+    const alt = recording.album === null ? texts.coverArtFor({ song: recording.title }) : texts.coverOf({ album: recording.album });
     label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
-  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="Couldn't copy" title="Copy link"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
+  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
 }
 
 const CHEVRON = trusted(
@@ -57,11 +70,11 @@ const MARKS_ON_MORE = 4;
 const NEVER_STACKED: ReadonlySet<MusicAppId> = new Set(["tidal"]);
 
 // A <details>, so it opens with the page's script blocked.
-function moreMusicApps(links: readonly MusicAppLink[], button: (link: MusicAppLink) => SafeHtml): SafeHtml | "" {
+function moreMusicApps(links: readonly MusicAppLink[], button: (link: MusicAppLink) => SafeHtml, language: Language): SafeHtml | "" {
   if (links.length === 0) return "";
   const marks = links.filter((link) => !NEVER_STACKED.has(link.musicApp)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
   return html`<details class="more">
-      <summary><span class="stack">${marks}</span>More apps<span class="count">${links.length}</span>${CHEVRON}</summary>
+      <summary><span class="stack">${marks}</span>${TEXTS[language].moreMusicApps}<span class="count">${links.length}</span>${CHEVRON}</summary>
       <div class="fold">${links.map(button)}</div>
     </details>`;
 }
@@ -75,32 +88,34 @@ const SHARE_ICON = trusted(
 
 // Both need the page's script, which unhides them. "Copied" goes in a status region beside Copy.
 // Copy is filled for the Maker, who came to copy the link.
-function passOn(shortLink: string, headline: string, maker: boolean): SafeHtml {
+function passOn(shortLink: string, headline: string, maker: boolean, language: Language): SafeHtml {
+  const texts = TEXTS[language];
   return html`<div class="pass-on" hidden>
-      <span class="copy"><button class="round${maker ? " filled" : ""}" type="button" data-copy="${shortLink}" data-copy-failed="Couldn't copy" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><span class="said" id="copy-said" role="status"></span></span>
-      <button class="round" type="button" data-share="${shortLink}" data-title="${headline}" aria-label="Share" title="Share" hidden>${SHARE_ICON}</button>
+      <span class="copy"><button class="round${maker ? " filled" : ""}" type="button" data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" data-flash-in="copy-said" aria-label="${texts.copyLink}" title="${texts.copyLink}">${COPY_ICON}</button><span class="said" id="copy-said" role="status"></span></span>
+      <button class="round" type="button" data-share="${shortLink}" data-title="${headline}" aria-label="${texts.share}" title="${texts.share}" hidden>${SHARE_ICON}</button>
     </div>`;
 }
 
 function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline: string): SafeHtml {
   const { recording } = bop;
-  const { savedMusicAppView } = context;
-  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.savedMusicApp);
+  const { savedMusicAppView, language } = context;
+  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.savedMusicApp, language);
   const { shown, more } = inReaderOrder(bop.links, { country: context.country, savedMusicApp: savedMusicAppView.savedMusicApp });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
     ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
-    ${passOn(shortLink, headline, savedMusicAppView.maker !== null)}
+    ${passOn(shortLink, headline, savedMusicAppView.maker !== null, language)}
   </div>
-  <nav class="music-apps" aria-label="Listen on">
+  <nav class="music-apps" aria-label="${TEXTS[language].listenOn}">
     ${shown.map(button)}
-    ${moreMusicApps(more, button)}
+    ${moreMusicApps(more, button, language)}
   </nav>`;
 }
 
 export interface BopPageContext {
   origin: string;
+  language: Language;
   /** Null for no country, and for a Preview bot whatever its request says. */
   country: Country | null;
   savedMusicAppView: BopPageView;
@@ -108,16 +123,13 @@ export interface BopPageContext {
   looking: boolean;
 }
 
-// The same for every song: a chat app often reads the page before a look has found the real links.
-const LISTEN_ON = "Listen on the music app you use.";
-
 // The page renders data-live only while a look for its bop runs; bopPageRules says how long it
 // listens. A page coming back from the background asks once for the links instead of reopening the
 // socket: iOS kills it in the background (WebKit bug 308073), and #63 saw that within 12 s.
 const SCRIPT = pageScript(`
 ${bopPageRulesScript("bopPageRules")}
 
-function listen(livePath, linksPath, reader) {
+function listen(livePath, linksPath, reader, openIn) {
   var listening = true, socket = null, doneAt = null;
   var timer = setTimeout(stop, Math.max(0, bopPageRules.stopsListeningAt(null) - performance.now()));
 
@@ -131,13 +143,19 @@ function listen(livePath, linksPath, reader) {
   function turnReal(link, sentAt) {
     if (!bopPageRules.replaces(link, sentAt, doneAt, shows)) return;
     var button = buttonOf(link.musicApp);
-    var lead = document.createElement("span");
-    lead.className = "sr-only";
-    lead.textContent = ${JSON.stringify(OPEN_IN)};
+    var name = button.querySelector(".name");
     button.href = link.url;
-    button.querySelector(".name").replaceChildren(lead, button.getAttribute("data-name"));
+    name.replaceChildren(button.getAttribute("data-name"));
+    if (openIn[0]) name.prepend(srOnly(openIn[0]));
+    if (openIn[1]) name.append(srOnly(openIn[1]));
     button.classList.remove("is-search");
     if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, performance.now())) location.replace(link.url);
+  }
+  function srOnly(text) {
+    var span = document.createElement("span");
+    span.className = "sr-only";
+    span.textContent = text;
+    return span;
   }
   function apply(links, sentAt) {
     if (Array.isArray(links)) links.forEach(function (link) { turnReal(link, sentAt); });
@@ -197,7 +215,7 @@ var body = document.body;
 var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
-if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") });
+if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") }, [body.getAttribute("data-open-in-before"), body.getAttribute("data-open-in-after")]);
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
 
@@ -216,23 +234,28 @@ document.addEventListener("click", function (event) {
 /** Pure, so warm-up can run it. */
 export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const { recording } = bop;
-  const { savedMusicAppView } = context;
+  const { savedMusicAppView, language } = context;
+  const texts = TEXTS[language];
   const shortLink = `${context.origin}/s/${recording.id}`;
   const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
+  const [openInBefore, openInAfter] = aroundName(texts.openIn);
   const live: Record<string, string> = context.looking
-    ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "" }
+    ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "", "open-in-before": openInBefore, "open-in-after": openInAfter }
     : {};
+  const [saveOfferBefore, saveOfferAfter] = aroundName(texts.saveOffer);
 
   return {
-    language: "en",
+    language,
     title: `${headline} · ${SITE_NAME}`,
-    description: LISTEN_ON,
+    // The same for every song: a chat app often reads the page before a look has found the real links.
+    description: texts.bopPageDescription,
+    markdownMeta: { title: `${headline} · ${SITE_NAME}`, description: TEXTS.en.bopPageDescription },
     bodyClass: "bop-page",
     noindex: true,
     og: {
       type: "music.song",
       title: headline,
-      description: LISTEN_ON,
+      description: texts.bopPageDescription,
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
       url: shortLink,
     },
@@ -240,22 +263,22 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     script: SCRIPT,
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">
-  ${artwork(bop, shortLink)}
+  ${artwork(bop, shortLink, language)}
   <div class="info">
     ${cardInfo(bop, context, shortLink, headline)}
-    ${noticeText(savedMusicAppView.notice)}
+    ${noticeText(savedMusicAppView.notice, language)}
   </div>
 </main>
-<div class="save-offer" role="region" aria-label="Remember this app" hidden>
-  <p>Go straight to <span data-save-offer-name></span> next time? boppin links will skip this page.</p>
-  <a class="btn yes" data-save-offer-yes href="/" rel="nofollow">Yes, skip it</a>
-  <button class="btn no" type="button" data-save-offer-no>Not now</button>
+<div class="save-offer" role="region" aria-label="${texts.saveOfferLabel}" hidden>
+  <p>${saveOfferBefore}<span data-save-offer-name></span>${saveOfferAfter}</p>
+  <a class="btn yes" data-save-offer-yes href="/" rel="nofollow">${texts.saveOfferYes}</a>
+  <button class="btn no" type="button" data-save-offer-no>${texts.saveOfferNo}</button>
 </div>
 <footer class="foot">
-  ${wordmark("en")}
-  <a href="/">Share a bop</a>
-  ${savedMusicAppView.savedMusicApp === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">Stop auto-opening ${musicAppName(savedMusicAppView.savedMusicApp)}</a>`}
-  ${privacyLink("en")}
+  ${wordmark(language)}
+  <a href="/">${texts.shareBopLink}</a>
+  ${savedMusicAppView.savedMusicApp === null || savedMusicAppView.stopUrl === null ? "" : html`<a href="${savedMusicAppView.stopUrl}" rel="nofollow">${texts.stopAutoOpen({ musicApp: musicAppName(savedMusicAppView.savedMusicApp) })}</a>`}
+  ${privacyLink(language)}
 </footer>`,
   };
 }

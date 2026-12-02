@@ -11,9 +11,18 @@ runs in compatibility mode.
   it one (the app it tests, its generated `Info.plist`).
 - `App/`: the boppin app's code, its `Info.plist`, privacy manifest (`PrivacyInfo.xcprivacy`) and
   asset catalog. The wordmark is boppin.de's (`LOGO` in `../website/src/layout.ts`), copied as an SVG:
-  a change there is copied here.
+  a change there is copied here. The app icon (`AppIcon.appiconset`) is the record in
+  `../website/public/favicon.svg` on white, written by `../tools/icons.ts`: a change to the record
+  is drawn again with `mise run //tools:icons`, and `mise run check` fails until it is.
+  The music apps' marks in `App/Assets.xcassets/MusicApps/` (image
+  `MusicApps/<music app id>`) are written from the Catalog's by `mise run //libs/catalog:ios-marks`, never
+  by hand; `mise run check` fails while they differ from the Catalog's. A mark in the ink is a template,
+  tinted like text; the others keep their colours, with a dark variant where boppin.de has one.
 - `BoppinKit/`: a local Swift package for what the boppin app and its share entry share, with its unit
-  tests.
+  tests. Its `Localizable.xcstrings` holds every text in English and German; `../libs/texts`
+  writes it from the texts files, so a text changes there, never here (see "Texts" in
+  `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
+  `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
 - `UITests/`: the UI tests the iOS Screens workflow runs, one `capture` per screen. Its `Info.plist`
   holds only what the generated one lacks: plain http to the stand-in server.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the

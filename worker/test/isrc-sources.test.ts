@@ -39,7 +39,7 @@ async function failureOf(pending: Promise<unknown>): Promise<unknown> {
   throw new Error("expected the paste to fail");
 }
 
-const COULD_NOT_FIND = { code: "not_found", message: "boppin couldn't find this song." };
+const COULD_NOT_FIND = { code: "songNotFound", values: {} };
 
 beforeEach(resetBops);
 
@@ -87,7 +87,7 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
   it("say a music service isn't answering, naming none, when a source failed and none found an ISRC", async () => {
     const asked: string[] = [];
     const { paste } = setup([fakeSource("deezer", { musicApp: "deezer", throws: true }, asked), fakeSource("misses", {}, asked)]);
-    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "source_unavailable", message: "A music service isn't answering right now. Try again in a minute." });
+    expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(asked).toEqual(["deezer", "misses"]);
   });
 
