@@ -1,4 +1,4 @@
-import { ISRC_PATTERN, SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
+import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
 
 /**
@@ -42,7 +42,7 @@ const NOTES = {
   down: "Song search isn't working right now. Try again in a minute, or paste a link.",
 };
 
-/** Goes after the Paste box's script, which it hooks into and whose `convert` and `isLink` it calls. */
+/** Goes after the Paste box's script, which it hooks into and whose `convert` and `pasteBoxRules` it calls. */
 export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
 // Suggestions are the only list of songs. Words are never posted: a song search needs this script.
 // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while
@@ -80,12 +80,9 @@ function setupSuggestions(form) {
 function suggestPanel() { return document.querySelector(".suggest"); }
 function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
 
-// The server holds a call to the same rules: this only saves the request. A bare host and path is
-// asked about too: the answer says whether it is a link.
-function suggestWords(text) {
-  var words = text.trim();
-  if (Array.from(words).length < ${SUGGEST_MIN_CHARS} || isLink(words)) return null;
-  return words;
+function getsLinkRow(text, arrived) {
+  var arrival = pasteBoxRules.onArrival(text, arrived);
+  return arrival === "link row" || arrival === "isrc row";
 }
 
 // The panel's data-words are the text its rows are for: the words of a song search, or a link.
@@ -93,7 +90,7 @@ function answered(words) {
   var panel = suggestPanel();
   return !!panel && words !== null && panel.getAttribute("data-words") === words;
 }
-function rowsKey(input) { var text = input.value.trim(); return isLink(text) ? text : suggestWords(input.value); }
+function rowsKey(input) { var text = input.value.trim(); return pasteBoxRules.isLink(text) ? text : pasteBoxRules.songsAskedFor(input.value); }
 function rowsFit(input) { return answered(rowsKey(input)) && suggestRows().length > 0; }
 function noneFound(words) { return answered(words) && suggestRows().length === 0; }
 
@@ -128,13 +125,14 @@ function setRows(markup, words) {
   highlight(null);
 }
 
+// Also for a bare host and path the server's answer calls a link, which the box itself gives no row.
 function setLinkRow(link) {
   stopAsking();
   setRows(LINK_ROW, link);
   setNote("");
   var row = suggestRows()[0];
   row.setAttribute("data-link", link);
-  row.querySelector(".song-title").textContent = ${ISRC_PATTERN}.test(link) ? LINK_ROW_SAYS.isrc : LINK_ROW_SAYS.link;
+  row.querySelector(".song-title").textContent = pasteBoxRules.onArrival(link, "typed") === "isrc row" ? LINK_ROW_SAYS.isrc : LINK_ROW_SAYS.link;
   row.querySelector(".song-artist").textContent = link;
 }
 
@@ -233,8 +231,8 @@ function submitTyped(form) {
     if (!panel.hidden && on) pick(on); else showSuggestions(true);
     return true;
   }
-  var words = suggestWords(input.value);
-  if (isLink(text)) {
+  var words = pasteBoxRules.songsAskedFor(input.value);
+  if (getsLinkRow(text, "typed")) {
     setLinkRow(text);
   } else if (words === null) {
     stopAsking();
@@ -279,8 +277,8 @@ document.addEventListener("input", function (event) {
   var input = event.target, panel = suggestPanel();
   if (input.id !== "url" || !panel) return;
   stopAsking();
-  var text = input.value.trim(), words = suggestWords(input.value);
-  if (isLink(text) && event.inputType !== "insertFromPaste" && !input.form.classList.contains("busy")) {
+  var text = input.value.trim(), words = pasteBoxRules.songsAskedFor(input.value);
+  if (getsLinkRow(input.value, event.inputType === "insertFromPaste" ? "pasted" : "typed") && !input.form.classList.contains("busy")) {
     setLinkRow(text);
     showSuggestions(true);
     return;

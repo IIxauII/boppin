@@ -9,9 +9,10 @@ import { build } from "esbuild";
 import { chromium } from "playwright";
 
 // src/ imports without file extensions, the way the Worker bundler wants, which Node can't load.
+// keepNames as the Worker's bundler has it, since a page script inlines the source of a function.
 const bundleDir = mkdtempSync(join(tmpdir(), "page-checks-"));
 const bundle = join(bundleDir, "render.mjs");
-await build({ entryPoints: [new URL("./render.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
+await build({ entryPoints: [new URL("./render.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", keepNames: true, outfile: bundle, logLevel: "warning" });
 const { render, renderLanding, renderPasteFailed, renderPasted, renderRefused, renderSuggestions, SUGGESTED_ROWS, ID, PAGE, ARRIVAL, LIVE, LINKS, wire, APPLE_LINK, TIDAL_LINK, EVERY_MUSIC_APP_FOUND } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
 

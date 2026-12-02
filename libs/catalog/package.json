@@ -4,9 +4,10 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "The Catalog of music apps boppin links to, the order a page lists them in, and their marks.",
+  "description": "The Catalog of music apps boppin links to, the Worker's order of them by country, their marks, and the order's rule cases.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./cases/*": "./cases/*"
   },
   "scripts": {
     "test": "vitest run",

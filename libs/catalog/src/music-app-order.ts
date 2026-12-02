@@ -1,19 +1,15 @@
-// The order a bop page lists the Catalog's music apps in for one reader, and which of them show before
-// "More apps". Everything here is a static table: nothing is looked up while a page is built.
-// The rows come from the per-country research for #85 (branch research/apps-by-country).
+// The Worker's order of the Catalog's music apps for a reader's country, and how many of them show
+// before "More apps". The Saved music app's move to the front is not here: boppin.de and the boppin
+// apps each make it on this order (cases/). Everything here is a static table: nothing
+// is looked up while a page is built. The rows come from the per-country research for #85 (branch
+// research/apps-by-country).
 
 import { CATALOG, type MusicAppId } from "./catalog";
 
 /** ISO 3166-1 alpha-2, upper case. */
 export type Country = string;
 
-/** Whose bop page it is: where they are, and their Saved music app. */
-export interface Reader {
-  country: Country | null;
-  savedMusicApp: MusicAppId | null;
-}
-
-const MUSIC_APPS_SHOWN = 5;
+export const MUSIC_APPS_SHOWN = 5;
 
 const countries = (list: string): ReadonlySet<Country> => new Set(list.split(" "));
 
@@ -78,20 +74,9 @@ function plays(musicApp: MusicAppId, country: Country | null): boolean {
   return country === null ? rule.only.size > 1 : rule.only.has(country);
 }
 
-function ranked({ country, savedMusicApp }: Reader): MusicAppId[] {
+export function countryOrder(country: Country | null): MusicAppId[] {
   const head = (country === null ? undefined : HEAD_BY_COUNTRY.get(country)) ?? DEFAULT_HEAD;
   const byListeners = [...new Set([...head, ...DEFAULT_HEAD, ...CATALOG.map((musicApp) => musicApp.id)])];
-  const byCountry = [...byListeners.filter((musicApp) => plays(musicApp, country)), ...byListeners.filter((musicApp) => !plays(musicApp, country))];
-  return savedMusicApp === null ? byCountry : [savedMusicApp, ...byCountry.filter((musicApp) => musicApp !== savedMusicApp)];
-}
-
-/**
- * Cut where "More apps" starts. A link's match doesn't count, so a search link keeps its place when
- * its real link is found.
- */
-export function inReaderOrder<T extends { musicApp: MusicAppId }>(links: readonly T[], reader: Reader): { shown: T[]; more: T[] } {
-  const order = ranked(reader);
-  const ordered = [...links].sort((a, b) => order.indexOf(a.musicApp) - order.indexOf(b.musicApp));
-  return { shown: ordered.slice(0, MUSIC_APPS_SHOWN), more: ordered.slice(MUSIC_APPS_SHOWN) };
+  return [...byListeners.filter((musicApp) => plays(musicApp, country)), ...byListeners.filter((musicApp) => !plays(musicApp, country))];
 }
 
