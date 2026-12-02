@@ -1,7 +1,8 @@
 import { musicAppName } from "@boppin/catalog";
 import { landingDecision, type LandingView, type QuietLandingView } from "./saved-music-app";
 import { html, type SafeHtml } from "./html";
-import { deck, pageResponse, PRIVACY_LINK, SITE_NAME, SITE_PITCH, wordmark, type PageOptions } from "./layout";
+import { TEXTS } from "@boppin/texts/website";
+import { deck, pageResponse, privacyLink, SITE_NAME, wordmark, type PageOptions } from "./layout";
 import { landingMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { PASTE_BOX_SCRIPT, pasteBox } from "./paste-box";
@@ -49,13 +50,14 @@ export function landingPageOptions(context: LandingContext): PageOptions {
   const value = context.shows === "paste-failed" ? context.pasted : "";
   const error = context.shows === "paste-failed" ? context.error : null;
   return {
+    language: "en",
     title: SITE_NAME,
     description: `Paste a song link from ${sourceMusicAppNames(context.sourceMusicApps)}, or type a song's name, and get one short link that opens in every music app.`,
     bodyClass: "landing",
     og: {
       type: "website",
       title: SITE_NAME,
-      description: SITE_PITCH,
+      description: TEXTS.en.sitePitch,
       image: `${context.origin}/og.png`,
       url: `${context.origin}/`,
     },
@@ -63,13 +65,13 @@ export function landingPageOptions(context: LandingContext): PageOptions {
     markdown: () => landingMarkdown(context, error),
     body: html`<main class="wrap" id="main">
   <header class="hero">
-    ${wordmark()}
+    ${wordmark("en")}
   </header>
   ${pasteBox({ value, error, autofocus: true })}
   ${noticeText(savedMusicAppView.notice)}
 </main>
 <footer class="foot">
-  ${PRIVACY_LINK}
+  ${privacyLink("en")}
   ${
     savedMusicAppView.savedMusicApp === null || savedMusicAppView.changeMenu === null
       ? ""

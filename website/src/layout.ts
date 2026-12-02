@@ -2,13 +2,13 @@
 // <script> are always the same, and every page has its markdown for a request that asks for it.
 
 import { ARTWORK_SOURCES } from "@boppin/catalog";
+import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "./accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
 import { STYLES } from "./styles";
 
 export const SITE_NAME = "boppin";
-export const SITE_PITCH = "Paste a song link or type a song, get one short link that opens in every music app.";
 
 const IMG_SRC = ["img-src", "'self'", "data:", ...ARTWORK_SOURCES].join(" ");
 
@@ -26,6 +26,8 @@ export interface OpenGraph {
 }
 
 export interface PageOptions {
+  /** The language of the page's texts, for `<html lang>`. */
+  language: Language;
   title: string;
   description: string;
   bodyClass: string;
@@ -52,10 +54,12 @@ const LOGO = trusted(
 );
 
 // YouTube's Developer Policies III.A.2 ask for the privacy policy to be easy to reach at all times.
-export const PRIVACY_LINK = trusted('<a href="/privacy">Privacy and terms</a>');
+export function privacyLink(language: Language): SafeHtml {
+  return html`<a href="/privacy">${TEXTS[language].privacyLink}</a>`;
+}
 
-export function wordmark(): SafeHtml {
-  return html`<a class="wordmark" href="/" aria-label="boppin, home">${LOGO}</a>`;
+export function wordmark(language: Language): SafeHtml {
+  return html`<a class="wordmark" href="/" aria-label="${TEXTS[language].homeLink}">${LOGO}</a>`;
 }
 
 // The short line is what shows the label turning.
@@ -84,7 +88,7 @@ export function renderPage(options: PageOptions, nonce: string): string {
   const og = options.og;
   const data = Object.entries(options.data ?? {}).map(([key, value]) => html` data-${trusted(key)}="${value}"`);
   return html`<!doctype html>
-<html lang="en">
+<html lang="${options.language}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -142,7 +146,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   // Pages depend on the reader's cookie, so shared caches must not keep them.
   headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Accept");
+  headers.set("Vary", "Accept, Accept-Language");
   const response = new Response(renderPage(options, nonce), { status, headers });
   PAGES.set(response, options);
   return response;
@@ -159,24 +163,34 @@ export function inAskedFormat(request: Request, response: Response): Response {
   return markdownResponse(options, options.markdown(new URL(request.url).origin), response.status);
 }
 
-export function messagePage(options: { title: string; text: string }, status: number): Response {
-  return pageResponse(messagePageOptions(options), status);
-}
+export type Message = (language: Language) => { title: string; text: string };
 
-function messagePageOptions(options: { title: string; text: string }): PageOptions {
-  return {
-    title: `${options.title} · ${SITE_NAME}`,
-    description: SITE_PITCH,
-    bodyClass: "plain",
-    noindex: true,
-    markdown: (origin) => `# ${mdText(options.title)}\n\n${mdText(options.text)}\n\n${mdLink("Convert a song link", `${origin}/`)}`,
-    body: html`<main class="message">
-  ${wordmark()}
-  <h1>${options.title}</h1>
-  <p>${options.text}</p>
-  <a class="btn primary" href="/">Convert a song link</a>
+/**
+ * A page such as "Nothing here", in the reader's language. Its markdown stays English, as every
+ * page's does, so the message is asked for in each language it is written in.
+ */
+export function messagePage(language: Language, message: Message, status: number): Response {
+  const { title, text } = message(language);
+  return pageResponse(
+    {
+      language,
+      title: `${title} · ${SITE_NAME}`,
+      description: TEXTS[language].sitePitch,
+      bodyClass: "plain",
+      noindex: true,
+      markdown: (origin) => {
+        const english = message("en");
+        return `# ${mdText(english.title)}\n\n${mdText(english.text)}\n\n${mdLink(TEXTS.en.convertSongLink, `${origin}/`)}`;
+      },
+      body: html`<main class="message">
+  ${wordmark(language)}
+  <h1>${title}</h1>
+  <p>${text}</p>
+  <a class="btn primary" href="/">${TEXTS[language].convertSongLink}</a>
 </main>
-<footer class="foot">${PRIVACY_LINK}</footer>
+<footer class="foot">${privacyLink(language)}</footer>
 ${deck()}`,
-  };
+    },
+    status,
+  );
 }

@@ -1,4 +1,5 @@
-import { isPreviewBot, messagePage, pageResponse, bopPageOutcome } from "@boppin/website";
+import { isPreviewBot, messagePage, pageResponse, bopPageOutcome, readerLanguage, type Message } from "@boppin/website";
+import { TEXTS } from "@boppin/texts/worker";
 import { liveLinks, SHARE_ID_PATTERN, type Bop, type LinksAnswer } from "@boppin/bop";
 import type { FindBop } from "./types";
 
@@ -10,7 +11,7 @@ export type ConnectBop = (id: string, request: Request) => Promise<Response>;
 
 export async function bopPageRoute(request: Request, url: URL, id: string, open: OpenBop): Promise<Response> {
   const opened = SHARE_ID_PATTERN.test(id) ? await open(id, !isPreviewBot(request.headers.get("User-Agent"))) : null;
-  if (opened === null) return notFound();
+  if (opened === null) return messagePage(readerLanguage(request.headers.get("Accept-Language")), BOP_MISSING, 404);
   const outcome = bopPageOutcome(request, url, opened.bop, opened.looking);
   return outcome instanceof Response ? outcome : pageResponse(outcome);
 }
@@ -28,6 +29,4 @@ export async function linksRoute(id: string, find: FindBop): Promise<Response> {
   return Response.json({ links: liveLinks(bop.links) } satisfies LinksAnswer, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
 
-function notFound(): Response {
-  return messagePage({ title: "This link doesn't exist", text: "It may have been mistyped. You can make a new one in a few seconds." }, 404);
-}
+const BOP_MISSING: Message = (language) => ({ title: TEXTS[language].bopMissingTitle, text: TEXTS[language].bopMissingText });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { prefersMarkdown } from "../src/accept";
+import { prefersMarkdown, readerLanguage } from "../src/accept";
 
 describe("prefersMarkdown", () => {
   it("takes markdown when the request names it, alone or first", () => {
@@ -36,5 +36,41 @@ describe("prefersMarkdown", () => {
     expect(prefersMarkdown("text/markdown;q=abc")).toBe(false);
     expect(prefersMarkdown("text/markdown;q=")).toBe(false);
     expect(prefersMarkdown("text/html;q=5, text/markdown;q=0.3")).toBe(true);
+  });
+});
+
+describe("readerLanguage", () => {
+  it("takes German for a browser that asks for German, in any region", () => {
+    expect(readerLanguage("de")).toBe("de");
+    expect(readerLanguage("de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7")).toBe("de");
+    expect(readerLanguage("DE-at")).toBe("de");
+  });
+
+  it("takes English for every other language, and for none", () => {
+    expect(readerLanguage(null)).toBe("en");
+    expect(readerLanguage("")).toBe("en");
+    expect(readerLanguage("*")).toBe("en");
+    expect(readerLanguage("en")).toBe("en");
+    expect(readerLanguage("fr-FR,fr;q=0.9")).toBe("en");
+    expect(readerLanguage("deu")).toBe("en");
+  });
+
+  it("goes by quality when the list names both", () => {
+    expect(readerLanguage("en;q=0.8, de")).toBe("de");
+    expect(readerLanguage("de;q=0.5, en-GB")).toBe("en");
+    expect(readerLanguage("fr, de;q=0.5")).toBe("de");
+    expect(readerLanguage("fr, de;q=0.5, *;q=0.6")).toBe("en");
+  });
+
+  it("goes by order on a tie, as a browser lists the language picked first first", () => {
+    expect(readerLanguage("de, en")).toBe("de");
+    expect(readerLanguage("en, de")).toBe("en");
+    expect(readerLanguage("de, *")).toBe("de");
+  });
+
+  it("leaves out a refused language, and an entry whose quality isn't a qvalue", () => {
+    expect(readerLanguage("de;q=0")).toBe("en");
+    expect(readerLanguage("de;q=0, *")).toBe("en");
+    expect(readerLanguage("de;q=2")).toBe("en");
   });
 });

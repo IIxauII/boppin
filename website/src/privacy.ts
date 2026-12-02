@@ -4,7 +4,7 @@
 // information duties.
 
 import { html, trusted } from "./html";
-import { pageResponse, PRIVACY_LINK, SITE_NAME, wordmark } from "./layout";
+import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
 const TITLE = "Privacy and terms";
@@ -15,7 +15,7 @@ const YOUTUBE_TERMS = trusted('<a href="https://www.youtube.com/t/terms">YouTube
 
 // The markdown is read from this markup, so the policy is written once.
 const BODY = html`<main class="doc-wrap">
-  ${wordmark()}
+  ${wordmark("en")}
   <h1>${TITLE}</h1>
   <p class="updated">Last updated ${LAST_UPDATED}</p>
   <p>boppin turns a song link into one short link that opens in every music app. It has no accounts, no ads, no analytics and no trackers. This page says what boppin keeps and reads, why, for how long, and who else receives it. By using boppin you agree to it.</p>
@@ -68,13 +68,14 @@ const BODY = html`<main class="doc-wrap">
   <p>This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed.</p>
 </main>
 <footer class="foot">
-  ${wordmark()}
+  ${wordmark("en")}
   <a href="/">Share a bop</a>
-  ${PRIVACY_LINK}
+  ${privacyLink("en")}
 </footer>`;
 
 export function privacyPage(): Response {
   return pageResponse({
+    language: "en",
     title: `${TITLE} · ${SITE_NAME}`,
     description: "What boppin keeps, what it reads, who receives it, and the terms of using boppin.",
     bodyClass: "doc",

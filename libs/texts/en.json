@@ -1,0 +1,12 @@
+{
+  "sitePitch": { "builds": ["website"], "text": "Paste a song link or type a song, get one short link that opens in every music app." },
+  "homeLink": { "builds": ["website"], "text": "boppin, home" },
+  "privacyLink": { "builds": ["website"], "text": "Privacy and terms" },
+  "convertSongLink": { "builds": ["website"], "text": "Convert a song link" },
+  "pageMissingTitle": { "builds": ["worker"], "text": "Nothing here" },
+  "pageMissingText": { "builds": ["worker"], "text": "That page doesn't exist." },
+  "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" },
+  "bopMissingText": { "builds": ["worker"], "text": "It may have been mistyped. You can make a new one in a few seconds." },
+  "failedTitle": { "builds": ["worker"], "text": "Something went wrong" },
+  "failedText": { "builds": ["worker"], "text": "That's on boppin, not on you. Try again in a moment." }
+}

@@ -1,5 +1,6 @@
-import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, pasteFailedPage, privacyPage, redirect, suggestAnswer, type PasteAnswer } from "@boppin/website";
+import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, pasteFailedPage, privacyPage, readerLanguage, redirect, suggestAnswer, type Message, type PasteAnswer } from "@boppin/website";
 import { Refusal, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
+import { TEXTS } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
@@ -20,6 +21,9 @@ export interface RouterOptions {
 }
 
 const MAX_BODY_BYTES = 8 * 1024;
+
+const PAGE_MISSING: Message = (language) => ({ title: TEXTS[language].pageMissingTitle, text: TEXTS[language].pageMissingText });
+const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
 
 /** Kept by no shared cache, as the 303 it stands in for. */
 function pasteAnswer(answer: PasteAnswer, status: number, headers: Record<string, string> = {}): Response {
@@ -127,10 +131,10 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           });
         }
 
-        return messagePage({ title: "Nothing here", text: "That page doesn't exist." }, 404);
+        return messagePage(readerLanguage(request.headers.get("Accept-Language")), PAGE_MISSING, 404);
       } catch (error) {
         logError({ event: "unhandled", path: pathname, error: describe(error) });
-        return messagePage({ title: "Something went wrong", text: "That's on boppin, not on you. Try again in a moment." }, 500);
+        return messagePage(readerLanguage(request.headers.get("Accept-Language")), FAILED, 500);
       }
     },
   };

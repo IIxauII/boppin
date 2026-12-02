@@ -1,10 +1,10 @@
 // What the Worker serves boppin.de's pages with: the pages, the Saved music app rules that pick what a
 // page shows, and the request helpers the Worker's own routes use too.
-export { asksForJson } from "./accept";
+export { asksForJson, readerLanguage } from "./accept";
 export { isPreviewBot } from "./bots";
 export { landingContext, landingPageOptions, type SourceMusicAppsOnPage } from "./landing";
 export { landingRoute, pasteFailedPage } from "./landing-route";
-export { inAskedFormat, messagePage, pageResponse, renderPage } from "./layout";
+export { inAskedFormat, messagePage, pageResponse, renderPage, type Message } from "./layout";
 export { CONTENT_SIGNAL } from "./markdown";
 export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";

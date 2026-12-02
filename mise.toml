@@ -4,7 +4,7 @@
 monorepo_root = true
 
 [monorepo]
-config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/paste"]
+config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/paste", "libs/texts"]
 
 # The root package.json would make the root a project that owns every file outside the others,
 # such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,
@@ -29,7 +29,7 @@ run = "pnpm install --frozen-lockfile"
 # and this one has to run on a headless Linux machine.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
-depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//tools:check"]
+depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
 
 # Needs `mise run browsers` once.
 [tasks.page-checks]
