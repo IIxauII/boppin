@@ -1,7 +1,7 @@
 # Reading a paste's saved answers
 
 The Refusals the Worker's app endpoints answer, for the boppin apps' tests. Every one has the same
-form, `{ "error": { "code", "values", "canRetry", "pasteInstead" } }`, and no text: the boppin app
+form, `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }`, and no text: the boppin app
 picks its text by `code` (`appTooOld` is "Update boppin"), fills in `values`, and shows one generic
 text for a code it doesn't know. `pasteInstead` names the switched-on source music apps for the Paste
 box's "paste a … song link instead", or is null.

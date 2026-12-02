@@ -40,7 +40,7 @@ describe("GET /api/v1/music-apps", () => {
     const response = await request("/api/v1/music-apps", { method: "POST" });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET, HEAD");
-    expect(await response.json()).toEqual({ error: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
+    expect(await response.json()).toEqual({ refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
   });
 });
 
@@ -50,7 +50,7 @@ describe("a refusal from an app endpoint", () => {
     expect(response.status).toBe(422);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({
-      error: {
+      refusal: {
         code: "notASourceMusicApp",
         values: { musicApp: "Amazon Music" },
         canRetry: false,
@@ -68,7 +68,7 @@ describe("a refusal from an app endpoint", () => {
   it("says when trying again can help", async () => {
     const response = refusalAnswer(refused("musicAppNotAnswering"), []);
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null } });
+    expect(await response.json()).toEqual({ refusal: { code: "musicAppNotAnswering", values: {}, canRetry: true, pasteInstead: null } });
   });
 });
 
@@ -80,7 +80,7 @@ describe("an ended version", () => {
     const response = await request("/api/v1/music-apps", { ...ended, country: "DE" });
     expect(response.status).toBe(410);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
-    expect(await response.json()).toEqual({ error: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null } });
+    expect(await response.json()).toEqual({ refusal: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null } });
   });
 
   it("answers so at every address and method under the ended version, and leaves the others be", async () => {
@@ -101,7 +101,7 @@ describe("an address under /api/ that no endpoint answers", () => {
     const response = await request("/api/v1/no-such-endpoint");
     expect(response.status).toBe(404);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
-    expect(await response.clone().json()).toEqual({ error: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
+    expect(await response.clone().json()).toEqual({ refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null } });
     await expectSavedAnswer("../libs/paste/answers/saved/v1/no-such-endpoint.json", { request: "GET /api/v1/no-such-endpoint", response });
   });
 
@@ -113,7 +113,7 @@ describe("an address under /api/ that no endpoint answers", () => {
     ] as const) {
       const response = await request(path, { method });
       expect(response.status, `${method} ${path}`).toBe(404);
-      expect(await response.json(), `${method} ${path}`).toMatchObject({ error: { code: "noSuchEndpoint" } });
+      expect(await response.json(), `${method} ${path}`).toMatchObject({ refusal: { code: "noSuchEndpoint" } });
     }
   });
 });

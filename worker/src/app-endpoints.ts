@@ -14,7 +14,7 @@ export interface MusicAppsAnswer {
  * by `code` and fills in `values`, and shows one generic text for a code it doesn't know.
  */
 export interface RefusalAnswer {
-  error: {
+  refusal: {
     code: RefusalCode;
     values: Readonly<Record<string, string>>;
     canRetry: boolean;
@@ -26,17 +26,18 @@ export interface RefusalAnswer {
   };
 }
 
-/** Answers kept by no shared cache: a bop's can change, and the music apps' depend on the request's country. */
+/** The music apps' answer depends on the request's country, which no shared cache keys on. */
 const PRIVATE = { "Cache-Control": "private, no-store" };
+
+const named = <Id extends MusicAppId>(ids: readonly Id[]) => ids.map((id) => ({ id, name: musicAppName(id) }));
 
 export function refusalAnswer(refusal: Refusal, sourceMusicApps: readonly { id: SourceMusicAppId }[], init: { status?: number; headers?: Record<string, string> } = {}): Response {
   const answer: RefusalAnswer = {
-    error: {
+    refusal: {
       code: refusal.code,
       values: refusal.values,
       canRetry: refusal.tryAgain,
-      pasteInstead:
-        refusal.pasteInstead === null ? null : { kind: refusal.pasteInstead, musicApps: sourceMusicApps.map(({ id }) => ({ id, name: musicAppName(id) })) },
+      pasteInstead: refusal.pasteInstead === null ? null : { kind: refusal.pasteInstead, musicApps: named(sourceMusicApps.map(({ id }) => id)) },
     },
   };
   return Response.json(answer, { status: init.status ?? refusal.status, headers: { ...init.headers, ...PRIVATE } });
@@ -44,7 +45,7 @@ export function refusalAnswer(refusal: Refusal, sourceMusicApps: readonly { id: 
 
 /** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself (`@boppin/catalog/cases/`). */
 function musicApps(country: Country | null): MusicAppsAnswer {
-  return { shown: MUSIC_APPS_SHOWN, musicApps: countryOrder(country).map((id) => ({ id, name: musicAppName(id) })) };
+  return { shown: MUSIC_APPS_SHOWN, musicApps: named(countryOrder(country)) };
 }
 
 interface Endpoint {
@@ -56,10 +57,7 @@ const READ = ["GET", "HEAD"];
 
 const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map([["/api/v1/music-apps", { methods: READ, answer: (request: Request) => musicApps(readerCountry(request)) }]]);
 
-/**
- * The versions ended so far, by address, as `/api/v1/bops`: each is ended case by case, after reading
- * who still calls it in the request logs. Every address under one answers "Update boppin".
- */
+/** The ended versions, by address, as `/api/v1/bops`: every address under one answers "Update boppin". */
 export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 
 const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;

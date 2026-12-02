@@ -3,7 +3,7 @@
   "request": "POST /api/v1/bops",
   "status": 422,
   "body": {
-    "error": {
+    "refusal": {
       "code": "aCodeNoAppKnows",
       "values": { "musicApp": "Spotify" },
       "canRetry": true,

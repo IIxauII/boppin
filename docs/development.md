@@ -19,6 +19,8 @@
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
   Link and ISRC patterns, how each source music app's links read, refusals, and what the
   Suggestions share. It builds on `@boppin/bop` and `@boppin/catalog`.
+  `answers/` holds the refusals the app endpoints answer (see "Saved answers" in the root
+  `CLAUDE.md`).
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
   each build's texts from them into `generated/`, and the iOS boppin app's String Catalog into
   `ios/BoppinKit/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
@@ -115,8 +117,10 @@ or a value named in only one.
 
 A refusal is thrown as a code and the values its text needs, `refused("isrcNotFound", { isrc })`,
 never as a sentence: each code in `libs/paste/src/refusals.ts` is the name of its text, and a code
-without one fails the typecheck. The Worker writes the text, and what to paste instead after it, in the
-reader's language where it answers (`worker/src/refusal-text.ts`).
+without one fails the typecheck. For the browser, the Worker writes the text, and what to paste instead
+after it, in the reader's language where it answers (`worker/src/refusal-text.ts`). The app endpoints
+answer the code, its values, whether trying again can help and the source music apps to paste from
+instead, with no text (`refusalAnswer` in `worker/src/app-endpoints.ts`): the boppin app holds the texts.
 
 ## Pull requests
 
