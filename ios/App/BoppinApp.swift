@@ -11,7 +11,7 @@ struct BoppinApp: App {
                 Image("Wordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(maxWidth: 160)
+                    .frame(maxWidth: 220)
                     .foregroundStyle(.primary)
                     .accessibilityLabel(Boppin.name)
                     .accessibilityAddTraits(.isHeader)
