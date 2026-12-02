@@ -1,0 +1,24 @@
+// Every setting lives here or in Debug/Release, not in the project file, so no release step edits it.
+
+// Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`.
+BOPPIN_BUNDLE_ID = boppin
+
+// The release workflow passes both on the command line; these are what a local or PR build carries.
+MARKETING_VERSION = 0.0.0
+CURRENT_PROJECT_VERSION = 1
+
+SDKROOT = iphoneos
+IPHONEOS_DEPLOYMENT_TARGET = 26.0
+// iPhone only: on an iPad it runs in compatibility mode.
+TARGETED_DEVICE_FAMILY = 1
+
+SWIFT_VERSION = 6.0
+SWIFT_STRICT_CONCURRENCY = complete
+SWIFT_EMIT_LOC_STRINGS = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+ALWAYS_SEARCH_USER_PATHS = NO
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+
+CODE_SIGN_STYLE = Automatic
+// Ad-hoc signing for the simulator: unlike switching signing off, it keeps the entitlements.
+CODE_SIGN_IDENTITY[sdk=iphonesimulator*] = -

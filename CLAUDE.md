@@ -54,6 +54,7 @@ No comment by default: the code says what it does. Comment only the why it can't
 - `libs/catalog/`: the Catalog, the Worker's order of its music apps by country, and their marks, imported as `@boppin/catalog`.
 - `libs/bop/`: a bop and its links, the Live links a bop page is sent, and share IDs, imported as `@boppin/bop`; it builds on `@boppin/catalog`.
 - `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`.
+- `ios/`: the iOS boppin app, built and checked only on GitHub's runners by the iOS Build workflow. Read `ios/CLAUDE.md` before working there.
 - `tools/`: scripts that are no build of their own: the Live checks.
 
 A library under `libs/`, and the website, import nothing from another folder but the libraries their `package.json` declares: the website never imports `worker/`. Code becomes a library only when two builds use it: the rest stays in the build's folder.

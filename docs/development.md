@@ -21,6 +21,8 @@
   each build's texts from them into `generated/`. The Worker imports its texts as
   `@boppin/texts/worker`, the website its own as `@boppin/texts/website`, so a text change
   counts as a change of both.
+- `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
+  builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `tools/`: scripts that are no build of their own: the Live checks and the PR title check.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
@@ -110,6 +112,10 @@ title decides releases: the boppin apps' release workflows
 
 The required check "PR title is typed" refuses any other title and says what to fix; it runs again
 when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
+
+The required check "iOS Build" runs on every PR: it compiles the iOS boppin app and runs its unit
+tests on GitHub's Mac runners when `mise run --affected` finds the app affected, and passes with that
+work skipped when not.
 
 ## Deploy
 
