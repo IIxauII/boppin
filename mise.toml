@@ -3,27 +3,28 @@
 
 [tools]
 node = "26"
+pnpm = "12.25.1"
 
 [tasks.install]
-description = "Install npm dependencies exactly as package-lock.json records them"
-run = "npm ci"
+description = "Install dependencies exactly as pnpm-lock.yaml records them"
+run = "pnpm install --frozen-lockfile"
 
 [tasks.typecheck]
 description = "Generate binding types, then run tsc"
-run = "npm run typecheck"
+run = "pnpm run typecheck"
 
 [tasks.test]
 description = "Run vitest in the Workers runtime, no network"
-run = "npm test"
+run = "pnpm test"
 
 [tasks.check]
 description = "Typecheck, then test: the local gate before a PR"
-run = ["npm run typecheck", "npm test"]
+run = ["pnpm run typecheck", "pnpm test"]
 
 # Run it once per machine.
 [tasks.browsers]
 description = "Install Chromium for Playwright, with its system libraries and fonts (needs sudo)"
-run = "npx playwright install --with-deps chromium"
+run = "pnpm exec playwright install --with-deps chromium"
 
 # usage: mise run browser-checks <base> <song-link> <out-dir>
 [tasks.browser-checks]
