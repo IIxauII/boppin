@@ -1214,7 +1214,7 @@ describe("the Paste box's language", () => {
   const GERMAN = {
     box: [
       '<label class="sr-only" for="url">Songlink oder -name</label>',
-      'placeholder="Füg einen Link ein oder tipp einen Song"',
+      'placeholder="Füg einen Link ein oder such einen Song"',
       'aria-label="Eingabe löschen"',
       '<span class="label">bop</span>',
     ],
@@ -1224,7 +1224,7 @@ describe("the Paste box's language", () => {
       'data-note-finding="Songs werden gesucht"',
       'data-note-none="Kein Song gefunden. Versuch andere Wörter oder füg einen Link ein."',
       'data-note-short="Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."',
-      'data-note-empty="Füg einen Songlink ein oder tipp einen Song."',
+      'data-note-empty="Füg einen Songlink ein oder such einen Song."',
       'data-note-limit="Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-note-down="Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."',
       'data-link-row="Diesen Link boppen"',
