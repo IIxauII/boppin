@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { BudgetSpent, NotAnswered, PasteError } from "../../src/lib/errors";
-import { parseLink, type TrackRef } from "../../src/lib/parse-url";
+import { BudgetSpent, NotAnswered } from "../../src/lib/errors";
+import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
 import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/apps/youtube";
 import type { TrackMeta } from "../../src/types";
 import keyInvalidJson from "../fixtures/youtube-key-invalid.json?raw";

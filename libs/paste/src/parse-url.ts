@@ -1,12 +1,9 @@
-import { PasteError } from "./errors";
 import { SHARE_ID_PATTERN } from "@boppin/bop";
+import { appName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl } from "./link-url";
-import { appName } from "@boppin/catalog";
-import { SOURCE_APPS, type LinkRead, type ShortOf, type SourceApp, type SourceAppId, type TrackOf } from "../source-apps";
-
-export { asIsrc, ISRC_PATTERN } from "./isrc";
-export type { SourceAppId };
+import { PasteError } from "./refusals";
+import { SOURCE_APP_IDS, SOURCE_APP_LINKS, type LinkRead, type ShortOf, type SourceAppId, type TrackOf } from "./source-app-links";
 
 export type TrackRef = TrackOf<SourceAppId>;
 
@@ -70,8 +67,8 @@ export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
   const isrc = asIsrc(text);
   if (isrc !== null) return { kind: "isrc", isrc };
 
-  for (const app of SOURCE_APPS) {
-    const read = app.links.readUri?.(text) ?? null;
+  for (const app of SOURCE_APP_IDS) {
+    const read = SOURCE_APP_LINKS[app].readUri?.(text) ?? null;
     if (read !== null) return parsed(app, read);
   }
 
@@ -113,8 +110,8 @@ export function songSearchWords(input: string, ownHost?: string): string | null 
 /** Null when boppin doesn't know the link's host. */
 function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   const link = linkUrl(url);
-  for (const app of SOURCE_APPS) {
-    const read = app.links.read(link);
+  for (const app of SOURCE_APP_IDS) {
+    const read = SOURCE_APP_LINKS[app].read(link);
     if (read !== null) return parsed(app, read);
   }
 
@@ -133,16 +130,16 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
 }
 
 /** What the visitor is told about a link that is `app`'s but no song's is worded here, for every App alike. */
-function parsed(app: SourceApp, read: LinkRead): TrackRef | ShortRef {
+function parsed(app: SourceAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
-      return { kind: "track", provider: app.id, id: read.id, storefront: read.storefront ?? null, canonical: app.links.canonical(read.id) };
+      return { kind: "track", provider: app, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_APP_LINKS[app].canonical(read.id) };
     case "short":
-      return { kind: "short", provider: app.id, url: read.url, canonical: read.url };
+      return { kind: "short", provider: app, url: read.url, canonical: read.url };
     case "other-page":
       throw new PasteError("unsupported_type", "boppin converts single songs for now, not albums, playlists or artists.");
     case "no-song":
-      throw new PasteError("not_a_link", `That ${appName(app.id)} link doesn't point to a song.`);
+      throw new PasteError("not_a_link", `That ${appName(app)} link doesn't point to a song.`);
     // Its bare domain stays a link, and is refused as its https link is.
     case "no-path":
       throw unknownSite();
@@ -151,6 +148,6 @@ function parsed(app: SourceApp, read: LinkRead): TrackRef | ShortRef {
 
 /** The first track link of `app` in a short link's landing page. */
 export function findTrackUrl(text: string, app: SourceAppId): string | null {
-  const page = SOURCE_APPS.find((candidate) => candidate.id === app)?.links.shortLinks?.page;
+  const page = SOURCE_APP_LINKS[app].shortLinks?.page;
   return page?.trackUrl.exec(text)?.[0] ?? null;
 }

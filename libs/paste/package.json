@@ -1,0 +1,26 @@
+{
+  "name": "@boppin/paste",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Reading a paste: link and ISRC patterns, each source app's link facts, refusals, and what the Suggestions share.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@boppin/bop": "workspace:*",
+    "@boppin/catalog": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  }
+}

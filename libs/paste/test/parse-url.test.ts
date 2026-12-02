@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PasteError } from "../src/lib/errors";
-import { findTrackUrl, parseLink } from "../src/lib/parse-url";
+import { findTrackUrl, parseLink, PasteError } from "../src";
 
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 

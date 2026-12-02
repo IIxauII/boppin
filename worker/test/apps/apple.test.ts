@@ -10,7 +10,7 @@ import {
   type ApplePages,
   type ItunesGate,
 } from "../../src/apps/apple";
-import type { TrackRef } from "../../src/lib/parse-url";
+import type { TrackRef } from "@boppin/paste";
 import type { Fetcher } from "../../src/types";
 import searchHtml from "../fixtures/apple-search.html?raw";
 import songHtml from "../fixtures/apple-song.html?raw";

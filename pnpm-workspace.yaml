@@ -3,6 +3,7 @@ packages:
   - tools
   - libs/catalog
   - libs/bop
+  - libs/paste
 
 allowBuilds:
   esbuild: true

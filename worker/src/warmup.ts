@@ -1,5 +1,5 @@
 import { artistsMatch, normalizeTitle, pickBestMatch, titleForSearch } from "./lib/normalize";
-import { parseLink } from "./lib/parse-url";
+import { parseLink } from "@boppin/paste";
 import { parseSearchPage, parseSongPage } from "./apps/apple";
 import { searchLink } from "./apps/app-links";
 import { parseTrackPage } from "./apps/spotify";

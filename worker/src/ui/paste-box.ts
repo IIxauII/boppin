@@ -1,5 +1,4 @@
-import { LINK_PATTERN } from "../lib/link-url";
-import { ISRC_PATTERN } from "../lib/parse-url";
+import { LINK_PATTERN, ISRC_PATTERN } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
 
 const BOP = "bop";

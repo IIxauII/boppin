@@ -3,7 +3,7 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import type { PasteLook, LookResult } from "../src/bop-store";
-import type { TrackRef } from "../src/lib/parse-url";
+import type { TrackRef } from "@boppin/paste";
 import { bindingSteps, type Steps } from "../src/look-steps";
 import { songSuggest } from "../src/song-search";
 import type { TrackMeta } from "../src/types";

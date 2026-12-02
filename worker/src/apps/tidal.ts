@@ -1,38 +1,13 @@
 /** How boppin reaches TIDAL: its official API, with a client-credentials token. */
-import { AnsweredError, PasteError, ThrottledError, musicServiceNotAnswering } from "../lib/errors";
+import { AnsweredError, ThrottledError, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, type TrackOf, tidalLinks } from "@boppin/paste";
 import { ask, type Answer } from "../lib/http";
 import { canMatchFuzzily, pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { SecretValues } from "../secrets";
-import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { AppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { onAppHost } from "@boppin/catalog";
-
-const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);
-const OTHER_PAGES = new Set(["album", "playlist", "artist", "mix", "video"]);
-
-/** `segments` without `/browse`. The web player opens a song inside its album: `/album/<n>/track/<id>`. */
-function trackId(segments: readonly string[]): string | null {
-  let rest = segments;
-  if (rest[0] === "album" && rest[2] === "track") rest = rest.slice(2);
-  if (rest.at(-1) === "u") rest = rest.slice(0, -1);
-  const [type, id] = rest;
-  return rest.length === 2 && type === "track" && /^\d+$/.test(id!) ? id! : null;
-}
-
-/** No short links: Tidal's wait until a real one has been seen. */
-export const tidalLinks: SourceAppLinks = {
-  read({ host, segments }) {
-    const known = HOSTS.has(host);
-    if (!known && !host.endsWith(".tidal.com")) return null;
-    const rest = segments[0] === "browse" ? segments.slice(1) : segments;
-    const id = known ? trackId(rest) : null;
-    if (id !== null) return { kind: "track", id };
-    return known && rest[0] !== undefined && OTHER_PAGES.has(rest[0]) ? { kind: "other-page" } : { kind: "no-song" };
-  },
-  canonical: (id) => `https://tidal.com/track/${id}`,
-};
 
 export const TIDAL_SECRETS = ["TIDAL_CLIENT_ID", "TIDAL_CLIENT_SECRET"] as const;
 

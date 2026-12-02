@@ -2,38 +2,12 @@
  * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
  * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
  */
-import { PasteError, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, type TrackOf, spotifyLinks } from "@boppin/paste";
+import { musicServiceNotAnswering } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
 import { field } from "../lib/json";
-import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { AppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
-
-const HOSTS = new Set(["open.spotify.com", "play.spotify.com"]);
-const SHORT_HOSTS = new Set(["spotify.link", "spotify.app.link"]);
-const OTHER_PAGES = new Set(["album", "playlist", "artist", "episode", "show", "user", "audiobook"]);
-
-export const spotifyLinks: SourceAppLinks = {
-  read({ host, segments }) {
-    if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://${host}/${segments.join("/")}` } : { kind: "no-path" };
-    if (!HOSTS.has(host)) return null;
-    const rest = segments.filter((segment, index) => !(index < 2 && (/^intl-[a-z-]+$/i.test(segment) || segment === "embed")));
-    const [type, id] = rest;
-    if (type === "track" && id !== undefined && /^[0-9A-Za-z]{22}$/.test(id)) return { kind: "track", id };
-    return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
-  },
-  readUri(text) {
-    const id = /^spotify:track:([0-9A-Za-z]{22})$/.exec(text)?.[1];
-    if (id !== undefined) return { kind: "track", id };
-    return /^spotify:[a-z]+:/.test(text) ? { kind: "other-page" } : null;
-  },
-  canonical: (id) => `https://open.spotify.com/track/${id}`,
-  // Its short links stay on its own hosts.
-  shortLinks: {
-    hops: /^(spotify\.link|spotify\.app\.link|open\.spotify\.com)$/,
-    page: { hosts: /^(spotify\.link|spotify\.app\.link)$/, trackUrl: /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[0-9A-Za-z]{22}/ },
-  },
-};
 
 export function spotifyLook(fetcher: Fetcher): SpotifyLook {
   return {

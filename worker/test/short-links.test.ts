@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, type ShortRef } from "../src/lib/parse-url";
+import { parseLink, type ShortRef } from "@boppin/paste";
 import { expandShortLink } from "../src/lib/short-links";
 import { recordedFetcher } from "./helpers";
 

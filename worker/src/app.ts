@@ -1,9 +1,8 @@
 import { asksForJson } from "./lib/accept";
-import { PasteError } from "./lib/errors";
+import { PasteError, parseLink, songSearchWords, withPasteInstead } from "@boppin/paste";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
-import { parseLink, songSearchWords } from "./lib/parse-url";
 import { redirect } from "./lib/redirect";
 import type { Pasted, Looks } from "./looks";
 import { landingRoute, pasteFailedPage } from "./landing-route";
@@ -13,7 +12,6 @@ import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, shareRoute } from "./share-route";
 import { suggestAnswer } from "./ui/suggestions";
 import { inAskedFormat, messagePage } from "./ui/layout";
-import { withPasteInstead } from "./ui/paste-instead";
 import { privacyPage } from "./ui/privacy";
 import type { SourceApp } from "./source-apps";
 

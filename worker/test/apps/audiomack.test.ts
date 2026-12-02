@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PasteError } from "../../src/lib/errors";
-import { parseLink, type TrackRef } from "../../src/lib/parse-url";
+import { PasteError, parseLink, type TrackRef } from "@boppin/paste";
 import { audiomackLook } from "../../src/apps/audiomack";
 import oembedJson from "../fixtures/audiomack-oembed.json?raw";
 import notFoundHtml from "../fixtures/audiomack-oembed-notfound.html?raw";

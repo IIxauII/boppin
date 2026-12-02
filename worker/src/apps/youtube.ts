@@ -5,40 +5,17 @@
  * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
  * taken, the song as the label delivered it, not a music video or someone's re-upload.
  */
-import { BudgetSpent, NotAnswered, PasteError, musicServiceNotAnswering } from "../lib/errors";
+import { BudgetSpent, NotAnswered, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
-import type { LinkUrl } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
 import type { SecretValues } from "../secrets";
-import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { AppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { findInnerTubeLink, INNERTUBE_SWITCH } from "./innertube";
-
-const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);
-const OTHER_PAGES = new Set(["playlist", "browse", "channel"]);
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-
-function videoIdIn({ host, segments, url }: LinkUrl): string | null {
-  if (host === "youtu.be") return segments.length === 1 ? segments[0]! : null;
-  return WATCH_HOSTS.has(host) && segments.join("/") === "watch" ? url.searchParams.get("v") : null;
-}
-
-/** youtu.be carries the video's ID, so it needs no hop: it is no short link. */
-export const youTubeLinks: SourceAppLinks = {
-  read(link) {
-    const { host, segments } = link;
-    if (host !== "youtu.be" && host !== "youtube.com" && !host.endsWith(".youtube.com")) return null;
-    const id = videoIdIn(link);
-    if (id !== null && VIDEO_ID.test(id)) return { kind: "track", id };
-    return host !== "youtu.be" && (segments[0]?.startsWith("@") === true || OTHER_PAGES.has(segments[0] ?? "")) ? { kind: "other-page" } : { kind: "no-song" };
-  },
-  /** The Catalog's App is YouTube Music, so a youtube.com or youtu.be paste is keyed and linked as its link. */
-  canonical: (id) => `https://music.youtube.com/watch?v=${id}`,
-};
 
 export const YOUTUBE_SECRETS = ["YOUTUBE_API_KEY"] as const;
 

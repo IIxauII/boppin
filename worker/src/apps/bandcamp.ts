@@ -3,39 +3,15 @@
  * and no account. The search endpoint is unofficial, OK'd by the owner for Bandcamp (#87), since
  * Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links.
  */
-import { PasteError, musicServiceNotAnswering } from "../lib/errors";
+import { PasteError, asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
+import { musicServiceNotAnswering } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
 import { artistsMatch, canMatchFuzzily, isFuzzyMatch, normalizeArtist, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
-import { asIsrc } from "../lib/isrc";
-import { linkIn } from "../lib/link-url";
 import type { QueuedFinder } from "../real-links";
-import type { SourceAppLinks, TrackOf } from "../source-apps";
 import type { AppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
-
-/** `<artist>.bandcamp.com`: the one form a link to Bandcamp can be told by. */
-const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/;
-const SLUG = /^[a-z0-9_-]+$/i;
-
-export const bandcampLinks: SourceAppLinks = {
-  read({ host, segments }) {
-    if (host !== "bandcamp.com" && !host.endsWith(".bandcamp.com")) return null;
-    const artist = ARTIST_HOST.exec(host)?.[1];
-    const [type, slug, ...rest] = segments;
-    if (artist !== undefined && type === "track" && slug !== undefined && SLUG.test(slug) && rest.length === 0) {
-      // Bandcamp makes its slugs in lower case, so a slug typed in another case is the same pasted link.
-      return { kind: "track", id: `${artist}/${slug.toLowerCase()}` };
-    }
-    return artist !== undefined && type === "album" ? { kind: "other-page" } : { kind: "no-song" };
-  },
-  /** `id` is `<artist>/<slug>`. */
-  canonical(id) {
-    const [artist, slug] = id.split("/");
-    return `https://${artist}.bandcamp.com/track/${slug}`;
-  },
-};
 
 export function bandcampLook(fetcher: Fetcher): BandcampLook {
   return {

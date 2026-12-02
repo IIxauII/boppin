@@ -4,15 +4,7 @@
 import { describe } from "./lib/log";
 import { searchSongs, type SongHit } from "./apps/deezer";
 import type { Fetcher } from "./types";
-
-export interface SongRow {
-  link: string;
-  title: string;
-  artist: string;
-  /** Only when another row has the same title and artist, to tell the two apart. */
-  album: string | null;
-  cover: string | null;
-}
+import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 
 /**
  * Never throws: rows, none for too few characters or when nothing fits, "limit" for a visitor past
@@ -20,10 +12,6 @@ export interface SongRow {
  */
 export type SongSuggest = (words: string) => Promise<SongRow[] | SuggestRefusal>;
 
-export type SuggestRefusal = "limit" | "down";
-
-/** From #143's limits. The landing script holds itself to it too, to save the request. */
-export const SUGGEST_MIN_CHARS = 3;
 const SUGGEST_HITS = 5;
 
 export interface SongSuggestDeps {

@@ -1,5 +1,4 @@
-import { ISRC_PATTERN } from "../lib/isrc";
-import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "../song-search";
+import { ISRC_PATTERN, SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
 
 /**
