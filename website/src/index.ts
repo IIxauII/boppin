@@ -8,6 +8,7 @@ export { inAskedFormat, messagePage, pageResponse, renderPage } from "./layout";
 export { CONTENT_SIGNAL } from "./markdown";
 export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";
+export { readerCountry } from "./reader-country";
 export { redirect } from "./redirect";
 export { arrivalUrl, changeDecision } from "./saved-music-app";
 export { bopPageOutcome } from "./bop-page-outcome";

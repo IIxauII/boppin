@@ -25,6 +25,24 @@ says how to add files without checking it out, and how to link them:
 A PR that changes a case also changes every existing build that follows the rule, so that build's
 tests pass on the new case in the same PR, and drift never reaches `main`.
 
+### Saved answers
+
+The Worker's endpoints for the boppin apps are each versioned on their own (`/api/v<N>/<endpoint>`,
+`docs/adr/0003-each-endpoint-is-versioned-on-its-own.md`). What they answer is kept beside its subject, in
+`libs/<subject>/answers/`, for the website's and the apps' tests to read:
+
+- `saved/v<N>/`: written by the Worker's tests (`expectSavedAnswer` in `worker/test/saved-answers.ts`).
+  Each file holds `request`, `country` when the answer depends on it, `status` and `body`. A test fails with
+  the difference when an answer no longer matches its file, inside `mise run check`. To rewrite them on
+  purpose, run `mise run //worker:test -- -u` and commit the changed files. Never edit one by hand.
+- `by-hand/v<N>/`: answers for states the Worker's tests can't produce on demand, such as an unknown music app
+  or an ended version. They have the same form plus a first field, `"byHand"`, saying why it can't be had on
+  demand. Nothing compares them; an app's test reads them as it reads saved ones.
+
+Within a version, an answer may only gain fields. A change that removes a field or changes its meaning is a
+new version: add `v<N+1>` beside the old one, keep the old one and its saved answers, and open one issue per
+boppin app.
+
 ### Comments
 
 No comment by default: the code says what it does. Comment only the why it can't say: an approach picked over the obvious alternative, a constraint or business rule that forces it, a gotcha, or what a module connects to at its edges.

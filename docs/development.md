@@ -10,6 +10,8 @@
   the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
   the Worker's order of its music apps by country, and their marks.
+  `answers/` holds what `GET /api/v<N>/music-apps` answers (see "Saved answers" in the root
+  `CLAUDE.md`).
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
   the Live links a bop page is sent, and share IDs. It builds on `@boppin/catalog`.
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
@@ -57,6 +59,10 @@ pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it und
 The Worker's tests run in the Workers runtime and never touch the network: they answer from
 recorded responses in `worker/test/fixtures/`, whose README says where and how each was
 recorded. The website's and the libraries' tests run under Node.
+
+The Worker's tests also write the answers of the boppin apps' endpoints to
+`libs/<subject>/answers/saved/`, and fail when one changes. `mise run //worker:test -- -u`
+rewrites them on purpose.
 
 The pages' browser-side scripts (bop page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of

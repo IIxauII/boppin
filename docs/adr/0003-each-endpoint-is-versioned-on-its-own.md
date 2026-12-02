@@ -1,0 +1,36 @@
+# 3. Each endpoint is versioned on its own
+
+Decided 2026-12-02 in #51 (the spec for the API the boppin apps call), on the prototype in #18;
+first built in #68.
+
+## Context
+
+The boppin apps call the Worker for JSON. An installed app keeps calling what it was built
+against, sometimes for years, and nobody updates it for us. A change to an answer that an app
+reads can break it without any test noticing, because the Worker's tests don't run the apps.
+
+## Decision
+
+- **An app endpoint lives at `/api/v<N>/<endpoint>`**, and `N` counts that one endpoint's
+  versions, not the API's. `GET /api/v1/music-apps` can reach `v2` while `/api/v1/bops` stays at
+  `v1`. Paths and fields use the glossary's words.
+- **Adding a field needs no new version.** The apps pass unknown fields by.
+- **Removing a field, or changing what one means, needs a new version**, even when every test is
+  green: the tests don't run installed apps.
+- **A PR that adds a `v2` leaves `v1` and its saved answers in place**, and opens one issue per
+  boppin app to move to `v2`.
+- **An old version is ended case by case**, after reading who still calls it in the request logs.
+  There is no fixed period. An ended version answers `410` with the code `app_too_old`.
+- **The Worker's tests save each answer** under `libs/<subject>/answers/saved/v<N>/` and fail when
+  one differs, so a changed answer shows up as a diff in the PR. Within a version, a saved answer
+  may only gain fields. The root `CLAUDE.md` says how to rewrite them on purpose.
+
+## Rejected
+
+- **One version number for the whole API** (`/api/v2/…` for everything): a change to one
+  endpoint would force a new version of every other, and the apps would have to move all at once.
+
+## What it costs
+
+- Two versions of an endpoint run side by side until the old one is ended, each with its tests and
+  saved answers.
