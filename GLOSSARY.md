@@ -121,7 +121,7 @@ Anyone else who opens a short link, including the Maker opening it again.
 _Avoid_: Recipient, friend, visitor (alone)
 
 **Live links**:
-A bop's real links as sent to a bop page that is already open, while a look for the bop runs: the ones the bop has, then each new one as it is found. The page puts each in place of that music app's search link without a reload.
+A bop's real links as sent to a bop page that is already open, or to the boppin app showing the bop, while a look for the bop runs: the ones the bop has, then each new one as it is found. The page or the boppin app puts each in place of that music app's search link without a reload.
 _Avoid_: Live updates, push, stream
 
 **Saved music app**:

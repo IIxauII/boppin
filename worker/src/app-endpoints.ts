@@ -2,6 +2,8 @@
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { refused, type PasteInstead, type Refusal, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
 import { readerCountry } from "@boppin/website";
+import { SHARE_ID_PATTERN } from "@boppin/bop";
+import type { BopStore } from "./bop-store";
 
 export interface MusicAppsAnswer {
   /** How many of `musicApps` come before More apps. */
@@ -48,14 +50,48 @@ function musicApps(country: Country | null): MusicAppsAnswer {
   return { shown: MUSIC_APPS_SHOWN, musicApps: named(countryOrder(country)) };
 }
 
+/** What the app endpoints answer from: `RouterOptions.looksFor`'s parts. */
+export interface AppParts {
+  store: Pick<BopStore, "connect">;
+  sourceMusicApps: readonly { id: SourceMusicAppId }[];
+}
+
 interface Endpoint {
   methods: readonly string[];
-  answer(request: Request): unknown;
+  /** `id` is the share ID in the address, for an endpoint in `BOP_ENDPOINTS`. */
+  answer(request: Request, parts: AppParts, id: string): Response | Promise<Response>;
 }
 
 const READ = ["GET", "HEAD"];
 
-const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map([["/api/v1/music-apps", { methods: READ, answer: (request: Request) => musicApps(readerCountry(request)) }]]);
+const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map([
+  ["/api/v1/music-apps", { methods: READ, answer: (request: Request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }) }],
+]);
+
+/** The endpoints with a bop's ID in their address. */
+const BOP_ENDPOINTS: readonly (readonly [RegExp, Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, { methods: ["GET"], answer: bopLive }]];
+
+function endpointAt(pathname: string): { endpoint: Endpoint; id: string } | null {
+  const endpoint = ENDPOINTS.get(pathname);
+  if (endpoint !== undefined) return { endpoint, id: "" };
+  for (const [pattern, endpoint] of BOP_ENDPOINTS) {
+    const id = pattern.exec(pathname)?.[1];
+    if (id !== undefined) return { endpoint, id };
+  }
+  return null;
+}
+
+/** Live links over the bop page's socket, each message naming the music app by `id` (`AppLiveMessage` in `@boppin/bop`). */
+async function bopLive(request: Request, parts: AppParts, id: string): Promise<Response> {
+  const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
+  if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+    return refusalAnswer(refused("noSuchEndpoint"), parts.sourceMusicApps, { status: 426, headers: { Upgrade: "websocket" } });
+  }
+  const response = await parts.store.connect(id, request, "app");
+  // The bop's object answers a missing bop 404 before it looks at the upgrade.
+  return response.status === 404 ? noSuchBop() : response;
+}
 
 /** The ended versions, by address, as `/api/v1/bops`: every address under one answers "Update boppin". */
 export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
@@ -63,17 +99,15 @@ export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;
 
 /** Every address under `/api/` but the browser's endpoints: an address no endpoint answers is refused as JSON too. */
-export function appEndpoint(
-  request: Request,
-  pathname: string,
-  { sourceMusicApps, endedVersions }: { sourceMusicApps: readonly { id: SourceMusicAppId }[]; endedVersions: ReadonlySet<string> },
-): Response {
+export async function appEndpoint(request: Request, pathname: string, { parts, endedVersions }: { parts: AppParts; endedVersions: ReadonlySet<string> }): Promise<Response> {
+  const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
   if (version !== undefined && endedVersions.has(version)) return refusalAnswer(refused("appTooOld"), sourceMusicApps);
-  const endpoint = ENDPOINTS.get(pathname);
-  if (endpoint === undefined) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
+  const found = endpointAt(pathname);
+  if (found === null) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
+  const { endpoint, id } = found;
   if (!endpoint.methods.includes(request.method)) {
     return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
   }
-  return Response.json(endpoint.answer(request), { headers: PRIVATE });
+  return endpoint.answer(request, parts, id);
 }

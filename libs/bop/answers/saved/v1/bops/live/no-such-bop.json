@@ -1,0 +1,40 @@
+{
+  "request": "GET /api/v1/bops/AAAAAAAA/live",
+  "status": 404,
+  "body": {
+    "refusal": {
+      "code": "noSuchBop",
+      "values": {},
+      "canRetry": false,
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack"
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music"
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp"
+          }
+        ]
+      }
+    }
+  }
+}

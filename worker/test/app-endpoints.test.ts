@@ -1,11 +1,18 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
-import { expectSavedAnswer } from "./saved-answers";
+import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
 import { refused } from "@boppin/paste";
 import { refusalAnswer, type MusicAppsAnswer } from "../src/app-endpoints";
+import { resetBops, storedTables } from "./bops";
+import { linesDrained } from "./lines";
+import { musicBrainzHeld } from "./musicbrainz";
+import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 
 const ORIGIN = "https://boppin.test";
+const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+
+beforeEach(resetBops);
 
 async function request(path: string, init: RequestInit & { country?: string; endedVersions?: ReadonlySet<string> } = {}): Promise<Response> {
   const router = testRouter(recordedFetcher(HEALTHY).fetch, { endedVersions: init.endedVersions });
@@ -115,5 +122,99 @@ describe("an address under /api/ that no endpoint answers", () => {
       expect(response.status, `${method} ${path}`).toBe(404);
       expect(await response.json(), `${method} ${path}`).toMatchObject({ refusal: { code: "noSuchEndpoint" } });
     }
+  });
+});
+
+describe("GET /api/v1/bops/<id>/live", () => {
+  /** The paste box's form post, as the bop page's tests make a bop: its share ID. */
+  async function paste(link: string): Promise<string> {
+    const response = await request("/api/v1/paste", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url: link }).toString() });
+    return /^\/s\/([0-9A-Za-z]{8})\?made=1$/.exec(response.headers.get("Location") ?? "")?.[1] ?? "";
+  }
+
+  /** The app's socket: every message it got, and whether it was closed. */
+  async function listen(path: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
+    const response = await request(path, { headers: { Upgrade: "websocket" } });
+    expect(response.status).toBe(101);
+    const socket = response.webSocket!;
+    const messages: unknown[] = [];
+    const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
+    socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string)));
+    socket.accept();
+    return { messages, closed };
+  }
+
+  it("sends the bop's real links, then each new one, then done, naming each music app by its id as a bop does", async () => {
+    const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
+    const id = await paste(SPOTIFY_LINK);
+    const live = await listen(`/api/v1/bops/${id}/live`);
+
+    musicBrainz.release();
+    await linesDrained();
+    await live.closed;
+    expect(live.messages).toHaveLength(3);
+    const [snapshot, link, done] = live.messages;
+    expect(snapshot).toEqual({
+      type: "snapshot",
+      links: [
+        { id: "apple", url: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421" },
+        { id: "deezer", url: "https://www.deezer.com/track/14408104" },
+        { id: "spotify", url: SPOTIFY_LINK },
+      ],
+    });
+    expect(link).toEqual({
+      type: "link",
+      links: [
+        { id: "youtube", url: "https://music.youtube.com/watch?v=Om61naQC8is" },
+        { id: "tidal", url: "https://tidal.com/track/490851477" },
+      ],
+    });
+    expect(done).toEqual({ type: "done" });
+    for (const [name, message] of Object.entries({ snapshot, link, done })) {
+      await expectSavedMessage(`../libs/bop/answers/saved/v1/bops/live/${name}.json`, { request: "GET /api/v1/bops/<id>/live", message });
+    }
+  });
+
+  it("leaves a bop page listening to the same look its own messages, naming the music app as musicApp", async () => {
+    const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
+    const id = await paste(SPOTIFY_LINK);
+    const page = await listen(`/api/v1/bop-pages/${id}/live`);
+    const app = await listen(`/api/v1/bops/${id}/live`);
+
+    musicBrainz.release();
+    await linesDrained();
+    await Promise.all([page.closed, app.closed]);
+    expect(page.messages).toEqual([
+      { type: "snapshot", links: expect.arrayContaining([{ musicApp: "spotify", url: SPOTIFY_LINK }]) },
+      { type: "link", links: [expect.objectContaining({ musicApp: "youtube" }), expect.objectContaining({ musicApp: "tidal" })] },
+      { type: "done" },
+    ]);
+    expect(app.messages).toEqual([
+      { type: "snapshot", links: expect.arrayContaining([{ id: "spotify", url: SPOTIFY_LINK }]) },
+      { type: "link", links: [expect.objectContaining({ id: "youtube" }), expect.objectContaining({ id: "tidal" })] },
+      { type: "done" },
+    ]);
+  });
+
+  it("refuses a request that isn't a socket's, and any method but GET, as noSuchEndpoint", async () => {
+    const id = await paste(SPOTIFY_LINK);
+    const plain = await request(`/api/v1/bops/${id}/live`);
+    expect(plain.status).toBe(426);
+    expect(plain.headers.get("Upgrade")).toBe("websocket");
+    expect(await plain.json()).toMatchObject({ refusal: { code: "noSuchEndpoint" } });
+    const posted = await request(`/api/v1/bops/${id}/live`, { method: "POST", headers: { Upgrade: "websocket" } });
+    expect(posted.status).toBe(405);
+    expect(posted.headers.get("Allow")).toBe("GET");
+  });
+
+  it("refuses a missing bop, and an ID that isn't a share ID, as noSuchBop, and leaves no bop behind", async () => {
+    for (const id of ["AAAAAAAA", "nope"]) {
+      const response = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
+      expect(response.status, id).toBe(404);
+      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
+      expect(await response.clone().json(), id).toMatchObject({ refusal: { code: "noSuchBop", values: {}, canRetry: false } });
+      if (id === "AAAAAAAA") await expectSavedAnswer("../libs/bop/answers/saved/v1/bops/live/no-such-bop.json", { request: "GET /api/v1/bops/AAAAAAAA/live", response });
+    }
+    expect(await storedTables("AAAAAAAA")).toEqual([]);
   });
 });
