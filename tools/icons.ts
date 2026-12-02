@@ -4,6 +4,7 @@
 // that is out of date; commit what it wrote.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { Resvg } from "@resvg/resvg-js";
 
@@ -27,13 +28,13 @@ interface Image {
 }
 
 /** Writes each icon that differs from what is there, and returns the paths it wrote. */
-export async function writeIcons({ record, ios }: { record: string; ios: string }): Promise<{ changed: string[] }> {
-  const shapes = recordShapes(await readFile(record, "utf8"));
+export async function writeIcons({ favicon, ios }: { favicon: string; ios: string }): Promise<{ changed: string[] }> {
+  const shapes = recordShapes(await readFile(favicon, "utf8"));
   const changed: string[] = [];
   await mkdir(ios, { recursive: true });
   const icon = join(ios, "AppIcon.png");
   const image = render(shapes, IOS_SIZE);
-  if (!holds(await readFile(icon).catch(() => null), image)) {
+  if (!sameImage(await readFile(icon).catch(() => null), image)) {
     await writeFile(icon, encode(image));
     changed.push(icon);
   }
@@ -57,7 +58,9 @@ function recordShapes(favicon: string): string {
 
 /** 8-bit RGB with every row unfiltered: Apple refuses an App Store icon with an alpha channel. */
 function render(shapes: string, size: number): Image {
-  const rgba = new Resvg(shapes, { background: "#fff", fitTo: { mode: "width", value: size } }).render().pixels;
+  const rendered = new Resvg(shapes, { background: "#fff", fitTo: { mode: "width", value: size } }).render();
+  if (rendered.height !== size) throw new Error(`Expected the favicon to be square; drawn ${size} wide, it is ${rendered.height} high.`);
+  const rgba = rendered.pixels;
   const rows = Buffer.alloc(size * (size * 3 + 1));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) rgba.copy(rows, y * (size * 3 + 1) + 1 + x * 3, (y * size + x) * 4, (y * size + x) * 4 + 3);
@@ -82,7 +85,7 @@ function encode({ header, rows }: Image): Buffer {
  * Compares the image, not the file's bytes: Node's zlib may compress the same rows differently on
  * another machine's CPU.
  */
-function holds(file: Buffer | null, { header, rows }: Image): boolean {
+function sameImage(file: Buffer | null, { header, rows }: Image): boolean {
   if (file === null || !file.subarray(0, 8).equals(SIGNATURE)) return false;
   const chunks = new Map<string, Buffer[]>();
   for (let at = 8; at + 8 <= file.length; ) {
@@ -108,10 +111,10 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, typed, crc]);
 }
 
-if (import.meta.main) {
-  const root = new URL("..", import.meta.url).pathname;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = fileURLToPath(new URL("..", import.meta.url));
   const { changed } = await writeIcons({
-    record: join(root, "website/public/favicon.svg"),
+    favicon: join(root, "website/public/favicon.svg"),
     ios: join(root, "ios/App/Assets.xcassets/AppIcon.appiconset"),
   });
   for (const path of changed) console.log(`Wrote ${path}`);
