@@ -1,0 +1,16 @@
+{
+  "rule": "Songs are asked for once the Paste box holds 3 letters: Unicode code points, counted after trimming white space at both ends. The words asked for are the trimmed text. A link is never asked for: it bops or gets its own row.",
+  "cases": [
+    { "text": "", "asks": null },
+    { "text": "ab", "asks": null },
+    { "text": "abc", "asks": "abc" },
+    { "text": "  ab  ", "asks": null },
+    { "text": "  abc  ", "asks": "abc" },
+    { "text": "a b", "asks": "a b" },
+    { "text": "🎵🎵", "asks": null },
+    { "text": "🎵🎵🎵", "asks": "🎵🎵🎵" },
+    { "text": "never gonna give you up", "asks": "never gonna give you up" },
+    { "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "asks": null },
+    { "text": "USUG11904206", "asks": null }
+  ]
+}

@@ -1,5 +1,5 @@
-import { LINK_PATTERN, ISRC_PATTERN } from "@boppin/paste";
 import { html, type SafeHtml } from "./html";
+import { pasteBoxRulesScript } from "./paste-box-rules";
 
 const BOP = "bop";
 const BOPPING = "bopping";
@@ -21,9 +21,11 @@ export function pasteBox({ value, error, autofocus }: { value: string; error: st
 
 /**
  * Goes first in a page's own script, which calls `setup()` once its other parts are in. They may
- * call `convert`, `clearHooks` and `isLink`; this names nothing of theirs, so it works without any of them.
+ * call `convert`, `clearHooks` and `pasteBoxRules`; this names nothing of theirs, so it works without any of them.
  */
-export const PASTE_BOX_SCRIPT = `// The other parts hook in here: each setup hook gets the form once, and the clear hooks run when
+export const PASTE_BOX_SCRIPT = `${pasteBoxRulesScript("pasteBoxRules")}
+
+// The other parts hook in here: each setup hook gets the form once, and the clear hooks run when
 // the box is submitted, pasted into or cleared. A submit hook that answers true has taken the
 // submit (Enter) itself, and nothing is posted.
 var pasteBoxHooks = { setup: [], clear: [], submit: [] };
@@ -125,17 +127,13 @@ document.addEventListener("submit", function (event) {
 });
 
 // Pasting a link is the whole interaction: convert straight away. Pasted words may be only the
-// start of a song search, so they wait for Enter. A bare domain waits too: telling a known host
-// from will.i.am takes the server's list. A paste converts without a submit, as a submit (Enter) of
-// a link shows its row.
-function isLink(text) {
-  return ${LINK_PATTERN}.test(text) || text.indexOf("spotify:") === 0 || ${ISRC_PATTERN}.test(text);
-}
+// start of a song search, so they wait for Enter. A paste converts without a submit, as a submit
+// (Enter) of a link shows its row.
 document.addEventListener("paste", function (event) {
   var input = event.target.closest && event.target.closest("#url");
   if (!input) return;
   setTimeout(function () {
-    if (!isLink(input.value.trim())) return;
+    if (pasteBoxRules.onArrival(input.value, "pasted") !== "bop") return;
     clearHooks();
     convert(input.form);
   }, 0);

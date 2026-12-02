@@ -1,0 +1,18 @@
+{
+  "rule": "A link that arrives in the Paste box typed (edited after a paste counts as typed) gets one row, \"Bop this link\", or \"Bop this ISRC\" for an ISRC, picked like a Suggestion. A pasted link gets no row: it bops at once. Text is trimmed first. Words, and a bare host and path, get no row from the box itself: they go as words, and the server's answer may still give the bare host and path the link's row.",
+  "cases": [
+    { "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "typed", "then": "link row" },
+    { "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "pasted", "then": "bop" },
+    { "text": "  https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC  ", "arrived": "pasted", "then": "bop" },
+    { "text": "Listen: https://music.apple.com/de/album/x/1559885420?i=1559885421", "arrived": "pasted", "then": "bop" },
+    { "text": "spotify:track:4uLU6hMCjMI75M1A2tKUQC", "arrived": "typed", "then": "link row" },
+    { "text": "spotify:track:4uLU6hMCjMI75M1A2tKUQC", "arrived": "pasted", "then": "bop" },
+    { "text": "USUG11904206", "arrived": "typed", "then": "isrc row" },
+    { "text": "isrc: usug1-19-04206", "arrived": "typed", "then": "isrc row" },
+    { "text": "USUG11904206", "arrived": "pasted", "then": "bop" },
+    { "text": "never gonna give you up", "arrived": "typed", "then": "no row" },
+    { "text": "never gonna give you up", "arrived": "pasted", "then": "no row" },
+    { "text": "deezer.com/track/908604612", "arrived": "typed", "then": "no row" },
+    { "text": "deezer.com/track/908604612", "arrived": "pasted", "then": "no row" }
+  ]
+}

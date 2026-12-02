@@ -1,4 +1,5 @@
-import { inReaderOrder, type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
+import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
+import { inReaderOrder } from "./music-app-order";
 import type { BopPageView } from "./saved-music-app";
 import { isRealMatch, LOOK_LOCK_MS, type MusicAppLink, type Bop } from "@boppin/bop";
 import { musicAppIcon } from "./music-app-icons";

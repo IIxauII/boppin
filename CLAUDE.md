@@ -19,6 +19,12 @@ Screenshots never go on `main`. They live on the orphan `screenshots` branch, on
 says how to add files without checking it out, and how to link them:
 `git show origin/screenshots:CLAUDE.md`.
 
+### Rule cases
+
+`libs/<subject>/cases/` pins rules that boppin.de and the boppin apps share (see `docs/development.md`).
+A PR that changes a case also changes every existing build that follows the rule, so that build's
+tests pass on the new case in the same PR, and drift never reaches `main`.
+
 ### Comments
 
 No comment by default: the code says what it does. Comment only the why it can't say: an approach picked over the obvious alternative, a constraint or business rule that forces it, a gotcha, or what a module connects to at its edges.

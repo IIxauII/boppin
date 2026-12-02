@@ -9,7 +9,7 @@
   imports it as `@boppin/website` and serves it in the same deploy; the website imports only
   the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
-  the order a page lists its music apps in, and their marks.
+  the Worker's order of its music apps by country, and their marks.
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
   the Live links a bop page is sent, and share IDs. It builds on `@boppin/catalog`.
 - `libs/paste/`: a library the Worker and the pages import as `@boppin/paste`: reading a paste.
@@ -19,6 +19,11 @@
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
+
+A library's `cases/` holds rule cases: hand-written JSON, one case a line, for a rule that boppin.de
+and the boppin apps must follow alike, such as the Saved music app moving to the front. Each
+build's tests read every case of the rules it follows: today the website's
+(`website/test/rule-cases.test.ts`).
 
 ## Develop
 
