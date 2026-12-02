@@ -126,7 +126,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         const find = (id: string) => store.find({ id });
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
-        if (pathname === "/privacy") return privacyPage();
+        if (pathname === "/privacy") return privacyPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
         const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
