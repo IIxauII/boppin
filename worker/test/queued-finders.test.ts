@@ -29,7 +29,7 @@ async function looked(store = testBopStore(() => T0)): Promise<Bop> {
   return bop;
 }
 
-/** A share page's socket: every message it got, and whether the bop's object closed it. */
+/** A bop page's socket: every message it got, and whether the bop's object closed it. */
 async function connect(id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
   const response = await env.BOPS.getByName(id).fetch(new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }));
   const socket = response.webSocket!;
@@ -127,7 +127,7 @@ describe("a line that can't be reached at the look's end", () => {
   });
 });
 
-describe("a share page open while queued finders are asked", () => {
+describe("a bop page open while queued finders are asked", () => {
   it("gets both finders' links, and done only after the last", async () => {
     addFollower();
     const musicBrainz = musicBrainzHeld({ [RICK.isrc!]: TIDAL_ONLY });

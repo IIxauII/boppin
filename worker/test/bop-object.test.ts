@@ -25,7 +25,7 @@ const object = () => env.BOPS.getByName(RECORDING.id);
 /** A paste's look, wanted while Apple has no real link. A bop it joins is due unless `dueIfCheckedBy` says otherwise. */
 const lock = (now: number, dueIfCheckedBy = now) => ({ now, until: now + LOOK, forApps: ["apple" as const], dueIfCheckedBy });
 
-/** A share page's socket: every message it got, and whether the object closed it. */
+/** A bop page's socket: every message it got, and whether the object closed it. */
 async function connect(): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
   const response = await object().fetch(new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }));
   expect(response.status).toBe(101);
@@ -107,7 +107,7 @@ describe("a look's lock", () => {
   });
 });
 
-describe("an open share page's socket", () => {
+describe("an open bop page's socket", () => {
   it("gets the bop's real links, then each real link as it is found, then done", async () => {
     await object().record(RECORDING, [SPOTIFY], lock(T0));
     const page = await connect();

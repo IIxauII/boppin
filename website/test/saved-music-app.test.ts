@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalUrl, changeDecision, landingDecision, shareDecision, shownUrl, type ShareView } from "../src/saved-music-app";
+import { arrivalUrl, changeDecision, landingDecision, bopPageDecision, shownUrl, type BopPageView } from "../src/saved-music-app";
 import type { Bop } from "@boppin/bop";
 
 const ORIGIN = "https://boppin.test";
@@ -51,7 +51,7 @@ function outcome(decision: Response | { current: string | null; notice: { kind: 
 const show = (current: string | null, notice: string | null = null): Outcome => ({ show: { current, notice } });
 const go = (redirect: string, setCookie: string | null = null): Outcome => ({ redirect, setCookie });
 
-describe("shareDecision: /s/:id", () => {
+describe("bopPageDecision: /s/:id", () => {
   it.each<[string, string | null, Who, string, Outcome]>([
     ["no app, a person: the page", null, "person", "", show(null)],
     ["no app, a Preview bot: the page", null, "bot", "", show(null)],
@@ -97,18 +97,18 @@ describe("shareDecision: /s/:id", () => {
     ["the old ?svc= parameter saves nothing", "saved-music-app=deezer", "person", "?svc=spotify", go(DEEZER_TRACK)],
   ])("%s", (_name, cookie, who, query, expected) => {
     const { request: req, url } = request(`/s/${ID}${query}`, cookie, who);
-    expect(outcome(shareDecision(req, url, BOP))).toEqual(expected);
+    expect(outcome(bopPageDecision(req, url, BOP))).toEqual(expected);
   });
 
   it("gives the Undo link with the confirmation", () => {
     const { request: req, url } = request(`/s/${ID}?show=1&saved=deezer`, "saved-music-app=deezer", "person");
-    expect((shareDecision(req, url, BOP) as ShareView).notice).toEqual({ kind: "saved", app: "deezer", undoUrl: `/change?id=${ID}` });
+    expect((bopPageDecision(req, url, BOP) as BopPageView).notice).toEqual({ kind: "saved", app: "deezer", undoUrl: `/change?id=${ID}` });
   });
 
   it("offers Stop auto-opening only when the page shows a Saved music app", () => {
     const view = (cookie: string | null, who: Who) => {
       const { request: req, url } = request(`/s/${ID}?show=1`, cookie, who);
-      return shareDecision(req, url, BOP) as ShareView;
+      return bopPageDecision(req, url, BOP) as BopPageView;
     };
     expect(view("saved-music-app=deezer", "person").stopUrl).toBe(`/change?id=${ID}`);
     expect(view(null, "person").stopUrl).toBeNull();
@@ -117,7 +117,7 @@ describe("shareDecision: /s/:id", () => {
 
   it("gives each App's save link for the bar", () => {
     const { request: req, url } = request(`/s/${ID}`, null, "person");
-    const view = shareDecision(req, url, BOP) as ShareView;
+    const view = bopPageDecision(req, url, BOP) as BopPageView;
     expect(view.saveUrl("deezer")).toBe(`/s/${ID}?music-app=deezer`);
     expect(view.saveUrl("youtube")).toBe(`/s/${ID}?music-app=youtube`);
   });
@@ -130,17 +130,17 @@ describe("shareDecision: /s/:id", () => {
     ["no Saved music app: waits for nothing", null, "person", "", null],
   ])("Auto-open on the page, %s", (_name, cookie, who, query, autoOpen) => {
     const { request: req, url } = request(`/s/${ID}${query}`, cookie, who);
-    expect((shareDecision(req, url, BOP) as ShareView).autoOpen).toBe(autoOpen);
+    expect((bopPageDecision(req, url, BOP) as BopPageView).autoOpen).toBe(autoOpen);
   });
 });
 
 describe("arrivalUrl: where a paste lands", () => {
   const view = (cookie: string | null, who: Who, path = arrivalUrl(ID)) => {
     const { request: req, url } = request(path, cookie, who);
-    return shareDecision(req, url, BOP);
+    return bopPageDecision(req, url, BOP);
   };
 
-  it("is the bop's share page with the marker", () => {
+  it("is the bop's bop page with the marker", () => {
     expect(arrivalUrl(ID)).toBe(`/s/${ID}?made=1`);
   });
 
@@ -153,28 +153,28 @@ describe("arrivalUrl: where a paste lands", () => {
   });
 
   it("never Auto-opens on the page either, when the Saved music app's real link arrives", () => {
-    expect((view("saved-music-app=tidal", "person") as ShareView).autoOpen).toBeNull();
+    expect((view("saved-music-app=tidal", "person") as BopPageView).autoOpen).toBeNull();
   });
 
   it("marks the Maker, and gives the plain short link for the address bar", () => {
-    for (const cookie of [null, "saved-music-app=deezer"]) expect((view(cookie, "person") as ShareView).maker).toEqual({ address: `/s/${ID}` });
+    for (const cookie of [null, "saved-music-app=deezer"]) expect((view(cookie, "person") as BopPageView).maker).toEqual({ address: `/s/${ID}` });
   });
 
   it("marks nobody else: not a Receiver, not one who asked to see the page, not a Preview bot", () => {
-    expect((view(null, "person", `/s/${ID}`) as ShareView).maker).toBeNull();
-    expect((view("saved-music-app=deezer", "person", `/s/${ID}?show=1`) as ShareView).maker).toBeNull();
+    expect((view(null, "person", `/s/${ID}`) as BopPageView).maker).toBeNull();
+    expect((view("saved-music-app=deezer", "person", `/s/${ID}?show=1`) as BopPageView).maker).toBeNull();
     expect(outcome(view("saved-music-app=deezer", "bot"))).toEqual(show(null));
-    expect((view("saved-music-app=deezer", "bot") as ShareView).maker).toBeNull();
+    expect((view("saved-music-app=deezer", "bot") as BopPageView).maker).toBeNull();
   });
 });
 
-describe("shownUrl: the share page held back from Auto-open", () => {
+describe("shownUrl: the bop page held back from Auto-open", () => {
   it("shows the page even where the Saved music app has a real link, and marks no Maker", () => {
     expect(shownUrl(ID)).toBe(`/s/${ID}?show=1`);
     const { request: req, url } = request(shownUrl(ID), "saved-music-app=deezer", "person");
-    const view = shareDecision(req, url, BOP);
+    const view = bopPageDecision(req, url, BOP);
     expect(outcome(view)).toEqual(show("deezer", "opens-here deezer"));
-    expect((view as ShareView).maker).toBeNull();
+    expect((view as BopPageView).maker).toBeNull();
   });
 });
 
@@ -183,12 +183,12 @@ describe("changeDecision: /change", () => {
     ["Spotify saved, switch to Apple Music: saved and the landing page confirms", "saved-music-app=spotify", "person", "?music-app=apple", go("/?switched=apple", SAVE_COOKIE("apple"))],
     ["Spotify saved, switch to an unknown App: nothing changes", "saved-music-app=spotify", "person", "?music-app=napster", go("/")],
     ["Spotify saved, a Preview bot switching: nothing changes", "saved-music-app=spotify", "bot", "?music-app=apple", go("/")],
-    ["no app, switch to Apple Music: nothing saved, a first App is saved only from a share page", null, "person", "?music-app=apple", go("/")],
+    ["no app, switch to Apple Music: nothing saved, a first App is saved only from a bop page", null, "person", "?music-app=apple", go("/")],
     ["unknown app saved, switch to Apple Music: nothing saved", "saved-music-app=napster", "person", "?music-app=apple", go("/")],
     ["the old svc cookie, switch to Apple Music: nothing saved", "svc=spotify", "person", "?music-app=apple", go("/")],
 
-    ["Deezer saved, stop from a share page: cleared, back to it naming Deezer", "saved-music-app=deezer", "person", `?id=${ID}`, go(`/s/${ID}?stopped=deezer`, CLEARED_COOKIE)],
-    ["no app, stop from a share page: cleared, back to it naming nothing", null, "person", `?id=${ID}`, go(`/s/${ID}`, CLEARED_COOKIE)],
+    ["Deezer saved, stop from a bop page: cleared, back to it naming Deezer", "saved-music-app=deezer", "person", `?id=${ID}`, go(`/s/${ID}?stopped=deezer`, CLEARED_COOKIE)],
+    ["no app, stop from a bop page: cleared, back to it naming nothing", null, "person", `?id=${ID}`, go(`/s/${ID}`, CLEARED_COOKIE)],
     ["Tidal saved, Ask each time: cleared, landing page naming Tidal", "saved-music-app=tidal", "person", "", go("/?stopped=tidal", CLEARED_COOKIE)],
     ["no app, Ask each time: cleared, landing page", null, "person", "", go("/", CLEARED_COOKIE)],
     ["Deezer saved, a malformed id: cleared, landing page", "saved-music-app=deezer", "person", "?id=//evil.example", go("/?stopped=deezer", CLEARED_COOKIE)],

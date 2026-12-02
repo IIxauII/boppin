@@ -1,6 +1,6 @@
-// Renders the real share page for one bop, and the landing page, as the Worker answers them, so the
+// Renders the real bop page for one bop, and the landing page, as the Worker answers them, so the
 // checks drive the same markup, styles, CSP and scripts without a Worker or a Bop's object behind them.
-import { shareOutcome } from "../src/share-outcome";
+import { bopPageOutcome } from "../src/bop-page-outcome";
 import { pageResponse } from "../src/layout";
 import { landingContext, landingPage } from "../src/landing";
 import { suggestAnswer } from "../src/suggestions";
@@ -30,7 +30,7 @@ export const ID = "Ab3dE9xZ";
 export const PAGE = `https://boppin.test/s/${ID}`;
 export const LIVE = `${PAGE.replace(/^https/, "wss")}/live`;
 export const LINKS = `${PAGE}/links`;
-/** Where a paste of the bop lands: its share page, as the Maker. */
+/** Where a paste of the bop lands: its bop page, as the Maker. */
 export const ARRIVAL = new URL(arrivalUrl(ID), PAGE).href;
 const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
 const BOP: Bop = {
@@ -73,7 +73,7 @@ export async function render(
   // Node's Request drops the `cf` a Worker's request carries.
   Object.defineProperty(request, "cf", { value: { country } });
   const bop = everyAppASearch ? EVERY_APP_A_SEARCH : BOP;
-  const outcome = shareOutcome(request, new URL(request.url), { ...bop, recording: { ...bop.recording, ...song } }, looking);
+  const outcome = bopPageOutcome(request, new URL(request.url), { ...bop, recording: { ...bop.recording, ...song } }, looking);
   return fulfilment(outcome instanceof Response ? outcome : pageResponse(outcome));
 }
 

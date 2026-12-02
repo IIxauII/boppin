@@ -53,7 +53,7 @@ The Worker's tests run in the Workers runtime and never touch the network: they 
 recorded responses in `worker/test/fixtures/`, whose README says where and how each was
 recorded. The website's and the libraries' tests run under Node.
 
-The pages' browser-side scripts (share page and landing page) are covered by
+The pages' browser-side scripts (bop page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
 `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).

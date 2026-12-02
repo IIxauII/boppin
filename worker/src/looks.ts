@@ -32,7 +32,7 @@ export interface Looks {
   /** `ownHost` is the host boppin is served from for this request, so a pasted link to one of its own bops is recognised. */
   paste(input: string, ownHost?: string): Promise<Pasted>;
   /**
-   * A share page opening. A person's opening starts a re-check when the bop is due and no look runs;
+   * A bop page opening. A person's opening starts a re-check when the bop is due and no look runs;
    * a Preview bot's never does. Null when there is no such bop.
    */
   open(id: string, byPerson: boolean): Promise<Opened | null>;
@@ -170,7 +170,7 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   }
 
   // A share ID is random, so a missing one has nothing to look up.
-  if (parsed.kind === "share") {
+  if (parsed.kind === "bop") {
     const bop = await store.find({ id: parsed.id });
     if (bop === null) throw new PasteError("not_found", "That boppin link doesn't exist any more. Paste the song link from your music app instead.");
     return reuse(bop, deps);

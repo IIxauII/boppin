@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linksRoute, liveRoute, shareRoute } from "../src/share-route";
+import { linksRoute, liveRoute, bopPageRoute } from "../src/bop-page-route";
 import { searchLink } from "../src/apps/app-links";
 import type { AppId } from "@boppin/catalog";
 import type { Bop, LinksAnswer } from "@boppin/bop";
@@ -28,7 +28,7 @@ type Visit = RequestInit & { query?: string; country?: string | null };
 
 function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
-  return shareRoute(request, new URL(request.url), id, open);
+  return bopPageRoute(request, new URL(request.url), id, open);
 }
 
 /** The data attributes the page's script reads. */
@@ -37,14 +37,14 @@ function liveData(page: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
 
-/** A share page's Apps top to bottom: the buttons that show, and the ones behind "More apps". */
+/** A bop page's Apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function apps(page: string): { shown: string[]; more: string[] } {
   const ids = (part: string) => [...part.matchAll(/<a class="app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
   const [shown = "", more = ""] = page.split("<details");
   return { shown: ids(shown), more: ids(more) };
 }
 
-/** One App's button on a share page, from its opening tag to its closing one. */
+/** One App's button on a bop page, from its opening tag to its closing one. */
 function appRow(page: string, app: AppId): string {
   return new RegExp(`<a class="app [^>]*data-music-app="${app}".*?</a>`, "s").exec(page)?.[0] ?? "";
 }
@@ -55,7 +55,7 @@ async function appsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: strin
   return apps(await response.text());
 }
 
-describe("shareRoute: the Apps of a share page", () => {
+describe("bopPageRoute: the Apps of a bop page", () => {
   it("orders them by the visitor's country, five showing and the rest behind \"More apps\"", async () => {
     expect(await appsFor({ country: "DE" })).toEqual({ shown: ["spotify", "youtube", "amazon", "apple", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
     expect(await appsFor({ country: "FR" })).toEqual({ shown: ["spotify", "deezer", "youtube", "apple", "amazon"], more: ["qobuz", "tidal", "soundcloud", "audiomack", "bandcamp", "qqmusic"] });
@@ -133,7 +133,7 @@ describe("shareRoute: the Apps of a share page", () => {
   });
 });
 
-describe("shareRoute: GET /s/<id>", () => {
+describe("bopPageRoute: GET /s/<id>", () => {
   it("asks the bop store only for a well-formed id, and only once", async () => {
     const { open, asked } = store();
     for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"]) await visit(id, open);
@@ -158,7 +158,7 @@ describe("shareRoute: GET /s/<id>", () => {
     expect(page).toContain("It may have been mistyped. You can make a new one in a few seconds.");
   });
 
-  it("shows the share page for a bop that exists, listening for nothing when no look runs", async () => {
+  it("shows the bop page for a bop that exists, listening for nothing when no look runs", async () => {
     const response = await visit(ID, store().open);
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");

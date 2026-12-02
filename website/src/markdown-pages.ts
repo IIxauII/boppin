@@ -1,4 +1,4 @@
-// The landing and share pages in markdown: what the page says, and the form it offers written out
+// The landing and bop pages in markdown: what the page says, and the form it offers written out
 // as the request it posts, so an agent can make a bop the way the paste box does.
 
 import { inVisitorOrder, appName } from "@boppin/catalog";
@@ -7,7 +7,7 @@ import type { LandingContext } from "./landing";
 import { SITE_NAME, SITE_PITCH } from "./layout";
 import { mdLink, mdText } from "./markdown";
 import { sourceMusicAppNames } from "@boppin/paste";
-import type { SharePageContext } from "./share";
+import type { BopPageContext } from "./bop-page";
 
 function makeALink(context: LandingContext): string {
   const { origin } = context;
@@ -15,7 +15,7 @@ function makeALink(context: LandingContext): string {
 
 Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}/api/paste: a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}.
 
-- A song link answers with a redirect to its share page, which gives its short link.
+- A song link answers with a redirect to its bop page, which gives its short link.
 - A song's name is refused: finding a song by name takes the landing page's script.
 
 ${mdLink("Privacy and terms", `${origin}/privacy`)}`;
@@ -33,7 +33,7 @@ function duration(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function shareMarkdown(bop: Bop, context: SharePageContext): string {
+export function bopPageMarkdown(bop: Bop, context: BopPageContext): string {
   const { recording } = bop;
   const facts = [
     recording.artist.length > 0 ? `Artist: ${mdText(recording.artist)}` : null,

@@ -82,7 +82,7 @@ function appleHeld(routes: Record<string, Recorded | (() => Recorded)> = HEALTHY
   return { fetch, release };
 }
 
-/** A share page's socket: every message it got, and whether it was closed. */
+/** A bop page's socket: every message it got, and whether it was closed. */
 async function listen(request: Requester, id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {
   const response = await request(`/s/${id}/live`, { headers: { Upgrade: "websocket" } });
   expect(response.status).toBe(101);
@@ -98,7 +98,7 @@ beforeEach(resetBops);
 
 // The paste itself is tested through its interface in looks.test.ts. These cover the HTTP around it.
 describe("POST /api/paste", () => {
-  it("answers a new song's form post with a 303 to its share page as the Maker, a cache MISS and the calls made before the answer", async () => {
+  it("answers a new song's form post with a 303 to its bop page as the Maker, a cache MISS and the calls made before the answer", async () => {
     const { request } = setup();
     const response = await postForm(request, `${SPOTIFY_LINK}?si=abc`);
     expect(response.status).toBe(303);
@@ -277,7 +277,7 @@ describe("landing page", () => {
     );
   });
 
-  it("takes a form post to the share page, where Copy is filled for the Maker", async () => {
+  it("takes a form post to the bop page, where Copy is filled for the Maker", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     const page = await (await request(`/s/${id}?made=1`)).text();
@@ -331,19 +331,19 @@ describe("landing page", () => {
     );
   });
 
-  it("redirects an old landing address for good to its share page, which then doesn't Auto-open", async () => {
+  it("redirects an old landing address for good to its bop page, which then doesn't Auto-open", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     const old = await request(`/?r=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(old.status).toBe(301);
     expect(old.headers.get("Location")).toBe(`/s/${id}?show=1`);
-    // Deezer has a real link for this bop, so without `?show=` the share page Auto-opens it.
+    // Deezer has a real link for this bop, so without `?show=` the bop page Auto-opens it.
     expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
     const opened = await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(opened.status).toBe(200);
   });
 
-  it("redirects an old landing address with a made-up ID to the share page's \"This link doesn't exist\"", async () => {
+  it("redirects an old landing address with a made-up ID to the bop page's \"This link doesn't exist\"", async () => {
     const { request } = setup();
     const old = await request("/?r=AAAAAAAA");
     expect(old.status).toBe(301);
@@ -385,10 +385,10 @@ describe("landing page", () => {
     expect(page).toContain(`value="${"a".repeat(2048)}"`);
   });
 
-  it("lands a Maker with a Saved music app on the share page, not in the App", async () => {
+  it("lands a Maker with a Saved music app on the bop page, not in the App", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    // Deezer has a real link for this bop, so without the marker the share page Auto-opens it.
+    // Deezer has a real link for this bop, so without the marker the bop page Auto-opens it.
     expect((await request(`/s/${id}`, { headers: { Cookie: "saved-music-app=deezer" } })).status).toBe(302);
     const landed = await request(`/s/${id}?made=1`, { headers: { Cookie: "saved-music-app=deezer" } });
     expect(landed.status).toBe(200);
@@ -558,7 +558,7 @@ describe("GET /s/<id>", () => {
     expect(page).toContain(`<a href="/change?id=${id}" rel="nofollow">Stop auto-opening Tidal</a>`);
   });
 
-  it("ignores an svc cookie from before the rename: the share page, no Auto-open", async () => {
+  it("ignores an svc cookie from before the rename: the bop page, no Auto-open", async () => {
     const { id, request } = await seeded();
     const response = await request(`/s/${id}`, { headers: { Cookie: "svc=deezer" } });
     expect(response.status).toBe(200);
@@ -605,7 +605,7 @@ describe("GET /s/<id>", () => {
     expect(await storedTables("Zz9Yy8Xx")).toEqual([]);
   });
 
-  it("escapes everything that came from a music service, and falls back to the default share image", async () => {
+  it("escapes everything that came from a music service, and falls back to the default preview image", async () => {
     const { request } = setup();
     const bop = await seedBop(
       { title: '<img src=x onerror=alert(1)> "Quoted"', artist: "Tom & Jerry <b>", album: null, durationMs: null, artworkUrl: null, isrc: null },
@@ -620,7 +620,7 @@ describe("GET /s/<id>", () => {
   });
 });
 
-describe("a share page while a look runs", () => {
+describe("a bop page while a look runs", () => {
   it("listens while the paste's look runs, which stores Apple's link after the paste's answer", async () => {
     const apple = appleHeld();
     const { request, settled } = setup(apple.fetch);
@@ -655,7 +655,7 @@ describe("a share page while a look runs", () => {
     ]);
   });
 
-  it("swaps in the real links MusicBrainz knows by ISRC on a share page shown before they were found", async () => {
+  it("swaps in the real links MusicBrainz knows by ISRC on a bop page shown before they were found", async () => {
     const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
     const { request, settled } = setup();
     const id = await paste(request, SPOTIFY_LINK);
@@ -738,7 +738,7 @@ describe("a share page while a look runs", () => {
     expect((await request("/s/AAAAAAAA/links")).status).toBe(404);
   });
 
-  it("opens the share page's socket to the bop's object at /s/<id>/live, for a bop that exists", async () => {
+  it("opens the bop page's socket to the bop's object at /s/<id>/live, for a bop that exists", async () => {
     const { request, settled } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     await settled();
@@ -770,7 +770,7 @@ describe("www", () => {
 });
 
 describe("GET /change", () => {
-  it("clears the cookie and returns to the share page, naming the app it stopped", async () => {
+  it("clears the cookie and returns to the bop page, naming the app it stopped", async () => {
     const { request } = setup();
     const response = await request("/change?id=Ab3dE9xZ", { headers: { Cookie: "saved-music-app=deezer" } });
     expect(response.status).toBe(302);
@@ -778,7 +778,7 @@ describe("GET /change", () => {
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
   });
 
-  it("says which app stopped auto-opening, on the share page and the landing page", async () => {
+  it("says which app stopped auto-opening, on the bop page and the landing page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     const message = "Links won't open in Tidal automatically any more.";
@@ -843,16 +843,16 @@ describe("switching the Saved music app on the landing page", () => {
     expect(page).not.toContain("<summary>Change</summary>");
   });
 
-  it("shows no Change menu without a Saved music app, and leaves the share page's own footer link", async () => {
+  it("shows no Change menu without a Saved music app, and leaves the bop page's own footer link", async () => {
     const { request } = setup();
     const landing = await (await request("/")).text();
     expect(landing).not.toContain("<summary>Change</summary>");
     expect(landing).not.toContain("/change");
 
     const id = await paste(request, SPOTIFY_LINK);
-    const sharePage = await (await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } })).text();
-    expect(sharePage).toContain(`<a href="/change?id=${id}" rel="nofollow">Stop auto-opening Deezer</a>`);
-    expect(sharePage).not.toContain("<summary>Change</summary>");
+    const bopPage = await (await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } })).text();
+    expect(bopPage).toContain(`<a href="/change?id=${id}" rel="nofollow">Stop auto-opening Deezer</a>`);
+    expect(bopPage).not.toContain("<summary>Change</summary>");
   });
 });
 
@@ -868,7 +868,7 @@ describe("GET /robots.txt and /sitemap.xml", () => {
     );
   });
 
-  it("lists the indexed pages, and no share page, as a Sitemaps protocol urlset", async () => {
+  it("lists the indexed pages, and no bop page, as a Sitemaps protocol urlset", async () => {
     const { request } = setup();
     const response = await request("/sitemap.xml");
     expect(response.status).toBe(200);
@@ -940,7 +940,7 @@ describe("GET /privacy", () => {
 describe("the Privacy and terms link", () => {
   const LINK = '<a href="/privacy">Privacy and terms</a>';
 
-  it("is on the landing page, a share page and the not-found page", async () => {
+  it("is on the landing page, a bop page and the not-found page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     for (const path of ["/", `/s/${id}`, "/s/AAAAAAAA", "/nothing-here"]) {
@@ -1014,7 +1014,7 @@ describe("markdown for agents", () => {
     }
   });
 
-  it("answers a share page with the song, its short link and every app's link, search links marked", async () => {
+  it("answers a bop page with the song, its short link and every app's link, search links marked", async () => {
     const { request, settled } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     await settled();
@@ -1045,7 +1045,7 @@ describe("markdown for agents", () => {
     expect(text).toContain("boppin is still looking for direct links. Ask again in 35 seconds for the ones it finds.");
   });
 
-  it("answers a form post the way the paste box does, and the share page it leads to with the short link", async () => {
+  it("answers a form post the way the paste box does, and the bop page it leads to with the short link", async () => {
     const { request } = setup();
     const posted = await request("/api/paste", {
       method: "POST",

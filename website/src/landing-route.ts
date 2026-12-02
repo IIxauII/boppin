@@ -14,7 +14,7 @@ const ECHO_LIMIT = 2048;
 
 /**
  * `/?r=<id>` once showed a finished bop under the paste box. Such links are still around, so they go
- * to the share page, unlooked-up: the share page answers for an ID that doesn't exist.
+ * to the bop page, unlooked-up: the bop page answers for an ID that doesn't exist.
  */
 export function landingRoute(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage): Response {
   const id = url.searchParams.get("r");

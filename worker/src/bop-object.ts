@@ -60,14 +60,14 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
  * The one home of one bop, named by its share ID. The bop rules live in the bop store
  * (`src/bop-store.ts`); this object only keeps the rows, each write in one transaction.
  *
- * The tables are made by the first write, so a visit to a made-up share link leaves no object behind.
+ * The tables are made by the first write, so a visit to a made-up short link leaves no object behind.
  *
  * A look's lock is the object's alarm, set to when the lock frees itself. Each storage call holds
  * the object's input gate, so two pastes of one song make one bop, in either order, and twenty
  * openings start one look. A call that reads, awaits and then writes can still interleave with
  * another between its awaits: `queuedAnswered` keeps others out while it updates the wait.
  *
- * Open share pages connect by WebSocket (Hibernation API) while a look runs. Each link the look
+ * Open bop pages connect by WebSocket (Hibernation API) while a look runs. Each link the look
  * turns real goes to them in the call that stores it; the look's end, or its lock running out,
  * sends `done` and closes them.
  */
@@ -194,7 +194,7 @@ export class BopsObject extends DurableObject<Env> {
     return { bop: this.rows()!, queued };
   }
 
-  /** A share page's socket. A page that connects when no look runs gets the snapshot and `done` at once. */
+  /** A bop page's socket. A page that connects when no look runs gets the snapshot and `done` at once. */
   override async fetch(request: Request): Promise<Response> {
     const bop = this.rows();
     if (bop === null) return new Response("No such bop", { status: 404 });

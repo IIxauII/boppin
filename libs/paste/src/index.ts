@@ -8,7 +8,7 @@ export {
   songSearchWords,
   type IsrcRef,
   type ParsedLink,
-  type ShareRef,
+  type BopRef,
   type ShortRef,
   type TrackRef,
   type Words,

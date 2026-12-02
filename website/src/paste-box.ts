@@ -80,7 +80,7 @@ document.addEventListener("input", function (event) {
   if (event.target.id === "url") clearError(event.target);
 });
 
-// A page the bfcache brings back is the one left for the share page, still busy: that paste is
+// A page the bfcache brings back is the one left for the bop page, still busy: that paste is
 // done, so the box is ready for the next.
 window.addEventListener("pageshow", function (event) {
   var input = document.getElementById("url");
@@ -97,7 +97,7 @@ function convert(form, picked) {
   if (!picked && !input.value.trim()) { input.focus(); return; }
   var pasted = picked || input.value;
   setBusy(form, true);
-  // The answer says where to go rather than being the page, so the share page is opened once, by a
+  // The answer says where to go rather than being the page, so the bop page is opened once, by a
   // plain navigation the box stays busy through. A refused pick leaves the typed words in the box.
   fetch(form.action, { method: "POST", body: new URLSearchParams({ url: pasted }), headers: { Accept: "application/json" } })
     .then(function (response) { return response.json(); })

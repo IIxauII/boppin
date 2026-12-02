@@ -17,7 +17,7 @@ export type Notice =
   | { kind: "stopped"; app: AppId }
   | { kind: "switched"; app: AppId };
 
-export interface ShareView {
+export interface BopPageView {
   current: AppId | null;
   notice: Extract<Notice, { kind: "saved" | "opens-here" | "stopped" }> | null;
   stopUrl: string | null;
@@ -85,31 +85,31 @@ const STOP_URL = "/change";
 /** Marks the Maker's arrival. It holds back Auto-open, as `show` does, and changes nothing else. */
 const MADE = "made";
 
-function sharePath(shareId: string): string {
+function bopPagePath(shareId: string): string {
   return `/s/${shareId}`;
 }
 
 /** Where a paste lands, for the Maker. */
 export function arrivalUrl(shareId: string): string {
-  return `${sharePath(shareId)}?${MADE}=1`;
+  return `${bopPagePath(shareId)}?${MADE}=1`;
 }
 
-/** The share page, shown without Auto-opening. */
+/** The bop page, shown without Auto-opening. */
 export function shownUrl(shareId: string): string {
-  return `${sharePath(shareId)}?show=1`;
+  return `${bopPagePath(shareId)}?show=1`;
 }
 
 function stopUrl(shareId: string): string {
   return `${STOP_URL}?id=${shareId}`;
 }
 
-/** Only a real track link is worth Auto-opening: a search link or no link shows the share page. */
+/** Only a real track link is worth Auto-opening: a search link or no link shows the bop page. */
 function autoOpenLink(bop: Bop, app: AppId): AppLink | null {
   const link = bop.links.find((candidate) => candidate.musicApp === app);
   return link !== undefined && isRealMatch(link.match) ? link : null;
 }
 
-export function shareDecision(request: Request, url: URL, bop: Bop): Response | ShareView {
+export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
   const id = bop.recording.id;
   const who = visitor(request);
 
@@ -127,15 +127,15 @@ export function shareDecision(request: Request, url: URL, bop: Bop): Response | 
   const current = who.bot ? null : who.saved;
   return {
     current,
-    notice: shareNotice(url, bop, current),
+    notice: bopPageNotice(url, bop, current),
     stopUrl: current === null ? null : stopUrl(id),
     autoOpen,
-    maker: made && !who.bot ? { address: sharePath(id) } : null,
-    saveUrl: (app) => `${sharePath(id)}?${MUSIC_APP_PARAM}=${app}`,
+    maker: made && !who.bot ? { address: bopPagePath(id) } : null,
+    saveUrl: (app) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${app}`,
   };
 }
 
-function shareNotice(url: URL, bop: Bop, current: AppId | null): ShareView["notice"] {
+function bopPageNotice(url: URL, bop: Bop, current: AppId | null): BopPageView["notice"] {
   const stopped = appParam(url, "stopped");
   if (stopped !== null) return { kind: "stopped", app: stopped };
   if (current === null) return null;
@@ -144,7 +144,7 @@ function shareNotice(url: URL, bop: Bop, current: AppId | null): ShareView["noti
   return autoOpenLink(bop, current) === null ? null : { kind: "opens-here", app: current };
 }
 
-/** A browser with no Saved music app can't switch: a first App is saved only from a share page. */
+/** A browser with no Saved music app can't switch: a first App is saved only from a bop page. */
 export function changeDecision(request: Request, url: URL): Response {
   const who = visitor(request);
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
@@ -154,7 +154,7 @@ export function changeDecision(request: Request, url: URL): Response {
   }
   const id = url.searchParams.get("id");
   const query = who.saved === null ? "" : `?stopped=${who.saved}`;
-  const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${sharePath(id)}${query}` : `/${query}`;
+  const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : `/${query}`;
   return redirect(back, 302, { "Set-Cookie": clearedCookie() });
 }
 

@@ -6,7 +6,7 @@ import { describe, logError } from "./lib/log";
 import type { Pasted, Looks } from "./looks";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
-import { linksRoute, liveRoute, shareRoute } from "./share-route";
+import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
 
 export interface AppOptions {
@@ -57,7 +57,7 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
     if (pasted === null) return plain('Post the paste box\'s form: a field named "url".', 400);
 
     const { looks, sourceMusicApps } = options.looksFor(env);
-    // The page's script asks for JSON, so that it opens the share page once, by a plain navigation.
+    // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
     const json = asksForJson(request.headers.get("Accept"));
     let result: Pasted;
     try {
@@ -115,12 +115,12 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
         if (pathname === "/privacy") return privacyPage();
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const share = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname);
-        if (share !== null) {
-          const id = share[1] as string;
-          if (share[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));
-          if (share[2] === "links") return await linksRoute(id, find);
-          return await shareRoute(request, url, id, async (bopId, byPerson) => {
+        const bopPath = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname);
+        if (bopPath !== null) {
+          const id = bopPath[1] as string;
+          if (bopPath[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));
+          if (bopPath[2] === "links") return await linksRoute(id, find);
+          return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
             const opened = await looks.open(bopId, byPerson);
             if (opened?.look) ctx.waitUntil(opened.look);
             return opened;

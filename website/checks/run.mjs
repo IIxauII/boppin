@@ -1,4 +1,4 @@
-// The website's tests run no browser, so this is the only place the share page's and the
+// The website's tests run no browser, so this is the only place the bop page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // /s/<id>/links, /api/paste, /api/suggest and every address outside the site.
 import { mkdtempSync, rmSync } from "node:fs";
@@ -685,10 +685,10 @@ const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, De
  * /api/suggest. `failed` opens it on a failed paste of those words. `suggest(words)` answers a
  * call: its rows and how long it takes (a link gets the paste mark). /api/paste answers only once
  * `held` resolves, and `answer` says how: "bop" as the Worker answers a paste that makes the bop
- * (JSON to the script, the share page to a form post), "refused" as it answers one it
+ * (JSON to the script, the bop page to a form post), "refused" as it answers one it
  * refuses, "fail-fetch" by failing the script's post (a plain submit then gets the bop). `posts`
- * says which of the two sent each. `loads` lists each load of the landing page and the share page.
- * The share page is rendered with the Saved music app in `cookie`, and `socket(ws)` plays the Bop's
+ * says which of the two sent each. `loads` lists each load of the landing page and the bop page.
+ * The bop page is rendered with the Saved music app in `cookie`, and `socket(ws)` plays the Bop's
  * object for it. `beforeLoad(context)` runs before the page loads.
  */
 async function openLanding({ script = true, failed = null, viewport = { width: 390, height: 844 }, suggest = () => ({ rows: SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null, beforeLoad } = {}) {
@@ -1311,7 +1311,7 @@ for (const [name, options] of [
 }
 
 {
-  // The page left for the share page is busy, and the bfcache gives it back as it was left. Here the
+  // The page left for the bop page is busy, and the bfcache gives it back as it was left. Here the
   // post is never answered, so the box stays busy; the check fires pageshow itself, as a real
   // back/forward in Playwright's Chromium may give a fresh page instead.
   const neverAnswered = new Promise(() => {});
@@ -1343,16 +1343,16 @@ const copyLook = (page) =>
     const style = getComputedStyle(copy);
     return { filled: copy.classList.contains("filled"), inkBackground: style.backgroundColor === ink, clear: style.backgroundColor === "rgba(0, 0, 0, 0)", visible: copy.checkVisibility() };
   });
-const landsOnShare = (page) => settled(() => page.url(), PAGE);
+const landsOnBopPage = (page) => settled(() => page.url(), PAGE);
 
 {
   const { page, context, posts, loads, problems } = await openLanding();
   await paste(page, SPOTIFY_LINK);
-  const now = await landsOnShare(page);
+  const now = await landsOnBopPage(page);
   await page.waitForLoadState();
   const maker = await copyLook(page);
-  const shareLoads = loads.filter((url) => url.startsWith(PAGE));
-  check("a pasted link ends on its share page, opened once, with Copy filled and the address bar showing the plain short link", now === PAGE && JSON.stringify(shareLoads) === JSON.stringify([ARRIVAL]) && maker.filled && maker.inkBackground && maker.visible && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }]) && problems.length === 0, JSON.stringify({ now, shareLoads, maker, posts, problems }));
+  const bopPageLoads = loads.filter((url) => url.startsWith(PAGE));
+  check("a pasted link ends on its bop page, opened once, with Copy filled and the address bar showing the plain short link", now === PAGE && JSON.stringify(bopPageLoads) === JSON.stringify([ARRIVAL]) && maker.filled && maker.inkBackground && maker.visible && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }]) && problems.length === 0, JSON.stringify({ now, bopPageLoads, maker, posts, problems }));
   await page.reload();
   const receiver = await copyLook(page);
   check("reloading it shows both buttons outlined", page.url() === PAGE && !receiver.filled && receiver.clear && receiver.visible, JSON.stringify({ now: page.url(), receiver }));
@@ -1363,10 +1363,10 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   const { page, context, posts, loads, problems } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
-  const now = await landsOnShare(page);
+  const now = await landsOnBopPage(page);
   await page.waitForLoadState();
   const maker = await copyLook(page);
-  check("a picked Suggestion ends on its share page, opened once, with Copy filled and the plain short link in the address bar", now === PAGE && loads.filter((url) => url.startsWith(PAGE)).length === 1 && maker.filled && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SUGGESTED_ROWS[0].link }]) && problems.length === 0, JSON.stringify({ now, loads, maker, posts, problems }));
+  check("a picked Suggestion ends on its bop page, opened once, with Copy filled and the plain short link in the address bar", now === PAGE && loads.filter((url) => url.startsWith(PAGE)).length === 1 && maker.filled && JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SUGGESTED_ROWS[0].link }]) && problems.length === 0, JSON.stringify({ now, loads, maker, posts, problems }));
   await context.close();
 }
 
@@ -1381,11 +1381,11 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
     },
   });
   await paste(page, SPOTIFY_LINK);
-  await landsOnShare(page);
+  await landsOnBopPage(page);
   await appleTurnsReal(page, 5000).catch(() => {});
   await wait(500);
   const apple = await appleState(page);
-  check("a Maker with a Saved music app stays on the share page when that App's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
+  check("a Maker with a Saved music app stays on the bop page when that App's real link arrives, which turns its button real", page.url() === PAGE && !apple.search && apple.href === APPLE && problems.length === 0, JSON.stringify({ now: page.url(), apple, problems }));
   await context.close();
 }
 
@@ -1419,14 +1419,14 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   await page.keyboard.press("Enter");
   await page.waitForLoadState();
   const title = await page.locator("h1.title").textContent().catch(() => null);
-  check("without the script a submitted link ends on its share page", title === "Never Gonna Give You Up" && JSON.stringify(posts) === JSON.stringify([{ by: "form", url: SPOTIFY_LINK }]), JSON.stringify({ title, now: page.url(), posts }));
+  check("without the script a submitted link ends on its bop page", title === "Never Gonna Give You Up" && JSON.stringify(posts) === JSON.stringify([{ by: "form", url: SPOTIFY_LINK }]), JSON.stringify({ title, now: page.url(), posts }));
   await context.close();
 }
 
 {
   const { page, context, suggests, problems } = await openLanding();
   await paste(page, SPOTIFY_LINK);
-  await landsOnShare(page);
+  await landsOnBopPage(page);
   await page.waitForLoadState();
   await page.goBack();
   await page.waitForLoadState();
@@ -1437,7 +1437,7 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   });
   await typeUntilSuggested(page, "blinding lig");
   const rows = (await shownRows(page)).length;
-  check("back from the share page shows the paste box empty and ready", page.url() === LANDING && JSON.stringify(back) === '{"text":"","busy":false,"errors":0}' && rows === 5 && JSON.stringify(suggests) === '["blinding lig"]' && problems.length === 0, JSON.stringify({ now: page.url(), back, rows, suggests, problems }));
+  check("back from the bop page shows the paste box empty and ready", page.url() === LANDING && JSON.stringify(back) === '{"text":"","busy":false,"errors":0}' && rows === 5 && JSON.stringify(suggests) === '["blinding lig"]' && problems.length === 0, JSON.stringify({ now: page.url(), back, rows, suggests, problems }));
   await context.close();
 }
 
@@ -1445,8 +1445,8 @@ const landsOnShare = (page) => settled(() => page.url(), PAGE);
   const { page, context, posts } = await openLanding({ answer: "fail-fetch" });
   await paste(page, SPOTIFY_LINK);
   await settled(() => posts.length, 2);
-  const now = await landsOnShare(page);
-  check("a paste whose post fails is submitted again as a plain form, and ends on the share page", JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }, { by: "form", url: SPOTIFY_LINK }]) && now === PAGE, JSON.stringify({ posts, now }));
+  const now = await landsOnBopPage(page);
+  check("a paste whose post fails is submitted again as a plain form, and ends on the bop page", JSON.stringify(posts) === JSON.stringify([{ by: "script", url: SPOTIFY_LINK }, { by: "form", url: SPOTIFY_LINK }]) && now === PAGE, JSON.stringify({ posts, now }));
   await context.close();
 }
 

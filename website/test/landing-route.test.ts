@@ -11,7 +11,7 @@ function visit(path: string): Response {
 }
 
 describe("landingRoute: GET /", () => {
-  it.each([`/?r=${ID}`, "/?r=AAAAAAAA", `/?r=${ID}&stopped=tidal`])("redirects %s for good to its share page, held back from Auto-open", (path) => {
+  it.each([`/?r=${ID}`, "/?r=AAAAAAAA", `/?r=${ID}&stopped=tidal`])("redirects %s for good to its bop page, held back from Auto-open", (path) => {
     const response = visit(path);
     expect(response.status).toBe(301);
     expect(response.headers.get("Location")).toBe(`/s/${new URL(path, ORIGIN).searchParams.get("r")}?show=1`);

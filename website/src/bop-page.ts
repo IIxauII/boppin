@@ -1,10 +1,10 @@
 import { inVisitorOrder, type Country, appName, type AppId } from "@boppin/catalog";
-import type { ShareView } from "./saved-music-app";
+import type { BopPageView } from "./saved-music-app";
 import { isRealMatch, LOOK_LOCK_MS, type AppLink, type Bop } from "@boppin/bop";
 import { appIcon } from "./app-icons";
 import { html, trusted, type SafeHtml } from "./html";
 import { PRIVACY_LINK, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOptions } from "./layout";
-import { shareMarkdown } from "./markdown-pages";
+import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { pageScript } from "./scripts";
 
@@ -32,7 +32,7 @@ function appButton(link: AppLink, saveUrl: string, saved: boolean): SafeHtml {
 }
 
 // The record's label is the same cover image, so it costs no second download.
-function artwork(bop: Bop, shareUrl: string): SafeHtml {
+function artwork(bop: Bop, shortLink: string): SafeHtml {
   const { recording } = bop;
   // Where the click's "Copied" shows (flash() in scripts.ts), read out by screen readers too.
   const copied = trusted('<span class="copied" role="status" data-flash></span>');
@@ -43,7 +43,7 @@ function artwork(bop: Bop, shareUrl: string): SafeHtml {
     label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
-  return html`<div class="cover" data-spin data-copy="${shareUrl}" data-copy-failed="Couldn't copy" title="Copy link"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
+  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="Couldn't copy" title="Copy link"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
 }
 
 const CHEVRON = trusted(
@@ -72,14 +72,14 @@ const SHARE_ICON = trusted(
 
 // Both need the page's script, which unhides them. "Copied" goes in a status region beside Copy.
 // Copy is filled for the Maker, who came to copy the link.
-function passOn(shareUrl: string, headline: string, maker: boolean): SafeHtml {
+function passOn(shortLink: string, headline: string, maker: boolean): SafeHtml {
   return html`<div class="pass-on" hidden>
-      <span class="copy"><button class="round${maker ? " filled" : ""}" type="button" data-copy="${shareUrl}" data-copy-failed="Couldn't copy" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><span class="said" id="copy-said" role="status"></span></span>
-      <button class="round" type="button" data-share="${shareUrl}" data-title="${headline}" aria-label="Share" title="Share" hidden>${SHARE_ICON}</button>
+      <span class="copy"><button class="round${maker ? " filled" : ""}" type="button" data-copy="${shortLink}" data-copy-failed="Couldn't copy" data-flash-in="copy-said" aria-label="Copy link" title="Copy link">${COPY_ICON}</button><span class="said" id="copy-said" role="status"></span></span>
+      <button class="round" type="button" data-share="${shortLink}" data-title="${headline}" aria-label="Share" title="Share" hidden>${SHARE_ICON}</button>
     </div>`;
 }
 
-function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headline: string): SafeHtml {
+function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline: string): SafeHtml {
   const { recording } = bop;
   const { savedMusicAppView } = context;
   const button = (link: AppLink) => appButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.current);
@@ -88,7 +88,7 @@ function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headlin
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
     ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
-    ${passOn(shareUrl, headline, savedMusicAppView.maker !== null)}
+    ${passOn(shortLink, headline, savedMusicAppView.maker !== null)}
   </div>
   <nav class="apps" aria-label="Listen on">
     ${shown.map(button)}
@@ -96,11 +96,11 @@ function cardInfo(bop: Bop, context: SharePageContext, shareUrl: string, headlin
   </nav>`;
 }
 
-export interface SharePageContext {
+export interface BopPageContext {
   origin: string;
   /** Null for no country, and for a Preview bot whatever its request says. */
   country: Country | null;
-  savedMusicAppView: ShareView;
+  savedMusicAppView: BopPageView;
   /** A look for the bop is running: the page listens for its real links. */
   looking: boolean;
 }
@@ -203,10 +203,10 @@ document.addEventListener("click", function (event) {
 });`);
 
 /** Pure, so warm-up can run it. */
-export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptions {
+export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const { recording } = bop;
   const { savedMusicAppView } = context;
-  const shareUrl = `${context.origin}/s/${recording.id}`;
+  const shortLink = `${context.origin}/s/${recording.id}`;
   const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
   const live: Record<string, string> = context.looking
     ? { live: `/s/${recording.id}/live`, links: `/s/${recording.id}/links`, "auto-open": savedMusicAppView.autoOpen ?? "" }
@@ -215,22 +215,22 @@ export function sharePageOptions(bop: Bop, context: SharePageContext): PageOptio
   return {
     title: `${headline} · ${SITE_NAME}`,
     description: LISTEN_ON,
-    bodyClass: "share",
+    bodyClass: "bop-page",
     noindex: true,
     og: {
       type: "music.song",
       title: headline,
       description: LISTEN_ON,
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
-      url: shareUrl,
+      url: shortLink,
     },
     data: { "saved-music-app": savedMusicAppView.current ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
-    markdown: () => shareMarkdown(bop, context),
-    body: html`<main class="share-wrap">
-  ${artwork(bop, shareUrl)}
+    markdown: () => bopPageMarkdown(bop, context),
+    body: html`<main class="bop-page-wrap">
+  ${artwork(bop, shortLink)}
   <div class="info">
-    ${cardInfo(bop, context, shareUrl, headline)}
+    ${cardInfo(bop, context, shortLink, headline)}
     ${noticeText(savedMusicAppView.notice)}
   </div>
 </main>

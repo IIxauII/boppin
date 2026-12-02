@@ -1,4 +1,4 @@
-// The order a share page lists the Catalog's Apps in for one visitor, and which of them show before
+// The order a bop page lists the Catalog's Apps in for one visitor, and which of them show before
 // "More apps". Everything here is a static table: nothing is looked up while a page is built.
 // The rows come from the per-country research for #85 (branch research/apps-by-country).
 
@@ -7,7 +7,7 @@ import { CATALOG, type AppId } from "./catalog";
 /** ISO 3166-1 alpha-2, upper case. */
 export type Country = string;
 
-/** Whose share page it is: where they are, and their Saved music app. */
+/** Whose bop page it is: where they are, and their Saved music app. */
 export interface Viewer {
   country: Country | null;
   saved: AppId | null;

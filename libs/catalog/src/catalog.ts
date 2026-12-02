@@ -17,7 +17,7 @@ export interface AppInfo {
 
 const q = encodeURIComponent;
 
-/** A share page orders them for its visitor (app-order.ts); this order only settles the Apps no row there names. */
+/** A bop page orders them for its visitor (app-order.ts); this order only settles the Apps no row there names. */
 export const CATALOG: readonly AppInfo[] = [
   {
     id: "spotify",

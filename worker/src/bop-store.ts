@@ -16,9 +16,9 @@ import type { TrackMeta } from "./types";
 export interface BopStore {
   /** A found bop is remembered for `pastedLinks` from now on. */
   find(way: WayIn, pastedLinks?: readonly string[]): Promise<Bop | null>;
-  /** A share page opening: the bop, and whether a look for it is running. */
+  /** A bop page opening: the bop, and whether a look for it is running. */
   open(id: string): Promise<{ bop: Bop; looking: boolean } | null>;
-  /** A share page's socket, answered by the bop's object. */
+  /** A bop page's socket, answered by the bop's object. */
   connect(id: string, request: Request): Promise<Response>;
   isDue(bop: Bop): boolean;
   recheckAsk(bop: Bop, source: TrackMeta | null): RecheckAsk;

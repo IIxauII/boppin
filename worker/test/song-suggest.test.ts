@@ -250,9 +250,9 @@ describe("a picked Suggestion", () => {
     const picked = await submit(weeknd!.link);
 
     expect(picked.status).toBe(303);
-    const sharePage = await (await request(picked.headers.get("Location")!)).text();
-    expect(sharePage).toContain('<h1 class="title">Blinding Lights</h1>');
-    expect(sharePage).toContain('<p class="artist">The Weeknd</p>');
+    const bopPage = await (await request(picked.headers.get("Location")!)).text();
+    expect(bopPage).toContain('<h1 class="title">Blinding Lights</h1>');
+    expect(bopPage).toContain('<p class="artist">The Weeknd</p>');
     await settled();
     await looksEnded();
   });

@@ -73,8 +73,8 @@ function form(url: string): Request {
   return new Request("https://boppin.test/api/paste", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url }).toString() });
 }
 
-/** Each App's match kind on the share page: `search` or `real`. */
-async function sharePage(fetch: Fetch, location: string): Promise<Record<string, string>> {
+/** Each App's match kind on the bop page: `search` or `real`. */
+async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
   const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
   return Object.fromEntries([...page.matchAll(/<a class="app app-([\w-]+)( is-search)?"/g)].map((match) => [match[1], match[2] === undefined ? "real" : "search"]));
 }
@@ -114,7 +114,7 @@ describe("binding adapter in a paste", () => {
     const response = await fetch(form(SPOTIFY_LINK));
     expect(response.status).toBe(303);
     await settled();
-    expect(await sharePage(fetch, response.headers.get("Location")!)).toMatchObject({ spotify: "real", deezer: "real", apple: "search" });
+    expect(await bopPage(fetch, response.headers.get("Location")!)).toMatchObject({ spotify: "real", deezer: "real", apple: "search" });
     expect(logged).toContainEqual({ event: "step_failed", step: "apple", error: "Worker exceeded CPU time limit." });
   });
 
@@ -149,11 +149,11 @@ const throughWorker: Fetch = (request) => exports.default.fetch(request);
 /** The look runs after the Worker's answer, where the test can't wait on it: read the page until Apple's link is in. */
 async function onceAppleIsIn(location: string): Promise<Record<string, string>> {
   for (let tries = 0; tries < 50; tries++) {
-    const shown = await sharePage(throughWorker, location);
+    const shown = await bopPage(throughWorker, location);
     if (shown.apple === "real") return shown;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
-  return sharePage(throughWorker, location);
+  return bopPage(throughWorker, location);
 }
 
 /**

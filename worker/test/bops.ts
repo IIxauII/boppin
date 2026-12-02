@@ -11,7 +11,7 @@ let began = Date.now();
 /**
  * The runtime's time when the test began (`resetBops`): where a test's clock starts, to be stepped
  * forward from there. A bop and a line go by the runtime's time in ways no clock handed to a store
- * changes: the look lock is the alarm of the bop's object, the object answers a share page's
+ * changes: the look lock is the alarm of the bop's object, the object answers a bop page's
  * socket by `Date.now`, and a line stamps a failed answer by `Date.now`. So a lock taken on a
  * clock more than its 35 s behind has run out as it is taken, and on one a day behind a line's
  * failure no longer moves the bop's check back. The seconds a test itself takes are inside both.

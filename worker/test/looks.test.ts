@@ -933,7 +933,7 @@ describe("re-checking a known song", () => {
   });
 });
 
-describe("opening a share page", () => {
+describe("opening a bop page", () => {
   async function dueBop() {
     let clock = testStart();
     let itunes = NO_APPLE_MATCH;

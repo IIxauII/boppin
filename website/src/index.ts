@@ -10,5 +10,5 @@ export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";
 export { redirect } from "./redirect";
 export { arrivalUrl, changeDecision } from "./saved-music-app";
-export { shareOutcome } from "./share-outcome";
+export { bopPageOutcome } from "./bop-page-outcome";
 export { suggestAnswer } from "./suggestions";

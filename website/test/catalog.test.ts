@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "@boppin/catalog";
 import { appIcon } from "../src/app-icons";
-import { APP_ID_PATTERN } from "../src/share";
+import { APP_ID_PATTERN } from "../src/bop-page";
 
 // What one App is lives in several places, and the compiler checks only some of them. This walks
 // every Catalog entry through the pages'; the Worker's tests walk it through the Worker's, and
@@ -12,12 +12,12 @@ describe.each(CATALOG.map((app) => [app.id] as const))("the catalog's %s", (id) 
   });
 
   // The page puts the id into a selector, so it swaps no link in for an id its check refuses.
-  it("has an id the share page's script accepts", () => {
+  it("has an id the bop page's script accepts", () => {
     expect(id).toMatch(APP_ID_PATTERN);
   });
 });
 
-describe("the share page script's App id check", () => {
+describe("the bop page script's App id check", () => {
   it.each(["spotify", "qq-music", "music163"])("accepts %s", (id) => {
     expect(id).toMatch(APP_ID_PATTERN);
   });

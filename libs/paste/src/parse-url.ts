@@ -10,9 +10,9 @@ export type TrackRef = TrackOf<SourceMusicAppId>;
 /** Only a source music app whose entry has short-link hosts gives one. */
 export type ShortRef = ShortOf<SourceMusicAppId>;
 
-/** The share already exists, or did once. */
-export interface ShareRef {
-  kind: "share";
+/** The bop already exists, or did once. */
+export interface BopRef {
+  kind: "bop";
   id: string;
 }
 
@@ -21,7 +21,7 @@ export interface IsrcRef {
   isrc: string;
 }
 
-export type ParsedLink = TrackRef | ShortRef | ShareRef | IsrcRef;
+export type ParsedLink = TrackRef | ShortRef | BopRef | IsrcRef;
 
 /** Paste box text that isn't a link: what a song search will look for. */
 export interface Words {
@@ -58,7 +58,7 @@ export function notASourceMusicApp(name: string): PasteError {
  * The paste box's text is a link when it is an ISRC, a `spotify:` URI, holds an http(s) link, or
  * is a bare domain on a host boppin knows (#142). Anything else is words: `will.i.am` is an
  * artist, not a site. `ownHost` is the host boppin itself is served from, so its links count as
- * share links on any deployment.
+ * bops' short links on any deployment.
  */
 export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
   const text = input.trim();
@@ -117,9 +117,9 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
 
   const { host, segments } = link;
   if (BOPPIN_HOSTS.has(host) || host === ownHost?.toLowerCase()) {
-    // A share page (/s/<id>) or the landing page's old address for one (/?r=<id>).
+    // A bop page (/s/<id>) or the landing page's old address for one (/?r=<id>).
     const id = segments[0] === "s" && segments.length === 2 ? segments[1] : segments.length === 0 ? url.searchParams.get("r") : null;
-    if (id != null && SHARE_ID_PATTERN.test(id)) return { kind: "share", id };
+    if (id != null && SHARE_ID_PATTERN.test(id)) return { kind: "bop", id };
     throw new PasteError("not_a_link", "That boppin link doesn't point to a song.", "song-link");
   }
 

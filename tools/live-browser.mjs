@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
-// A share page has a button for every App in the Catalog. libs/catalog imports without file extensions,
+// A bop page has a button for every App in the Catalog. libs/catalog imports without file extensions,
 // which Node can't load, so the Catalog is bundled first.
 const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
 const bundle = join(bundleDir, "catalog.mjs");
@@ -56,23 +56,23 @@ await page.evaluate((value) => {
 await page.waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/.test(url.pathname) && url.search === "", { timeout: 45000 }).catch(() => {});
 const id = new URL(page.url()).pathname.slice("/s/".length);
 const copyFilled = await page.locator(".pass-on [data-copy].filled").isVisible().catch(() => false);
-check("paste lands on the share page as the Maker", /^[0-9A-Za-z]{8}$/.test(id) && copyFilled, `pasted ${link} -> ${page.url()} after ${Date.now() - started} ms, Copy filled: ${copyFilled}`);
+check("paste lands on the bop page as the Maker", /^[0-9A-Za-z]{8}$/.test(id) && copyFilled, `pasted ${link} -> ${page.url()} after ${Date.now() - started} ms, Copy filled: ${copyFilled}`);
 
 await page.goto(`${base}/s/${id}`);
-const share = await page.evaluate(() => ({
+const bopPage = await page.evaluate(() => ({
   title: document.querySelector("h1.title")?.textContent,
   artist: document.querySelector(".artist")?.textContent,
   coverLoaded: (() => { const img = document.querySelector(".art img"); return Boolean(img && img.complete && img.naturalWidth > 0); })(),
-  buttons: [...document.querySelectorAll(".share-wrap a.app")].map((a) => ({ app: a.dataset.musicApp, search: a.classList.contains("is-search"), href: a.href })),
+  buttons: [...document.querySelectorAll(".bop-page-wrap a.app")].map((a) => ({ app: a.dataset.musicApp, search: a.classList.contains("is-search"), href: a.href })),
 }));
-const mismatch = catalogMismatch(share.buttons);
-const shown = JSON.stringify({ ...share, buttons: share.buttons.map((button) => button.app + (button.search ? "(search)" : "")) });
-check("share page", Boolean(share.title) && share.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${APPS.length} Apps: ${mismatch}` : ", one per Catalog App"));
+const mismatch = catalogMismatch(bopPage.buttons);
+const shown = JSON.stringify({ ...bopPage, buttons: bopPage.buttons.map((button) => button.app + (button.search ? "(search)" : "")) });
+check("bop page", Boolean(bopPage.title) && bopPage.coverLoaded && !mismatch, shown + (mismatch ? `; against the Catalog's ${APPS.length} Apps: ${mismatch}` : ", one per Catalog App"));
 
 // Save an app the way a person does: open the song in it, then press the save offer's Yes link.
-const real = (share.buttons.find((button) => !button.search && button.app !== "spotify") ?? share.buttons[0])?.app;
+const real = (bopPage.buttons.find((button) => !button.search && button.app !== "spotify") ?? bopPage.buttons[0])?.app;
 const opened = desktop.waitForEvent("page");
-await page.click(`.share-wrap a.app[data-music-app="${real}"]`);
+await page.click(`.bop-page-wrap a.app[data-music-app="${real}"]`);
 await (await opened).close();
 await page.waitForSelector(".save-offer:not([hidden])");
 const offered = await page.textContent("[data-save-offer-name]");
@@ -94,7 +94,7 @@ for (const [width, device] of Object.entries(sizes)) {
   for (const scheme of ["light", "dark"]) {
     const context = await browser.newContext({ ...device, colorScheme: scheme });
     const shot = await context.newPage();
-    for (const [name, path] of [["landing", "/"], ["share-maker", `/s/${id}?made=1`], ["share", `/s/${id}`]]) {
+    for (const [name, path] of [["landing", "/"], ["bop-page-maker", `/s/${id}?made=1`], ["bop-page", `/s/${id}`]]) {
       await shot.goto(`${base}${path}`, { waitUntil: "networkidle" });
       await shot.evaluate(() => document.activeElement?.blur());
       await shot.screenshot({ path: `${out}/${name}-${width}-${scheme}.png`, fullPage: width === "375" && name !== "landing" });
