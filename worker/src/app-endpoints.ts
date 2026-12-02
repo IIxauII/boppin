@@ -1,0 +1,25 @@
+// The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
+import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
+import { readerCountry } from "@boppin/website";
+
+export interface MusicAppsAnswer {
+  /** How many of `musicApps` come before More apps. */
+  shown: number;
+  musicApps: { id: MusicAppId; name: string }[];
+}
+
+/** No Saved music app: it never leaves the device, so the boppin app moves it to the front itself (`@boppin/catalog/cases/`). */
+function musicApps(country: Country | null): MusicAppsAnswer {
+  return { shown: MUSIC_APPS_SHOWN, musicApps: countryOrder(country).map((id) => ({ id, name: musicAppName(id) })) };
+}
+
+const ENDPOINTS: ReadonlyMap<string, (request: Request) => unknown> = new Map([
+  ["/api/v1/music-apps", (request: Request) => musicApps(readerCountry(request))],
+]);
+
+export function appEndpoint(request: Request, pathname: string): Response | null {
+  const answerFor = ENDPOINTS.get(pathname);
+  if (answerFor === undefined) return null;
+  // The answer can depend on the request's country, which no shared cache keys on.
+  return Response.json(answerFor(request), { headers: { "Cache-Control": "private, no-store" } });
+}
