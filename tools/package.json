@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Node tools that are no build of their own: the Live checks.",
+  "description": "Scripts that are no build of their own: the Live checks.",
   "devDependencies": {
     "esbuild": "^0.28.1",
     "playwright": "^1.65.1"

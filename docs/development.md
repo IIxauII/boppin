@@ -4,7 +4,7 @@
 
 - `worker/`: the Worker: its code, tests, recorded responses, D1 migrations and
   `wrangler.jsonc`. For now it also holds boppin.de's pages and their page checks.
-- `tools/`: Node tools that are no build of their own: the Live checks.
+- `tools/`: scripts that are no build of their own: the Live checks.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
@@ -29,9 +29,11 @@ shell activation, prefix the `pnpm` lines with `mise x --`.
 
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
 the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
-name means the nearest folder's task: `mise run check` at the root runs every folder's `check`,
-inside `worker/` only the Worker's. From inside a folder, write a root task as `//:<task>`.
-`mise run check` runs nothing native, so it works on a machine without Xcode or Android tools.
+name means the nearest folder's task: `mise run check` at the root runs every Node folder's
+`check`, inside `worker/` only the Worker's. From inside a folder, write a root task as
+`//:<task>`. The root `check` names each Node folder's `check` in the root `mise.toml`, so it
+runs nothing native and works on a machine without Xcode or Android tools: a new Node folder
+adds its `check` there.
 
 pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it under
 `allowBuilds`; `mise run install` fails on one that isn't listed.

@@ -1,6 +1,5 @@
 # package.json "engines" stays the compatibility floor (Node 22.12+, not 23); this file pins what we develop on.
 # Kept to plain settings, [tools] and [tasks] so it loads without `mise trust`.
-# Each folder's own tasks are in its mise.toml and run as //<folder>:<task>, e.g. `mise run //worker:check`.
 
 monorepo_root = true
 
@@ -15,10 +14,11 @@ pnpm = "12.25.1"
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
 run = "pnpm install --frozen-lockfile"
 
-# Nothing native: it has to run on a headless Linux machine.
+# Each Node folder named, not //...:check: that would also pick up a native folder's check,
+# and this one has to run on a headless Linux machine.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
-depends = ["//...:check"]
+depends = ["//worker:check"]
 
 # Needs `mise run browsers` once.
 [tasks.page-checks]

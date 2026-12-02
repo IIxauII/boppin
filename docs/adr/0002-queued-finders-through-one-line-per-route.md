@@ -7,7 +7,7 @@ Decided 2026-11-23 in #79, on the research in #76 and the routes picked in #78.
 Until now a look had two kinds of finder that shared no rules. The finders in `FINDERS`
 (`worker/src/real-links.ts`) run in the paste's request, after the answer. The MusicBrainz finder sits
 outside that list: the bop store queues the ISRC at the look's end (`ASK_MUSICBRAINZ_FOR`), the
-MusicBrainz line (`src/musicbrainz-line.ts`) sends it at most once a second, and the bop keeps one
+MusicBrainz line (`src/musicbrainz-line.ts`, since replaced by `worker/src/line.ts`) sends it at most once a second, and the bop keeps one
 wait slot for that one line.
 
 The routes picked in #78 don't fit that:
