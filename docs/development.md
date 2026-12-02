@@ -53,8 +53,13 @@ with `mise run browsers` (asks for sudo).
 
 ## Deploy
 
-Merging to `main` deploys: the deploy workflow runs the checks and page checks, applies new D1
-migrations, then deploys the Worker. To redeploy `main` without a merge: `gh workflow run deploy.yml`.
+A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, a library
+it uses, or a file in no folder of its own, such as the root's mise and Node files, the deploy
+workflow or the docs. The workflow compares the newest `main` with the commit of its last successful run, so a
+merge that waited behind a running deploy is never skipped, and its log shows mise's reasons
+(`--affected-explain`). Then it runs the checks and page checks, applies new D1 migrations, and
+deploys the newest `main`, on a re-run too. To redeploy `main` without a merge, whatever changed:
+`gh workflow run deploy.yml`.
 
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
