@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs the six definition-of-done checks against a live base URL with real requests (curl).
-usage: scripts/live-checks.py <base> [--pin <ip>] <spotify-url> <apple-url> <deezer-url>"""
+usage: tools/live-checks.py <base> [--pin <ip>] <spotify-url> <apple-url> <deezer-url>"""
 import json, re, subprocess, sys, html as htmlmod, tempfile, time, os, urllib.parse
 
 args = sys.argv[1:]
@@ -16,11 +16,11 @@ results = {}
 
 def catalog_apps():
     """A share page has a button for every App in the Catalog, so check 2 expects the Catalog's ids, read from its source."""
-    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "apps", "catalog.ts")).read()
+    source = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "worker", "src", "apps", "catalog.ts")).read()
     catalog = re.search(r"export const CATALOG\b.*?\n\];", source, re.S)
     apps = re.findall(r'\bid: "(\w+)"', catalog.group(0)) if catalog else []
     if not apps or len(set(apps)) != len(apps):
-        sys.exit(f"could not read the App ids from src/apps/catalog.ts: {apps}")
+        sys.exit(f"could not read the App ids from worker/src/apps/catalog.ts: {apps}")
     return apps
 
 APPS = catalog_apps()

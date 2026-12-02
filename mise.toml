@@ -1,37 +1,32 @@
 # package.json "engines" stays the compatibility floor (Node 22.12+, not 23); this file pins what we develop on.
-# Kept to plain [tools] and [tasks] so it loads without `mise trust`.
+# Kept to plain settings, [tools] and [tasks] so it loads without `mise trust`.
+# Each folder's own tasks are in its mise.toml and run as //<folder>:<task>, e.g. `mise run //worker:check`.
+
+monorepo_root = true
+
+[monorepo]
+config_roots = ["worker", "tools"]
 
 [tools]
 node = "26"
 pnpm = "12.25.1"
 
 [tasks.install]
-description = "Install dependencies exactly as pnpm-lock.yaml records them"
+description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
 run = "pnpm install --frozen-lockfile"
 
-[tasks.typecheck]
-description = "Generate binding types, then run tsc"
-run = "pnpm run typecheck"
-
-[tasks.test]
-description = "Run vitest in the Workers runtime, no network"
-run = "pnpm test"
-
+# Nothing native: it has to run on a headless Linux machine.
 [tasks.check]
-description = "Typecheck, then test: the local gate before a PR"
-run = ["pnpm run typecheck", "pnpm test"]
-
-# Run it once per machine.
-[tasks.browsers]
-description = "Install Chromium for Playwright, with its system libraries and fonts (needs sudo)"
-run = "pnpm exec playwright install --with-deps chromium"
-
-# usage: mise run browser-checks <base> <song-link> <out-dir>
-[tasks.browser-checks]
-description = "Paste a link in a real browser against a site, check it, and take the screenshots"
-run = "node scripts/live-browser.mjs"
+description = "Every Node folder's check: the local gate before a PR"
+depends = ["//...:check"]
 
 # Needs `mise run browsers` once.
 [tasks.page-checks]
 description = "Run the share and landing pages' scripts in Chromium"
-run = "node scripts/page-checks/run.mjs"
+depends = ["//worker:page-checks"]
+
+# Run it once per machine. The Worker and the tools pin the same Playwright, so one Chromium serves both.
+[tasks.browsers]
+description = "Install Chromium for Playwright, with its system libraries and fonts (needs sudo)"
+dir = "worker"
+run = "pnpm exec playwright install --with-deps chromium"

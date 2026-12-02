@@ -5,7 +5,7 @@ Decided 2026-11-23 in #79, on the research in #76 and the routes picked in #78.
 ## Context
 
 Until now a look had two kinds of finder that shared no rules. The finders in `FINDERS`
-(`src/real-links.ts`) run in the paste's request, after the answer. The MusicBrainz finder sits
+(`worker/src/real-links.ts`) run in the paste's request, after the answer. The MusicBrainz finder sits
 outside that list: the bop store queues the ISRC at the look's end (`ASK_MUSICBRAINZ_FOR`), the
 MusicBrainz line (`src/musicbrainz-line.ts`) sends it at most once a second, and the bop keeps one
 wait slot for that one line.
@@ -44,7 +44,7 @@ The Real link rule doesn't change: a real link, once found, is never replaced.
 
 ### Amended 2026-11-25 in #70: a line also serves waited calls
 
-A paste without an ISRC asks a list of ISRC sources while the person waits (`src/isrc-sources.ts`),
+A paste without an ISRC asks a list of ISRC sources while the person waits (`worker/src/isrc-sources.ts`),
 and one of them, MusicBrainz's search by name, shares the MusicBrainz route and its one call a
 second. So a line now has a second kind of call:
 

@@ -1,3 +1,7 @@
+packages:
+  - worker
+  - tools
+
 allowBuilds:
   esbuild: true
   workerd: true

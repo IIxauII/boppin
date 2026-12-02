@@ -1,28 +1,43 @@
 # Develop and deploy
 
+## Folders
+
+- `worker/`: the Worker: its code, tests, recorded responses, D1 migrations and
+  `wrangler.jsonc`. For now it also holds boppin.de's pages and their page checks.
+- `tools/`: Node tools that are no build of their own: the Live checks.
+
+Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
+`pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
+
 ## Develop
 
 Needs Node 22.12 or newer (not 23) and pnpm 12. [mise](https://mise.jdx.dev) installs the
-pinned versions from `mise.toml`:
+pinned versions from the root `mise.toml`:
 
 ```sh
-mise install             # Node and pnpm from mise.toml
-mise run install         # pnpm install --frozen-lockfile
-pnpm run migrate:local   # create the local D1 index tables
-pnpm run dev             # http://localhost:8787
-mise run check           # typecheck, then test: the gate before a PR
+mise install                       # Node and pnpm from mise.toml
+mise run install                   # pnpm install --frozen-lockfile, every folder
+pnpm -C worker run migrate:local   # create the local D1 index tables
+pnpm -C worker run dev             # http://localhost:8787
+mise run check                     # every folder's check: the gate before a PR
 ```
 
 Without mise, install pnpm at the version `mise.toml` pins, then run
 `pnpm install --frozen-lockfile` in place of the first two lines and
-`pnpm run typecheck && pnpm test` in place of the last. With mise but no shell activation,
-prefix the `pnpm` lines with `mise x --`.
+`pnpm -C worker run typecheck && pnpm -C worker test` in place of the last. With mise but no
+shell activation, prefix the `pnpm` lines with `mise x --`.
+
+mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
+the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
+name means the nearest folder's task: `mise run check` at the root runs every folder's `check`,
+inside `worker/` only the Worker's. From inside a folder, write a root task as `//:<task>`.
+`mise run check` runs nothing native, so it works on a machine without Xcode or Android tools.
 
 pnpm runs a dependency's build script only if `pnpm-workspace.yaml` lists it under
 `allowBuilds`; `mise run install` fails on one that isn't listed.
 
 Tests run in the Workers runtime and never touch the network: they answer from recorded
-responses in `test/fixtures/`, whose README says where and how each was recorded.
+responses in `worker/test/fixtures/`, whose README says where and how each was recorded.
 
 The pages' browser-side scripts (share page and landing page) are covered by
 `mise run page-checks`, which runs the real pages in Chromium. It isn't part of
@@ -42,11 +57,11 @@ A finder, source app or ISRC source missing a Worker secret it needs is switched
 ## Check the live site
 
 Run from the commit that is live: the checks expect one button per App in this checkout's
-`src/apps/catalog.ts`.
+`worker/src/apps/catalog.ts`.
 
 ```sh
-python3 scripts/live-checks.py https://boppin.de '<spotify link>' '<apple music link>' '<deezer link>'
-mise run browser-checks https://boppin.de '<song link>' out/screenshots
+python3 tools/live-checks.py https://boppin.de '<spotify link>' '<apple music link>' '<deezer link>'
+mise run //tools:browser-checks https://boppin.de '<song link>' out/screenshots
 ```
 
 Or from a GitHub runner:

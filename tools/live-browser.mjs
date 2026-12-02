@@ -1,5 +1,5 @@
 // Drives a real browser against the live site and takes the screenshots for the screenshots branch.
-// usage: node scripts/live-browser.mjs <base> <song-link> <out-dir>
+// usage: node tools/live-browser.mjs <base> <song-link> <out-dir>
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,11 +7,11 @@ import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 
-// A share page has a button for every App in the Catalog. src/ imports without file extensions,
+// A share page has a button for every App in the Catalog. worker/src/ imports without file extensions,
 // which Node can't load, so the Catalog is bundled first.
 const bundleDir = mkdtempSync(join(tmpdir(), "live-browser-"));
 const bundle = join(bundleDir, "catalog.mjs");
-await build({ entryPoints: [new URL("../src/apps/catalog.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
+await build({ entryPoints: [new URL("../worker/src/apps/catalog.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", outfile: bundle, logLevel: "warning" });
 const { CATALOG } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
 const APPS = CATALOG.map((app) => app.id);
@@ -30,7 +30,7 @@ function catalogMismatch(buttons) {
 
 const [base, link, out] = process.argv.slice(2);
 if (!base || !link || !out) {
-  console.error("usage: node scripts/live-browser.mjs <base> <song-link> <out-dir>");
+  console.error("usage: node tools/live-browser.mjs <base> <song-link> <out-dir>");
   process.exit(2);
 }
 mkdirSync(out, { recursive: true });

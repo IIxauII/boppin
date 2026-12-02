@@ -23,6 +23,15 @@ says how to add files without checking it out, and how to link them:
 
 No comment by default: the code says what it does. Comment only the why it can't say: an approach picked over the obvious alternative, a constraint or business rule that forces it, a gotcha, or what a module connects to at its edges.
 
+### Folders
+
+- `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`; for now also boppin.de's pages and their page checks. Read `worker/CLAUDE.md` before working there.
+- `tools/`: Node tools that are no build of their own: the Live checks.
+
 ### Tooling
 
-Node and pnpm come from `mise.toml`. If `node` or `pnpm` is not on PATH, run `mise install`, then prefix commands with `mise x --` (for example `mise x -- pnpm test`). Install dependencies with `mise run install`. The local gate before a PR is `mise run check`. It leaves out the page checks: after a change to `src/ui/`, `scripts/page-checks/` or a module `scripts/page-checks/render.ts` imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.
+Node and pnpm come from the root `mise.toml`. If `node` or `pnpm` is not on PATH, run `mise install`, then prefix commands with `mise x --` (for example `mise x -- pnpm -C worker test`). Install every folder's dependencies with `mise run install`. pnpm workspaces link the folders: a folder imports only what its own `package.json` declares.
+
+mise runs in monorepo mode: each folder has its own `mise.toml`, and its tasks run as `//<folder>:<task>` from anywhere (`mise run //worker:check` runs the Worker's checks alone). From inside a folder, a bare task name means that folder's task; write a root task as `//:<task>`.
+
+The local gate before a PR is `mise run check` at the root: every Node folder's `check`, nothing native. It leaves out the page checks: after a change to `worker/src/ui/`, `worker/scripts/page-checks/` or a module `worker/scripts/page-checks/render.ts` imports, also run `mise run page-checks` (Chromium, installed once with `mise run browsers`). The deploy workflow runs them too, and a failing one stops the deploy.
