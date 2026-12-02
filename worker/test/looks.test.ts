@@ -694,7 +694,7 @@ describe("a Spotify paste Deezer's search misses, with TIDAL's secrets set", () 
     expect(Date.now() - started).toBeLessThan(3000);
     expect(fake.calls.filter((url) => url.startsWith(TIDAL_SEARCH))).toHaveLength(1);
     expect(musicBrainzSearches).toHaveLength(1);
-    expect(logged).not.toContainEqual(expect.objectContaining({ event: "target_failed", source: "tidal" }));
+    expect(logged.filter((entry) => entry.event === "target_failed" && (entry.finder === "tidal" || entry.source === "tidal"))).toEqual([]);
   });
 
   it("says boppin couldn't find the song, not that a music service isn't answering, when TIDAL rejects the key and MusicBrainz misses", async () => {

@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
@@ -25,6 +25,15 @@ async function seed(meta: TrackMeta = RICK) {
   const store = testBopStore(() => Date.now());
   const { bop } = await store.recordPaste({ source: { meta, link: spotify(`track${meta.isrc}`) }, links: [], details: {}, failed: false, pastedLinks: [] });
   return { store, id: bop.recording.id };
+}
+
+const GONE = "Gone1234";
+
+async function expectNoBop(id: string): Promise<void> {
+  expect(await env.BOPS.getByName(id).read()).toBeNull();
+  expect(await storedTables(id)).toEqual([]);
+  expect(await runInDurableObject(env.BOPS.getByName(id), async (_, state) => ({ alarm: await state.storage.getAlarm(), keys: [...(await state.storage.list()).keys()] }))).toEqual({ alarm: null, keys: [] });
+  expect(await env.DB.prepare("SELECT bop_id FROM bop_by_track WHERE bop_id = ?").bind(id).all()).toMatchObject({ results: [] });
 }
 
 beforeEach(resetBops);
@@ -122,14 +131,6 @@ describe("the MusicBrainz finder's line", () => {
     await expectNoBop(GONE);
   });
 });
-
-const GONE = "Gone1234";
-
-async function expectNoBop(id: string): Promise<void> {
-  expect(await env.BOPS.getByName(id).read()).toBeNull();
-  expect(await storedTables(id)).toEqual([]);
-  expect(await env.DB.prepare("SELECT bop_id FROM bop_by_track WHERE bop_id = ?").bind(id).all()).toMatchObject({ results: [] });
-}
 
 describe("a paste's call waited for at the front of the MusicBrainz line", () => {
   const GOTYE: TrackMeta = { title: "Somebody That I Used To Know", artist: "Gotye, Kimbra", album: null, durationMs: 244_973, artworkUrl: null, isrc: null };
