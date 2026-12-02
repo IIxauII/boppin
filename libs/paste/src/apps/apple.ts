@@ -1,10 +1,10 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["music.apple.com", "geo.music.apple.com", "embed.music.apple.com", "itunes.apple.com"]);
 const SHORT_HOSTS = new Set(["apple.co", "www.apple.co"]);
 const OTHER_PAGES = new Set(["playlist", "artist", "station", "music-video"]);
 
-export const appleLinks: SourceAppLinks = {
+export const appleLinks: SourceMusicAppLinks = {
   read({ host, segments, url }) {
     // www.apple.co answers as apple.co does, so both are one pasted link.
     if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://apple.co/${segments.join("/")}` } : { kind: "no-path" };

@@ -1,4 +1,4 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["audiomack.com", "www.audiomack.com"]);
 const SLUG = /^[\w.-]+$/;
@@ -16,7 +16,7 @@ function song(segments: readonly string[]): [string, string] | null {
   return pair !== null && pair.every((part) => SLUG.test(part)) ? pair : null;
 }
 
-export const audiomackLinks: SourceAppLinks = {
+export const audiomackLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     if (!HOSTS.has(host)) return null;
     const pair = song(segments);

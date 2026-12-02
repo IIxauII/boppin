@@ -71,7 +71,7 @@ deploys the newest `main`, on a re-run too. To redeploy `main` without a merge, 
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
 
-A finder, source app or ISRC source missing a Worker secret it needs is switched off.
+A finder, source music app or ISRC source missing a Worker secret it needs is switched off.
 
 ## Check the live site
 

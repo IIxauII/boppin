@@ -3,7 +3,7 @@ export { LINK_PATTERN, linkIn, linkTextIn, linkUrl, type LinkUrl } from "./link-
 export {
   findTrackUrl,
   notALink,
-  notASourceApp,
+  notASourceMusicApp,
   parseLink,
   songSearchWords,
   type IsrcRef,
@@ -13,18 +13,18 @@ export {
   type TrackRef,
   type Words,
 } from "./parse-url";
-export { sourceAppNames, withPasteInstead } from "./paste-instead";
+export { sourceMusicAppNames, withPasteInstead } from "./paste-instead";
 export { PasteError, type PasteErrorCode, type PasteInstead } from "./refusals";
 export {
-  SOURCE_APP_IDS,
-  SOURCE_APP_LINKS,
+  SOURCE_MUSIC_APP_IDS,
+  SOURCE_MUSIC_APP_LINKS,
   type LinkRead,
   type ShortLinkRoute,
   type ShortOf,
-  type SourceAppId,
-  type SourceAppLinks,
+  type SourceMusicAppId,
+  type SourceMusicAppLinks,
   type TrackOf,
-} from "./source-app-links";
+} from "./source-music-app-links";
 export { appleLinks } from "./apps/apple";
 export { audiomackLinks } from "./apps/audiomack";
 export { bandcampLinks } from "./apps/bandcamp";

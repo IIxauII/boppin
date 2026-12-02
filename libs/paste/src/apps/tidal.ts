@@ -1,4 +1,4 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["tidal.com", "www.tidal.com", "listen.tidal.com"]);
 const OTHER_PAGES = new Set(["album", "playlist", "artist", "mix", "video"]);
@@ -13,7 +13,7 @@ function trackId(segments: readonly string[]): string | null {
 }
 
 /** No short links: Tidal's wait until a real one has been seen. */
-export const tidalLinks: SourceAppLinks = {
+export const tidalLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     const known = HOSTS.has(host);
     if (!known && !host.endsWith(".tidal.com")) return null;

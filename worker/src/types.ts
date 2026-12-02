@@ -13,7 +13,7 @@ export interface TrackMeta {
    */
   noLength?: true;
   /**
-   * Set by a source app whose terms don't let a bop keep its details: TIDAL's. They serve only to
+   * Set by a source music app whose terms don't let a bop keep its details: TIDAL's. They serve only to
    * find the song: the bop takes the details its paste's finders found, and without any makes none.
    */
   notKept?: true;

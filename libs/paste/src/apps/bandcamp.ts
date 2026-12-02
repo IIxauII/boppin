@@ -1,10 +1,10 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 /** `<artist>.bandcamp.com`: the one form a link to Bandcamp can be told by. */
 const ARTIST_HOST = /^([a-z0-9-]+)\.bandcamp\.com$/;
 const SLUG = /^[a-z0-9_-]+$/i;
 
-export const bandcampLinks: SourceAppLinks = {
+export const bandcampLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     if (host !== "bandcamp.com" && !host.endsWith(".bandcamp.com")) return null;
     const artist = ARTIST_HOST.exec(host)?.[1];

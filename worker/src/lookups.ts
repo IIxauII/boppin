@@ -10,7 +10,7 @@ import { lineOf, type Line } from "./line";
 import { findersAtOnce, foundNothing, type AnyFinder, type LinksFound } from "./real-links";
 import { secretsFor } from "./secrets";
 import type { Outcome, Steps } from "./look-steps";
-import type { SourceApp } from "./source-apps";
+import type { SourceMusicApp } from "./source-music-apps";
 import type { Fetcher, TrackMeta } from "./types";
 
 export interface LocalLookupOptions {
@@ -24,10 +24,10 @@ export interface LocalLookupOptions {
   /** The ones switched on. */
   isrcSources: readonly IsrcSource[];
   /** The ones switched on. */
-  sourceApps: readonly SourceApp[];
+  sourceMusicApps: readonly SourceMusicApp[];
   /** Where a queued ISRC source's call waits. */
   lines: DurableObjectNamespace<Line>;
-  /** Read only for the secrets a finder, a source app or an ISRC source names. */
+  /** Read only for the secrets a finder, a source music app or an ISRC source names. */
   env: object;
 }
 
@@ -124,8 +124,8 @@ export function localLookups(options: LocalLookupOptions): Pick<Steps, "expand" 
 
     source: (track) =>
       outcome((fetcher, count) => {
-        const app = options.sourceApps.find((candidate) => candidate.id === track.musicApp);
-        if (app === undefined) throw new Error(`unknown source app: ${track.musicApp}`);
+        const app = options.sourceMusicApps.find((candidate) => candidate.id === track.musicApp);
+        if (app === undefined) throw new Error(`unknown source music app: ${track.musicApp}`);
         return app.source(track, {
           fetcher,
           apple: options.apple.forLook(fetcher, count),

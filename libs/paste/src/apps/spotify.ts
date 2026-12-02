@@ -1,10 +1,10 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["open.spotify.com", "play.spotify.com"]);
 const SHORT_HOSTS = new Set(["spotify.link", "spotify.app.link"]);
 const OTHER_PAGES = new Set(["album", "playlist", "artist", "episode", "show", "user", "audiobook"]);
 
-export const spotifyLinks: SourceAppLinks = {
+export const spotifyLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://${host}/${segments.join("/")}` } : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;

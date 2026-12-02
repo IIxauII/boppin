@@ -115,7 +115,7 @@ export function coveredApps(finders: readonly AnyFinder[]): Set<AppId> {
 }
 
 /**
- * The finders a paste whose source app gave the ISRC waits for before it answers: Deezer's gives
+ * The finders a paste whose source music app gave the ISRC waits for before it answers: Deezer's gives
  * the details a TIDAL paste can't keep. A paste without an ISRC asks the ISRC sources instead
  * (`src/isrc-sources.ts`). Every other finder asked at once runs after the answer.
  */

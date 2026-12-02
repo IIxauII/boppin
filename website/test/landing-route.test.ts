@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { landingRoute, pasteFailedPage } from "../src/landing-route";
-import { SOURCE_APPS } from "./source-apps";
+import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";
 
 function visit(path: string): Response {
   const request = new Request(`${ORIGIN}${path}`);
-  return landingRoute(request, new URL(request.url), SOURCE_APPS);
+  return landingRoute(request, new URL(request.url), SOURCE_MUSIC_APPS);
 }
 
 describe("landingRoute: GET /", () => {
@@ -27,7 +27,7 @@ describe("landingRoute: GET /", () => {
 describe("pasteFailedPage", () => {
   function failed(pasted: string): Promise<string> {
     const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
-    return pasteFailedPage(request, new URL(request.url), { pasted, message: "No.", status: 400, sourceApps: SOURCE_APPS }).text();
+    return pasteFailedPage(request, new URL(request.url), { pasted, message: "No.", status: 400, sourceMusicApps: SOURCE_MUSIC_APPS }).text();
   }
 
   it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {

@@ -1,5 +1,5 @@
 import type { LinkUrl } from "../link-url";
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);
 const OTHER_PAGES = new Set(["playlist", "browse", "channel"]);
@@ -11,7 +11,7 @@ function videoIdIn({ host, segments, url }: LinkUrl): string | null {
 }
 
 /** youtu.be carries the video's ID, so it needs no hop: it is no short link. */
-export const youTubeLinks: SourceAppLinks = {
+export const youTubeLinks: SourceMusicAppLinks = {
   read(link) {
     const { host, segments } = link;
     if (host !== "youtu.be" && host !== "youtube.com" && !host.endsWith(".youtube.com")) return null;

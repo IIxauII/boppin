@@ -1,10 +1,10 @@
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["deezer.com", "www.deezer.com"]);
 const SHORT_HOSTS = new Set(["deezer.page.link", "dzr.page.link", "link.deezer.com"]);
 const OTHER_PAGES = new Set(["album", "playlist", "artist", "show", "episode"]);
 
-export const deezerLinks: SourceAppLinks = {
+export const deezerLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://${host}/${segments.join("/")}` } : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;

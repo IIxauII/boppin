@@ -9,7 +9,7 @@ import type { Looks } from "../src/looks";
 import type { Steps } from "../src/look-steps";
 import type { IsrcSource } from "../src/isrc-sources";
 import type { AnyFinder } from "../src/real-links";
-import type { SourceApp } from "../src/source-apps";
+import type { SourceMusicApp } from "../src/source-music-apps";
 import type { Fetcher } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
@@ -38,13 +38,13 @@ export interface TestLooksOptions {
   finders?: readonly AnyFinder[];
   /** Every ISRC source there is, before `secrets` switches any off. Today's by default. */
   isrcSources?: readonly IsrcSource[];
-  /** Every source app there is, before `secrets` switches any off. Today's by default. */
-  sourceApps?: readonly SourceApp[];
+  /** Every source music app there is, before `secrets` switches any off. Today's by default. */
+  sourceMusicApps?: readonly SourceMusicApp[];
   /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
   secrets?: Record<string, string>;
 }
 
-export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptions): { looks: Looks; store: BopStore; sourceApps: readonly SourceApp[] } {
+export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptions): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
   const { now, log } = options;
   const lines = linesBase(env);
   const parts = lookParts(env, {
@@ -52,7 +52,7 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
     log,
     allFinders: options.finders ?? lines.allFinders,
     allIsrcSources: options.isrcSources ?? lines.allIsrcSources,
-    allSourceApps: options.sourceApps,
+    allSourceMusicApps: options.sourceMusicApps,
     secrets: options.secrets ?? lines.secrets,
   });
   const inProcess = parts.inProcessSteps({ fetcher, apple: appleAccess({ gate: options.itunesGate, now, log }), tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }) });
@@ -60,10 +60,10 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
 }
 
 /** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
-export function testApp(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceApps"> = {}): ReturnType<typeof createApp> {
-  const { now = () => Date.now(), log: logTo = log, secrets, sourceApps } = options;
+export function testApp(fetcher: Fetcher, options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> = {}): ReturnType<typeof createApp> {
+  const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  return createApp(parts.appOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceApps })));
+  return createApp(parts.appOptions((env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps })));
 }
 
 /** A recorded TIDAL search answer, keeping only the hits with these track IDs. */

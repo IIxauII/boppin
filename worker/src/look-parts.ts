@@ -5,7 +5,7 @@ import { FINDERS, type AnyFinder } from "./real-links";
 import { createLooks, type Looks } from "./looks";
 import { inProcessSteps, type Steps } from "./look-steps";
 import { secretsFor, switchedOn, type NeedsSecrets, type SecretValues } from "./secrets";
-import { SOURCE_APPS, type SourceApp } from "./source-apps";
+import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "./source-music-apps";
 
 // This module sits in the import cycle between the line and the bop store: nothing in it may run
 // when it is loaded, so the full lists are read inside `lookParts`.
@@ -18,19 +18,19 @@ export interface LookBase {
   secrets?: object;
   allFinders?: readonly AnyFinder[];
   allIsrcSources?: readonly IsrcSource[];
-  allSourceApps?: readonly SourceApp[];
+  allSourceMusicApps?: readonly SourceMusicApp[];
 }
 
 export interface LookParts {
   readonly finders: readonly AnyFinder[];
   readonly isrcSources: readonly IsrcSource[];
-  readonly sourceApps: readonly SourceApp[];
+  readonly sourceMusicApps: readonly SourceMusicApp[];
   /** Built when first called, then kept. */
   store(): BopStore;
   secretsFor(entry: NeedsSecrets): SecretValues;
   inProcessSteps(through: Pick<LocalLookupOptions, "fetcher" | "apple" | "tidal">): Steps;
-  /** `sourceApps` is the build's own: the pages name these in what to paste. */
-  forRequest(steps: Steps): { looks: Looks; store: BopStore; sourceApps: readonly SourceApp[] };
+  /** `sourceMusicApps` is the build's own: the pages name these in what to paste. */
+  forRequest(steps: Steps): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] };
 }
 
 /**
@@ -43,7 +43,7 @@ export function lookParts(env: Env, base: LookBase): LookParts {
   const { now, log, secrets = env } = base;
   const finders = switchedOn(secrets, base.allFinders ?? FINDERS);
   const isrcSources = switchedOn(secrets, base.allIsrcSources ?? ISRC_SOURCES);
-  const sourceApps = switchedOn(secrets, base.allSourceApps ?? SOURCE_APPS);
+  const sourceMusicApps = switchedOn(secrets, base.allSourceMusicApps ?? SOURCE_MUSIC_APPS);
   // Built on first call, not here: building reads every finder's Apps, and a line counts a failure
   // there as a failed try, so it must happen inside the line's try. One that throws is tried again.
   let built: BopStore | undefined;
@@ -51,10 +51,10 @@ export function lookParts(env: Env, base: LookBase): LookParts {
   return {
     finders,
     isrcSources,
-    sourceApps,
+    sourceMusicApps,
     store,
     secretsFor: (entry) => secretsFor(secrets, entry),
-    inProcessSteps: ({ fetcher, apple, tidal }) => inProcessSteps({ fetcher, log, apple, tidal, finders, isrcSources, sourceApps, lines: env.LINES, env: secrets, store: store() }),
-    forRequest: (steps) => ({ looks: createLooks({ steps, store: store(), finders, isrcSources, sourceApps, log }), store: store(), sourceApps }),
+    inProcessSteps: ({ fetcher, apple, tidal }) => inProcessSteps({ fetcher, log, apple, tidal, finders, isrcSources, sourceMusicApps, lines: env.LINES, env: secrets, store: store() }),
+    forRequest: (steps) => ({ looks: createLooks({ steps, store: store(), finders, isrcSources, sourceMusicApps, log }), store: store(), sourceMusicApps }),
   };
 }

@@ -5,7 +5,7 @@ import { PasteError } from "@boppin/paste";
 import { ask } from "../src/lib/http";
 import { FINDERS, type Finder } from "../src/real-links";
 import type { SecretValues } from "../src/secrets";
-import { SOURCE_APPS, type SourceApp } from "../src/source-apps";
+import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "../src/source-music-apps";
 import { itunesGate } from "../src/apps/apple";
 import type { Opened, Pasted } from "../src/looks";
 import type { Steps } from "../src/look-steps";
@@ -70,7 +70,7 @@ const OUTCOMES = new Set(["resolved", "joined", "looked", "look_failed", "refres
 
 function setup(
   routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
-  options: { now?: () => number; steps?: (inProcess: Steps) => Steps; fetcher?: Fetcher } & Pick<TestLooksOptions, "finders" | "sourceApps" | "secrets"> = {},
+  options: { now?: () => number; steps?: (inProcess: Steps) => Steps; fetcher?: Fetcher } & Pick<TestLooksOptions, "finders" | "sourceMusicApps" | "secrets"> = {},
 ) {
   const fake = recordedFetcher(routes);
   const logged: LogEntry[] = [];
@@ -80,7 +80,7 @@ function setup(
     itunesGate: itunesGate(() => null),
     steps: options.steps,
     finders: options.finders,
-    sourceApps: options.sourceApps,
+    sourceMusicApps: options.sourceMusicApps,
     secrets: options.secrets,
   });
   return {
@@ -116,9 +116,9 @@ async function failureOf(pending: Promise<unknown>): Promise<unknown> {
   throw new Error("expected the paste to fail");
 }
 
-/** Today's source app list, with Spotify's entry replaced by what `entry` makes of it. */
-function sourceAppsWithSpotify(entry: (spotify: SourceApp) => SourceApp): SourceApp[] {
-  return SOURCE_APPS.map((app) => (app.id === "spotify" ? entry(app) : app));
+/** Today's source music app list, with Spotify's entry replaced by what `entry` makes of it. */
+function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMusicApp): SourceMusicApp[] {
+  return SOURCE_MUSIC_APPS.map((app) => (app.id === "spotify" ? entry(app) : app));
 }
 
 /** Holds every request to Apple until `release`. */
@@ -785,9 +785,9 @@ describe("pasting a known song", () => {
   });
 });
 
-describe("pasting a song a bop already holds, from a source app that gives its ISRC", () => {
-  /** Spotify's details carry the ISRC, as a source app with an API's do. */
-  const sourceApps = sourceAppsWithSpotify((spotify) => ({
+describe("pasting a song a bop already holds, from a source music app that gives its ISRC", () => {
+  /** Spotify's details carry the ISRC, as a source music app with an API's do. */
+  const sourceMusicApps = sourceMusicAppsWithSpotify((spotify) => ({
     ...spotify,
     async source(track, tools) {
       const read = await spotify.source(track, tools);
@@ -795,9 +795,9 @@ describe("pasting a song a bop already holds, from a source app that gives its I
     },
   }));
 
-  it("joins the bop once the source app has answered, asking no finder, and starts no look for a bop that isn't due", async () => {
+  it("joins the bop once the source music app has answered, asking no finder, and starts no look for a bop that isn't due", async () => {
     let itunes = NO_APPLE_MATCH;
-    const { fake, logged, store, paste } = setup({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) }, { sourceApps });
+    const { fake, logged, store, paste } = setup({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) }, { sourceMusicApps });
     const fromDeezer = await paste(DEEZER_LINK);
     expect(matches(await afterLook(store, fromDeezer))).toMatchObject({ deezer: "source", apple: "search", spotify: "search" });
     itunes = itunesSearchJson;
@@ -820,7 +820,7 @@ describe("pasting a song a bop already holds, from a source app that gives its I
   it("starts one look when the bop it joins is due, asking only for the Apps the bop is missing", async () => {
     let clock = testStart();
     let itunes = NO_APPLE_MATCH;
-    const { fake, logged, store, paste } = setup({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) }, { now: () => clock, sourceApps });
+    const { fake, logged, store, paste } = setup({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) }, { now: () => clock, sourceMusicApps });
     const fromDeezer = await paste(DEEZER_LINK);
     await afterLook(store, fromDeezer);
     itunes = itunesSearchJson;
@@ -840,7 +840,7 @@ describe("pasting a song a bop already holds, from a source app that gives its I
   });
 
   it("asks the finders as before when no bop holds the ISRC", async () => {
-    const { fake, paste } = setup({ ...HEALTHY, "https://api.deezer.com/track/isrc:GBARL0600786": { body: deezerIsrcJson } }, { sourceApps });
+    const { fake, paste } = setup({ ...HEALTHY, "https://api.deezer.com/track/isrc:GBARL0600786": { body: deezerIsrcJson } }, { sourceMusicApps });
     const result = await paste(SPOTIFY_LINK);
     expect(result).toMatchObject({ cached: false, upstreamCalls: 2 });
     expect(matches(result.bop)).toMatchObject({ spotify: "source", deezer: "isrc" });
@@ -1341,11 +1341,11 @@ describe("pasting a YouTube Music song (recorded oEmbed answers)", () => {
   });
 });
 
-describe("a source app that names a secret", () => {
-  const sourceApps = sourceAppsWithSpotify((spotify) => ({ ...spotify, secrets: ["TEST_SPOTIFY_KEY"] }));
+describe("a source music app that names a secret", () => {
+  const sourceMusicApps = sourceMusicAppsWithSpotify((spotify) => ({ ...spotify, secrets: ["TEST_SPOTIFY_KEY"] }));
 
   it.each([SPOTIFY_LINK, "https://spotify.link/AbCdEf"])("refuses %s while the secret is unset, as it does an App it can't read from, and asks nobody", async (pasted) => {
-    const { fake, paste } = setup(HEALTHY, { sourceApps });
+    const { fake, paste } = setup(HEALTHY, { sourceMusicApps });
     const error = await failureOf(paste(pasted));
     expect(error).toBeInstanceOf(PasteError);
     expect(error).toMatchObject({ code: "unsupported_service", status: 422, message: "Spotify links can't be converted yet.", pasteInstead: "song-link" });
@@ -1358,7 +1358,7 @@ describe("a source app that names a secret", () => {
     const spotify: AppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_LINK, match: "source" };
     const { bop } = await testBopStore(() => clock).recordPaste({ source: { meta: titleOnly, link: spotify }, links: [], details: {}, failed: true, pastedLinks: [] });
 
-    const { fake, logged, open } = setup(HEALTHY, { sourceApps, now: () => clock });
+    const { fake, logged, open } = setup(HEALTHY, { sourceMusicApps, now: () => clock });
     clock += 11 * 60 * 1000;
     const opened = await open(bop.recording.id);
     await opened!.look;
@@ -1367,21 +1367,21 @@ describe("a source app that names a secret", () => {
     expect(outcomes(logged)).toEqual([expect.objectContaining({ event: "refreshed" })]);
   });
 
-  it("still takes a paste from another source app", async () => {
-    const { store, paste } = setup(HEALTHY, { sourceApps });
+  it("still takes a paste from another source music app", async () => {
+    const { store, paste } = setup(HEALTHY, { sourceMusicApps });
     expect((await afterLook(store, await paste(DEEZER_LINK))).recording.isrc).toBe("GBARL0600786");
   });
 
   it("takes the paste with the secret set", async () => {
-    const { store, paste } = setup(HEALTHY, { sourceApps, secrets: { TEST_SPOTIFY_KEY: "key" } });
+    const { store, paste } = setup(HEALTHY, { sourceMusicApps, secrets: { TEST_SPOTIFY_KEY: "key" } });
     expect((await afterLook(store, await paste(SPOTIFY_LINK))).recording.isrc).toBe("GBARL0600786");
   });
 });
 
-describe("a source app handed in with its own source", () => {
+describe("a source music app handed in with its own source", () => {
   function fakeSpotify() {
     const read: Array<{ link: string; secrets: SecretValues }> = [];
-    const fake = (spotify: SourceApp): SourceApp<"spotify"> => ({
+    const fake = (spotify: SourceMusicApp): SourceMusicApp<"spotify"> => ({
       id: "spotify",
       secrets: ["FAKE_KEY"],
       links: spotify.links,
@@ -1395,13 +1395,13 @@ describe("a source app handed in with its own source", () => {
         };
       },
     });
-    return { read, sourceApps: sourceAppsWithSpotify(fake) };
+    return { read, sourceMusicApps: sourceMusicAppsWithSpotify(fake) };
   }
 
   it("is what a paste is read by, with its secret by the name its entry gave", async () => {
-    const { read, sourceApps } = fakeSpotify();
+    const { read, sourceMusicApps } = fakeSpotify();
     const routes = { ...HEALTHY, "https://fake.test/": { body: "{}" }, "https://api.deezer.com/track/isrc:GBARL0600786": { body: deezerIsrcJson } };
-    const { fake, store, paste } = setup(routes, { sourceApps, secrets: { FAKE_KEY: "s3cret", OTHER_KEY: "other" } });
+    const { fake, store, paste } = setup(routes, { sourceMusicApps, secrets: { FAKE_KEY: "s3cret", OTHER_KEY: "other" } });
     const result = await paste(SPOTIFY_LINK);
     expect(read).toEqual([{ link: SPOTIFY_LINK, secrets: { FAKE_KEY: "s3cret" } }]);
     expect(fake.calls[0]).toBe("https://fake.test/track/4uLU6hMCjMI75M1A2tKUQC");
@@ -1411,8 +1411,8 @@ describe("a source app handed in with its own source", () => {
   });
 
   it("is refused while its secret is unset, and never read", async () => {
-    const { read, sourceApps } = fakeSpotify();
-    const { fake, paste } = setup({ ...HEALTHY, "https://fake.test/": { body: "{}" } }, { sourceApps });
+    const { read, sourceMusicApps } = fakeSpotify();
+    const { fake, paste } = setup({ ...HEALTHY, "https://fake.test/": { body: "{}" } }, { sourceMusicApps });
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "unsupported_service" });
     expect(read).toEqual([]);
     expect(fake.calls).toHaveLength(0);

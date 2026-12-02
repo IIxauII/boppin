@@ -7,14 +7,14 @@ import type { Pasted, Looks } from "./looks";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, shareRoute } from "./share-route";
-import type { SourceApp } from "./source-apps";
+import type { SourceMusicApp } from "./source-music-apps";
 
 export interface AppOptions {
   /**
    * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
-   * `sourceApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
+   * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
    */
-  looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "connect">; sourceApps: readonly SourceApp[] };
+  looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "connect">; sourceMusicApps: readonly SourceMusicApp[] };
   /** Per request: the visitor's limit is counted from the request. */
   suggestFor(env: Env, request: Request): SongSuggest;
 }
@@ -56,7 +56,7 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
     const pasted = await readField(request, "url");
     if (pasted === null) return plain('Post the paste box\'s form: a field named "url".', 400);
 
-    const { looks, sourceApps } = options.looksFor(env);
+    const { looks, sourceMusicApps } = options.looksFor(env);
     // The page's script asks for JSON, so that it opens the share page once, by a plain navigation.
     const json = asksForJson(request.headers.get("Accept"));
     let result: Pasted;
@@ -65,11 +65,11 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
       result = await looks.paste(pasted, url.hostname);
     } catch (error) {
       const known = error instanceof PasteError;
-      const message = known ? withPasteInstead(error, sourceApps) : "A music service didn't answer. Try again in a minute.";
+      const message = known ? withPasteInstead(error, sourceMusicApps) : "A music service didn't answer. Try again in a minute.";
       if (!known) logError({ event: "resolve_failed", error: describe(error) });
       const status = known ? error.status : 502;
       if (json) return pasteAnswer({ error: message }, status);
-      return pasteFailedPage(request, url, { pasted, message, status, sourceApps });
+      return pasteFailedPage(request, url, { pasted, message, status, sourceMusicApps });
     }
     if (result.look !== null) ctx.waitUntil(result.look);
 
@@ -108,9 +108,9 @@ export function createApp(options: AppOptions): { fetch(request: Request, env: E
           return await handleSuggest(request, env, url);
         }
         if (!read) return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
-        const { looks, store, sourceApps } = options.looksFor(env);
+        const { looks, store, sourceMusicApps } = options.looksFor(env);
         const find = (id: string) => store.find({ id });
-        if (pathname === "/") return landingRoute(request, url, sourceApps);
+        if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
         if (pathname === "/privacy") return privacyPage();
         if (pathname === "/robots.txt") return robotsTxt(url.origin);

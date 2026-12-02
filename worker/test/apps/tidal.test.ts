@@ -6,7 +6,7 @@ import { appleAccess, itunesGate } from "../../src/apps/apple";
 import { tidalAccess } from "../../src/apps/tidal";
 import { FINDERS } from "../../src/real-links";
 import { switchedOn } from "../../src/secrets";
-import { SOURCE_APPS } from "../../src/source-apps";
+import { SOURCE_MUSIC_APPS } from "../../src/source-music-apps";
 import type { Fetcher, TrackMeta } from "../../src/types";
 import tokenJson from "../fixtures/tidal-token.json?raw";
 import tracksJson from "../fixtures/tidal-tracks-isrc.json?raw";
@@ -39,7 +39,7 @@ function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { n
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const tidal = tidalAccess({ sharedCache: options.sharedCache ?? (() => null), now: options.now ?? (() => START), sleep: options.sleep ?? (async () => {}) });
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
-  const lookups = localLookups({ fetcher, log, apple, tidal, finders: switchedOn(SECRETS, FINDERS), isrcSources: ISRC_SOURCES, sourceApps: switchedOn(SECRETS, SOURCE_APPS), lines: env.LINES, env: SECRETS });
+  const lookups = localLookups({ fetcher, log, apple, tidal, finders: switchedOn(SECRETS, FINDERS), isrcSources: ISRC_SOURCES, sourceMusicApps: switchedOn(SECRETS, SOURCE_MUSIC_APPS), lines: env.LINES, env: SECRETS });
   const read = (id = "1781883") => lookups.source({ kind: "track", musicApp: "tidal", id, storefront: null, canonical: `https://tidal.com/track/${id}` });
   const search = (details: TrackMeta) => lookups.findIsrcs("tidal", { track: { kind: "track", musicApp: "spotify", id: "x", storefront: null, canonical: "https://open.spotify.com/track/x" }, details, until: Date.now() + 3000 });
   return { sent, logged, find: (details: TrackMeta = SONG) => lookups.findLinks("tidal", details), read, search };

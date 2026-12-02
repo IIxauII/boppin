@@ -28,16 +28,16 @@ beforeEach(async () => {
 });
 
 describe("a look's parts", () => {
-  it("switches a finder, an ISRC source and a source app on by the same record", () => {
+  it("switches a finder, an ISRC source and a source music app on by the same record", () => {
     const off = lookParts(env, { now, log, secrets: { TIDAL_CLIENT_ID: "id" } });
     expect(names(off.finders)).not.toContain("tidal");
     expect(names(off.isrcSources)).not.toContain("tidal");
-    expect(off.sourceApps.map((app) => app.id)).not.toContain("tidal");
+    expect(off.sourceMusicApps.map((app) => app.id)).not.toContain("tidal");
 
     const on = lookParts(env, { now, log, secrets: { TIDAL_CLIENT_ID: "id", TIDAL_CLIENT_SECRET: "secret" } });
     expect(names(on.finders)).toEqual(["deezer", "apple", "tidal", "musicbrainz", "qqmusic", "bandcamp"]);
     expect(names(on.isrcSources)).toEqual(["deezer", "tidal", "musicbrainz"]);
-    expect(on.sourceApps.map((app) => app.id)).toContain("tidal");
+    expect(on.sourceMusicApps.map((app) => app.id)).toContain("tidal");
     expect(on.secretsFor(on.finders[2]!)).toEqual({ TIDAL_CLIENT_ID: "id", TIDAL_CLIENT_SECRET: "secret" });
   });
 

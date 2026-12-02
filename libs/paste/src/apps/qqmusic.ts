@@ -1,5 +1,5 @@
 import type { LinkUrl } from "../link-url";
-import type { SourceAppLinks } from "../source-app-links";
+import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const HOSTS = new Set(["y.qq.com", "i.y.qq.com"]);
 const OTHER_PAGES = new Set(["albumDetail", "singer", "playlist", "mv"]);
@@ -16,7 +16,7 @@ function midIn({ host, segments, url }: LinkUrl): string | null {
 }
 
 /** QQ Music's share links aren't taken as short links. */
-export const qqMusicLinks: SourceAppLinks = {
+export const qqMusicLinks: SourceMusicAppLinks = {
   read(link) {
     if (!HOSTS.has(link.host)) return null;
     const mid = midIn(link);

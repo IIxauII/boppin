@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, SOURCE_APP_IDS, type SourceAppId } from "../src";
+import { parseLink, SOURCE_MUSIC_APP_IDS, type SourceMusicAppId } from "../src";
 
-// Keyed by source app, so a new entry doesn't compile until it has a link here.
-const A_SONG_LINK: Record<SourceAppId, string> = {
+// Keyed by source music app, so a new entry doesn't compile until it has a link here.
+const A_SONG_LINK: Record<SourceMusicAppId, string> = {
   spotify: "https://open.spotify.com/intl-de/track/4cOdK2wGLETKBW3PvgPWqT?si=abc",
   apple: "https://music.apple.com/de/album/never-gonna-give-you-up/1558533900?i=1558534271",
   deezer: "https://www.deezer.com/de/track/14408104",
@@ -13,8 +13,8 @@ const A_SONG_LINK: Record<SourceAppId, string> = {
   youtube: "https://youtu.be/dQw4w9WgXcQ",
 };
 
-describe("every source app's link facts", () => {
-  it.each(SOURCE_APP_IDS)("read %s's canonical link back as the same track", (id) => {
+describe("every source music app's link facts", () => {
+  it.each(SOURCE_MUSIC_APP_IDS)("read %s's canonical link back as the same track", (id) => {
     const track = parseLink(A_SONG_LINK[id]);
     expect(track).toMatchObject({ kind: "track", musicApp: id });
     if (track.kind !== "track") return;

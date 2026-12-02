@@ -1,9 +1,9 @@
 import type { BopStore } from "./bop-store";
-import { PasteError, notALink, notASourceApp, parseLink, type TrackRef } from "@boppin/paste";
+import { PasteError, notALink, notASourceMusicApp, parseLink, type TrackRef } from "@boppin/paste";
 import { musicServiceNotAnswering } from "./lib/errors";
 import { describe } from "./lib/log";
 import { CATALOG, appName, type AppId } from "@boppin/catalog";
-import type { SourceApp } from "./source-apps";
+import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
 import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
 import type { Steps } from "./look-steps";
@@ -48,7 +48,7 @@ export interface LooksDeps {
   /** The ones switched on. */
   isrcSources: readonly IsrcSourcePlan[];
   /** The ones switched on: a paste from any other is refused before anything is asked. */
-  sourceApps: readonly Pick<SourceApp, "id">[];
+  sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
   log(entry: Record<string, unknown>): void;
 }
 
@@ -132,7 +132,7 @@ async function lookFor(bop: Bop, deps: LooksDeps, outcome: LookOutcome): Promise
     let source: TrackMeta | null = null;
     let failed = false;
     const sourceLink = bop.links.find((link) => link.match === "source");
-    const spotifyOn = deps.sourceApps.some((app) => app.id === "spotify");
+    const spotifyOn = deps.sourceMusicApps.some((app) => app.id === "spotify");
     if (spotifyOn && recording.artist.length === 0 && sourceLink?.musicApp === "spotify" && sourceLink.trackId !== null) {
       const again = await deps.steps.source({ kind: "track", musicApp: "spotify", id: sourceLink.trackId, storefront: null, canonical: sourceLink.url });
       if (again.ok && again.meta.artist.length > 0) source = again.meta;
@@ -165,8 +165,8 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
   const { store } = deps;
   const parsed = parseLink(input, ownHost);
   if (parsed.kind === "words") throw notALink();
-  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceApps.some((app) => app.id === parsed.musicApp)) {
-    throw notASourceApp(appName(parsed.musicApp));
+  if ((parsed.kind === "track" || parsed.kind === "short") && !deps.sourceMusicApps.some((app) => app.id === parsed.musicApp)) {
+    throw notASourceMusicApp(appName(parsed.musicApp));
   }
 
   // A share ID is random, so a missing one has nothing to look up.
@@ -247,18 +247,18 @@ async function pasteWith(input: string, ownHost: string | undefined, deps: Looks
 interface PasteIsrcs {
   /** In source order: the bop shows the first. */
   isrcs: string[];
-  /** What the paste found before its answer, beside the source app's own details. */
+  /** What the paste found before its answer, beside the source music app's own details. */
   found: RealLinks;
-  /** True when a stored bop holds the source app's ISRC, so no finder was asked. */
+  /** True when a stored bop holds the source music app's ISRC, so no finder was asked. */
   known: boolean;
   /** True when no ISRC was found because an App failed. */
   appFailed: boolean;
 }
 
 /**
- * A bop that already holds the source app's ISRC is joined without waiting for a finder: what the
+ * A bop that already holds the source music app's ISRC is joined without waiting for a finder: what the
  * bop is missing is looked for after the answer, and only when it is due. A pasted ISRC was looked
- * up before Deezer was asked. Without an ISRC from the source app, the ISRC sources are asked.
+ * up before Deezer was asked. Without an ISRC from the source music app, the ISRC sources are asked.
  */
 async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, deps: LooksDeps): Promise<PasteIsrcs> {
   if (meta.isrc === null) {

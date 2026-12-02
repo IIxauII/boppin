@@ -6,14 +6,14 @@ import { isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
 import { SITE_NAME, SITE_PITCH } from "./layout";
 import { mdLink, mdText } from "./markdown";
-import { sourceAppNames } from "@boppin/paste";
+import { sourceMusicAppNames } from "@boppin/paste";
 import type { SharePageContext } from "./share";
 
 function makeALink(context: LandingContext): string {
   const { origin } = context;
   return `## Make a link
 
-Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}/api/paste: a song link from ${mdText(sourceAppNames(context.sourceApps))}.
+Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}/api/paste: a song link from ${mdText(sourceMusicAppNames(context.sourceMusicApps))}.
 
 - A song link answers with a redirect to its share page, which gives its short link.
 - A song's name is refused: finding a song by name takes the landing page's script.

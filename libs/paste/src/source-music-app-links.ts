@@ -25,7 +25,7 @@ export interface ShortOf<A extends string> {
   canonical: string;
 }
 
-/** What a source app makes of a link that is its own. The link reader words what the visitor is told. */
+/** What a source music app makes of a link that is its own. The link reader words what the visitor is told. */
 export type LinkRead =
   | { kind: "track"; id: string; storefront?: string | null }
   | { kind: "short"; url: string }
@@ -54,10 +54,10 @@ interface LinkFacts<Read extends LinkRead> {
 type ShortLinkRead = Extract<LinkRead, { kind: "short" | "no-path" }>;
 
 /** Only an App that gives a short-link route may read a link as a short one: the expander has a route for every short link. */
-export type SourceAppLinks = (LinkFacts<Exclude<LinkRead, ShortLinkRead>> & { shortLinks?: undefined }) | (LinkFacts<LinkRead> & { shortLinks: ShortLinkRoute });
+export type SourceMusicAppLinks = (LinkFacts<Exclude<LinkRead, ShortLinkRead>> & { shortLinks?: undefined }) | (LinkFacts<LinkRead> & { shortLinks: ShortLinkRoute });
 
-/** Keyed by App, so none has two rows. A source app is an App of the Catalog. */
-function table<K extends AppId>(entries: { [P in K]: SourceAppLinks }): { [P in K]: SourceAppLinks } {
+/** Keyed by App, so none has two rows. A source music app is an App of the Catalog. */
+function table<K extends AppId>(entries: { [P in K]: SourceMusicAppLinks }): { [P in K]: SourceMusicAppLinks } {
   return entries;
 }
 
@@ -73,14 +73,14 @@ const LINKS = table({
   youtube: youTubeLinks,
 });
 
-export type SourceAppId = keyof typeof LINKS;
+export type SourceMusicAppId = keyof typeof LINKS;
 
 /**
- * How every source app boppin has reads its links. The link reader goes by this table, not by which
- * source apps a deployment switches on: a paste from one left out is still recognised, and refused
+ * How every source music app boppin has reads its links. The link reader goes by this table, not by which
+ * source music apps a deployment switches on: a paste from one left out is still recognised, and refused
  * where the paste is made.
  */
-export const SOURCE_APP_LINKS: { readonly [P in SourceAppId]: SourceAppLinks } = LINKS;
+export const SOURCE_MUSIC_APP_LINKS: { readonly [P in SourceMusicAppId]: SourceMusicAppLinks } = LINKS;
 
-/** Every source app, in the table's order. */
-export const SOURCE_APP_IDS: readonly SourceAppId[] = Object.keys(LINKS) as SourceAppId[];
+/** Every source music app, in the table's order. */
+export const SOURCE_MUSIC_APP_IDS: readonly SourceMusicAppId[] = Object.keys(LINKS) as SourceMusicAppId[];

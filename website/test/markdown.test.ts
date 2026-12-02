@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { landingContext } from "../src/landing";
-import { SOURCE_APPS } from "./source-apps";
+import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 import { docMarkdown, mdLink, mdText } from "../src/markdown";
 import { landingMarkdown } from "../src/markdown-pages";
 
@@ -45,7 +45,7 @@ describe("landingMarkdown", () => {
     const url = new URL("https://boppin.test/");
     const pasted = "never gonna";
     const error = "Song search needs JavaScript. Paste a song link.";
-    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_APPS, { shows: "paste-failed", pasted, error }), error);
+    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error }), error);
     expect(markdown).toContain(error);
     expect(markdown).toContain("Post the form field `url` (`application/x-www-form-urlencoded`) to https://boppin.test/api/paste: a song link from");
     expect(markdown).toContain("- A song's name is refused: finding a song by name takes the landing page's script.");

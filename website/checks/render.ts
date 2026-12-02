@@ -10,7 +10,7 @@ import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type AppId, type AppInfo } from "@boppin/catalog";
 import { liveLinks, type AppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
-import { SOURCE_APPS } from "../test/source-apps";
+import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 
 // The Worker's search link for this song, which its finders hand over for an App with no real link.
 // Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
@@ -78,12 +78,12 @@ export async function render(
 }
 
 export function renderLanding(url: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_APPS, { shows: "paste-box" })));
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })));
 }
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
-  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_APPS, { shows: "paste-failed", pasted, error: "No song found." }), 404));
+  return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found." }), 404));
 }
 
 /** /api/paste's answer to the page's script for a paste of the bop. */
@@ -95,7 +95,7 @@ export function renderPasted(): Promise<Fulfilment> {
 export function renderRefused(byScript: boolean, url: string, pasted: string, message: string): Promise<Fulfilment> {
   if (byScript) return fulfilment(Response.json({ error: message } satisfies PasteAnswer, { status: 422 }));
   const request = new Request(url, { method: "POST" });
-  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message, status: 422, sourceApps: SOURCE_APPS }));
+  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message, status: 422, sourceMusicApps: SOURCE_MUSIC_APPS }));
 }
 
 export const SUGGESTED_ROWS = [

@@ -7,7 +7,7 @@ import { appleAccess, itunesGate } from "../src/apps/apple";
 import { tidalAccess } from "../src/apps/tidal";
 import { FINDERS, findRealLinks, type AnyFinder, type Finder, type FinderPlan, type LinksFound } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
-import { SOURCE_APPS } from "../src/source-apps";
+import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { AppId } from "@boppin/catalog";
 import type { AppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
@@ -144,7 +144,7 @@ function realFinders(routes: Record<string, Recorded>, all: readonly AnyFinder[]
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
-  const lookups = localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn(secrets, all), isrcSources: ISRC_SOURCES, sourceApps: switchedOn(secrets, SOURCE_APPS), lines: env.LINES, env: secrets });
+  const lookups = localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn(secrets, all), isrcSources: ISRC_SOURCES, sourceMusicApps: switchedOn(secrets, SOURCE_MUSIC_APPS), lines: env.LINES, env: secrets });
   return { fake, logged, findLinks: lookups.findLinks };
 }
 

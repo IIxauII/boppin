@@ -2,7 +2,7 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { CATALOG } from "@boppin/catalog";
-import { SOURCE_APPS } from "../src/source-apps";
+import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { LinksAnswer, LiveMessage } from "@boppin/bop";
 import type { Fetcher } from "../src/types";
 import { resetBops, seedBop, storedTables, testStart } from "./bops";
@@ -20,7 +20,7 @@ const DEEZER_LINK = "https://www.deezer.com/track/14408104";
 const APPLE_LINK = "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421";
 
 /** Not real keys: the tests that set them make no lookup, so nothing is asked with them. */
-const EVERY_SOURCE_APP_ON = { TIDAL_CLIENT_ID: "test-id", TIDAL_CLIENT_SECRET: "test-secret", YOUTUBE_API_KEY: "test-key" };
+const EVERY_SOURCE_MUSIC_APP_ON = { TIDAL_CLIENT_ID: "test-id", TIDAL_CLIENT_SECRET: "test-secret", YOUTUBE_API_KEY: "test-key" };
 
 type Requester = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -140,7 +140,7 @@ describe("POST /api/paste", () => {
     expect(await response.json()).toEqual({ error: message });
   });
 
-  it("answers the script's post with JSON when the source app doesn't answer", async () => {
+  it("answers the script's post with JSON when the source music app doesn't answer", async () => {
     const { request } = setup(async () => new Response("down", { status: 500 }));
     const response = await postAsScript(request, SPOTIFY_LINK);
     expect(response.status).toBe(502);
@@ -258,7 +258,7 @@ describe("landing page", () => {
     expect(box).toContain('spellcheck="false"');
   });
 
-  it("describes the site as taking a song link from a switched-on source app or a typed song, to search engines and link previews", async () => {
+  it("describes the site as taking a song link from a switched-on source music app or a typed song, to search engines and link previews", async () => {
     const { request } = setup();
     const page = await (await request("/")).text();
     expect(page).toContain(
@@ -267,8 +267,8 @@ describe("landing page", () => {
     expect(page).toContain('<meta property="og:description" content="Paste a song link or type a song, get one short link that opens in every music app.">');
   });
 
-  it("names every source app, in the entries table's order, while every one is switched on", async () => {
-    const { request } = setup(undefined, { secrets: EVERY_SOURCE_APP_ON });
+  it("names every source music app, in the entries table's order, while every one is switched on", async () => {
+    const { request } = setup(undefined, { secrets: EVERY_SOURCE_MUSIC_APP_ON });
     expect(await (await request("/")).text()).toContain(
       '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music, or type a song&#39;s name, and get one short link that opens in every music app.">',
     );
@@ -305,7 +305,7 @@ describe("landing page", () => {
     expect(page).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 
-  it("refuses a paste from a switched-off source app, naming the switched-on ones to paste from instead", async () => {
+  it("refuses a paste from a switched-off source music app, naming the switched-on ones to paste from instead", async () => {
     const { request } = setup();
     const response = await postForm(request, "https://tidal.com/browse/track/1781883");
     expect(response.status).toBe(422);
@@ -314,15 +314,15 @@ describe("landing page", () => {
     );
   });
 
-  it("says an before a first switched-on source app whose name starts with a vowel", async () => {
-    const sourceApps = SOURCE_APPS.map((app) => (app.id === "spotify" ? { ...app, secrets: ["TEST_SPOTIFY_KEY"] } : app));
-    const { request } = setup(undefined, { sourceApps });
+  it("says an before a first switched-on source music app whose name starts with a vowel", async () => {
+    const sourceMusicApps = SOURCE_MUSIC_APPS.map((app) => (app.id === "spotify" ? { ...app, secrets: ["TEST_SPOTIFY_KEY"] } : app));
+    const { request } = setup(undefined, { sourceMusicApps });
     expect(await (await postForm(request, SPOTIFY_LINK)).text()).toContain(
       '<p class="error" id="error" role="alert">Spotify links can&#39;t be converted yet. Paste an Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.</p>',
     );
   });
 
-  it("offers typing a song as well as pasting a link from a switched-on source app when the box is empty", async () => {
+  it("offers typing a song as well as pasting a link from a switched-on source music app when the box is empty", async () => {
     const { request } = setup();
     const response = await postForm(request, "  ");
     expect(response.status).toBe(400);
