@@ -1049,11 +1049,13 @@ describe("GET /privacy", () => {
     expect(page).toContain("Deezer receives the words of a song search");
   });
 
-  it("names the reader's rights and gives no contact address", async () => {
+  it("names the reader's rights, and boppin's own address as the only one to write to", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     for (const right of ["access", "erasure", "object", "complain to a data protection supervisory authority"]) expect(page).toContain(right);
-    expect(page).not.toContain("mailto:");
+    expect(page).toContain('<h2 id="contact">Contact</h2>');
+    expect(page).toContain('write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.');
+    expect([...page.matchAll(/mailto:([^"]+)/g)].map((match) => match[1])).toEqual(["boppin@boppin.de"]);
     expect(page.toLowerCase()).not.toContain("gmail");
     expect(page).not.toMatch(/\[[A-Z ]+\]/);
   });
@@ -1069,6 +1071,8 @@ describe("the privacy page's language", () => {
     "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
     "boppin speichert und protokolliert die Wörter nicht, die du tippst",
     "boppin nutzt die YouTube API Services.",
+    '<h2 id="contact">Kontakt</h2>',
+    'schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
     '<a href="https://www.google.com/policies/privacy">Datenschutzerklärung von Google</a>',
     '<a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a>',
     '<a href="/">Bop teilen</a>',
@@ -1554,6 +1558,7 @@ describe("markdown for agents", () => {
     expect(text).toContain("[YouTube Terms of Service](https://www.youtube.com/t/terms)");
     expect(text).toContain("[Google Privacy Policy](https://www.google.com/policies/privacy)");
     expect(text).toContain("named `saved-music-app`");
+    expect(text).toContain("[boppin@boppin.de](mailto:boppin@boppin.de)");
   });
 
   it("builds Privacy and terms only of the elements its markdown is read from", async () => {

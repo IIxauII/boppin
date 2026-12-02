@@ -94,6 +94,8 @@
   "privacyRightsHeading": { "builds": ["website"], "text": "Deine Rechte" },
   "privacyRightsWhat": { "builds": ["website"], "text": "Du hast das Recht auf Auskunft über die Daten, die boppin über dich hat, auf ihre Berichtigung, auf ihre Löschung, auf Einschränkung ihrer Verarbeitung, darauf, sie in einem übertragbaren Format zu bekommen, und das Recht, einer Verarbeitung aufgrund berechtigten Interesses zu widersprechen (Art. 15 bis 21 DSGVO). boppin speichert keine Namen oder Konten und kann deshalb vielleicht nicht erkennen, welche Daten dich betreffen, solange du nicht sagst, wonach es suchen soll (Art. 11 DSGVO)." },
   "privacyRightsComplain": { "builds": ["website"], "text": "Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO)." },
+  "privacyContactHeading": { "builds": ["website"], "text": "Kontakt" },
+  "privacyContactWhat": { "builds": ["website"], "text": "Wenn du deine Rechte nutzen willst oder eine Frage zu boppin hast, schreib an {email}." },
   "privacyTermsHeading": { "builds": ["website"], "text": "Nutzungsbedingungen" },
   "privacyTermsWhat": { "builds": ["website"], "text": "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die {youtubeTerms} gebunden zu sein." },
   "privacyYoutubeTermsLink": { "builds": ["website"], "text": "Nutzungsbedingungen von YouTube" },

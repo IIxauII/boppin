@@ -70,6 +70,8 @@ export interface Texts {
   readonly privacyRightsHeading: string;
   readonly privacyRightsWhat: string;
   readonly privacyRightsComplain: string;
+  readonly privacyContactHeading: string;
+  readonly privacyContactWhat: (values: { email: string }) => string;
   readonly privacyTermsHeading: string;
   readonly privacyTermsWhat: (values: { youtubeTerms: string }) => string;
   readonly privacyYoutubeTermsLink: string;
@@ -146,6 +148,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyRightsHeading: "Your rights",
     privacyRightsWhat: "You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR).",
     privacyRightsComplain: "You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR).",
+    privacyContactHeading: "Contact",
+    privacyContactWhat: (values) => "To use your rights, or with any question about boppin, write to " + values.email + ".",
     privacyTermsHeading: "Terms",
     privacyTermsWhat: (values) => "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the " + values.youtubeTerms + ".",
     privacyYoutubeTermsLink: "YouTube Terms of Service",
@@ -220,6 +224,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyRightsHeading: "Deine Rechte",
     privacyRightsWhat: "Du hast das Recht auf Auskunft über die Daten, die boppin über dich hat, auf ihre Berichtigung, auf ihre Löschung, auf Einschränkung ihrer Verarbeitung, darauf, sie in einem übertragbaren Format zu bekommen, und das Recht, einer Verarbeitung aufgrund berechtigten Interesses zu widersprechen (Art. 15 bis 21 DSGVO). boppin speichert keine Namen oder Konten und kann deshalb vielleicht nicht erkennen, welche Daten dich betreffen, solange du nicht sagst, wonach es suchen soll (Art. 11 DSGVO).",
     privacyRightsComplain: "Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO).",
+    privacyContactHeading: "Kontakt",
+    privacyContactWhat: (values) => "Wenn du deine Rechte nutzen willst oder eine Frage zu boppin hast, schreib an " + values.email + ".",
     privacyTermsHeading: "Nutzungsbedingungen",
     privacyTermsWhat: (values) => "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die " + values.youtubeTerms + " gebunden zu sein.",
     privacyYoutubeTermsLink: "Nutzungsbedingungen von YouTube",

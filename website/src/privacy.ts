@@ -10,6 +10,7 @@ import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
 const LAST_UPDATED = new Date("2026-12-02T00:00:00Z");
+const CONTACT = "boppin@boppin.de";
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
@@ -77,6 +78,9 @@ function body(language: Language): SafeHtml {
   <h2 id="rights">${t.privacyRightsHeading}</h2>
   <p>${t.privacyRightsWhat}</p>
   <p>${t.privacyRightsComplain}</p>
+
+  <h2 id="contact">${t.privacyContactHeading}</h2>
+  <p>${withMarkup(t.privacyContactWhat, { email: link(`mailto:${CONTACT}`, CONTACT) })}</p>
 
   <h2 id="terms">${t.privacyTermsHeading}</h2>
   <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
