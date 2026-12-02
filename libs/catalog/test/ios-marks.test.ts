@@ -10,7 +10,8 @@ it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/
   const assets = fileURLToPath(IOS_ASSETS);
   const written = new Map(
     readdirSync(join(assets, MARKS_FOLDER), { recursive: true, withFileTypes: true })
-      .filter((entry) => entry.isFile())
+      // Not the .DS_Store a Mac's Finder leaves, which git ignores too.
+      .filter((entry) => entry.isFile() && !entry.name.startsWith("."))
       .map((entry) => {
         const path = join(entry.parentPath, entry.name);
         return [relative(assets, path), readFileSync(path, "utf8")] as const;
@@ -90,7 +91,7 @@ describe("the music apps' marks for the iOS boppin app", () => {
 `);
   });
 
-  it("give a mark in the ink a template, which the app tints as it tints its text", () => {
+  it("give a mark in the ink a template, which the boppin app tints as it tints its text", () => {
     expect(files.get("MusicApps/tidal.imageset/tidal.svg")).toBe(
       '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#000"><path d="M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z"/></svg>\n',
     );

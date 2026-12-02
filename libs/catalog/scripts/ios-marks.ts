@@ -3,13 +3,12 @@
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
-/** The iOS boppin app's asset catalog, which the marks' folder sits in. */
 export const IOS_ASSETS = new URL("../../../ios/App/Assets.xcassets/", import.meta.url);
 
 /** The folder of image sets in IOS_ASSETS that holds the marks, and the image's name before each music app's. */
 export const MARKS_FOLDER = "MusicApps";
 
-// A mark in the ink is a template: the app tints it as it tints its text, in either appearance.
+// A mark in the ink is a template: the boppin app tints it as it tints its text, in either appearance.
 const INK = "#000";
 
 function svg(fill: string, body: string): string {
