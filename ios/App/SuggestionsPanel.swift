@@ -45,6 +45,7 @@ struct SuggestionsPanel: View {
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
+        .accessibilityIdentifier("diag top=\(top) visible=\(visibleBottom) rows=\(rowsHeight)")
     }
 
     /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.

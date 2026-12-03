@@ -43,6 +43,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(suggestion.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists, "no keyboard over the Paste box")
+        print("DIAG-BEGIN\n\(app.debugDescription)\nDIAG-END")
         XCTAssertLessThanOrEqual(app.scrollViews.firstMatch.frame.maxY, keyboard.frame.minY, "the keyboard covers Suggestions")
         capture("paste-box-suggestions")
         suggestion.tap()
