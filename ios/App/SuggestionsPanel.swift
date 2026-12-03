@@ -6,10 +6,11 @@ import UIKit
 /// Rows the keyboard would cover scroll inside the panel, and dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
+    /// Where the keyboard starts, in the window; infinity while it's away.
+    let keyboardTop: Double
     let pick: (String) -> Void
     @State private var rowsHeight = 0.0
     @State private var top = 0.0
-    @State private var keyboardTop = Double.infinity
 
     var body: some View {
         Group {
@@ -44,14 +45,6 @@ struct SuggestionsPanel: View {
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
-            if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-                keyboardTop = frame.minY
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-            keyboardTop = .infinity
-        }
     }
 
     /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.

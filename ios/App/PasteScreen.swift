@@ -7,6 +7,7 @@ struct PasteScreen: View {
     @Bindable var box: PasteBox
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
+    @State private var keyboardTop = Double.infinity
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -28,7 +29,7 @@ struct PasteScreen: View {
                                 Task { await box.tryAgain() }
                             }
                         } else if box.panel != .none {
-                            SuggestionsPanel(panel: box.panel) { link in
+                            SuggestionsPanel(panel: box.panel, keyboardTop: keyboardTop) { link in
                                 Task { await box.pick(link) }
                             }
                         }
@@ -48,6 +49,15 @@ struct PasteScreen: View {
             }
             // The keyboard covers the record rather than moving it.
             .ignoresSafeArea(.keyboard)
+            // Here, not in the Suggestions' panel: the keyboard is up before the panel shows.
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
+                if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
+                    keyboardTop = frame.minY
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                keyboardTop = .infinity
+            }
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
             }
