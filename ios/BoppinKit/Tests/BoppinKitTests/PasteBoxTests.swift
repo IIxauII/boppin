@@ -1,0 +1,125 @@
+import BoppinKit
+import Foundation
+import Testing
+
+private let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+
+private actor Pasted {
+    var texts: [String] = []
+    func add(_ text: String) { texts.append(text) }
+}
+
+/// A Paste box whose pastes all end in the saved answer at `path`, counting what it sends.
+@MainActor private func pasteBox(answering path: String, pasted: Pasted = Pasted()) throws -> PasteBox {
+    let api = try Answers.api(answering: path)
+    return PasteBox { text in
+        await pasted.add(text)
+        return await api.makeBop(from: text)
+    }
+}
+
+@MainActor @Test func aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    box.text = link
+    await box.changed(from: "", to: link)
+    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")))
+    #expect(await pasted.texts == [link])
+}
+
+@MainActor @Test func aLinkTypedALetterAtATimeWaitsForReturn() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    var typed = ""
+    for letter in link {
+        let old = typed
+        typed.append(letter)
+        box.text = typed
+        await box.changed(from: old, to: typed)
+    }
+    #expect(box.state == .ready)
+    await box.submit()
+    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")))
+    #expect(await pasted.texts == [link])
+}
+
+@MainActor @Test func returnOnAnEmptyBoxSendsNothing() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    box.text = "   "
+    await box.submit()
+    #expect(box.state == .ready)
+    #expect(await pasted.texts.isEmpty)
+}
+
+private struct LinkRowCases: Decodable {
+    struct Case: Decodable {
+        let text: String
+        let arrived: String
+        let then: String
+    }
+
+    let cases: [Case]
+}
+
+/// The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, anything else waits.
+@Test func whatAPasteDoesFollowsTheLinkRowRuleCases() throws {
+    let file = Answers.libs.appending(path: "paste/cases/link-row.json")
+    let pastes = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases.filter { $0.arrived == "pasted" }
+    #expect(pastes.count > 3)
+    for paste in pastes {
+        #expect(PasteBoxRules.onPaste(paste.text) == (paste.then == "bop" ? .bop : .noRow), "\(paste.text)")
+    }
+}
+
+@MainActor @Test func aRefusalShowsUnderTheBoxAndGoesOnceTheBoxChanges() async throws {
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json")
+    box.text = "https://tidal.com/track/1"
+    await box.changed(from: "", to: box.text)
+    #expect(box.state == .refused(try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")))
+    #expect(!box.canTryAgain)
+    box.text = "https://tidal.com/track/"
+    await box.changed(from: "https://tidal.com/track/1", to: box.text)
+    #expect(box.state == .ready)
+}
+
+@MainActor @Test func tryAgainSendsTheSamePasteAgainWhereTheRefusalCanRetry() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/music-app-not-answering.json", pasted: pasted)
+    box.text = link
+    await box.changed(from: "", to: link)
+    #expect(box.canTryAgain)
+    await box.tryAgain()
+    #expect(await pasted.texts == [link, link])
+}
+
+@MainActor @Test func tryAgainIsOfferedExactlyForTheRefusalsThatCanRetry() async throws {
+    var offered: [String] = []
+    let files = try Answers.files(in: "paste/answers/saved/v1/bops") + ["paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json"]
+    for file in files {
+        let box = try pasteBox(answering: file)
+        box.text = link
+        await box.submit()
+        guard case .refused(let refusal) = box.state else { Issue.record("\(file) didn't refuse"); continue }
+        if box.canTryAgain { offered.append(refusal.code) }
+    }
+    #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
+}
+
+@MainActor @Test func tryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-song.json", pasted: pasted)
+    box.text = link
+    await box.submit()
+    await box.tryAgain()
+    #expect(await pasted.texts == [link])
+}
+
+@MainActor @Test func backFromTheBopPageTheBoxIsEmptyAndReady() async throws {
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
+    box.text = link
+    await box.submit()
+    box.leftBopPage()
+    #expect(box.text == "")
+    #expect(box.state == .ready)
+}

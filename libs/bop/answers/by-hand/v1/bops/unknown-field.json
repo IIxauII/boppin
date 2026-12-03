@@ -1,0 +1,24 @@
+{
+  "byHand": "Fields a newer Worker may add, which no Worker answers yet (a bop's \"released\", a music app's \"kind\", the answer's \"madeAt\"): adding one needs no new version, and the boppin app passes them by.",
+  "request": "POST /api/v1/bops",
+  "country": "DE",
+  "status": 200,
+  "body": {
+    "bop": {
+      "id": "Ab3dE9xZ",
+      "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+      "title": "Never Gonna Give You Up",
+      "artist": "Rick Astley",
+      "album": null,
+      "cover": null,
+      "released": "1987-07-27",
+      "shown": 5,
+      "musicApps": [
+        { "id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "real": true, "kind": "app" },
+        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true, "kind": "app" }
+      ]
+    },
+    "looking": false,
+    "madeAt": "2026-12-03T09:41:00Z"
+  }
+}

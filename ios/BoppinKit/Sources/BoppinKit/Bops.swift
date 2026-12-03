@@ -1,0 +1,124 @@
+import Foundation
+
+/// A bop as `POST /api/v1/bops` answers it: everything its Bop page shows (`../libs/bop/answers/README.md`).
+public struct Bop: Decodable, Equatable, Hashable, Sendable {
+    public let id: String
+    /// The Receiver's address, never with the website's `?made=1`: what Copy and Share pass on.
+    public let shortLink: URL
+    public let title: String
+    public let artist: String
+    public let album: String?
+    public let cover: URL?
+    /// How many of `musicApps` come before More apps.
+    public let shown: Int
+    /// In the Worker's order for the request's country.
+    public let musicApps: [MusicAppLink]
+}
+
+/// A music app's link on a bop. `id` is a String, not a closed list, so a music app a newer Worker adds still shows.
+public struct MusicAppLink: Decodable, Equatable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let url: URL
+    /// A Real link, not a Search link.
+    public let real: Bool
+}
+
+/// Why a paste ended in no bop: a code the boppin app picks its text by, the values that text needs, and
+/// whether trying again can help. Unknown codes are kept as they come (`Texts.says`).
+public struct Refusal: Decodable, Equatable, Hashable, Sendable {
+    public let code: String
+    public let values: [String: String]
+    public let canRetry: Bool
+    /// What the Paste box says to paste instead, after the refusal's own text; nil when that says enough.
+    public let pasteInstead: PasteInstead?
+
+    public struct PasteInstead: Decodable, Equatable, Hashable, Sendable {
+        /// `songLink` or `songLinkOrSong`.
+        public let kind: String
+        /// The source music apps the hint names, in the Worker's order.
+        public let musicApps: [Named]
+
+        public init(kind: String, musicApps: [Named]) {
+            self.kind = kind
+            self.musicApps = musicApps
+        }
+    }
+
+    public struct Named: Decodable, Equatable, Hashable, Sendable {
+        public let id: String
+        public let name: String
+
+        public init(id: String, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    public init(code: String, values: [String: String] = [:], canRetry: Bool, pasteInstead: PasteInstead? = nil) {
+        self.code = code
+        self.values = values
+        self.canRetry = canRetry
+        self.pasteInstead = pasteInstead
+    }
+
+    /// The Worker didn't answer at all: no connection, or the request timed out.
+    public static let noConnection = Refusal(code: "noConnection", canRetry: true)
+    /// An answer that isn't boppin's JSON, such as a bot challenge's page, counts as a music app not answering (#53).
+    public static let notBoppinsAnswer = Refusal(code: "musicAppNotAnswering", canRetry: true)
+}
+
+/// What a paste ends in.
+public enum Paste: Equatable, Sendable {
+    /// `looking` is true while a look for the bop runs.
+    case made(Bop, looking: Bool)
+    case refused(Refusal)
+}
+
+/// The Worker's API, as the boppin app and its share entry call it.
+public struct BoppinAPI: Sendable {
+    public typealias Transport = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
+    let base: URL
+    let transport: Transport
+
+    public init(base: URL, transport: @escaping Transport = { request in try await URLSession.shared.data(for: request) }) {
+        self.base = base
+        self.transport = transport
+    }
+
+    /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
+    /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
+    public func makeBop(from text: String) async -> Paste {
+        var request = URLRequest(url: base.appending(path: "api/v1/bops"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = try? JSONEncoder().encode(["text": text])
+        let data: Data
+        do {
+            (data, _) = try await transport(request)
+        } catch {
+            return .refused(.noConnection)
+        }
+        // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
+        let decoder = JSONDecoder()
+        if let made = try? decoder.decode(BopAnswer.self, from: data) {
+            return .made(made.bop, looking: made.looking)
+        }
+        if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
+            return .refused(refused.refusal)
+        }
+        return .refused(.notBoppinsAnswer)
+    }
+}
+
+private struct BopAnswer: Decodable {
+    let bop: Bop
+    let looking: Bool
+}
+
+private struct RefusalAnswer: Decodable {
+    let refusal: Refusal
+}

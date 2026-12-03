@@ -5,6 +5,75 @@ import Foundation
 /// setting puts it before English, English otherwise.
 public enum Texts {
     public static var pasteBoxPlaceholder: LocalizedStringResource { text("pasteBoxPlaceholder") }
+    public static var pasteBoxBopping: LocalizedStringResource { text("pasteBoxBopping") }
+    public static var tryAgain: LocalizedStringResource { text("tryAgain") }
+    public static var copyLink: LocalizedStringResource { text("copyLink") }
+    public static var copied: LocalizedStringResource { text("copied") }
+    public static var share: LocalizedStringResource { text("share") }
+
+    /// What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app
+    /// has no text for, or whose values don't fit its text, says the one generic text, with no hint.
+    public static func says(_ refusal: Refusal, locale: Locale = .current) -> String {
+        guard let names = refusalValues[refusal.code] else { return generic(locale) }
+        var values: [String] = []
+        for name in names {
+            guard let value = refusal.values[name] else { return generic(locale) }
+            values.append(value)
+        }
+        let said = string(String.LocalizationValue(refusal.code), locale: locale, values)
+        guard let pasteInstead = refusal.pasteInstead, let hint = hint(pasteInstead, locale: locale) else { return said }
+        return "\(said) \(hint)"
+    }
+
+    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.
+    /// A code missing here is unknown to this boppin app.
+    private static let refusalValues: [String: [String]] = [
+        "emptyPasteBox": [],
+        "pasteTooLong": [],
+        "notALink": [],
+        "unknownSite": [],
+        "notASourceMusicApp": ["musicApp"],
+        "boppinLinkNotABop": [],
+        "noSuchBop": [],
+        "notASong": [],
+        "notASongLink": ["musicApp"],
+        "musicAppShortLinkNotASong": [],
+        "musicAppHasNoSong": ["musicApp"],
+        "isrcNotFound": ["isrc"],
+        "songNotFound": [],
+        "musicAppNotAnswering": [],
+        "lookFailed": [],
+        "noSuchEndpoint": [],
+        "appTooOld": [],
+        "noConnection": [],
+    ]
+
+    /// A newer Worker's code: updating boppin is what gives it a text.
+    private static func generic(_ locale: Locale) -> String {
+        string("noSuchEndpoint", locale: locale)
+    }
+
+    /// As the Worker writes it for the website (`../worker/src/refusal-text.ts`), from the names the answer gives.
+    private static func hint(_ pasteInstead: Refusal.PasteInstead, locale: Locale) -> String? {
+        let names = pasteInstead.musicApps.map(\.name)
+        guard let last = names.last else { return nil }
+        let musicApps = names.count == 1 ? last : string("musicAppsOr", locale: locale, [last, names.dropLast().joined(separator: ", ")])
+        // English's "an Apple Music song link": each kind has a text for either article, the same text in German.
+        let an = musicApps.first.map { "AEIOU".contains($0) } ?? false
+        switch pasteInstead.kind {
+        case "songLink": return string(an ? "pasteInsteadSongLinkAn" : "pasteInsteadSongLink", locale: locale, [musicApps])
+        case "songLinkOrSong": return string(an ? "pasteInsteadSongLinkOrSongAn" : "pasteInsteadSongLinkOrSong", locale: locale, [musicApps])
+        default: return nil
+        }
+    }
+
+    /// The text in `locale`'s language, its numbered values filled in.
+    private static func string(_ key: String.LocalizationValue, locale: Locale, _ values: [String] = []) -> String {
+        var resource = text(key)
+        resource.locale = locale
+        let format = String(localized: resource)
+        return values.isEmpty ? format : String(format: format, locale: locale, arguments: values.map { $0 as NSString })
+    }
 
     // A resource, not a String, so a test can set its locale: String(localized:locale:) formats
     // with the locale but still looks the text up in the system's language.

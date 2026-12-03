@@ -15,7 +15,7 @@ remove = true
 # No package manager describes the iOS boppin app, so mise learns it here.
 [monorepo.projects."custom:ios"]
 root = "ios"
-depends_add = ["node:@boppin/catalog", "node:@boppin/texts"]
+depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste", "node:@boppin/texts"]
 
 [tools]
 node = "26"
