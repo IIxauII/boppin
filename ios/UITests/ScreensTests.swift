@@ -45,7 +45,6 @@ final class ScreensTests: XCTestCase {
         box.typeText("stand-in.test/paste/v1/suggestions/words")
         let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
         XCTAssertTrue(suggestion.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
-        print("DIAG-BEGIN\n\(app.debugDescription)\nDIAG-END")
         capture("paste-box-suggestions", of: app)
         suggestion.tap()
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")

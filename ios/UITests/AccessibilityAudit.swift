@@ -36,6 +36,14 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "suggestion",
+            why: """
+                The Suggestions in view pass. Those scrolled out of view under the panel's edge, or under the keyboard, \
+                are read through what covers them; they pass once scrolled into view, in the same colours.
+                """
+        ),
     ]
 }
 

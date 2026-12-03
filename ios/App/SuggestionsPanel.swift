@@ -44,7 +44,6 @@ struct SuggestionsPanel: View {
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
-        .accessibilityIdentifier("diag top=\(top) keyboard=\(keyboard.top) rows=\(rowsHeight)")
     }
 
     /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.
@@ -112,30 +111,31 @@ private struct Cover: View {
     }
 }
 
+/// Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read.
+/// `suggestion` names the row's text for `falseAlarms` in ../UITests/AccessibilityAudit.swift.
 private struct RowText: View {
     let title: String
     let artist: String
     let album: String?
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title)
                 .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
                 .tracking(-0.16)
+                .accessibilityIdentifier("suggestion")
             Text(artist)
                 .scaledFont(size: 14, relativeTo: .subheadline)
                 .foregroundStyle(.muted)
+                .accessibilityIdentifier("suggestion")
             if let album {
                 Text(album)
                     .scaledFont(size: 13, relativeTo: .footnote)
                     .italic()
                     .foregroundStyle(.muted)
+                    .accessibilityIdentifier("suggestion")
             }
         }
-        // One line each, as on boppin.de, but whole at the largest text sizes, where one line would cut most of it.
-        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
-        .truncationMode(.tail)
     }
 }
 
