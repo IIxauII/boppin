@@ -1,9 +1,9 @@
 # Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
-# a small iPhone and an iPad, where the iPhone-only app runs in compatibility mode. Its screens are saved
-# to the run to be looked at, never compared: references are recorded on the newest iOS only.
-# Runs before a release (the release's checks call it), when a PR changes the Share entry or the
-# Claimed links, and by hand.
-name: iOS oldest OS
+# a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
+# saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
+# For the release's checks to call (#121), for a PR that changes the Share entry or the Claimed links,
+# and by hand.
+name: iOS Oldest OS
 
 on:
   workflow_call:
@@ -13,23 +13,25 @@ on:
         required: false
         type: string
   workflow_dispatch:
-  # The Share entry's folder, the claim file on boppin.de, the app's entitlements (Associated Domains),
-  # the app's code for Claimed links (a file named for them), and this workflow.
+  # The claim file is served as JSON by a rule in _headers. The Share entry and the boppin app's code for
+  # Claimed links don't exist yet (#114, #113): their folder and file names are this list's guess, and
+  # ios/CLAUDE.md asks them to fit it.
   pull_request:
     paths:
       - ios/Share/**
       - ios/**/*.entitlements
       - ios/**/*Claim*
       - website/public/.well-known/apple-app-site-association
+      - website/public/_headers
       - .github/workflows/ios-oldest-os.yml
 
 permissions:
   contents: read
 
 # A push replaces a PR's run; any other run has its own group. A called run's github context is its
-# caller's, so the group is named for this workflow.
+# caller's, so a caller started by a PR would share that PR's group without the sha it passes.
 concurrency:
-  group: ios-oldest-os-${{ github.event.pull_request.number || github.run_id }}
+  group: ios-oldest-os-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -80,7 +82,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: products-ios-oldest-os
+          name: ios-oldest-os-products
           path: ${{ runner.temp }}/products.tgz
           if-no-files-found: error
           retention-days: 1
@@ -117,17 +119,22 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: products-ios-oldest-os
+          name: ios-oldest-os-products
           path: ${{ runner.temp }}
 
+      # The tests run with this runner's Xcode, older than the one that built them (#17).
       - name: Unpack the products
         run: |
-          mkdir -p "$RUNNER_TEMP/DerivedData/Build" "$OUT/screens"
+          mkdir -p "$RUNNER_TEMP/DerivedData/Build"
           tar -xzf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build"
-          echo "$SHA" > "$OUT/commit.txt"
           xcodebuild -version
 
-      # The newest iOS 26 on this image. A fresh simulator with a fixed status bar, as in iOS Screens.
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens"
+          echo "$SHA" > "$OUT/commit.txt"
+
+      # A fixed status bar, so two runs' pictures of a screen differ only where the boppin app does.
       - name: Boot the simulator
         run: |
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
@@ -167,6 +174,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-oldest-os-${{ matrix.name }}
+          name: ios-oldest-os-screens-${{ matrix.name }}
           path: out/
           if-no-files-found: error
