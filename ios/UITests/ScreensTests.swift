@@ -46,17 +46,18 @@ final class ScreensTests: XCTestCase {
         safari.launch()
         safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
-        // Safari's first launch on a simulator covers the page with sheets of what's new; a later launch doesn't.
+        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
+        // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
         for _ in 1...4 {
-            guard let button = [safari.buttons["Continue"], safari.buttons["Not Now"]].first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
+            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
             button.tap()
         }
 
         let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
         // Safari keeps Share behind More where the toolbar is short of room.
-        if !share.waitForExistence(timeout: 15) {
-            let more = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'more' OR identifier CONTAINS[c] 'more'")).firstMatch
-            XCTAssertTrue(more.waitForExistence(timeout: 5), "no Share or More in Safari")
+        let more = safari.buttons["MoreMenuButton"]
+        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
             more.tap()
         }
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
