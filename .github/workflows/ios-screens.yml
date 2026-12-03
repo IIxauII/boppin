@@ -58,7 +58,7 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mkdir -p "$OUT/screens" "$OUT/diffs"
+          mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
           echo "$HEAD_SHA" > "$OUT/commit.txt"
           echo "Screens of $HEAD_SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -122,6 +122,7 @@ jobs:
 
       # One pass per theme, the simulator's appearance set before the app launches: set from inside a
       # test, it left the app light on iOS 27.2. TEST_RUNNER_ variables reach the UI tests without the prefix.
+      # Screens that aren't boppin's own, such as the system's share sheet, go to looked-at/, never compared.
       # A failing pass doesn't skip the other, so its screens are still compared.
       - name: UI tests, light and dark
         id: tests
@@ -129,7 +130,8 @@ jobs:
           failed=""
           for theme in light dark; do
             xcrun simctl ui "$UDID" appearance "$theme"
-            TEST_RUNNER_THEME="$theme" TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_STAND_IN="$STAND_IN" \
+            TEST_RUNNER_THEME="$theme" TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+              TEST_RUNNER_STAND_IN="$STAND_IN" \
               xcodebuild test-without-building \
               -project ios/Boppin.xcodeproj \
               -scheme Boppin \

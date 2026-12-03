@@ -35,6 +35,7 @@
   "appTooOld": { "builds": ["worker", "ios"], "text": "This version of boppin no longer works. Update boppin to keep using it." },
   "noConnection": { "builds": ["ios"], "text": "No connection. Check that you're online, then try again." },
   "tryAgain": { "builds": ["ios"], "text": "Try again" },
+  "close": { "builds": ["ios"], "text": "Close" },
   "pasteInsteadSongLink": { "builds": ["worker", "ios"], "text": "Paste a {musicApps} song link." },
   "pasteInsteadSongLinkAn": { "builds": ["worker", "ios"], "text": "Paste an {musicApps} song link." },
   "pasteInsteadSongLinkOrSong": { "builds": ["worker", "ios"], "text": "Paste a {musicApps} song link, or search for a song." },

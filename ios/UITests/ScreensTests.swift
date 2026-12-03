@@ -30,6 +30,44 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker")
     }
 
+    /// The Share entry from end to end, as a person uses it, and never retried: share a page from Safari, tap boppin,
+    /// and the Second share sheet opens by itself with the short link. Safari shares the stand-in's own address,
+    /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
+    @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
+        let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        // Installed and opened once, so the share sheet lists its Share entry.
+        XCUIApplication().launch()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
+
+        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
+        // Safari keeps Share behind More where the toolbar is short of room.
+        if !share.waitForExistence(timeout: 15) {
+            let more = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'more' OR identifier CONTAINS[c] 'more'")).firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 5), "no Share or More in Safari")
+            more.tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
+        share.tap()
+
+        let boppin = NSPredicate(format: "label == 'boppin'")
+        let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 15), "boppin isn't in Safari's share sheet")
+        // A new Share entry goes at the end of the row of apps, off a small screen.
+        let row = safari.collectionViews.containing(boppin).firstMatch
+        for _ in 1...4 where !entry.isHittable && row.exists {
+            row.swipeLeft()
+        }
+        entry.tap()
+
+        // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
+        let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
+        XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
+        capture("share-second-sheet", compared: false)
+    }
+
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
     /// (`../tools/stand-in/`), with the edit menu's Paste, as a person does.
     @MainActor private func paste(_ answer: String) -> XCUIApplication {
@@ -64,8 +102,9 @@ final class ScreensTests: XCTestCase {
 
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
     /// pictures. The workflow runs every test once light and once dark and names the pass in `THEME`.
-    /// Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
-    @MainActor private func capture(_ screen: String) {
+    /// Written to `SCREENS_DIR` when the run names one, and attached to the test either way. A screen that isn't
+    /// boppin's own, such as the system's share sheet, is looked at and never compared: it goes to `LOOKED_AT_DIR`.
+    @MainActor private func capture(_ screen: String, compared: Bool = true) {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()
         let name = "ios-\(screen)-\(environment["THEME"] ?? "light")"
@@ -73,7 +112,7 @@ final class ScreensTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let folder = environment["SCREENS_DIR"] {
+        if let folder = environment[compared ? "SCREENS_DIR" : "LOOKED_AT_DIR"] {
             let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
         }

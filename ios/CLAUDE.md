@@ -7,8 +7,9 @@ runs in compatibility mode.
   Its folders are buildable folders: a file added to `App/` is in the boppin app with no project edit.
 - `Config/*.xcconfig`: the build settings, the bundle ID and the version numbers. A setting goes
   here, not in the project file, so no release step edits it; the project keeps only each target's
-  `Info.plist` path, product name and a reference to the bundle ID, and the UI tests' target what makes
-  it one (the app it tests, its generated `Info.plist`).
+  `Info.plist` path, product name and a reference to the bundle ID, and the UI tests' and the Share
+  entry's targets what makes them one (the app the tests test, their generated `Info.plist`; the
+  extension's `SKIP_INSTALL` and `APPLICATION_EXTENSION_API_ONLY`).
 - `App/`: the boppin app's code, its `Info.plist`, privacy manifest (`PrivacyInfo.xcprivacy`) and
   asset catalog. The wordmark is boppin.de's (`LOGO` in `../website/src/layout.ts`), copied as an SVG:
   a change there is copied here. The app icon (`AppIcon.appiconset`) is the record in
@@ -23,6 +24,11 @@ runs in compatibility mode.
   writes it from the texts files, so a text changes there, never here (see "Texts" in
   `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
   `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
+- `Share/`: the Share entry, a share extension embedded in the boppin app as `Share.appex`, named "boppin"
+  in the share sheet, where it shows the boppin app's icon. `ShareViewController` is its entry point: a
+  UIKit class hosting the SwiftUI `ShareScreen` and opening the Second share sheet. What it does lives in
+  `ShareEntry` and `SharedText` in BoppinKit, where unit tests reach it. It never logs or keeps the shared
+  text, and never writes the clipboard: copying is the Second share sheet's own Copy.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per screen.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
@@ -51,8 +57,10 @@ commit before it is ready.
   `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach the code as `BuildSettings` in BoppinKit.
   They are build settings because a UI test's launch arguments never reach the share entry. A screen that
   reads the API, or draws something that moves on its own, reads them there.
-- The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in
-  magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per theme and `commit.txt`, the PR branch's commit
+- A screen that isn't boppin's own, such as the system's share sheet, is captured with `compared: false`:
+  it goes to `looked-at/`, to be looked at, never compared.
+- The run saves `ios-screens` to itself: `screens/` (what was compared), `looked-at/`, `diffs/` (differing
+  pixels in magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per theme and `commit.txt`, the PR branch's commit
   the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
 - Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
   `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).

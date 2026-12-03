@@ -10,6 +10,12 @@ public enum Texts {
     public static var copyLink: LocalizedStringResource { text("copyLink") }
     public static var copied: LocalizedStringResource { text("copied") }
     public static var share: LocalizedStringResource { text("share") }
+    public static var close: LocalizedStringResource { text("close") }
+
+    /// What a refusal says in the Share entry: its own text alone, since there is no Paste box to paste into.
+    public static func saysInShareEntry(_ refusal: Refusal, locale: Locale = .current) -> String {
+        says(Refusal(code: refusal.code, values: refusal.values, canRetry: refusal.canRetry), locale: locale)
+    }
 
     /// What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app
     /// has no text for, or whose values don't fit its text, says the one generic text, with no hint.
