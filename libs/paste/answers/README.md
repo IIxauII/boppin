@@ -1,10 +1,18 @@
 # Reading a paste's saved answers
 
-The Refusals the Worker's app endpoints answer, for the boppin apps' tests. Every one has the same
-form, `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }`, and no text: the boppin app
-picks its text by `code` (`appTooOld` is "Update boppin"), fills in `values`, and shows one generic
-text for a code it doesn't know. `pasteInstead` names the switched-on source music apps for the Paste
-box's "paste a … song link instead", or is null.
+What the Worker answers at `POST /api/v<N>/suggestions` (`saved/v<N>/suggestions/`), and the Refusals
+the Worker's app endpoints answer, for the boppin apps' tests.
+
+Suggestions answer `{ "kind", "songs" }`. `kind` is `words`, `link` or `isrc`: a link or an ISRC gets
+no songs, and the boppin app shows its "Bop this link" or "Bop this ISRC" row. Each of up to five songs
+has `title`, `artist`, `cover` (or null), `album` (only when another song has the same title and
+artist, else null) and `link`, the text the boppin app pastes when it is picked. Too few letters, the
+Visitor limit and a Song search that's down are Refusals.
+
+Every Refusal has the same form, `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }`,
+and no text: the boppin app picks its text by `code` (`appTooOld` is "Update boppin"), fills in
+`values`, and shows one generic text for a code it doesn't know. `pasteInstead` names the
+switched-on source music apps for the Paste box's "paste a … song link instead", or is null.
 
 `saved/v1/bops/` holds one answer for each Refusal a paste to `POST /api/v1/bops` can end in, named by
 its code (`not-a-source-music-app.json` is `notASourceMusicApp`). `canRetry` is true only for

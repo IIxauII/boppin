@@ -1,0 +1,14 @@
+{
+  "request": "POST /api/v1/suggestions",
+  "status": 400,
+  "body": {
+    "refusal": {
+      "code": "songSearchShort",
+      "values": {
+        "letters": "3"
+      },
+      "canRetry": false,
+      "pasteInstead": null
+    }
+  }
+}

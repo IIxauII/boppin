@@ -32,6 +32,9 @@ export interface Texts {
   readonly pasteInsteadSongLinkOrSong: (values: { musicApps: string }) => string;
   readonly pasteInsteadSongLinkOrSongAn: (values: { musicApps: string }) => string;
   readonly musicAppsOr: (values: { musicApp: string; musicApps: string }) => string;
+  readonly songSearchShort: (values: { letters: string }) => string;
+  readonly songSearchLimit: string;
+  readonly songSearchDown: string;
 }
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
@@ -65,6 +68,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pasteInsteadSongLinkOrSong: (values) => "Paste a " + values.musicApps + " song link, or search for a song.",
     pasteInsteadSongLinkOrSongAn: (values) => "Paste an " + values.musicApps + " song link, or search for a song.",
     musicAppsOr: (values) => values.musicApps + " or " + values.musicApp,
+    songSearchShort: (values) => "Keep typing: a song search needs " + values.letters + " letters.",
+    songSearchLimit: "Hold your horses. Try again in a minute, or paste a link.",
+    songSearchDown: "Song search isn't working right now. Try again in a minute, or paste a link.",
   },
   de: {
     pageMissingTitle: "404",
@@ -96,5 +102,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     pasteInsteadSongLinkOrSong: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
     pasteInsteadSongLinkOrSongAn: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song.",
     musicAppsOr: (values) => values.musicApps + " oder " + values.musicApp,
+    songSearchShort: (values) => "Schreib weiter: Eine Songsuche braucht mindestens " + values.letters + " Buchstaben.",
+    songSearchLimit: "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein.",
+    songSearchDown: "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.",
   },
 };

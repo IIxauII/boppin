@@ -1,0 +1,12 @@
+{
+  "request": "POST /api/v1/suggestions",
+  "status": 503,
+  "body": {
+    "refusal": {
+      "code": "songSearchDown",
+      "values": {},
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}

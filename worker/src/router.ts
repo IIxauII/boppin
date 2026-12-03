@@ -120,7 +120,12 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           return await handleSuggest(request, env, url);
         }
         if (pathname.startsWith("/api/") && !BOP_PAGE_ENDPOINTS.test(pathname)) {
-          return await appEndpoint(request, pathname, { endedVersions: options.endedVersions ?? ENDED_VERSIONS, ctx, parts: options.looksFor(env) });
+          return await appEndpoint(request, pathname, {
+            endedVersions: options.endedVersions ?? ENDED_VERSIONS,
+            ctx,
+            parts: options.looksFor(env),
+            suggest: options.suggestFor(env, request),
+          });
         }
         if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
         const { looks, store, sourceMusicApps } = options.looksFor(env);

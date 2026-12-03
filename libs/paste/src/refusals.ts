@@ -36,6 +36,11 @@ const REFUSALS = {
   // and "Update boppin", for a version that is ended (../../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
   noSuchEndpoint: { status: 404, pasteInstead: null, tryAgain: false },
   appTooOld: { status: 410, pasteInstead: null, tryAgain: false },
+  // Only a boppin app's Suggestions end in these: the browser's rows answer the same states by status alone, and the
+  // landing page writes their texts. Each text already says to paste a link instead.
+  songSearchShort: { status: 400, pasteInstead: null, tryAgain: false },
+  songSearchLimit: { status: 429, pasteInstead: null, tryAgain: true },
+  songSearchDown: { status: 503, pasteInstead: null, tryAgain: true },
 } as const satisfies Record<string, RefusalKind>;
 
 export type RefusalCode = keyof typeof REFUSALS;
