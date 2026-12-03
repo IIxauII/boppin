@@ -87,6 +87,8 @@ private struct PasteField: View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .font(.system(size: 17))
+                // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
+                .tint(BuildSettings.main.stillRecord ? .clear : nil)
                 .frame(minHeight: 52)
                 .padding(.leading, 14)
                 .autocorrectionDisabled()

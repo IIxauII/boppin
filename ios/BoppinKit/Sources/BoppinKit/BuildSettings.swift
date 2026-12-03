@@ -6,7 +6,8 @@ import Foundation
 public struct BuildSettings: Equatable, Sendable {
     /// Where the Worker's API is: boppin.de, or the stand-in server in a Screens run.
     public let apiBase: URL
-    /// Whether the record stands still, so a Screens run's pictures of it compare.
+    /// Whether the record stands still and the Paste box's cursor is hidden, so a Screens run's pictures
+    /// compare.
     public let stillRecord: Bool
 
     public static let boppinDe = URL(string: "https://boppin.de")!
