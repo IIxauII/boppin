@@ -6,7 +6,7 @@ import SwiftUI
 struct PasteScreen: View {
     @Bindable var box: PasteBox
     // Slides in from the right as on boppin.de, except in a Screens run.
-    @State private var recordIn = BuildSettings.main.stillRecord
+    @State private var recordIn = BuildSettings.main.screensRun
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -88,7 +88,7 @@ private struct PasteField: View {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .font(.system(size: 17))
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
-                .tint(BuildSettings.main.stillRecord ? .clear : nil)
+                .tint(BuildSettings.main.screensRun ? .clear : nil)
                 .frame(minHeight: 52)
                 .padding(.leading, 14)
                 .autocorrectionDisabled()

@@ -48,7 +48,7 @@ commit before it is ready.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
   saved answers, its record stands still and the Paste box hides its blinking cursor: the workflow passes
-  `BOPPIN_API_BASE` and `BOPPIN_STILL_RECORD=YES`, which reach the code as `BuildSettings` in BoppinKit.
+  `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach the code as `BuildSettings` in BoppinKit.
   They are build settings because a UI test's launch arguments never reach the share entry. A screen that
   reads the API, or draws something that moves on its own, reads them there.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in

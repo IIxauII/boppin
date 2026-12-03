@@ -113,7 +113,7 @@ jobs:
           -destination "id=$UDID"
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
           BOPPIN_API_BASE="$STAND_IN"
-          BOPPIN_STILL_RECORD=YES
+          BOPPIN_SCREENS_RUN=YES
 
       - name: Start the recording
         run: |

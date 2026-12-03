@@ -12,7 +12,7 @@ struct TurningRecord: View {
 
     var body: some View {
         Group {
-            if BuildSettings.main.stillRecord || reduceMotion {
+            if BuildSettings.main.screensRun || reduceMotion {
                 RecordFace(degrees: 0)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in

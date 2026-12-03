@@ -7,7 +7,7 @@ BOPPIN_BUNDLE_ID = boppin
 // and YES on the command line; every other build talks to boppin.de with the record turning.
 // `$()` keeps `//` from starting a comment.
 BOPPIN_API_BASE = https:/$()/boppin.de
-BOPPIN_STILL_RECORD = NO
+BOPPIN_SCREENS_RUN = NO
 
 // A release passes both on the command line (#52); these are what every other build carries.
 MARKETING_VERSION = 0.0.0

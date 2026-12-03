@@ -76,7 +76,7 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
           BOPPIN_API_BASE="$STAND_IN"
-          BOPPIN_STILL_RECORD=YES
+          BOPPIN_SCREENS_RUN=YES
 
       # A tarball keeps the app bundles' symlinks and modes, which an artifact's files lose.
       - name: Pack the products

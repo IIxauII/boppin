@@ -4,8 +4,8 @@
 <dict>
 	<key>BoppinAPIBase</key>
 	<string>$(BOPPIN_API_BASE)</string>
-	<key>BoppinStillRecord</key>
-	<string>$(BOPPIN_STILL_RECORD)</string>
+	<key>BoppinScreensRun</key>
+	<string>$(BOPPIN_SCREENS_RUN)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<!-- The texts are in the BoppinKit bundle, so the app bundle has no .lproj: without this list the
