@@ -93,7 +93,7 @@ What one isolate of the Worker keeps for all its invocations: the iTunes and Dee
 _Avoid_: Globals, singletons, app state
 
 **Re-check**:
-Looking again, after a wait, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page or pasting a link to its song; a bop nobody opens is never re-checked.
+Looking again, after a wait, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page, opening it as a Claimed link in the boppin app, or pasting a link to its song; a bop nobody opens is never re-checked.
 _Avoid_: Refresh, re-resolve
 
 **Due**:
