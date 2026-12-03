@@ -3,6 +3,10 @@ import XCTest
 
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
+///
+/// The workflow runs every test light, dark, and once more light at the largest text size, which is for the
+/// Paste box, the Bop page and the Share entry only: a test of any other screen starts with
+/// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
     /// has taken over 10 s on GitHub's runners.
@@ -13,21 +17,21 @@ final class ScreensTests: XCTestCase {
         app.launch()
         let wordmark = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'boppin'")).firstMatch
         XCTAssertTrue(wordmark.waitForExistence(timeout: 10), "no wordmark on the launch screen")
-        capture("paste-box")
+        capture("paste-box", of: app)
     }
 
     @MainActor func testARefusalUnderThePasteBox() {
         let app = paste("paste/v1/bops/not-a-source-music-app")
         let refusal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tidal links'")).firstMatch
         XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal under the Paste box")
-        capture("paste-box-refusal")
+        capture("paste-box-refusal", of: app)
     }
 
     @MainActor func testTheMakersBopPage() {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
-        capture("bop-page-maker")
+        capture("bop-page-maker", of: app)
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
@@ -62,13 +66,20 @@ final class ScreensTests: XCTestCase {
         XCTAssertNotNil(answer?["musicApps"] as? [Any], "not the saved music apps answer")
     }
 
+    /// The pass at the largest text size, which the workflow names in `TEXT_SIZE`.
+    private var largestText: Bool {
+        ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
+    }
+
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
-    /// pictures. The workflow runs every test once light and once dark and names the pass in `THEME`.
-    /// Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
-    @MainActor private func capture(_ screen: String) {
+    /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
+    /// theme in `THEME`. Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
+    /// Then audits the screen when the run asks for it in `AUDIT`: iOS Screens does, on the newest iOS; iOS
+    /// Oldest OS doesn't.
+    @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()
-        let name = "ios-\(screen)-\(environment["THEME"] ?? "light")"
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -76,6 +87,9 @@ final class ScreensTests: XCTestCase {
         if let folder = environment["SCREENS_DIR"] {
             let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
+        }
+        if environment["AUDIT"] == "YES" {
+            audit(app, screen: name)
         }
     }
 }

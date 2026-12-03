@@ -41,8 +41,8 @@ log (`gh run view <id> --log-failed`). `mise run check` builds nothing here.
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
 screens`); to run it again on a later commit, take it off and put it back. The iOS Screens workflow
 (`../.github/workflows/ios-screens.yml`) runs `UITests/` on one iPhone simulator with the newest iOS,
-once light and once dark, with the status bar fixed at 9:41, records a video, and compares each
-screen with its reference (`../tools/compare/`). A screen that differs, a screen with no reference, or a
+once light, once dark and once light at the largest text size, with the status bar fixed at 9:41, records a
+video, audits each screen's accessibility, and compares each screen with its reference (`../tools/compare/`). A screen that differs, a screen with no reference, or a
 reference with no screen fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
 
@@ -51,8 +51,16 @@ commit before it is ready.
   `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach the code as `BuildSettings` in BoppinKit.
   They are build settings because a UI test's launch arguments never reach the share entry. A screen that
   reads the API, or draws something that moves on its own, reads them there.
+- Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,
+  contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
+  only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
+  the check, the element and why it is false. The iOS Oldest OS workflow doesn't audit.
+- Text takes its font from `scaledFont` (`App/ScaledFont.swift`), boppin.de's size at the default text size,
+  so it grows with the person's. The largest-text pass is for the Paste box, the Bop page and the Share entry:
+  a test of any other screen starts with `try XCTSkipIf(largestText, …)`. Its screens are named
+  `ios-<screen>-largest-text-light.png`.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in
-  magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per theme and `commit.txt`, the PR branch's commit
+  magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per pass and `commit.txt`, the PR branch's commit
   the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
 - Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
   `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).

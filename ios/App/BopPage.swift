@@ -8,22 +8,27 @@ struct BopPage: View {
     let bop: Bop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
+        // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
+        let byline = textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            : AnyLayout(HStackLayout(spacing: 14))
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(bop.title)
-                    .font(.system(size: 34, weight: .bold))
+                    .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
                     .tracking(-1.2)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                HStack(spacing: 14) {
+                byline {
                     VStack(alignment: .leading, spacing: 4) {
                         if !bop.artist.isEmpty {
-                            Text(bop.artist).font(.system(size: 19))
+                            Text(bop.artist).scaledFont(size: 19, relativeTo: .title3)
                         }
                         if let album = bop.album {
-                            Text(album).font(.system(size: 15)).foregroundStyle(.secondary)
+                            Text(album).scaledFont(size: 15, relativeTo: .subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,7 +62,7 @@ private struct PassOnButtons: View {
             .overlay(alignment: .top) {
                 if copied {
                     Text(Texts.copied)
-                        .font(.system(size: 14, weight: .semibold))
+                        .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
                         .foregroundStyle(Color(uiColor: .systemBackground))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 7)
