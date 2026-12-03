@@ -148,6 +148,10 @@ The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app'
 dark on the simulator, a recording, and a comparison with the references `ios/references.txt` names
 on the `screenshots` branch. A screen that differs fails it. See "Screens" in `ios/CLAUDE.md`.
 
+A PR that changes the iOS Share entry or the Claimed links starts the iOS Oldest OS workflow: the
+UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with screenshots to look at and nothing
+compared. See "Oldest OS" in `ios/CLAUDE.md`.
+
 ## Release the iOS app
 
 Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
