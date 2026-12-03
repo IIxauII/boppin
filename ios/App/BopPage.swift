@@ -12,7 +12,7 @@ struct BopPage: View {
 
     var body: some View {
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
-        let byline = textSize.isAccessibilitySize
+        let meta = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
             : AnyLayout(HStackLayout(spacing: 14))
         ScrollView {
@@ -22,7 +22,7 @@ struct BopPage: View {
                     .tracking(-1.2)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                byline {
+                meta {
                     VStack(alignment: .leading, spacing: 4) {
                         if !bop.artist.isEmpty {
                             Text(bop.artist).scaledFont(size: 19, relativeTo: .title3)

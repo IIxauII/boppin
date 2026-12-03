@@ -89,7 +89,7 @@ final class ScreensTests: XCTestCase {
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
         }
         if environment["AUDIT"] == "YES" {
-            audit(app, screen: name)
+            audit(app, screen: name, largestText: largestText)
         }
     }
 }
