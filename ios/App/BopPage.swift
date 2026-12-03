@@ -154,20 +154,24 @@ private struct Sleeve: View {
 private struct MusicAppRow: View {
     let link: MusicAppLink
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Link(destination: link.url) {
             HStack(spacing: 14) {
-                MusicAppMark(id: link.id, name: link.name, size: mark)
-                Text(link.name)
-                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                MarkBeside(stacked: textSize.isAccessibilitySize) {
+                    MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
+                    Text(link.name)
+                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: link.real ? "arrow.up.right" : "magnifyingglass")
                     .scaledFont(size: 15, weight: .semibold, relativeTo: .body)
                     .foregroundStyle(.muted)
             }
             .padding(.leading, 14)
             .padding(.trailing, 16)
+            .padding(.vertical, textSize.isAccessibilitySize ? 12 : 0)
             .frame(minHeight: 56)
             .contentShape(RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong))
@@ -177,9 +181,27 @@ private struct MusicAppRow: View {
     }
 }
 
+/// A mark before its name, or above it at the accessibility text sizes, where beside it the name would break
+/// mid-word: "SoundCloud" doesn't fit a line beside a mark grown with the text.
+private struct MarkBeside<Content: View>: View {
+    let stacked: Bool
+    var spacing: CGFloat = 14
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }
+    }
+}
+
 /// The music app's mark from the asset catalog, or for a music app this build has none for, such as one a newer
 /// Worker added, a neutral round mark with its initial: the music app shows with no app release.
 private struct MusicAppMark: View {
+    /// A mark grown with the text stops here: past it, it takes the name's room and tells no more.
+    static let largest: CGFloat = 44
+
     let id: String
     let name: String
     let size: CGFloat
@@ -192,7 +214,7 @@ private struct MusicAppMark: View {
                 Circle()
                     .fill(Color.primary.opacity(0.08))
                     .overlay(Circle().strokeBorder(Color.lineStrong))
-                    .overlay(Text(name.prefix(1).uppercased()).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.muted))
+                    .overlay(Text(name.prefix(1).uppercased()).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.primary))
             }
         }
         .frame(width: size, height: size)
@@ -206,6 +228,7 @@ private struct MoreMusicApps: View {
     let links: [MusicAppLink]
     @State private var open = false
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 22
+    @Environment(\.dynamicTypeSize) private var textSize
 
     private static let marksShown = 4
     // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
@@ -217,18 +240,20 @@ private struct MoreMusicApps: View {
                 withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
             } label: {
                 HStack(spacing: 12) {
-                    HStack(spacing: -6) {
-                        ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
-                            MusicAppMark(id: link.id, name: link.name, size: mark)
-                                .background(Circle().fill(Color(uiColor: .systemBackground)))
-                                .padding(2)
-                                .background(Circle().fill(Color(uiColor: .systemBackground)))
+                    MarkBeside(stacked: textSize.isAccessibilitySize, spacing: 12) {
+                        HStack(spacing: -6) {
+                            ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
+                                MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
+                                    .background(Circle().fill(Color(uiColor: .systemBackground)))
+                                    .padding(2)
+                                    .background(Circle().fill(Color(uiColor: .systemBackground)))
+                            }
                         }
+                        .padding(.leading, 4)
+                        Text(Texts.moreMusicApps)
+                            .scaledFont(size: 16, weight: .medium, relativeTo: .body)
                     }
-                    .padding(.leading, 4)
-                    Text(Texts.moreMusicApps)
-                        .scaledFont(size: 16, weight: .medium, relativeTo: .body)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Text(links.count, format: .number)
                         .scaledFont(size: 14, relativeTo: .subheadline)
                         .foregroundStyle(.muted)
@@ -239,6 +264,7 @@ private struct MoreMusicApps: View {
                 }
                 .padding(.leading, 14)
                 .padding(.trailing, 16)
+                .padding(.vertical, textSize.isAccessibilitySize ? 12 : 0)
                 .frame(minHeight: 52)
                 .contentShape(RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
