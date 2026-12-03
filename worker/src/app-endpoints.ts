@@ -1,6 +1,6 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
-import { isRealMatch, type Bop } from "@boppin/bop";
+import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
 import { refused, type PasteInstead, type Refusal, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
@@ -52,7 +52,7 @@ export interface RefusalAnswer {
 /** What an app endpoint is answered with, put together for each request as the router does. */
 export interface AppParts {
   looks: Looks;
-  store: Pick<BopStore, "open">;
+  store: Pick<BopStore, "open" | "connect">;
   /** The switched-on ones, which a Refusal's `pasteInstead` names. */
   sourceMusicApps: readonly { id: SourceMusicAppId }[];
 }
@@ -147,6 +147,30 @@ const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
   ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
 ]);
 
+const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })]];
+
+function endpointAt(pathname: string): Endpoint | null {
+  const endpoint = ENDPOINTS.get(pathname);
+  if (endpoint !== undefined) return endpoint;
+  for (const [pattern, forBop] of BOP_ENDPOINTS) {
+    const id = pattern.exec(pathname)?.[1];
+    if (id !== undefined) return forBop(id);
+  }
+  return null;
+}
+
+/** Live links, each message naming the music app by `id` as a bop answer does (`src/live-messages.ts`). */
+async function bopLive(request: Request, parts: AppParts, id: string): Promise<Response> {
+  const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
+  if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
+  if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+    return refusalAnswer(refused("noSuchEndpoint"), parts.sourceMusicApps, { status: 426, headers: { Upgrade: "websocket" } });
+  }
+  const response = await parts.store.connect(id, request, "boppinApp");
+  // The bop's object answers a missing bop 404 before it looks at the upgrade.
+  return response.status === 404 ? noSuchBop() : response;
+}
+
 /** The ended versions, by address, as `/api/v1/bops`: every address under one answers "Update boppin". */
 export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 
@@ -157,8 +181,8 @@ export async function appEndpoint(request: Request, pathname: string, { endedVer
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
   if (version !== undefined && endedVersions.has(version)) return refusalAnswer(refused("appTooOld"), sourceMusicApps);
-  const endpoint = ENDPOINTS.get(pathname);
-  if (endpoint === undefined) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
+  const endpoint = endpointAt(pathname);
+  if (endpoint === null) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
   if (!endpoint.methods.includes(request.method)) {
     return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
   }

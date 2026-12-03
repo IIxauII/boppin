@@ -40,10 +40,25 @@
         },
       ],
     }, {
+      "kind": "folder",
+      "path": "UITests",
+      "target-membership": [
+        "UITests",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "UITests",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
       "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
   ],
@@ -68,6 +83,27 @@
         "INFOPLIST_FILE": "App/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)",
         "PRODUCT_NAME": "Boppin",
+      },
+    }, {
+      "name": "UITests",
+      "id": "B0BB1E000000000000000003",
+      "product": "Products/UITests.xctest",
+      "product-type": "bundle.ui-testing",
+      "test-host-target": "Boppin",
+      "dependencies": [
+        "Boppin",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "UITests/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).uitests",
+        "PRODUCT_NAME": "UITests",
+        "TEST_TARGET_NAME": "Boppin",
       },
     },
   ],

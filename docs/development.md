@@ -27,9 +27,10 @@
   `@boppin/texts/website`, so a text change counts as a change of all three.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks, the PR title check and the
+- `tools/`: scripts that are no build of their own: the Live checks, the PR title check, the
   icon script (`icons.ts`), which draws the boppin apps' icons from the record in
-  `website/public/favicon.svg`.
+  `website/public/favicon.svg`, and for the boppin apps' Screens workflows the picture comparison
+  and the stand-in server.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
@@ -142,6 +143,10 @@ when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run c
 The required check "iOS Build" runs on every PR: it compiles the iOS boppin app and runs its unit
 tests on GitHub's Mac runners when `mise run --affected` finds it affected, and passes with that
 work skipped when not.
+
+The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light and
+dark on the simulator, a recording, and a comparison with the references `ios/references.txt` names
+on the `screenshots` branch. A screen that differs fails it. See "Screens" in `ios/CLAUDE.md`.
 
 ## Release the iOS app
 

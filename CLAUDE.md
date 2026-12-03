@@ -31,8 +31,9 @@ The Worker's endpoints for the boppin apps are each versioned on their own (`/ap
 `docs/adr/0003-each-endpoint-is-versioned-on-its-own.md`). What they answer is kept beside its subject, in
 `libs/<subject>/answers/`, for the website's and the boppin apps' tests to read:
 
-- `saved/v<N>/`: written by the Worker's tests (`expectSavedAnswer` in `worker/test/saved-answers.ts`).
-  Each file holds `request`, `country` when the answer depends on it, `status` and `body`. A test fails with
+- `saved/v<N>/`: written by the Worker's tests (`expectSavedAnswer` and `expectSavedMessage` in
+  `worker/test/saved-answers.ts`). Each file holds `request`, `country` when the answer depends on it,
+  `status` and `body`; one message on a socket holds `request` and `message` instead. A test fails with
   the difference when an answer no longer matches its file, inside `mise run check`. To rewrite them on
   purpose, run `mise run //worker:test -- -u` and commit the changed files. Never edit one by hand.
 - `by-hand/v<N>/`: answers for states the Worker's tests can't produce on demand, such as an unknown music app
@@ -55,7 +56,7 @@ No comment by default: the code says what it does. Comment only the why it can't
 - `libs/bop/`: a bop and its links, the Live links a bop page is sent, and share IDs, imported as `@boppin/bop`; it builds on `@boppin/catalog`.
 - `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals as codes and values, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`, and names each refusal code by its text in `@boppin/texts`.
 - `ios/`: the iOS boppin app, built and checked only on GitHub's runners by the iOS Build workflow. Read `ios/CLAUDE.md` before working there.
-- `tools/`: scripts that are no build of their own: the Live checks.
+- `tools/`: scripts that are no build of their own: the Live checks, the PR title check, the icon script, and for the boppin apps' Screens workflows the picture comparison (`compare/`) and the stand-in server that serves the saved answers (`stand-in/`).
 
 A library under `libs/`, and the website, import nothing from another folder but the libraries their `package.json` declares: the website never imports `worker/`. Code becomes a library only when two builds use it: the rest stays in the build's folder.
 

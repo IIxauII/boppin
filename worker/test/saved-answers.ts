@@ -16,5 +16,20 @@ export interface SavedAnswer {
  */
 export async function expectSavedAnswer(path: string, { request, country, response }: { request: string; country?: string; response: Response }): Promise<void> {
   const saved: SavedAnswer = { request, ...(country === undefined ? {} : { country }), status: response.status, body: await response.json() };
+  await expectSaved(path, saved);
+}
+
+/** One message a socket got, in place of an answer: a socket's messages have no status. */
+export interface SavedMessage {
+  /** Method and path, the bop's ID as `<id>`: `GET /api/v1/bops/<id>/live`. */
+  request: string;
+  message: unknown;
+}
+
+export async function expectSavedMessage(path: string, saved: SavedMessage): Promise<void> {
+  await expectSaved(path, saved);
+}
+
+async function expectSaved(path: string, saved: SavedAnswer | SavedMessage): Promise<void> {
   await expect(`${JSON.stringify(saved, null, 2)}\n`).toMatchFileSnapshot(`../${path}`, `the saved answer ${path}`);
 }
