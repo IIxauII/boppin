@@ -45,14 +45,6 @@
       "target-membership": [
         "UITests",
       ],
-      "membership-exceptions": [
-        {
-          "target": "UITests",
-          "exclusions": [
-            "Info.plist",
-          ],
-        },
-      ],
     }, {
       "kind": "group",
       "name": "Products",
@@ -100,7 +92,6 @@
       ],
       "build-settings": {
         "GENERATE_INFOPLIST_FILE": "YES",
-        "INFOPLIST_FILE": "UITests/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).uitests",
         "PRODUCT_NAME": "UITests",
         "TEST_TARGET_NAME": "Boppin",

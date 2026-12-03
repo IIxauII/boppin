@@ -35,15 +35,6 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-#if BOPPIN_LOCAL_NETWORKING
-	<!-- Debug builds only (Config/Debug.xcconfig): plain http to the stand-in server a Screens run passes as
-	     BOPPIN_API_BASE. A release build has no use for it and goes without. -->
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
-	</dict>
-#endif
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

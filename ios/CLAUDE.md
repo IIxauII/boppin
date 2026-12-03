@@ -23,8 +23,7 @@ runs in compatibility mode.
   writes it from the texts files, so a text changes there, never here (see "Texts" in
   `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
   `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
-- `UITests/`: the UI tests the iOS Screens workflow runs, one `capture` per screen. Its `Info.plist`
-  holds only what the generated one lacks: plain http to the stand-in server.
+- `UITests/`: the UI tests the iOS Screens workflow runs, one `capture` per screen.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
