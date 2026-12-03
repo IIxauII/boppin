@@ -6,9 +6,8 @@ import UIKit
 /// Rows the keyboard would cover scroll inside the panel, and dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
-    /// Where what the keyboard leaves visible ends, in the window.
-    let visibleBottom: Double
     let pick: (String) -> Void
+    private let keyboard = Keyboard.shared
     @State private var rowsHeight = 0.0
     @State private var top = 0.0
 
@@ -30,7 +29,7 @@ struct SuggestionsPanel: View {
                 rows {
                     RowButton(action: { pick(link) }) {
                         Image(systemName: "link")
-                            .font(.system(size: 18, weight: .semibold))
+                            .scaledFont(size: 18, weight: .semibold, relativeTo: .body)
                             .frame(width: 44, height: 44)
                             .accessibilityHidden(true)
                         RowText(title: String(localized: isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow), artist: link, album: nil)
@@ -45,12 +44,12 @@ struct SuggestionsPanel: View {
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
-        .accessibilityIdentifier("diag top=\(top) visible=\(visibleBottom) rows=\(rowsHeight)")
+        .accessibilityIdentifier("diag top=\(top) keyboard=\(keyboard.top) rows=\(rowsHeight)")
     }
 
     /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.
     private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let room = max(120, visibleBottom - top - 6 - 6 - 8)
+        let room = max(120, keyboard.top - top - 6 - 6 - 8)
         return ScrollView {
             VStack(spacing: 0, content: content)
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { rowsHeight = $0 }
@@ -117,23 +116,25 @@ private struct RowText: View {
     let title: String
     let artist: String
     let album: String?
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title)
-                .font(.system(size: 16, weight: .semibold))
+                .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
                 .tracking(-0.16)
             Text(artist)
-                .font(.system(size: 14))
-                .foregroundStyle(.secondary)
+                .scaledFont(size: 14, relativeTo: .subheadline)
+                .foregroundStyle(.muted)
             if let album {
                 Text(album)
-                    .font(.system(size: 13))
+                    .scaledFont(size: 13, relativeTo: .footnote)
                     .italic()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.muted)
             }
         }
-        .lineLimit(1)
+        // One line each, as on boppin.de, but whole at the largest text sizes, where one line would cut most of it.
+        .lineLimit(textSize.isAccessibilitySize ? nil : 1)
         .truncationMode(.tail)
     }
 }
@@ -146,7 +147,7 @@ private struct NoteText: View {
         let said = Texts.says(note)
         HStack(spacing: 10) {
             Text(said)
-                .font(.system(size: 15))
+                .scaledFont(size: 15, relativeTo: .subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             // Not in a Screens run, where nothing moves on its own.
@@ -154,7 +155,7 @@ private struct NoteText: View {
                 ProgressView().controlSize(.small)
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(.muted)
         .padding(.vertical, 16)
         .padding(.horizontal, 10)
         .frame(maxWidth: .infinity)
