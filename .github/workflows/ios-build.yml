@@ -78,9 +78,10 @@ jobs:
         working-directory: ios/BoppinKit
         run: swift test
 
-      - name: Build the boppin app
+      # For testing, so the UI tests the iOS Screens workflow runs compile here on every PR too.
+      - name: Build the boppin app and its UI tests
         run: >-
-          xcodebuild build
+          xcodebuild build-for-testing
           -project ios/Boppin.xcodeproj
           -scheme Boppin
           -configuration Debug

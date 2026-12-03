@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>BoppinAPIBase</key>
+	<string>$(BOPPIN_API_BASE)</string>
+	<key>BoppinStillRecord</key>
+	<string>$(BOPPIN_STILL_RECORD)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<!-- The texts are in BoppinKit's bundle, so the app's own has no .lproj: without this list the

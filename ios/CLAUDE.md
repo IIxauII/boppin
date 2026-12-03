@@ -7,7 +7,8 @@ runs in compatibility mode.
   Its folders are buildable folders: a file added to `App/` is in the boppin app with no project edit.
 - `Config/*.xcconfig`: the build settings, the bundle ID and the version numbers. A setting goes
   here, not in the project file, so no release step edits it; the project keeps only each target's
-  `Info.plist` path, product name and a reference to the bundle ID.
+  `Info.plist` path, product name and a reference to the bundle ID, and the UI tests' target what makes
+  it one (the app it tests, its generated `Info.plist`).
 - `App/`: the boppin app's code, its `Info.plist`, privacy manifest (`PrivacyInfo.xcprivacy`) and
   asset catalog. The wordmark is boppin.de's (`LOGO` in `../website/src/layout.ts`), copied as an SVG:
   a change there is copied here. The app icon (`AppIcon.appiconset`) is the record in
@@ -22,6 +23,10 @@ runs in compatibility mode.
   writes it from the texts files, so a text changes there, never here (see "Texts" in
   `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
   `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
+- `UITests/`: the UI tests the iOS Screens workflow runs, one `capture` per screen. Its `Info.plist`
+  holds only what the generated one lacks: plain http to the stand-in server.
+- `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
+  iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
   (`../.github/workflows/ios-release.yml`) the boppin app's folder, its tags and its version rules.
 
@@ -31,6 +36,34 @@ PR: it runs `swift test` in `BoppinKit/` on the runner's macOS and builds the bo
 27.2 for the simulator. It skips that work when `mise run --affected` finds the iOS boppin app
 unaffected, and its last job, "iOS Build", is a required check on `main`. Read a failure in the run's
 log (`gh run view <id> --log-failed`). `mise run check` builds nothing here.
+
+### Screens
+
+To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
+screens`); to run it again on a later commit, take it off and put it back. The iOS Screens workflow
+(`../.github/workflows/ios-screens.yml`) runs `UITests/` on one iPhone simulator with the newest iOS,
+once light and once dark, with the status bar fixed at 9:41, records a video, and compares each
+screen with its reference (`../tools/compare/`). A screen that differs, a screen with no reference, or a
+reference with no screen fails the run. Run it when you want to see something, and once on the PR's last
+commit before it is ready.
+
+- The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
+  saved answers, and its record stands still: the workflow passes `BOPPIN_API_BASE` and
+  `BOPPIN_STILL_RECORD=YES`, which reach the code as `BuildSettings` in BoppinKit. They are build
+  settings because a UI test's launch arguments never reach the share entry. A screen that reads the API,
+  or draws the record, reads them there.
+- The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in
+  magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per theme and `commit.txt`, the PR branch's commit
+  the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
+- Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
+  `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).
+- A change to a screen you meant, or a new screen, fails the run: record the run's `screens/` as a new set
+  under `references/ios/<sha>/` on the `screenshots` branch, `<sha>` from `commit.txt`, put that `<sha>` in
+  `references.txt` in the same PR, and run Screens again. The screenshots branch's `CLAUDE.md` says how.
+- References are recorded only from a Screens run, never another machine: the runner draws them. When
+  GitHub changes the runner's image and every screen differs by a little, a run on a PR that changes
+  nothing else records a fresh set first.
+- The tolerance (`TOLERANCE` in `../tools/compare/compare.ts`) starts small, to be tuned on real runs.
 
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.
