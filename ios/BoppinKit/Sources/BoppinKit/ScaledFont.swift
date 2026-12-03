@@ -4,7 +4,7 @@ extension View {
     /// boppin.de's font size at the default text size, growing and shrinking with the person's text size as
     /// `style` does. Every text in the app takes its font from here: a fixed size fails the accessibility audit's
     /// Dynamic Type check.
-    func scaledFont(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle) -> some View {
+    public func scaledFont(size: CGFloat, weight: Font.Weight = .regular, relativeTo style: Font.TextStyle) -> some View {
         modifier(ScaledFont(size: size, weight: weight, style: style))
     }
 }

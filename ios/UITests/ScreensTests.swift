@@ -5,7 +5,7 @@ import XCTest
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
 ///
 /// The workflow runs every test light, dark, and once more light at the largest text size, which is for the
-/// Paste box, the Bop page and the Share entry only: a test of any other screen starts with
+/// Paste box, the Bop page and the Share entry only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted

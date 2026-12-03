@@ -55,10 +55,10 @@ commit before it is ready.
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
   the check, the element and why it is false. The iOS Oldest OS workflow doesn't audit.
-- Text takes its font from `scaledFont` (`App/ScaledFont.swift`), boppin.de's size at the default text size,
-  so it grows with the person's. The largest-text pass is for the Paste box, the Bop page and the Share entry:
-  a test of any other screen starts with `try XCTSkipIf(largestText, …)`. Its screens are named
-  `ios-<screen>-largest-text-light.png`.
+- Text in the boppin app and the Share entry takes its font from BoppinKit's `scaledFont`: boppin.de's size at
+  the default text size, growing with the person's. The largest-text pass is for the Paste box, the Bop page
+  and the Share entry: a test of any other screen, or of a system screen, starts with
+  `try XCTSkipIf(largestText, …)`. Its screens are named `ios-<screen>-largest-text-light.png`.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in
   magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per pass and `commit.txt`, the PR branch's commit
   the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
