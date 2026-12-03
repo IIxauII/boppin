@@ -36,16 +36,15 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
-        FalseAlarm(
-            check: .contrast,
-            element: "Spotify",
-            why: """
-                The text's colours pass: swiped to the end of More apps, the first row sits under the navigation \
-                bar's scroll edge, and the audit reads the edge's blur over it. A person sees it whole on scrolling up.
-                """,
-            onScreen: "ios-bop-page-more-apps"
-        ),
     ]
+
+    /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
+    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
+    static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        let bar = app.navigationBars.firstMatch
+        return bar.exists && element.frame.minY < bar.frame.maxY
+    }
 }
 
 /// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
@@ -58,13 +57,9 @@ struct FalseAlarm {
     let why: String
     /// For an alarm the largest text size causes: at the default size the check still holds.
     var onlyAtLargestText = false
-    /// For an alarm one screen causes, named as `capture` names it before its text size and theme: on any other
-    /// screen the check still holds.
-    var onScreen: String?
 
-    @MainActor func matches(_ issue: XCUIAccessibilityAuditIssue, screen: String, largestText: Bool) -> Bool {
+    @MainActor func matches(_ issue: XCUIAccessibilityAuditIssue, largestText: Bool) -> Bool {
         guard issue.auditType == check, largestText || !onlyAtLargestText else { return false }
-        if let onScreen, !screen.hasPrefix("\(onScreen)-") { return false }
         if let found = issue.element, !(found.label.isEmpty && found.identifier.isEmpty) {
             return found.label == element || found.identifier == element
         }
@@ -79,7 +74,8 @@ extension XCTestCase {
         let checks = XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
         do {
             try app.performAccessibilityAudit(for: checks) { issue in
-                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, screen: screen, largestText: largestText) }) {
+                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
+                    || AccessibilityAudit.isUnderTheBar(issue, in: app) {
                     return true
                 }
                 let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"

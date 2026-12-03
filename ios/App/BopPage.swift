@@ -211,14 +211,21 @@ private struct MusicAppMark: View {
             if UIImage(named: "MusicApps/\(id)") != nil {
                 Image("MusicApps/\(id)").resizable().scaledToFit()
             } else {
+                // The initial is a symbol, not text: text would be read and audited as its own element, at a size
+                // set by the mark's, not the person's.
                 Circle()
                     .fill(Color.primary.opacity(0.08))
-                    .overlay(Circle().strokeBorder(Color.lineStrong))
-                    .overlay(Text(name.prefix(1).uppercased()).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.primary))
+                    .overlay(Image(systemName: initialSymbol).resizable().scaledToFit().fontWeight(.medium))
             }
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+
+    /// SF Symbols has a circled letter for each from a to z; any other first character gets a circled question mark.
+    private var initialSymbol: String {
+        guard let first = name.lowercased().first, first.isASCII, first.isLetter else { return "questionmark.circle" }
+        return "\(first).circle"
     }
 }
 

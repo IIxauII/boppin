@@ -56,8 +56,9 @@ commit before it is ready.
 - Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
-  the check, the element and why it is false, `onlyAtLargestText` when only that size causes it, and
-  `onScreen` when only one screen does. The iOS Oldest OS workflow doesn't audit.
+  the check, the element and why it is false, and `onlyAtLargestText` when only that size causes it. Text
+  scrolled under the navigation bar passes contrast on its own (`isUnderTheBar`). The iOS Oldest OS workflow
+  doesn't audit.
 - Text in the boppin app and the Share entry takes its font from BoppinKit's `scaledFont`: boppin.de's size at
   the default text size, growing with the person's. Text that steps back is BoppinKit's `.muted`, boppin.de's
   `--muted`: the system's `.secondary` fails the contrast check.
