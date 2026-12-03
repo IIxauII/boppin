@@ -39,7 +39,7 @@ export interface StandIn {
  * Serves the saved answers on 127.0.0.1 in the Worker's place, matched by method, path and country.
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
- * pastes one to reach a refusal or a bop.
+ * pastes one to reach a refusal or a bop, or types `stand-in.test/<name>` to reach Suggestions.
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
@@ -81,12 +81,16 @@ async function bodyOf(request: AsyncIterable<Buffer>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/** The answer a body `{ "text": "https://stand-in.test/<name>" }` names, or null. */
+/**
+ * The answer a body `{ "text": "https://stand-in.test/<name>" }` names, or null. Without `https://` it names
+ * one too: the boppin app sends that as words, for Suggestions.
+ */
 function namedIn(body: string): string | null {
   try {
     const { text } = JSON.parse(body) as { text?: unknown };
     if (typeof text !== "string") return null;
-    const link = new URL(text.trim());
+    const trimmed = text.trim();
+    const link = new URL(trimmed.startsWith(`${NAMING_HOST}/`) ? `https://${trimmed}` : trimmed);
     return link.hostname === NAMING_HOST ? link.pathname.slice(1) : null;
   } catch {
     return null;

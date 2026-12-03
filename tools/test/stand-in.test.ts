@@ -45,6 +45,17 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await unnamed.json()).toEqual(answer("bop", "known-song.json").body);
   });
 
+  it("answers words typed for Suggestions with the answer a bare stand-in.test/<name> names, which the boppin app sends as words", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}paste/answers/saved`] });
+    const suggest = (text: string) => fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"));
+
+    expect(await (await suggest("stand-in.test/paste/v1/suggestions/words")).json()).toEqual(answer("words.json").body);
+    expect(await (await suggest("  stand-in.test/paste/v1/suggestions/none-found  ")).json()).toEqual(answer("none-found.json").body);
+    expect(await (await suggest("blinding lights")).json()).toEqual(answer("isrc.json").body);
+  });
+
   it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
     standIn = await startStandIn({ answers: SAVED });
     const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });

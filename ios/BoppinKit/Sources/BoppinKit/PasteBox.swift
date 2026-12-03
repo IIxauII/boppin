@@ -20,19 +20,57 @@ public final class PasteBox {
         }
     }
 
-    public var text = ""
-    public private(set) var state = State.ready
-
-    private let makeBop: @Sendable (String) async -> PasteOutcome
-    /// The text of the paste a refusal answered, for Try again; never logged.
-    private var refusedPaste: String?
-
-    public init(api: BoppinAPI) {
-        makeBop = { text in await api.makeBop(from: text) }
+    /// What shows under the box while a person types: the Suggestions, a link's own row, or a note saying why
+    /// no song shows.
+    public enum Panel: Equatable, Sendable {
+        case none
+        case songs([Suggestion])
+        /// "Bop this link", or "Bop this ISRC", for a link or an ISRC that didn't bop on paste.
+        case linkRow(String, isrc: Bool)
+        case note(Note)
     }
 
-    public init(makeBop: @escaping @Sendable (String) async -> PasteOutcome) {
+    /// boppin.de's notes under its Paste box, which mean the same here.
+    public enum Note: Equatable, Sendable {
+        case finding
+        case noneFound
+        /// Return with fewer letters than a song search needs.
+        case keepTyping
+        /// Return with nothing in the box.
+        case emptyBox
+        /// The Worker refused the song search, such as past the Visitor limit, or had no answer.
+        case refused(Refusal)
+    }
+
+    public var text = ""
+    public private(set) var state = State.ready
+    public private(set) var panel = Panel.none
+
+    private let makeBop: @Sendable (String) async -> PasteOutcome
+    private let suggest: @Sendable (String) async -> SuggestionsOutcome
+    /// After the last letter typed, before the words are asked for: boppin.de's.
+    private let pause: Duration
+    /// The text of the paste a refusal answered, for Try again; never logged.
+    private var refusedPaste: String?
+    /// The words `panel`'s songs or none-found note are for.
+    private var answeredWords: String?
+    private var asking: (words: String, task: Task<Void, Never>)?
+
+    public init(api: BoppinAPI) {
+        self.init(
+            makeBop: { text in await api.makeBop(from: text) },
+            suggest: { words in await api.suggestions(for: words) }
+        )
+    }
+
+    public init(
+        makeBop: @escaping @Sendable (String) async -> PasteOutcome,
+        suggest: @escaping @Sendable (String) async -> SuggestionsOutcome = { _ in .songs([]) },
+        pause: Duration = .milliseconds(300)
+    ) {
         self.makeBop = makeBop
+        self.suggest = suggest
+        self.pause = pause
     }
 
     /// Only where trying again can help: a music app that didn't answer, or no connection.
@@ -40,20 +78,67 @@ public final class PasteBox {
         state.refusal?.canRetry ?? false
     }
 
-    /// Each change to `text`. A refusal goes once the box changes; a link that arrives pasted bops at once,
-    /// as on boppin.de (`../libs/paste/cases/link-row.json`). Typed text waits for `submit`.
+    /// Each change to `text`. A refusal goes once the box changes. A link that arrives pasted bops at once, a
+    /// typed one gets its row (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3
+    /// letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
+    /// newer ones replace them.
     public func changed(from old: String, to new: String) async {
         guard state != .bopping, old != new else { return }
         if state.refusal != nil { state = .ready }
-        if PasteBoxRules.arrivedPasted(from: old, to: new), PasteBoxRules.onPaste(new) == .bop {
+        let arrived: PasteBoxRules.Arrived = PasteBoxRules.arrivedPasted(from: old, to: new) ? .pasted : .typed
+        let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch PasteBoxRules.onArrival(new, arrived: arrived) {
+        case .bop:
             await bop(new)
+        case .linkRow:
+            show(.linkRow(trimmed, isrc: false))
+        case .isrcRow:
+            show(.linkRow(trimmed, isrc: true))
+        case .noRow:
+            guard let words = PasteBoxRules.songsAskedFor(new) else {
+                show(.none)
+                return
+            }
+            if words == answeredWords { return }
+            // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
+            // answer. Songs for other words stay until new ones come.
+            switch panel {
+            case .linkRow, .note(.finding), .note(.noneFound), .note(.keepTyping), .note(.emptyBox): show(.none)
+            case .none, .songs, .note(.refused): break
+            }
+            await ask(words, after: pause)
         }
     }
 
-    /// Return on the keyboard: bops what is in the box.
+    /// Return on the keyboard. A link bops; words are never pasted, only a Suggestion picked from them, so
+    /// Return asks for them at once, or says what the box needs.
     public func submit() async {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        await bop(text)
+        guard state != .bopping else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if PasteBoxRules.isLink(trimmed) {
+            await bop(text)
+            return
+        }
+        if case .linkRow(let link, _) = panel, link == trimmed {
+            await bop(link)
+            return
+        }
+        guard let words = PasteBoxRules.songsAskedFor(text) else {
+            show(.note(trimmed.isEmpty ? .emptyBox : .keepTyping))
+            return
+        }
+        if words == answeredWords { return }
+        show(.note(.finding), asking: words)
+        if let asking, asking.words == words {
+            await asking.task.value
+        } else {
+            await ask(words, after: .zero)
+        }
+    }
+
+    /// A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page.
+    public func pick(_ link: String) async {
+        await bop(link)
     }
 
     public func tryAgain() async {
@@ -65,10 +150,43 @@ public final class PasteBox {
     public func leftBopPage() {
         text = ""
         state = .ready
+        show(.none)
+    }
+
+    /// Shows `panel`, which holds the songs for `answering`, or none found for it. Asking for any other words
+    /// than `asking` stops.
+    private func show(_ panel: Panel, answering: String? = nil, asking keep: String? = nil) {
+        if let asking, asking.words != keep {
+            asking.task.cancel()
+            self.asking = nil
+        }
+        self.panel = panel
+        answeredWords = answering
+    }
+
+    private func ask(_ words: String, after pause: Duration) async {
+        asking?.task.cancel()
+        let task = Task {
+            // A newer change cancels this one, and the sleep with it.
+            if pause > .zero { try? await Task.sleep(for: pause) }
+            guard !Task.isCancelled else { return }
+            let outcome = await suggest(words)
+            guard !Task.isCancelled else { return }
+            asking = nil
+            switch outcome {
+            case .songs(let songs): show(songs.isEmpty ? .note(.noneFound) : .songs(songs), answering: words)
+            case .link: show(.linkRow(words, isrc: false))
+            case .isrc: show(.linkRow(words, isrc: true))
+            case .refused(let refusal): show(.note(.refused(refusal)))
+            }
+        }
+        asking = (words, task)
+        await task.value
     }
 
     private func bop(_ paste: String) async {
         guard state != .bopping else { return }
+        show(.none)
         state = .bopping
         switch await makeBop(paste) {
         case .made(let bop, _):
@@ -83,14 +201,35 @@ public final class PasteBox {
 
 /// The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`).
 public enum PasteBoxRules {
-    public enum OnPaste: Equatable, Sendable {
+    /// `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts.
+    public static let minLetters = 3
+
+    public enum Arrived: Equatable, Sendable {
+        case typed
+        case pasted
+    }
+
+    public enum OnArrival: Equatable, Sendable {
         case bop
+        case linkRow
+        case isrcRow
         case noRow
     }
 
-    /// What a pasted text does by itself: a link or an ISRC bops at once; words wait.
-    public static func onPaste(_ text: String) -> OnPaste {
-        isLink(text.trimmingCharacters(in: .whitespacesAndNewlines)) ? .bop : .noRow
+    /// What text that just arrived in the box does by itself: a pasted link or ISRC bops at once, a typed one
+    /// gets its row, "Bop this link" or "Bop this ISRC"; words get none.
+    public static func onArrival(_ text: String, arrived: Arrived) -> OnArrival {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isLink(trimmed) else { return .noRow }
+        if arrived == .pasted { return .bop }
+        return isIsrc(trimmed) ? .isrcRow : .linkRow
+    }
+
+    /// The words Suggestions are asked for, or nil: too few letters, counted as boppin.de counts them (code
+    /// points, not what Swift counts as a character), or a link.
+    public static func songsAskedFor(_ text: String) -> String? {
+        let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return words.unicodeScalars.count < minLetters || isLink(words) ? nil : words
     }
 
     /// SwiftUI's text field tells no paste from typing, so the edit's shape does: typing puts in one character
@@ -109,7 +248,10 @@ public enum PasteBoxRules {
     // `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
     // A bare host and path is not a link here: it goes as words, as on boppin.de.
     static func isLink(_ text: String) -> Bool {
-        text.contains(/(?i)https?:\/\/[^\s<>"']+/) || text.hasPrefix("spotify:")
-            || text.wholeMatch(of: /(?i)(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}/) != nil
+        text.contains(/(?i)https?:\/\/[^\s<>"']+/) || text.hasPrefix("spotify:") || isIsrc(text)
+    }
+
+    static func isIsrc(_ text: String) -> Bool {
+        text.wholeMatch(of: /(?i)(?:isrc[\s:]*)?[a-z]{2}[-\s]?[a-z0-9]{3}[-\s]?\d{2}[-\s]?\d{5}/) != nil
     }
 }

@@ -30,6 +30,22 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker")
     }
 
+    /// Typed words get Suggestions, and picking one lands on the Maker's Bop page. The words name the stand-in's
+    /// saved answer for `POST /api/v1/suggestions`; a bare host and path is words to the boppin app.
+    @MainActor func testThePasteBoxWithSuggestions() {
+        let app = XCUIApplication()
+        app.launch()
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        box.tap()
+        box.typeText("stand-in.test/paste/v1/suggestions/words")
+        let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
+        XCTAssertTrue(suggestion.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
+        capture("paste-box-suggestions")
+        suggestion.tap()
+        XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
+    }
+
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
     /// (`../tools/stand-in/`), with the edit menu's Paste, as a person does.
     @MainActor private func paste(_ answer: String) -> XCUIApplication {

@@ -27,6 +27,10 @@ struct PasteScreen: View {
                             RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
                                 Task { await box.tryAgain() }
                             }
+                        } else if box.panel != .none {
+                            SuggestionsPanel(panel: box.panel) { link in
+                                Task { await box.pick(link) }
+                            }
                         }
                     }
                 }
