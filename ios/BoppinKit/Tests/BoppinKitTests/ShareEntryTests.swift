@@ -37,7 +37,7 @@ private func api(answering path: String, sent: Sent) throws -> BoppinAPI {
     #expect(link.query == nil)
 }
 
-@Test @MainActor func aRefusedShareHandsNothingOver() async throws {
+@Test @MainActor func aRefusedSongHandsNothingOver() async throws {
     let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json", sent: Sent()))
     await entry.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
     #expect(entry.state.refusal?.code == "notASong")
@@ -45,8 +45,8 @@ private func api(answering path: String, sent: Sent) throws -> BoppinAPI {
 
 @Test func aRefusalInTheShareEntrySaysNothingAboutPasting() async throws {
     let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")
-    #expect(Texts.saysInShareEntry(refusal, locale: english) == "Tidal links can't be converted yet.")
-    #expect(Texts.saysInShareEntry(refusal, locale: german) == "Links von Tidal lassen sich noch nicht umwandeln.")
+    #expect(Texts.says(refusal, locale: english, withHint: false) == "Tidal links can't be converted yet.")
+    #expect(Texts.says(refusal, locale: german, withHint: false) == "Links von Tidal lassen sich noch nicht umwandeln.")
 }
 
 @Test(arguments: [("en_US", "Close"), ("de_DE", "Schließen")])
@@ -69,23 +69,24 @@ func whatWasSharedGoesAsTheTextWithALinkElseTheLinkElseTheText(texts: [String], 
     #expect(SharedText.pick(texts: texts, links: links.map { URL(string: $0)! }) == expected)
 }
 
+private func read(_ items: [NSExtensionItem]) async -> String {
+    await withCheckedContinuation { continuation in SharedText.read(items) { continuation.resume(returning: $0) } }
+}
+
 @Test func aSharedTextAndAnAttachedLinkAreReadFromTheShareSheet() async {
     let item = NSExtensionItem()
     item.attributedContentText = NSAttributedString(string: "Listen to this on Deezer")
     item.attachments = [NSItemProvider(object: URL(string: "https://deezer.com/track/3135556")! as NSURL)]
-    let read = await withCheckedContinuation { continuation in SharedText.read([item]) { continuation.resume(returning: $0) } }
-    #expect(read == "https://deezer.com/track/3135556")
+    #expect(await read([item]) == "https://deezer.com/track/3135556")
 }
 
 @Test func aSharedTextWithALinkInItIsReadAsItCame() async {
     let shared = "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
     let item = NSExtensionItem()
     item.attachments = [NSItemProvider(object: shared as NSString)]
-    let read = await withCheckedContinuation { continuation in SharedText.read([item]) { continuation.resume(returning: $0) } }
-    #expect(read == shared)
+    #expect(await read([item]) == shared)
 }
 
 @Test func nothingSharedIsReadAsNoText() async {
-    let read = await withCheckedContinuation { continuation in SharedText.read([]) { continuation.resume(returning: $0) } }
-    #expect(read == "")
+    #expect(await read([]) == "")
 }

@@ -15,7 +15,7 @@ struct ShareScreen: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.secondary)
             case .refused(let refusal):
-                let said = Texts.saysInShareEntry(refusal)
+                let said = Texts.says(refusal, withHint: false)
                 Text(said)
                     .font(.system(size: 17))
                     .multilineTextAlignment(.center)

@@ -1,9 +1,11 @@
 import Foundation
 import Observation
 import Synchronization
+import UniformTypeIdentifiers
 
 /// The Share entry: "boppin" in a music app's share sheet. It makes the bop for what was shared and hands the
-/// Second share sheet the short link alone, so a chat shows boppin's link preview. The full app never opens.
+/// Second share sheet the short link alone, so a chat shows boppin's link preview. The rest of the boppin app
+/// never opens.
 @MainActor @Observable
 public final class ShareEntry {
     public enum State: Equatable, Sendable {
@@ -62,18 +64,17 @@ public enum SharedText {
             for provider in item.attachments ?? [] {
                 let at = order
                 order += 1
-                if provider.hasItemConformingToTypeIdentifier(linkType) {
+                let load: (String, @escaping @Sendable ((any NSSecureCoding)?) -> Piece?) -> Void = { type, piece in
                     group.enter()
-                    provider.loadItem(forTypeIdentifier: linkType, options: nil) { item, _ in
-                        if let url = link(in: item) { found.add(.link(url), at: at) }
+                    provider.loadItem(forTypeIdentifier: type, options: nil) { item, _ in
+                        if let piece = piece(item) { found.add(piece, at: at) }
                         group.leave()
                     }
-                } else if provider.hasItemConformingToTypeIdentifier(textType) {
-                    group.enter()
-                    provider.loadItem(forTypeIdentifier: textType, options: nil) { item, _ in
-                        if let string = text(in: item) { found.add(.text(string), at: at) }
-                        group.leave()
-                    }
+                }
+                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+                    load(UTType.url.identifier) { link(in: $0).map(Piece.link) }
+                } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+                    load(UTType.plainText.identifier) { text(in: $0).map(Piece.text) }
                 }
             }
         }
@@ -85,9 +86,6 @@ public enum SharedText {
             ))
         }
     }
-
-    private static let linkType = "public.url"
-    private static let textType = "public.plain-text"
 
     private static func link(in item: (any NSSecureCoding)?) -> URL? {
         let link: URL? = switch item {
