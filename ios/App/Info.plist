@@ -8,7 +8,7 @@
 	<string>$(BOPPIN_STILL_RECORD)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- The texts are in BoppinKit's bundle, so the app's own has no .lproj: without this list the
+	<!-- The texts are in the BoppinKit bundle, so the app bundle has no .lproj: without this list the
 	     system takes the app for English only, never picks German and offers no language setting. -->
 	<key>CFBundleLocalizations</key>
 	<array>
@@ -35,13 +35,15 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- Plain http only to this machine or the local network: the stand-in server a Screens run passes as
-	     BOPPIN_API_BASE. Every other build talks to https://boppin.de. -->
+#if BOPPIN_LOCAL_NETWORKING
+	<!-- Debug builds only (Config/Debug.xcconfig): plain http to the stand-in server a Screens run passes as
+	     BOPPIN_API_BASE. A release build has no use for it and goes without. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+#endif
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

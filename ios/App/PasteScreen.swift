@@ -1,32 +1,50 @@
 import BoppinKit
 import SwiftUI
 
-/// The first screen, as boppin.de's landing page: the wordmark, then the Paste box. A paste lands the Maker on
-/// the bop's Bop page, never Auto-opened.
+/// The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top
+/// edge. A paste lands the Maker on the bop's Bop page, never Auto-opened.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
+    // Slides in from the right as on boppin.de, except in a Screens run.
+    @State private var recordIn = BuildSettings.main.stillRecord
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 32) {
-                Image("Wordmark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 220)
-                    .foregroundStyle(.primary)
-                    .accessibilityLabel(Boppin.name)
-                    .accessibilityAddTraits(.isHeader)
-                VStack(spacing: 16) {
-                    PasteField(box: box)
-                    if let refusal = box.state.refusal {
-                        RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
-                            Task { await box.tryAgain() }
+            GeometryReader { geometry in
+                let deck = Deck(screen: geometry.size)
+                ZStack(alignment: .topLeading) {
+                    TurningRecord(playing: box.state == .bopping)
+                        .frame(width: deck.diameter, height: deck.diameter)
+                        .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
+                    VStack(spacing: 32) {
+                        Image("Wordmark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 220)
+                            .foregroundStyle(.primary)
+                            .accessibilityLabel(Boppin.name)
+                            .accessibilityAddTraits(.isHeader)
+                        VStack(spacing: 16) {
+                            PasteField(box: box)
+                            if let refusal = box.state.refusal {
+                                RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
+                                    Task { await box.tryAgain() }
+                                }
+                            }
                         }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, deck.contentTop)
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
             }
-            .padding(20)
-            .frame(maxWidth: 600)
+            // The keyboard covers the record rather than moving it.
+            .ignoresSafeArea(.keyboard)
+            .onAppear {
+                withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
+            }
             .navigationDestination(isPresented: makerLanded) {
                 if let bop = box.state.made {
                     BopPage(bop: bop, maker: true)
@@ -40,6 +58,22 @@ struct PasteScreen: View {
             get: { box.state.made != nil },
             set: { if !$0 { box.leftBopPage() } }
         )
+    }
+}
+
+/// Where boppin.de puts its record on a phone (`.deck` in ../website/src/styles.ts): under the Paste box, a third
+/// of it past the right edge, its foot clear of the bottom, and the box lifted to sit on its top edge.
+private struct Deck {
+    let diameter: Double
+    let x: Double
+    let y: Double
+    let contentTop: Double
+
+    init(screen: CGSize) {
+        diameter = max(280, min(screen.width * 1.3, 760, screen.height - 340))
+        x = screen.width - diameter * 0.7
+        y = screen.height - 64 - diameter
+        contentTop = max(24, y - 170)
     }
 }
 
@@ -69,7 +103,8 @@ private struct PasteField: View {
             }
         }
         .padding(6)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.04)))
+        // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.04)).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16)))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.12)))
     }
 }
@@ -101,6 +136,7 @@ private struct RefusalNote: View {
         .padding(.vertical, 12)
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity)
+        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary))
         .onAppear { AccessibilityNotification.Announcement(said).post() }
     }

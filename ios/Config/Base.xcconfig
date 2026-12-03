@@ -9,6 +9,10 @@ BOPPIN_BUNDLE_ID = boppin
 BOPPIN_API_BASE = https:/$()/boppin.de
 BOPPIN_STILL_RECORD = NO
 
+// The app's Info.plist keeps the stand-in's plain http (NSAllowsLocalNetworking) behind
+// `#if BOPPIN_LOCAL_NETWORKING`, which only Debug.xcconfig defines: a release build goes without.
+INFOPLIST_PREPROCESS = YES
+
 // A release passes both on the command line (#52); these are what every other build carries.
 MARKETING_VERSION = 0.0.0
 CURRENT_PROJECT_VERSION = 1

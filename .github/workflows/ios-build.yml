@@ -97,6 +97,20 @@ jobs:
           [ "$name" = AppIcon ] || { echo "::error::The boppin app's icon is \"$name\", not AppIcon"; exit 1; }
           echo "The boppin app's icon: $name"
 
+      # Only a Debug build, which a Screens run makes, reaches the stand-in server over plain http: the
+      # app's Info.plist holds the exception behind a definition only Debug.xcconfig sets.
+      - name: Plain http to the local network in Debug builds only
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
+          allows="$(plutil -extract NSAppTransportSecurity.NSAllowsLocalNetworking raw "$app/Info.plist" || true)"
+          [ "$allows" = true ] || { echo "::error::The Debug app can't reach the stand-in server over plain http"; exit 1; }
+          release="$(xcodebuild -showBuildSettings -project ios/Boppin.xcodeproj -scheme Boppin -configuration Release | grep -E '^ *INFOPLIST_PREPROCESSOR_DEFINITIONS =' || true)"
+          echo "Release: ${release:-no Info.plist definitions}"
+          if grep -q BOPPIN_LOCAL_NETWORKING <<< "$release"; then
+            echo "::error::A Release build would allow plain http to the local network"
+            exit 1
+          fi
+
   # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
   # Catalog affects only the iOS boppin app, so this is where that edit fails.
   texts:
