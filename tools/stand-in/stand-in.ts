@@ -23,6 +23,11 @@ const NAMING_HOST = "stand-in.test";
 export interface StandInOptions {
   /** Folders whose `.json` files, at any depth, are answers. */
   answers: string[];
+  /**
+   * Folders of answers given only to a request that names one, never in place of a missing answer: the
+   * hand-written ones, some of which hold no country and would otherwise answer for every country.
+   */
+  namedOnly?: string[];
   /** The country the Worker would read from the request, for answers that depend on it. */
   country?: string;
   /** 0 picks a free port. */
@@ -39,16 +44,18 @@ export interface StandIn {
  * Serves the answers on 127.0.0.1 in the Worker's place, matched by method, path and country.
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
- * pastes one to reach a refusal or a bop.
+ * pastes one to reach a refusal or a bop, saved or, from `namedOnly`, hand-written.
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
   const answers = (await Promise.all(options.answers.map(answersIn))).flat();
+  const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
   const server = createServer(async (request, response) => {
     const asked = `${request.method} ${request.url}`;
     const named = namedIn(await bodyOf(request));
-    const matching = answers.filter(({ answer }) => answer.request === asked && (answer.country === undefined || answer.country === country));
-    const found = (matching.find(({ name }) => name === named) ?? matching[0])?.answer;
+    const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
+    const matching = answers.filter(fits);
+    const found = ([...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ?? matching[0])?.answer;
     const status = found?.status ?? 404;
     const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
     options.log?.(`${status} ${asked}`);

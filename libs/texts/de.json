@@ -59,6 +59,8 @@
   "searchIn": { "builds": ["website", "ios"], "text": "In {musicApp} suchen" },
   "listenOn": { "builds": ["website", "ios"], "text": "Hören auf" },
   "moreMusicApps": { "builds": ["website", "ios"], "text": "Weitere Apps" },
+  "expanded": { "builds": ["ios"], "text": "Ausgeklappt" },
+  "collapsed": { "builds": ["ios"], "text": "Eingeklappt" },
   "savedTag": { "builds": ["website"], "text": "Gespeichert" },
   "coverArtFor": { "builds": ["website", "ios"], "text": "Cover von {song}" },
   "coverOf": { "builds": ["website", "ios"], "text": "Cover von {album}" },

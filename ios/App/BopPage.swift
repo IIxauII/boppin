@@ -76,7 +76,7 @@ private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
     @State private var spinning = false
-    @State private var copied = false
+    @State private var copies = 0
     // Slides out from behind the sleeve as on boppin.de, except in a Screens run.
     @State private var recordOut = BuildSettings.main.screensRun
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -95,11 +95,7 @@ private struct CoverAndRecord: View {
                     Sleeve(art: art)
                         .frame(width: side, height: side)
                 }
-                .overlay(alignment: .bottom) {
-                    if copied {
-                        CopiedBubble().padding(.bottom, 14)
-                    }
-                }
+                .copiedFlash(after: copies, alignment: .bottom, y: -14)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: tapped)
                 .offset(x: -side * 0.1)
@@ -109,7 +105,9 @@ private struct CoverAndRecord: View {
             .accessibilityLabel(bop.album.map { Texts.coverOf(album: $0) } ?? Texts.coverArtFor(song: bop.title))
             .accessibilityAddTraits(.isImage)
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
-            .accessibilityHidden(art == nil)
+            .accessibilityHidden(bop.cover == nil)
+            // For a UI test to wait for: a screen taken before the cover lands would differ.
+            .accessibilityIdentifier(art == nil ? "cover" : "cover-loaded")
         }
         // boppin.de's `min(76%, 300px)` of the page's column.
         .containerRelativeFrame(.horizontal) { width, _ in min((width - 40) * 0.76, 300) }
@@ -121,11 +119,7 @@ private struct CoverAndRecord: View {
     private func tapped() {
         copy(passOn)
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { spinning.toggle() }
-        withAnimation(.easeOut(duration: 0.2)) { copied = true }
-        Task {
-            try? await Task.sleep(for: .seconds(1.6))
-            withAnimation { copied = false }
-        }
+        copies += 1
     }
 }
 
@@ -249,7 +243,8 @@ private struct MoreMusicApps: View {
             }
             .foregroundStyle(.primary)
             .accessibilityLabel(Text(Texts.moreMusicApps))
-            .accessibilityValue(Text(links.count, format: .number))
+            // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
+            .accessibilityValue(Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
             if open {
                 ForEach(links, id: \.id) { MusicAppRow(link: $0) }
             }
@@ -279,7 +274,7 @@ private struct BopPageFooter: View {
 private struct PassOnButtons: View {
     let passOn: PassOn
     let copyFilled: Bool
-    @State private var copied = false
+    @State private var copies = 0
 
     var body: some View {
         HStack(spacing: 8) {
@@ -287,11 +282,7 @@ private struct PassOnButtons: View {
                 RoundFace(symbol: "doc.on.doc", filled: copyFilled)
             }
             .accessibilityLabel(Text(Texts.copyLink))
-            .overlay(alignment: .top) {
-                if copied {
-                    CopiedBubble().offset(y: -40)
-                }
-            }
+            .copiedFlash(after: copies, alignment: .top, y: -40)
             ShareLink(item: passOn.link) {
                 RoundFace(symbol: "square.and.arrow.up", filled: false)
             }
@@ -301,11 +292,37 @@ private struct PassOnButtons: View {
 
     private func tapped() {
         copy(passOn)
-        withAnimation(.easeOut(duration: 0.2)) { copied = true }
-        Task {
-            try? await Task.sleep(for: .seconds(1.6))
-            withAnimation { copied = false }
-        }
+        copies += 1
+    }
+}
+
+/// "Copied" for a moment after each copy; a copy while it shows starts the moment again.
+private struct CopiedFlash: ViewModifier {
+    let copies: Int
+    let alignment: Alignment
+    let y: CGFloat
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: alignment) {
+                if shown {
+                    CopiedBubble().offset(y: y)
+                }
+            }
+            .task(id: copies) {
+                guard copies > 0 else { return }
+                withAnimation(.easeOut(duration: 0.2)) { shown = true }
+                try? await Task.sleep(for: .seconds(1.6))
+                guard !Task.isCancelled else { return }
+                withAnimation { shown = false }
+            }
+    }
+}
+
+private extension View {
+    func copiedFlash(after copies: Int, alignment: Alignment, y: CGFloat) -> some View {
+        modifier(CopiedFlash(copies: copies, alignment: alignment, y: y))
     }
 }
 
@@ -343,5 +360,4 @@ private extension Color {
     static let lineStrong = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.32) : UIColor(white: 0, alpha: 0.28) })
     /// boppin.de's `--sleeve`, behind a cover.
     static let sleeve = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0x16 / 255, alpha: 1) : UIColor(white: 0xF2 / 255, alpha: 1) })
-    static let vinyl = Color(red: 11 / 255, green: 11 / 255, blue: 11 / 255)
 }

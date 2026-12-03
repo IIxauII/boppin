@@ -55,7 +55,7 @@ final class ScreensTests: XCTestCase {
 
     /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ.
     @MainActor private func waitForTheCover(in app: XCUIApplication) {
-        let cover = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Cover of Whenever You Need Somebody'")).firstMatch
+        let cover = app.descendants(matching: .any).matching(identifier: "cover-loaded").firstMatch
         XCTAssertTrue(cover.waitForExistence(timeout: answered), "the cover didn't load")
     }
 

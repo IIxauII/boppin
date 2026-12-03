@@ -1,6 +1,6 @@
 // usage: node tools/stand-in/main.ts <port> [country]
-// Serves every library's saved answers (libs/*/answers/saved), then its hand-written ones (libs/*/answers/by-hand),
-// until stopped, logging each request.
+// Serves every library's saved answers (libs/*/answers/saved), and its hand-written ones (libs/*/answers/by-hand)
+// to a paste that names one, until stopped, logging each request.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,11 +14,17 @@ if (port === undefined) {
 
 const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
 const libraries = (await readdir(libs, { withFileTypes: true })).filter((entry) => entry.isDirectory());
-// Hand-written answers last: a request that names none gets a saved answer, as the Worker would give it.
-const answers = ["saved", "by-hand"].flatMap((kind) => libraries.map((entry) => join(libs, entry.name, "answers", kind)));
-const existing = (
-  await Promise.all(answers.map(async (folder) => ((await readdir(folder).catch(() => undefined)) ? folder : undefined)))
-).filter((folder) => folder !== undefined);
+const existing = async (kind: string) =>
+  (
+    await Promise.all(
+      libraries.map(async (entry) => {
+        const folder = join(libs, entry.name, "answers", kind);
+        return (await readdir(folder).catch(() => undefined)) ? folder : undefined;
+      }),
+    )
+  ).filter((folder) => folder !== undefined);
+const answers = await existing("saved");
+const namedOnly = await existing("by-hand");
 
-const standIn = await startStandIn({ answers: existing, country, port: Number(port), log: (line) => console.log(line) });
-console.log(`Stand-in serving ${existing.join(", ")} at ${standIn.url}`);
+const standIn = await startStandIn({ answers, namedOnly, country, port: Number(port), log: (line) => console.log(line) });
+console.log(`Stand-in serving ${answers.join(", ")}, and ${namedOnly.join(", ")} when named, at ${standIn.url}`);

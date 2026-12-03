@@ -12,14 +12,14 @@ public enum Texts {
     public static var share: LocalizedStringResource { text("share") }
     public static var listenOn: LocalizedStringResource { text("listenOn") }
     public static var moreMusicApps: LocalizedStringResource { text("moreMusicApps") }
+    public static var expanded: LocalizedStringResource { text("expanded") }
+    public static var collapsed: LocalizedStringResource { text("collapsed") }
     public static var privacyLink: LocalizedStringResource { text("privacyLink") }
 
-    /// A real link's row, read out.
     public static func openIn(_ musicApp: String, locale: Locale = .current) -> String {
         string("openIn", locale: locale, [musicApp])
     }
 
-    /// A search link's row, read out.
     public static func searchIn(_ musicApp: String, locale: Locale = .current) -> String {
         string("searchIn", locale: locale, [musicApp])
     }

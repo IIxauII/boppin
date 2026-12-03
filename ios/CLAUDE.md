@@ -48,11 +48,11 @@ fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
-  saved answers and then their hand-written ones, its record stands still and the Paste box hides its
-  blinking cursor: the workflow passes `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach the code
-  as `BuildSettings` in BoppinKit.
-  They are build settings because a UI test's launch arguments never reach the share entry. A screen that
-  reads the API, or draws something that moves on its own, reads them there.
+  saved answers, and a hand-written one to a paste that names it; its record stands still and the Paste box
+  hides its blinking cursor: the workflow passes `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach
+  the code as `BuildSettings` in BoppinKit. They are build settings because a UI test's launch arguments never
+  reach the share entry. A screen that reads the API, or draws something that moves on its own, reads them
+  there.
 - Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
