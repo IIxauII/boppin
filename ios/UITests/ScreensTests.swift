@@ -38,9 +38,19 @@ final class ScreensTests: XCTestCase {
         // Installed and opened once, so the share sheet lists its Share entry.
         XCUIApplication().launch()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        // Launched from Safari, the next test's app would show a back link to it in the status bar.
+        defer {
+            safari.terminate()
+            XCUIDevice.shared.press(.home)
+        }
         safari.launch()
         safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
+        // Safari's first launch on a simulator covers the page with sheets of what's new; a later launch doesn't.
+        for _ in 1...4 {
+            guard let button = [safari.buttons["Continue"], safari.buttons["Not Now"]].first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+            button.tap()
+        }
 
         let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
         // Safari keeps Share behind More where the toolbar is short of room.
@@ -54,7 +64,9 @@ final class ScreensTests: XCTestCase {
 
         let boppin = NSPredicate(format: "label == 'boppin'")
         let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: 15), "boppin isn't in Safari's share sheet")
+        let listed = entry.waitForExistence(timeout: 15)
+        capture("share-first-sheet", compared: false)
+        XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
         // A new Share entry goes at the end of the row of apps, off a small screen.
         let row = safari.collectionViews.containing(boppin).firstMatch
         for _ in 1...4 where !entry.isHittable && row.exists {
