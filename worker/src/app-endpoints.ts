@@ -1,14 +1,35 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
+import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
 import { refused, type PasteInstead, type Refusal, type RefusalCode, type SourceMusicAppId } from "@boppin/paste";
-import { readerCountry } from "@boppin/website";
-import { SHARE_ID_PATTERN } from "@boppin/bop";
-import type { RouterOptions } from "./router";
+import { inReaderOrder, readerCountry } from "@boppin/website";
+import type { BopStore } from "./bop-store";
+import { readSmall } from "./lib/http";
+import { pastedHeaders, pasteRefusal, type Looks } from "./looks";
 
 export interface MusicAppsAnswer {
   /** How many of `musicApps` come before More apps. */
   shown: number;
   musicApps: { id: MusicAppId; name: string }[];
+}
+
+/** Everything a bop page shows, so the boppin app holds no Catalog. */
+export interface BopAnswer {
+  bop: {
+    id: string;
+    /** The Receiver's address: never with the Maker's `?made=1`. */
+    shortLink: string;
+    title: string;
+    artist: string;
+    album: string | null;
+    cover: string | null;
+    /** How many of `musicApps` come before More apps. */
+    shown: number;
+    /** In the Worker's order for the request's country. Only a `real` link is Auto-opened. */
+    musicApps: { id: MusicAppId; name: string; url: string; real: boolean }[];
+  };
+  /** True while any look for the bop runs, not only one this call started: the boppin app listens for Live links then. */
+  looking: boolean;
 }
 
 /**
@@ -28,7 +49,26 @@ export interface RefusalAnswer {
   };
 }
 
-/** The music apps' answer depends on the request's country, which no shared cache keys on. */
+/** What an app endpoint is answered with, put together for each request as the router does. */
+export interface AppParts {
+  looks: Looks;
+  store: Pick<BopStore, "open" | "connect">;
+  /** The switched-on ones, which a Refusal's `pasteInstead` names. */
+  sourceMusicApps: readonly { id: SourceMusicAppId }[];
+}
+
+interface AppCall {
+  url: URL;
+  ctx: ExecutionContext;
+  parts: AppParts;
+}
+
+interface Endpoint {
+  methods: readonly string[];
+  answer(request: Request, call: AppCall): Promise<Response>;
+}
+
+/** The answers depend on the request's country, which no shared cache keys on. */
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
 const named = <Id extends MusicAppId>(ids: readonly Id[]) => ids.map((id) => ({ id, name: musicAppName(id) }));
@@ -50,21 +90,64 @@ function musicApps(country: Country | null): MusicAppsAnswer {
   return { shown: MUSIC_APPS_SHOWN, musicApps: named(countryOrder(country)) };
 }
 
-/** A look's parts for the request, as `RouterOptions.looksFor` gives them. */
-type Parts = Pick<ReturnType<RouterOptions["looksFor"]>, "store" | "sourceMusicApps">;
+/** The bop page's order with no Saved music app, for the same reason as `musicApps`. */
+function bopAnswer(bop: Bop, looking: boolean, origin: string, country: Country | null): BopAnswer {
+  const { recording } = bop;
+  const { shown, more } = inReaderOrder(bop.links, { country, savedMusicApp: null });
+  return {
+    bop: {
+      id: recording.id,
+      shortLink: `${origin}/s/${recording.id}`,
+      title: recording.title,
+      artist: recording.artist,
+      album: recording.album,
+      cover: recording.artworkUrl,
+      shown: MUSIC_APPS_SHOWN,
+      musicApps: [...shown, ...more].map((link) => ({ id: link.musicApp, name: musicAppName(link.musicApp), url: link.url, real: isRealMatch(link.match) })),
+    },
+    looking,
+  };
+}
 
-interface Endpoint {
-  methods: readonly string[];
-  answer(request: Request, parts: Parts): Response | Promise<Response>;
+const MAX_BODY_BYTES = 8 * 1024;
+
+/**
+ * The text as it came: a link shared to the share entry, or the Paste box's link or picked Suggestion,
+ * read by the Worker's one link reader. A body that isn't `{text}` is nothing pasted.
+ */
+async function pastedText(request: Request): Promise<string> {
+  const body = await readSmall(request.body, MAX_BODY_BYTES);
+  if (body === null) throw refused("pasteTooLong");
+  try {
+    const { text } = JSON.parse(body) as { text?: unknown };
+    return typeof text === "string" ? text : "";
+  } catch {
+    return "";
+  }
+}
+
+async function makeBop(request: Request, { url, ctx, parts }: AppCall): Promise<Response> {
+  try {
+    const pasting = parts.looks.paste(await pastedText(request), url.hostname);
+    // The share entry gives up after 15 s: the paste carries on without it, so Try again finds the bop.
+    ctx.waitUntil(pasting.then((pasted) => pasted.look ?? undefined, () => undefined));
+    const pasted = await pasting;
+    // Another paste's or opening's look may hold the lock: only the bop's object knows.
+    const looking = pasted.look !== null || ((await parts.store.open(pasted.bop.recording.id))?.looking ?? false);
+    return Response.json(bopAnswer(pasted.bop, looking, url.origin, readerCountry(request)), { headers: { ...PRIVATE, ...pastedHeaders(pasted) } });
+  } catch (error) {
+    return refusalAnswer(pasteRefusal(error), parts.sourceMusicApps);
+  }
 }
 
 const READ = ["GET", "HEAD"];
 
-const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map([
-  ["/api/v1/music-apps", { methods: READ, answer: (request: Request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }) }],
+const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
+  ["/api/v1/music-apps", { methods: READ, answer: async (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }) }],
+  ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
 ]);
 
-const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, parts) => bopLive(request, parts, id) })]];
+const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })]];
 
 function endpointAt(pathname: string): Endpoint | null {
   const endpoint = ENDPOINTS.get(pathname);
@@ -77,7 +160,7 @@ function endpointAt(pathname: string): Endpoint | null {
 }
 
 /** Live links, each message naming the music app by `id` as a bop answer does (`src/live-messages.ts`). */
-async function bopLive(request: Request, parts: Parts, id: string): Promise<Response> {
+async function bopLive(request: Request, parts: AppParts, id: string): Promise<Response> {
   const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
   if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -94,7 +177,7 @@ export const ENDED_VERSIONS: ReadonlySet<string> = new Set();
 const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;
 
 /** Every address under `/api/` but the browser's endpoints: an address no endpoint answers is refused as JSON too. */
-export async function appEndpoint(request: Request, pathname: string, { parts, endedVersions }: { parts: Parts; endedVersions: ReadonlySet<string> }): Promise<Response> {
+export async function appEndpoint(request: Request, pathname: string, { endedVersions, ctx, parts }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts }): Promise<Response> {
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
   if (version !== undefined && endedVersions.has(version)) return refusalAnswer(refused("appTooOld"), sourceMusicApps);
@@ -103,5 +186,5 @@ export async function appEndpoint(request: Request, pathname: string, { parts, e
   if (!endpoint.methods.includes(request.method)) {
     return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
   }
-  return endpoint.answer(request, parts);
+  return endpoint.answer(request, { url: new URL(request.url), ctx, parts });
 }

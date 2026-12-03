@@ -1,0 +1,230 @@
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Fetcher } from "../src/types";
+import type { BopAnswer } from "../src/app-endpoints";
+import { resetBops } from "./bops";
+import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
+import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
+import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { linesDrained } from "./lines";
+import { expectSavedAnswer } from "./saved-answers";
+
+const ORIGIN = "https://boppin.de";
+const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+const DEEZER_LINK = "https://www.deezer.com/track/14408104";
+const APPLE_LINK = "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421";
+/** A share ID is random: a saved answer holds this one in its place, so it changes only when the answer does. */
+const SAVED_ID = "Ab3dE9xZ";
+
+/** As a boppin app posts: `{text}` as JSON, from Germany. */
+function bopsRequest(body: string, headers: Record<string, string> = {}): Request {
+  return new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body, cf: { country: "DE" } });
+}
+
+const textBody = (text: string) => JSON.stringify({ text });
+
+/** `settled` waits for the work each request left running after its answer (`ctx.waitUntil`). */
+function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch): { post: (text: string) => Promise<Response>; settled: () => Promise<void> } {
+  const router = testRouter(fetcher);
+  const contexts: ExecutionContext[] = [];
+  return {
+    post: (text) => {
+      const ctx = createExecutionContext();
+      contexts.push(ctx);
+      return router.fetch(bopsRequest(textBody(text)), env, ctx);
+    },
+    settled: async () => {
+      await Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
+    },
+  };
+}
+
+async function save(path: string, response: Response, id: string): Promise<void> {
+  const body = (await response.clone().text()).replaceAll(id, SAVED_ID);
+  await expectSavedAnswer(path, { request: "POST /api/v1/bops", country: "DE", response: new Response(body, { status: response.status }) });
+}
+
+/** Holds every request starting with `prefix` until `release`. */
+function held(prefix: string) {
+  const fake = recordedFetcher(HEALTHY);
+  let release: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => (release = resolve));
+  const fetch: Fetcher = async (url, init) => {
+    if (url.startsWith(prefix)) await waiting;
+    return fake.fetch(url, init);
+  };
+  return { fetch, release };
+}
+
+/** Apple is asked only by the paste's look, which keeps running while it is held. */
+const appleHeld = () => held("https://itunes.apple.com/");
+
+const savedRefusal = (code: string) => `../libs/paste/answers/saved/v1/bops/${code.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.json`;
+
+const linkOf = (answer: BopAnswer, id: string) => answer.bop.musicApps.find((musicApp) => musicApp.id === id);
+
+beforeEach(resetBops);
+
+describe("POST /api/v1/bops", () => {
+  it("makes a new song's bop: its short link, the song, the music apps in Germany's order with each link real or search, and a look running", async () => {
+    const { post, settled } = setup();
+    const response = await post(`${SPOTIFY_LINK}?si=abc`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    const answer = await response.clone().json<BopAnswer>();
+    const { id } = answer.bop;
+    expect(id).toMatch(/^[0-9A-Za-z]{8}$/);
+    expect(answer).toMatchObject({
+      bop: {
+        shortLink: `${ORIGIN}/s/${id}`,
+        title: "Never Gonna Give You Up",
+        artist: "Rick Astley",
+        cover: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+        shown: 5,
+      },
+      looking: true,
+    });
+    expect(answer.bop.musicApps.map((musicApp) => musicApp.id)).toEqual(["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(linkOf(answer, "spotify")).toEqual({ id: "spotify", name: "Spotify", url: SPOTIFY_LINK, real: true });
+    expect(linkOf(answer, "deezer")).toEqual({ id: "deezer", name: "Deezer", url: DEEZER_LINK, real: true });
+    expect(linkOf(answer, "youtube")).toMatchObject({ id: "youtube", name: "YouTube Music", real: false });
+    await save("../libs/bop/answers/saved/v1/bops/new-song.json", response, id);
+    await settled();
+  });
+
+  it("answers a known song's bop without asking a music app, with the real links its look found and no look running", async () => {
+    const fake = recordedFetcher(HEALTHY);
+    const { post, settled } = setup(fake.fetch);
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+    const asked = fake.calls.length;
+
+    const response = await post(`${SPOTIFY_LINK}?si=another-share-token`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Boppin-Cache")).toBe("HIT");
+    expect(fake.calls).toHaveLength(asked);
+    const answer = await response.clone().json<BopAnswer>();
+    expect(answer.looking).toBe(false);
+    expect(answer.bop.id).toBe(bop.id);
+    expect(linkOf(answer, "apple")).toEqual({ id: "apple", name: "Apple Music", url: APPLE_LINK, real: true });
+    await save("../libs/bop/answers/saved/v1/bops/known-song.json", response, bop.id);
+  });
+
+  it("says a look is running to a second paste of the song while the first paste's look runs", async () => {
+    const apple = appleHeld();
+    const { post, settled } = setup(apple.fetch);
+    const first = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    expect(first.looking).toBe(true);
+
+    const response = await post(SPOTIFY_LINK);
+    const answer = await response.clone().json<BopAnswer>();
+    expect(response.headers.get("X-Boppin-Cache")).toBe("HIT");
+    expect(answer.bop.id).toBe(first.bop.id);
+    expect(answer.looking).toBe(true);
+    expect(linkOf(answer, "apple")?.real).toBe(false);
+    await save("../libs/bop/answers/saved/v1/bops/second-paste-while-looking.json", response, first.bop.id);
+
+    apple.release();
+    await settled();
+  });
+
+  it("leaves a search link for a music app that didn't answer during the look, with no look running after it", async () => {
+    const down = { status: 500 };
+    const { post, settled } = setup(recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": down, "https://itunes.apple.com/lookup": down }).fetch);
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+
+    const response = await post(SPOTIFY_LINK);
+    const answer = await response.clone().json<BopAnswer>();
+    expect(answer.looking).toBe(false);
+    expect(linkOf(answer, "apple")).toEqual({ id: "apple", name: "Apple Music", url: "https://music.apple.com/de/search?term=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", real: false });
+    await save("../libs/bop/answers/saved/v1/bops/music-app-not-answering.json", response, bop.id);
+  });
+
+  it("keeps the paste alive past a caller that hangs up, so trying again finds the bop at once", async () => {
+    const spotify = held("https://open.spotify.com/");
+    const router = testRouter(spotify.fetch);
+    const kept: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+    const post = (context: ExecutionContext) => router.fetch(bopsRequest(textBody(SPOTIFY_LINK)), env, context);
+
+    // Never awaited, as a share entry that gave up never reads it.
+    void post(ctx);
+    await vi.waitUntil(() => kept.length > 0);
+    spotify.release();
+    await Promise.all(kept);
+
+    const again = createExecutionContext();
+    const response = await post(again);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("X-Boppin-Cache")).toBe("HIT");
+    await waitOnExecutionContext(again);
+  });
+
+  it("is no suggestion call: a visitor past the Visitor limit still makes a bop", async () => {
+    const ip = crypto.randomUUID();
+    const spent = [];
+    for (let call = 0; call <= 60; call++) spent.push((await env.SUGGESTIONS.limit({ key: ip })).success);
+    expect(spent.at(-1)).toBe(false);
+
+    const router = testRouter(recordedFetcher(HEALTHY).fetch);
+    const ctx = createExecutionContext();
+    expect((await router.fetch(bopsRequest(textBody(SPOTIFY_LINK), { "CF-Connecting-IP": ip }), env, ctx)).status).toBe(200);
+    await waitOnExecutionContext(ctx);
+  });
+});
+
+describe("a paste POST /api/v1/bops refuses", () => {
+  const PASTE_SONG_LINK = { kind: "songLink", musicApps: [{ id: "spotify", name: "Spotify" }, { id: "apple", name: "Apple Music" }, { id: "deezer", name: "Deezer" }, { id: "audiomack", name: "Audiomack" }, { id: "qqmusic", name: "QQ Music" }, { id: "bandcamp", name: "Bandcamp" }] };
+  const PASTE_SONG_LINK_OR_SONG = { ...PASTE_SONG_LINK, kind: "songLinkOrSong" };
+
+  // Every code a paste ends in. The others are no paste's: songSearchNeedsScript is the browser's
+  // without a script, noSuchEndpoint and appTooOld any app endpoint's (app-endpoints.test.ts).
+  it.each<[code: string, pasted: string, routes: Record<string, Recorded>, status: number, refusal: Record<string, unknown>]>([
+    ["emptyPasteBox", "  ", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK_OR_SONG }],
+    ["pasteTooLong", `${SPOTIFY_LINK}?${"x".repeat(2048)}`, {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["notALink", "never gonna give you up", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["boppinLinkNotABop", "https://boppin.de/privacy", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["notASongLink", "https://open.spotify.com/", {}, 400, { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null }],
+    ["unknownSite", "https://example.com/x", {}, 422, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["notASourceMusicApp", "https://tidal.com/browse/track/1", {}, 422, { values: { musicApp: "Tidal" }, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["notASong", "https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", {}, 422, { values: {}, canRetry: false, pasteInstead: null }],
+    ["noSuchBop", `${ORIGIN}/s/${SAVED_ID}`, {}, 404, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["musicAppShortLinkNotASong", "https://apple.co/rickroll", { "https://apple.co/rickroll": { status: 404 } }, 404, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["musicAppHasNoSong", SPOTIFY_LINK, { "https://open.spotify.com/track/": { status: 404 } }, 404, { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null }],
+    ["isrcNotFound", "USXXX2600001", { "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson } }, 404, { values: { isrc: "USXXX2600001" }, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    ["songNotFound", SPOTIFY_LINK, { "https://api.deezer.com/search": { body: deezerSearchNoneJson } }, 404, { values: {}, canRetry: false, pasteInstead: null }],
+    ["musicAppNotAnswering", SPOTIFY_LINK, { "https://open.spotify.com/track/": { status: 500 } }, 502, { values: {}, canRetry: true, pasteInstead: null }],
+    // A step that fails without a Refusal: here Deezer's answer for an ISRC is malformed.
+    ["lookFailed", "GBARL0600786", { "https://api.deezer.com/track/isrc:": { body: JSON.stringify({ id: "x/../1", title: "Odd" }) } }, 502, { values: {}, canRetry: true, pasteInstead: null }],
+  ])("%s, as its code, values and whether trying again can help", async (code, pasted, routes, status, refusal) => {
+    const { post, settled } = setup(recordedFetcher({ ...HEALTHY, ...routes }).fetch);
+    const response = await post(pasted);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.clone().json()).toEqual({ refusal: { code, ...refusal } });
+    await expectSavedAnswer(savedRefusal(code), { request: "POST /api/v1/bops", response });
+    await settled();
+  });
+
+  it("a body that isn't {text} as nothing pasted, and one over 8 KiB as a paste too long", async () => {
+    const router = testRouter(recordedFetcher(HEALTHY).fetch);
+    const send = (body: string) => router.fetch(bopsRequest(body), env, createExecutionContext());
+    for (const body of ["", "not json", "[]", JSON.stringify({ url: SPOTIFY_LINK }), JSON.stringify({ text: 42 })]) {
+      expect(await (await send(body)).json(), body).toMatchObject({ refusal: { code: "emptyPasteBox" } });
+    }
+    expect(await (await send(textBody("x".repeat(9000)))).json()).toMatchObject({ refusal: { code: "pasteTooLong" } });
+  });
+
+  it("only a post, as any app endpoint", async () => {
+    const router = testRouter(recordedFetcher(HEALTHY).fetch);
+    const response = await router.fetch(new Request(`${ORIGIN}/api/v1/bops`), env, createExecutionContext());
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("POST");
+    expect(await response.json()).toMatchObject({ refusal: { code: "noSuchEndpoint" } });
+  });
+});

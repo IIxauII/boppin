@@ -1,7 +1,7 @@
 import type { BopStore } from "./bop-store";
 import { Refusal, notALink, notASourceMusicApp, parseLink, refused, type TrackRef } from "@boppin/paste";
 import { musicAppNotAnswering } from "./lib/errors";
-import { describe } from "./lib/log";
+import { describe, logError } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
@@ -277,6 +277,18 @@ const NOTHING_FOUND: RealLinks = { links: [], details: {}, failed: false };
 
 function failure(outcome: Extract<Outcome<unknown>, { ok: false }>): Error {
   return outcome.refused === null ? new Error(outcome.error) : new Refusal(outcome.refused);
+}
+
+/** What a paste that threw ends in: its Refusal, or `lookFailed` for a failed step, which is logged. */
+export function pasteRefusal(error: unknown): Refusal {
+  if (error instanceof Refusal) return error;
+  logError({ event: "paste_failed", error: describe(error) });
+  return refused("lookFailed");
+}
+
+/** Whether music apps were asked before the answer, so a cache hit can be shown to have made no call. */
+export function pastedHeaders(pasted: Pick<Pasted, "cached" | "upstreamCalls">): Record<string, string> {
+  return { "X-Boppin-Cache": pasted.cached ? "HIT" : "MISS", "X-Boppin-Upstream-Calls": String(pasted.upstreamCalls) };
 }
 
 export { Refusal };

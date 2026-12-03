@@ -1,0 +1,12 @@
+{
+  "request": "POST /api/v1/bops",
+  "status": 502,
+  "body": {
+    "refusal": {
+      "code": "musicAppNotAnswering",
+      "values": {},
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}

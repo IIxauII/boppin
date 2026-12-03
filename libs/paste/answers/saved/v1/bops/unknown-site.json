@@ -1,0 +1,40 @@
+{
+  "request": "POST /api/v1/bops",
+  "status": 422,
+  "body": {
+    "refusal": {
+      "code": "unknownSite",
+      "values": {},
+      "canRetry": false,
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack"
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music"
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp"
+          }
+        ]
+      }
+    }
+  }
+}
