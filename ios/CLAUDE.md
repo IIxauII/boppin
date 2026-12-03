@@ -23,7 +23,7 @@ runs in compatibility mode.
   writes it from the texts files, so a text changes there, never here (see "Texts" in
   `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
   `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
-- `UITests/`: the UI tests the iOS Screens workflow runs, one `capture` per screen.
+- `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per screen.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
@@ -63,6 +63,25 @@ commit before it is ready.
   GitHub changes the runner's image and every screen differs by a little, a run on a PR that changes
   nothing else records a fresh set first.
 - The tolerance (`TOLERANCE` in `../tools/compare/compare.ts`) starts small, to be tuned on real runs.
+
+### Oldest OS
+
+The iOS Oldest OS workflow (`../.github/workflows/ios-oldest-os.yml`) runs `UITests/`, light only, on iOS 26
+(the oldest iOS the boppin app takes) on three simulators: an iPhone, the smallest iPhone iOS 26 runs on, and
+an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds with Xcode 27.2 on `xcode-27`
+and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
+iOS's.
+
+- It runs on a PR that changes the Share entry (`Share/`), the claim file or its rule
+  (`../website/public/.well-known/`, `../website/public/_headers`), an `.entitlements` file or a file whose
+  name has `Claim` in it (the boppin app's code for Claimed links), and by hand from the Actions tab. The
+  Share entry and the Claimed links' code go where those paths find them, or into the workflow's `paths`.
+- The release's checks are to call it before every upload (#121), passing the commit they test as `sha`.
+- Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
+  `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with
+  `gh run download <run-id> -p 'ios-oldest-os-screens-*' -D <folder>`, look at every screen for what is cut
+  off, overlaps or doesn't fit, and link the ones the PR should show from the `screenshots` branch, as for
+  Screens.
 
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.

@@ -9,7 +9,7 @@ import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
 import type { SourceMusicApp } from "./source-music-apps";
-import { appEndpoint, ENDED_VERSIONS } from "./app-endpoints";
+import { appEndpoint, ENDED_VERSIONS, refusalAnswer } from "./app-endpoints";
 import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
@@ -110,6 +110,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       }
       const { pathname } = url;
       const read = request.method === "GET" || request.method === "HEAD";
+      const forBoppinApp = pathname.startsWith("/api/") && !PASTE_ADDRESSES.has(pathname) && !SUGGESTION_ROWS_ADDRESSES.has(pathname) && !BOP_PAGE_ENDPOINTS.test(pathname);
       try {
         if (PASTE_ADDRESSES.has(pathname)) {
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
@@ -119,7 +120,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
           return await handleSuggest(request, env, url);
         }
-        if (pathname.startsWith("/api/") && !BOP_PAGE_ENDPOINTS.test(pathname)) {
+        if (forBoppinApp) {
           return await appEndpoint(request, pathname, {
             endedVersions: options.endedVersions ?? ENDED_VERSIONS,
             ctx,
@@ -150,6 +151,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         return messagePage(readerLanguage(request.headers.get("Accept-Language")), PAGE_MISSING, 404);
       } catch (error) {
         logError({ event: "unhandled", path: pathname, error: describe(error) });
+        // A boppin app reads only a refusal: no switched-on source music apps to name, as lookFailed names none.
+        if (forBoppinApp) return refusalAnswer(refused("lookFailed"), []);
         return messagePage(readerLanguage(request.headers.get("Accept-Language")), FAILED, 500);
       }
     },

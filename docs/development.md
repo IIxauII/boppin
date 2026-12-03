@@ -149,6 +149,10 @@ The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app'
 dark on the simulator, a recording, and a comparison with the references `ios/references.txt` names
 on the `screenshots` branch. A screen that differs fails it. See "Screens" in `ios/CLAUDE.md`.
 
+A PR that changes the iOS Share entry or the Claimed links starts the iOS Oldest OS workflow: the
+UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with screenshots to look at and nothing
+compared. See "Oldest OS" in `ios/CLAUDE.md`.
+
 ## Release the iOS app
 
 Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
@@ -163,6 +167,12 @@ run's summary shows the answer, the build number and semantic-release's log. It 
   the last tag.
 - The build number is the run number × 100 + the attempt, so the workflow file keeps its name:
   a renamed file starts its run count again.
+- A releasing run's summary also shows the notes for Apple's reviewer: the titles of the `feat:`
+  merges that touch `ios/` since the version on the App Store, or since the seed tag before there is
+  one. Tags can't say which version is public, since a version replaced in review keeps its tag, so the
+  run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
+  about a day behind a release; until then the list also holds that release's features. When the
+  lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
 
 ## Deploy
 

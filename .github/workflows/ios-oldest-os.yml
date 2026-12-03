@@ -1,0 +1,181 @@
+# Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
+# a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
+# saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
+# For the release's checks to call (#121), for a PR that changes the Share entry or the Claimed links,
+# and by hand.
+name: iOS Oldest OS
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: "The commit to test; the calling run's commit when left out"
+        required: false
+        type: string
+  workflow_dispatch:
+  # The claim file is served as JSON by a rule in _headers. The Share entry and the boppin app's code for
+  # Claimed links don't exist yet (#114, #113): their folder and file names are this list's guess, and
+  # ios/CLAUDE.md asks them to fit it.
+  pull_request:
+    paths:
+      - ios/Share/**
+      - ios/**/*.entitlements
+      - ios/**/*Claim*
+      - website/public/.well-known/apple-app-site-association
+      - website/public/_headers
+      - .github/workflows/ios-oldest-os.yml
+
+permissions:
+  contents: read
+
+# A push replaces a PR's run; any other run has its own group. A called run's github context is its
+# caller's, so a caller started by a PR would share that PR's group without the sha it passes.
+concurrency:
+  group: ios-oldest-os-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
+  # named for it.
+  SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+  # localhost, not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address
+  # unless Info.plist allows it, and lets an unqualified name like localhost through.
+  STAND_IN: http://localhost:8787
+
+jobs:
+  # iOS 26 is built with Xcode 27.2 on xcode-27 and tested on macos-26, which has its simulator: on
+  # xcode-27 the iOS 26 download finished but no job using it did (#17).
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit): the stand-in's
+      # address is the test runner's own.
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_STILL_RECORD=YES
+
+      # A tarball keeps the app bundles' symlinks and modes, which an artifact's files lose.
+      - name: Pack the products
+        run: tar -czf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build" Products
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-oldest-os-products
+          path: ${{ runner.temp }}/products.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  screens:
+    needs: build
+    strategy:
+      # Each device's screens are worth seeing when another's tests fail.
+      fail-fast: false
+      matrix:
+        include:
+          - name: iphone
+            device: iPhone 17
+          # The smallest screen iOS 26 runs on.
+          - name: small-iphone
+            device: iPhone SE (3rd generation)
+          - name: ipad
+            device: iPad (A16)
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      DEVICE: ${{ matrix.device }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the stand-in imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-oldest-os-products
+          path: ${{ runner.temp }}
+
+      # The tests run with this runner's Xcode, older than the one that built them (#17).
+      - name: Unpack the products
+        run: |
+          mkdir -p "$RUNNER_TEMP/DerivedData/Build"
+          tar -xzf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build"
+          xcodebuild -version
+
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens"
+          echo "$SHA" > "$OUT/commit.txt"
+
+      # A fixed status bar, so two runs' pictures of a screen differ only where the boppin app does.
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg device "$DEVICE" \
+            '[.runtimes[] | select(.platform == "iOS" and (.version | startswith("26.")) and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))]
+             | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No iOS 26 simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; xcrun simctl list devicetypes; exit 1; }
+          echo "Runtime: $runtime"
+          udid="$(xcrun simctl create boppin-oldest-os "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl ui "$udid" appearance light
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          echo "Screens of $SHA on the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Background processes outlive their step and end with the job.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      # TEST_RUNNER_ variables reach the UI tests without the prefix.
+      - name: UI tests
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          TEST_RUNNER_THEME=light TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_STAND_IN="$STAND_IN" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            -resultBundlePath "$OUT/OldestOS.xcresult"
+
+      - name: Save the screens and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-oldest-os-screens-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
