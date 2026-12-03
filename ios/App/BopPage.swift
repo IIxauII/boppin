@@ -158,16 +158,25 @@ private struct MusicAppRow: View {
 
     var body: some View {
         Link(destination: link.url) {
-            HStack(spacing: 14) {
-                MarkBeside(stacked: textSize.isAccessibilitySize) {
-                    MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
-                    Text(link.name)
-                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+            Group {
+                // At the accessibility text sizes the name gets a line of its own under the mark and the arrow:
+                // beside them, "SoundCloud" breaks mid-word.
+                if textSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            markView
+                            Spacer()
+                            arrow
+                        }
+                        name
+                    }
+                } else {
+                    HStack(spacing: 14) {
+                        markView
+                        name.frame(maxWidth: .infinity, alignment: .leading)
+                        arrow
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: link.real ? "arrow.up.right" : "magnifyingglass")
-                    .scaledFont(size: 15, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(.muted)
             }
             .padding(.leading, 14)
             .padding(.trailing, 16)
@@ -179,20 +188,19 @@ private struct MusicAppRow: View {
         .foregroundStyle(.primary)
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
     }
-}
 
-/// A mark before its name, or above it at the accessibility text sizes, where beside it the name would break
-/// mid-word: "SoundCloud" doesn't fit a line beside a mark grown with the text.
-private struct MarkBeside<Content: View>: View {
-    let stacked: Bool
-    var spacing: CGFloat = 14
-    @ViewBuilder let content: Content
+    private var markView: some View {
+        MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
+    }
 
-    var body: some View {
-        let layout = stacked
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: spacing))
-        layout { content }
+    private var name: some View {
+        Text(link.name).scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+    }
+
+    private var arrow: some View {
+        Image(systemName: link.real ? "arrow.up.right" : "magnifyingglass")
+            .scaledFont(size: 15, weight: .semibold, relativeTo: .body)
+            .foregroundStyle(.muted)
     }
 }
 
@@ -247,7 +255,11 @@ private struct MoreMusicApps: View {
                 withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
             } label: {
                 HStack(spacing: 12) {
-                    MarkBeside(stacked: textSize.isAccessibilitySize, spacing: 12) {
+                    // At the accessibility text sizes the marks go above the text, as in a music app's row.
+                    let marksAndText = textSize.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                        : AnyLayout(HStackLayout(spacing: 12))
+                    marksAndText {
                         HStack(spacing: -6) {
                             ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
