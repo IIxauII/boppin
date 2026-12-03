@@ -72,7 +72,7 @@ public enum Texts {
         var resource = text(key)
         resource.locale = locale
         let format = String(localized: resource)
-        return values.isEmpty ? format : String(format: format, locale: locale, arguments: values.map { $0 as NSString })
+        return values.isEmpty ? format : String(format: format, locale: locale, arguments: values.map { $0 as CVarArg })
     }
 
     // A resource, not a String, so a test can set its locale: String(localized:locale:) formats

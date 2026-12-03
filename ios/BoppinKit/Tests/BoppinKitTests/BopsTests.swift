@@ -52,8 +52,12 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
 
 /// `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`).
 private func code(ofFile file: String) -> String {
-    let words = (file as NSString).lastPathComponent.replacingOccurrences(of: ".json", with: "").split(separator: "-")
-    return words.enumerated().map { $0.offset == 0 ? String($0.element) : $0.element.prefix(1).uppercased() + $0.element.dropFirst() }.joined()
+    let name = URL(fileURLWithPath: file).deletingPathExtension().lastPathComponent
+    var code = ""
+    for (index, word) in name.split(separator: "-").enumerated() {
+        code += index == 0 ? String(word) : word.prefix(1).uppercased() + String(word.dropFirst())
+    }
+    return code
 }
 
 @Test func everySavedRefusalIsReadByItsCodeAndOffersTryAgainOnlyWhereItCanHelp() async throws {

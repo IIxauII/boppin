@@ -98,7 +98,7 @@ public struct BoppinAPI: Sendable {
         request.httpBody = try? JSONEncoder().encode(["text": text])
         let data: Data
         do {
-            (data, _) = try await transport(request)
+            data = try await transport(request).0
         } catch {
             return .refused(.noConnection)
         }
