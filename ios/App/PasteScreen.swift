@@ -13,31 +13,33 @@ struct PasteScreen: View {
         NavigationStack {
             GeometryReader { geometry in
                 let deck = Deck(screen: geometry.size)
-                ZStack(alignment: .topLeading) {
-                    TurningRecord(playing: box.state == .bopping)
-                        .frame(width: deck.diameter, height: deck.diameter)
-                        .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
-                    VStack(spacing: 32) {
-                        Image("Wordmark")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 220)
-                            .foregroundStyle(.primary)
-                            .accessibilityLabel(Boppin.name)
-                            .accessibilityAddTraits(.isHeader)
-                        VStack(spacing: 16) {
-                            PasteField(box: box)
-                            if let refusal = box.state.refusal {
-                                RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
-                                    Task { await box.tryAgain() }
-                                }
+                VStack(spacing: 32) {
+                    Image("Wordmark")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 220)
+                        .foregroundStyle(.primary)
+                        .accessibilityLabel(Boppin.name)
+                        .accessibilityAddTraits(.isHeader)
+                    VStack(spacing: 16) {
+                        PasteField(box: box)
+                        if let refusal = box.state.refusal {
+                            RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
+                                Task { await box.tryAgain() }
                             }
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, deck.contentTop)
-                    .frame(maxWidth: 600)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, deck.contentTop)
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens
+                // the column.
+                .background(alignment: .topLeading) {
+                    TurningRecord(playing: box.state == .bopping)
+                        .frame(width: deck.diameter, height: deck.diameter)
+                        .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
                 }
             }
             // The keyboard covers the record rather than moving it.
