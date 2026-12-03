@@ -5,13 +5,13 @@ import Testing
 @Test func aBuildWithoutTheSettingsTalksToBoppinDeWithTheRecordTurning() {
     let settings = BuildSettings(info: [:])
     #expect(settings.apiBase == URL(string: "https://boppin.de")!)
-    #expect(settings.stillRecord == false)
+    #expect(settings.screensRun == false)
 }
 
 @Test func aScreensBuildTalksToTheStandInWithTheRecordStill() {
-    let settings = BuildSettings(info: ["BoppinAPIBase": "http://127.0.0.1:8787", "BoppinStillRecord": "YES"])
+    let settings = BuildSettings(info: ["BoppinAPIBase": "http://127.0.0.1:8787", "BoppinScreensRun": "YES"])
     #expect(settings.apiBase == URL(string: "http://127.0.0.1:8787")!)
-    #expect(settings.stillRecord == true)
+    #expect(settings.screensRun == true)
 }
 
 @Test func anEmptyOrUnreadableAddressFallsBackToBoppinDe() {

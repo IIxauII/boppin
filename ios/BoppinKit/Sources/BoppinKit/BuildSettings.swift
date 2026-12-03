@@ -1,13 +1,14 @@
 import Foundation
 
 /// What a build tells the boppin app and its share entry through their `Info.plist`, from the build
-/// settings `BOPPIN_API_BASE` and `BOPPIN_STILL_RECORD` (`Config/Base.xcconfig`). A build setting, not
+/// settings `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN` (`Config/Base.xcconfig`). A build setting, not
 /// a launch argument, because a UI test's launch arguments reach the app but never the share entry.
 public struct BuildSettings: Equatable, Sendable {
     /// Where the Worker's API is: boppin.de, or the stand-in server in a Screens run.
     public let apiBase: URL
-    /// Whether the record stands still, so a Screens run's pictures of it compare.
-    public let stillRecord: Bool
+    /// Whether the build is for a Screens run: whatever moves on its own holds still (the record turning
+    /// and sliding in, the Paste box's blinking cursor), so its pictures compare.
+    public let screensRun: Bool
 
     public static let boppinDe = URL(string: "https://boppin.de")!
 
@@ -17,7 +18,7 @@ public struct BuildSettings: Equatable, Sendable {
         } else {
             apiBase = Self.boppinDe
         }
-        stillRecord = info["BoppinStillRecord"] as? String == "YES"
+        screensRun = info["BoppinScreensRun"] as? String == "YES"
     }
 
     public static let main = BuildSettings(info: Bundle.main.infoDictionary ?? [:])

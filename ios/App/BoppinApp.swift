@@ -3,24 +3,11 @@ import SwiftUI
 
 @main
 struct BoppinApp: App {
-    @State private var paste = ""
+    @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
 
     var body: some Scene {
         WindowGroup {
-            VStack(spacing: 24) {
-                Image("Wordmark")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: 220)
-                    .foregroundStyle(.primary)
-                    .accessibilityLabel(Boppin.name)
-                    .accessibilityAddTraits(.isHeader)
-                TextField(String(localized: Texts.pasteBoxPlaceholder), text: $paste)
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-            }
-            .padding()
+            PasteScreen(box: pasteBox)
         }
     }
 }

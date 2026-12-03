@@ -27,6 +27,24 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await response.json()).toEqual(saved("v1/music-apps/FR.json").body);
   });
 
+  it("answers a request several saved answers share with the one a pasted stand-in.test link names, and the first by path otherwise", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`, `${libs}paste/answers/saved`] });
+    const paste = (text: string) => fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (lib: string, path: string) => JSON.parse(readFileSync(new URL(`../../libs/${lib}/answers/saved/v1/bops/${path}`, import.meta.url), "utf8"));
+
+    const refused = await paste("https://stand-in.test/paste/v1/bops/music-app-not-answering");
+    expect(refused.status).toBe(502);
+    expect(await refused.json()).toEqual(answer("paste", "music-app-not-answering.json").body);
+
+    const made = await paste("https://stand-in.test/bop/v1/bops/new-song");
+    expect(made.status).toBe(200);
+    expect(await made.json()).toEqual(answer("bop", "new-song.json").body);
+
+    const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
+    expect(await unnamed.json()).toEqual(answer("bop", "known-song.json").body);
+  });
+
   it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
     standIn = await startStandIn({ answers: SAVED });
     const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });

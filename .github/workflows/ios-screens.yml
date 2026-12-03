@@ -37,7 +37,9 @@ jobs:
       # The newest iOS on this image, on one iPhone (#53).
       DEVICE: iPhone 17
       RUNTIME: iOS 27.2
-      STAND_IN: http://127.0.0.1:8787
+      # localhost, not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address
+      # unless Info.plist allows it, and lets an unqualified name like localhost through.
+      STAND_IN: http://localhost:8787
       OUT: ${{ github.workspace }}/out
     steps:
       # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
@@ -111,7 +113,7 @@ jobs:
           -destination "id=$UDID"
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
           BOPPIN_API_BASE="$STAND_IN"
-          BOPPIN_STILL_RECORD=YES
+          BOPPIN_SCREENS_RUN=YES
 
       - name: Start the recording
         run: |

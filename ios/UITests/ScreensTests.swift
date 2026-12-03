@@ -1,14 +1,56 @@
+import UIKit
 import XCTest
 
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
 final class ScreensTests: XCTestCase {
-    @MainActor func testTheLaunchScreen() {
+    /// How long a pasted link waits for its answer: the first request from a simulator just booted
+    /// has taken over 10 s on GitHub's runners.
+    private let answered: TimeInterval = 30
+
+    @MainActor func testThePasteBoxEmpty() {
         let app = XCUIApplication()
         app.launch()
         let wordmark = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'boppin'")).firstMatch
         XCTAssertTrue(wordmark.waitForExistence(timeout: 10), "no wordmark on the launch screen")
-        capture("launch")
+        capture("paste-box")
+    }
+
+    @MainActor func testARefusalUnderThePasteBox() {
+        let app = paste("paste/v1/bops/not-a-source-music-app")
+        let refusal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tidal links'")).firstMatch
+        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal under the Paste box")
+        capture("paste-box-refusal")
+    }
+
+    @MainActor func testTheMakersBopPage() {
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
+        capture("bop-page-maker")
+    }
+
+    /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
+    /// (`../tools/stand-in/`), with the edit menu's Paste, as a person does.
+    @MainActor private func paste(_ answer: String) -> XCUIApplication {
+        let link = "https://stand-in.test/\(answer)"
+        let app = XCUIApplication()
+        app.launch()
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        UIPasteboard.general.string = link
+        box.tap()
+        let pasteItem = app.menuItems["Paste"]
+        // Typed in place of a paste, the link would arrive in pieces and bop the first piece. On a
+        // simulator just booted, a tap can land too late after the one before it to open the menu,
+        // so the tap is tried again.
+        for _ in 1...3 where !pasteItem.exists {
+            box.tap()
+            _ = pasteItem.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
+        pasteItem.tap()
+        return app
     }
 
     /// Proves the run's plumbing: a screen that reads the API reads the saved answers from here.

@@ -37,8 +37,9 @@ Each folder is a pnpm workspace package with its own `package.json` and `mise.to
 
 A library's `cases/` holds rule cases: hand-written JSON, one case a line, for a rule that boppin.de
 and the boppin apps must follow alike, such as the Saved music app moving to the front. Each
-build's tests read every case of the rules it follows: today the website's
-(`website/test/rule-cases.test.ts`).
+build's tests read every case of the rules it follows: the website's (`website/test/rule-cases.test.ts`),
+and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift`), which follows only the
+pasted cases of `libs/paste/cases/link-row.json` so far.
 
 ## Develop
 
@@ -110,9 +111,10 @@ After a change, run `mise run //libs/texts:generate` and commit what it wrote wi
 `libs/texts/generated/` and `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`. The code
 then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
 `TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
-where each text for `ios` gets a line by hand. In the String Catalog a value is `%1$@`, `%2$@`,
-numbered as that text's comment there says; `Texts` has no way to pass values yet, so the first
-text for `ios` with a value adds one. `mise run check`
+where each text for `ios` gets a line by hand, except a refusal's: `Texts.says` picks it by code,
+and a new refusal code the app should know gets a line in its `refusalValues`. In the String
+Catalog a value is `%1$@`, `%2$@`, numbered as that text's comment there says: in the order of the
+value names, sorted. `mise run check`
 writes the texts again and fails if that changed one, and fails on a text missing in one language
 or a value named in only one.
 
