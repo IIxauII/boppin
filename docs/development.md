@@ -166,7 +166,8 @@ run's summary shows the answer, the build number and semantic-release's log. It 
   merges that touch `ios/` since the version on the App Store, or since the seed tag before there is
   one. Tags can't say which version is public, since a version replaced in review keeps its tag, so the
   run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
-  about a day behind a release; until then the list also holds that release's features.
+  about a day behind a release; until then the list also holds that release's features. When the
+  lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
 
 ## Deploy
 

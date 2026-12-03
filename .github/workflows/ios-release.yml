@@ -155,38 +155,46 @@ jobs:
           lookup="$RUNNER_TEMP/app-store-lookup.json"
 
           from="$seed"
+          since="in this version"
+          # When the store can't say, this warns rather than fails: notes aren't worth keeping a build
+          # from TestFlight. The list then starts at the seed tag, and its heading says so.
+          unknown_public() {
+            list_start="$1, so the list starts at the seed tag."
+            since="since the app's first version"
+            echo "::warning::$list_start"
+          }
           if curl -fsS --retry 3 --max-time 30 -o "$lookup" \
               "https://itunes.apple.com/lookup?bundleId=$bundle_id&country=$STOREFRONT" \
             && public="$(jq -r --arg id "$bundle_id" '[.results[] | select(.bundleId == $id) | .version][0] // empty' "$lookup")"; then
             if [ -z "$public" ]; then
-              how="$bundle_id isn't on the App Store ($STOREFRONT) yet, so the list starts at the seed tag."
+              list_start="$bundle_id isn't on the App Store ($STOREFRONT) yet."
+            elif ! [[ "$public" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              unknown_public "Apple's lookup gave a public version that isn't x.y.z"
             elif [ -n "$(git tag --merged "$SHA" --list "ios-v$public")" ]; then
               from="ios-v$public"
-              how="The App Store ($STOREFRONT) has $public."
+              since="since version $public"
+              list_start="The App Store ($STOREFRONT) has $public."
             else
-              how="The App Store ($STOREFRONT) has $public, but main has no tag ios-v$public, so the list starts at the seed tag."
-              echo "::warning::$how"
+              unknown_public "The App Store ($STOREFRONT) has $public, but main has no tag ios-v$public"
             fi
           else
-            how="Apple's lookup of the public version failed, so the list starts at the seed tag."
-            echo "::warning::$how"
+            unknown_public "Apple's lookup of the public version failed"
           fi
 
           titles="$RUNNER_TEMP/feat-titles.txt"
           git log --no-merges --reverse --format=%s "$from..$SHA" -- ios/ \
             | sed -nE 's/^feat(\([^)]*\))?: (.*)$/\2/p' | sed -E 's/ \(#[0-9]+\)$//' > "$titles"
-          if [ "$from" = "$seed" ]; then since="in this version"; else since="since version $public"; fi
           notes="$RUNNER_TEMP/review-notes.txt"
           if [ -s "$titles" ]; then
             { echo "New $since:"; sed 's/^/- /' "$titles"; } > "$notes"
           else
-            echo "No new features $since: fixes and improvements only." > "$notes"
+            echo "No new features $since." > "$notes"
           fi
 
           delimiter="review_notes_$(openssl rand -hex 8)"
           { echo "review_notes<<$delimiter"; cat "$notes"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
           {
-            echo "**Notes for Apple's reviewer**: the titles of the \`feat:\` merges that touch \`ios/\`, from $from to $SHA. $how"
+            echo "**Notes for Apple's reviewer**: the titles of the \`feat:\` merges that touch \`ios/\`, from $from to $SHA. $list_start"
             echo
             echo '```text'
             cat "$notes"
