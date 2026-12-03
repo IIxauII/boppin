@@ -1,7 +1,8 @@
 # Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
 # again on a later commit, take the label off and put it back.
-# Takes the boppin app's screens light and dark on the simulator, with a recording, and compares them with the
-# references ios/references.txt names. The files go to the run; the agent puts them on the screenshots branch.
+# Takes the boppin app's screens light and dark on the simulator, then light at the largest text size, with a
+# recording, audits each one's accessibility, and compares them with the references ios/references.txt names.
+# The files go to the run; the agent puts them on the screenshots branch.
 name: iOS Screens
 
 on:
@@ -120,24 +121,32 @@ jobs:
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/screens.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
-      # One pass per theme, the simulator's appearance set before the app launches: set from inside a
-      # test, it left the app light on iOS 27.2. TEST_RUNNER_ variables reach the UI tests without the prefix.
-      # Screens that aren't boppin's own, such as the system's share sheet, go to looked-at/, never compared.
-      # A failing pass doesn't skip the other, so its screens are still compared.
-      - name: UI tests, light and dark
+      # One pass per theme, then one light at the largest text size (#53), the simulator's appearance and text
+      # size set before the app launches: the appearance set from inside a test left the app light on iOS 27.2.
+      # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
+      # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
+      # to looked-at/, never compared. A failing pass doesn't skip the others, so its screens are still compared.
+      - name: UI tests, light, dark, and light at the largest text size
         id: tests
         run: |
           failed=""
-          for theme in light dark; do
+          for pass in light dark largest-text; do
+            case "$pass" in
+              light) theme=light text=default size=large ;;
+              dark) theme=dark text=default size=large ;;
+              largest-text) theme=light text=largest size=accessibility-extra-extra-extra-large ;;
+            esac
             xcrun simctl ui "$UDID" appearance "$theme"
-            TEST_RUNNER_THEME="$theme" TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+            xcrun simctl ui "$UDID" content_size "$size"
+            TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$text" TEST_RUNNER_AUDIT=YES \
+              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
               TEST_RUNNER_STAND_IN="$STAND_IN" \
               xcodebuild test-without-building \
               -project ios/Boppin.xcodeproj \
               -scheme Boppin \
               -destination "id=$UDID" \
               -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-              -resultBundlePath "$OUT/Screens-$theme.xcresult" || failed="$failed $theme"
+              -resultBundlePath "$OUT/Screens-$pass.xcresult" || failed="$failed $pass"
           done
           [ -z "$failed" ] || { echo "::error title=UI tests::Failed in:$failed"; exit 1; }
 

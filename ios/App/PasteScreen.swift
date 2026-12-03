@@ -86,7 +86,8 @@ private struct PasteField: View {
     var body: some View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
-                .font(.system(size: 17))
+                .scaledFont(size: 17, relativeTo: .body)
+                .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
                 .tint(BuildSettings.main.screensRun ? .clear : nil)
                 .frame(minHeight: 52)
@@ -100,8 +101,8 @@ private struct PasteField: View {
                 }
             if box.state == .bopping {
                 Text(Texts.pasteBoxBopping)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
+                    .foregroundStyle(.muted)
                     .padding(.trailing, 14)
                     .accessibilityAddTraits(.updatesFrequently)
             }
@@ -123,13 +124,14 @@ private struct RefusalNote: View {
         let said = Texts.says(refusal)
         VStack(spacing: 12) {
             Text(said)
-                .font(.system(size: 15))
+                .scaledFont(size: 15, relativeTo: .subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("refusal")
             if canTryAgain {
                 Button(action: tryAgain) {
                     Text(Texts.tryAgain)
-                        .font(.system(size: 15, weight: .medium))
+                        .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
                         .padding(.horizontal, 20)
                         .frame(minHeight: 48)
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))

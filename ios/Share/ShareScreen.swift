@@ -12,19 +12,19 @@ struct ShareScreen: View {
             switch entry.state {
             case .bopping, .handingOver:
                 Text(Texts.pasteBoxBopping)
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                    .foregroundStyle(.muted)
             case .refused(let refusal):
                 let said = Texts.says(refusal, withHint: false)
                 Text(said)
-                    .font(.system(size: 17))
+                    .scaledFont(size: 17, relativeTo: .body)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .onAppear { AccessibilityNotification.Announcement(said).post() }
             }
             Button(action: close) {
                 Text(Texts.close)
-                    .font(.system(size: 15, weight: .medium))
+                    .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
                     .padding(.horizontal, 20)
                     .frame(minHeight: 48)
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))

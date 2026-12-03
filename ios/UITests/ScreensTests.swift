@@ -3,6 +3,10 @@ import XCTest
 
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
+///
+/// The workflow runs every test light, dark, and once more light at the largest text size, which is for the
+/// Paste box, the Bop page and the Share entry only: a test of any other screen, or of a system screen, starts with
+/// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
     /// has taken over 10 s on GitHub's runners.
@@ -13,27 +17,28 @@ final class ScreensTests: XCTestCase {
         app.launch()
         let wordmark = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'boppin'")).firstMatch
         XCTAssertTrue(wordmark.waitForExistence(timeout: 10), "no wordmark on the launch screen")
-        capture("paste-box")
+        capture("paste-box", of: app)
     }
 
     @MainActor func testARefusalUnderThePasteBox() {
         let app = paste("paste/v1/bops/not-a-source-music-app")
         let refusal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tidal links'")).firstMatch
         XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal under the Paste box")
-        capture("paste-box-refusal")
+        capture("paste-box-refusal", of: app)
     }
 
     @MainActor func testTheMakersBopPage() {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
-        capture("bop-page-maker")
+        capture("bop-page-maker", of: app)
     }
 
     /// The Share entry from end to end, as a person uses it, and never retried: share a page from Safari, tap boppin,
     /// and the Second share sheet opens by itself with the short link. Safari shares the stand-in's own address,
     /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
         // Installed and opened once, so the share sheet lists its Share entry.
         XCUIApplication().launch()
@@ -66,7 +71,7 @@ final class ScreensTests: XCTestCase {
         let boppin = NSPredicate(format: "label == 'boppin'")
         let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
         let listed = entry.waitForExistence(timeout: 15)
-        capture("share-first-sheet", compared: false)
+        capture("share-first-sheet", of: safari, compared: false)
         XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
         // A new Share entry goes at the end of the row of apps, off a small screen.
         let row = safari.collectionViews.containing(boppin).firstMatch
@@ -78,7 +83,7 @@ final class ScreensTests: XCTestCase {
         // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
         let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
         XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
-        capture("share-second-sheet", compared: false)
+        capture("share-second-sheet", of: safari, compared: false)
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
@@ -113,14 +118,21 @@ final class ScreensTests: XCTestCase {
         XCTAssertNotNil(answer?["musicApps"] as? [Any], "not the saved music apps answer")
     }
 
+    /// The pass at the largest text size, which the workflow names in `TEXT_SIZE`.
+    private var largestText: Bool {
+        ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
+    }
+
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
-    /// pictures. The workflow runs every test once light and once dark and names the pass in `THEME`.
-    /// Written to `SCREENS_DIR` when the run names one, and attached to the test either way. A screen that isn't
-    /// boppin's own, such as the system's share sheet, is looked at and never compared: it goes to `LOOKED_AT_DIR`.
-    @MainActor private func capture(_ screen: String, compared: Bool = true) {
+    /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
+    /// theme in `THEME`. Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
+    /// Then audits the screen when the run asks for it in `AUDIT`: iOS Screens does, on the newest iOS; iOS
+    /// Oldest OS doesn't. A screen that isn't boppin's own, such as the system's share sheet, is looked at and
+    /// never compared nor audited: it goes to `LOOKED_AT_DIR`.
+    @MainActor private func capture(_ screen: String, of app: XCUIApplication, compared: Bool = true) {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()
-        let name = "ios-\(screen)-\(environment["THEME"] ?? "light")"
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
         let attachment = XCTAttachment(screenshot: shot)
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -128,6 +140,9 @@ final class ScreensTests: XCTestCase {
         if let folder = environment[compared ? "SCREENS_DIR" : "LOOKED_AT_DIR"] {
             let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
+        }
+        if compared, environment["AUDIT"] == "YES" {
+            audit(app, screen: name, largestText: largestText)
         }
     }
 }

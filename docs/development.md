@@ -146,9 +146,11 @@ The required check "iOS Build" runs on every PR: it compiles the iOS boppin app 
 tests on GitHub's Mac runners when `mise run --affected` finds it affected, and passes with that
 work skipped when not.
 
-The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light and
-dark on the simulator, a recording, and a comparison with the references `ios/references.txt` names
-on the `screenshots` branch. A screen that differs fails it. See "Screens" in `ios/CLAUDE.md`.
+The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light,
+dark and at the largest text size on the simulator, a recording, an accessibility audit of each
+screen, and a comparison with the references `ios/references.txt` names on the `screenshots` branch.
+A screen that differs, or an audit issue that isn't a listed false alarm, fails it. See "Screens"
+in `ios/CLAUDE.md`.
 
 A PR that changes the iOS Share entry or the Claimed links starts the iOS Oldest OS workflow: the
 UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with screenshots to look at and nothing
