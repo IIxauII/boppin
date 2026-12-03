@@ -36,6 +36,16 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "SwiftUI.AccessibilityNode",
+            why: """
+                An issue the audit ties to no element, seen at the end of More apps at the largest text size: no text, \
+                as every text on the Bop page has an element and is still checked. Under the back button's glass \
+                there sits a music app's mark, hidden from VoiceOver and a logo, which contrast rules leave out.
+                """,
+            onlyAtLargestText: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit

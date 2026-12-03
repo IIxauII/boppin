@@ -110,7 +110,7 @@ private struct CoverAndRecord: View {
             .accessibilityIdentifier(art == nil ? "cover" : "cover-loaded")
         }
         // boppin.de's `min(76%, 300px)` of the page's column.
-        .containerRelativeFrame(.horizontal) { width, _ in min((width - 40) * 0.76, 300) }
+        .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
         .onAppear {
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
         }
