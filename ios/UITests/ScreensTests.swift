@@ -71,7 +71,7 @@ final class ScreensTests: XCTestCase {
         let boppin = NSPredicate(format: "label == 'boppin'")
         let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
         let listed = entry.waitForExistence(timeout: 15)
-        capture("share-first-sheet", of: safari, compared: false)
+        lookAt("share-first-sheet")
         XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
         // A new Share entry goes at the end of the row of apps, off a small screen.
         let row = safari.collectionViews.containing(boppin).firstMatch
@@ -83,7 +83,7 @@ final class ScreensTests: XCTestCase {
         // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
         let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
         XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
-        capture("share-second-sheet", of: safari, compared: false)
+        lookAt("share-second-sheet")
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
@@ -123,13 +123,25 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
     }
 
+    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
+    /// Screens does, on the newest iOS; iOS Oldest OS doesn't.
+    @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
+        let name = take(screen, into: "SCREENS_DIR")
+        if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
+            audit(app, screen: name, largestText: largestText)
+        }
+    }
+
+    /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
+    /// nor audited.
+    @MainActor private func lookAt(_ screen: String) {
+        take(screen, into: "LOOKED_AT_DIR")
+    }
+
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
     /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
-    /// theme in `THEME`. Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
-    /// Then audits the screen when the run asks for it in `AUDIT`: iOS Screens does, on the newest iOS; iOS
-    /// Oldest OS doesn't. A screen that isn't boppin's own, such as the system's share sheet, is looked at and
-    /// never compared nor audited: it goes to `LOOKED_AT_DIR`.
-    @MainActor private func capture(_ screen: String, of app: XCUIApplication, compared: Bool = true) {
+    /// theme in `THEME`. Written to the folder the run names in `folder`, and attached to the test either way.
+    @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()
         let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
@@ -137,12 +149,10 @@ final class ScreensTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let folder = environment[compared ? "SCREENS_DIR" : "LOOKED_AT_DIR"] {
-            let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
+        if let path = environment[folder] {
+            let file = URL(fileURLWithPath: path).appendingPathComponent("\(name).png")
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
         }
-        if compared, environment["AUDIT"] == "YES" {
-            audit(app, screen: name, largestText: largestText)
-        }
+        return name
     }
 }

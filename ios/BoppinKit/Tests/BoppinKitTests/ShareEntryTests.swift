@@ -37,7 +37,7 @@ private func api(answering path: String, sent: Sent) throws -> BoppinAPI {
     #expect(link.query == nil)
 }
 
-@Test @MainActor func aRefusedSongHandsNothingOver() async throws {
+@Test @MainActor func aRefusedLinkHandsNothingOver() async throws {
     let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json", sent: Sent()))
     await entry.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
     #expect(entry.state.refusal?.code == "notASong")

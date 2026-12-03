@@ -69,7 +69,7 @@ commit before it is ready.
 - The largest-text pass is for the Paste box, the Bop page and the Share entry: a test of any other screen,
   or of a system screen, starts with `try XCTSkipIf(largestText, …)`. Its screens are named
   `ios-<screen>-largest-text-light.png`.
-- A screen that isn't boppin's own, such as the system's share sheet, is captured with `compared: false`:
+- A screen that isn't boppin's own, such as the system's share sheet, is taken with `lookAt`, not `capture`:
   it goes to `looked-at/`, to be looked at, never compared nor audited.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `looked-at/`, `diffs/` (differing
   pixels in magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per pass and `commit.txt`, the PR branch's commit
