@@ -8,7 +8,22 @@ import XCTest
 
     /// Known false alarms. One goes in only with the run that showed it, and its reason says why a person using
     /// large text or VoiceOver is not let down.
-    static let falseAlarms: [FalseAlarm] = []
+    static let falseAlarms: [FalseAlarm] = [
+        FalseAlarm(
+            check: .textClipped,
+            element: "paste-box",
+            why: """
+                The Paste box is one line, as a link field is: a pasted link longer than the box scrolls in it, and \
+                VoiceOver reads it whole. The audit flags any one-line text field; the placeholder fits at the \
+                largest text size.
+                """
+        ),
+        FalseAlarm(
+            check: .sufficientElementDescription,
+            element: "TUIPredictionViewCell",
+            why: "The system keyboard's prediction bar, not boppin's: its cells are empty until it has a word to offer."
+        ),
+    ]
 
     /// The check's name, as `falseAlarms` writes it.
     static func name(of check: XCUIAccessibilityAuditType) -> String {
@@ -22,12 +37,22 @@ import XCTest
     }
 }
 
-/// An issue the audit reports that isn't one: the check, the element by its label (its identifier when it has
-/// none), and why. Matched by check and element, so the same issue on another element still fails.
+/// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
+/// the same issue on another element still fails.
 struct FalseAlarm {
     let check: XCUIAccessibilityAuditType
+    /// The element's label or accessibility identifier, or for a system element with neither, the class the
+    /// audit's description names.
     let element: String
     let why: String
+
+    @MainActor func matches(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard issue.auditType == check else { return false }
+        if let found = issue.element, found.label == element || found.identifier == element {
+            return true
+        }
+        return issue.detailedDescription.contains(element)
+    }
 }
 
 extension XCTestCase {
@@ -36,12 +61,12 @@ extension XCTestCase {
     @MainActor func audit(_ app: XCUIApplication, screen: String) {
         do {
             try app.performAccessibilityAudit(for: AccessibilityAudit.checks) { issue in
-                let element = issue.element.map { $0.label.isEmpty ? $0.identifier : $0.label } ?? ""
-                if AccessibilityAudit.falseAlarms.contains(where: { $0.check == issue.auditType && $0.element == element }) {
+                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue) }) {
                     return true
                 }
                 let check = AccessibilityAudit.name(of: issue.auditType)
-                XCTFail("\(screen): \(check) on \"\(element)\": \(issue.compactDescription). \(issue.detailedDescription)")
+                let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\"" } ?? "no element"
+                XCTFail("\(screen): \(check) on \(element): \(issue.compactDescription). \(issue.detailedDescription)")
                 return true
             }
         } catch {

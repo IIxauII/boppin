@@ -56,7 +56,8 @@ commit before it is ready.
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
   the check, the element and why it is false. The iOS Oldest OS workflow doesn't audit.
 - Text in the boppin app and the Share entry takes its font from BoppinKit's `scaledFont`: boppin.de's size at
-  the default text size, growing with the person's. The largest-text pass is for the Paste box, the Bop page
+  the default text size, growing with the person's; text that steps back is BoppinKit's `.muted`, boppin.de's
+  `--muted`, not the system's `.secondary`, which fails the contrast check. The largest-text pass is for the Paste box, the Bop page
   and the Share entry: a test of any other screen, or of a system screen, starts with
   `try XCTSkipIf(largestText, …)`. Its screens are named `ios-<screen>-largest-text-light.png`.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `diffs/` (differing pixels in

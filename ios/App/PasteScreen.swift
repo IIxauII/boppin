@@ -87,6 +87,7 @@ private struct PasteField: View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .scaledFont(size: 17, relativeTo: .body)
+                .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
                 .tint(BuildSettings.main.screensRun ? .clear : nil)
                 .frame(minHeight: 52)
@@ -101,7 +102,7 @@ private struct PasteField: View {
             if box.state == .bopping {
                 Text(Texts.pasteBoxBopping)
                     .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.muted)
                     .padding(.trailing, 14)
                     .accessibilityAddTraits(.updatesFrequently)
             }

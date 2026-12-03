@@ -28,7 +28,7 @@ struct BopPage: View {
                             Text(bop.artist).scaledFont(size: 19, relativeTo: .title3)
                         }
                         if let album = bop.album {
-                            Text(album).scaledFont(size: 15, relativeTo: .subheadline).foregroundStyle(.secondary)
+                            Text(album).scaledFont(size: 15, relativeTo: .subheadline).foregroundStyle(.muted)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
