@@ -65,6 +65,23 @@ commit before it is ready.
   nothing else records a fresh set first.
 - The tolerance (`TOLERANCE` in `../tools/compare/compare.ts`) starts small, to be tuned on real runs.
 
+### Oldest OS
+
+The iOS oldest OS workflow (`../.github/workflows/ios-oldest-os.yml`) runs `UITests/`, light only, on iOS 26
+(the oldest iOS the app takes) on three simulators: an iPhone, the smallest iPhone iOS 26 runs on, and an iPad,
+where the iPhone app runs in compatibility mode. It builds with Xcode 27.2 on `xcode-27` and tests on
+`macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest iOS's.
+
+- It runs before every release (the release's checks call it, with the commit to test as `sha`), on a PR
+  that changes the Share entry (`Share/`), the claim file (`../website/public/.well-known/`), an
+  `.entitlements` file or a file whose name has `Claim` in it (the app's code for Claimed links), and by
+  hand from the Actions tab. A new file that belongs to the Share entry or the Claimed links goes where
+  its `paths` find it, or into its `paths`.
+- Each device saves `ios-oldest-os-<iphone|small-iphone|ipad>` to the run: `screens/`, `stand-in.log`,
+  `OldestOS.xcresult` and `commit.txt`. Download them all with `gh run download <run-id> -p 'ios-oldest-os-*'
+  -D <folder>`, look at every screen for what is cut off, overlaps or doesn't fit, and link the ones the PR
+  should show from the `screenshots` branch, as for Screens.
+
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.
 
