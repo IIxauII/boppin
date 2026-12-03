@@ -127,6 +127,7 @@ private struct RefusalNote: View {
                 .scaledFont(size: 15, relativeTo: .subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("refusal")
             if canTryAgain {
                 Button(action: tryAgain) {
                     Text(Texts.tryAgain)

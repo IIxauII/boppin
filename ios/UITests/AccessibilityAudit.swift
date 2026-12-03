@@ -23,6 +23,14 @@ import XCTest
             element: "TUIPredictionViewCell",
             why: "The system keyboard's prediction bar, not boppin's: its cells are empty until it has a word to offer."
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "refusal",
+            why: """
+                The text's colours pass: at the accessibility text sizes the refusal runs under the keyboard, and the \
+                audit reads the keyboard's glass over it. Left so by the owner's decision of 2026-12-03 (#116).
+                """
+        ),
     ]
 
     /// The check's name, as `falseAlarms` writes it.
