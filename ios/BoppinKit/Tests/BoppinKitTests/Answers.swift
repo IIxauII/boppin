@@ -4,7 +4,7 @@ import Foundation
 /// The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them
 /// (root `CLAUDE.md`, "Saved answers").
 enum Answers {
-    // Up from ios/BoppinKit/Tests/BoppinKitTests/ to the repo: the package has no resource for files outside it.
+    // Up from BoppinKit/Tests/BoppinKitTests/ to the repo: the package has no resource for files outside it.
     static let libs = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
         .deletingLastPathComponent()
@@ -26,7 +26,6 @@ enum Answers {
             .map { "\(folder)/\($0)" }
     }
 
-    /// The API, answering every call with the saved answer at `path`.
     static func api(answering path: String) throws -> BoppinAPI {
         let (status, body) = try answer(path)
         return api(status: status, body: body)
