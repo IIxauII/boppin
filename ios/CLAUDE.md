@@ -29,7 +29,8 @@ runs in compatibility mode.
   UIKit class hosting the SwiftUI `ShareScreen` and opening the Second share sheet. What it does lives in
   `ShareEntry` and `SharedText` in BoppinKit, where unit tests reach it. It never logs or keeps the shared
   text, and never writes the clipboard: copying is the Second share sheet's own Copy.
-- `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per screen.
+- `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
+  screen, and `lookAt` for a system one.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
