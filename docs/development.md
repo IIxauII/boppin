@@ -38,8 +38,8 @@ Each folder is a pnpm workspace package with its own `package.json` and `mise.to
 A library's `cases/` holds rule cases: hand-written JSON, one case a line, for a rule that boppin.de
 and the boppin apps must follow alike, such as the Saved music app moving to the front. Each
 build's tests read every case of the rules it follows: the website's (`website/test/rule-cases.test.ts`),
-and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift`), which follows only the
-pasted cases of `libs/paste/cases/link-row.json` so far.
+and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows the pasted cases of
+`libs/paste/cases/link-row.json` and the cut at `shown` in `libs/catalog/cases/saved-music-app-first.json` so far.
 
 ## Develop
 

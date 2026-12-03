@@ -1,5 +1,6 @@
 // usage: node tools/stand-in/main.ts <port> [country]
-// Serves every library's saved answers (libs/*/answers/saved) until stopped, logging each request.
+// Serves every library's saved answers (libs/*/answers/saved), then its hand-written ones (libs/*/answers/by-hand),
+// until stopped, logging each request.
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,9 +13,9 @@ if (port === undefined) {
 }
 
 const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
-const answers = (await readdir(libs, { withFileTypes: true }))
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => join(libs, entry.name, "answers", "saved"));
+const libraries = (await readdir(libs, { withFileTypes: true })).filter((entry) => entry.isDirectory());
+// Hand-written answers last: a request that names none gets a saved answer, as the Worker would give it.
+const answers = ["saved", "by-hand"].flatMap((kind) => libraries.map((entry) => join(libs, entry.name, "answers", kind)));
 const existing = (
   await Promise.all(answers.map(async (folder) => ((await readdir(folder).catch(() => undefined)) ? folder : undefined)))
 ).filter((folder) => folder !== undefined);

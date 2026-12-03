@@ -3,9 +3,11 @@ import SwiftUI
 
 /// boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
 /// glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast
-/// or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion.
+/// or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion. On a Bop page its label
+/// is the cover.
 struct TurningRecord: View {
     let playing: Bool
+    var label: Image?
     @State private var turntable = Turntable()
     @State private var tapped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -13,10 +15,10 @@ struct TurningRecord: View {
     var body: some View {
         Group {
             if BuildSettings.main.screensRun || reduceMotion {
-                RecordFace(degrees: 0)
+                RecordFace(degrees: 0, label: label)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: playing || tapped ? Turntable.playing : Turntable.idle))
+                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: playing || tapped ? Turntable.playing : Turntable.idle), label: label)
                 }
             }
         }
@@ -28,6 +30,7 @@ struct TurningRecord: View {
 
 private struct RecordFace: View {
     let degrees: Double
+    let label: Image?
     @Environment(\.colorScheme) private var colorScheme
 
     private static let vinyl = Color(red: 11 / 255, green: 11 / 255, blue: 11 / 255)
@@ -76,12 +79,19 @@ private struct RecordFace: View {
             }
             // The label, drawn in its own 200-unit square as boppin.de's SVG is.
             let unit = diameter * 0.36 / 200
-            platter.fill(Path(ellipseIn: CGRect(x: -100 * unit, y: -100 * unit, width: 200 * unit, height: 200 * unit)), with: .color(.white))
-            platter.stroke(Path(ellipseIn: CGRect(x: -84 * unit, y: -84 * unit, width: 168 * unit, height: 168 * unit)), with: .color(Self.vinyl.opacity(0.25)), lineWidth: unit)
-            platter.stroke(Path { path in
-                path.move(to: CGPoint(x: 0, y: -70 * unit))
-                path.addLine(to: CGPoint(x: 0, y: -36 * unit))
-            }, with: .color(Self.vinyl), style: StrokeStyle(lineWidth: 2 * unit, lineCap: .round))
+            let labelSquare = CGRect(x: -100 * unit, y: -100 * unit, width: 200 * unit, height: 200 * unit)
+            platter.fill(Path(ellipseIn: labelSquare), with: .color(.white))
+            if let label {
+                var cover = platter
+                cover.clip(to: Path(ellipseIn: labelSquare))
+                cover.draw(cover.resolve(label), in: labelSquare)
+            } else {
+                platter.stroke(Path(ellipseIn: CGRect(x: -84 * unit, y: -84 * unit, width: 168 * unit, height: 168 * unit)), with: .color(Self.vinyl.opacity(0.25)), lineWidth: unit)
+                platter.stroke(Path { path in
+                    path.move(to: CGPoint(x: 0, y: -70 * unit))
+                    path.addLine(to: CGPoint(x: 0, y: -36 * unit))
+                }, with: .color(Self.vinyl), style: StrokeStyle(lineWidth: 2 * unit, lineCap: .round))
+            }
 
             var sheen = context
             sheen.blendMode = .colorDodge

@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
 
-/** A saved answer as the Worker's tests write it: `libs/<subject>/answers/saved/v<N>/…` (root CLAUDE.md). */
+/** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…` (root CLAUDE.md, "Saved answers"). */
 interface SavedAnswer {
   request: string;
   country?: string;
@@ -11,17 +11,17 @@ interface SavedAnswer {
   body: unknown;
 }
 
-/** A saved answer and its name, `<library>/<path in saved/ without .json>`, such as `paste/v1/bops/not-a-song`. */
+/** An answer and its name, `<library>/<path in saved/ or by-hand/ without .json>`, such as `paste/v1/bops/not-a-song`. */
 interface NamedAnswer {
   name: string;
   answer: SavedAnswer;
 }
 
-/** The host of a pasted link that names a saved answer, for a request several answers share. */
+/** The host of a pasted link that names an answer, for a request several answers share. */
 const NAMING_HOST = "stand-in.test";
 
 export interface StandInOptions {
-  /** Folders whose `.json` files, at any depth, are saved answers. */
+  /** Folders whose `.json` files, at any depth, are answers. */
   answers: string[];
   /** The country the Worker would read from the request, for answers that depend on it. */
   country?: string;
@@ -36,7 +36,7 @@ export interface StandIn {
 }
 
 /**
- * Serves the saved answers on 127.0.0.1 in the Worker's place, matched by method, path and country.
+ * Serves the answers on 127.0.0.1 in the Worker's place, matched by method, path and country.
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
  * pastes one to reach a refusal or a bop.
@@ -63,7 +63,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   };
 }
 
-/** `folder` is `libs/<library>/answers/saved`. */
+/** `folder` is `libs/<library>/answers/saved` or `libs/<library>/answers/by-hand`. */
 async function answersIn(folder: string): Promise<NamedAnswer[]> {
   const library = basename(resolve(folder, "../.."));
   const files = (await readdir(folder, { recursive: true })).filter((file) => file.endsWith(".json")).sort();
