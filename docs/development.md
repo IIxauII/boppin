@@ -162,6 +162,12 @@ run's summary shows the answer, the build number and semantic-release's log. It 
   the last tag.
 - The build number is the run number × 100 + the attempt, so the workflow file keeps its name:
   a renamed file starts its run count again.
+- A releasing run's summary also shows the notes for Apple's reviewer: the titles of the `feat:`
+  merges that touch `ios/` since the version on the App Store, or since the seed tag before there is
+  one. Tags can't say which version is public, since a version replaced in review keeps its tag, so the
+  run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
+  about a day behind a release; until then the list also holds that release's features. When the
+  lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
 
 ## Deploy
 
