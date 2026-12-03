@@ -10,6 +10,27 @@ public enum Texts {
     public static var copyLink: LocalizedStringResource { text("copyLink") }
     public static var copied: LocalizedStringResource { text("copied") }
     public static var share: LocalizedStringResource { text("share") }
+    public static var listenOn: LocalizedStringResource { text("listenOn") }
+    public static var moreMusicApps: LocalizedStringResource { text("moreMusicApps") }
+    public static var expanded: LocalizedStringResource { text("expanded") }
+    public static var collapsed: LocalizedStringResource { text("collapsed") }
+    public static var privacyLink: LocalizedStringResource { text("privacyLink") }
+
+    public static func openIn(_ musicApp: String, locale: Locale = .current) -> String {
+        string("openIn", locale: locale, [musicApp])
+    }
+
+    public static func searchIn(_ musicApp: String, locale: Locale = .current) -> String {
+        string("searchIn", locale: locale, [musicApp])
+    }
+
+    public static func coverOf(album: String, locale: Locale = .current) -> String {
+        string("coverOf", locale: locale, [album])
+    }
+
+    public static func coverArtFor(song: String, locale: Locale = .current) -> String {
+        string("coverArtFor", locale: locale, [song])
+    }
 
     /// What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app
     /// has no text for, or whose values don't fit its text, says the one generic text, with no hint.

@@ -35,6 +35,23 @@
         }
       }
     },
+    "collapsed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingeklappt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
     "copied" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -69,6 +86,42 @@
         }
       }
     },
+    "coverArtFor" : {
+      "comment" : "%1$@ is {song}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover von %1$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover art for %1$@"
+          }
+        }
+      }
+    },
+    "coverOf" : {
+      "comment" : "%1$@ is {album}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover von %1$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover of %1$@"
+          }
+        }
+      }
+    },
     "emptyPasteBox" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -82,6 +135,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing to convert yet."
+          }
+        }
+      }
+    },
+    "expanded" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeklappt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
           }
         }
       }
@@ -104,6 +174,23 @@
         }
       }
     },
+    "listenOn" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hören auf"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listen on"
+          }
+        }
+      }
+    },
     "lookFailed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -117,6 +204,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A music service didn't answer. Try again in a minute."
+          }
+        }
+      }
+    },
+    "moreMusicApps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Apps"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More apps"
           }
         }
       }
@@ -312,6 +416,24 @@
         }
       }
     },
+    "openIn" : {
+      "comment" : "%1$@ is {musicApp}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@ öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in %1$@"
+          }
+        }
+      }
+    },
     "pasteBoxBopping" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -431,6 +553,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "That's too long to be a song link."
+          }
+        }
+      }
+    },
+    "privacyLink" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutz und Nutzungsbedingungen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy and terms"
+          }
+        }
+      }
+    },
+    "searchIn" : {
+      "comment" : "%1$@ is {musicApp}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %1$@ suchen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ search"
           }
         }
       }

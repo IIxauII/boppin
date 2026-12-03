@@ -31,7 +31,35 @@ final class ScreensTests: XCTestCase {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
+        waitForTheCover(in: app)
         capture("bop-page-maker", of: app)
+    }
+
+    /// The hand-written answer's Napster, which no boppin app has a mark for, shows in its place before the cut.
+    @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
+        let app = paste("bop/v1/bops/unknown-music-app")
+        XCTAssertTrue(app.links["Open in Napster"].waitForExistence(timeout: answered), "no row for the unknown music app")
+        waitForTheCover(in: app)
+        capture("bop-page-unknown-music-app", of: app)
+        let more = app.buttons["More apps"]
+        XCTAssertTrue(more.exists, "no More apps")
+        XCTAssertFalse(app.links["Open in Deezer"].exists, "Deezer shows before More apps is opened")
+        more.tap()
+        XCTAssertTrue(app.links["Open in Deezer"].waitForExistence(timeout: 5), "More apps didn't open")
+        let footer = app.links["Privacy and terms"]
+        XCTAssertTrue(footer.waitForExistence(timeout: 5), "no footer under the music apps")
+        // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
+        for _ in 1...10 where !footer.isHittable {
+            app.swipeUp()
+        }
+        app.swipeUp()
+        capture("bop-page-more-apps", of: app)
+    }
+
+    /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ.
+    @MainActor private func waitForTheCover(in app: XCUIApplication) {
+        let cover = app.descendants(matching: .any).matching(identifier: "cover-loaded").firstMatch
+        XCTAssertTrue(cover.waitForExistence(timeout: answered), "the cover didn't load")
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
