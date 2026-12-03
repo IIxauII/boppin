@@ -41,7 +41,7 @@ enum Answers {
 
     /// The bop a saved answer makes.
     static func bop(_ path: String) async throws -> Bop {
-        guard case .made(let bop, _) = await api(answering: path).makeBop(from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") else {
+        guard case .made(let bop, _) = try await api(answering: path).makeBop(from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") else {
             throw Unreadable(path: path)
         }
         return bop
@@ -49,7 +49,7 @@ enum Answers {
 
     /// The refusal a saved answer refuses with.
     static func refusal(_ path: String) async throws -> Refusal {
-        guard case .refused(let refusal) = await api(answering: path).makeBop(from: "https://tidal.com/track/1") else {
+        guard case .refused(let refusal) = try await api(answering: path).makeBop(from: "https://tidal.com/track/1") else {
             throw Unreadable(path: path)
         }
         return refusal
