@@ -22,6 +22,13 @@ public struct MusicAppLink: Decodable, Equatable, Hashable, Sendable {
     public let url: URL
     /// A Real link, not a Search link.
     public let real: Bool
+
+    public init(id: String, name: String, url: URL, real: Bool) {
+        self.id = id
+        self.name = name
+        self.url = url
+        self.real = real
+    }
 }
 
 /// Why a paste ended in no bop: a code the boppin app picks its text by, the values that text needs, and

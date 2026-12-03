@@ -23,7 +23,8 @@ private actor Pasted {
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
     box.text = link
     await box.changed(from: "", to: link)
-    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")))
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    #expect(box.state == .made(made))
     #expect(await pasted.texts == [link])
 }
 
@@ -39,7 +40,8 @@ private actor Pasted {
     }
     #expect(box.state == .ready)
     await box.submit()
-    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")))
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    #expect(box.state == .made(made))
     #expect(await pasted.texts == [link])
 }
 
@@ -76,7 +78,8 @@ private struct LinkRowCases: Decodable {
     let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json")
     box.text = "https://tidal.com/track/1"
     await box.changed(from: "", to: box.text)
-    #expect(box.state == .refused(try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")))
+    let refused = try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")
+    #expect(box.state == .refused(refused))
     #expect(!box.canTryAgain)
     box.text = "https://tidal.com/track/"
     await box.changed(from: "https://tidal.com/track/1", to: box.text)
