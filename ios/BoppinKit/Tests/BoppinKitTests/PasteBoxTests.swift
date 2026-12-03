@@ -74,6 +74,28 @@ private struct LinkRowCases: Decodable {
     }
 }
 
+@Test(arguments: [
+    ("", link, true),
+    ("https://tidal.com/track/1", link, true),
+    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQD", link, false),
+    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ", link, false),
+    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC/", link, false),
+    ("never", "never gonna", true),
+    ("", "x", false),
+])
+func aPasteIsAnEditThatPutsInMoreThanOneCharacter(old: String, new: String, pasted: Bool) {
+    #expect(PasteBoxRules.arrivedPasted(from: old, to: new) == pasted)
+}
+
+@MainActor @Test func aLinkPastedOverAnotherBopsAtOnce() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    let old = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
+    box.text = link
+    await box.changed(from: old, to: link)
+    #expect(await pasted.texts == [link])
+}
+
 @MainActor @Test func aRefusalShowsUnderTheBoxAndGoesOnceTheBoxChanges() async throws {
     let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json")
     box.text = "https://tidal.com/track/1"

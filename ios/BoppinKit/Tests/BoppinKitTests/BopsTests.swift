@@ -84,6 +84,12 @@ private func code(ofFile file: String) -> String {
     #expect(refusal == Refusal(code: "aCodeNoAppKnows", values: ["musicApp": "Spotify"], canRetry: true))
 }
 
+@Test func aValueThatIsntTextIsDroppedAndTheRefusalKept() async {
+    let body = #"{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},"canRetry":false,"pasteInstead":null}}"#
+    let paste = await Answers.api(status: 404, body: Data(body.utf8)).makeBop(from: "USXXX2600001")
+    #expect(paste == .refused(Refusal(code: "isrcNotFound", values: ["musicApp": "Spotify"], canRetry: false)))
+}
+
 @Test func updateBoppinIsARefusalWithoutTryAgain() async throws {
     let refusal = try await Answers.refusal("paste/answers/by-hand/v1/app-too-old.json")
     #expect(refusal == Refusal(code: "appTooOld", canRetry: false))
@@ -134,5 +140,5 @@ private actor Sent {
 @Test func copyAndShareGiveTheShortLinkAlone() async throws {
     let passOn = PassOn(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json"))
     #expect(passOn.link == URL(string: "https://boppin.de/s/Ab3dE9xZ")!)
-    #expect(passOn.copied == "https://boppin.de/s/Ab3dE9xZ")
+    #expect(passOn.clipboardText == "https://boppin.de/s/Ab3dE9xZ")
 }

@@ -18,7 +18,7 @@ struct PasteScreen: View {
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 16) {
                     PasteField(box: box)
-                    if case .refused(let refusal) = box.state {
+                    if let refusal = box.state.refusal {
                         RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
                             Task { await box.tryAgain() }
                         }
@@ -28,7 +28,7 @@ struct PasteScreen: View {
             .padding(20)
             .frame(maxWidth: 600)
             .navigationDestination(isPresented: makerLanded) {
-                if case .made(let bop) = box.state {
+                if let bop = box.state.made {
                     BopPage(bop: bop, maker: true)
                 }
             }
@@ -37,7 +37,7 @@ struct PasteScreen: View {
 
     private var makerLanded: Binding<Bool> {
         Binding(
-            get: { if case .made = box.state { true } else { false } },
+            get: { box.state.made != nil },
             set: { if !$0 { box.leftBopPage() } }
         )
     }

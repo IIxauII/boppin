@@ -43,16 +43,16 @@ public struct Refusal: Decodable, Equatable, Hashable, Sendable {
     public struct PasteInstead: Decodable, Equatable, Hashable, Sendable {
         /// `songLink` or `songLinkOrSong`.
         public let kind: String
-        /// The source music apps the hint names, in the Worker's order.
-        public let musicApps: [Named]
+        /// In the Worker's order.
+        public let musicApps: [SourceMusicApp]
 
-        public init(kind: String, musicApps: [Named]) {
+        public init(kind: String, musicApps: [SourceMusicApp]) {
             self.kind = kind
             self.musicApps = musicApps
         }
     }
 
-    public struct Named: Decodable, Equatable, Hashable, Sendable {
+    public struct SourceMusicApp: Decodable, Equatable, Hashable, Sendable {
         public let id: String
         public let name: String
 
@@ -69,14 +69,35 @@ public struct Refusal: Decodable, Equatable, Hashable, Sendable {
         self.pasteInstead = pasteInstead
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case code, values, canRetry, pasteInstead
+    }
+
+    // A value that isn't text, which a newer Worker might send, is dropped rather than failing the refusal: a
+    // known code's text then misses it and says the generic text.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        code = try container.decode(String.self, forKey: .code)
+        values = try container.decode([String: TextOrNot].self, forKey: .values).compactMapValues(\.text)
+        canRetry = try container.decode(Bool.self, forKey: .canRetry)
+        pasteInstead = try container.decodeIfPresent(PasteInstead.self, forKey: .pasteInstead)
+    }
+
+    private struct TextOrNot: Decodable {
+        let text: String?
+
+        init(from decoder: any Decoder) throws {
+            text = try? decoder.singleValueContainer().decode(String.self)
+        }
+    }
+
     /// The Worker didn't answer at all: no connection, or the request timed out.
     public static let noConnection = Refusal(code: "noConnection", canRetry: true)
     /// An answer that isn't boppin's JSON, such as a bot challenge's page, counts as a music app not answering (#53).
     public static let notBoppinsAnswer = Refusal(code: "musicAppNotAnswering", canRetry: true)
 }
 
-/// What a paste ends in.
-public enum Paste: Equatable, Sendable {
+public enum PasteOutcome: Equatable, Sendable {
     /// `looking` is true while a look for the bop runs.
     case made(Bop, looking: Bool)
     case refused(Refusal)
@@ -96,7 +117,7 @@ public struct BoppinAPI: Sendable {
 
     /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
     /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
-    public func makeBop(from text: String) async -> Paste {
+    public func makeBop(from text: String) async -> PasteOutcome {
         var request = URLRequest(url: base.appending(path: "api/v1/bops"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

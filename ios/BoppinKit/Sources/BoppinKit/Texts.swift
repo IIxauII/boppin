@@ -67,7 +67,6 @@ public enum Texts {
         }
     }
 
-    /// The text in `locale`'s language, its numbered values filled in.
     private static func string(_ key: String.LocalizationValue, locale: Locale, _ values: [String] = []) -> String {
         var resource = text(key)
         resource.locale = locale

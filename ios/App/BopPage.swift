@@ -51,12 +51,7 @@ private struct PassOnButtons: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(action: copy) {
-                Image(systemName: "doc.on.doc")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 48, height: 48)
-                    .foregroundStyle(copyFilled ? Color(uiColor: .systemBackground) : .primary)
-                    .background(Circle().fill(copyFilled ? Color.primary : .clear))
-                    .overlay(Circle().strokeBorder(copyFilled ? Color.primary : Color.primary.opacity(0.28)))
+                RoundFace(symbol: "doc.on.doc", filled: copyFilled)
             }
             .accessibilityLabel(Text(Texts.copyLink))
             .overlay(alignment: .top) {
@@ -74,23 +69,34 @@ private struct PassOnButtons: View {
                 }
             }
             ShareLink(item: passOn.link) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 18, weight: .medium))
-                    .frame(width: 48, height: 48)
-                    .foregroundStyle(.primary)
-                    .overlay(Circle().strokeBorder(Color.primary.opacity(0.28)))
+                RoundFace(symbol: "square.and.arrow.up", filled: false)
             }
             .accessibilityLabel(Text(Texts.share))
         }
     }
 
     private func copy() {
-        UIPasteboard.general.string = passOn.copied
+        UIPasteboard.general.string = passOn.clipboardText
         AccessibilityNotification.Announcement(String(localized: Texts.copied)).post()
         withAnimation(.easeOut(duration: 0.2)) { copied = true }
         Task {
             try? await Task.sleep(for: .seconds(1.6))
             withAnimation { copied = false }
         }
+    }
+}
+
+/// boppin.de's `.round` button, and `.round.filled`.
+private struct RoundFace: View {
+    let symbol: String
+    let filled: Bool
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 18, weight: .medium))
+            .frame(width: 48, height: 48)
+            .foregroundStyle(filled ? Color(uiColor: .systemBackground) : .primary)
+            .background(Circle().fill(filled ? Color.primary : .clear))
+            .overlay(Circle().strokeBorder(filled ? Color.primary : Color.primary.opacity(0.28)))
     }
 }

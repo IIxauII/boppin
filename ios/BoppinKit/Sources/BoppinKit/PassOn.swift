@@ -10,5 +10,5 @@ public struct PassOn: Equatable, Sendable {
     }
 
     /// What Copy puts on the clipboard.
-    public var copied: String { link.absoluteString }
+    public var clipboardText: String { link.absoluteString }
 }

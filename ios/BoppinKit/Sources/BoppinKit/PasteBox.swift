@@ -7,16 +7,23 @@ public final class PasteBox {
     public enum State: Equatable, Sendable {
         case ready
         case bopping
-        /// Shown under the box.
         case refused(Refusal)
         /// The Maker lands on the bop's Bop page.
         case made(Bop)
+
+        public var refusal: Refusal? {
+            if case .refused(let refusal) = self { refusal } else { nil }
+        }
+
+        public var made: Bop? {
+            if case .made(let bop) = self { bop } else { nil }
+        }
     }
 
     public var text = ""
     public private(set) var state = State.ready
 
-    private let makeBop: @Sendable (String) async -> Paste
+    private let makeBop: @Sendable (String) async -> PasteOutcome
     /// The text of the paste a refusal answered, for Try again; never logged.
     private var refusedPaste: String?
 
@@ -24,20 +31,20 @@ public final class PasteBox {
         makeBop = { text in await api.makeBop(from: text) }
     }
 
-    public init(makeBop: @escaping @Sendable (String) async -> Paste) {
+    public init(makeBop: @escaping @Sendable (String) async -> PasteOutcome) {
         self.makeBop = makeBop
     }
 
     /// Only where trying again can help: a music app that didn't answer, or no connection.
     public var canTryAgain: Bool {
-        if case .refused(let refusal) = state { refusal.canRetry } else { false }
+        state.refusal?.canRetry ?? false
     }
 
     /// Each change to `text`. A refusal goes once the box changes; a link that arrives pasted bops at once,
     /// as on boppin.de (`../libs/paste/cases/link-row.json`). Typed text waits for `submit`.
     public func changed(from old: String, to new: String) async {
         guard state != .bopping, old != new else { return }
-        if case .refused = state { state = .ready }
+        if state.refusal != nil { state = .ready }
         if PasteBoxRules.arrivedPasted(from: old, to: new), PasteBoxRules.onPaste(new) == .bop {
             await bop(new)
         }
@@ -86,9 +93,17 @@ public enum PasteBoxRules {
         isLink(text.trimmingCharacters(in: .whitespacesAndNewlines)) ? .bop : .noRow
     }
 
-    /// A paste puts in more than one character at once; typing, one at a time.
+    /// SwiftUI's text field tells no paste from typing, so the edit's shape does: typing puts in one character
+    /// at a time, a paste more, even over a selection as long as itself.
     public static func arrivedPasted(from old: String, to new: String) -> Bool {
-        new.count - old.count > 1
+        let old = Array(old)
+        let new = Array(new)
+        let shorter = min(old.count, new.count)
+        var same = 0
+        while same < shorter, old[same] == new[same] { same += 1 }
+        var sameAtEnd = 0
+        while sameAtEnd < shorter - same, old[old.count - 1 - sameAtEnd] == new[new.count - 1 - sameAtEnd] { sameAtEnd += 1 }
+        return new.count - same - sameAtEnd > 1
     }
 
     // `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
