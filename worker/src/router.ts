@@ -122,7 +122,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           return await handleSuggest(request, env, url);
         }
         if (pathname.startsWith("/api/") && !BOP_PAGE_ENDPOINTS.test(pathname)) {
-          return appEndpoint(request, pathname, { sourceMusicApps: options.looksFor(env).sourceMusicApps, endedVersions: options.endedVersions ?? ENDED_VERSIONS });
+          return await appEndpoint(request, pathname, { parts: options.looksFor(env), endedVersions: options.endedVersions ?? ENDED_VERSIONS });
         }
         if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
         const { looks, store, sourceMusicApps } = options.looksFor(env);
@@ -135,7 +135,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
-          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade));
+          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
           if (bopRoute[2] === "links") return await linksRoute(id, find);
           return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
             const opened = await looks.open(bopId, byPerson);

@@ -1,0 +1,20 @@
+{
+  "request": "GET /api/v1/bops/<id>/live",
+  "message": {
+    "type": "snapshot",
+    "links": [
+      {
+        "id": "apple",
+        "url": "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421"
+      },
+      {
+        "id": "deezer",
+        "url": "https://www.deezer.com/track/14408104"
+      },
+      {
+        "id": "spotify",
+        "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+      }
+    ]
+  }
+}

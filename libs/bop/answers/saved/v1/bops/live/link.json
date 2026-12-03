@@ -1,0 +1,16 @@
+{
+  "request": "GET /api/v1/bops/<id>/live",
+  "message": {
+    "type": "link",
+    "links": [
+      {
+        "id": "youtube",
+        "url": "https://music.youtube.com/watch?v=Om61naQC8is"
+      },
+      {
+        "id": "tidal",
+        "url": "https://tidal.com/track/490851477"
+      }
+    ]
+  }
+}

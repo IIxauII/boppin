@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { MusicAppId } from "@boppin/catalog";
+import { listenerOf, listenerTagged, liveMessageText, socketTags } from "./live-messages";
 import { isRealMatch, liveLinks, type LiveLink, type LiveMessage, type MatchKind, type MusicAppLink, type Recording } from "@boppin/bop";
 
 /** Without the search links, which the store builds on read. */
@@ -200,9 +201,9 @@ export class BopsObject extends DurableObject<Env> {
     if (bop === null) return new Response("No such bop", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response("Expected a WebSocket", { status: 426 });
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
-    this.ctx.acceptWebSocket(server);
-    const snapshot: LiveMessage = { type: "snapshot", links: liveLinks(bop.links) };
-    server.send(JSON.stringify(snapshot));
+    const listener = listenerOf(request);
+    this.ctx.acceptWebSocket(server, socketTags(listener));
+    server.send(liveMessageText({ type: "snapshot", links: liveLinks(bop.links) }, listener));
     if (!lookRunning(await this.ctx.storage.getAlarm(), Date.now())) this.sendDone();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -227,10 +228,9 @@ export class BopsObject extends DurableObject<Env> {
 
   private send(message: LiveMessage): void {
     if (message.type !== "done" && message.links.length === 0) return;
-    const text = JSON.stringify(message);
     for (const socket of this.ctx.getWebSockets()) {
       try {
-        socket.send(text);
+        socket.send(liveMessageText(message, listenerTagged(this.ctx.getTags(socket))));
       } catch {
         // A page that went away; its close arrives on its own.
       }

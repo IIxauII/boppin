@@ -31,8 +31,9 @@ The Worker's endpoints for the boppin apps are each versioned on their own (`/ap
 `docs/adr/0003-each-endpoint-is-versioned-on-its-own.md`). What they answer is kept beside its subject, in
 `libs/<subject>/answers/`, for the website's and the boppin apps' tests to read:
 
-- `saved/v<N>/`: written by the Worker's tests (`expectSavedAnswer` in `worker/test/saved-answers.ts`).
-  Each file holds `request`, `country` when the answer depends on it, `status` and `body`. A test fails with
+- `saved/v<N>/`: written by the Worker's tests (`expectSavedAnswer` and `expectSavedMessage` in
+  `worker/test/saved-answers.ts`). Each file holds `request`, `country` when the answer depends on it,
+  `status` and `body`; one message on a socket holds `request` and `message` instead. A test fails with
   the difference when an answer no longer matches its file, inside `mise run check`. To rewrite them on
   purpose, run `mise run //worker:test -- -u` and commit the changed files. Never edit one by hand.
 - `by-hand/v<N>/`: answers for states the Worker's tests can't produce on demand, such as an unknown music app
