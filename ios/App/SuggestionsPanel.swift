@@ -6,8 +6,8 @@ import UIKit
 /// Rows the keyboard would cover scroll inside the panel, and dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
-    /// Where the keyboard starts, in the window; infinity while it's away.
-    let keyboardTop: Double
+    /// Where what the keyboard leaves visible ends, in the window.
+    let visibleBottom: Double
     let pick: (String) -> Void
     @State private var rowsHeight = 0.0
     @State private var top = 0.0
@@ -49,7 +49,7 @@ struct SuggestionsPanel: View {
 
     /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.
     private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let room = max(120, keyboardTop - top - 6 - 6 - 8)
+        let room = max(120, visibleBottom - top - 6 - 6 - 8)
         return ScrollView {
             VStack(spacing: 0, content: content)
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { rowsHeight = $0 }

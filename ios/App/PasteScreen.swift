@@ -7,56 +7,53 @@ struct PasteScreen: View {
     @Bindable var box: PasteBox
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
-    @State private var keyboardTop = Double.infinity
+    @State private var visibleBottom = Double.infinity
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                let deck = Deck(screen: geometry.size)
-                VStack(spacing: 32) {
-                    Image("Wordmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 220)
-                        .foregroundStyle(.primary)
-                        .accessibilityLabel(Boppin.name)
-                        .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 16) {
-                        PasteField(box: box)
-                        if let refusal = box.state.refusal {
-                            RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
-                                Task { await box.tryAgain() }
-                            }
-                        } else if box.panel != .none {
-                            SuggestionsPanel(panel: box.panel, keyboardTop: keyboardTop) { link in
-                                Task { await box.pick(link) }
+            ZStack {
+                // Unlike the screen over it, this layer gives way to the keyboard: its foot is the top of the keyboard,
+                // or of the home indicator.
+                Color.clear
+                    .onGeometryChange(for: Double.self) { $0.frame(in: .global).maxY } action: { visibleBottom = $0 }
+                GeometryReader { geometry in
+                    let deck = Deck(screen: geometry.size)
+                    VStack(spacing: 32) {
+                        Image("Wordmark")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 220)
+                            .foregroundStyle(.primary)
+                            .accessibilityLabel(Boppin.name)
+                            .accessibilityAddTraits(.isHeader)
+                        VStack(spacing: 16) {
+                            PasteField(box: box)
+                            if let refusal = box.state.refusal {
+                                RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
+                                    Task { await box.tryAgain() }
+                                }
+                            } else if box.panel != .none {
+                                SuggestionsPanel(panel: box.panel, visibleBottom: visibleBottom) { link in
+                                    Task { await box.pick(link) }
+                                }
                             }
                         }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, deck.contentTop)
+                    .frame(maxWidth: 600)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens
+                    // the column.
+                    .background(alignment: .topLeading) {
+                        TurningRecord(playing: box.state == .bopping)
+                            .frame(width: deck.diameter, height: deck.diameter)
+                            .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
+                    }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, deck.contentTop)
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens
-                // the column.
-                .background(alignment: .topLeading) {
-                    TurningRecord(playing: box.state == .bopping)
-                        .frame(width: deck.diameter, height: deck.diameter)
-                        .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
-                }
-            }
-            // The keyboard covers the record rather than moving it.
-            .ignoresSafeArea(.keyboard)
-            // Here, not in the Suggestions' panel: the keyboard is up before the panel shows.
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { notification in
-                if let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
-                    keyboardTop = frame.minY
-                }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-                keyboardTop = .infinity
+                // The keyboard covers the record rather than moving it.
+                .ignoresSafeArea(.keyboard)
             }
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
