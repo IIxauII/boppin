@@ -147,6 +147,33 @@ private actor Calls {
     #expect(box.panel == .none)
 }
 
+@MainActor @Test func deletingBackToWordsAlreadyAnsweredStopsAskingForTheLongerOnes() async throws {
+    let words = try Answers.api(answering: "paste/answers/saved/v1/suggestions/words.json")
+    let (askedLonger, asking) = AsyncStream.makeStream(of: Void.self)
+    let box = PasteBox(
+        makeBop: { _ in .refused(.noConnection) },
+        suggest: { text in
+            guard text == "blindi" else { return await words.suggestions(for: text) }
+            asking.yield()
+            try? await Task.sleep(for: .seconds(5))
+            return .songs([])
+        },
+        pause: .zero
+    )
+    await type("blind", into: box)
+    let longer = Task {
+        box.text = "blindi"
+        await box.changed(from: "blind", to: "blindi")
+    }
+    var asked = askedLonger.makeAsyncIterator()
+    _ = await asked.next()
+    box.text = "blind"
+    await box.changed(from: "blindi", to: "blind")
+    await longer.value
+    guard case .songs(let songs) = box.panel else { Issue.record("not the Suggestions for the box's words: \(box.panel)"); return }
+    #expect(songs.count == 5)
+}
+
 @MainActor @Test func backFromTheBopPageNoSuggestionsShow() async throws {
     let box = try songSearch(suggesting: "words.json")
     await type("blinding", into: box)

@@ -56,7 +56,7 @@ public final class PasteBox {
     private var answeredWords: String?
     private var asking: (words: String, task: Task<Void, Never>)?
 
-    public init(api: BoppinAPI) {
+    public convenience init(api: BoppinAPI) {
         self.init(
             makeBop: { text in await api.makeBop(from: text) },
             suggest: { words in await api.suggestions(for: words) }
@@ -99,7 +99,10 @@ public final class PasteBox {
                 show(.none)
                 return
             }
-            if words == answeredWords { return }
+            if words == answeredWords {
+                stopAsking()
+                return
+            }
             // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
             // answer. Songs for other words stay until new ones come.
             switch panel {
@@ -128,7 +131,7 @@ public final class PasteBox {
             return
         }
         if words == answeredWords { return }
-        show(.note(.finding), asking: words)
+        show(.note(.finding), keepAsking: words)
         if let asking, asking.words == words {
             await asking.task.value
         } else {
@@ -154,14 +157,17 @@ public final class PasteBox {
     }
 
     /// Shows `panel`, which holds the songs for `answering`, or none found for it. Asking for any other words
-    /// than `asking` stops.
-    private func show(_ panel: Panel, answering: String? = nil, asking keep: String? = nil) {
-        if let asking, asking.words != keep {
-            asking.task.cancel()
-            self.asking = nil
-        }
+    /// than `keepAsking` stops.
+    private func show(_ panel: Panel, answering: String? = nil, keepAsking words: String? = nil) {
+        stopAsking(unless: words)
         self.panel = panel
         answeredWords = answering
+    }
+
+    private func stopAsking(unless words: String? = nil) {
+        guard let asking, asking.words != words else { return }
+        asking.task.cancel()
+        self.asking = nil
     }
 
     private func ask(_ words: String, after pause: Duration) async {

@@ -12,10 +12,13 @@ private actor Pasted {
 /// A Paste box whose pastes all end in the saved answer at `path`, counting what it sends.
 @MainActor private func pasteBox(answering path: String, pasted: Pasted = Pasted()) throws -> PasteBox {
     let api = try Answers.api(answering: path)
-    return PasteBox { text in
-        await pasted.add(text)
-        return await api.makeBop(from: text)
-    }
+    return PasteBox(
+        makeBop: { text in
+            await pasted.add(text)
+            return await api.makeBop(from: text)
+        },
+        pause: .zero
+    )
 }
 
 @MainActor @Test func aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() async throws {
