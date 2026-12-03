@@ -48,12 +48,16 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
         capture("paste-box-suggestions", of: app)
 
-        let songs = app.scrollViews.firstMatch
-        songs.swipeUp()
+        // Dragged by a row in view: `app.scrollViews` also finds the keyboard's, and the first of them is one.
+        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blinding Lights'"))
+        let dragTheSuggestions: @MainActor () -> Void = {
+            rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeUp()
+        }
+        dragTheSuggestions()
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "dragging the Suggestions left the keyboard up")
         let last = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Loi'")).firstMatch
         for _ in 1...5 where !last.isHittable {
-            songs.swipeUp()
+            dragTheSuggestions()
         }
         XCTAssertTrue(last.isHittable, "with the keyboard away, the last Suggestion can't be scrolled to")
         last.tap()
