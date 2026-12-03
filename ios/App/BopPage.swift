@@ -153,17 +153,18 @@ private struct Sleeve: View {
 /// the link, in the music app when it claims the address.
 private struct MusicAppRow: View {
     let link: MusicAppLink
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
 
     var body: some View {
         Link(destination: link.url) {
             HStack(spacing: 14) {
-                MusicAppMark(id: link.id, name: link.name, size: 24)
+                MusicAppMark(id: link.id, name: link.name, size: mark)
                 Text(link.name)
-                    .font(.system(size: 17, weight: .semibold))
+                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: link.real ? "arrow.up.right" : "magnifyingglass")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .scaledFont(size: 15, weight: .semibold, relativeTo: .body)
+                    .foregroundStyle(.muted)
             }
             .padding(.leading, 14)
             .padding(.trailing, 16)
@@ -191,7 +192,7 @@ private struct MusicAppMark: View {
                 Circle()
                     .fill(Color.primary.opacity(0.08))
                     .overlay(Circle().strokeBorder(Color.lineStrong))
-                    .overlay(Text(name.prefix(1).uppercased()).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.secondary))
+                    .overlay(Text(name.prefix(1).uppercased()).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.muted))
             }
         }
         .frame(width: size, height: size)
@@ -204,6 +205,7 @@ private struct MusicAppMark: View {
 private struct MoreMusicApps: View {
     let links: [MusicAppLink]
     @State private var open = false
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 22
 
     private static let marksShown = 4
     // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
@@ -217,7 +219,7 @@ private struct MoreMusicApps: View {
                 HStack(spacing: 12) {
                     HStack(spacing: -6) {
                         ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
-                            MusicAppMark(id: link.id, name: link.name, size: 22)
+                            MusicAppMark(id: link.id, name: link.name, size: mark)
                                 .background(Circle().fill(Color(uiColor: .systemBackground)))
                                 .padding(2)
                                 .background(Circle().fill(Color(uiColor: .systemBackground)))
@@ -225,14 +227,14 @@ private struct MoreMusicApps: View {
                     }
                     .padding(.leading, 4)
                     Text(Texts.moreMusicApps)
-                        .font(.system(size: 16, weight: .medium))
+                        .scaledFont(size: 16, weight: .medium, relativeTo: .body)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(links.count, format: .number)
-                        .font(.system(size: 14))
-                        .foregroundStyle(.secondary)
+                        .scaledFont(size: 14, relativeTo: .subheadline)
+                        .foregroundStyle(.muted)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                        .foregroundStyle(.muted)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }
                 .padding(.leading, 14)
@@ -263,8 +265,8 @@ private struct BopPageFooter: View {
                     .frame(minHeight: 44)
             }
         }
-        .font(.system(size: 13))
-        .foregroundStyle(.secondary)
+        .scaledFont(size: 13, relativeTo: .footnote)
+        .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
     }

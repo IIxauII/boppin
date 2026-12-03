@@ -46,10 +46,13 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(app.links["Open in Deezer"].exists, "Deezer shows before More apps is opened")
         more.tap()
         XCTAssertTrue(app.links["Open in Deezer"].waitForExistence(timeout: 5), "More apps didn't open")
-        // To the very end, so the screen is the same however far a swipe carries.
+        let footer = app.links["Privacy and terms"]
+        XCTAssertTrue(footer.waitForExistence(timeout: 5), "no footer under the music apps")
+        // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
+        for _ in 1...10 where !footer.isHittable {
+            app.swipeUp()
+        }
         app.swipeUp()
-        app.swipeUp()
-        XCTAssertTrue(app.links["Privacy and terms"].waitForExistence(timeout: 5), "no footer under the music apps")
         capture("bop-page-more-apps", of: app)
     }
 
