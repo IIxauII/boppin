@@ -83,7 +83,7 @@ button,input{font:inherit;color:inherit}
     repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
     var(--vinyl);
   box-shadow:inset 0 0 0 1px var(--rim)}
-.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--bg)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
 .platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
 .platter.live{animation:none}
 .dust{position:absolute;inset:0;width:100%;height:100%}
@@ -182,7 +182,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .cover .copied:empty{opacity:0}
 .art{position:relative;width:100%;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--sleeve)}
 .art img{width:100%;height:100%;object-fit:cover}
-.noart{background:radial-gradient(circle closest-side,var(--bg) 0 2.6%,var(--label) 3.2% 30%,var(--vinyl) 31% 42%,transparent 43%),var(--sleeve)}
+.noart{background:radial-gradient(circle closest-side,var(--vinyl) 0 2.6%,var(--label) 3.2% 30%,var(--vinyl) 31% 42%,transparent 43%),var(--sleeve)}
 .title{font-size:clamp(30px,8.4vw,40px);font-weight:700;line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere;text-wrap:balance}
 .artist{margin-top:8px;font-size:19px;line-height:1.3}
 .album{margin-top:4px;font-size:15px;color:var(--muted)}

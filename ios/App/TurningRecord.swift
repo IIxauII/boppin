@@ -90,7 +90,7 @@ private struct RecordFace: View {
             // CSS's conic gradient starts at the top; Core Graphics' at the right.
             sheen.fill(ring, with: .conicGradient(Self.sheen, center: center, angle: .degrees(-35 - 90)), style: FillStyle(eoFill: true))
 
-            context.fill(circle(diameter * 0.014), with: .color(Color(uiColor: .systemBackground)))
+            context.fill(circle(diameter * 0.014), with: .color(Self.vinyl))
             if dark {
                 context.stroke(circle(r - 0.5), with: .color(.white.opacity(0.2)), lineWidth: 1)
             }
