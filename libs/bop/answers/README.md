@@ -15,6 +15,12 @@ search link). `by-hand/` holds hand-written answers, marked `"byHand"`: a music 
 yet. "Saved answers" in the root `CLAUDE.md` says how both work and how to rewrite the
 saved ones on purpose.
 
+`saved/v1/bops/read/` holds `GET /api/v1/bops/<id>`, the read a boppin app makes when it opens a Claimed
+link. It answers the same `{ "bop", "looking" }` and opens the bop as its bop page does: a read of a Due
+bop starts a Re-check and answers `looking` true, unless a Preview bot reads it. `known-bop.json` is a read of a known bop,
+`starts-recheck.json` a read that starts a Re-check, and `no-such-bop.json` the refusal for a bop that
+doesn't exist or an ID that isn't a share ID.
+
 `saved/v1/bops/live/` holds the Live links of `GET /api/v1/bops/<id>/live`. Its `snapshot`, `link` and
 `done` files are messages on the socket, each as `{ request, message }`: the bop's real links when the
 socket opens, each new one as a look finds it, then the look's end, after which the Worker closes the

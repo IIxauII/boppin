@@ -2,7 +2,7 @@
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
 import { readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
-import { inReaderOrder, readerCountry } from "@boppin/website";
+import { inReaderOrder, isPreviewBot, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
 import { pastedHeaders, pasteRefusal, type Looks } from "./looks";
@@ -183,7 +183,19 @@ const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
   ["/api/v1/suggestions", { methods: ["POST"], answer: async (request, call) => Response.json(await suggestions(request, call), { headers: PRIVATE }) }],
 ]);
 
-const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [[/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })]];
+const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [
+  // GET alone: a read can start a re-check, which a HEAD from a link checker shouldn't.
+  [/^\/api\/v1\/bops\/([^/]+)$/, (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) })],
+  [/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })],
+];
+
+/** Opens the bop as its page does (`bopPageRoute`), so a Claimed link starts the same re-check boppin.de would. */
+async function readBop(request: Request, { url, ctx, parts }: AppCall, id: string): Promise<Response> {
+  const opened = SHARE_ID_PATTERN.test(id) ? await parts.looks.open(id, !isPreviewBot(request.headers.get("User-Agent"))) : null;
+  if (opened === null) throw refused("noSuchBop");
+  if (opened.look !== null) ctx.waitUntil(opened.look);
+  return Response.json(bopAnswer(opened.bop, opened.looking, url.origin, readerCountry(request)), { headers: PRIVATE });
+}
 
 function endpointAt(pathname: string): Endpoint | null {
   const endpoint = ENDPOINTS.get(pathname);

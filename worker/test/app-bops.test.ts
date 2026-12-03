@@ -2,9 +2,11 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetcher } from "../src/types";
 import type { BopAnswer } from "../src/app-endpoints";
-import { resetBops } from "./bops";
+import { createRouter } from "../src/router";
+import { resetBops, storedTables, testStart } from "./bops";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
+import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
@@ -23,25 +25,34 @@ function bopsRequest(body: string, headers: Record<string, string> = {}): Reques
 
 const textBody = (text: string) => JSON.stringify({ text });
 
+function readRequest(id: string, headers: Record<string, string> = {}): Request {
+  return new Request(`${ORIGIN}/api/v1/bops/${id}`, { headers, cf: { country: "DE" } });
+}
+
 /** `settled` waits for the work each request left running after its answer (`ctx.waitUntil`). */
-function setup(fetcher: Fetcher = recordedFetcher(HEALTHY).fetch): { post: (text: string) => Promise<Response>; settled: () => Promise<void> } {
-  const router = testRouter(fetcher);
+function setup(
+  fetcher: Fetcher = recordedFetcher(HEALTHY).fetch,
+  options: Parameters<typeof testRouter>[1] = {},
+): { post: (text: string) => Promise<Response>; read: (id: string, headers?: Record<string, string>) => Promise<Response>; settled: () => Promise<void> } {
+  const router = testRouter(fetcher, options);
   const contexts: ExecutionContext[] = [];
+  const send = (request: Request) => {
+    const ctx = createExecutionContext();
+    contexts.push(ctx);
+    return router.fetch(request, env, ctx);
+  };
   return {
-    post: (text) => {
-      const ctx = createExecutionContext();
-      contexts.push(ctx);
-      return router.fetch(bopsRequest(textBody(text)), env, ctx);
-    },
+    post: (text) => send(bopsRequest(textBody(text))),
+    read: (id, headers) => send(readRequest(id, headers)),
     settled: async () => {
       await Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
     },
   };
 }
 
-async function save(path: string, response: Response, id: string): Promise<void> {
+async function save(path: string, response: Response, id: string, request = "POST /api/v1/bops"): Promise<void> {
   const body = (await response.clone().text()).replaceAll(id, SAVED_ID);
-  await expectSavedAnswer(path, { request: "POST /api/v1/bops", country: "DE", response: new Response(body, { status: response.status }) });
+  await expectSavedAnswer(path, { request, country: "DE", response: new Response(body, { status: response.status }) });
 }
 
 /** Holds every request starting with `prefix` until `release`. */
@@ -174,6 +185,119 @@ describe("POST /api/v1/bops", () => {
     const ctx = createExecutionContext();
     expect((await router.fetch(bopsRequest(textBody(SPOTIFY_LINK), { "CF-Connecting-IP": ip }), env, ctx)).status).toBe(200);
     await waitOnExecutionContext(ctx);
+  });
+});
+
+describe("GET /api/v1/bops/<id>", () => {
+  const savedRead = (name: string) => `../libs/bop/answers/saved/v1/bops/read/${name}.json`;
+  const READ_REQUEST = `GET /api/v1/bops/${SAVED_ID}`;
+
+  it("answers a known bop as making it does, asking no music app, with no look running", async () => {
+    const fake = recordedFetcher(HEALTHY);
+    const { post, read, settled } = setup(fake.fetch);
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+    const made = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    const asked = fake.calls.length;
+
+    const response = await read(bop.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.clone().json()).toEqual(made);
+    expect(made.looking).toBe(false);
+    expect(fake.calls).toHaveLength(asked);
+    await save(savedRead("known-bop"), response, bop.id, READ_REQUEST);
+  });
+
+  it("starts a re-check of a due bop, as opening its bop page does, and not for a Preview bot", async () => {
+    let clock = testStart();
+    let itunes = JSON.stringify({ resultCount: 0, results: [] });
+    const fake = recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) });
+    const { post, read, settled } = setup(fake.fetch, { now: () => clock });
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+    itunes = itunesSearchJson;
+    clock += 25 * 60 * 60 * 1000;
+    const asked = fake.calls.length;
+
+    const byBot = await (await read(bop.id, { "User-Agent": "WhatsApp/2.23.20.0 A" })).json<BopAnswer>();
+    expect(byBot.looking).toBe(false);
+    await settled();
+    expect(fake.calls).toHaveLength(asked);
+
+    const response = await read(bop.id, { "User-Agent": "boppin-ios" });
+    const answer = await response.clone().json<BopAnswer>();
+    expect(answer.looking).toBe(true);
+    expect(linkOf(answer, "apple")?.real).toBe(false);
+    await save(savedRead("starts-recheck"), response, bop.id, READ_REQUEST);
+    await settled();
+    expect(fake.calls.slice(asked)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
+
+    const after = await (await read(bop.id)).json<BopAnswer>();
+    expect(after.looking).toBe(false);
+    expect(linkOf(after, "apple")).toEqual({ id: "apple", name: "Apple Music", url: APPLE_LINK, real: true });
+  });
+
+  it("starts no second re-check: a read while one runs says a look is running and asks no music app", async () => {
+    let clock = testStart();
+    const fake = recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": { body: JSON.stringify({ resultCount: 0, results: [] }) } });
+    let appleAnswers: Promise<void> = Promise.resolve();
+    const fetch: Fetcher = async (url, init) => {
+      if (url.startsWith("https://itunes.apple.com/")) await appleAnswers;
+      return fake.fetch(url, init);
+    };
+    const { post, read, settled } = setup(fetch, { now: () => clock });
+    const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+    clock += 25 * 60 * 60 * 1000;
+    let release: () => void = () => {};
+    appleAnswers = new Promise((resolve) => (release = resolve));
+    const asked = fake.calls.length;
+
+    expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
+    expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
+    release();
+    await settled();
+    expect(fake.calls.slice(asked)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
+  });
+
+  it("refuses a missing bop, and an ID that isn't a share ID, as noSuchBop, and leaves no bop behind", async () => {
+    const fake = recordedFetcher({});
+    const { read } = setup(fake.fetch);
+    for (const id of ["AAAAAAAA", "nope"]) {
+      const response = await read(id);
+      expect(response.status, id).toBe(404);
+      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
+      expect(response.headers.get("Cache-Control"), id).toBe("private, no-store");
+      expect(await response.clone().json(), id).toMatchObject({ refusal: { code: "noSuchBop", values: {}, canRetry: false } });
+      if (id === "AAAAAAAA") await expectSavedAnswer(savedRead("no-such-bop"), { request: "GET /api/v1/bops/AAAAAAAA", response });
+    }
+    expect(fake.calls).toEqual([]);
+    expect(await storedTables("AAAAAAAA")).toEqual([]);
+  });
+
+  it("only a GET, as a read starts a re-check", async () => {
+    const router = testRouter(recordedFetcher(HEALTHY).fetch);
+    for (const method of ["POST", "HEAD"]) {
+      const response = await router.fetch(new Request(`${ORIGIN}/api/v1/bops/${SAVED_ID}`, { method }), env, createExecutionContext());
+      expect(response.status, method).toBe(405);
+      expect(response.headers.get("Allow"), method).toBe("GET");
+    }
+  });
+
+  it("answers a store that fails as a refusal worth trying again, not boppin.de's error page", async () => {
+    const fail = (): never => {
+      throw new Error("no store");
+    };
+    const router = createRouter({ looksFor: fail, suggestFor: fail });
+    const response = await router.fetch(readRequest(SAVED_ID), env, createExecutionContext());
+    expect(response.status).toBe(502);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(await response.json()).toEqual({ refusal: { code: "lookFailed", values: {}, canRetry: true, pasteInstead: null } });
   });
 });
 
