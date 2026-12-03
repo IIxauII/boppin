@@ -34,8 +34,9 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker", of: app)
     }
 
-    /// Typed words get Suggestions, and picking one lands on the Maker's Bop page. The words name the stand-in's
-    /// saved answer for `POST /api/v1/suggestions`; a bare host and path is words to the boppin app.
+    /// Typed words get Suggestions; dragging them puts the keyboard away, the last one can still be scrolled to,
+    /// and picking it lands on the Maker's Bop page. The words name the stand-in's saved answer for
+    /// `POST /api/v1/suggestions`; a bare host and path is words to the boppin app.
     @MainActor func testThePasteBoxWithSuggestions() {
         let app = XCUIApplication()
         app.launch()
@@ -43,10 +44,19 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
         box.tap()
         box.typeText("stand-in.test/paste/v1/suggestions/words")
-        let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
-        XCTAssertTrue(suggestion.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
+        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
         capture("paste-box-suggestions", of: app)
-        suggestion.tap()
+
+        let songs = app.scrollViews.firstMatch
+        songs.swipeUp()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "dragging the Suggestions left the keyboard up")
+        let last = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Loi'")).firstMatch
+        for _ in 1...5 where !last.isHittable {
+            songs.swipeUp()
+        }
+        XCTAssertTrue(last.isHittable, "with the keyboard away, the last Suggestion can't be scrolled to")
+        last.tap()
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
     }
 

@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /// boppin.de's `.suggest` under the Paste box: up to five Suggestions, the "Bop this link" row, or a note.
-/// Rows the keyboard would cover scroll inside the panel, and dragging them puts the keyboard away.
+/// Rows the keyboard, or with it away the screen's bottom, would cover scroll inside the panel, and dragging them
+/// puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
     let pick: (String) -> Void
@@ -46,9 +47,10 @@ struct SuggestionsPanel: View {
         .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
     }
 
-    /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de.
+    /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de. The
+    /// screen doesn't scroll, so with the keyboard away the rows stop above the home indicator.
     private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let room = max(120, keyboard.top - top - 6 - 6 - 8)
+        let room = max(120, keyboard.visibleBottom - top - 6 - 6 - 8)
         return ScrollView {
             VStack(spacing: 0, content: content)
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { rowsHeight = $0 }
@@ -112,7 +114,7 @@ private struct Cover: View {
 }
 
 /// Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read.
-/// `suggestion` names the row's text for `falseAlarms` in ../UITests/AccessibilityAudit.swift.
+/// `suggestion` names the row's text for `falseAlarms` in UITests/AccessibilityAudit.swift.
 private struct RowText: View {
     let title: String
     let artist: String

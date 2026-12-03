@@ -42,7 +42,8 @@ import XCTest
             why: """
                 The Suggestions in view pass. Those scrolled out of view under the panel's edge, or under the keyboard, \
                 are read through what covers them; they pass once scrolled into view, in the same colours.
-                """
+                """,
+            onlyOutOfView: true
         ),
     ]
 }
@@ -57,12 +58,17 @@ struct FalseAlarm {
     let why: String
     /// For an alarm the largest text size causes: at the default size the check still holds.
     var onlyAtLargestText = false
+    /// For an alarm about what can't be seen, scrolled away or covered: a touch can't reach the element either,
+    /// and on one in view the check still holds.
+    var onlyOutOfView = false
 
     @MainActor func matches(_ issue: XCUIAccessibilityAuditIssue, largestText: Bool) -> Bool {
         guard issue.auditType == check, largestText || !onlyAtLargestText else { return false }
         if let found = issue.element, !(found.label.isEmpty && found.identifier.isEmpty) {
-            return found.label == element || found.identifier == element
+            guard found.label == element || found.identifier == element else { return false }
+            return !onlyOutOfView || !found.isHittable
         }
+        guard !onlyOutOfView else { return false }
         return issue.detailedDescription.contains(element)
     }
 }
