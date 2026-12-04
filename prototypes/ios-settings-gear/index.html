@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Record menu prototype</title>
+<style>
+/* VOICE: plain and quiet, a workbench for one decision; the phone is the only loud thing.
+   IDEA: a phone on a desk, the record in its corner, three ways it opens.
+   PICTURE: the real Paste screen and Bop page from the Screens run, with the record and menu drawn live on top.
+   COLOUR and TYPE: boppin's own: black and white, nothing else; system font, as the app.
+   LAYOUT: phone left, the variant's notes right; stacks under 900px; switcher bar pinned at the bottom. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f4,#111);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#0b0b0b,#f4f4f4);--muted:light-dark(#5f5f64,#a3a3a8);--line:light-dark(#dcdce0,#333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.phone-col{justify-self:center}}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+.lede{color:var(--muted);margin:0 0 22px;max-width:60ch}
+.tag{font-size:13px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;margin:0 8px 10px 0}
+.seg button{font:inherit;font-size:15px;border:0;background:none;color:var(--ink);padding:0 14px;min-height:40px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid #2f7cf6;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin-top:14px}
+.card h2{font-size:22px;margin:0 0 6px;line-height:1.2}
+.card p{margin:6px 0;max-width:62ch}
+.card ul{margin:8px 0 0;padding-left:20px}.card li{margin:4px 0}
+.pick{font-weight:600}
+.state{font:13px/1.4 ui-monospace,Menlo,monospace;color:var(--muted);margin-top:10px;text-align:center}
+/* the phone */
+.phone{position:relative;width:402px;height:874px;border-radius:56px;overflow:hidden;background:#000;box-shadow:0 0 0 10px #0b0b0b,0 0 0 11px #444,0 30px 60px rgba(0,0,0,.25);transform-origin:top center}
+@media(max-width:460px){.phone{transform:scale(.82);margin-bottom:-157px}}
+.screen{position:absolute;inset:0;background-size:402px 874px;background-repeat:no-repeat}
+.hot{position:absolute;border:0;background:transparent;cursor:pointer;border-radius:22px}
+.hot:focus-visible{outline:3px solid #2f7cf6}
+.home{position:absolute;bottom:8px;left:50%;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--hi)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .2s}
+.dim.on{opacity:1;pointer-events:auto}
+.rec{position:absolute;left:18px;bottom:44px;width:48px;height:48px;border:0;padding:2px;border-radius:50%;background:transparent;cursor:pointer;z-index:5}
+.rec svg{width:44px;height:44px;display:block;border-radius:50%;box-shadow:var(--recshadow);transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.rec.spin svg{transform:rotate(300deg)}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);color:var(--pink)}
+/* A: menu */
+.menu{position:absolute;left:18px;bottom:102px;width:250px;border-radius:22px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.22);transform-origin:12% 100%;transform:scale(.4);opacity:0;pointer-events:none;transition:transform .22s cubic-bezier(.3,1.3,.5,1),opacity .15s;z-index:6}
+.menu.on{transform:none;opacity:1;pointer-events:auto}
+.row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:0 18px;border:0;background:none;color:inherit;font:inherit;font-size:17px;text-align:left;cursor:pointer}
+.row+.row{border-top:.5px solid var(--sep)}
+.row svg{width:20px;height:20px;flex:none}
+/* B: sheet */
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:36px 36px 0 0;padding:10px 16px 40px;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.2,1);z-index:6;background:var(--sheet);color:var(--pink)}
+.sheet.on{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 14px}
+.sheet .group{background:var(--group);border-radius:22px;overflow:hidden}
+.sheet .ver{display:flex;justify-content:space-between;padding:12px 18px 0;color:var(--mut2);font-size:15px}
+.sheet h3{margin:0 4px 10px;font-size:20px;display:flex;align-items:center;gap:10px}
+.sheet h3 svg{width:28px;height:28px}
+/* C: slide out */
+.pills{position:absolute;left:74px;bottom:46px;display:flex;gap:8px;z-index:6;pointer-events:none}
+.pill{min-height:44px;padding:0 16px;border-radius:22px;border:0;font:inherit;font-size:16px;display:flex;align-items:center;gap:6px;cursor:pointer;opacity:0;transform:translateX(-40px) scale(.8);transition:transform .35s cubic-bezier(.3,1.3,.5,1),opacity .2s;box-shadow:0 6px 20px rgba(0,0,0,.18);white-space:nowrap}
+.pill svg{width:16px;height:16px}
+.pills.on{pointer-events:auto}.pills.on .pill{opacity:1;transform:none}
+.pills.on .pill:nth-child(2){transition-delay:.05s}
+/* D, E: the tonearm */
+.arm{position:absolute;left:33px;top:749px;width:60px;height:60px;z-index:6;cursor:pointer;pointer-events:none;transition:opacity .25s,transform .3s}
+.arm svg{width:60px;height:60px;overflow:visible;display:block;pointer-events:none}
+.arm .swing{pointer-events:visiblePainted}
+.arm .swing{transform-box:view-box;transform-origin:48px 8px;transform:rotate(-35deg);transition:transform .45s cubic-bezier(.5,0,.3,1)}
+.arm.down .swing{transform:rotate(0)}
+.arm.ghost{opacity:0;transform:translateY(-16px);pointer-events:none}
+.rec.playing svg{animation:spin 1.8s linear .45s infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pills.wide{left:104px}
+.pills.wide.on .pill{transition-delay:.4s}.pills.wide.on .pill:nth-child(2){transition-delay:.47s}
+/* F: a tonearm button, top-right */
+.tb{position:absolute;right:15px;top:62px;width:46px;height:46px;border-radius:50%;border:0;padding:0;cursor:pointer;z-index:7;color:var(--pink);box-shadow:0 1px 6px rgba(0,0,0,.12),inset 0 0 0 .5px var(--sep)}
+.tb svg{width:46px;height:46px;display:block}
+.tb .tarm{transform-box:view-box;transform-origin:32px 13px;transform:rotate(-20deg);transition:transform .35s cubic-bezier(.5,0,.3,1)}
+.tb.on .tarm{transform:rotate(0)}
+.tb .disc{transform-box:view-box;transform-origin:17px 29px}
+.tb.on .disc{animation:spin 1.8s linear .3s infinite}
+.stack{position:absolute;right:15px;top:118px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:7;pointer-events:none}
+.stack .pill{transform:translateY(-30px) scale(.85)}
+.stack.on{pointer-events:auto}.stack.on .pill{opacity:1;transform:none;transition-delay:.3s}.stack.on .pill:nth-child(2){transition-delay:.37s}
+/* G: a tonearm beside the screen's own record */
+.big{position:absolute;width:0;height:0;z-index:6;transition:transform .6s cubic-bezier(.5,0,.3,1)}
+.big svg{position:absolute;overflow:visible;pointer-events:none}
+.big svg *{pointer-events:visiblePainted;cursor:pointer}
+.sheenbox{position:absolute;overflow:hidden;pointer-events:none;z-index:4}
+.sheen{position:absolute;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,rgba(255,255,255,.22) 14deg,transparent 40deg,transparent 180deg,rgba(255,255,255,.16) 194deg,transparent 220deg);mix-blend-mode:screen;opacity:0;transition:opacity .3s .5s}
+.sheen.on{opacity:1;animation:spin 1.8s linear infinite}
+.pills.center{left:auto;right:16px}
+.pills.center.on .pill{transition-delay:.55s}.pills.center.on .pill:nth-child(2){transition-delay:.62s}
+/* H: a gear on the Paste screen, and boppin.de's line under the Paste box */
+.gear{display:grid;place-items:center}
+.gear svg{width:24px;height:24px}
+.saved{position:absolute;left:0;right:0;bottom:50px;justify-content:center;font-size:15px;color:var(--mut2);z-index:6;display:flex;gap:6px;align-items:center}
+.saved button{font:inherit;color:var(--pink);background:none;border:0;padding:0 4px;min-height:44px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.toast{position:absolute;left:50%;top:60px;transform:translate(-50%,-20px);opacity:0;transition:.25s;background:rgba(20,20,20,.9);color:#fff;font-size:14px;padding:10px 16px;border-radius:16px;z-index:9;white-space:nowrap;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.p-light{--lab:#fafafa;--arm:#3a3a3c;--armbase:#d1d1d6;--armdot:#3a3a3c;--glass:rgba(250,250,250,.78);--pink:#0b0b0b;--sep:rgba(60,60,67,.22);--sheet:#f2f2f7;--group:#fff;--mut2:#6b6b70;--hi:#0b0b0b;--recshadow:0 2px 8px rgba(0,0,0,.25),0 0 0 1px rgba(255,255,255,.9)}
+.p-dark{--lab:#2c2c2e;--arm:#d1d1d6;--armbase:#48484a;--armdot:#d1d1d6;--glass:rgba(44,44,46,.78);--pink:#f4f4f4;--sep:rgba(235,235,245,.18);--sheet:#1c1c1e;--group:#2c2c2e;--mut2:#9a9aa0;--hi:#f4f4f4;--recshadow:0 0 0 1.5px #5a5a5e,0 2px 10px rgba(0,0,0,.6)}
+/* switcher, not part of the design */
+.bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:#ff3b8b;color:#fff;border-radius:30px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:20}
+.bar button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px;cursor:pointer}
+.bar span{min-width:190px;text-align:center;font-weight:600;font-size:15px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone-col">
+    <div class="phone p-light" id="phone">
+      <div class="screen" id="screen"></div>
+      <button class="hot" id="back" aria-label="Back" style="left:14px;top:60px;width:48px;height:48px"></button>
+      <div class="dim" id="dim"></div>
+      <button class="rec" id="rec" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0b0b0b"/><g fill="none" stroke="#2e2e2e" stroke-width="1.2"><circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="19"/></g><circle cx="32" cy="32" r="12" fill="#fff"/><path d="M32 23v4" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="2.2" fill="#0b0b0b"/></svg></button>
+      <div class="menu glass" id="menu" role="menu">
+        <button class="row" role="menuitem" data-go="settings">Settings <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+        <button class="row" role="menuitem" data-go="privacy">Privacy and terms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+      </div>
+      <div class="sheet" id="sheet" role="dialog" aria-label="Menu">
+        <div class="grab"></div>
+        <h3><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0b0b0b"/><circle cx="32" cy="32" r="12" fill="#fff"/><circle cx="32" cy="32" r="2.2" fill="#0b0b0b"/></svg>boppin</h3>
+        <div class="group">
+          <button class="row" data-go="settings">Settings <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="opacity:.45"><path d="M9 5l7 7-7 7"/></svg></button>
+          <button class="row" data-go="privacy">Privacy and terms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+        </div>
+        <div class="ver"><span>Version</span><span>0.0.0 (1)</span></div>
+      </div>
+      <div class="pills" id="pills">
+        <button class="pill glass" data-go="settings">Settings</button>
+        <button class="pill glass" data-go="privacy">Privacy and terms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+      </div>
+      <div class="arm" id="arm" aria-hidden="true"><svg viewBox="0 0 60 60"><g class="swing"><circle cx="48" cy="8" r="8.5" fill="var(--armbase)"/><circle cx="48" cy="8" r="5" fill="none" stroke="var(--arm)" stroke-width="1"/><path d="M48 8L46.5 31L22 44" stroke="var(--arm)" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="14" y="40" width="12" height="8" rx="2" fill="var(--arm)" transform="rotate(-28 20 44)"/><circle cx="48" cy="8" r="2.2" fill="var(--armdot)"/></g></svg></div>
+      <button class="tb glass" id="tb" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 46 46" aria-hidden="true"><g class="disc"><circle cx="17" cy="29" r="11" fill="currentColor"/><circle cx="17" cy="29" r="7.5" fill="none" stroke="var(--lab)" stroke-opacity=".25" stroke-width=".8"/><circle cx="17" cy="29" r="4" fill="var(--lab)"/><path d="M17 25.8v1.6" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></g><g class="tarm"><circle cx="32" cy="13" r="3.4" fill="currentColor"/><path d="M32 13L31.2 23.5L24.5 29" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="21.5" y="27" width="5" height="3.6" rx=".8" fill="currentColor" transform="rotate(-38 24 29)"/></g></svg></button>
+      <div class="stack" id="stack">
+        <button class="pill glass" data-go="settings">Settings</button>
+        <button class="pill glass" data-go="privacy">Privacy and terms <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></button>
+      </div>
+      <div class="sheenbox" id="sheenbox"><div class="sheen" id="sheen"></div></div>
+      <div class="big" id="big" role="button" aria-label="Menu"></div>
+      <button class="tb glass gear" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+      <div class="saved" id="saved"><span>Links open in Deezer</span><span aria-hidden="true">·</span><button data-go="settings">Change</button></div>
+      <div class="toast" id="toast">Opens boppin.de/privacy in Safari</div>
+      <div class="home"></div>
+    </div>
+    <div class="state" id="state"></div>
+  </div>
+  <div>
+    <h1>Where Settings and Privacy live</h1>
+    <p class="lede">The Bop page footer's links move into one control, on the Paste screen and the Bop page. Tap it on the phone: Settings opens the real Settings screen, and Privacy and terms would leave for the browser. F and G are the newest; A to E put a small record bottom-left.</p>
+    <div>
+      <div class="seg" role="group" aria-label="Screen"><button data-screen="paste">Paste screen</button><button data-screen="bop">Bop page</button></div>
+      <div class="seg" role="group" aria-label="Saved music app"><button data-saved="none">Ask each time</button><button data-saved="deezer">Deezer saved</button></div>
+      <div class="seg" role="group" aria-label="Appearance"><button data-look="light">Light</button><button data-look="dark">Dark</button></div>
+    </div>
+    <div class="card" id="notes"></div>
+    <div class="card">
+      <h2>Same in every variant</h2>
+      <ul>
+        <li>Whatever opens the links is at least 44 pt, the smallest a finger reliably hits; VoiceOver reads it as "Menu".</li>
+        <li>The links are the same two: Settings, and Privacy and terms. How to share (#111) joins as a third.</li>
+        <li>A to E sit bottom-left: the music apps scroll under them, and the keyboard covers them while you type.</li>
+      </ul>
+      <p class="tag">Throwaway prototype: the backdrops are pictures from the Screens run, not the app.</p>
+    </div>
+  </div>
+</div>
+<div class="bar" aria-label="Prototype variant"><button id="prev" aria-label="Previous variant">‹</button><span id="vlabel"></span><button id="next" aria-label="Next variant">›</button></div>
+<script>
+{
+const V = [
+  {key:'a', name:'Menu', title:'A · A menu pops up from the record',
+   body:'<p>The system menu, rising from the record: two rows, nothing dims. Tap anywhere else to close.</p><ul><li>Built with SwiftUI\'s own <code>Menu</code>: its look, VoiceOver and large text come from iOS.</li><li>Least code, and it reads as iOS to anyone who has used a long-press menu.</li></ul>'},
+  {key:'b', name:'Sheet', title:'B · A sheet slides up',
+   body:'<p>A short sheet from the bottom, the page dimmed behind it, with the version under the rows.</p><ul><li>Room to grow: How to share, Source code or the Saved music app could sit here too.</li><li>Heavier for two links, and one more screen to audit and record in Screens.</li></ul>'},
+  {key:'c', name:'Slide out', title:'C · The record turns and the links slide out',
+   body:'<p>The record turns like the one behind a cover, and two buttons slide out beside it along the bottom. Nothing covers the page.</p><ul><li>The most boppin of the three; the most code.</li><li>At the largest text sizes two buttons don\'t fit in a row, so they need a stacked layout of their own.</li></ul>'},
+  {key:'d', name:'Turntable', title:'D · A tiny turntable: the arm swings, the needle drops',
+   body:'<p>At rest the arm is parked beside the record. A tap swings it down, the needle drops, the record plays, and the links slide out. Tap again: the arm lifts and the record stops.</p><ul><li>C plus the arm: the same buttons, the same stacked layout at large text.</li><li>Wider at rest, about 75 pt with the arm, and the arm says "record player" before anyone taps.</li></ul>'},
+  {key:'e', name:'Needle drops in', title:'E · The needle drops in from above',
+   body:'<p>At rest only the record. A tap brings the arm in from above and drops the needle onto it; the record plays and the links slide out.</p><ul><li>As quiet as C at rest; the arm shows only while the links are out.</li><li>Same build as D, with the arm hidden until the tap.</li></ul>'},
+  {key:'f', name:'Tonearm button', title:'F · A tonearm button, top-right',
+   body:'<p>A round button opposite the back button, the same glass, with a tonearm over a small record drawn in it. A tap drops the needle in the button, the little record turns, and the two links slide down beneath it.</p><ul><li>Where iOS puts a screen\'s own actions: nothing scrolls under it, and the keyboard never hides it.</li><li>Same place, look and motion on both screens, and it pairs with the back button on the Bop page.</li><li>A small build: one button, a drawn glyph, and C\'s links in a column.</li></ul>'},
+  {key:'g', name:'Arm on the big record', title:'G · A tonearm beside the record that is already there',
+   body:'<p>No new record: an arm rests beside the one each screen already has. A tap swings it onto that record, which turns, and the links slide up along the bottom.</p><ul><li>The most boppin: the screen becomes a turntable.</li><li>That record sits somewhere else on each screen, so the arm does too: bottom-left on the Paste screen, top-right on the Bop page, next to the cover that copies the link.</li><li>An arm alone doesn\'t look like a button: people may not know to tap it.</li></ul>'},
+  {key:'h', name:'Gear', title:'H · The traditional one: a gear on the Paste screen',
+   body:'<p>A gear top-right on the Paste screen opens Settings, which already holds Open links in, Privacy and terms, Source code and the version. No menu, and nothing added to the Bop page: its back button leads to the Paste screen, where the gear is.</p><ul><li>Under the Paste box, as on boppin.de\'s own page: <em>Links open in Deezer · Change</em>, shown only once a music app is saved. Use <em>Deezer saved</em> beside the phone to see it.</li><li>The big record stays the screen\'s picture, not a control.</li><li>The least to build and to test. #110\'s footer link goes; Privacy and terms lives in Settings.</li></ul><p class="pick">My pick.</p>'},
+];
+const IMG = {paste:'ios-paste-box', bop:'ios-bop-page-maker', settings:'ios-settings'};
+const $ = id => document.getElementById(id);
+const st = {v:0, screen:'paste', look:'light', open:false, at:'paste', saved:'none'};
+function fromHash(){const i=V.findIndex(x=>'#'+x.key===location.hash);st.v=i>=0?i:V.findIndex(x=>x.key==='h')}
+// G's arm, per screen: where it pivots, how long it is, and its angle parked and on the record (clockwise from up).
+const BIG={paste:{x:70,y:820,len:172,park:0,down:40,box:[0,0,402,874],disc:[314,556,218]},
+           bop:{x:384,y:136,len:101,park:180,down:213,box:[311,140,91,300],disc:[241,287,129]}};
+function bigArm(len){return `<svg viewBox="-24 ${-(len+24)} 48 ${len+52}" width="48" height="${len+52}" style="left:-24px;top:${-(len+24)}px"><rect x="-7" y="10" width="14" height="16" rx="3" fill="var(--arm)"/><path d="M0 0L0 ${-(len-28)}L-9 ${-(len-8)}" stroke="var(--arm)" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="-16" y="${-(len+4)}" width="13" height="12" rx="2" fill="var(--arm)" transform="rotate(-20 -9 ${-len})"/><circle r="14" fill="var(--armbase)"/><circle r="7" fill="none" stroke="var(--arm)" stroke-width="1.6"/><circle r="3" fill="var(--arm)"/></svg>`}
+function close(){st.open=false}
+function render(){
+  const v=V[st.v];
+  $('phone').className='phone p-'+st.look;
+  $('screen').style.backgroundImage=`url(${IMG[st.at]}-${st.look}.webp)`;
+  const onHome=st.at!=='settings';
+  const f=v.key==='f',g=v.key==='g',h=v.key==='h';
+  $('rec').style.display=onHome&&!f&&!g&&!h?'':'none';
+  $('gear').style.display=h&&st.at==='paste'?'':'none';
+  $('saved').style.display=h&&st.at==='paste'&&st.saved==='deezer'?'':'none';
+  document.querySelectorAll('[data-saved]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.saved===st.saved)));
+  $('back').style.display=st.at==='paste'?'none':'';
+  const o=st.open&&onHome;
+  $('menu').classList.toggle('on',o&&v.key==='a');
+  $('sheet').classList.toggle('on',o&&v.key==='b');
+  $('dim').classList.toggle('on',o&&v.key==='b');
+  const needle=v.key==='d'||v.key==='e';
+  $('arm').style.display=needle&&onHome?'':'none';
+  $('arm').classList.toggle('down',o&&needle);
+  $('arm').classList.toggle('ghost',v.key==='e'&&!o);
+  $('pills').classList.toggle('on',o&&(v.key==='c'||needle||g));
+  $('pills').classList.toggle('center',g);
+  $('tb').style.display=f&&onHome?'':'none';
+  $('tb').classList.toggle('on',o&&f);
+  $('tb').setAttribute('aria-expanded',String(o&&f));
+  $('stack').classList.toggle('on',o&&f);
+  const b=BIG[st.at];
+  $('big').style.display=g&&b?'':'none';
+  $('sheenbox').style.display=g&&b?'':'none';
+  if(g&&b){
+    if($('big').dataset.at!==st.at){$('big').innerHTML=bigArm(b.len);$('big').dataset.at=st.at}
+    Object.assign($('big').style,{left:b.x+'px',top:b.y+'px',transform:`rotate(${o?b.down:b.park}deg)`});
+    const [bx,by,bw,bh]=b.box,[cx,cy,r]=b.disc;
+    Object.assign($('sheenbox').style,{left:bx+'px',top:by+'px',width:bw+'px',height:bh+'px'});
+    Object.assign($('sheen').style,{left:(cx-r-bx)+'px',top:(cy-r-by)+'px',width:2*r+'px',height:2*r+'px'});
+  }
+  $('sheen').classList.toggle('on',o&&g);
+  $('pills').classList.toggle('wide',needle);
+  $('rec').classList.toggle('spin',o&&v.key==='c');
+  $('rec').classList.toggle('playing',o&&needle);
+  $('rec').setAttribute('aria-expanded',String(o));
+  $('vlabel').textContent=`${v.key.toUpperCase()} (${v.name})`;
+  $('notes').innerHTML=`<h2>${v.title}</h2>${v.body}`;
+  document.querySelectorAll('[data-screen]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screen===st.screen)));
+  document.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.look===st.look)));
+  const where={paste:'Paste screen',bop:'Bop page',settings:'Settings'}[st.at];
+  $('state').textContent=`variant ${v.key.toUpperCase()} · ${where} · ${st.look} · ${o?'menu open':'menu closed'}`;
+}
+function go(dir){st.v=(st.v+dir+V.length)%V.length;close();history.replaceState(null,'','#'+V[st.v].key);render()}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,[contenteditable]'))return;if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1);if(e.key==='Escape'){close();render()}});
+$('rec').onclick=e=>{e.stopPropagation();st.open=!st.open;render()};
+$('arm').onclick=e=>{e.stopPropagation();st.open=!st.open;render()};
+$('tb').onclick=e=>{e.stopPropagation();st.open=!st.open;render()};
+$('big').onclick=e=>{e.stopPropagation();st.open=!st.open;render()};
+$('gear').onclick=e=>{e.stopPropagation();close();st.at='settings';render()};
+document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>{st.saved=b.dataset.saved;render()});
+$('dim').onclick=()=>{close();render()};
+$('screen').onclick=()=>{if(st.open){close();render()}};
+$('back').onclick=()=>{st.at=st.at==='settings'?st.screen:'paste';if(st.at==='paste')st.screen='paste';close();render()};
+let t;
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=e=>{e.stopPropagation();close();
+  if(b.dataset.go==='settings'){st.at='settings'}else{$('toast').classList.add('on');clearTimeout(t);t=setTimeout(()=>$('toast').classList.remove('on'),1800)}
+  render()});
+document.querySelectorAll('[data-screen]').forEach(b=>b.onclick=()=>{st.screen=st.at=b.dataset.screen;close();render()});
+document.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{st.look=b.dataset.look;render()});
+window.addEventListener('hashchange',()=>{fromHash();close();render()});
+fromHash();render();
+}
+</script>
+</body>
+</html>
