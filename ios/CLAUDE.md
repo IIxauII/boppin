@@ -27,8 +27,10 @@ runs in compatibility mode.
 - `Share/`: the Share entry, a share extension embedded in the boppin app as `Share.appex`, named "boppin"
   in the share sheet, where it shows the boppin app's icon. `ShareViewController` is its entry point: a
   UIKit class hosting the SwiftUI `ShareScreen` and opening the Second share sheet. What it does lives in
-  `ShareEntry` and `SharedText` in BoppinKit, where unit tests reach it. It never logs or keeps the shared
-  text, and never writes the clipboard: copying is the Second share sheet's own Copy.
+  `ShareEntry` and `SharedText` in BoppinKit, where unit tests reach it: after 2 s it says the music app is
+  taking a while, at 15 s it gives up as the music app not answering. `ShareScreen` and `TurningRecord` are in
+  BoppinKit too, so the boppin app shows them as well. It never logs the shared text, and keeps it in memory only
+  for Try again. It never writes the clipboard: copying is the Second share sheet's own Copy.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
@@ -60,6 +62,10 @@ commit before it is ready.
   the code as `BuildSettings` in BoppinKit. They are build settings because a UI test's launch arguments never
   reach the share entry. A screen that reads the API, or draws something that moves on its own, reads them
   there.
+- The Share entry's own screens are reached without a share sheet: in a Screens run, the boppin app launched
+  with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
+  build ignores it. A `https://stand-in.test/<name>` text names the stand-in's answer, and a hand-written one
+  with `holdSeconds` holds it, for the wait.
 - Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
@@ -95,7 +101,7 @@ an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds 
 and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
 iOS's.
 
-- It runs on a PR that changes the Share entry (`Share/`), the claim file or its rule
+- It runs on a PR that changes the Share entry (`Share/`, or a file whose name starts with `Share`), the claim file or its rule
   (`../website/public/.well-known/`, `../website/public/_headers`), an `.entitlements` file or a file whose
   name has `Claim` in it (the boppin app's code for Claimed links), and by hand from the Actions tab. The
   Share entry and the Claimed links' code go where those paths find them, or into the workflow's `paths`.

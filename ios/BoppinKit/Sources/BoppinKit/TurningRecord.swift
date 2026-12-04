@@ -1,18 +1,23 @@
-import BoppinKit
+#if canImport(UIKit)
 import SwiftUI
 
 /// boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
 /// glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast
 /// or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion. On a Bop page its label
-/// is the cover.
-struct TurningRecord: View {
+/// is the cover. Here, not in the boppin app, because the Share entry shows it too.
+public struct TurningRecord: View {
     let playing: Bool
     var label: Image?
     @State private var turntable = Turntable()
     @State private var tapped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+    public init(playing: Bool, label: Image? = nil) {
+        self.playing = playing
+        self.label = label
+    }
+
+    public var body: some View {
         Group {
             if BuildSettings.main.screensRun || reduceMotion {
                 RecordFace(degrees: 0, label: label)
@@ -113,5 +118,6 @@ private struct RecordFace: View {
 
 extension Color {
     /// boppin.de's `--vinyl`.
-    static let vinyl = Color(red: 11 / 255, green: 11 / 255, blue: 11 / 255)
+    public static let vinyl = Color(red: 11 / 255, green: 11 / 255, blue: 11 / 255)
 }
+#endif

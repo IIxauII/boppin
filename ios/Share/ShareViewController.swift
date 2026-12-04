@@ -11,7 +11,11 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let screen = UIHostingController(rootView: ShareScreen(entry: entry) { [weak self] in self?.close() })
+        let screen = UIHostingController(rootView: ShareScreen(
+            entry: entry,
+            tryAgain: { [weak self] in self?.tryAgain() },
+            close: { [weak self] in self?.close() }
+        ))
         addChild(screen)
         screen.view.frame = view.bounds
         screen.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -34,6 +38,13 @@ final class ShareViewController: UIViewController {
     private func bop(_ shared: String) async {
         await entry.bop(shared)
         openSecondShareSheet()
+    }
+
+    private func tryAgain() {
+        Task {
+            await entry.tryAgain()
+            openSecondShareSheet()
+        }
     }
 
     private func openSecondShareSheet() {
