@@ -59,7 +59,8 @@ commit before it is ready.
   hides its blinking cursor: the workflow passes `BOPPIN_API_BASE` and `BOPPIN_SCREENS_RUN=YES`, which reach
   the code as `BuildSettings` in BoppinKit. They are build settings because a UI test's launch arguments never
   reach the share entry. A screen that reads the API, or draws something that moves on its own, reads them
-  there.
+  there. Each launch in a Screens run starts with no Saved music app (`BoppinApp`), so a test that saves one
+  never reorders another test's Bop page.
 - Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with

@@ -3,16 +3,17 @@ import SwiftUI
 import UIKit
 
 /// A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album
-/// beside Copy and Share, then the music apps in the Worker's order cut at `shown`, the rest behind More apps.
+/// beside Copy and Share, then the music apps, the Saved music app first, cut at `shown`, the rest behind More apps.
 struct BopPage: View {
     let bop: Bop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
+    @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         let passOn = PassOn(bop)
-        let order = MusicAppOrder(bop)
+        let order = MusicAppOrder(bop, saved: saved.id)
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
         let meta = textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
@@ -206,7 +207,7 @@ private struct MusicAppRow: View {
 
 /// The music app's mark from the asset catalog, or for a music app this build has none for, such as one a newer
 /// Worker added, a neutral round mark with its initial: the music app shows with no app release.
-private struct MusicAppMark: View {
+struct MusicAppMark: View {
     /// A mark grown with the text stops here: past it, it takes the name's room and tells no more.
     static let largest: CGFloat = 44
 
@@ -299,21 +300,36 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`. Links out open in the browser, never in the app.
+/// boppin.de's `.foot`, with Settings. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
     var body: some View {
-        HStack(spacing: 6) {
-            Link(destination: BuildSettings.boppinDe.appending(path: "privacy")) {
-                Text(Texts.privacyLink)
-                    .underline()
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 44)
-            }
+        // Side by side while they fit; at the larger text sizes, one under the other.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { links }
+            VStack(spacing: 0) { links }
         }
         .scaledFont(size: 13, relativeTo: .footnote)
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
+    }
+
+    @ViewBuilder private var links: some View {
+        NavigationLink {
+            SettingsScreen()
+        } label: {
+            footerLink(Texts.settings)
+        }
+        Link(destination: BuildSettings.boppinDe.appending(path: "privacy")) {
+            footerLink(Texts.privacyLink)
+        }
+    }
+
+    private func footerLink(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .underline()
+            .padding(.horizontal, 8)
+            .frame(minHeight: 44)
     }
 }
 

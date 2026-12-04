@@ -108,6 +108,60 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-more-apps", of: app)
     }
 
+    /// Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music
+    /// apps, and Ask each time clears it. A Screens run starts each launch with none saved (`BoppinApp`).
+    @MainActor func testSettingsSetsAndClearsTheSavedMusicApp() throws {
+        try XCTSkipIf(largestText, "Settings is left out of the largest text size pass")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        let deezerRow = link("Open in Deezer", in: app)
+        let spotifyRow = link("Open in Spotify", in: app)
+        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
+
+        openSettings(in: app)
+        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        XCTAssertTrue(openLinksIn.label.contains("Ask each time"), "a Saved music app before one was set: \(openLinksIn.label)")
+        XCTAssertTrue(link("Privacy and terms", in: app).exists, "no Privacy and terms in Settings")
+        XCTAssertTrue(link("Source code", in: app).exists, "no Source code in Settings")
+        capture("settings", of: app)
+
+        openLinksIn.tap()
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
+        capture("settings-open-links-in", of: app)
+        deezer.tap()
+        XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
+
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
+
+        openSettings(in: app)
+        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        openLinksIn.tap()
+        let askEachTime = app.buttons["Ask each time"]
+        XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
+        askEachTime.tap()
+        XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
+    }
+
+    /// Scrolls the Bop page to its footer and taps Settings.
+    @MainActor private func openSettings(in app: XCUIApplication) {
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings in the Bop page's footer")
+        for _ in 1...10 where !settings.isHittable {
+            app.swipeUp()
+        }
+        settings.tap()
+    }
+
+    @MainActor private func label(of element: XCUIElement, contains text: String) -> Bool {
+        let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
+        return XCTWaiter().wait(for: [said], timeout: 5) == .completed
+    }
+
     /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
     /// iOS Oldest OS run.
     @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {

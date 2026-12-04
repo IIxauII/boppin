@@ -18,29 +18,34 @@ private func link(_ id: String) -> MusicAppLink {
     MusicAppLink(id: id, name: id, url: URL(string: "https://example.com/\(id)")!, real: true)
 }
 
-/// The cases where the Saved music app moves nothing: none saved, saved first already, or saved but not in the order.
-/// Moving it to the front comes with the Saved music app (#110), which reads the rest.
-@Test func theMusicAppsAreCutAtShownAsTheOrderRuleCasesSay() throws {
+@Test func theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay() throws {
     let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-first.json")
-    let unmoved = try JSONDecoder().decode(OrderRuleCases.self, from: Data(contentsOf: file)).cases
-        .filter { $0.shows + $0.moreApps == $0.workerOrder }
-    #expect(unmoved.count >= 4)
-    for rule in unmoved {
-        let order = MusicAppOrder(rule.workerOrder.map(link), shown: rule.shown)
-        #expect(order.shown.map(\.id) == rule.shows, "\(rule.workerOrder) cut at \(rule.shown)")
-        #expect(order.more.map(\.id) == rule.moreApps, "\(rule.workerOrder) cut at \(rule.shown)")
+    let rules = try JSONDecoder().decode(OrderRuleCases.self, from: Data(contentsOf: file)).cases
+    #expect(rules.count >= 11)
+    for rule in rules {
+        let order = MusicAppOrder(rule.workerOrder.map(link), shown: rule.shown, saved: rule.savedMusicApp)
+        let said = "\(rule.savedMusicApp ?? "none") saved, \(rule.workerOrder) cut at \(rule.shown)"
+        #expect(order.shown.map(\.id) == rule.shows, "\(said)")
+        #expect(order.more.map(\.id) == rule.moreApps, "\(said)")
     }
 }
 
 @Test func aMusicAppNoBoppinAppKnowsKeepsItsPlaceBeforeTheCut() async throws {
     let bop = try await Answers.bop("bop/answers/by-hand/v1/bops/unknown-music-app.json")
-    let order = MusicAppOrder(bop)
+    let order = MusicAppOrder(bop, saved: nil)
     #expect(order.shown.map(\.id) == ["spotify", "napster", "youtube", "amazon", "apple"])
     #expect(order.more.map(\.id) == ["deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"])
 }
 
 @Test func aShownBeyondTheListShowsEveryMusicAppAndNoneBehindMoreApps() {
-    let order = MusicAppOrder(["spotify", "deezer"].map(link), shown: 5)
+    let order = MusicAppOrder(["spotify", "deezer"].map(link), shown: 5, saved: nil)
     #expect(order.shown.map(\.id) == ["spotify", "deezer"])
     #expect(order.more.isEmpty)
+}
+
+@Test func theSavedMusicAppMovesToTheFrontOfABopsMusicApps() async throws {
+    let bop = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    let order = MusicAppOrder(bop, saved: "tidal")
+    #expect(order.shown.map(\.id) == ["tidal", "spotify", "youtube", "amazon", "apple"])
+    #expect(order.more.first?.id == "deezer")
 }

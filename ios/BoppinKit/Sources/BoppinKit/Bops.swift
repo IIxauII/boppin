@@ -33,7 +33,7 @@ public struct MusicAppLink: Decodable, Equatable, Hashable, Sendable {
 
 /// Why a paste ended in no bop: a code the boppin app picks its text by, the values that text needs, and
 /// whether trying again can help. Unknown codes are kept as they come (`Texts.says`).
-public struct Refusal: Decodable, Equatable, Hashable, Sendable {
+public struct Refusal: Error, Decodable, Equatable, Hashable, Sendable {
     public let code: String
     public let values: [String: String]
     public let canRetry: Bool
@@ -118,11 +118,9 @@ public struct BoppinAPI: Sendable {
     /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
     /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
     public func makeBop(from text: String) async -> PasteOutcome {
-        var request = URLRequest(url: base.appending(path: "api/v1/bops"))
+        var request = request("api/v1/bops")
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = try? JSONEncoder().encode(["text": text])
         let data: Data
         do {
@@ -139,6 +137,50 @@ public struct BoppinAPI: Sendable {
             return .refused(refused.refusal)
         }
         return .refused(.notBoppinsAnswer)
+    }
+
+    /// Every music app a bop can open in, in the Worker's order for the request's country: what the Saved music app is
+    /// picked from. Asked for with nothing about the person, the Saved music app included.
+    public func musicApps() async -> Result<MusicApps, Refusal> {
+        let data: Data
+        do {
+            data = try await transport(request("api/v1/music-apps")).0
+        } catch {
+            return .failure(.noConnection)
+        }
+        let decoder = JSONDecoder()
+        if let listed = try? decoder.decode(MusicApps.self, from: data) {
+            return .success(listed)
+        }
+        if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
+            return .failure(refused.refusal)
+        }
+        return .failure(.notBoppinsAnswer)
+    }
+
+    private func request(_ path: String) -> URLRequest {
+        var request = URLRequest(url: base.appending(path: path))
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
+        return request
+    }
+}
+
+/// What `GET /api/v1/music-apps` answers (`../libs/catalog/answers/README.md`).
+public struct MusicApps: Decodable, Equatable, Sendable {
+    /// How many of `musicApps` a Bop page shows before More apps.
+    public let shown: Int
+    public let musicApps: [MusicApp]
+}
+
+/// A music app a bop can open in. `id` is a String, not a closed list, as `MusicAppLink`'s.
+public struct MusicApp: Decodable, Equatable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
     }
 }
 
