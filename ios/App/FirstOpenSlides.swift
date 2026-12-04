@@ -269,9 +269,10 @@ struct NextTimeCard: View {
                         .foregroundStyle(.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) { buttons }
-                    VStack(spacing: 8) { buttons }
+                // Stacked, as on the slides: side by side in a ViewThatFits, the audit found their text couldn't grow.
+                VStack(spacing: 8) {
+                    WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
+                    WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }
                 }
             }
             .padding(16)
@@ -282,10 +283,5 @@ struct NextTimeCard: View {
             .accessibilityElement(children: .contain)
             .onAppear { AccessibilityNotification.Announcement(question).post() }
         }
-    }
-
-    @ViewBuilder private var buttons: some View {
-        WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
-        WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }
     }
 }
