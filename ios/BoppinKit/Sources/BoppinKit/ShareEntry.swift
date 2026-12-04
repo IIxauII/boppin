@@ -44,7 +44,7 @@ public enum SharedText {
     /// Most music apps share a text with one link in it, some the link alone, some a text and the link side by
     /// side (#53). A text with a link goes as it came; else the link; else the text, for the Worker to answer.
     public static func pick(texts: [String], links: [URL]) -> String {
-        if let text = texts.first(where: { PasteBoxRules.onPaste($0) == .bop }) { return text }
+        if let text = texts.first(where: { PasteBoxRules.onArrival($0, arrived: .pasted) == .bop }) { return text }
         if let link = links.first { return link.absoluteString }
         return texts.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
     }
