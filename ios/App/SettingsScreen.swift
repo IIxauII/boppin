@@ -81,6 +81,9 @@ private struct LinkOut: View {
                 Image(systemName: "arrow.up.right").accessibilityHidden(true)
             }
         }
+        // A List tints a link's text with the accent colour over its own style; the system blue on white fails the
+        // contrast audit.
+        .tint(.primary)
     }
 }
 
