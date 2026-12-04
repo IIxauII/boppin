@@ -174,9 +174,14 @@ final class ScreensTests: XCTestCase {
         waitForTheCover(in: app)
         let deezer = link("Open in Deezer", in: app)
         XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
-        for _ in 1...10 where !deezer.isHittable {
+        // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
+        // from run to run.
+        let footer = link("Privacy and terms", in: app)
+        for _ in 1...10 where !footer.isHittable {
             app.swipeUp()
         }
+        app.swipeUp()
+        XCTAssertTrue(deezer.isHittable, "Deezer is off screen at the end of the Bop page")
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         defer {
             safari.terminate()
