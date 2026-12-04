@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 public final class ShareEntry {
     public enum State: Equatable, Sendable {
         case bopping
+        /// Still bopping after `takingAWhileAfter`: the music app is taking a while.
+        case takingAWhile
         case refused(Refusal)
         /// The Second share sheet opens with this link and nothing beside it: never the website's `?made=1`.
         case handingOver(URL)
@@ -19,22 +21,96 @@ public final class ShareEntry {
         }
     }
 
+    public typealias Sleep = @Sendable (Duration) async throws -> Void
+
+    /// When a wait starts saying the music app is taking a while, and when it gives up with the music app not
+    /// answering (#53), so a person is never stuck.
+    public nonisolated static let takingAWhileAfter = Duration.seconds(2)
+    public nonisolated static let givesUpAfter = Duration.seconds(15)
+
     public private(set) var state = State.bopping
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
+    private let sleep: Sleep
+    /// What was shared, for Try again; never logged, and gone with the Share entry.
+    private var shared: String?
+    private var waiting = false
 
-    public init(api: BoppinAPI) {
+    public init(api: BoppinAPI, sleep: @escaping Sleep = { try await Task.sleep(for: $0) }) {
         makeBop = { text in await api.makeBop(from: text) }
+        self.sleep = sleep
     }
 
-    /// Makes the bop for `shared` as it came. The text is never logged or kept: shared text often names the sharer.
+    /// Only where trying again can help: a music app that didn't answer, or no connection.
+    public var canTryAgain: Bool {
+        state.refusal?.canRetry ?? false
+    }
+
+    /// What a refusal says in the Share entry: its own text alone. Its "Paste a … song link" would make no sense in
+    /// a share sheet, which has nothing to paste into.
+    public nonisolated static func says(_ refusal: Refusal, locale: Locale = .current) -> String {
+        Texts.says(refusal, locale: locale, withHint: false)
+    }
+
+    /// Makes the bop for `shared` as it came. The text is never logged: shared text often names the sharer.
     public func bop(_ shared: String) async {
+        guard !waiting else { return }
+        waiting = true
+        defer { waiting = false }
+        self.shared = shared
         state = .bopping
-        switch await makeBop(shared) {
+        switch await answerOrGiveUp(shared) {
         case .made(let bop, _):
             state = .handingOver(PassOn(bop).link)
         case .refused(let refusal):
             state = .refused(refusal)
+        }
+    }
+
+    public func tryAgain() async {
+        guard canTryAgain, let shared else { return }
+        await bop(shared)
+    }
+
+    private enum Step: Sendable {
+        case answered(PasteOutcome)
+        case takingAWhile
+        case gaveUp
+        case cancelled
+    }
+
+    private func answerOrGiveUp(_ shared: String) async -> PasteOutcome {
+        let makeBop = makeBop, sleep = sleep
+        return await withTaskGroup(of: Step.self) { group in
+            group.addTask { .answered(await makeBop(shared)) }
+            group.addTask { await Self.step(.takingAWhile, after: Self.takingAWhileAfter, sleep: sleep) }
+            group.addTask { await Self.step(.gaveUp, after: Self.givesUpAfter, sleep: sleep) }
+            while let step = await group.next() {
+                switch step {
+                case .takingAWhile:
+                    state = .takingAWhile
+                case .answered(let outcome):
+                    group.cancelAll()
+                    return outcome
+                case .gaveUp:
+                    // The request is cancelled with the waits: an answer after giving up is never shown. Giving up
+                    // says what an answer that isn't boppin's says: the music app isn't answering.
+                    group.cancelAll()
+                    return .refused(.notBoppinsAnswer)
+                case .cancelled:
+                    continue
+                }
+            }
+            return .refused(.notBoppinsAnswer)
+        }
+    }
+
+    private nonisolated static func step(_ step: Step, after wait: Duration, sleep: Sleep) async -> Step {
+        do {
+            try await sleep(wait)
+            return step
+        } catch {
+            return .cancelled
         }
     }
 }

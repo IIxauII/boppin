@@ -11,6 +11,7 @@ public enum Texts {
     public static var copied: LocalizedStringResource { text("copied") }
     public static var share: LocalizedStringResource { text("share") }
     public static var close: LocalizedStringResource { text("close") }
+    public static var takingAWhile: LocalizedStringResource { text("takingAWhile") }
     public static var listenOn: LocalizedStringResource { text("listenOn") }
     public static var moreMusicApps: LocalizedStringResource { text("moreMusicApps") }
     public static var expanded: LocalizedStringResource { text("expanded") }

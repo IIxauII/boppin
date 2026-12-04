@@ -87,6 +87,43 @@ final class ScreensTests: XCTestCase {
         lookAt("share-second-sheet")
     }
 
+    /// The Share entry waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
+    @MainActor func testTheShareEntryTakingAWhileThenGivingUp() {
+        let app = shareEntry("bop/v1/bops/answers-after-20-s")
+        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: 12), "no taking a while")
+        XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
+        XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
+        capture("share-entry-waiting", of: app)
+
+        let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
+        XCTAssertTrue(notAnswering.waitForExistence(timeout: 20), "didn't give up at 15 s")
+        let tryAgain = app.buttons["Try again"]
+        XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
+        XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
+        capture("share-entry-not-answering", of: app)
+
+        tryAgain.tap()
+        XCTAssertTrue(app.staticTexts["bopping"].waitForExistence(timeout: 5), "Try again didn't bop again")
+    }
+
+    /// A refused share: its own text without "Paste a … song link", and Close alone.
+    @MainActor func testARefusalInTheShareEntry() {
+        let app = shareEntry("paste/v1/bops/not-a-source-music-app")
+        XCTAssertTrue(app.staticTexts["Tidal links can't be converted yet."].waitForExistence(timeout: answered), "no refusal, or one with its hint")
+        XCTAssertTrue(app.buttons["Close"].exists, "no Close")
+        XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
+        capture("share-entry-refusal", of: app)
+    }
+
+    /// The boppin app showing the Share entry's screens for a share of a link that names the stand-in's answer
+    /// (`../App/ShareEntryForScreens.swift`), with no share sheet.
+    @MainActor private func shareEntry(_ answer: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ShareEntry", "https://stand-in.test/\(answer)"]
+        app.launch()
+        return app
+    }
+
     /// The hand-written answer's Napster, which no boppin app has a mark for, shows in its place before the cut.
     @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
         let app = paste("bop/v1/bops/unknown-music-app")

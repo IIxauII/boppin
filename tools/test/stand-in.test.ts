@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
@@ -58,6 +60,22 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
     const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
     expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+  });
+
+  it("holds a hand-written answer for its holdSeconds, so a UI test sees a wait", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "stand-in-"));
+    try {
+      const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops");
+      mkdirSync(libFolder, { recursive: true });
+      writeFileSync(join(libFolder, "slow.json"), JSON.stringify({ byHand: "slow", request: "POST /api/v1/bops", status: 200, holdSeconds: 0.4, body: { held: true } }));
+      standIn = await startStandIn({ answers: [], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
+      const started = performance.now();
+      const response = await fetch(`${standIn.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text: "https://stand-in.test/bop/v1/bops/slow" }) });
+      expect(await response.json()).toEqual({ held: true });
+      expect(performance.now() - started).toBeGreaterThanOrEqual(400);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {
