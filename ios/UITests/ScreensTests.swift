@@ -276,15 +276,10 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
 
-        for _ in 1...10 where !footer.isHittable {
-            app.swipeUp()
-        }
-        print("BOPPIN-DIAG before second trip: footer \(footer.isHittable), deezer \(deezer.isHittable)")
         deezer.tap()
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
-        print("BOPPIN-DIAG after second trip: footer \(footer.isHittable), title \(app.staticTexts["Never Gonna Give You Up"].isHittable)")
     }
 
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
