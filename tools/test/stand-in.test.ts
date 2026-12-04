@@ -45,6 +45,17 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await unnamed.json()).toEqual(answer("bop", "known-song.json").body);
   });
 
+  it("answers words typed for Suggestions with the answer a bare stand-in.test/<name> names, which the boppin app sends as words", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}paste/answers/saved`] });
+    const suggest = (text: string) => fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"));
+
+    expect(await (await suggest("stand-in.test/paste/v1/suggestions/words")).json()).toEqual(answer("words.json").body);
+    expect(await (await suggest("  stand-in.test/paste/v1/suggestions/none-found  ")).json()).toEqual(answer("none-found.json").body);
+    expect(await (await suggest("blinding lights")).json()).toEqual(answer("isrc.json").body);
+  });
+
   it("answers with a hand-written answer only when a pasted stand-in.test link names it, its byHand note left out as the Worker would", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`, `${libs}paste/answers/by-hand`] });

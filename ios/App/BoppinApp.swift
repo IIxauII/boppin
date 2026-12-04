@@ -11,6 +11,7 @@ struct BoppinApp: App {
         let saved = Self.savedMusicAppAtLaunch()
         _savedMusicApp = State(initialValue: saved)
         _firstOpen = State(initialValue: Self.firstOpenAtLaunch(saved: saved))
+        _ = Keyboard.shared
     }
 
     var body: some Scene {
