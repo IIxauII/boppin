@@ -35,18 +35,70 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker", of: app)
     }
 
+    /// The Share entry from end to end, as a person uses it, and never retried: share a page from Safari, tap boppin,
+    /// and the Second share sheet opens by itself with the short link. Safari shares the stand-in's own address,
+    /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
+    @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        // Installed and opened once, so the share sheet lists its Share entry.
+        XCUIApplication().launch()
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        // Launched from Safari, the next test's app would show a back link to it in the status bar.
+        defer {
+            safari.terminate()
+            XCUIDevice.shared.press(.home)
+        }
+        safari.launch()
+        safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
+        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
+        // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
+        for _ in 1...4 {
+            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
+            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+            button.tap()
+        }
+
+        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
+        // Safari keeps Share behind More where the toolbar is short of room.
+        let more = safari.buttons["MoreMenuButton"]
+        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
+            more.tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
+        share.tap()
+
+        let boppin = NSPredicate(format: "label == 'boppin'")
+        let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
+        let listed = entry.waitForExistence(timeout: 15)
+        lookAt("share-first-sheet")
+        XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
+        // A new Share entry goes at the end of the row of apps, off a small screen.
+        let row = safari.collectionViews.containing(boppin).firstMatch
+        for _ in 1...4 where !entry.isHittable && row.exists {
+            row.swipeLeft()
+        }
+        entry.tap()
+
+        // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
+        let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
+        XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
+        lookAt("share-second-sheet")
+    }
+
     /// The hand-written answer's Napster, which no boppin app has a mark for, shows in its place before the cut.
     @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
         let app = paste("bop/v1/bops/unknown-music-app")
-        XCTAssertTrue(app.links["Open in Napster"].waitForExistence(timeout: answered), "no row for the unknown music app")
+        XCTAssertTrue(link("Open in Napster", in: app).waitForExistence(timeout: answered), "no row for the unknown music app")
         waitForTheCover(in: app)
         capture("bop-page-unknown-music-app", of: app)
         let more = app.buttons["More apps"]
         XCTAssertTrue(more.exists, "no More apps")
-        XCTAssertFalse(app.links["Open in Deezer"].exists, "Deezer shows before More apps is opened")
+        XCTAssertFalse(link("Open in Deezer", in: app).exists, "Deezer shows before More apps is opened")
         more.tap()
-        XCTAssertTrue(app.links["Open in Deezer"].waitForExistence(timeout: 5), "More apps didn't open")
-        let footer = app.links["Privacy and terms"]
+        XCTAssertTrue(link("Open in Deezer", in: app).waitForExistence(timeout: 5), "More apps didn't open")
+        let footer = link("Privacy and terms", in: app)
         XCTAssertTrue(footer.waitForExistence(timeout: 5), "no footer under the music apps")
         // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
         for _ in 1...10 where !footer.isHittable {
@@ -54,6 +106,12 @@ final class ScreensTests: XCTestCase {
         }
         app.swipeUp()
         capture("bop-page-more-apps", of: app)
+    }
+
+    /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
+    /// iOS Oldest OS run.
+    @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
     /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ.
@@ -99,12 +157,25 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
     }
 
+    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
+    /// Screens does, on the newest iOS; iOS Oldest OS doesn't.
+    @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
+        let name = take(screen, into: "SCREENS_DIR")
+        if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
+            audit(app, screen: name, largestText: largestText)
+        }
+    }
+
+    /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
+    /// nor audited.
+    @MainActor private func lookAt(_ screen: String) {
+        take(screen, into: "LOOKED_AT_DIR")
+    }
+
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
     /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
-    /// theme in `THEME`. Written to `SCREENS_DIR` when the run names one, and attached to the test either way.
-    /// Then audits the screen when the run asks for it in `AUDIT`: iOS Screens does, on the newest iOS; iOS
-    /// Oldest OS doesn't.
-    @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
+    /// theme in `THEME`. Written to the folder the run names in `folder`, and attached to the test either way.
+    @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
         let environment = ProcessInfo.processInfo.environment
         let shot = XCUIScreen.main.screenshot()
         let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
@@ -112,12 +183,10 @@ final class ScreensTests: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
-        if let folder = environment["SCREENS_DIR"] {
-            let file = URL(fileURLWithPath: folder).appendingPathComponent("\(name).png")
+        if let path = environment[folder] {
+            let file = URL(fileURLWithPath: path).appendingPathComponent("\(name).png")
             XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
         }
-        if environment["AUDIT"] == "YES" {
-            audit(app, screen: name, largestText: largestText)
-        }
+        return name
     }
 }
