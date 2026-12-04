@@ -97,6 +97,19 @@ jobs:
           [ "$name" = AppIcon ] || { echo "::error::The boppin app's icon is \"$name\", not AppIcon"; exit 1; }
           echo "The boppin app's icon: $name"
 
+      # The share sheet lists it by this name, with the boppin app's icon. Texts reads BoppinKit's bundle,
+      # which a share extension that links the package must carry too, or the Share entry stops on its first word.
+      - name: The Share entry is in the boppin app, named boppin, with its texts
+        run: |
+          share="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns/Share.appex"
+          name="$(plutil -extract CFBundleDisplayName raw "$share/Info.plist")"
+          [ "$name" = boppin ] || { echo "::error::The Share entry is named \"$name\", not boppin"; exit 1; }
+          point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$share/Info.plist")"
+          [ "$point" = com.apple.share-services ] || { echo "::error::The Share entry is a $point extension, not a share extension"; exit 1; }
+          find "$share" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
+            || { echo "::error::The Share entry has no BoppinKit texts"; find "$share" -maxdepth 3; exit 1; }
+          echo "The Share entry: $name, a $point extension, with BoppinKit's texts"
+
   # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
   # Catalog affects only the iOS boppin app, so this is where that edit fails.
   texts:

@@ -14,8 +14,8 @@ on:
         type: string
   workflow_dispatch:
   # The claim file is served as JSON by a rule in _headers. The Share entry and the boppin app's code for
-  # Claimed links don't exist yet (#114, #113): their folder and file names are this list's guess, and
-  # ios/CLAUDE.md asks them to fit it.
+  # Claimed links don't exist yet (#113): its file names are this list's guess, and ios/CLAUDE.md asks
+  # it to fit them.
   pull_request:
     paths:
       - ios/Share/**
@@ -161,12 +161,14 @@ jobs:
           node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
           curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
-      # TEST_RUNNER_ variables reach the UI tests without the prefix.
+      # TEST_RUNNER_ variables reach the UI tests without the prefix. Nothing is compared here, so the screens
+      # Screens only looks at go with the others.
       - name: UI tests
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          TEST_RUNNER_THEME=light TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_STAND_IN="$STAND_IN" \
+          TEST_RUNNER_THEME=light TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
+            TEST_RUNNER_STAND_IN="$STAND_IN" \
             xcodebuild test-without-building \
             -xctestrun "$xctestrun" \
             -destination "id=$UDID" \

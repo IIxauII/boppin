@@ -59,7 +59,7 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mkdir -p "$OUT/screens" "$OUT/diffs"
+          mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
           echo "$HEAD_SHA" > "$OUT/commit.txt"
           echo "Screens of $HEAD_SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -124,7 +124,8 @@ jobs:
       # One pass per theme, then one light at the largest text size (#53), the simulator's appearance and text
       # size set before the app launches: the appearance set from inside a test left the app light on iOS 27.2.
       # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
-      # audited, on this newest iOS only. A failing pass doesn't skip the others, so its screens are still compared.
+      # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
+      # to looked-at/, never compared. A failing pass doesn't skip the others, so its screens are still compared.
       - name: UI tests, light, dark, and light at the largest text size
         id: tests
         run: |
@@ -138,7 +139,8 @@ jobs:
             xcrun simctl ui "$UDID" appearance "$theme"
             xcrun simctl ui "$UDID" content_size "$size"
             TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$text" TEST_RUNNER_AUDIT=YES \
-              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_STAND_IN="$STAND_IN" \
+              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+              TEST_RUNNER_STAND_IN="$STAND_IN" \
               xcodebuild test-without-building \
               -project ios/Boppin.xcodeproj \
               -scheme Boppin \

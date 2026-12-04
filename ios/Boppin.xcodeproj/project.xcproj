@@ -41,6 +41,20 @@
       ],
     }, {
       "kind": "folder",
+      "path": "Share",
+      "target-membership": [
+        "Share",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Share",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -50,6 +64,7 @@
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -60,6 +75,35 @@
       "id": "B0BB1E000000000000000001",
       "product": "Products/Boppin.app",
       "product-type": "application",
+      "dependencies": [
+        "Share",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "App/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)",
+        "PRODUCT_NAME": "Boppin",
+      },
+    }, {
+      "name": "Share",
+      "id": "B0BB1E000000000000000002",
+      "product": "Products/Share.appex",
+      "product-type": "app-extension",
       "build-phases": [
         "compile-sources",
         "frameworks",
@@ -72,9 +116,11 @@
         },
       ],
       "build-settings": {
-        "INFOPLIST_FILE": "App/Info.plist",
-        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)",
-        "PRODUCT_NAME": "Boppin",
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "Share/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share",
+        "PRODUCT_NAME": "Share",
+        "SKIP_INSTALL": "YES",
       },
     }, {
       "name": "UITests",
