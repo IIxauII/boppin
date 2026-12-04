@@ -118,7 +118,16 @@ public struct BoppinAPI: Sendable {
     /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
     /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
     public func makeBop(from text: String) async -> PasteOutcome {
-        var request = URLRequest(url: base.appending(path: "api/v1/bops"))
+        switch await post(text, to: "api/v1/bops", as: BopAnswer.self) {
+        case .success(let made): .made(made.bop, looking: made.looking)
+        case .failure(let refusal): .refused(refusal)
+        }
+    }
+
+    /// `{ "text": text }` to the endpoint at `path`. The answer is read by the body alone, not the status: a
+    /// proxy's 200 can be a challenge page, and every Refusal says what it is.
+    func post<Answer: Decodable>(_ text: String, to path: String, as answer: Answer.Type) async -> Result<Answer, Refusal> {
+        var request = URLRequest(url: base.appending(path: path))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -128,19 +137,20 @@ public struct BoppinAPI: Sendable {
         do {
             data = try await transport(request).0
         } catch {
-            return .refused(.noConnection)
+            return .failure(.noConnection)
         }
-        // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
         let decoder = JSONDecoder()
-        if let made = try? decoder.decode(BopAnswer.self, from: data) {
-            return .made(made.bop, looking: made.looking)
+        if let answered = try? decoder.decode(Answer.self, from: data) {
+            return .success(answered)
         }
         if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
-            return .refused(refused.refusal)
+            return .failure(refused.refusal)
         }
-        return .refused(.notBoppinsAnswer)
+        return .failure(.notBoppinsAnswer)
     }
 }
+
+extension Refusal: Error {}
 
 private struct BopAnswer: Decodable {
     let bop: Bop
