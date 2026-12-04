@@ -183,7 +183,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(!entry.canTryAgain)
 }
 
-@MainActor @Test func tryAgainIsOfferedExactlyForTheRefusalsThatCanRetry() async throws {
+@MainActor @Test func theShareEntryOffersTryAgainExactlyForTheRefusalsThatCanRetry() async throws {
     var offered: [String] = []
     let files = try Answers.files(in: "paste/answers/saved/v1/bops") + ["paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json"]
     for file in files {
@@ -221,7 +221,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(entry.state == .handingOver(madeLink))
 }
 
-@MainActor @Test func tryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
+@MainActor @Test func theShareEntrysTryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
     let sent = Sent()
     let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json", sent: sent))
     await entry.bop("https://tidal.com/browse/track/1")
