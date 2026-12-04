@@ -17,7 +17,7 @@ struct BoppinApp: App {
         WindowGroup {
             PasteScreen(box: pasteBox)
                 .firstOpenSlides()
-                .nextTimeQuestion()
+                .watchesComingBack()
                 .environment(savedMusicApp)
                 .environment(firstOpen)
         }

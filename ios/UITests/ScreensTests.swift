@@ -177,33 +177,27 @@ final class ScreensTests: XCTestCase {
         for _ in 1...10 where !deezer.isHittable {
             app.swipeUp()
         }
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         defer {
-            XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
+            safari.terminate()
             XCUIDevice.shared.press(.home)
         }
 
         let question = app.staticTexts["Go straight to Deezer next time?"]
         deezer.tap()
-        XCTAssertTrue(leaves(app), "the music app's link didn't leave boppin")
+        // The link opens in Safari, which is waited for: on the runner boppin's own state didn't read as gone within 10 s,
+        // though it had gone.
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
-        // The sheet slides in: the screen is taken where it stops.
-        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: app.buttons["Not now"])
-        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 5), .completed, "no Not now on \"next time?\"")
         capture("next-time", of: app)
         app.buttons["Not now"].tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
 
         deezer.tap()
-        XCTAssertTrue(leaves(app), "the music app's link didn't leave boppin")
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
-    }
-
-    /// Whether the app goes from the front within 10 s: to the background, or suspended there.
-    @MainActor private func leaves(_ app: XCUIApplication) -> Bool {
-        let gone = NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue)
-        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: app)], timeout: 10) == .completed
     }
 
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.

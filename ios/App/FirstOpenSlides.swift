@@ -165,7 +165,7 @@ private struct StepSymbol: View {
 }
 
 /// boppin.de's `.btn`: filled in the page's ink, or outlined.
-private struct WideButton: View {
+struct WideButton: View {
     let label: LocalizedStringResource
     let filled: Bool
     let action: () -> Void
@@ -174,12 +174,18 @@ private struct WideButton: View {
         Button(action: action) {
             Text(label)
                 .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(filled ? Color(uiColor: .systemBackground) : .primary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 52)
                 .background(RoundedRectangle(cornerRadius: 12).fill(filled ? Color.primary : .clear))
-                .outlined(minHeight: 52)
+                .overlay {
+                    if !filled { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong) }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 12))
         }
+        .buttonStyle(.plain)
     }
 }
 
@@ -198,9 +204,9 @@ extension View {
         modifier(FirstOpenSlidesCover())
     }
 
-    /// "Go straight to … next time?", once, when the person comes back from the first music app they opened.
-    func nextTimeQuestion() -> some View {
-        modifier(NextTimeQuestion())
+    /// Tells `FirstOpen` when boppin leaves the front and comes back, which is when "next time?" is asked.
+    func watchesComingBack() -> some View {
+        modifier(ComingBack())
     }
 
     /// How to share in Settings and the Bop page's footer: slide 1 alone, closed with Done.
@@ -228,15 +234,11 @@ private struct FirstOpenSlidesCover: ViewModifier {
     }
 }
 
-private struct NextTimeQuestion: ViewModifier {
+private struct ComingBack: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
     @Environment(\.scenePhase) private var scenePhase
-    // Kept after the answer, so the question doesn't empty while the sheet slides away.
-    @State private var question = ""
 
     func body(content: Content) -> some View {
-        // A sheet swiped away is Not now; after a button's answer, answering again changes nothing.
-        let asked = Binding(get: { firstOpen.asking != nil }, set: { if !$0 { firstOpen.answer(yes: false) } })
         content
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -245,32 +247,45 @@ private struct NextTimeQuestion: ViewModifier {
                 default: break
                 }
             }
-            .onChange(of: firstOpen.asking) { _, musicApp in
-                if let musicApp { question = Texts.nextTimeQuestion(musicApp.name) }
-            }
-            // A sheet, not an alert: an alert's text stops growing with the person's text size.
-            .sheet(isPresented: asked) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 24) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(verbatim: firstOpen.asking.map { Texts.nextTimeQuestion($0.name) } ?? question)
-                                .scaledFont(size: 24, weight: .bold, relativeTo: .title2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .accessibilityAddTraits(.isHeader)
-                            Text(Texts.nextTimeDetail)
-                                .scaledFont(size: 17, relativeTo: .body)
-                                .foregroundStyle(.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        VStack(spacing: 8) {
-                            WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
-                            WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }
-                        }
-                    }
-                    .padding(20)
-                    .padding(.top, 12)
+    }
+}
+
+/// "Go straight to … next time?" held at the bottom of the Bop page the person came back to, as boppin.de's save
+/// offer. A card in the page, not an alert or a sheet: an alert's text stops growing with the person's text size, and
+/// a sheet's glass and height failed the Screens audit's contrast and clipped text checks.
+struct NextTimeCard: View {
+    @Environment(FirstOpen.self) private var firstOpen
+
+    var body: some View {
+        if let musicApp = firstOpen.asking {
+            let question = Texts.nextTimeQuestion(musicApp.name)
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: question)
+                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(Texts.nextTimeDetail)
+                        .scaledFont(size: 15, relativeTo: .subheadline)
+                        .foregroundStyle(.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .presentationDetents([.medium, .large])
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { buttons }
+                    VStack(spacing: 8) { buttons }
+                }
             }
+            .padding(16)
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary))
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+            .accessibilityElement(children: .contain)
+            .onAppear { AccessibilityNotification.Announcement(question).post() }
+        }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
+        WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }
     }
 }

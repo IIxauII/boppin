@@ -61,6 +61,9 @@ struct BopPage: View {
             .frame(maxWidth: 468)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom) {
+            NextTimeCard().frame(maxWidth: 468)
+        }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
