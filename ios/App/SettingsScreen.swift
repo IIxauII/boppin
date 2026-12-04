@@ -29,6 +29,7 @@ struct SettingsScreen: View {
                 } label: {
                     SettingsRow(Texts.howToShare) { EmptyView() }
                 }
+                .tint(.primary)
             }
             Section {
                 LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)

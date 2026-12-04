@@ -54,13 +54,7 @@ struct HowToShareSlide: View {
                 }
             }
         } bottom: {
-            Button(action: action) {
-                Text(button)
-                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(Color(uiColor: .systemBackground))
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary))
-            }
+            WideButton(label: button, filled: true, action: action)
         }
     }
 }
@@ -101,13 +95,7 @@ private struct WhereLinksOpenSlide: View {
                 ProgressView().frame(maxWidth: .infinity)
             }
         } bottom: {
-            Button(action: notNow) {
-                Text(Texts.notNow)
-                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                    .frame(maxWidth: .infinity)
-                    .outlined(minHeight: 52)
-            }
-            .foregroundStyle(.primary)
+            WideButton(label: Texts.notNow, filled: false, action: notNow)
         }
     }
 }
@@ -176,6 +164,25 @@ private struct StepSymbol: View {
     }
 }
 
+/// boppin.de's `.btn`: filled in the page's ink, or outlined.
+private struct WideButton: View {
+    let label: LocalizedStringResource
+    let filled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                .foregroundStyle(filled ? Color(uiColor: .systemBackground) : .primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 12).fill(filled ? Color.primary : .clear))
+                .outlined(minHeight: 52)
+        }
+    }
+}
+
 private extension View {
     /// boppin.de's outlined row and button.
     func outlined(minHeight: CGFloat) -> some View {
@@ -224,12 +231,12 @@ private struct FirstOpenSlidesCover: ViewModifier {
 private struct NextTimeQuestion: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
     @Environment(\.scenePhase) private var scenePhase
-    // Kept after the answer, so the title doesn't empty while the alert fades out.
+    // Kept after the answer, so the question doesn't empty while the sheet slides away.
     @State private var question = ""
 
     func body(content: Content) -> some View {
-        // An alert closes only through its buttons, which answer it: the binding has nothing left to do.
-        let asked = Binding(get: { firstOpen.asking != nil }, set: { _ in })
+        // A sheet swiped away is Not now; after a button's answer, answering again changes nothing.
+        let asked = Binding(get: { firstOpen.asking != nil }, set: { if !$0 { firstOpen.answer(yes: false) } })
         content
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -241,19 +248,29 @@ private struct NextTimeQuestion: ViewModifier {
             .onChange(of: firstOpen.asking) { _, musicApp in
                 if let musicApp { question = Texts.nextTimeQuestion(musicApp.name) }
             }
-            .alert(Text(verbatim: firstOpen.asking.map { Texts.nextTimeQuestion($0.name) } ?? question), isPresented: asked) {
-                Button(role: .cancel) {
-                    firstOpen.answer(yes: false)
-                } label: {
-                    Text(Texts.notNow)
+            // A sheet, not an alert: an alert's text stops growing with the person's text size.
+            .sheet(isPresented: asked) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(verbatim: firstOpen.asking.map { Texts.nextTimeQuestion($0.name) } ?? question)
+                                .scaledFont(size: 24, weight: .bold, relativeTo: .title2)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
+                            Text(Texts.nextTimeDetail)
+                                .scaledFont(size: 17, relativeTo: .body)
+                                .foregroundStyle(.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        VStack(spacing: 8) {
+                            WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
+                            WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }
+                        }
+                    }
+                    .padding(20)
+                    .padding(.top, 12)
                 }
-                Button {
-                    firstOpen.answer(yes: true)
-                } label: {
-                    Text(Texts.nextTimeYes)
-                }
-            } message: {
-                Text(Texts.nextTimeDetail)
+                .presentationDetents([.medium, .large])
             }
     }
 }

@@ -171,6 +171,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "\"next time?\" is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        waitForTheCover(in: app)
         let deezer = link("Open in Deezer", in: app)
         XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         for _ in 1...10 where !deezer.isHittable {
@@ -181,20 +182,28 @@ final class ScreensTests: XCTestCase {
             XCUIDevice.shared.press(.home)
         }
 
+        let question = app.staticTexts["Go straight to Deezer next time?"]
         deezer.tap()
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the music app's link didn't leave boppin")
+        XCTAssertTrue(leaves(app), "the music app's link didn't leave boppin")
         app.activate()
-        let question = app.alerts.firstMatch
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" on coming back")
-        XCTAssertTrue(question.label.contains("Deezer"), "\"next time?\" doesn't name Deezer: \(question.label)")
-        waitForTheCover(in: app)
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
+        // The sheet slides in: the screen is taken where it stops.
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: app.buttons["Not now"])
+        XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 5), .completed, "no Not now on \"next time?\"")
         capture("next-time", of: app)
-        question.buttons["Not now"].tap()
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
 
         deezer.tap()
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10), "the music app's link didn't leave boppin")
+        XCTAssertTrue(leaves(app), "the music app's link didn't leave boppin")
         app.activate()
-        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
+        XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
+    }
+
+    /// Whether the app goes from the front within 10 s: to the background, or suspended there.
+    @MainActor private func leaves(_ app: XCUIApplication) -> Bool {
+        let gone = NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue)
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: app)], timeout: 10) == .completed
     }
 
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
