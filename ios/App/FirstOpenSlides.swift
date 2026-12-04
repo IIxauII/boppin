@@ -165,7 +165,7 @@ private struct StepSymbol: View {
 }
 
 /// boppin.de's `.btn`: filled in the page's ink, or outlined.
-struct WideButton: View {
+private struct WideButton: View {
     let label: LocalizedStringResource
     let filled: Bool
     let action: () -> Void

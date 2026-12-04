@@ -9,7 +9,6 @@ import Observation
     public private(set) var slidesShown: Bool
     /// Also set by a choice on slide 2: that person has their answer.
     public private(set) var nextTimeAsked: Bool
-    /// Until answered or dismissed.
     public private(set) var asking: MusicApp?
     @ObservationIgnored private var firstOpened: MusicApp?
     @ObservationIgnored private var wentAwayAfterOpening = false
@@ -59,10 +58,10 @@ import Observation
         settleNextTime()
     }
 
-    /// Not now, like any other way of closing the question, saves nothing.
+    /// A music app saved in Settings while the question was up is kept: it is the person's later choice.
     public func answer(yes: Bool) {
         guard let musicApp = asking else { return }
-        if yes { saved.save(musicApp) }
+        if yes, saved.id == nil { saved.save(musicApp) }
         asking = nil
     }
 
