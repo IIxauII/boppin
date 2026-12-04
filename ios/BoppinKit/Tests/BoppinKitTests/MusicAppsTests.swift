@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 @Test func theMusicAppsAreListedInTheWorkersOrderForTheCountry() async throws {
-    let listed = await Answers.api(answering: "catalog/answers/saved/v1/music-apps/FR.json").musicApps()
+    let listed = try await Answers.api(answering: "catalog/answers/saved/v1/music-apps/FR.json").musicApps()
     let musicApps = try listed.get()
     #expect(musicApps.shown == 5)
     #expect(musicApps.musicApps.prefix(3).map(\.id) == ["spotify", "deezer", "youtube"])
@@ -14,7 +14,7 @@ import Testing
     let files = try Answers.files(in: "catalog/answers/saved/v1/music-apps")
     #expect(files.count >= 2)
     for file in files {
-        let listed = await Answers.api(answering: file).musicApps()
+        let listed = try await Answers.api(answering: file).musicApps()
         #expect((try? listed.get())?.musicApps.count == 11, "\(file)")
     }
 }
@@ -47,6 +47,6 @@ import Testing
 }
 
 @Test func anEndedVersionIsRefusedByItsCode() async throws {
-    let listed = await Answers.api(answering: "paste/answers/by-hand/v1/app-too-old.json").musicApps()
+    let listed = try await Answers.api(answering: "paste/answers/by-hand/v1/app-too-old.json").musicApps()
     #expect(listed == .failure(Refusal(code: "appTooOld", canRetry: false)))
 }

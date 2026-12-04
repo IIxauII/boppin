@@ -303,7 +303,6 @@ private struct MoreMusicApps: View {
 /// boppin.de's `.foot`, with Settings. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
     var body: some View {
-        // Side by side while they fit; at the larger text sizes, one under the other.
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) { links }
             VStack(spacing: 0) { links }
@@ -320,7 +319,7 @@ private struct BopPageFooter: View {
         } label: {
             footerLink(Texts.settings)
         }
-        Link(destination: BuildSettings.boppinDe.appending(path: "privacy")) {
+        Link(destination: Boppin.privacy) {
             footerLink(Texts.privacyLink)
         }
     }

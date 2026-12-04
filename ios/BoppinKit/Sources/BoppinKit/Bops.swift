@@ -118,39 +118,33 @@ public struct BoppinAPI: Sendable {
     /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
     /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
     public func makeBop(from text: String) async -> PasteOutcome {
-        var request = request("api/v1/bops")
+        var request = apiRequest("api/v1/bops")
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONEncoder().encode(["text": text])
-        let data: Data
-        do {
-            data = try await transport(request).0
-        } catch {
-            return .refused(.noConnection)
+        switch await answer(to: request, as: BopAnswer.self) {
+        case .success(let made): return .made(made.bop, looking: made.looking)
+        case .failure(let refusal): return .refused(refusal)
         }
-        // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
-        let decoder = JSONDecoder()
-        if let made = try? decoder.decode(BopAnswer.self, from: data) {
-            return .made(made.bop, looking: made.looking)
-        }
-        if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
-            return .refused(refused.refusal)
-        }
-        return .refused(.notBoppinsAnswer)
     }
 
     /// Every music app a bop can open in, in the Worker's order for the request's country: what the Saved music app is
     /// picked from. Asked for with nothing about the person, the Saved music app included.
     public func musicApps() async -> Result<MusicApps, Refusal> {
+        await answer(to: apiRequest("api/v1/music-apps"), as: MusicApps.self)
+    }
+
+    private func answer<Answer: Decodable>(to request: URLRequest, as _: Answer.Type) async -> Result<Answer, Refusal> {
         let data: Data
         do {
-            data = try await transport(request("api/v1/music-apps")).0
+            data = try await transport(request).0
         } catch {
             return .failure(.noConnection)
         }
+        // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
         let decoder = JSONDecoder()
-        if let listed = try? decoder.decode(MusicApps.self, from: data) {
-            return .success(listed)
+        if let answer = try? decoder.decode(Answer.self, from: data) {
+            return .success(answer)
         }
         if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
             return .failure(refused.refusal)
@@ -158,7 +152,7 @@ public struct BoppinAPI: Sendable {
         return .failure(.notBoppinsAnswer)
     }
 
-    private func request(_ path: String) -> URLRequest {
+    private func apiRequest(_ path: String) -> URLRequest {
         var request = URLRequest(url: base.appending(path: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")

@@ -5,49 +5,68 @@ import SwiftUI
 /// browser, which would cost the boppin app its 4+ rating.
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
-    @State private var listed: Result<MusicApps, Refusal>?
+    @State private var list = MusicAppsList()
 
     var body: some View {
         List {
             Section {
                 NavigationLink {
-                    MusicAppPicker(listed: listed, tryAgain: load)
+                    MusicAppPicker(list: list)
                 } label: {
-                    HStack {
-                        Text(Texts.changeMenuLabel)
-                        Spacer()
-                        savedName.foregroundStyle(.muted)
+                    SettingsRow(Texts.changeMenuLabel) {
+                        if let name = saved.name {
+                            Text(verbatim: name)
+                        } else {
+                            Text(Texts.askEachTime)
+                        }
                     }
-                    .scaledFont(size: 17, relativeTo: .body)
                 }
             }
             Section {
-                LinkOut(destination: BuildSettings.boppinDe.appending(path: "privacy"), label: Texts.privacyLink)
+                LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
                 LinkOut(destination: Boppin.sourceCode, label: Texts.sourceCode)
-                HStack {
-                    Text(Texts.version)
-                    Spacer()
-                    Text(verbatim: BuildSettings.main.version).foregroundStyle(.muted)
+                SettingsRow(Texts.version) {
+                    Text(verbatim: BuildSettings.main.version)
                 }
-                .scaledFont(size: 17, relativeTo: .body)
                 .accessibilityElement(children: .combine)
             }
         }
         .navigationTitle(Text(Texts.settings))
-        .task {
-            if listed == nil { await load() }
-        }
+        .task { await list.loadOnce() }
+    }
+}
+
+/// The Worker's music apps for the picker, read once Settings opens and again on Try again. An object, not a value,
+/// so a picker already open sees the answer land.
+@MainActor @Observable final class MusicAppsList {
+    private(set) var listed: Result<MusicApps, Refusal>?
+
+    func loadOnce() async {
+        if listed == nil { await load() }
     }
 
-    /// The saved music app's name from the Worker's list; until it is read, or without a connection, nothing.
-    private var savedName: Text {
-        guard let id = saved.id else { return Text(Texts.askEachTime) }
-        let name = (try? listed?.get())?.musicApps.first { $0.id == id }?.name
-        return Text(verbatim: name ?? "")
-    }
-
-    private func load() async {
+    func load() async {
         listed = await BoppinAPI(base: BuildSettings.main.apiBase).musicApps()
+    }
+}
+
+/// A row's label, then what it holds stepping back at the end.
+private struct SettingsRow<Value: View>: View {
+    let label: LocalizedStringResource
+    let value: Value
+
+    init(_ label: LocalizedStringResource, @ViewBuilder value: () -> Value) {
+        self.label = label
+        self.value = value()
+    }
+
+    var body: some View {
+        HStack {
+            Text(label).foregroundStyle(.primary)
+            Spacer()
+            value.foregroundStyle(.muted)
+        }
+        .scaledFont(size: 17, relativeTo: .body)
     }
 }
 
@@ -58,12 +77,9 @@ private struct LinkOut: View {
 
     var body: some View {
         Link(destination: destination) {
-            HStack {
-                Text(label).foregroundStyle(.primary)
-                Spacer()
-                Image(systemName: "arrow.up.right").foregroundStyle(.muted).accessibilityHidden(true)
+            SettingsRow(label) {
+                Image(systemName: "arrow.up.right").accessibilityHidden(true)
             }
-            .scaledFont(size: 17, relativeTo: .body)
         }
     }
 }
@@ -71,8 +87,7 @@ private struct LinkOut: View {
 /// boppin.de's Change menu: Ask each time, then every music app in the Worker's order for the person's country. A
 /// tap saves it, or clears it for Ask each time, and goes back to Settings.
 struct MusicAppPicker: View {
-    let listed: Result<MusicApps, Refusal>?
-    let tryAgain: @MainActor () async -> Void
+    let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dismiss) private var dismiss
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
@@ -83,10 +98,10 @@ struct MusicAppPicker: View {
                 row(chosen: saved.id == nil, choose: saved.clear) {
                     Text(Texts.askEachTime)
                 }
-                switch listed {
+                switch list.listed {
                 case .success(let musicApps)?:
                     ForEach(musicApps.musicApps, id: \.id) { musicApp in
-                        row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp.id) }) {
+                        row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp) }) {
                             HStack(spacing: 14) {
                                 MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
                                 Text(verbatim: musicApp.name)
@@ -99,7 +114,7 @@ struct MusicAppPicker: View {
                             .fixedSize(horizontal: false, vertical: true)
                         if refusal.canRetry {
                             Button {
-                                Task { await tryAgain() }
+                                Task { await list.load() }
                             } label: {
                                 Text(Texts.tryAgain).frame(minHeight: 44)
                             }
