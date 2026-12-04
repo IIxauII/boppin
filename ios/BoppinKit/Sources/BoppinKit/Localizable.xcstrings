@@ -643,6 +643,160 @@
         }
       }
     },
+    "songSearchDown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song search isn't working right now. Try again in a minute, or paste a link."
+          }
+        }
+      }
+    },
+    "songSearchEmpty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füg einen Songlink ein oder such nach einem Song."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a song link, or search for a song."
+          }
+        }
+      }
+    },
+    "songSearchFinding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs werden gesucht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding songs"
+          }
+        }
+      }
+    },
+    "songSearchIsrcRow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen ISRC boppen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bop this ISRC"
+          }
+        }
+      }
+    },
+    "songSearchLimit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold your horses. Try again in a minute, or paste a link."
+          }
+        }
+      }
+    },
+    "songSearchLinkRow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Link boppen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bop this link"
+          }
+        }
+      }
+    },
+    "songSearchListLabel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs"
+          }
+        }
+      }
+    },
+    "songSearchNone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No song found. Try other words, or paste a link."
+          }
+        }
+      }
+    },
+    "songSearchShort" : {
+      "comment" : "%1$@ is {letters}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreib weiter: Eine Songsuche braucht mindestens %1$@ Buchstaben."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep typing: a song search needs %1$@ letters."
+          }
+        }
+      }
+    },
     "takingAWhile" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -12,6 +12,21 @@ public enum Texts {
     public static var share: LocalizedStringResource { text("share") }
     public static var close: LocalizedStringResource { text("close") }
     public static var takingAWhile: LocalizedStringResource { text("takingAWhile") }
+    public static var songSearchListLabel: LocalizedStringResource { text("songSearchListLabel") }
+    public static var songSearchLinkRow: LocalizedStringResource { text("songSearchLinkRow") }
+    public static var songSearchIsrcRow: LocalizedStringResource { text("songSearchIsrcRow") }
+
+    /// A note under the Paste box, as boppin.de's says it.
+    public static func says(_ note: PasteBox.Note, locale: Locale = .current) -> String {
+        switch note {
+        case .finding: string("songSearchFinding", locale: locale)
+        case .noneFound: string("songSearchNone", locale: locale)
+        case .keepTyping: says(Refusal(code: "songSearchShort", values: ["letters": String(PasteBoxRules.minLetters)], canRetry: false), locale: locale)
+        case .emptyBox: string("songSearchEmpty", locale: locale)
+        case .refused(let refusal): says(refusal, locale: locale)
+        }
+    }
+
     public static var listenOn: LocalizedStringResource { text("listenOn") }
     public static var moreMusicApps: LocalizedStringResource { text("moreMusicApps") }
     public static var expanded: LocalizedStringResource { text("expanded") }
@@ -70,6 +85,9 @@ public enum Texts {
         "noSuchEndpoint": [],
         "appTooOld": [],
         "noConnection": [],
+        "songSearchShort": ["letters"],
+        "songSearchLimit": [],
+        "songSearchDown": [],
     ]
 
     /// A newer Worker's code: updating boppin is what gives it a text.
