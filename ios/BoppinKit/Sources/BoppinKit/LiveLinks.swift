@@ -83,10 +83,7 @@ public struct LiveLinks: Equatable, Sendable {
         guard link.url.hasPrefix("https://"), let url = URL(string: link.url),
               let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
         else { return }
-        var musicApps = bop.musicApps
-        musicApps[index] = MusicAppLink(id: link.id, name: musicApps[index].name, url: url, real: true)
-        bop = Bop(id: bop.id, shortLink: bop.shortLink, title: bop.title, artist: bop.artist, album: bop.album, cover: bop.cover,
-                  shown: bop.shown, musicApps: musicApps)
+        bop.musicApps[index] = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: url, real: true)
     }
 }
 
@@ -94,7 +91,18 @@ public struct LiveLinks: Equatable, Sendable {
 /// A socket that can't open or drops changes nothing; the links are stored, and the next read shows them.
 @MainActor @Observable
 public final class LiveBop {
-    public typealias Socket = @Sendable (URLRequest) -> AsyncThrowingStream<Data, any Error>
+    public typealias Socket = @Sendable (URLRequest) -> Connection
+
+    /// An open socket: its messages as they come, and a way to close it.
+    public struct Connection: Sendable {
+        public let messages: AsyncThrowingStream<Data, any Error>
+        public let close: @Sendable () -> Void
+
+        public init(messages: AsyncThrowingStream<Data, any Error>, close: @escaping @Sendable () -> Void) {
+            self.messages = messages
+            self.close = close
+        }
+    }
 
     /// The page's time: seconds since it started loading, and a wait until a time since then.
     public struct Clock: Sendable {
@@ -118,27 +126,25 @@ public final class LiveBop {
         }
     }
 
-    public var bop: Bop { live.bop }
-    /// True from the start while a look runs, until listening stops.
+    public var bop: Bop { links.bop }
     public private(set) var listening: Bool
 
-    private var live: LiveLinks
+    private var links: LiveLinks
     private var started = false
     private let request: URLRequest
     private let socket: Socket
     private let clock: Clock
 
-    /// `looking` is the bop answer's: true while a look for the bop runs.
     public init(
         _ bop: Bop,
         looking: Bool,
-        base: URL,
+        api: BoppinAPI,
         socket: @escaping Socket = { LiveBop.webSocket($0) },
         clock: Clock = .startingNow()
     ) {
-        live = LiveLinks(bop)
+        links = LiveLinks(bop)
         listening = looking
-        request = Self.liveRequest(for: bop.id, base: base)
+        request = api.liveLinksRequest(for: bop.id)
         self.socket = socket
         self.clock = clock
     }
@@ -147,7 +153,10 @@ public final class LiveBop {
     public func listen() async {
         guard listening, !started else { return }
         started = true
-        let messages = socket(request)
+        let connection = socket(request)
+        // A stream whose reader stops early isn't ended, so the socket is closed outright.
+        defer { connection.close() }
+        let messages = connection.messages
         let clock = self.clock
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await clock.wait(LiveLinks.listenFor) }
@@ -155,37 +164,27 @@ public final class LiveBop {
                 do {
                     for try await text in messages {
                         guard let message = LiveMessage(json: text) else { continue }
-                        guard await self.receive(message) else { return }
+                        guard await self.stillListening(after: message) else { return }
                     }
                 } catch {}
             }
-            // Whichever ends first, the 35 s or the socket; ending the socket's stream closes it.
+            // Whichever ends first: the 35 s, or the socket's messages.
             _ = await group.next()
             group.cancelAll()
         }
         listening = false
     }
 
-    /// Whether the page still listens.
-    private func receive(_ message: LiveMessage) -> Bool {
+    private func stillListening(after message: LiveMessage) -> Bool {
         let now = clock.elapsed()
-        live.receive(message, at: now)
-        return live.listening(at: now)
+        links.receive(message, at: now)
+        return links.listening(at: now)
     }
 
-    static func liveRequest(for id: String, base: URL) -> URLRequest {
-        let address = base.appending(path: "api/v1/bops").appending(path: id).appending(path: "live")
-        var components = URLComponents(url: address, resolvingAgainstBaseURL: false)
-        components?.scheme = base.scheme == "http" ? "ws" : "wss"
-        var request = URLRequest(url: components?.url ?? address)
-        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
-        return request
-    }
-
-    /// The socket's text messages, as they come, until it closes or the stream ends.
-    nonisolated static func webSocket(_ request: URLRequest) -> AsyncThrowingStream<Data, any Error> {
-        AsyncThrowingStream { continuation in
-            let task = URLSession.shared.webSocketTask(with: request)
+    // Public for the init's default argument, which a caller outside the package evaluates.
+    public nonisolated static func webSocket(_ request: URLRequest) -> Connection {
+        let task = URLSession.shared.webSocketTask(with: request)
+        let messages = AsyncThrowingStream<Data, any Error> { continuation in
             let reader = Task {
                 do {
                     while true {
@@ -205,5 +204,18 @@ public final class LiveBop {
             }
             task.resume()
         }
+        return Connection(messages: messages, close: { task.cancel(with: .goingAway, reason: nil) })
+    }
+}
+
+extension BoppinAPI {
+    /// The bop's Live links socket: `ws` against the stand-in's `http`, else `wss`.
+    func liveLinksRequest(for id: String) -> URLRequest {
+        let address = base.appending(path: "api/v1/bops").appending(path: id).appending(path: "live")
+        var components = URLComponents(url: address, resolvingAgainstBaseURL: false)
+        components?.scheme = base.scheme == "http" ? "ws" : "wss"
+        var request = URLRequest(url: components?.url ?? address)
+        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
+        return request
     }
 }

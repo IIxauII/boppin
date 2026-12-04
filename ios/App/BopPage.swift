@@ -6,18 +6,18 @@ import UIKit
 /// beside Copy and Share, then the music apps in the Worker's order cut at `shown`, the rest behind More apps. While a
 /// look runs, each real link replaces its search link as it is found.
 struct BopPage: View {
-    @State private var live: LiveBop
+    @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
     @Environment(\.dynamicTypeSize) private var textSize
 
     init(bop: Bop, looking: Bool, maker: Bool) {
-        _live = State(initialValue: LiveBop(bop, looking: looking, base: BuildSettings.main.apiBase))
+        _liveBop = State(initialValue: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)))
         self.maker = maker
     }
 
     var body: some View {
-        let bop = live.bop
+        let bop = liveBop.bop
         let passOn = PassOn(bop)
         let order = MusicAppOrder(bop)
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
@@ -68,7 +68,7 @@ struct BopPage: View {
             .frame(maxWidth: .infinity)
         }
         .navigationBarTitleDisplayMode(.inline)
-        .task { await live.listen() }
+        .task { await liveBop.listen() }
     }
 }
 
