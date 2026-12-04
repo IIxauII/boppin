@@ -45,6 +45,28 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await unnamed.json()).toEqual(answer("bop", "known-song.json").body);
   });
 
+  it("answers with a hand-written answer only when a pasted stand-in.test link names it, its byHand note left out as the Worker would", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`, `${libs}paste/answers/by-hand`] });
+    const paste = (text: string) => fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
+    const byHand = JSON.parse(readFileSync(new URL("../../libs/bop/answers/by-hand/v1/bops/unknown-music-app.json", import.meta.url), "utf8"));
+
+    const made = await paste("https://stand-in.test/bop/v1/bops/unknown-music-app");
+    expect(made.status).toBe(200);
+    expect(await made.json()).toEqual(byHand.body);
+
+    const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
+    const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
+    expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+  });
+
+  it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [...SAVED], namedOnly: [`${libs}paste/answers/by-hand`], country: "JP" });
+    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(response.status).toBe(404);
+  });
+
   it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
     standIn = await startStandIn({ answers: SAVED });
     const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });
