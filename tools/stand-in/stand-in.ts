@@ -8,6 +8,8 @@ interface SavedAnswer {
   request: string;
   country?: string;
   status: number;
+  /** Hand-written only: how long the stand-in holds the answer, so a UI test sees the boppin app wait for it. */
+  holdSeconds?: number;
   body: unknown;
 }
 
@@ -45,7 +47,7 @@ export interface StandIn {
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
  * pastes one to reach a refusal or a bop, saved or, from `namedOnly`, hand-written, or types
- * `stand-in.test/<name>` to reach Suggestions.
+ * `stand-in.test/<name>` to reach Suggestions. A hand-written answer with `holdSeconds` is held that long.
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
@@ -60,6 +62,10 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     const status = found?.status ?? 404;
     const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
     options.log?.(`${status} ${asked}`);
+    const hold = found?.holdSeconds ?? 0;
+    if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold * 1000));
+    // The boppin app may have given up and closed the request meanwhile.
+    if (response.destroyed) return;
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));
   });

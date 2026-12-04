@@ -16,11 +16,15 @@ struct BoppinApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PasteScreen(box: pasteBox)
-                .firstOpenSlides()
-                .watchesComingBack()
-                .environment(savedMusicApp)
-                .environment(firstOpen)
+            if let shared = ShareEntryForScreens.sharedText {
+                ShareEntryForScreens(shared: shared)
+            } else {
+                PasteScreen(box: pasteBox)
+                    .firstOpenSlides()
+                    .watchesComingBack()
+                    .environment(savedMusicApp)
+                    .environment(firstOpen)
+            }
         }
     }
 
