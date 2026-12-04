@@ -45,7 +45,25 @@ import XCTest
                 """,
             onlyOutOfView: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "SwiftUI.AccessibilityNode",
+            why: """
+                An issue the audit ties to no element, seen at the end of More apps at the largest text size: no text, \
+                as every text on the Bop page has an element and is still checked. Under the back button's glass \
+                there sits a music app's mark, hidden from VoiceOver and a logo, which contrast rules leave out.
+                """,
+            onlyAtLargestText: true
+        ),
     ]
+
+    /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
+    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
+    static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
+        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        let bar = app.navigationBars.firstMatch
+        return bar.exists && element.frame.minY < bar.frame.maxY
+    }
 }
 
 /// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
@@ -80,7 +98,8 @@ extension XCTestCase {
         let checks = XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
         do {
             try app.performAccessibilityAudit(for: checks) { issue in
-                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) }) {
+                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
+                    || AccessibilityAudit.isUnderTheBar(issue, in: app) {
                     return true
                 }
                 let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
