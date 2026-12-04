@@ -27,7 +27,7 @@ private actor Pasted {
     box.text = link
     await box.changed(from: "", to: link)
     let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-    #expect(box.state == .made(made))
+    #expect(box.state == .made(made, looking: true))
     #expect(await pasted.texts == [link])
 }
 
@@ -44,7 +44,7 @@ private actor Pasted {
     #expect(box.state == .ready)
     await box.submit()
     let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-    #expect(box.state == .made(made))
+    #expect(box.state == .made(made, looking: true))
     #expect(await pasted.texts == [link])
 }
 

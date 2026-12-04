@@ -11,8 +11,8 @@ public struct Bop: Decodable, Equatable, Hashable, Sendable {
     public let cover: URL?
     /// How many of `musicApps` come before More apps.
     public let shown: Int
-    /// In the Worker's order for the request's country.
-    public let musicApps: [MusicAppLink]
+    /// In the Worker's order for the request's country. Live links turn its search links real.
+    public internal(set) var musicApps: [MusicAppLink]
 }
 
 /// A music app's link on a bop. `id` is a String, not a closed list, so a music app a newer Worker adds still shows.
