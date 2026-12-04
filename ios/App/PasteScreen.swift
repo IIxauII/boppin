@@ -55,13 +55,14 @@ struct PasteScreen: View {
                 NavigationLink {
                     SettingsScreen()
                 } label: {
+                    // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
                     Image(systemName: "gearshape")
                         .font(.system(size: 20, weight: .medium))
                         .foregroundStyle(.primary)
                         .frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
                 }
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
+                .buttonStyle(.plain)
                 .accessibilityLabel(Text(Texts.settings))
                 .accessibilityShowsLargeContentViewer()
                 .padding(.trailing, 16)
