@@ -33,7 +33,7 @@ public struct MusicAppLink: Decodable, Equatable, Hashable, Sendable {
 
 /// Why a paste ended in no bop: a code the boppin app picks its text by, the values that text needs, and
 /// whether trying again can help. Unknown codes are kept as they come (`Texts.says`).
-public struct Refusal: Error, Decodable, Equatable, Hashable, Sendable {
+public struct Refusal: Decodable, Equatable, Hashable, Sendable {
     public let code: String
     public let values: [String: String]
     public let canRetry: Bool
@@ -118,13 +118,9 @@ public struct BoppinAPI: Sendable {
     /// Makes the bop for `text` as it came: a link, an ISRC, or the text a music app shares with a link in it.
     /// The text goes in the body, never the address, and is never logged: shared text often names the sharer.
     public func makeBop(from text: String) async -> PasteOutcome {
-        var request = apiRequest("api/v1/bops")
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try? JSONEncoder().encode(["text": text])
-        switch await answer(to: request, as: BopAnswer.self) {
-        case .success(let made): return .made(made.bop, looking: made.looking)
-        case .failure(let refusal): return .refused(refusal)
+        switch await post(text, to: "api/v1/bops", as: BopAnswer.self) {
+        case .success(let made): .made(made.bop, looking: made.looking)
+        case .failure(let refusal): .refused(refusal)
         }
     }
 
@@ -132,6 +128,15 @@ public struct BoppinAPI: Sendable {
     /// picked from. Asked for with nothing about the person, the Saved music app included.
     public func musicApps() async -> Result<MusicApps, Refusal> {
         await answer(to: apiRequest("api/v1/music-apps"), as: MusicApps.self)
+    }
+
+    /// `{ "text": text }` to the endpoint at `path`.
+    func post<Answer: Decodable>(_ text: String, to path: String, as _: Answer.Type) async -> Result<Answer, Refusal> {
+        var request = apiRequest(path)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONEncoder().encode(["text": text])
+        return await answer(to: request, as: Answer.self)
     }
 
     private func answer<Answer: Decodable>(to request: URLRequest, as _: Answer.Type) async -> Result<Answer, Refusal> {
@@ -143,8 +148,8 @@ public struct BoppinAPI: Sendable {
         }
         // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
         let decoder = JSONDecoder()
-        if let answer = try? decoder.decode(Answer.self, from: data) {
-            return .success(answer)
+        if let answered = try? decoder.decode(Answer.self, from: data) {
+            return .success(answered)
         }
         if let refused = try? decoder.decode(RefusalAnswer.self, from: data) {
             return .failure(refused.refusal)
@@ -177,6 +182,8 @@ public struct MusicApp: Decodable, Equatable, Hashable, Sendable {
         self.name = name
     }
 }
+
+extension Refusal: Error {}
 
 private struct BopAnswer: Decodable {
     let bop: Bop

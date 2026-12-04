@@ -12,10 +12,13 @@ private actor Pasted {
 /// A Paste box whose pastes all end in the saved answer at `path`, counting what it sends.
 @MainActor private func pasteBox(answering path: String, pasted: Pasted = Pasted()) throws -> PasteBox {
     let api = try Answers.api(answering: path)
-    return PasteBox { text in
-        await pasted.add(text)
-        return await api.makeBop(from: text)
-    }
+    return PasteBox(
+        makeBop: { text in
+            await pasted.add(text)
+            return await api.makeBop(from: text)
+        },
+        pause: .zero
+    )
 }
 
 @MainActor @Test func aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() async throws {
@@ -64,13 +67,35 @@ private struct LinkRowCases: Decodable {
     let cases: [Case]
 }
 
-/// The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, anything else waits.
-@Test func whatAPasteDoesFollowsTheLinkRowRuleCases() throws {
+/// The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
+/// anything else gets none.
+@Test func whatArrivingTextDoesFollowsTheLinkRowRuleCases() throws {
     let file = Answers.libs.appending(path: "paste/cases/link-row.json")
-    let pastes = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases.filter { $0.arrived == "pasted" }
-    #expect(pastes.count > 3)
-    for paste in pastes {
-        #expect(PasteBoxRules.onPaste(paste.text) == (paste.then == "bop" ? .bop : .noRow), "\(paste.text)")
+    let cases = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases
+    #expect(cases.count > 10)
+    let then: [String: PasteBoxRules.OnArrival] = ["bop": .bop, "link row": .linkRow, "isrc row": .isrcRow, "no row": .noRow]
+    for rule in cases {
+        let arrived: PasteBoxRules.Arrived = rule.arrived == "pasted" ? .pasted : .typed
+        #expect(PasteBoxRules.onArrival(rule.text, arrived: arrived) == then[rule.then], "\(rule.text), \(rule.arrived)")
+    }
+}
+
+private struct SongSearchLetterCases: Decodable {
+    struct Case: Decodable {
+        let text: String
+        let asks: String?
+    }
+
+    let cases: [Case]
+}
+
+/// The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link.
+@Test func suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() throws {
+    let file = Answers.libs.appending(path: "paste/cases/song-search-letters.json")
+    let cases = try JSONDecoder().decode(SongSearchLetterCases.self, from: Data(contentsOf: file)).cases
+    #expect(cases.count > 5)
+    for rule in cases {
+        #expect(PasteBoxRules.songsAskedFor(rule.text) == rule.asks, "\(rule.text)")
     }
 }
 
