@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
     @State private var list = MusicAppsList()
+    @State private var howToShare = false
 
     var body: some View {
         List {
@@ -23,6 +24,13 @@ struct SettingsScreen: View {
                 }
             }
             Section {
+                Button {
+                    howToShare = true
+                } label: {
+                    SettingsRow(Texts.howToShare) { EmptyView() }
+                }
+            }
+            Section {
                 LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
                 LinkOut(destination: Boppin.sourceCode, label: Texts.sourceCode)
                 SettingsRow(Texts.version) {
@@ -33,10 +41,14 @@ struct SettingsScreen: View {
         }
         .navigationTitle(Text(Texts.settings))
         .task { await list.loadOnce() }
+        .sheet(isPresented: $howToShare) {
+            HowToShareSlide(button: Texts.done) { howToShare = false }
+        }
     }
 }
 
-/// The Worker's music apps for the picker, read once Settings opens and again on Try again. An object, not a value,
+/// The Worker's music apps for the picker and the first-open slides' slide 2, read once either opens and again on Try
+/// again. An object, not a value,
 /// so a picker already open sees the answer land.
 @MainActor @Observable final class MusicAppsList {
     private(set) var listed: Result<MusicApps, Refusal>?

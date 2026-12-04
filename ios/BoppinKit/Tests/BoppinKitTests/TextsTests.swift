@@ -25,3 +25,8 @@ func aMusicAppsRowAndTheCoverAreNamedWithTheirValuesInPlace(locale: String, open
     #expect(Texts.coverOf(album: "Whenever You Need Somebody", locale: locale) == coverOf)
     #expect(Texts.coverArtFor(song: "Never Gonna Give You Up", locale: locale) == coverArtFor)
 }
+
+@Test(arguments: [("en_US", "Go straight to Deezer next time?"), ("de_DE", "Nächstes Mal direkt zu Deezer?")])
+func nextTimeNamesTheMusicApp(locale: String, asked: String) {
+    #expect(Texts.nextTimeQuestion("Deezer", locale: Locale(identifier: locale)) == asked)
+}

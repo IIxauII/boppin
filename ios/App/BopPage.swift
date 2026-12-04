@@ -156,6 +156,7 @@ private struct MusicAppRow: View {
     let link: MusicAppLink
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(FirstOpen.self) private var firstOpen
 
     var body: some View {
         Link(destination: link.url) {
@@ -188,6 +189,11 @@ private struct MusicAppRow: View {
         }
         .foregroundStyle(.primary)
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
+        // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
+        .environment(\.openURL, OpenURLAction { url in
+            firstOpen.opened(MusicApp(id: link.id, name: link.name))
+            return .systemAction(url)
+        })
     }
 
     private var markView: some View {
@@ -300,8 +306,10 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`, with Settings. Links out open in the browser, never in the app.
+/// boppin.de's `.foot`, with How to share and Settings. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
+    @State private var howToShare = false
+
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 6) { links }
@@ -311,9 +319,17 @@ private struct BopPageFooter: View {
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
+        .sheet(isPresented: $howToShare) {
+            HowToShareSlide(button: Texts.done) { howToShare = false }
+        }
     }
 
     @ViewBuilder private var links: some View {
+        Button {
+            howToShare = true
+        } label: {
+            footerLink(Texts.howToShare)
+        }
         NavigationLink {
             SettingsScreen()
         } label: {

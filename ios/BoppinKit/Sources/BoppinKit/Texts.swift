@@ -22,6 +22,22 @@ public enum Texts {
     public static var savedMusicAppKept: LocalizedStringResource { text("savedMusicAppKept") }
     public static var sourceCode: LocalizedStringResource { text("sourceCode") }
     public static var version: LocalizedStringResource { text("version") }
+    public static var howToShare: LocalizedStringResource { text("howToShare") }
+    public static var howToShareTapShare: LocalizedStringResource { text("howToShareTapShare") }
+    public static var howToShareTapMore: LocalizedStringResource { text("howToShareTapMore") }
+    public static var howToShareTapBoppin: LocalizedStringResource { text("howToShareTapBoppin") }
+    public static var favoritesHeading: LocalizedStringResource { text("favoritesHeading") }
+    public static var favoritesSteps: LocalizedStringResource { text("favoritesSteps") }
+    public static var next: LocalizedStringResource { text("next") }
+    public static var done: LocalizedStringResource { text("done") }
+    public static var whereLinksOpen: LocalizedStringResource { text("whereLinksOpen") }
+    public static var notNow: LocalizedStringResource { text("saveOfferNo") }
+    public static var nextTimeYes: LocalizedStringResource { text("saveOfferYes") }
+    public static var nextTimeDetail: LocalizedStringResource { text("nextTimeDetail") }
+
+    public static func nextTimeQuestion(_ musicApp: String, locale: Locale = .current) -> String {
+        string("nextTimeQuestion", locale: locale, [musicApp])
+    }
 
     public static func openIn(_ musicApp: String, locale: Locale = .current) -> String {
         string("openIn", locale: locale, [musicApp])
