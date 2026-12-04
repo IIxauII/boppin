@@ -4,14 +4,21 @@ import UIKit
 
 /// A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album
 /// beside Copy and Share, then the music apps, the Saved music app first, cut at `shown`, the rest behind More apps.
+/// While a look runs, each real link replaces its search link as it is found.
 struct BopPage: View {
-    let bop: Bop
+    @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
 
+    init(bop: Bop, looking: Bool, maker: Bool) {
+        _liveBop = State(initialValue: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)))
+        self.maker = maker
+    }
+
     var body: some View {
+        let bop = liveBop.bop
         let passOn = PassOn(bop)
         let order = MusicAppOrder(bop, saved: saved.id)
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
@@ -62,6 +69,7 @@ struct BopPage: View {
             .frame(maxWidth: .infinity)
         }
         .navigationBarTitleDisplayMode(.inline)
+        .task { await liveBop.listen() }
     }
 }
 
