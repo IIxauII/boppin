@@ -31,8 +31,8 @@ public enum Texts {
     public static var next: LocalizedStringResource { text("next") }
     public static var done: LocalizedStringResource { text("done") }
     public static var whereLinksOpen: LocalizedStringResource { text("whereLinksOpen") }
-    public static var notNow: LocalizedStringResource { text("saveOfferNo") }
-    public static var nextTimeYes: LocalizedStringResource { text("saveOfferYes") }
+    public static var notNow: LocalizedStringResource { text("notNow") }
+    public static var nextTimeYes: LocalizedStringResource { text("nextTimeYes") }
     public static var nextTimeDetail: LocalizedStringResource { text("nextTimeDetail") }
 
     public static func nextTimeQuestion(_ musicApp: String, locale: Locale = .current) -> String {

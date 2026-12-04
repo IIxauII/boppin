@@ -41,15 +41,12 @@ struct SettingsScreen: View {
         }
         .navigationTitle(Text(Texts.settings))
         .task { await list.loadOnce() }
-        .sheet(isPresented: $howToShare) {
-            HowToShareSlide(button: Texts.done) { howToShare = false }
-        }
+        .howToShare(isPresented: $howToShare)
     }
 }
 
 /// The Worker's music apps for the picker and the first-open slides' slide 2, read once either opens and again on Try
-/// again. An object, not a value,
-/// so a picker already open sees the answer land.
+/// again. An object, not a value, so a picker already open sees the answer land.
 @MainActor @Observable final class MusicAppsList {
     private(set) var listed: Result<MusicApps, Refusal>?
 

@@ -517,6 +517,23 @@
         }
       }
     },
+    "nextTimeYes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ja, überspringen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, skip it"
+          }
+        }
+      }
+    },
     "noConnection" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -634,6 +651,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ links can't be converted yet."
+          }
+        }
+      }
+    },
+    "notNow" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt nicht"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
           }
         }
       }
@@ -809,40 +843,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kept on this device only. Your browser keeps its own choice."
-          }
-        }
-      }
-    },
-    "saveOfferNo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jetzt nicht"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not now"
-          }
-        }
-      }
-    },
-    "saveOfferYes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ja, überspringen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Yes, skip it"
           }
         }
       }

@@ -1,12 +1,10 @@
 import BoppinKit
 import SwiftUI
 
-/// The two slides a new person sees once, on first open: how to share, then where boppin links should open. Slide 2
-/// is skipped, as if Not now was tapped, when the music apps can't be listed.
+/// The two slides a new person sees once, on first open: how to share, then where boppin links should open.
 struct FirstOpenSlides: View {
     let done: () -> Void
     @Environment(FirstOpen.self) private var firstOpen
-    @Environment(SavedMusicApp.self) private var saved
     @State private var list = MusicAppsList()
     @State private var onWhereLinksOpen = false
 
@@ -14,7 +12,7 @@ struct FirstOpenSlides: View {
         Group {
             if onWhereLinksOpen {
                 WhereLinksOpenSlide(list: list, notNow: done) { musicApp in
-                    firstOpen.chose(musicApp, saved: saved)
+                    firstOpen.chose(musicApp)
                     done()
                 }
             } else {
@@ -31,19 +29,14 @@ struct FirstOpenSlides: View {
     }
 }
 
-/// Slide 1, also opened alone from Settings and the Bop page's footer: Share in the music app, More where it has its
-/// own share screen, then boppin; and how to add boppin to the share sheet's Favorites.
+/// Slide 1, also opened alone from Settings and the Bop page's footer.
 struct HowToShareSlide: View {
     let button: LocalizedStringResource
     let action: () -> Void
 
     var body: some View {
-        ScrollView {
+        Slide(title: Texts.howToShare) {
             VStack(alignment: .leading, spacing: 32) {
-                Text(Texts.howToShare)
-                    .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                    .tracking(-1.2)
-                    .accessibilityAddTraits(.isHeader)
                 VStack(alignment: .leading, spacing: 20) {
                     Step(Texts.howToShareTapShare) { StepSymbol(name: "square.and.arrow.up") }
                     Step(Texts.howToShareTapMore) { StepSymbol(name: "ellipsis") }
@@ -60,22 +53,18 @@ struct HowToShareSlide: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 40)
-            .frame(maxWidth: 600, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .safeAreaInset(edge: .bottom) {
-            FilledButton(label: button, action: action)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .frame(maxWidth: 600)
-                .background(Color(uiColor: .systemBackground))
+        } bottom: {
+            Button(action: action) {
+                Text(button)
+                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                    .foregroundStyle(Color(uiColor: .systemBackground))
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary))
+            }
         }
     }
 }
 
-/// Slide 2: the music apps in the Worker's order for the person's country, or Not now.
 private struct WhereLinksOpenSlide: View {
     let list: MusicAppsList
     let notNow: () -> Void
@@ -83,14 +72,9 @@ private struct WhereLinksOpenSlide: View {
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                Text(Texts.whereLinksOpen)
-                    .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                    .tracking(-1.2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                if case .success(let musicApps)? = list.listed {
+        Slide(title: Texts.whereLinksOpen) {
+            if case .success(let musicApps)? = list.listed {
+                VStack(alignment: .leading, spacing: 24) {
                     VStack(spacing: 8) {
                         ForEach(musicApps.musicApps, id: \.id) { musicApp in
                             Button {
@@ -103,9 +87,7 @@ private struct WhereLinksOpenSlide: View {
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                 }
                                 .padding(.horizontal, 14)
-                                .frame(minHeight: 56)
-                                .contentShape(RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))
+                                .outlined(minHeight: 56)
                             }
                             .foregroundStyle(.primary)
                         }
@@ -114,9 +96,37 @@ private struct WhereLinksOpenSlide: View {
                         .scaledFont(size: 13, relativeTo: .footnote)
                         .foregroundStyle(.muted)
                         .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity)
                 }
+            } else {
+                ProgressView().frame(maxWidth: .infinity)
+            }
+        } bottom: {
+            Button(action: notNow) {
+                Text(Texts.notNow)
+                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                    .frame(maxWidth: .infinity)
+                    .outlined(minHeight: 52)
+            }
+            .foregroundStyle(.primary)
+        }
+    }
+}
+
+/// A slide's column: its title, what it holds scrolling under it, and its button held at the bottom.
+private struct Slide<Content: View, Bottom: View>: View {
+    let title: LocalizedStringResource
+    @ViewBuilder let content: Content
+    @ViewBuilder let bottom: Bottom
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                Text(title)
+                    .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
+                    .tracking(-1.2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                content
             }
             .padding(.horizontal, 20)
             .padding(.top, 40)
@@ -124,18 +134,12 @@ private struct WhereLinksOpenSlide: View {
             .frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) {
-            Button(action: notNow) {
-                Text(Texts.notNow)
-                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .contentShape(RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))
-            }
-            .foregroundStyle(.primary)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-            .frame(maxWidth: 600)
-            .background(Color(uiColor: .systemBackground))
+            bottom
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
+                .background(Color(uiColor: .systemBackground))
         }
     }
 }
@@ -150,7 +154,7 @@ private struct Step<Icon: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        HStack(spacing: 16) {
             icon.accessibilityHidden(true)
             Text(text)
                 .scaledFont(size: 17, relativeTo: .body)
@@ -160,7 +164,7 @@ private struct Step<Icon: View>: View {
     }
 }
 
-/// A share sheet's button as the person will see it: the symbol in a round frame.
+/// Drawn as the share sheet draws its button, so the person knows it when they see it.
 private struct StepSymbol: View {
     let name: String
 
@@ -168,28 +172,21 @@ private struct StepSymbol: View {
         Image(systemName: name)
             .font(.system(size: 18, weight: .medium))
             .frame(width: 44, height: 44)
-            .overlay(Circle().strokeBorder(Color.primary.opacity(0.28)))
+            .overlay(Circle().strokeBorder(Color.lineStrong))
     }
 }
 
-/// boppin.de's filled button: the page's ink with the background's colour on it.
-private struct FilledButton: View {
-    let label: LocalizedStringResource
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(label)
-                .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                .foregroundStyle(Color(uiColor: .systemBackground))
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary))
-        }
+private extension View {
+    /// boppin.de's outlined row and button.
+    func outlined(minHeight: CGFloat) -> some View {
+        frame(minHeight: minHeight)
+            .contentShape(RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong))
     }
 }
 
 extension View {
-    /// The slides over the boppin app on its first open; they are marked shown as they open.
+    /// The slides over the boppin app on its first open.
     func firstOpenSlides() -> some View {
         modifier(FirstOpenSlidesCover())
     }
@@ -197,6 +194,13 @@ extension View {
     /// "Go straight to … next time?", once, when the person comes back from the first music app they opened.
     func nextTimeQuestion() -> some View {
         modifier(NextTimeQuestion())
+    }
+
+    /// How to share in Settings and the Bop page's footer: slide 1 alone, closed with Done.
+    func howToShare(isPresented: Binding<Bool>) -> some View {
+        sheet(isPresented: isPresented) {
+            HowToShareSlide(button: Texts.done) { isPresented.wrappedValue = false }
+        }
     }
 }
 
@@ -219,28 +223,32 @@ private struct FirstOpenSlidesCover: ViewModifier {
 
 private struct NextTimeQuestion: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
-    @Environment(SavedMusicApp.self) private var saved
     @Environment(\.scenePhase) private var scenePhase
+    // Kept after the answer, so the title doesn't empty while the alert fades out.
+    @State private var question = ""
 
     func body(content: Content) -> some View {
         // An alert closes only through its buttons, which answer it: the binding has nothing left to do.
-        let asked = Binding(get: { firstOpen.nextTime != nil }, set: { _ in })
+        let asked = Binding(get: { firstOpen.asking != nil }, set: { _ in })
         content
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
                 case .background: firstOpen.wentAway()
-                case .active: firstOpen.cameBack(saved: saved)
+                case .active: firstOpen.cameBack()
                 default: break
                 }
             }
-            .alert(Text(verbatim: firstOpen.nextTime.map { Texts.nextTimeQuestion($0.name) } ?? ""), isPresented: asked) {
+            .onChange(of: firstOpen.asking) { _, musicApp in
+                if let musicApp { question = Texts.nextTimeQuestion(musicApp.name) }
+            }
+            .alert(Text(verbatim: firstOpen.asking.map { Texts.nextTimeQuestion($0.name) } ?? question), isPresented: asked) {
                 Button(role: .cancel) {
-                    firstOpen.answer(yes: false, saved: saved)
+                    firstOpen.answer(yes: false)
                 } label: {
                     Text(Texts.notNow)
                 }
                 Button {
-                    firstOpen.answer(yes: true, saved: saved)
+                    firstOpen.answer(yes: true)
                 } label: {
                     Text(Texts.nextTimeYes)
                 }

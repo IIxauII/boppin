@@ -161,7 +161,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("first-open-where-links-open", of: app)
         app.buttons["Not now"].tap()
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "no Paste box after Not now")
+        XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
     }
 
     /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
@@ -172,6 +173,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         let deezer = link("Open in Deezer", in: app)
         XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        for _ in 1...10 where !deezer.isHittable {
+            app.swipeUp()
+        }
         defer {
             XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").terminate()
             XCUIDevice.shared.press(.home)

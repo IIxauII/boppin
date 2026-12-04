@@ -2,24 +2,25 @@ import Foundation
 import Observation
 
 /// The first-open slides, shown once, and the one-time "Go straight to … next time?" question for a person who
-/// skipped slide 2. Beside the Saved music app, the boppin app keeps only whether each was shown.
+/// skipped slide 2. Beside the Saved music app, the boppin app keeps only whether each was shown: which music app was
+/// opened stays in memory.
 @MainActor @Observable public final class FirstOpen {
-    /// Whether the slides were shown: set as they open, so a person who closes the app on slide 1 doesn't see them
-    /// again.
+    /// Set as the slides open, not as they close, so a person who leaves on slide 1 doesn't see them again.
     public private(set) var slidesShown: Bool
-    /// Whether "next time?" was asked, or never needs to be: a person who chose on slide 2 has their answer.
+    /// Also set by a choice on slide 2: that person has their answer.
     public private(set) var nextTimeAsked: Bool
-    /// The music app to ask "next time?" about now, until it is answered or dismissed.
-    public private(set) var nextTime: MusicApp?
-    /// The first music app opened since launch, and whether boppin went to the background after it opened.
-    @ObservationIgnored private var opened: MusicApp?
-    @ObservationIgnored private var away = false
+    /// Until answered or dismissed.
+    public private(set) var asking: MusicApp?
+    @ObservationIgnored private var firstOpened: MusicApp?
+    @ObservationIgnored private var wentAwayAfterOpening = false
+    @ObservationIgnored private let saved: SavedMusicApp
     @ObservationIgnored private let defaults: UserDefaults
 
     private static let slidesKey = "firstOpenSlidesShown"
     private static let nextTimeKey = "nextTimeAsked"
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(saved: SavedMusicApp, defaults: UserDefaults = .standard) {
+        self.saved = saved
         self.defaults = defaults
         slidesShown = defaults.bool(forKey: Self.slidesKey)
         nextTimeAsked = defaults.bool(forKey: Self.nextTimeKey)
@@ -30,43 +31,39 @@ import Observation
         defaults.set(true, forKey: Self.slidesKey)
     }
 
-    /// The person chose on slide 2: the music app is saved, and "next time?" is never asked.
-    public func chose(_ musicApp: MusicApp, saved: SavedMusicApp) {
+    public func chose(_ musicApp: MusicApp) {
         saved.save(musicApp)
         settleNextTime()
     }
 
-    /// Slide 2 is skipped once the music apps can't be listed, as if Not now was tapped: without a connection there
-    /// is nothing to choose from.
+    /// Without a connection, or any answer to list from, slide 2 would be an empty list: it is skipped as if Not now
+    /// was tapped.
     public static func skipsWhereLinksOpen(_ listed: Result<MusicApps, Refusal>?) -> Bool {
         if case .failure = listed { true } else { false }
     }
 
-    /// A tap on a music app's link. Only the first counts, and only while "next time?" is still to be asked.
     public func opened(_ musicApp: MusicApp) {
-        guard !nextTimeAsked, opened == nil else { return }
-        opened = musicApp
+        guard !nextTimeAsked, firstOpened == nil else { return }
+        firstOpened = musicApp
     }
 
     public func wentAway() {
-        if opened != nil { away = true }
+        if firstOpened != nil { wentAwayAfterOpening = true }
     }
 
-    /// boppin is in front again: coming back from the first music app opened asks "next time?", once, unless a Saved
-    /// music app was set in the meantime.
-    public func cameBack(saved: SavedMusicApp) {
-        guard away, let musicApp = opened, !nextTimeAsked else { return }
-        away = false
-        if saved.id == nil { nextTime = musicApp }
+    /// A Saved music app set in Settings in the meantime settles the question unasked: only the first music app
+    /// opened counts.
+    public func cameBack() {
+        guard wentAwayAfterOpening, let musicApp = firstOpened, !nextTimeAsked else { return }
+        if saved.id == nil { asking = musicApp }
         settleNextTime()
     }
 
-    /// Yes saves the music app; Not now, or the question dismissed any other way, saves nothing. Either way it is
-    /// never asked again.
-    public func answer(yes: Bool, saved: SavedMusicApp) {
-        guard let musicApp = nextTime else { return }
+    /// Not now, like any other way of closing the question, saves nothing.
+    public func answer(yes: Bool) {
+        guard let musicApp = asking else { return }
         if yes { saved.save(musicApp) }
-        nextTime = nil
+        asking = nil
     }
 
     private func settleNextTime() {
@@ -79,9 +76,9 @@ import Observation
     public func reset(asNew: Bool) {
         defaults.removeObject(forKey: Self.nextTimeKey)
         nextTimeAsked = false
-        nextTime = nil
-        opened = nil
-        away = false
+        asking = nil
+        firstOpened = nil
+        wentAwayAfterOpening = false
         slidesShown = !asNew
         defaults.set(slidesShown, forKey: Self.slidesKey)
     }

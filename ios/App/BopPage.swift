@@ -319,9 +319,7 @@ private struct BopPageFooter: View {
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
-        .sheet(isPresented: $howToShare) {
-            HowToShareSlide(button: Texts.done) { howToShare = false }
-        }
+        .howToShare(isPresented: $howToShare)
     }
 
     @ViewBuilder private var links: some View {
@@ -433,7 +431,7 @@ private struct RoundFace: View {
     }
 }
 
-private extension Color {
+extension Color {
     /// boppin.de's `--line-strong`.
     static let lineStrong = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.32) : UIColor(white: 0, alpha: 0.28) })
     /// boppin.de's `--sleeve`, behind a cover.
