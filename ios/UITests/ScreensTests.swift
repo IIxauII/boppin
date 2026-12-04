@@ -120,7 +120,8 @@ final class ScreensTests: XCTestCase {
     /// The Share entry waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
     @MainActor func testTheShareEntryTakingAWhileThenGivingUp() {
         let app = shareEntry("bop/v1/bops/answers-after-20-s")
-        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: 12), "no taking a while")
+        // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
+        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
         capture("share-entry-waiting", of: app)
@@ -139,7 +140,14 @@ final class ScreensTests: XCTestCase {
     /// A refused share: its own text without "Paste a … song link", and Close alone.
     @MainActor func testARefusalInTheShareEntry() {
         let app = shareEntry("paste/v1/bops/not-a-source-music-app")
-        XCTAssertTrue(app.staticTexts["Tidal links can't be converted yet."].waitForExistence(timeout: answered), "no refusal, or one with its hint")
+        let refusal = app.staticTexts["Tidal links can't be converted yet."]
+        // The first request from a simulator just booted can take longer than the Share entry waits, which then gives
+        // up with Try again: a person would tap it.
+        let tryAgain = app.buttons["Try again"]
+        for _ in 1...2 where !refusal.waitForExistence(timeout: answered) && tryAgain.exists {
+            tryAgain.tap()
+        }
+        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal, or one with its hint")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
         capture("share-entry-refusal", of: app)

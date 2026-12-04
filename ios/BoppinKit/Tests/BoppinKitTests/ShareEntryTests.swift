@@ -144,7 +144,29 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(entry.canTryAgain)
     #expect(ShareEntry.says(notAnswering, locale: english) == "A music service isn't answering right now. Try again in a minute.")
     // The request is given up with the wait, not left to answer later.
-    #expect(moments.waiting.isEmpty)
+    #expect(await eventually { moments.waiting.isEmpty })
+}
+
+// A request can take its time to stop once cancelled, as on iOS 26's simulator: giving up never waits for it.
+@Test(.timeLimit(.minutes(1))) @MainActor func givingUpAt15sDoesntWaitForTheRequestToStop() async throws {
+    let moments = Moments()
+    let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
+    let stubborn = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        try await Task.detached { try await moments.sleep(.seconds(20)) }.value
+        return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+    }
+    let entry = ShareEntry(api: stubborn, sleep: moments.sleep)
+    let bopping = Task { await entry.bop(rickAstley) }
+    #expect(await eventually { moments.waiting.count == 3 })
+
+    moments.pass(to: .seconds(15))
+    await bopping.value
+    #expect(entry.state == .refused(notAnswering))
+    #expect(moments.waiting == [.seconds(20)])
+
+    moments.pass(to: .seconds(20))
+    #expect(await eventually { moments.waiting.isEmpty })
+    #expect(entry.state == .refused(notAnswering))
 }
 
 @Test @MainActor func anAnswerAfterTakingAWhileStillHandsOver() async throws {

@@ -81,8 +81,13 @@ public final class ShareEntry {
 
     private func answerOrGiveUp(_ shared: String) async -> PasteOutcome {
         let makeBop = makeBop, sleep = sleep
+        // The request runs outside the group, which waits for each of its tasks to end: a cancelled request can
+        // take its time to stop (iOS 26 did), and giving up at 15 s must not wait for it.
+        let answer = Answer()
+        let request = Task { answer.give(await makeBop(shared)) }
+        defer { request.cancel() }
         return await withTaskGroup(of: Step.self) { group in
-            group.addTask { .answered(await makeBop(shared)) }
+            group.addTask { await answer.wait().map(Step.answered) ?? .cancelled }
             group.addTask { await Self.step(.takingAWhile, after: Self.takingAWhileAfter, sleep: sleep) }
             group.addTask { await Self.step(.gaveUp, after: Self.givesUpAfter, sleep: sleep) }
             while let step = await group.next() {
@@ -93,7 +98,7 @@ public final class ShareEntry {
                     group.cancelAll()
                     return outcome
                 case .gaveUp:
-                    // The request is cancelled with the waits: an answer after giving up is never shown. Giving up
+                    // The request is cancelled on the way out: an answer after giving up is never shown. Giving up
                     // says what an answer that isn't boppin's says: the music app isn't answering.
                     group.cancelAll()
                     return .refused(.notBoppinsAnswer)
@@ -111,6 +116,62 @@ public final class ShareEntry {
             return step
         } catch {
             return .cancelled
+        }
+    }
+}
+
+/// The request's answer, handed from its own task to whoever waits: a wait cancelled before the answer ends at once,
+/// with nil.
+private final class Answer: Sendable {
+    private enum Held {
+        case nothing
+        case waiting(CheckedContinuation<PasteOutcome?, Never>)
+        case given(PasteOutcome)
+        case taken
+    }
+
+    private let held = Mutex(Held.nothing)
+
+    func give(_ outcome: PasteOutcome) {
+        let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome?, Never>? in
+            switch held {
+            case .nothing:
+                held = .given(outcome)
+                return nil
+            case .waiting(let waiting):
+                held = .taken
+                return waiting
+            case .given, .taken:
+                return nil
+            }
+        }
+        waiting?.resume(returning: outcome)
+    }
+
+    func wait() async -> PasteOutcome? {
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (waiting: CheckedContinuation<PasteOutcome?, Never>) in
+                let now = held.withLock { held -> PasteOutcome?? in
+                    switch held {
+                    case .nothing:
+                        held = .waiting(waiting)
+                        return .none
+                    case .given(let outcome):
+                        held = .taken
+                        return .some(outcome)
+                    case .waiting, .taken:
+                        return .some(nil)
+                    }
+                }
+                if let now { waiting.resume(returning: now) }
+            }
+        } onCancel: {
+            let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome?, Never>? in
+                defer { held = .taken }
+                if case .waiting(let waiting) = held { return waiting }
+                return nil
+            }
+            waiting?.resume(returning: nil)
         }
     }
 }
