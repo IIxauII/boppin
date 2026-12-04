@@ -308,35 +308,21 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`, with Settings. Links out open in the browser, never in the app.
+/// boppin.de's `.foot`. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { links }
-            VStack(spacing: 0) { links }
+        HStack(spacing: 6) {
+            Link(destination: Boppin.privacy) {
+                Text(Texts.privacyLink)
+                    .underline()
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 44)
+            }
         }
         .scaledFont(size: 13, relativeTo: .footnote)
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
-    }
-
-    @ViewBuilder private var links: some View {
-        NavigationLink {
-            SettingsScreen()
-        } label: {
-            footerLink(Texts.settings)
-        }
-        Link(destination: Boppin.privacy) {
-            footerLink(Texts.privacyLink)
-        }
-    }
-
-    private func footerLink(_ text: LocalizedStringResource) -> some View {
-        Text(text)
-            .underline()
-            .padding(.horizontal, 8)
-            .frame(minHeight: 44)
     }
 }
 
