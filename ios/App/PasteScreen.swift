@@ -48,8 +48,8 @@ struct PasteScreen: View {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
             }
             .navigationDestination(isPresented: makerLanded) {
-                if let bop = box.state.made {
-                    BopPage(bop: bop, maker: true)
+                if case .made(let bop, let looking) = box.state {
+                    BopPage(bop: bop, looking: looking, maker: true)
                 }
             }
         }

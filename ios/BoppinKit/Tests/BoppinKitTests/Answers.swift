@@ -26,6 +26,15 @@ enum Answers {
             .map { "\(folder)/\($0)" }
     }
 
+    /// A message on the Live links socket, saved as `{ request, message }`.
+    static func liveMessage(_ path: String) throws -> LiveMessage {
+        let file = try JSONSerialization.jsonObject(with: Data(contentsOf: libs.appending(path: path))) as? [String: Any]
+        guard let message = file?["message"],
+              let read = LiveMessage(json: try JSONSerialization.data(withJSONObject: message))
+        else { throw Unreadable(path: path) }
+        return read
+    }
+
     static func api(answering path: String) throws -> BoppinAPI {
         let (status, body) = try answer(path)
         return api(status: status, body: body)

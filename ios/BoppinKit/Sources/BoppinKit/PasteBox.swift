@@ -8,15 +8,15 @@ public final class PasteBox {
         case ready
         case bopping
         case refused(Refusal)
-        /// The Maker lands on the bop's Bop page.
-        case made(Bop)
+        /// The Maker lands on the bop's Bop page; `looking` is true while a look for the bop runs.
+        case made(Bop, looking: Bool)
 
         public var refusal: Refusal? {
             if case .refused(let refusal) = self { refusal } else { nil }
         }
 
         public var made: Bop? {
-            if case .made(let bop) = self { bop } else { nil }
+            if case .made(let bop, _) = self { bop } else { nil }
         }
     }
 
@@ -71,9 +71,9 @@ public final class PasteBox {
         guard state != .bopping else { return }
         state = .bopping
         switch await makeBop(paste) {
-        case .made(let bop, _):
+        case .made(let bop, let looking):
             refusedPaste = nil
-            state = .made(bop)
+            state = .made(bop, looking: looking)
         case .refused(let refusal):
             refusedPaste = paste
             state = .refused(refusal)
