@@ -12,8 +12,12 @@ struct BoppinApp: App {
 
     var body: some Scene {
         WindowGroup {
-            PasteScreen(box: pasteBox)
-                .environment(savedMusicApp)
+            if let shared = ShareEntryForScreens.sharedText {
+                ShareEntryForScreens(shared: shared)
+            } else {
+                PasteScreen(box: pasteBox)
+                    .environment(savedMusicApp)
+            }
         }
     }
 

@@ -36,6 +36,7 @@
   "noConnection": { "builds": ["ios"], "text": "No connection. Check that you're online, then try again." },
   "tryAgain": { "builds": ["ios"], "text": "Try again" },
   "close": { "builds": ["ios"], "text": "Close" },
+  "takingAWhile": { "builds": ["ios"], "text": "Your music app is taking a while." },
   "pasteInsteadSongLink": { "builds": ["worker", "ios"], "text": "Paste a {musicApps} song link." },
   "pasteInsteadSongLinkAn": { "builds": ["worker", "ios"], "text": "Paste an {musicApps} song link." },
   "pasteInsteadSongLinkOrSong": { "builds": ["worker", "ios"], "text": "Paste a {musicApps} song link, or search for a song." },

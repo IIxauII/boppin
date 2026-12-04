@@ -40,6 +40,7 @@ The Worker's endpoints for the boppin apps are each versioned on their own (`/ap
   or an ended version. They have the same form plus a first field, `"byHand"`, saying why it can't be had on
   demand. Nothing compares them; a boppin app's test reads them as it reads saved ones, and the stand-in
   server (`tools/stand-in/`) serves one to a UI test's paste that names it, never in place of a missing answer.
+  One with `"holdSeconds"` is held that long first, for a state that needs a slow answer.
 
 Within a version, an answer may only gain fields. A change that removes a field or changes its meaning is a
 new version: add `v<N+1>` beside the old one, keep the old one and its saved answers, and open one issue per

@@ -50,7 +50,7 @@ private actor Calls {
     guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
     await box.pick(songs[0].link)
     let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-    #expect(box.state == .made(made))
+    #expect(box.state == .made(made, looking: true))
     #expect(box.panel == .none)
     #expect(await pasted.texts == ["https://www.deezer.com/track/908604612"])
 }
@@ -80,7 +80,7 @@ private actor Calls {
     #expect(box.state == .ready)
     #expect(await asked.texts.last == "https://")
     await box.pick(link)
-    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")))
+    #expect(box.state == .made(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json"), looking: true))
     #expect(await pasted.texts == [link])
 }
 

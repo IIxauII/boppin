@@ -19,6 +19,9 @@ on:
   pull_request:
     paths:
       - ios/Share/**
+      # The Share entry's state and screen in BoppinKit, and the boppin app's way to its screens for tests.
+      - ios/**/Share*
+      - ios/**/TurningRecord.swift
       - ios/**/*.entitlements
       - ios/**/*Claim*
       - website/public/.well-known/apple-app-site-association
