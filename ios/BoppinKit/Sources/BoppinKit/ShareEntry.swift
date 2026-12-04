@@ -34,14 +34,14 @@ public final class ShareEntry {
     private let sleep: Sleep
     /// What was shared, for Try again; never logged, and gone with the Share entry.
     private var shared: String?
-    private var waiting = false
+    private var asking = false
 
     public init(api: BoppinAPI, sleep: @escaping Sleep = { try await Task.sleep(for: $0) }) {
         makeBop = { text in await api.makeBop(from: text) }
         self.sleep = sleep
     }
 
-    /// Only where trying again can help: a music app that didn't answer, or no connection.
+    /// Only where trying again can help, as the refusal's `canRetry` says: a music app that didn't answer, no connection.
     public var canTryAgain: Bool {
         state.refusal?.canRetry ?? false
     }
@@ -54,9 +54,9 @@ public final class ShareEntry {
 
     /// Makes the bop for `shared` as it came. The text is never logged: shared text often names the sharer.
     public func bop(_ shared: String) async {
-        guard !waiting else { return }
-        waiting = true
-        defer { waiting = false }
+        guard !asking else { return }
+        asking = true
+        defer { asking = false }
         self.shared = shared
         state = .bopping
         switch await answerOrGiveUp(shared) {

@@ -29,8 +29,8 @@ runs in compatibility mode.
   UIKit class hosting the SwiftUI `ShareScreen` and opening the Second share sheet. What it does lives in
   `ShareEntry` and `SharedText` in BoppinKit, where unit tests reach it: after 2 s it says the music app is
   taking a while, at 15 s it gives up as the music app not answering. `ShareScreen` and `TurningRecord` are in
-  BoppinKit too, so the boppin app shows them as well. It never logs or keeps the shared text, and never writes
-  the clipboard: copying is the Second share sheet's own Copy.
+  BoppinKit too, so the boppin app shows them as well. It never logs the shared text, and keeps it in memory only
+  for Try again. It never writes the clipboard: copying is the Second share sheet's own Copy.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the

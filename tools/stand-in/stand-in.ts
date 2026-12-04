@@ -64,7 +64,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     options.log?.(`${status} ${asked}`);
     const hold = found?.holdSeconds ?? 0;
     if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold * 1000));
-    // The app may have given up and closed the request meanwhile.
+    // The boppin app may have given up and closed the request meanwhile.
     if (response.destroyed) return;
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));

@@ -116,7 +116,7 @@ final class ScreensTests: XCTestCase {
     }
 
     /// The boppin app showing the Share entry's screens for a share of a link that names the stand-in's answer
-    /// (`../App/ShareEntryForScreens.swift`), with no share sheet.
+    /// (`App/ShareEntryForScreens.swift`), with no share sheet.
     @MainActor private func shareEntry(_ answer: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-ShareEntry", "https://stand-in.test/\(answer)"]

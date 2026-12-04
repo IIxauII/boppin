@@ -6,6 +6,7 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 private let rickAstley = "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
+private let madeLink = URL(string: "https://boppin.de/s/Ab3dE9xZ")!
 private let notAnswering = Refusal(code: "musicAppNotAnswering", canRetry: true)
 
 private actor Sent {
@@ -27,23 +28,23 @@ private final class Moments: Sendable {
         let wake: CheckedContinuation<Void, any Error>
     }
 
-    private struct Now {
+    private struct Timeline {
         var time = Duration.zero
         var lastID = 0
         var waiting: [Waiting] = []
         var cancelled: Set<Int> = []
     }
 
-    private let now = Mutex(Now())
+    private let timeline = Mutex(Timeline())
 
     func sleep(_ duration: Duration) async throws {
-        let id = now.withLock { now in
+        let id = timeline.withLock { now in
             now.lastID += 1
             return now.lastID
         }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (wake: CheckedContinuation<Void, any Error>) in
-                now.withLock { now in
+                timeline.withLock { now in
                     if now.cancelled.contains(id) {
                         wake.resume(throwing: CancellationError())
                     } else {
@@ -53,7 +54,7 @@ private final class Moments: Sendable {
             }
         } onCancel: {
             // Cancelled before it was waiting, the wait throws as soon as it starts.
-            let waiting = now.withLock { now -> Waiting? in
+            let waiting = timeline.withLock { now -> Waiting? in
                 guard let index = now.waiting.firstIndex(where: { $0.id == id }) else {
                     now.cancelled.insert(id)
                     return nil
@@ -66,7 +67,7 @@ private final class Moments: Sendable {
 
     /// Lets time pass up to `time`, waking each wait that ends by then.
     func pass(to time: Duration) {
-        let woken = now.withLock { now in
+        let woken = timeline.withLock { now in
             now.time = time
             let woken = now.waiting.filter { $0.until <= time }
             now.waiting.removeAll { $0.until <= time }
@@ -77,7 +78,7 @@ private final class Moments: Sendable {
 
     /// How long each wait still waiting waits, from the start.
     var waiting: [Duration] {
-        now.withLock { $0.waiting.map(\.until).sorted() }
+        timeline.withLock { $0.waiting.map(\.until).sorted() }
     }
 }
 
@@ -118,7 +119,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let sentBody = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: String]
     #expect(sentBody == ["text": rickAstley])
     #expect(!String(decoding: try #require(request.httpBody), as: UTF8.self).contains("made"))
-    #expect(entry.state == .handingOver(URL(string: "https://boppin.de/s/Ab3dE9xZ")!))
+    #expect(entry.state == .handingOver(madeLink))
     guard case .handingOver(let link) = entry.state else { return }
     #expect(link.query == nil)
 }
@@ -158,7 +159,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     moments.pass(to: .seconds(3))
     await bopping.value
 
-    #expect(entry.state == .handingOver(URL(string: "https://boppin.de/s/Ab3dE9xZ")!))
+    #expect(entry.state == .handingOver(madeLink))
     #expect(moments.waiting.isEmpty)
 }
 
@@ -167,17 +168,18 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let entry = ShareEntry(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep)
 
     await entry.bop(rickAstley)
-    #expect(entry.state == .handingOver(URL(string: "https://boppin.de/s/Ab3dE9xZ")!))
+    #expect(entry.state == .handingOver(madeLink))
     #expect(moments.waiting.isEmpty)
 
     moments.pass(to: .seconds(15))
-    #expect(entry.state == .handingOver(URL(string: "https://boppin.de/s/Ab3dE9xZ")!))
+    #expect(entry.state == .handingOver(madeLink))
 }
 
 @Test @MainActor func aRefusedShareHandsNothingOverAndOffersNoTryAgain() async throws {
     let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json"))
     await entry.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
-    #expect(entry.state.refusal?.code == "notASong")
+    let refusal = try #require(entry.state.refusal)
+    #expect(ShareEntry.says(refusal, locale: english) == "boppin converts single songs for now, not albums, playlists or artists.")
     #expect(!entry.canTryAgain)
 }
 
@@ -216,7 +218,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 
     await entry.tryAgain()
     #expect(await sent.texts == [rickAstley, rickAstley])
-    #expect(entry.state == .handingOver(URL(string: "https://boppin.de/s/Ab3dE9xZ")!))
+    #expect(entry.state == .handingOver(madeLink))
 }
 
 @MainActor @Test func tryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
