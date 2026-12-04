@@ -90,15 +90,15 @@ final class ScreensTests: XCTestCase {
     /// The hand-written answer's Napster, which no boppin app has a mark for, shows in its place before the cut.
     @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
         let app = paste("bop/v1/bops/unknown-music-app")
-        XCTAssertTrue(app.links["Open in Napster"].waitForExistence(timeout: answered), "no row for the unknown music app")
+        XCTAssertTrue(link("Open in Napster", in: app).waitForExistence(timeout: answered), "no row for the unknown music app")
         waitForTheCover(in: app)
         capture("bop-page-unknown-music-app", of: app)
         let more = app.buttons["More apps"]
         XCTAssertTrue(more.exists, "no More apps")
-        XCTAssertFalse(app.links["Open in Deezer"].exists, "Deezer shows before More apps is opened")
+        XCTAssertFalse(link("Open in Deezer", in: app).exists, "Deezer shows before More apps is opened")
         more.tap()
-        XCTAssertTrue(app.links["Open in Deezer"].waitForExistence(timeout: 5), "More apps didn't open")
-        let footer = app.links["Privacy and terms"]
+        XCTAssertTrue(link("Open in Deezer", in: app).waitForExistence(timeout: 5), "More apps didn't open")
+        let footer = link("Privacy and terms", in: app)
         XCTAssertTrue(footer.waitForExistence(timeout: 5), "no footer under the music apps")
         // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
         for _ in 1...10 where !footer.isHittable {
@@ -106,6 +106,12 @@ final class ScreensTests: XCTestCase {
         }
         app.swipeUp()
         capture("bop-page-more-apps", of: app)
+    }
+
+    /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
+    /// iOS Oldest OS run.
+    @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
     /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ.
