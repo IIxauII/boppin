@@ -49,15 +49,22 @@ struct PasteScreen: View {
             }
             // The keyboard covers the record rather than moving it.
             .ignoresSafeArea(.keyboard)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink {
-                        SettingsScreen()
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .accessibilityLabel(Text(Texts.settings))
-                    }
+            // Over the corner, not in a toolbar: a toolbar gives the screen a navigation bar, whose height pushes
+            // the Paste box down and the Suggestions under the keyboard.
+            .overlay(alignment: .topTrailing) {
+                NavigationLink {
+                    SettingsScreen()
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
                 }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .accessibilityLabel(Text(Texts.settings))
+                .accessibilityShowsLargeContentViewer()
+                .padding(.trailing, 16)
             }
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }

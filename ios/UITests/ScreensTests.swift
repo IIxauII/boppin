@@ -229,7 +229,7 @@ final class ScreensTests: XCTestCase {
 
     /// The gear top-right on the Paste screen.
     @MainActor private func openSettings(in app: XCUIApplication) {
-        let settings = app.navigationBars.buttons["Settings"]
+        let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
         settings.tap()
     }
