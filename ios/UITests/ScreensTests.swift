@@ -379,10 +379,12 @@ final class ScreensTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
 
-    /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ.
+    /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ. Longer
+    /// than the stand-in's answers: a TLS handshake that server broke off failed only after about 19 s on the runner,
+    /// and the boppin app then asks again.
     @MainActor private func waitForTheCover(in app: XCUIApplication) {
         let cover = app.descendants(matching: .any).matching(identifier: "cover-loaded").firstMatch
-        XCTAssertTrue(cover.waitForExistence(timeout: answered), "the cover didn't load")
+        XCTAssertTrue(cover.waitForExistence(timeout: 90), "the cover didn't load")
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`

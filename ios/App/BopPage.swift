@@ -99,8 +99,7 @@ private struct CoverAndRecord: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AsyncImage(url: bop.cover) { phase in
-            let art = phase.image
+        RetryingCover(url: bop.cover) { art in
             GeometryReader { geometry in
                 let side = geometry.size.width
                 let record = side * 0.94
@@ -137,6 +136,30 @@ private struct CoverAndRecord: View {
         copy(passOn)
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { spinning.toggle() }
         copies += 1
+    }
+}
+
+/// The cover from the music app's server, `nil` until it lands. `AsyncImage` asks once: a load that fails, as when the
+/// server breaks off the TLS handshake, would leave the cover missing until the page opens again. It is asked again,
+/// a few times, a little apart.
+private struct RetryingCover<Content: View>: View {
+    let url: URL?
+    @ViewBuilder let content: (Image?) -> Content
+    @State private var attempt = 0
+    private let attempts = 4
+
+    var body: some View {
+        AsyncImage(url: url) { phase in
+            content(phase.image)
+                .task(id: phase.error != nil) {
+                    guard phase.error != nil, attempt < attempts - 1 else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled else { return }
+                    attempt += 1
+                }
+        }
+        // A new identity is a new AsyncImage, which loads again.
+        .id(attempt)
     }
 }
 
