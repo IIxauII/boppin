@@ -16,23 +16,16 @@ extension XCTestCase {
     func openClaimedLink(_ url: URL, in app: XCUIApplication) -> ClaimedLinkHandOff {
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCUIDevice.shared.press(.home)
-        // Out of the front first, or the boppin app would seem to have taken the link before it was opened.
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state != %ld", Int(XCUIApplication.State.runningForeground.rawValue)), object: app)
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed, "the boppin app stayed in front after Home")
         XCUIDevice.shared.system.open(url)
-        var handOff: ClaimedLinkHandOff?
-        for _ in 1...15 where handOff == nil {
-            if app.wait(for: .runningForeground, timeout: 1) {
-                handOff = .throughTheAssociation
-            } else if safari.state == .runningForeground {
-                handOff = .handedDirectly
-            }
-        }
-        if handOff != .throughTheAssociation {
+        // Safari is asked first: on an iPad the boppin app stays in front after Home, beside Safari.
+        let safariTookIt = safari.wait(for: .runningForeground, timeout: 10)
+        let handOff: ClaimedLinkHandOff = safariTookIt || !app.wait(for: .runningForeground, timeout: 5) ? .handedDirectly : .throughTheAssociation
+        if handOff == .handedDirectly {
             safari.terminate()
+            // Relaunches the boppin app with the link: a test that needs what it saved launches it with
+            // `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES`.
             app.open(url)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "the boppin app didn't open \(url) handed to it")
-            handOff = .handedDirectly
         }
         let said = handOff == .throughTheAssociation
             ? "Opened \(url) through the real association"
@@ -44,6 +37,6 @@ extension XCTestCase {
             note.lifetime = .keepAlways
             activity.add(note)
         }
-        return handOff ?? .handedDirectly
+        return handOff
     }
 }

@@ -41,6 +41,8 @@ runs in compatibility mode.
   screen, and `lookAt` for a system one. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link from
   the home screen through the real association; where the simulator has none, Safari takes it, and the link is
   handed to the boppin app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
+  On GitHub's simulators it always is: their builds are signed for no team, and the claim file names the team's
+  app ID. Handing it over relaunches the boppin app.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
@@ -72,7 +74,8 @@ commit before it is ready.
   there. Each launch in a Screens run starts with no Saved music app (`BoppinApp`), so a test that saves one
   never reorders another test's Bop page, and past the first-open slides with "next time?" still to ask, so the
   slides cover no other test's screen; a test launches with `BOPPIN_FIRST_OPEN=YES` in `launchEnvironment` to
-  start as a new person.
+  start as a new person, and with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep the Saved music app across the
+  relaunch that handing over a Claimed link makes.
 - The Share entry's own screens are reached without a share sheet: in a Screens run, the boppin app launched
   with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
   build ignores it. A `https://stand-in.test/<name>` text names the stand-in's answer, and a hand-written one

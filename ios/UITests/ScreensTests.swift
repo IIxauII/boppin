@@ -305,6 +305,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
         let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
         saveDeezer(in: app)
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")

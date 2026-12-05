@@ -31,10 +31,13 @@ struct BoppinApp: App {
     }
 
     /// In a Screens run each launch starts with none saved, so a test that saves one never reorders another test's
-    /// Bop page.
+    /// Bop page; a test launches with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep it, because handing a Claimed link to
+    /// the boppin app relaunches it.
     private static func savedMusicAppAtLaunch() -> SavedMusicApp {
         let saved = SavedMusicApp()
-        if BuildSettings.main.screensRun { saved.clear() }
+        if BuildSettings.main.screensRun, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
+            saved.clear()
+        }
         return saved
     }
 
