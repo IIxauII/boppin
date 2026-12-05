@@ -55,6 +55,17 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "Spotify",
+            why: """
+                Seen at the end of More apps at the largest text size, once How to share joined the Bop page's footer \
+                (#111): Spotify's row is scrolled up past the top, under the status bar's blur, which the audit reads \
+                over it. In view, as on every other Bop page, its colours pass.
+                """,
+            onlyAtLargestText: true,
+            onlyOutOfView: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
