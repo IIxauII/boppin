@@ -26,6 +26,9 @@ extension XCTestCase {
         safari.launch()
         safari.open(page)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
+        // Until a slow page loads, Safari's start page shows a card to resume browsing, whose own Not Now goes with it
+        // and would be tapped as it goes.
+        _ = safari.cells["resumeBrowsingItemIdentifierContent"].waitForNonExistence(timeout: 20)
         // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
         // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
         for _ in 1...4 {
