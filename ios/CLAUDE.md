@@ -32,7 +32,9 @@ runs in compatibility mode.
   BoppinKit too, so the boppin app shows them as well. It never logs the shared text, and keeps it in memory only
   for Try again. It never writes the clipboard: copying is the Second share sheet's own Copy.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
-  screen, and `lookAt` for a system one.
+  screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
+  What more than one test does, such as sharing from Safari or pasting into the Paste box, is an
+  `extension XCTestCase` in a file of its own.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
@@ -114,6 +116,22 @@ iOS's.
   `gh run download <run-id> -p 'ios-oldest-os-screens-*' -D <folder>`, look at every screen for what is cut
   off, overlaps or doesn't fit, and link the ones the PR should show from the `screenshots` branch, as for
   Screens.
+
+### Live test
+
+The iOS live test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real
+(`UITests/LiveTests.swift`): Safari shares Deezer's page for "Blade Runner Blues" by Vangelis to the Share
+entry, boppin.de makes the short link, the test copies it with the Second share sheet's Copy and reads it back
+from the Paste box (the sheet shows only its host), opens it as a Claimed link, and sees the song's Bop page.
+It needs no secret.
+
+- The app is a Screens run's build talking to boppin.de (`BOPPIN_API_BASE`), so it starts past the first-open
+  slides with no Saved music app. `LiveTests` runs only with `TEST_RUNNER_LIVE=YES`, which the workflow alone
+  passes; Screens and Oldest OS skip it.
+- It runs on a PR that changes it, by hand, and from the release's checks before every upload (#121), which call
+  it with the commit they test as `sha`. Its `base` input points the app at another address, to see it fail.
+- The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `live.log` and
+  `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
 
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.

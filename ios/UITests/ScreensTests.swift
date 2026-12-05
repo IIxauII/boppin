@@ -71,49 +71,18 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        // Installed and opened once, so the share sheet lists its Share entry.
         XCUIApplication().launch()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        // Launched from Safari, the next test's app would show a back link to it in the status bar.
         defer {
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }
-        safari.launch()
-        safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
-        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
-        // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
-        for _ in 1...4 {
-            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
-            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
-            button.tap()
-        }
-
-        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
-        // Safari keeps Share behind More where the toolbar is short of room.
-        let more = safari.buttons["MoreMenuButton"]
-        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
-            more.tap()
-        }
-        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
-        share.tap()
-
-        let boppin = NSPredicate(format: "label == 'boppin'")
-        let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
-        let listed = entry.waitForExistence(timeout: 15)
+        let entry = openSafarisShareSheet(on: try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")), in: safari)
         lookAt("share-first-sheet")
-        XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
-        // A new Share entry goes at the end of the row of apps, off a small screen.
-        let row = safari.collectionViews.containing(boppin).firstMatch
-        for _ in 1...4 where !entry.isHittable && row.exists {
-            row.swipeLeft()
-        }
-        entry.tap()
+        XCTAssertTrue(entry.exists, "boppin isn't in Safari's share sheet")
+        tapTheShareEntry(entry, in: safari)
 
-        // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
-        let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
-        XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
+        XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
         lookAt("share-second-sheet")
     }
 
@@ -354,21 +323,9 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
-        let link = "https://stand-in.test/\(answer)"
-        let box = app.textFields.firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
-        UIPasteboard.general.string = link
-        box.tap()
-        let pasteItem = app.menuItems["Paste"]
-        // Typed in place of a paste, the link would arrive in pieces and bop the first piece. On a
-        // simulator just booted, a tap can land too late after the one before it to open the menu,
-        // so the tap is tried again.
-        for _ in 1...3 where !pasteItem.exists {
-            box.tap()
-            _ = pasteItem.waitForExistence(timeout: 5)
-        }
-        XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
-        pasteItem.tap()
+        // Typed in place of a paste, the link would arrive in pieces and bop the first piece.
+        UIPasteboard.general.string = "https://stand-in.test/\(answer)"
+        pasteIntoThePasteBox(of: app)
     }
 
     /// Proves the run's plumbing: a screen that reads the API reads the saved answers from here.

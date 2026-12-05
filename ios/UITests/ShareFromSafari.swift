@@ -1,0 +1,53 @@
+import XCTest
+
+/// Sharing a page from Safari to the Share entry, as a person does: the Screens test shares the stand-in's address, the
+/// live test a real song's page. Both open the boppin app once first, so the share sheet lists its Share entry, and
+/// terminate Safari and go home after: launched from Safari, the next test's app would show a back link to it in the
+/// status bar.
+extension XCTestCase {
+    /// Opens `page` in Safari, then Safari's share sheet, and gives back boppin's Share entry in it, waited for but not
+    /// asserted, so the caller can take the sheet before it fails.
+    @MainActor func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) -> XCUIElement {
+        safari.launch()
+        safari.open(page)
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
+        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
+        // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
+        for _ in 1...4 {
+            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
+            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+            button.tap()
+        }
+
+        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
+        // Safari keeps Share behind More where the toolbar is short of room.
+        let more = safari.buttons["MoreMenuButton"]
+        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
+            more.tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
+        share.tap()
+
+        let entry = safari.descendants(matching: .any).matching(Self.boppinInTheSheet).firstMatch
+        _ = entry.waitForExistence(timeout: 15)
+        return entry
+    }
+
+    /// Taps boppin's Share entry in Safari's share sheet. A new Share entry goes at the end of the row of apps, off a
+    /// small screen.
+    @MainActor func tapTheShareEntry(_ entry: XCUIElement, in safari: XCUIApplication) {
+        let row = safari.collectionViews.containing(Self.boppinInTheSheet).firstMatch
+        for _ in 1...4 where !entry.isHittable && row.exists {
+            row.swipeLeft()
+        }
+        entry.tap()
+    }
+
+    /// The Second share sheet: only it shows boppin.de, as the host of the short link it holds. The first shows the
+    /// shared page's.
+    @MainActor func secondShareSheet(in safari: XCUIApplication) -> XCUIElement {
+        safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
+    }
+
+    private static var boppinInTheSheet: NSPredicate { NSPredicate(format: "label == 'boppin'") }
+}

@@ -1,0 +1,118 @@
+# The live test (#53): app → boppin.de → app, for real. On a simulator, Safari shares "Blade Runner Blues" to the Share
+# entry, boppin.de makes the short link, and the boppin app opens it as a Claimed link and shows the Bop page
+# (ios/UITests/LiveTests.swift). It needs no secret: boppin.de's API is public.
+# For the release's checks to call before every upload (#121), where its failure stops the release; for a PR that
+# changes it; and by hand.
+name: iOS live test
+
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: "The commit to test; the calling run's commit when left out"
+        required: false
+        type: string
+      base:
+        description: "The site the boppin app talks to; another address makes the test fail on purpose"
+        required: false
+        type: string
+        default: https://boppin.de
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "The site the boppin app talks to; another address makes the test fail on purpose"
+        required: false
+        type: string
+        default: https://boppin.de
+  pull_request:
+    paths:
+      - ios/UITests/LiveTests.swift
+      - ios/UITests/ShareFromSafari.swift
+      - ios/UITests/ClaimedLinks.swift
+      - .github/workflows/ios-live.yml
+
+permissions:
+  contents: read
+
+# A push replaces a PR's run; any other run has its own group. A called run's github context is its caller's, so a
+# caller started by a PR would share that PR's group without the sha it passes.
+concurrency:
+  group: ios-live-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  live:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      # The PR branch's commit, not the merge with main a pull_request event checks out.
+      SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+      BASE: ${{ inputs.base || 'https://boppin.de' }}
+      # The newest iOS on this image, on the iPhone Screens takes.
+      DEVICE: iPhone 17
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - name: Name the commit tested
+        run: |
+          mkdir -p "$OUT/screens"
+          echo "$SHA" > "$OUT/commit.txt"
+          echo "Live test of $SHA against $BASE." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg device "$DEVICE" \
+            '[.runtimes[] | select(.platform == "iOS" and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))]
+             | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No iOS simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
+          echo "Runtime: $runtime" | tee -a "$GITHUB_STEP_SUMMARY"
+          udid="$(xcrun simctl create boppin-live "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      # A Screens run's build, so each launch starts past the first-open slides with no Saved music app and the
+      # Claimed link shows the Bop page rather than Auto-opening, but talking to boppin.de instead of the stand-in
+      # (BuildSettings in BoppinKit).
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination "id=$UDID"
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$BASE"
+          BOPPIN_SCREENS_RUN=YES
+
+      # TEST_RUNNER_ variables reach the UI tests without the prefix; LIVE is what lets LiveTests run.
+      - name: Live test
+        run: |
+          TEST_RUNNER_LIVE=YES TEST_RUNNER_SCREENS_DIR="$OUT/screens" \
+            xcodebuild test-without-building \
+            -project ios/Boppin.xcodeproj \
+            -scheme Boppin \
+            -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -only-testing:UITests/LiveTests \
+            -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
+
+      - name: Save the screens and the result to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-live
+          path: out/
+          if-no-files-found: error
