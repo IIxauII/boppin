@@ -183,8 +183,9 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-more-apps", of: app)
     }
 
-    /// Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music
-    /// apps, and Ask each time clears it. A Screens run starts each launch with none saved (`BoppinApp`).
+    /// Settings from the Paste screen's gear: the Saved music app set there moves to the front of the Bop page's
+    /// music apps, and Ask each time clears it. A Screens run starts each launch with none saved (`BoppinApp`), so
+    /// the second Bop page is pasted in the same launch.
     @MainActor func testSettingsSetsAndClearsTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Settings is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
@@ -194,6 +195,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
 
+        goBack(in: app)
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
@@ -209,10 +211,13 @@ final class ScreensTests: XCTestCase {
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack(in: app)
+        pasteLink("bop/v1/bops/new-song", in: app)
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
 
+        goBack(in: app)
         openSettings(in: app)
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
         openLinksIn.tap()
@@ -295,6 +300,7 @@ final class ScreensTests: XCTestCase {
         howToShare.tap()
         closeSlide1(in: app)
 
+        goBack(in: app)
         openSettings(in: app)
         let inSettings = app.buttons["How to share"]
         XCTAssertTrue(inSettings.waitForExistence(timeout: 10), "no How to share in Settings")
@@ -313,11 +319,12 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings in the Bop page's footer")
-        for _ in 1...10 where !settings.isHittable {
-            app.swipeUp()
-        }
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
         settings.tap()
+    }
+
+    @MainActor private func goBack(in app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
     @MainActor private func label(of element: XCUIElement, contains text: String) -> Bool {
@@ -340,9 +347,14 @@ final class ScreensTests: XCTestCase {
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
     /// (`../tools/stand-in/`), with the edit menu's Paste, as a person does.
     @MainActor private func paste(_ answer: String) -> XCUIApplication {
-        let link = "https://stand-in.test/\(answer)"
         let app = XCUIApplication()
         app.launch()
+        pasteLink(answer, in: app)
+        return app
+    }
+
+    @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
+        let link = "https://stand-in.test/\(answer)"
         let box = app.textFields.firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
         UIPasteboard.general.string = link
@@ -357,7 +369,6 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
         pasteItem.tap()
-        return app
     }
 
     /// Proves the run's plumbing: a screen that reads the API reads the saved answers from here.

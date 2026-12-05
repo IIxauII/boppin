@@ -317,7 +317,7 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`, with How to share and Settings. Links out open in the browser, never in the app.
+/// boppin.de's `.foot`, with How to share. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
     @State private var howToShare = false
 
@@ -338,11 +338,6 @@ private struct BopPageFooter: View {
             howToShare = true
         } label: {
             footerLink(Texts.howToShare)
-        }
-        NavigationLink {
-            SettingsScreen()
-        } label: {
-            footerLink(Texts.settings)
         }
         Link(destination: Boppin.privacy) {
             footerLink(Texts.privacyLink)

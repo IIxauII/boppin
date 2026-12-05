@@ -130,7 +130,6 @@ public struct BoppinAPI: Sendable {
         await answer(to: apiRequest("api/v1/music-apps"), as: MusicApps.self)
     }
 
-    /// `{ "text": text }` to the endpoint at `path`.
     func post<Answer: Decodable>(_ text: String, to path: String, as _: Answer.Type) async -> Result<Answer, Refusal> {
         var request = apiRequest(path)
         request.httpMethod = "POST"
