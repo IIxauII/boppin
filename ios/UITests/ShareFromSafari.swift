@@ -61,6 +61,12 @@ extension XCTestCase {
             row.swipeLeft()
         }
         entry.tap()
+        // On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again
+        // while the Share entry hasn't covered it.
+        let covered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == false"), object: entry)
+        if XCTWaiter.wait(for: [covered], timeout: 5) != .completed {
+            entry.tap()
+        }
     }
 
     /// The Second share sheet: only it shows boppin.de, as the host of the short link it holds. The first shows the
