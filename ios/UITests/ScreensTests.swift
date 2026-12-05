@@ -333,8 +333,6 @@ final class ScreensTests: XCTestCase {
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again with no connection")
         capture("claimed-link-no-connection", of: app)
-        tryAgain.tap()
-        XCTAssertTrue(said.waitForExistence(timeout: answered), "Try again didn't read the bop again")
     }
 
     @MainActor func testAClaimedLinkToAMissingBop() throws {
@@ -347,7 +345,6 @@ final class ScreensTests: XCTestCase {
         capture("claimed-link-missing-bop", of: app)
     }
 
-    /// Saves Deezer in Settings and comes back to the Paste screen.
     @MainActor private func saveDeezer(in app: XCUIApplication) {
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch

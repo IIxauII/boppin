@@ -119,7 +119,7 @@ private let read = "bop/answers/saved/v1/bops/read"
 }
 
 @Test func aMissingBopIsRefusedWithNoTryAgain() async throws {
-    let result = await Answers.api(answering: "\(read)/no-such-bop.json").readBop("AAAAAAAA")
+    let result = try await Answers.api(answering: "\(read)/no-such-bop.json").readBop("AAAAAAAA")
     guard case .failure(let refusal) = result else {
         Issue.record("a missing bop wasn't refused")
         return

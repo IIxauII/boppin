@@ -33,13 +33,14 @@ runs in compatibility mode.
   for Try again. It never writes the clipboard: copying is the Second share sheet's own Copy.
 - Claimed links: `App/Boppin.entitlements` claims `boppin.de` through Associated Domains in every build, and
   `ClaimedLink` in BoppinKit follows Apple's claim file (`../website/public/.well-known/apple-app-site-association`):
-  a change to that file fails `theRuleIsTheClaimFiles` until the rule follows. `BoppinApp` takes a link in
-  `onOpenURL`; `ClaimedLinkOpening` reads the bop (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's
-  rule, and `App/ClaimedLinkScreen.swift` shows it. The claim is turned off with iOS's own long-press on a link.
+  a change to that file fails `theRuleIsTheClaimFiles` until the rule follows.
+  `App/ClaimedLinkScreen.swift` takes a link in `onOpenURL` and shows it; `ClaimedLinkOpening` reads the bop
+  (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. Their code stays in files named
+  `*Claim*`, which start the Oldest OS run. The claim is turned off with iOS's own long-press on a link.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link from
   the home screen through the real association; where the simulator has none, Safari takes it, and the link is
-  handed to the app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
+  handed to the boppin app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
@@ -76,7 +77,7 @@ commit before it is ready.
   with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
   build ignores it. A `https://stand-in.test/<name>` text names the stand-in's answer, and a hand-written one
   with `holdSeconds` holds it, for the wait.
-- A Claimed link's screens are reached through `https://boppin.de/s/<id>`: the app reads the bop from the stand-in,
+- A Claimed link's screens are reached through `https://boppin.de/s/<id>`: the boppin app reads the bop from the stand-in,
   which answers `Ab3dE9xZ` with the saved known bop, `AAAAAAAA` as missing, and the share IDs of the hand-written
   reads in `../libs/bop/answers/by-hand/v1/bops/read/` with them (`HeldRead` held 15 s, `NoAnswer` with no connection).
 - Every `capture` is audited with Xcode's accessibility audit (`UITests/AccessibilityAudit.swift`): labels,

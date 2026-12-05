@@ -1,6 +1,5 @@
 import BoppinKit
 import SwiftUI
-import UIKit
 
 @main
 struct BoppinApp: App {
@@ -26,19 +25,8 @@ struct BoppinApp: App {
                     .watchesComingBack()
                     .environment(savedMusicApp)
                     .environment(firstOpen)
-                    // A Claimed link, through Associated Domains (App/Boppin.entitlements), or handed to the app by a
-                    // UI test.
-                    .onOpenURL(perform: open)
+                    .opensClaimedLinks($claimed, saved: savedMusicApp)
             }
-        }
-    }
-
-    private func open(_ url: URL) {
-        guard let link = ClaimedLink(url) else { return }
-        let saved = savedMusicApp.id.map { MusicApp(id: $0, name: savedMusicApp.name ?? $0) }
-        claimed = ClaimedLinkOpening(link, savedMusicApp: saved, api: BoppinAPI(base: BuildSettings.main.apiBase)) { realLink in
-            // Its music app when that claims the address, else the browser: no check for the app first.
-            UIApplication.shared.open(realLink)
         }
     }
 

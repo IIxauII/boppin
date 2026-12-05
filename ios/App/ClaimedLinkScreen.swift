@@ -1,9 +1,33 @@
 import BoppinKit
 import SwiftUI
+import UIKit
+
+extension View {
+    /// Takes a Claimed link, through Associated Domains (`App/Boppin.entitlements`) or handed over by a UI test, and
+    /// shows it over whatever the navigation stack shows; back leads to the Paste screen.
+    func opensClaimedLinks(_ claimed: Binding<ClaimedLinkOpening?>, saved: SavedMusicApp) -> some View {
+        onOpenURL { url in
+            guard let link = ClaimedLink(url) else { return }
+            claimed.wrappedValue = ClaimedLinkOpening(link, savedMusicApp: saved.musicApp, api: BoppinAPI(base: BuildSettings.main.apiBase)) { realLink in
+                // Its music app when that claims the address, else the browser: no check for the music app first.
+                UIApplication.shared.open(realLink)
+            }
+        }
+    }
+
+    /// For the view inside the NavigationStack.
+    func showsClaimedLinks(_ claimed: Binding<ClaimedLinkOpening?>) -> some View {
+        navigationDestination(isPresented: Binding(get: { claimed.wrappedValue != nil }, set: { if !$0 { claimed.wrappedValue = nil } })) {
+            if let opening = claimed.wrappedValue {
+                // A second Claimed link while one shows starts afresh.
+                ClaimedLinkScreen(opening: opening).id(ObjectIdentifier(opening))
+            }
+        }
+    }
+}
 
 /// A Claimed link opened for a Receiver: the record turning while the bop is read, with "Opening in …" when there is a
-/// Saved music app to Auto-open; then the Receiver's Bop page, which stays in boppin after Auto-open; or why the link
-/// can't be read, with Try again where that can help.
+/// Saved music app to Auto-open; then the Receiver's Bop page, which stays in boppin after Auto-open; or the refusal.
 struct ClaimedLinkScreen: View {
     let opening: ClaimedLinkOpening
 
@@ -13,7 +37,7 @@ struct ClaimedLinkScreen: View {
             case .reading:
                 Reading(musicApp: opening.savedMusicApp?.name)
             case .refused(let refusal):
-                Unread(refusal: refusal, canTryAgain: opening.canTryAgain) {
+                ClaimedLinkRefused(refusal: refusal, canTryAgain: opening.canTryAgain) {
                     Task { await opening.tryAgain() }
                 }
             case .bopPage(let page):
@@ -46,34 +70,18 @@ private struct Reading: View {
     }
 }
 
-/// No connection, with Try again; a missing bop, with its message alone. With no Paste box here, a refusal says its
-/// own text without what to paste instead.
-private struct Unread: View {
+/// With no Paste box here, a refusal says its own text without what to paste instead.
+private struct ClaimedLinkRefused: View {
     let refusal: Refusal
     let canTryAgain: Bool
     let tryAgain: () -> Void
 
     var body: some View {
-        let said = Texts.says(refusal, withHint: false)
         GeometryReader { geometry in
             // Scrolls only when the largest text sizes push it past the screen.
             ScrollView {
                 VStack(spacing: 24) {
-                    Text(said)
-                        .scaledFont(size: 17, relativeTo: .body)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("refusal")
-                    if canTryAgain {
-                        Button(action: tryAgain) {
-                            Text(Texts.tryAgain)
-                                .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
-                                .padding(.horizontal, 20)
-                                .frame(minHeight: 48)
-                                .foregroundStyle(Color(uiColor: .systemBackground))
-                                .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))
-                        }
-                    }
+                    Refused(said: Texts.says(refusal, withHint: false), canTryAgain: canTryAgain, tryAgain: tryAgain)
                 }
                 .padding(24)
                 .frame(maxWidth: 468)
@@ -81,6 +89,5 @@ private struct Unread: View {
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .onAppear { AccessibilityNotification.Announcement(said).post() }
     }
 }

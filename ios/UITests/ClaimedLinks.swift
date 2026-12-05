@@ -2,9 +2,8 @@ import XCTest
 
 /// How a UI test's Claimed link reached the boppin app.
 enum ClaimedLinkHandOff {
-    /// As a tapped link does: iOS found the boppin app through its association with boppin.de.
     case throughTheAssociation
-    /// The association didn't hold and Safari opened the link, so it was handed to the boppin app directly.
+    /// Safari took the link.
     case handedDirectly
 }
 

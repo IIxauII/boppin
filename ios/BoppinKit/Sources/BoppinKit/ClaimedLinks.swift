@@ -46,7 +46,7 @@ extension BoppinAPI {
 }
 
 /// A Claimed link as the boppin app opens it for a Receiver: the bop is read with the record turning, then the Saved
-/// music app is Auto-opened if its real link is stored, or found by a Live link within 10 s. The Bop page shows
+/// music app is Auto-opened if its real link is stored, or found by a Live link in time (`AutoOpen`). The Bop page shows
 /// either way, and stays after Auto-open. A link that can't be read says why, with Try again where that can help.
 @MainActor @Observable
 public final class ClaimedLinkOpening {
