@@ -202,8 +202,14 @@ final class ScreensTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
         capture("first-open-how-to-share", of: app)
-        app.buttons["Next"].tap()
-        XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForExistence(timeout: 5), "no slide 2")
+        let next = app.buttons["Next"]
+        let slide2 = app.staticTexts["Where should boppin links open?"]
+        // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
+        for _ in 1...3 where !slide2.exists && next.exists {
+            next.tap()
+            _ = slide2.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(slide2.exists, "no slide 2")
         XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("first-open-where-links-open", of: app)
         app.buttons["Not now"].tap()
@@ -371,9 +377,10 @@ final class ScreensTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
 
+    /// Asked every second or so, each time a snapshot of the screen: on a slow runner the label had changed only after 5 s.
     @MainActor private func label(of element: XCUIElement, contains text: String) -> Bool {
         let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        return XCTWaiter().wait(for: [said], timeout: 5) == .completed
+        return XCTWaiter().wait(for: [said], timeout: 15) == .completed
     }
 
     /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
