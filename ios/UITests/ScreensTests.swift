@@ -72,10 +72,13 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
         // Installed and opened once, so the share sheet lists its Share entry.
-        XCUIApplication().launch()
+        let app = XCUIApplication()
+        app.launch()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        // Launched from Safari, the next test's app would show a back link to it in the status bar.
+        // Launched from Safari, the next test's app would show a back link to it in the status bar, as it did when this
+        // test failed halfway.
         defer {
+            app.terminate()
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }
@@ -258,7 +261,9 @@ final class ScreensTests: XCTestCase {
             app.swipeUp()
         }
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        // Brought back from Safari, the next test's launch now and then still showed a back link to it in the status bar.
         defer {
+            app.terminate()
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }
