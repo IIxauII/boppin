@@ -150,6 +150,14 @@ _Avoid_: Share extension, share target, action extension
 The system share sheet the share entry opens by itself, holding the short link alone.
 _Avoid_: Re-share sheet, hand-off sheet
 
+**First-open slides**:
+The two slides the boppin app shows once, on its first open: slide 1, how to share (also opened alone by How to share), and slide 2, "Where should boppin links open?", which sets the saved music app or is left with Not now.
+_Avoid_: Onboarding, tutorial, welcome screens
+
+**Next time?**:
+The question "Go straight to … next time?", which the boppin app asks a person who left slide 2 with Not now at most once: when they come back from the first music app they opened.
+_Avoid_: Save offer (boppin.de's banner), prompt
+
 **Claimed link**:
 A bop's short link that a device with the boppin app opens in the boppin app instead of the browser.
 _Avoid_: Deep link, universal link, app link

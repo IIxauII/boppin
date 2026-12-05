@@ -227,6 +227,96 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
     }
 
+    /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
+    /// in a Screens run starts past the slides (`BoppinApp`).
+    @MainActor func testTheFirstOpenSlides() throws {
+        try XCTSkipIf(largestText, "The first-open slides are left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
+        capture("first-open-how-to-share", of: app)
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForExistence(timeout: 5), "no slide 2")
+        XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
+        capture("first-open-where-links-open", of: app)
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+    }
+
+    /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
+    /// Not now. The music app's link opens in Safari, the simulator having no music app.
+    @MainActor func testNextTimeIsAskedOnceOnComingBackFromAMusicApp() throws {
+        try XCTSkipIf(largestText, "\"next time?\" is left out of the largest text size pass")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        waitForTheCover(in: app)
+        let deezer = link("Open in Deezer", in: app)
+        XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        for _ in 1...10 where !deezer.isHittable {
+            app.swipeUp()
+        }
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        defer {
+            safari.terminate()
+            XCUIDevice.shared.press(.home)
+        }
+
+        let question = app.staticTexts["Go straight to Deezer next time?"]
+        deezer.tap()
+        // The link opens in Safari, which is waited for: on the runner boppin's own state didn't read as gone within 10 s,
+        // though it had gone.
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
+        app.activate()
+        XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
+        // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
+        // from run to run.
+        let footer = link("Privacy and terms", in: app)
+        for _ in 1...10 where !footer.isHittable {
+            app.swipeUp()
+        }
+        app.swipeUp()
+        capture("next-time", of: app)
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
+
+        deezer.tap()
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
+        app.activate()
+        XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
+    }
+
+    /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
+    @MainActor func testHowToShareOpensSlide1() throws {
+        try XCTSkipIf(largestText, "How to share is left out of the largest text size pass")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        let howToShare = app.buttons["How to share"]
+        XCTAssertTrue(howToShare.waitForExistence(timeout: 5), "no How to share in the Bop page's footer")
+        for _ in 1...10 where !howToShare.isHittable {
+            app.swipeUp()
+        }
+        howToShare.tap()
+        closeSlide1(in: app)
+
+        goBack(in: app)
+        openSettings(in: app)
+        let inSettings = app.buttons["How to share"]
+        XCTAssertTrue(inSettings.waitForExistence(timeout: 10), "no How to share in Settings")
+        inSettings.tap()
+        closeSlide1(in: app)
+    }
+
+    @MainActor private func closeSlide1(in app: XCUIApplication) {
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "How to share didn't open slide 1")
+        XCTAssertTrue(app.staticTexts["Keep boppin at the front"].exists, "slide 1 without Favorites")
+        XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
+    }
+
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")

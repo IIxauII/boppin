@@ -4,9 +4,13 @@ import SwiftUI
 @main
 struct BoppinApp: App {
     @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
-    @State private var savedMusicApp = Self.savedMusicAppAtLaunch()
+    @State private var savedMusicApp: SavedMusicApp
+    @State private var firstOpen: FirstOpen
 
     init() {
+        let saved = Self.savedMusicAppAtLaunch()
+        _savedMusicApp = State(initialValue: saved)
+        _firstOpen = State(initialValue: Self.firstOpenAtLaunch(saved: saved))
         _ = Keyboard.shared
     }
 
@@ -16,7 +20,10 @@ struct BoppinApp: App {
                 ShareEntryForScreens(shared: shared)
             } else {
                 PasteScreen(box: pasteBox)
+                    .firstOpenSlides()
+                    .watchesComingBack()
                     .environment(savedMusicApp)
+                    .environment(firstOpen)
             }
         }
     }
@@ -27,5 +34,15 @@ struct BoppinApp: App {
         let saved = SavedMusicApp()
         if BuildSettings.main.screensRun { saved.clear() }
         return saved
+    }
+
+    /// In a Screens run each launch starts past the slides with "next time?" still to ask, so the slides never cover
+    /// another test's screen; the slides' own test launches with `BOPPIN_FIRST_OPEN=YES` to start as a new person.
+    private static func firstOpenAtLaunch(saved: SavedMusicApp) -> FirstOpen {
+        let firstOpen = FirstOpen(saved: saved)
+        if BuildSettings.main.screensRun {
+            firstOpen.reset(asNew: ProcessInfo.processInfo.environment["BOPPIN_FIRST_OPEN"] == "YES")
+        }
+        return firstOpen
     }
 }

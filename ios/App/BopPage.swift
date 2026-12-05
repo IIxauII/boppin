@@ -68,6 +68,9 @@ struct BopPage: View {
             .frame(maxWidth: 468)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .bottom) {
+            NextTimeCard().frame(maxWidth: 468)
+        }
         .navigationBarTitleDisplayMode(.inline)
         .task { await liveBop.listen() }
     }
@@ -164,6 +167,7 @@ private struct MusicAppRow: View {
     let link: MusicAppLink
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(FirstOpen.self) private var firstOpen
 
     var body: some View {
         Link(destination: link.url) {
@@ -196,6 +200,11 @@ private struct MusicAppRow: View {
         }
         .foregroundStyle(.primary)
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
+        // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
+        .environment(\.openURL, OpenURLAction { url in
+            firstOpen.opened(MusicApp(id: link.id, name: link.name))
+            return .systemAction(url)
+        })
     }
 
     private var markView: some View {
@@ -308,21 +317,38 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`. Links out open in the browser, never in the app.
+/// boppin.de's `.foot`, with How to share. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
+    @State private var howToShare = false
+
     var body: some View {
-        HStack(spacing: 6) {
-            Link(destination: Boppin.privacy) {
-                Text(Texts.privacyLink)
-                    .underline()
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 44)
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { links }
+            VStack(spacing: 0) { links }
         }
         .scaledFont(size: 13, relativeTo: .footnote)
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
         .padding(.bottom, 14)
+        .howToShare(isPresented: $howToShare)
+    }
+
+    @ViewBuilder private var links: some View {
+        Button {
+            howToShare = true
+        } label: {
+            footerLink(Texts.howToShare)
+        }
+        Link(destination: Boppin.privacy) {
+            footerLink(Texts.privacyLink)
+        }
+    }
+
+    private func footerLink(_ text: LocalizedStringResource) -> some View {
+        Text(text)
+            .underline()
+            .padding(.horizontal, 8)
+            .frame(minHeight: 44)
     }
 }
 
@@ -411,7 +437,7 @@ private struct RoundFace: View {
     }
 }
 
-private extension Color {
+extension Color {
     /// boppin.de's `--line-strong`.
     static let lineStrong = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.32) : UIColor(white: 0, alpha: 0.28) })
     /// boppin.de's `--sleeve`, behind a cover.

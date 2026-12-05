@@ -62,7 +62,9 @@ commit before it is ready.
   the code as `BuildSettings` in BoppinKit. They are build settings because a UI test's launch arguments never
   reach the share entry. A screen that reads the API, or draws something that moves on its own, reads them
   there. Each launch in a Screens run starts with no Saved music app (`BoppinApp`), so a test that saves one
-  never reorders another test's Bop page.
+  never reorders another test's Bop page, and past the first-open slides with "next time?" still to ask, so the
+  slides cover no other test's screen; a test launches with `BOPPIN_FIRST_OPEN=YES` in `launchEnvironment` to
+  start as a new person.
 - The Share entry's own screens are reached without a share sheet: in a Screens run, the boppin app launched
   with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
   build ignores it. A `https://stand-in.test/<name>` text names the stand-in's answer, and a hand-written one

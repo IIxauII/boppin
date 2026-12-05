@@ -55,6 +55,16 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "Spotify",
+            why: """
+                The issue above, tied to a label once How to share joined the Bop page's footer (#111) and moved where \
+                More apps ends at the largest text size: "Contrast failed for SwiftUI.AccessibilityNode", with no \
+                Spotify text in view. Spotify's row in view at the largest text size passes, on the other Bop pages.
+                """,
+            onlyAtLargestText: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
