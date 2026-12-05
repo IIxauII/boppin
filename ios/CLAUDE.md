@@ -133,7 +133,7 @@ iOS's.
 The iOS live test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real
 (`UITests/LiveTests.swift`): Safari shares Deezer's page for "Blade Runner Blues" by Vangelis to the Share
 entry, boppin.de makes the short link, the test copies it with the Second share sheet's Copy and reads it back
-from the Paste box (the sheet shows only its host), opens it as a Claimed link, and sees the song's Bop page.
+from Safari's address field (the sheet shows only its host), opens it as a Claimed link, and sees the song's Bop page.
 It needs no secret.
 
 - The app is a Screens run's build talking to boppin.de (`BOPPIN_API_BASE`), so it starts past the first-open
