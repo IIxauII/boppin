@@ -38,8 +38,10 @@ runs in compatibility mode.
   (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. Their code stays in files named
   `*Claim*`, which start the Oldest OS run. The claim is turned off with iOS's own long-press on a link.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
-  screen, and `lookAt` for a system one. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link from
-  the home screen through the real association; where the simulator has none, Safari takes it, and the link is
+  screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
+  What more than one test does, such as sharing from Safari or keeping a screen, is an
+  `extension XCTestCase` in a file of its own. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link
+  from the home screen through the real association; where the simulator has none, Safari takes it, and the link is
   handed to the boppin app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
   On GitHub's simulators it always is: their builds are signed for no team, and the claim file names the team's
   app ID. Handing it over relaunches the boppin app.
@@ -128,6 +130,23 @@ iOS's.
   `gh run download <run-id> -p 'ios-oldest-os-screens-*' -D <folder>`, look at every screen for what is cut
   off, overlaps or doesn't fit, and link the ones the PR should show from the `screenshots` branch, as for
   Screens.
+
+### Live test
+
+The iOS live test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real
+(`UITests/LiveTests.swift`): Safari shares Deezer's page for "Blade Runner Blues" by Vangelis to the Share
+entry, boppin.de makes the short link, the test copies it with the Second share sheet's Copy and reads it back
+from Safari's address field (the sheet shows only its host), opens it as a Claimed link, and sees the song's Bop page.
+It needs no secret.
+
+- The app is a Screens run's build talking to boppin.de (`BOPPIN_API_BASE`), so it starts past the first-open
+  slides with no Saved music app. `LiveTests` runs only with `TEST_RUNNER_LIVE=YES`, which the workflow alone
+  passes; Screens and Oldest OS skip it. The workflow fails unless the result bundle shows that one test ran and
+  passed, so a skip can't pass the gate.
+- It runs on a PR that changes it, by hand, and from the release's checks before every upload (#121), which call
+  it with the commit they test as `sha`. Its `base` input points the app at another address, to see it fail.
+- The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `summary.json`,
+  `live.log` and `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
 
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.

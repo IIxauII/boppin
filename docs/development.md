@@ -157,6 +157,11 @@ A PR that changes the iOS Share entry or the Claimed links starts the iOS Oldest
 UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with screenshots to look at and nothing
 compared. See "Oldest OS" in `ios/CLAUDE.md`.
 
+A PR that changes the iOS live test starts the iOS live test workflow: on the simulator, Safari shares
+"Blade Runner Blues" to the Share entry, boppin.de makes the short link, and the boppin app opens it
+and shows the Bop page. It talks to boppin.de itself and needs no secret. See "Live test" in
+`ios/CLAUDE.md`.
+
 ## Release the iOS app
 
 Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the

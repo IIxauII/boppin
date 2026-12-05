@@ -71,53 +71,16 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        // Installed and opened once, so the share sheet lists its Share entry.
-        let app = XCUIApplication()
-        app.launch()
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        // Launched from Safari, the next test's app would show a back link to it in the status bar, as it did when this
-        // test failed halfway.
-        defer {
-            app.terminate()
-            safari.terminate()
-            XCUIDevice.shared.press(.home)
-        }
-        safari.launch()
-        safari.open(try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")))
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
-        // Safari's first launch on a simulator covers the page with sheets of what's new, and on iOS 26 with a tip
-        // over the toolbar whose dismiss region takes the next tap; a later launch shows neither.
-        for _ in 1...4 {
-            let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
-            guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
-            button.tap()
-        }
+        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        withSafari { safari in
+            let entry = openSafarisShareSheet(on: page, in: safari)
+            lookAt("share-first-sheet")
+            XCTAssertTrue(entry.exists, "boppin isn't in Safari's share sheet")
+            tapTheShareEntry(entry, in: safari)
 
-        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
-        // Safari keeps Share behind More where the toolbar is short of room.
-        let more = safari.buttons["MoreMenuButton"]
-        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
-            more.tap()
+            XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
+            lookAt("share-second-sheet")
         }
-        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
-        share.tap()
-
-        let boppin = NSPredicate(format: "label == 'boppin'")
-        let entry = safari.descendants(matching: .any).matching(boppin).firstMatch
-        let listed = entry.waitForExistence(timeout: 15)
-        lookAt("share-first-sheet")
-        XCTAssertTrue(listed, "boppin isn't in Safari's share sheet")
-        // A new Share entry goes at the end of the row of apps, off a small screen.
-        let row = safari.collectionViews.containing(boppin).firstMatch
-        for _ in 1...4 where !entry.isHittable && row.exists {
-            row.swipeLeft()
-        }
-        entry.tap()
-
-        // Only the Second share sheet shows boppin.de: the first shows the stand-in's address.
-        let shortLink = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
-        XCTAssertTrue(shortLink.waitForExistence(timeout: answered), "no Second share sheet with the short link")
-        lookAt("share-second-sheet")
     }
 
     /// The Share entry waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
@@ -260,7 +223,7 @@ final class ScreensTests: XCTestCase {
         for _ in 1...10 where !deezer.isHittable {
             app.swipeUp()
         }
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let safari = XCUIApplication.safari
         // Brought back from Safari, the next test's launch now and then still showed a back link to it in the status bar.
         defer {
             app.terminate()
@@ -313,7 +276,7 @@ final class ScreensTests: XCTestCase {
         app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
         saveDeezer(in: app)
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let safari = XCUIApplication.safari
         // Brought back from Safari, the next test's launch now and then still showed a back link to it in the status bar.
         defer {
             app.terminate()
@@ -480,19 +443,10 @@ final class ScreensTests: XCTestCase {
 
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
     /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
-    /// theme in `THEME`. Written to the folder the run names in `folder`, and attached to the test either way.
+    /// theme in `THEME`.
     @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
-        let environment = ProcessInfo.processInfo.environment
-        let shot = XCUIScreen.main.screenshot()
-        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
-        let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let path = environment[folder] {
-            let file = URL(fileURLWithPath: path).appendingPathComponent("\(name).png")
-            XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
-        }
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(ProcessInfo.processInfo.environment["THEME"] ?? "light")"
+        keepScreen(name, in: folder)
         return name
     }
 }
