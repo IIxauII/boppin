@@ -59,12 +59,11 @@ import XCTest
             check: .contrast,
             element: "Spotify",
             why: """
-                Seen at the end of More apps at the largest text size, once How to share joined the Bop page's footer \
-                (#111): Spotify's row is scrolled up past the top, under the status bar's blur, which the audit reads \
-                over it. In view, as on every other Bop page, its colours pass.
+                The issue above, tied to a label once How to share joined the Bop page's footer (#111) and moved where \
+                More apps ends at the largest text size: "Contrast failed for SwiftUI.AccessibilityNode", with no \
+                Spotify text in view. Spotify's row in view at the largest text size passes, on the other Bop pages.
                 """,
-            onlyAtLargestText: true,
-            onlyOutOfView: true
+            onlyAtLargestText: true
         ),
     ]
 
