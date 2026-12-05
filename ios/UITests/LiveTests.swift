@@ -31,14 +31,12 @@ final class LiveTests: XCTestCase {
             XCTAssertTrue(made, "no Second share sheet with a short link from boppin.de")
 
             // The sheet shows only the short link's host, so it is copied with the sheet's own Copy and read back from
-            // the Paste box, where a person would paste it.
+            // Safari's address field. Not from the Paste box: a link pasted there bops at once and the box goes.
             let copy = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch
             XCTAssertTrue(copy.waitForExistence(timeout: 5), "no Copy in the Second share sheet")
             copy.tap()
             XCTAssertTrue(secondSheet.waitForNonExistence(timeout: 10), "Copy didn't close the Second share sheet")
-            safari.terminate()
-            app.activate()
-            let pasted = pasteIntoThePasteBox(of: app).value as? String ?? ""
+            let pasted = pasteIntoTheAddressField(of: safari)
             lookAt("short-link-pasted")
             shortLink = try XCTUnwrap(Self.shortLink(in: pasted), "no boppin.de short link copied, but \"\(pasted)\"")
         }
@@ -50,6 +48,26 @@ final class LiveTests: XCTestCase {
         lookAt("bop-page")
         XCTAssertTrue(shown, "\(made.absoluteString) didn't open the song's Bop page in the boppin app")
         XCTAssertTrue(app.staticTexts["Vangelis"].exists, "the Bop page doesn't name Vangelis")
+    }
+
+    /// Pastes the clipboard into Safari's address field with the edit menu's Paste, which goes nowhere, unlike Paste and
+    /// Go, and gives back the field's text. Out of editing, the field shows only the host, as a button.
+    @MainActor private func pasteIntoTheAddressField(of safari: XCUIApplication) -> String {
+        let field = safari.textFields.matching(NSPredicate(format: "identifier == 'URL' OR label == 'Address'")).firstMatch
+        let bar = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'TabBarItemTitle', 'URL'} OR label == 'Address'")).firstMatch
+        for _ in 1...2 where !field.waitForExistence(timeout: 3) && bar.exists {
+            bar.tap()
+        }
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "no address field in Safari")
+        let pasteItem = safari.menuItems["Paste"]
+        // The field opens with its address selected; a tap on the selection opens the edit menu.
+        for _ in 1...3 where !pasteItem.exists {
+            field.tap()
+            _ = pasteItem.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on Safari's address field")
+        pasteItem.tap()
+        return field.value as? String ?? ""
     }
 
     /// The first `https://<host>/s/<id>` in what was copied.

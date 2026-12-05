@@ -390,9 +390,21 @@ final class ScreensTests: XCTestCase {
     }
 
     @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
-        // Typed in place of a paste, the link would arrive in pieces and bop the first piece.
-        UIPasteboard.general.string = "https://stand-in.test/\(answer)"
-        pasteIntoThePasteBox(of: app)
+        let link = "https://stand-in.test/\(answer)"
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        UIPasteboard.general.string = link
+        box.tap()
+        let pasteItem = app.menuItems["Paste"]
+        // Typed in place of a paste, the link would arrive in pieces and bop the first piece. On a
+        // simulator just booted, a tap can land too late after the one before it to open the menu,
+        // so the tap is tried again.
+        for _ in 1...3 where !pasteItem.exists {
+            box.tap()
+            _ = pasteItem.waitForExistence(timeout: 5)
+        }
+        XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
+        pasteItem.tap()
     }
 
     /// Proves the run's plumbing: a screen that reads the API reads the saved answers from here.

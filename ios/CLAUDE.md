@@ -39,7 +39,7 @@ runs in compatibility mode.
   `*Claim*`, which start the Oldest OS run. The claim is turned off with iOS's own long-press on a link.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
-  What more than one test does, such as sharing from Safari or pasting into the Paste box, is an
+  What more than one test does, such as sharing from Safari or keeping a screen, is an
   `extension XCTestCase` in a file of its own. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link
   from the home screen through the real association; where the simulator has none, Safari takes it, and the link is
   handed to the boppin app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
