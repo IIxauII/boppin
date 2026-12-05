@@ -62,9 +62,10 @@ extension XCTestCase {
         }
         entry.tap()
         // On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again
-        // while the Share entry hasn't covered it.
-        let covered = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == false"), object: entry)
-        if XCTWaiter.wait(for: [covered], timeout: 5) != .completed {
+        // when the Share entry shows neither "bopping" nor the Second share sheet. Not by the entry's hittability:
+        // asked as the sheet goes, it fails the test.
+        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'bopping' OR label CONTAINS 'boppin.de'")).firstMatch
+        if !opened.waitForExistence(timeout: 10) && entry.exists {
             entry.tap()
         }
     }
