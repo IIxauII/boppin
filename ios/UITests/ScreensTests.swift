@@ -71,19 +71,16 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
-        XCUIApplication().launch()
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        defer {
-            safari.terminate()
-            XCUIDevice.shared.press(.home)
-        }
-        let entry = openSafarisShareSheet(on: try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps")), in: safari)
-        lookAt("share-first-sheet")
-        XCTAssertTrue(entry.exists, "boppin isn't in Safari's share sheet")
-        tapTheShareEntry(entry, in: safari)
+        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        withSafari { safari in
+            let entry = openSafarisShareSheet(on: page, in: safari)
+            lookAt("share-first-sheet")
+            XCTAssertTrue(entry.exists, "boppin isn't in Safari's share sheet")
+            tapTheShareEntry(entry, in: safari)
 
-        XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
-        lookAt("share-second-sheet")
+            XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
+            lookAt("share-second-sheet")
+        }
     }
 
     /// The Share entry waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
@@ -226,7 +223,7 @@ final class ScreensTests: XCTestCase {
         for _ in 1...10 where !deezer.isHittable {
             app.swipeUp()
         }
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let safari = XCUIApplication.safari
         defer {
             safari.terminate()
             XCUIDevice.shared.press(.home)
@@ -359,19 +356,10 @@ final class ScreensTests: XCTestCase {
 
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
     /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
-    /// theme in `THEME`. Written to the folder the run names in `folder`, and attached to the test either way.
+    /// theme in `THEME`.
     @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
-        let environment = ProcessInfo.processInfo.environment
-        let shot = XCUIScreen.main.screenshot()
-        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(environment["THEME"] ?? "light")"
-        let attachment = XCTAttachment(screenshot: shot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        if let path = environment[folder] {
-            let file = URL(fileURLWithPath: path).appendingPathComponent("\(name).png")
-            XCTAssertNoThrow(try shot.pngRepresentation.write(to: file), "couldn't write \(file.path)")
-        }
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(ProcessInfo.processInfo.environment["THEME"] ?? "light")"
+        keepScreen(name, in: folder)
         return name
     }
 }

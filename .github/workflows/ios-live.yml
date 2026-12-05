@@ -13,21 +13,20 @@ on:
         required: false
         type: string
       base:
-        description: "The site the boppin app talks to; another address makes the test fail on purpose"
+        description: "The site the boppin app talks to, boppin.de when left out; another address makes the test fail on purpose"
         required: false
         type: string
-        default: https://boppin.de
   workflow_dispatch:
     inputs:
       base:
-        description: "The site the boppin app talks to; another address makes the test fail on purpose"
+        description: "The site the boppin app talks to, boppin.de when left out; another address makes the test fail on purpose"
         required: false
         type: string
-        default: https://boppin.de
   pull_request:
     paths:
       - ios/UITests/LiveTests.swift
       - ios/UITests/ShareFromSafari.swift
+      - ios/UITests/PasteBox.swift
       - ios/UITests/ClaimedLinks.swift
       - .github/workflows/ios-live.yml
 
@@ -108,6 +107,14 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -only-testing:UITests/LiveTests \
             -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
+
+      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the gate would pass having tested nothing.
+      - name: The live test ran and passed
+        run: |
+          xcrun xcresulttool get test-results summary --path "$OUT/Live.xcresult" > "$OUT/summary.json"
+          jq '{totalTestCount, passedTests, failedTests, skippedTests}' "$OUT/summary.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          jq -e '.totalTestCount == 1 and .passedTests == 1 and .skippedTests == 0' "$OUT/summary.json" > /dev/null \
+            || { echo "::error title=Live test::LiveTests didn't run and pass exactly once"; exit 1; }
 
       - name: Save the screens and the result to the run
         if: always()

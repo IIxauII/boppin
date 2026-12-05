@@ -1,10 +1,25 @@
 import XCTest
 
+extension XCUIApplication {
+    @MainActor static var safari: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.mobilesafari") }
+}
+
 /// Sharing a page from Safari to the Share entry, as a person does: the Screens test shares the stand-in's address, the
-/// live test a real song's page. Both open the boppin app once first, so the share sheet lists its Share entry, and
-/// terminate Safari and go home after: launched from Safari, the next test's app would show a back link to it in the
-/// status bar.
+/// live test a real song's page.
 extension XCTestCase {
+    /// Runs `steps` with Safari, after opening the boppin app once so the share sheet lists its Share entry; then
+    /// terminates Safari and goes home: launched from Safari, the next test's app would show a back link to it in the
+    /// status bar.
+    @MainActor func withSafari(_ steps: (XCUIApplication) throws -> Void) rethrows {
+        XCUIApplication().launch()
+        let safari = XCUIApplication.safari
+        defer {
+            safari.terminate()
+            XCUIDevice.shared.press(.home)
+        }
+        try steps(safari)
+    }
+
     /// Opens `page` in Safari, then Safari's share sheet, and gives back boppin's Share entry in it, waited for but not
     /// asserted, so the caller can take the sheet before it fails.
     @MainActor func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) -> XCUIElement {

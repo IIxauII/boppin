@@ -127,11 +127,12 @@ It needs no secret.
 
 - The app is a Screens run's build talking to boppin.de (`BOPPIN_API_BASE`), so it starts past the first-open
   slides with no Saved music app. `LiveTests` runs only with `TEST_RUNNER_LIVE=YES`, which the workflow alone
-  passes; Screens and Oldest OS skip it.
+  passes; Screens and Oldest OS skip it. The workflow fails unless the result bundle shows that one test ran and
+  passed, so a skip can't pass the gate.
 - It runs on a PR that changes it, by hand, and from the release's checks before every upload (#121), which call
   it with the commit they test as `sha`. Its `base` input points the app at another address, to see it fail.
-- The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `live.log` and
-  `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
+- The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `summary.json`,
+  `live.log` and `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
 
 mise knows this folder only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library
 the iOS boppin app starts reading goes in its `depends_add`, so a change to that library builds it.
