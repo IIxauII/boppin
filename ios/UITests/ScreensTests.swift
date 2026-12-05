@@ -224,7 +224,9 @@ final class ScreensTests: XCTestCase {
             app.swipeUp()
         }
         let safari = XCUIApplication.safari
+        // Brought back from Safari, the next test's launch now and then still showed a back link to it in the status bar.
         defer {
+            app.terminate()
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }
@@ -275,7 +277,9 @@ final class ScreensTests: XCTestCase {
         app.launch()
         saveDeezer(in: app)
         let safari = XCUIApplication.safari
+        // Brought back from Safari, the next test's launch now and then still showed a back link to it in the status bar.
         defer {
+            app.terminate()
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }

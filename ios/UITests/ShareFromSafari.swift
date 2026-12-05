@@ -8,12 +8,14 @@ extension XCUIApplication {
 /// live test a real song's page.
 extension XCTestCase {
     /// Runs `steps` with Safari, after opening the boppin app once so the share sheet lists its Share entry; then
-    /// terminates Safari and goes home: launched from Safari, the next test's app would show a back link to it in the
-    /// status bar.
+    /// terminates the boppin app and Safari and goes home, even when a step failed halfway: launched from Safari, the
+    /// next test's app would show a back link to it in the status bar.
     @MainActor func withSafari(_ steps: (XCUIApplication) throws -> Void) rethrows {
-        XCUIApplication().launch()
+        let app = XCUIApplication()
+        app.launch()
         let safari = XCUIApplication.safari
         defer {
+            app.terminate()
             safari.terminate()
             XCUIDevice.shared.press(.home)
         }
