@@ -249,6 +249,9 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
 
+        // On an iPad Safari stays in front beside boppin: still running foreground, it would pass the wait below at once,
+        // and boppin, brought back while Safari opens, timed out launching.
+        safari.terminate()
         deezer.tap()
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
         app.activate()
