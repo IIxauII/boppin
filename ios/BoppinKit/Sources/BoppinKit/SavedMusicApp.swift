@@ -20,6 +20,10 @@ import Observation
         name = defaults.string(forKey: Self.nameKey)
     }
 
+    public var musicApp: MusicApp? {
+        id.map { MusicApp(id: $0, name: name ?? $0) }
+    }
+
     public func save(_ musicApp: MusicApp) {
         defaults.set(musicApp.id, forKey: Self.idKey)
         defaults.set(musicApp.name, forKey: Self.nameKey)

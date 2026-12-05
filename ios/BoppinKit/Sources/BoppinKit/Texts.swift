@@ -55,6 +55,10 @@ public enum Texts {
         string("nextTimeQuestion", locale: locale, [musicApp])
     }
 
+    public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {
+        string("openingIn", locale: locale, [musicApp])
+    }
+
     public static func openIn(_ musicApp: String, locale: Locale = .current) -> String {
         string("openIn", locale: locale, [musicApp])
     }

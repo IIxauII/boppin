@@ -13,7 +13,12 @@ struct BopPage: View {
     @Environment(\.dynamicTypeSize) private var textSize
 
     init(bop: Bop, looking: Bool, maker: Bool) {
-        _liveBop = State(initialValue: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)))
+        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker)
+    }
+
+    /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.
+    init(liveBop: LiveBop, maker: Bool) {
+        _liveBop = State(initialValue: liveBop)
         self.maker = maker
     }
 

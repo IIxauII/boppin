@@ -17,6 +17,13 @@ private let tidal = MusicApp(id: "tidal", name: "Tidal")
     let saved = SavedMusicApp(defaults: freshDefaults())
     #expect(saved.id == nil)
     #expect(saved.name == nil)
+    #expect(saved.musicApp == nil)
+}
+
+@MainActor @Test func theSavedMusicAppIsTheMusicAppSaved() {
+    let saved = SavedMusicApp(defaults: freshDefaults())
+    saved.save(deezer)
+    #expect(saved.musicApp == deezer)
 }
 
 @MainActor @Test func theSavedMusicAppSurvivesARestart() {
