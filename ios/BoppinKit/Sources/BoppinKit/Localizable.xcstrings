@@ -690,6 +690,24 @@
         }
       }
     },
+    "openingIn" : {
+      "comment" : "%1$@ is {musicApp}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird in %1$@ geöffnet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening in %1$@"
+          }
+        }
+      }
+    },
     "pasteBoxBopping" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -6,6 +6,8 @@ import SwiftUI
 /// way there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
+    /// A Claimed link's screen goes over whatever shows, and back leads here.
+    @Binding var claimed: ClaimedLinkOpening?
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,7 +77,20 @@ struct PasteScreen: View {
                     BopPage(bop: bop, looking: looking, maker: true)
                 }
             }
+            .navigationDestination(isPresented: claimedShown) {
+                if let claimed {
+                    // A second Claimed link while one shows starts afresh.
+                    ClaimedLinkScreen(opening: claimed).id(ObjectIdentifier(claimed))
+                }
+            }
         }
+    }
+
+    private var claimedShown: Binding<Bool> {
+        Binding(
+            get: { claimed != nil },
+            set: { if !$0 { claimed = nil } }
+        )
     }
 
     private var makerLanded: Binding<Bool> {

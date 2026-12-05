@@ -40,7 +40,9 @@ The Worker's endpoints for the boppin apps are each versioned on their own (`/ap
   or an ended version. They have the same form plus a first field, `"byHand"`, saying why it can't be had on
   demand. Nothing compares them; a boppin app's test reads them as it reads saved ones, and the stand-in
   server (`tools/stand-in/`) serves one to a UI test's paste that names it, never in place of a missing answer.
-  One with `"holdSeconds"` is held that long first, for a state that needs a slow answer.
+  A GET has no body to name one, so a hand-written GET answers its own address when no saved answer has it,
+  such as a bop read under a share ID of its own. One with `"holdSeconds"` is held that long first, for a state
+  that needs a slow answer; one with `"dropsConnection": true` is never answered, the connection closed.
 
 Within a version, an answer may only gain fields. A change that removes a field or changes its meaning is a
 new version: add `v<N+1>` beside the old one, keep the old one and its saved answers, and open one issue per

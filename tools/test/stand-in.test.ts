@@ -89,6 +89,34 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     }
   });
 
+  it("answers a GET, which has no body to name an answer, with the hand-written answer for its address when no saved answer has it", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "stand-in-"));
+    try {
+      const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+      const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops", "read");
+      mkdirSync(libFolder, { recursive: true });
+      writeFileSync(join(libFolder, "own.json"), JSON.stringify({ byHand: "own", request: "GET /api/v1/bops/OwnAddrs", status: 200, body: { own: true } }));
+      writeFileSync(join(libFolder, "known.json"), JSON.stringify({ byHand: "known", request: "GET /api/v1/bops/Ab3dE9xZ", status: 200, body: { byHand: true } }));
+      standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
+      const saved = JSON.parse(readFileSync(new URL("../../libs/bop/answers/saved/v1/bops/read/known-bop.json", import.meta.url), "utf8"));
+
+      const own = await fetch(`${standIn.url}/api/v1/bops/OwnAddrs`);
+      expect(own.status).toBe(200);
+      expect(await own.json()).toEqual({ own: true });
+
+      const known = await fetch(`${standIn.url}/api/v1/bops/Ab3dE9xZ`);
+      expect(await known.json()).toEqual(saved.body);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+
+  it("closes the connection without answering for a hand-written answer that drops it, as a lost connection does", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`] });
+    await expect(fetch(`${standIn.url}/api/v1/bops/NoAnswer`)).rejects.toThrow();
+  });
+
   it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [...SAVED], namedOnly: [`${libs}paste/answers/by-hand`], country: "JP" });

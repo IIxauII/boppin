@@ -1,0 +1,5 @@
+{
+  "byHand": "No answer at all: the stand-in closes the connection, as a lost connection does, so a UI test sees the boppin app say there is no connection, with Try again. The share ID is one no saved answer has, whose address names this answer.",
+  "request": "GET /api/v1/bops/NoAnswer",
+  "dropsConnection": true
+}
