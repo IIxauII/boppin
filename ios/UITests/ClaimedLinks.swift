@@ -14,7 +14,7 @@ extension XCTestCase {
     /// launches the boppin app first. Either way the boppin app ends in front with the link opened.
     @MainActor @discardableResult
     func openClaimedLink(_ url: URL, in app: XCUIApplication) -> ClaimedLinkHandOff {
-        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        let safari = XCUIApplication.safari
         XCUIDevice.shared.press(.home)
         XCUIDevice.shared.system.open(url)
         // Safari is asked first: on an iPad the boppin app stays in front after Home, beside Safari.
