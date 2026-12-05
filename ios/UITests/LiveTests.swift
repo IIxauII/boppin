@@ -45,7 +45,6 @@ final class LiveTests: XCTestCase {
         let made = try XCTUnwrap(shortLink)
         XCTContext.runActivity(named: "boppin.de made \(made.absoluteString)") { _ in }
 
-        app.terminate()
         openClaimedLink(made, in: app)
         let shown = app.staticTexts["Blade Runner Blues"].waitForExistence(timeout: answered)
         lookAt("bop-page")

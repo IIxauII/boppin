@@ -25,7 +25,7 @@ public struct ShareScreen: View {
                     case .bopping, .takingAWhile, .handingOver:
                         Waiting(takingAWhile: entry.state == .takingAWhile)
                     case .refused(let refusal):
-                        Refused(refusal: refusal, canTryAgain: entry.canTryAgain, tryAgain: tryAgain)
+                        Refused(said: ShareEntry.says(refusal), canTryAgain: entry.canTryAgain, tryAgain: tryAgain)
                     }
                     Button(action: close) {
                         Text(Texts.close)
@@ -68,13 +68,19 @@ private struct Waiting: View {
     }
 }
 
-private struct Refused: View {
-    let refusal: Refusal
+/// Why something wasn't had, and Try again where that can help: the Share entry's refusal, and a Claimed link's.
+public struct Refused: View {
+    let said: String
     let canTryAgain: Bool
     let tryAgain: () -> Void
 
-    var body: some View {
-        let said = ShareEntry.says(refusal)
+    public init(said: String, canTryAgain: Bool, tryAgain: @escaping () -> Void) {
+        self.said = said
+        self.canTryAgain = canTryAgain
+        self.tryAgain = tryAgain
+    }
+
+    public var body: some View {
         Text(said)
             .scaledFont(size: 17, relativeTo: .body)
             .multilineTextAlignment(.center)

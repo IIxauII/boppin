@@ -6,6 +6,7 @@ import SwiftUI
 /// way there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
+    @Binding var claimed: ClaimedLinkOpening?
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -75,6 +76,7 @@ struct PasteScreen: View {
                     BopPage(bop: bop, looking: looking, maker: true)
                 }
             }
+            .showsClaimedLinks($claimed)
         }
     }
 

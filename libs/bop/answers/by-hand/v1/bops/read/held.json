@@ -1,0 +1,87 @@
+{
+  "byHand": "A read the Worker answers in moments, held so a UI test sees the boppin app opening a Claimed link: the record turning with \"Opening in …\". The stand-in holds it for holdSeconds. The bop is the saved known bop's, under a share ID no saved answer has, whose address names this answer.",
+  "request": "GET /api/v1/bops/HeldRead",
+  "country": "DE",
+  "status": 200,
+  "holdSeconds": 15,
+  "body": {
+    "bop": {
+      "id": "HeldRead",
+      "shortLink": "https://boppin.de/s/HeldRead",
+      "title": "Never Gonna Give You Up",
+      "artist": "Rick Astley",
+      "album": "Whenever You Need Somebody",
+      "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673",
+      "shown": 5,
+      "musicApps": [
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "real": true
+        },
+        {
+          "id": "youtube",
+          "name": "YouTube Music",
+          "url": "https://music.youtube.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "amazon",
+          "name": "Amazon Music",
+          "url": "https://music.amazon.de/search/Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "apple",
+          "name": "Apple Music",
+          "url": "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421",
+          "real": true
+        },
+        {
+          "id": "deezer",
+          "name": "Deezer",
+          "url": "https://www.deezer.com/track/14408104",
+          "real": true
+        },
+        {
+          "id": "tidal",
+          "name": "Tidal",
+          "url": "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "soundcloud",
+          "name": "SoundCloud",
+          "url": "https://soundcloud.com/search/sounds?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "qobuz",
+          "name": "Qobuz",
+          "url": "https://www.qobuz.com/de-de/search/tracks/Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "audiomack",
+          "name": "Audiomack",
+          "url": "https://audiomack.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+          "real": false
+        },
+        {
+          "id": "bandcamp",
+          "name": "Bandcamp",
+          "url": "https://bandcamp.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&item_type=t",
+          "real": false
+        },
+        {
+          "id": "qqmusic",
+          "name": "QQ Music",
+          "url": "https://y.qq.com/n/ryqq_v2/search?w=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&t=song",
+          "real": false
+        }
+      ]
+    },
+    "looking": false
+  }
+}

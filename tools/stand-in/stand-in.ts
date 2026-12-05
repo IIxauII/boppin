@@ -4,13 +4,23 @@ import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
 
 /** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…` (root CLAUDE.md, "Saved answers"). */
-interface SavedAnswer {
+type SavedAnswer = Answered | DropsConnection;
+
+interface Answered {
   request: string;
   country?: string;
   status: number;
   /** Hand-written only: how long the stand-in holds the answer, so a UI test sees the boppin app wait for it. */
   holdSeconds?: number;
   body: unknown;
+  dropsConnection?: undefined;
+}
+
+/** Hand-written only: no answer, the connection closed, so a UI test sees the boppin app with no connection. */
+interface DropsConnection {
+  request: string;
+  country?: string;
+  dropsConnection: true;
 }
 
 /** An answer and its name, `<library>/<path in saved/ or by-hand/ without .json>`, such as `paste/v1/bops/not-a-song`. */
@@ -47,7 +57,9 @@ export interface StandIn {
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
  * pastes one to reach a refusal or a bop, saved or, from `namedOnly`, hand-written, or types
- * `stand-in.test/<name>` to reach Suggestions. A hand-written answer with `holdSeconds` is held that long.
+ * `stand-in.test/<name>` to reach Suggestions. A GET has no body to name an answer, so a hand-written answer
+ * for a GET no saved answer has in any country, such as a bop read under a share ID of its own, answers it.
+ * A hand-written answer with `holdSeconds` is held that long; one with `dropsConnection` is never answered.
  */
 export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
@@ -58,7 +70,13 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     const named = namedIn(await bodyOf(request));
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
     const matching = answers.filter(fits);
-    const found = ([...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ?? matching[0])?.answer;
+    const ownAddress = request.method === "GET" && !answers.some(({ answer }) => answer.request === asked) ? namedOnly.find(fits) : undefined;
+    const found = ([...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ?? matching[0] ?? ownAddress)?.answer;
+    if (found?.dropsConnection) {
+      options.log?.(`dropped ${asked}`);
+      request.socket.destroy();
+      return;
+    }
     const status = found?.status ?? 404;
     const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
     options.log?.(`${status} ${asked}`);

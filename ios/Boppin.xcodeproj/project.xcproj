@@ -35,6 +35,7 @@
         {
           "target": "Boppin",
           "exclusions": [
+            "Boppin.entitlements",
             "Info.plist",
           ],
         },
@@ -95,6 +96,7 @@
         },
       ],
       "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "App/Boppin.entitlements",
         "INFOPLIST_FILE": "App/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID)",
         "PRODUCT_NAME": "Boppin",

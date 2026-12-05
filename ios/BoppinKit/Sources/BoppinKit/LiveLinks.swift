@@ -70,20 +70,27 @@ public struct LiveLinks: Equatable, Sendable {
         time < stopsListeningAt
     }
 
-    public mutating func receive(_ message: LiveMessage, at time: TimeInterval) {
-        guard listening(at: time) else { return }
+    /// Returns the real links that replaced a search link.
+    @discardableResult
+    public mutating func receive(_ message: LiveMessage, at time: TimeInterval) -> [MusicAppLink] {
+        guard listening(at: time) else { return [] }
         switch message {
-        case .done: doneAt = time
-        case .links(let links): links.forEach { replaceSearchLink(with: $0) }
+        case .done:
+            doneAt = time
+            return []
+        case .links(let links):
+            return links.compactMap { replaceSearchLink(with: $0) }
         }
     }
 
     /// A music app showing a real link, or with no row on the page, keeps what it shows.
-    private mutating func replaceSearchLink(with link: LiveLink) {
+    private mutating func replaceSearchLink(with link: LiveLink) -> MusicAppLink? {
         guard link.url.hasPrefix("https://"), let url = URL(string: link.url),
               let index = bop.musicApps.firstIndex(where: { $0.id == link.id }), !bop.musicApps[index].real
-        else { return }
-        bop.musicApps[index] = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: url, real: true)
+        else { return nil }
+        let real = MusicAppLink(id: link.id, name: bop.musicApps[index].name, url: url, real: true)
+        bop.musicApps[index] = real
+        return real
     }
 }
 
@@ -92,6 +99,8 @@ public struct LiveLinks: Equatable, Sendable {
 @MainActor @Observable
 public final class LiveBop {
     public typealias Socket = @Sendable (URLRequest) -> Connection
+    /// Each real link as it replaces a search link, and when, for a Claimed link's Auto-open.
+    public typealias Found = @MainActor (MusicAppLink, TimeInterval) -> Void
 
     /// An open socket: its messages as they come, and a way to close it.
     public struct Connection: Sendable {
@@ -134,19 +143,22 @@ public final class LiveBop {
     private let request: URLRequest
     private let socket: Socket
     private let clock: Clock
+    private let found: Found
 
     public init(
         _ bop: Bop,
         looking: Bool,
         api: BoppinAPI,
         socket: @escaping Socket = { LiveBop.webSocket($0) },
-        clock: Clock = .startingNow()
+        clock: Clock = .startingNow(),
+        found: @escaping Found = { _, _ in }
     ) {
         links = LiveLinks(bop)
         listening = looking
         request = api.liveLinksRequest(for: bop.id)
         self.socket = socket
         self.clock = clock
+        self.found = found
     }
 
     /// Returns when listening stops, or when the task it runs in is cancelled. A page listens once.
@@ -177,7 +189,9 @@ public final class LiveBop {
 
     private func stillListening(after message: LiveMessage) -> Bool {
         let now = clock.elapsed()
-        links.receive(message, at: now)
+        for link in links.receive(message, at: now) {
+            found(link, now)
+        }
         return links.listening(at: now)
     }
 

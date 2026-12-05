@@ -253,6 +253,76 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
     }
 
+    /// A Receiver with no Saved music app opens a bop's short link and lands on its Bop page in the boppin app. The
+    /// stand-in answers the read with the saved known bop (`../libs/bop/answers/saved/v1/bops/read/`).
+    @MainActor func testTheReceiversBopPageThroughAClaimedLink() throws {
+        let app = XCUIApplication()
+        app.launch()
+        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/Ab3dE9xZ")), in: app)
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page for the Claimed link")
+        XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Receiver's Bop page")
+        waitForTheCover(in: app)
+        capture("bop-page-receiver", of: app)
+    }
+
+    /// With Deezer saved, a Claimed link shows the record and "Opening in Deezer" while the bop is read, which the
+    /// stand-in holds 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`); then Deezer's real link is
+    /// Auto-opened, in Safari as the simulator has no Deezer, and the Bop page stays in boppin.
+    @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
+        try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launch()
+        saveDeezer(in: app)
+        let safari = XCUIApplication.safari
+        defer {
+            safari.terminate()
+            XCUIDevice.shared.press(.home)
+        }
+
+        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), in: app)
+        XCTAssertTrue(app.staticTexts["Opening in Deezer"].waitForExistence(timeout: 10), "no \"Opening in Deezer\" while the bop is read")
+        capture("claimed-link-opening", of: app)
+
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: answered), "Deezer's real link wasn't Auto-opened")
+        app.activate()
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: 10), "the Bop page didn't stay in boppin after Auto-open")
+    }
+
+    /// No answer at all: the stand-in closes the connection (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
+    @MainActor func testAClaimedLinkWithNoConnection() throws {
+        try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launch()
+        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), in: app)
+        let said = app.staticTexts["No connection. Check that you're online, then try again."]
+        XCTAssertTrue(said.waitForExistence(timeout: answered), "no \"No connection\" for a read with no answer")
+        let tryAgain = app.buttons["Try again"]
+        XCTAssertTrue(tryAgain.exists, "no Try again with no connection")
+        capture("claimed-link-no-connection", of: app)
+    }
+
+    @MainActor func testAClaimedLinkToAMissingBop() throws {
+        try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launch()
+        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), in: app)
+        XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].waitForExistence(timeout: answered), "no message for a missing bop")
+        XCTAssertFalse(app.buttons["Try again"].exists, "Try again for a bop that doesn't exist")
+        capture("claimed-link-missing-bop", of: app)
+    }
+
+    @MainActor private func saveDeezer(in app: XCUIApplication) {
+        openSettings(in: app)
+        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        openLinksIn.tap()
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
+        deezer.tap()
+        XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
+        goBack(in: app)
+    }
+
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
     @MainActor func testHowToShareOpensSlide1() throws {
         try XCTSkipIf(largestText, "How to share is left out of the largest text size pass")

@@ -138,7 +138,7 @@ public struct BoppinAPI: Sendable {
         return await answer(to: request, as: Answer.self)
     }
 
-    private func answer<Answer: Decodable>(to request: URLRequest, as _: Answer.Type) async -> Result<Answer, Refusal> {
+    func answer<Answer: Decodable>(to request: URLRequest, as _: Answer.Type) async -> Result<Answer, Refusal> {
         let data: Data
         do {
             data = try await transport(request).0
@@ -156,7 +156,7 @@ public struct BoppinAPI: Sendable {
         return .failure(.notBoppinsAnswer)
     }
 
-    private func apiRequest(_ path: String) -> URLRequest {
+    func apiRequest(_ path: String) -> URLRequest {
         var request = URLRequest(url: base.appending(path: path))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
@@ -184,9 +184,10 @@ public struct MusicApp: Decodable, Equatable, Hashable, Sendable {
 
 extension Refusal: Error {}
 
-private struct BopAnswer: Decodable {
-    let bop: Bop
-    let looking: Bool
+/// A bop as `POST /api/v1/bops` and `GET /api/v1/bops/<id>` answer it; `looking` is true while a look for it runs.
+public struct BopAnswer: Decodable, Equatable, Sendable {
+    public let bop: Bop
+    public let looking: Bool
 }
 
 private struct RefusalAnswer: Decodable {
