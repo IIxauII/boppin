@@ -227,14 +227,12 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
     }
 
-    /// The gear top-right on the Paste screen.
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
         settings.tap()
     }
 
-    /// The navigation bar's back button.
     @MainActor private func goBack(in app: XCUIApplication) {
         app.navigationBars.buttons.element(boundBy: 0).tap()
     }
@@ -265,7 +263,6 @@ final class ScreensTests: XCTestCase {
         return app
     }
 
-    /// Pastes the link that names `answer` into the Paste box of an app already launched.
     @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
         let link = "https://stand-in.test/\(answer)"
         let box = app.textFields.firstMatch

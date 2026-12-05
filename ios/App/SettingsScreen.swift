@@ -50,7 +50,6 @@ struct SettingsScreen: View {
     }
 }
 
-/// A row's label, then what it holds stepping back at the end.
 private struct SettingsRow<Value: View>: View {
     let label: LocalizedStringResource
     let value: Value
@@ -70,7 +69,6 @@ private struct SettingsRow<Value: View>: View {
     }
 }
 
-/// A row that opens boppin.de or the repo in the browser, with the arrow that says it leaves the app.
 private struct LinkOut: View {
     let destination: URL
     let label: LocalizedStringResource
