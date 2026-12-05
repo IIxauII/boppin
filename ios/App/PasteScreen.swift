@@ -2,7 +2,8 @@ import BoppinKit
 import SwiftUI
 
 /// The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top
-/// edge. A paste lands the Maker on the bop's Bop page, never Auto-opened.
+/// edge. A paste lands the Maker on the bop's Bop page, never Auto-opened. The gear top-right opens Settings: the one
+/// way there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
     // Slides in from the right as on boppin.de, except in a Screens run.
@@ -48,6 +49,24 @@ struct PasteScreen: View {
             }
             // The keyboard covers the record rather than moving it.
             .ignoresSafeArea(.keyboard)
+            // Over the corner, not in a toolbar: a toolbar gives the screen a navigation bar, whose height pushes
+            // the Paste box down and the Suggestions under the keyboard.
+            .overlay(alignment: .topTrailing) {
+                NavigationLink {
+                    SettingsScreen()
+                } label: {
+                    // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: 44, height: 44)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(Texts.settings))
+                .accessibilityShowsLargeContentViewer()
+                .padding(.trailing, 16)
+            }
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
             }

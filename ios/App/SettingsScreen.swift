@@ -1,0 +1,157 @@
+import BoppinKit
+import SwiftUI
+
+/// Where boppin links open, and everything else in one place. Links out open in the browser, never in an in-app
+/// browser, which would cost the boppin app its 4+ rating.
+struct SettingsScreen: View {
+    @Environment(SavedMusicApp.self) private var saved
+    @State private var list = MusicAppsList()
+
+    var body: some View {
+        List {
+            Section {
+                NavigationLink {
+                    MusicAppPicker(list: list)
+                } label: {
+                    SettingsRow(Texts.changeMenuLabel) {
+                        if let name = saved.name {
+                            Text(verbatim: name)
+                        } else {
+                            Text(Texts.askEachTime)
+                        }
+                    }
+                }
+            }
+            Section {
+                LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
+                LinkOut(destination: Boppin.sourceCode, label: Texts.sourceCode)
+                SettingsRow(Texts.version) {
+                    Text(verbatim: BuildSettings.main.version)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .navigationTitle(Text(Texts.settings))
+        .task { await list.loadOnce() }
+    }
+}
+
+/// The Worker's music apps for the picker, read once Settings opens and again on Try again. An object, not a value,
+/// so a picker already open sees the answer land.
+@MainActor @Observable final class MusicAppsList {
+    private(set) var listed: Result<MusicApps, Refusal>?
+
+    func loadOnce() async {
+        if listed == nil { await load() }
+    }
+
+    func load() async {
+        listed = await BoppinAPI(base: BuildSettings.main.apiBase).musicApps()
+    }
+}
+
+private struct SettingsRow<Value: View>: View {
+    let label: LocalizedStringResource
+    let value: Value
+
+    init(_ label: LocalizedStringResource, @ViewBuilder value: () -> Value) {
+        self.label = label
+        self.value = value()
+    }
+
+    var body: some View {
+        HStack {
+            Text(label).foregroundStyle(.primary)
+            Spacer()
+            value.foregroundStyle(.muted)
+        }
+        .scaledFont(size: 17, relativeTo: .body)
+    }
+}
+
+private struct LinkOut: View {
+    let destination: URL
+    let label: LocalizedStringResource
+
+    var body: some View {
+        Link(destination: destination) {
+            SettingsRow(label) {
+                Image(systemName: "arrow.up.right").accessibilityHidden(true)
+            }
+        }
+        // A List tints a link's text with the accent colour over its own style; the system blue on white fails the
+        // contrast audit.
+        .tint(.primary)
+    }
+}
+
+/// boppin.de's Change menu: Ask each time, then every music app in the Worker's order for the person's country. A
+/// tap saves it, or clears it for Ask each time, and goes back to Settings.
+struct MusicAppPicker: View {
+    let list: MusicAppsList
+    @Environment(SavedMusicApp.self) private var saved
+    @Environment(\.dismiss) private var dismiss
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+
+    var body: some View {
+        List {
+            Section {
+                row(chosen: saved.id == nil, choose: saved.clear) {
+                    Text(Texts.askEachTime)
+                }
+                switch list.listed {
+                case .success(let musicApps)?:
+                    ForEach(musicApps.musicApps, id: \.id) { musicApp in
+                        row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp) }) {
+                            HStack(spacing: 14) {
+                                MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
+                                Text(verbatim: musicApp.name)
+                            }
+                        }
+                    }
+                case .failure(let refusal)?:
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(Texts.says(refusal, withHint: false))
+                            .fixedSize(horizontal: false, vertical: true)
+                        if refusal.canRetry {
+                            Button {
+                                Task { await list.load() }
+                            } label: {
+                                Text(Texts.tryAgain).frame(minHeight: 44)
+                            }
+                        }
+                    }
+                    .scaledFont(size: 15, relativeTo: .subheadline)
+                    .padding(.vertical, 4)
+                case nil:
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            } footer: {
+                Text(Texts.savedMusicAppKept)
+                    .scaledFont(size: 13, relativeTo: .footnote)
+                    .foregroundStyle(.muted)
+            }
+        }
+        .navigationTitle(Text(Texts.changeMenuLabel))
+    }
+
+    private func row(chosen: Bool, choose: @escaping @MainActor () -> Void, @ViewBuilder label: () -> some View) -> some View {
+        Button {
+            choose()
+            dismiss()
+        } label: {
+            HStack {
+                label()
+                Spacer()
+                if chosen {
+                    Image(systemName: "checkmark").fontWeight(.semibold).accessibilityHidden(true)
+                }
+            }
+            .scaledFont(size: 17, relativeTo: .body)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .foregroundStyle(.primary)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}

@@ -124,21 +124,28 @@ public struct BoppinAPI: Sendable {
         }
     }
 
-    /// `{ "text": text }` to the endpoint at `path`. The answer is read by the body alone, not the status: a
-    /// proxy's 200 can be a challenge page, and every Refusal says what it is.
-    func post<Answer: Decodable>(_ text: String, to path: String, as answer: Answer.Type) async -> Result<Answer, Refusal> {
-        var request = URLRequest(url: base.appending(path: path))
+    /// Every music app a bop can open in, in the Worker's order for the request's country: what the Saved music app is
+    /// picked from. Asked for with nothing about the person, the Saved music app included.
+    public func musicApps() async -> Result<MusicApps, Refusal> {
+        await answer(to: apiRequest("api/v1/music-apps"), as: MusicApps.self)
+    }
+
+    func post<Answer: Decodable>(_ text: String, to path: String, as _: Answer.Type) async -> Result<Answer, Refusal> {
+        var request = apiRequest(path)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
         request.httpBody = try? JSONEncoder().encode(["text": text])
+        return await answer(to: request, as: Answer.self)
+    }
+
+    private func answer<Answer: Decodable>(to request: URLRequest, as _: Answer.Type) async -> Result<Answer, Refusal> {
         let data: Data
         do {
             data = try await transport(request).0
         } catch {
             return .failure(.noConnection)
         }
+        // By the body alone, not the status: a proxy's 200 can be a challenge page, and every Refusal says what it is.
         let decoder = JSONDecoder()
         if let answered = try? decoder.decode(Answer.self, from: data) {
             return .success(answered)
@@ -147,6 +154,31 @@ public struct BoppinAPI: Sendable {
             return .failure(refused.refusal)
         }
         return .failure(.notBoppinsAnswer)
+    }
+
+    private func apiRequest(_ path: String) -> URLRequest {
+        var request = URLRequest(url: base.appending(path: path))
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
+        return request
+    }
+}
+
+/// What `GET /api/v1/music-apps` answers (`../libs/catalog/answers/README.md`).
+public struct MusicApps: Decodable, Equatable, Sendable {
+    /// How many of `musicApps` a Bop page shows before More apps.
+    public let shown: Int
+    public let musicApps: [MusicApp]
+}
+
+/// A music app a bop can open in. `id` is a String, not a closed list, as `MusicAppLink`'s.
+public struct MusicApp: Decodable, Equatable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
     }
 }
 

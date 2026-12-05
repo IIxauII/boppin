@@ -32,6 +32,12 @@ public enum Texts {
     public static var expanded: LocalizedStringResource { text("expanded") }
     public static var collapsed: LocalizedStringResource { text("collapsed") }
     public static var privacyLink: LocalizedStringResource { text("privacyLink") }
+    public static var settings: LocalizedStringResource { text("settings") }
+    public static var changeMenuLabel: LocalizedStringResource { text("changeMenuLabel") }
+    public static var askEachTime: LocalizedStringResource { text("askEachTime") }
+    public static var savedMusicAppKept: LocalizedStringResource { text("savedMusicAppKept") }
+    public static var sourceCode: LocalizedStringResource { text("sourceCode") }
+    public static var version: LocalizedStringResource { text("version") }
 
     public static func openIn(_ musicApp: String, locale: Locale = .current) -> String {
         string("openIn", locale: locale, [musicApp])

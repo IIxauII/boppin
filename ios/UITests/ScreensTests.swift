@@ -183,6 +183,65 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-more-apps", of: app)
     }
 
+    /// Settings from the Paste screen's gear: the Saved music app set there moves to the front of the Bop page's
+    /// music apps, and Ask each time clears it. A Screens run starts each launch with none saved (`BoppinApp`), so
+    /// the second Bop page is pasted in the same launch.
+    @MainActor func testSettingsSetsAndClearsTheSavedMusicApp() throws {
+        try XCTSkipIf(largestText, "Settings is left out of the largest text size pass")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        let deezerRow = link("Open in Deezer", in: app)
+        let spotifyRow = link("Open in Spotify", in: app)
+        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
+
+        goBack(in: app)
+        openSettings(in: app)
+        let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        XCTAssertTrue(openLinksIn.label.contains("Ask each time"), "a Saved music app before one was set: \(openLinksIn.label)")
+        XCTAssertTrue(link("Privacy and terms", in: app).exists, "no Privacy and terms in Settings")
+        XCTAssertTrue(link("Source code", in: app).exists, "no Source code in Settings")
+        capture("settings", of: app)
+
+        openLinksIn.tap()
+        let deezer = app.buttons["Deezer"]
+        XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
+        capture("settings-open-links-in", of: app)
+        deezer.tap()
+        XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
+
+        goBack(in: app)
+        pasteLink("bop/v1/bops/new-song", in: app)
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
+
+        goBack(in: app)
+        openSettings(in: app)
+        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        openLinksIn.tap()
+        let askEachTime = app.buttons["Ask each time"]
+        XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
+        askEachTime.tap()
+        XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
+    }
+
+    @MainActor private func openSettings(in app: XCUIApplication) {
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
+        settings.tap()
+    }
+
+    @MainActor private func goBack(in app: XCUIApplication) {
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+    }
+
+    @MainActor private func label(of element: XCUIElement, contains text: String) -> Bool {
+        let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
+        return XCTWaiter().wait(for: [said], timeout: 5) == .completed
+    }
+
     /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
     /// iOS Oldest OS run.
     @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {
@@ -198,9 +257,14 @@ final class ScreensTests: XCTestCase {
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
     /// (`../tools/stand-in/`), with the edit menu's Paste, as a person does.
     @MainActor private func paste(_ answer: String) -> XCUIApplication {
-        let link = "https://stand-in.test/\(answer)"
         let app = XCUIApplication()
         app.launch()
+        pasteLink(answer, in: app)
+        return app
+    }
+
+    @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
+        let link = "https://stand-in.test/\(answer)"
         let box = app.textFields.firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
         UIPasteboard.general.string = link
@@ -215,7 +279,6 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
         pasteItem.tap()
-        return app
     }
 
     /// Proves the run's plumbing: a screen that reads the API reads the saved answers from here.

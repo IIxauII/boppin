@@ -18,3 +18,7 @@ import Testing
     #expect(BuildSettings(info: ["BoppinAPIBase": ""]).apiBase == URL(string: "https://boppin.de")!)
     #expect(BuildSettings(info: ["BoppinAPIBase": "not a link"]).apiBase == URL(string: "https://boppin.de")!)
 }
+
+@Test func theVersionSettingsShowsIsTheReleasesVersionThenItsBuild() {
+    #expect(BuildSettings(info: ["CFBundleShortVersionString": "1.4.0", "CFBundleVersion": "52"]).version == "1.4.0 (52)")
+}
