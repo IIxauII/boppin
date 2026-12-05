@@ -49,3 +49,8 @@ func aMusicAppsRowAndTheCoverAreNamedWithTheirValuesInPlace(locale: String, open
 func nextTimeNamesTheMusicApp(locale: String, asked: String) {
     #expect(Texts.nextTimeQuestion("Deezer", locale: Locale(identifier: locale)) == asked)
 }
+
+@Test(arguments: [("en_US", "Opening in Deezer"), ("de_DE", "Wird in Deezer geöffnet")])
+func openingAClaimedLinkNamesTheSavedMusicApp(locale: String, said: String) {
+    #expect(Texts.openingIn("Deezer", locale: Locale(identifier: locale)) == said)
+}

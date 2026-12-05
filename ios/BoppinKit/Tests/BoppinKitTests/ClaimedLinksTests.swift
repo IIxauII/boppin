@@ -1,0 +1,281 @@
+import BoppinKit
+import Foundation
+import Synchronization
+import Testing
+
+// MARK: Which addresses are claimed
+
+@Test(arguments: [
+    ("https://boppin.de/s/Ab3dE9xZ", "Ab3dE9xZ"),
+    ("https://boppin.de/s/Ab3dE9xZ?utm_source=chat", "Ab3dE9xZ"),
+    ("https://BOPPIN.DE/s/Ab3dE9xZ", "Ab3dE9xZ"),
+])
+func aBopsShortLinkIsClaimed(address: String, id: String) throws {
+    #expect(ClaimedLink(try #require(URL(string: address)))?.id == id)
+}
+
+/// As `../worker/test/apple-claim.test.ts` leaves them out, and what the claim file never names.
+@Test(arguments: [
+    "https://boppin.de/s/Ab3dE9xZ?music-app=spotify",
+    "https://boppin.de/s/Ab3dE9xZ?made=1",
+    "https://boppin.de/s/Ab3dE9xZ?show=1",
+    "https://boppin.de/s/Ab3dE9xZ?show=1&saved=spotify",
+    "https://boppin.de/s/Ab3dE9xZ/live",
+    "https://boppin.de/s/Ab3dE9xZ/links",
+    "https://boppin.de/s/Ab3dE9xZ/",
+    "https://boppin.de/s/Ab3dE9x",
+    "https://boppin.de/s/Ab3dE9xZ1",
+    "https://boppin.de/",
+    "https://boppin.de/change?music-app=spotify",
+    "https://www.boppin.de/s/Ab3dE9xZ",
+    "http://boppin.de/s/Ab3dE9xZ",
+    "https://example.com/s/Ab3dE9xZ",
+])
+func whatTheBrowserKeepsIsNotClaimed(address: String) throws {
+    #expect(ClaimedLink(try #require(URL(string: address))) == nil)
+}
+
+private struct ClaimFile: Decodable {
+    struct AppLinks: Decodable { let details: [Detail] }
+    struct Detail: Decodable { let appIDs: [String]; let components: [Component] }
+    struct Component: Decodable, Equatable {
+        let path: String
+        let query: [String: String]?
+        let exclude: Bool?
+
+        enum CodingKeys: String, CodingKey {
+            case path = "/", query = "?", exclude
+        }
+    }
+
+    let applinks: AppLinks
+}
+
+/// `ClaimedLink` is written for these components: a change to the claim file fails here until the rule follows it.
+@Test func theRuleIsTheClaimFiles() throws {
+    let repo = Answers.libs.deletingLastPathComponent()
+    let file = repo.appending(path: "website/public/.well-known/apple-app-site-association")
+    let claim = try JSONDecoder().decode(ClaimFile.self, from: Data(contentsOf: file))
+    #expect(claim.applinks.details.map(\.appIDs) == [["UH6472V43Q.boppin"]])
+    #expect(claim.applinks.details.flatMap(\.components) == [
+        .init(path: "/s/*/live", query: nil, exclude: true),
+        .init(path: "/s/*/links", query: nil, exclude: true),
+        .init(path: "/s/*", query: ["music-app": "?*"], exclude: true),
+        .init(path: "/s/*", query: ["made": "?*"], exclude: true),
+        .init(path: "/s/*", query: ["show": "?*"], exclude: true),
+        .init(path: "/s/????????", query: nil, exclude: nil),
+    ])
+}
+
+@Test func theBoppinAppClaimsBoppinDe() throws {
+    let file = Answers.libs.deletingLastPathComponent().appending(path: "ios/App/Boppin.entitlements")
+    let entitlements = try PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Any]
+    #expect(entitlements?["com.apple.developer.associated-domains"] as? [String] == ["applinks:boppin.de"])
+}
+
+// MARK: The Auto-open rule
+
+private struct AutoOpenCases: Decodable {
+    struct Case: Decodable {
+        let savedMusicApp: String?
+        let who: String
+        let linkFor: String
+        let link: String
+        let foundAtS: Double
+        let then: String
+    }
+
+    let cases: [Case]
+}
+
+@Test func autoOpenFollowsTheRuleCases() throws {
+    let file = Answers.libs.appending(path: "bop/cases/auto-open.json")
+    let cases = try JSONDecoder().decode(AutoOpenCases.self, from: Data(contentsOf: file)).cases
+    #expect(cases.count >= 10)
+    for rule in cases {
+        let link = MusicAppLink(id: rule.linkFor, name: rule.linkFor, url: URL(string: "https://example.com/\(rule.link)")!, real: rule.link == "real")
+        let opens = AutoOpen.opens(link, foundAt: rule.foundAtS, savedMusicApp: rule.savedMusicApp, maker: rule.who == "Maker")
+        #expect(opens == (rule.then == "auto-open"), "\(rule.who), saved \(rule.savedMusicApp ?? "none"), \(rule.link) link for \(rule.linkFor) at \(rule.foundAtS) s")
+    }
+}
+
+// MARK: The read
+
+private let read = "bop/answers/saved/v1/bops/read"
+
+@Test func aClaimedLinkReadsItsBop() async throws {
+    let answer = try await Answers.api(answering: "\(read)/known-bop.json").readBop("Ab3dE9xZ").get()
+    #expect(answer.bop.id == "Ab3dE9xZ")
+    #expect(answer.bop.title == "Never Gonna Give You Up")
+    #expect(answer.bop.shortLink == URL(string: "https://boppin.de/s/Ab3dE9xZ"))
+    #expect(answer.bop.musicApps.first { $0.id == "deezer" }?.real == true)
+    #expect(!answer.looking)
+}
+
+@Test func aReadThatStartsAReCheckSaysItIsLooking() async throws {
+    let answer = try await Answers.api(answering: "\(read)/starts-recheck.json").readBop("Ab3dE9xZ").get()
+    #expect(answer.looking)
+    #expect(answer.bop.musicApps.first { $0.id == "apple" }?.real == false)
+}
+
+@Test func aMissingBopIsRefusedWithNoTryAgain() async throws {
+    let result = try await Answers.api(answering: "\(read)/no-such-bop.json").readBop("AAAAAAAA")
+    guard case .failure(let refusal) = result else {
+        Issue.record("a missing bop wasn't refused")
+        return
+    }
+    #expect(refusal.code == "noSuchBop")
+    #expect(!refusal.canRetry)
+    #expect(Texts.says(refusal, locale: Locale(identifier: "en"), withHint: false) == "That boppin link doesn't exist any more.")
+}
+
+@Test func aReadWithNoConnectionCanBeTriedAgain() async {
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) }
+    #expect(await api.readBop("Ab3dE9xZ") == .failure(.noConnection))
+}
+
+@Test func theReadAsksForTheBopByItsShareID() async throws {
+    let asked = Mutex<[URLRequest]>([])
+    let (_, body) = try Answers.answer("\(read)/known-bop.json")
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        asked.withLock { $0.append(request) }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+    _ = await api.readBop("Ab3dE9xZ")
+    let request = try #require(asked.withLock { $0.first })
+    #expect(request.httpMethod == "GET")
+    #expect(request.url == URL(string: "https://boppin.de/api/v1/bops/Ab3dE9xZ"))
+    #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
+    #expect(request.value(forHTTPHeaderField: "User-Agent") == Boppin.userAgent)
+}
+
+// MARK: Opening a Claimed link
+
+/// A socket that sends `messages` and closes.
+private func socket(_ messages: [String] = []) -> LiveBop.Socket {
+    { _ in
+        let stream = AsyncThrowingStream<Data, any Error> { continuation in
+            for message in messages { continuation.yield(Data(message.utf8)) }
+            continuation.finish()
+        }
+        return LiveBop.Connection(messages: stream, close: {})
+    }
+}
+
+/// Every message arrives `at` seconds after the link was opened; the 35 s never come.
+private func clock(at seconds: Double) -> LiveBop.Clock {
+    LiveBop.Clock(elapsed: { seconds }, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })
+}
+
+@MainActor private final class Opened {
+    var urls: [URL] = []
+}
+
+@MainActor private func claimedLink(
+    _ answer: String,
+    saved: String?,
+    api: BoppinAPI? = nil,
+    messages: [String] = [],
+    at seconds: Double = 1
+) throws -> (opening: ClaimedLinkOpening, opened: Opened) {
+    let opened = Opened()
+    let opening = ClaimedLinkOpening(
+        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        savedMusicApp: saved.map { MusicApp(id: $0, name: $0.capitalized) },
+        api: try api ?? Answers.api(answering: "\(read)/\(answer).json"),
+        socket: socket(messages),
+        clock: { clock(at: seconds) },
+        openMusicApp: { opened.urls.append($0) }
+    )
+    return (opening, opened)
+}
+
+@MainActor private func bopPage(of opening: ClaimedLinkOpening) throws -> LiveBop {
+    guard case .bopPage(let page) = opening.state else { throw Answers.Unreadable(path: "no Bop page") }
+    return page
+}
+
+@MainActor @Test func aRealLinkForTheSavedMusicAppIsAutoOpenedAndTheBopPageStays() async throws {
+    let (opening, opened) = try claimedLink("known-bop", saved: "deezer")
+    #expect(opening.state.isReading)
+    await opening.open()
+    #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
+    #expect(try bopPage(of: opening).bop.title == "Never Gonna Give You Up")
+}
+
+@MainActor @Test func withNoSavedMusicAppTheBopPageShows() async throws {
+    let (opening, opened) = try claimedLink("known-bop", saved: nil)
+    await opening.open()
+    #expect(opened.urls.isEmpty)
+    _ = try bopPage(of: opening)
+}
+
+@MainActor @Test func aSearchLinkForTheSavedMusicAppShowsTheBopPage() async throws {
+    let (opening, opened) = try claimedLink("known-bop", saved: "tidal")
+    await opening.open()
+    #expect(opened.urls.isEmpty)
+    _ = try bopPage(of: opening)
+}
+
+private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421"}]}"#
+
+@MainActor @Test func aRealLinkFoundWithin10sIsAutoOpened() async throws {
+    let (opening, opened) = try claimedLink("starts-recheck", saved: "apple", messages: [appleFound], at: 9.9)
+    await opening.open()
+    #expect(opened.urls.isEmpty)
+    try await bopPage(of: opening).listen()
+    #expect(opened.urls == [URL(string: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421")!])
+}
+
+@MainActor @Test func aRealLinkFoundAt10sFillsTheBopPageWithNoAutoOpen() async throws {
+    let (opening, opened) = try claimedLink("starts-recheck", saved: "apple", messages: [appleFound], at: 10)
+    await opening.open()
+    let page = try bopPage(of: opening)
+    await page.listen()
+    #expect(opened.urls.isEmpty)
+    #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
+}
+
+@MainActor @Test func aMissingBopSaysSoWithNoTryAgain() async throws {
+    let (opening, opened) = try claimedLink("no-such-bop", saved: "deezer")
+    await opening.open()
+    guard case .refused(let refusal) = opening.state else {
+        Issue.record("a missing bop wasn't refused")
+        return
+    }
+    #expect(refusal.code == "noSuchBop")
+    #expect(!opening.canTryAgain)
+    #expect(opened.urls.isEmpty)
+}
+
+@MainActor @Test func noConnectionThenTryAgainReadsAgainAndAutoOpens() async throws {
+    let online = Mutex(false)
+    let (_, body) = try Answers.answer("\(read)/known-bop.json")
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        guard online.withLock({ $0 }) else { throw URLError(.notConnectedToInternet) }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+    let (opening, opened) = try claimedLink("", saved: "deezer", api: api)
+    await opening.open()
+    #expect(opening.state.refusal == .noConnection)
+    #expect(opening.canTryAgain)
+
+    online.withLock { $0 = true }
+    await opening.tryAgain()
+    #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
+    _ = try bopPage(of: opening)
+}
+
+@MainActor @Test func aSecondOpenReadsNothingMore() async throws {
+    let reads = Mutex(0)
+    let (_, body) = try Answers.answer("\(read)/known-bop.json")
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        reads.withLock { $0 += 1 }
+        return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+    let (opening, opened) = try claimedLink("", saved: "deezer", api: api)
+    await opening.open()
+    await opening.open()
+    #expect(reads.withLock { $0 } == 1)
+    #expect(opened.urls.count == 1)
+}

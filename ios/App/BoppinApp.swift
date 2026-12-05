@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct BoppinApp: App {
     @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var claimed: ClaimedLinkOpening?
     @State private var savedMusicApp: SavedMusicApp
     @State private var firstOpen: FirstOpen
 
@@ -19,20 +20,24 @@ struct BoppinApp: App {
             if let shared = ShareEntryForScreens.sharedText {
                 ShareEntryForScreens(shared: shared)
             } else {
-                PasteScreen(box: pasteBox)
+                PasteScreen(box: pasteBox, claimed: $claimed)
                     .firstOpenSlides()
                     .watchesComingBack()
                     .environment(savedMusicApp)
                     .environment(firstOpen)
+                    .opensClaimedLinks($claimed, saved: savedMusicApp)
             }
         }
     }
 
     /// In a Screens run each launch starts with none saved, so a test that saves one never reorders another test's
-    /// Bop page.
+    /// Bop page; a test launches with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep it, because handing a Claimed link to
+    /// the boppin app relaunches it.
     private static func savedMusicAppAtLaunch() -> SavedMusicApp {
         let saved = SavedMusicApp()
-        if BuildSettings.main.screensRun { saved.clear() }
+        if BuildSettings.main.screensRun, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
+            saved.clear()
+        }
         return saved
     }
 
