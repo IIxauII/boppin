@@ -31,7 +31,6 @@ final class ScreensTests: XCTestCase {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
-        waitForTheCover(in: app)
         capture("bop-page-maker", of: app)
     }
 
@@ -132,7 +131,6 @@ final class ScreensTests: XCTestCase {
     @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
         let app = paste("bop/v1/bops/unknown-music-app")
         XCTAssertTrue(link("Open in Napster", in: app).waitForExistence(timeout: answered), "no row for the unknown music app")
-        waitForTheCover(in: app)
         capture("bop-page-unknown-music-app", of: app)
         let more = app.buttons["More apps"]
         XCTAssertTrue(more.exists, "no More apps")
@@ -218,12 +216,12 @@ final class ScreensTests: XCTestCase {
     }
 
     /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
-    /// Not now. The music app's link opens in Safari, the simulator having no music app.
+    /// Not now. The music app's link opens in Safari, the simulator having no music app, at the stand-in's address
+    /// (`BuildSettings.musicAppLink`).
     @MainActor func testNextTimeIsAskedOnceOnComingBackFromAMusicApp() throws {
         try XCTSkipIf(largestText, "\"next time?\" is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
-        waitForTheCover(in: app)
         let deezer = link("Open in Deezer", in: app)
         XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         for _ in 1...10 where !deezer.isHittable {
@@ -269,16 +267,15 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheReceiversBopPageThroughAClaimedLink() throws {
         let app = XCUIApplication()
         app.launch()
-        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/Ab3dE9xZ")), in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/Ab3dE9xZ")), to: app)
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page for the Claimed link")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Receiver's Bop page")
-        waitForTheCover(in: app)
         capture("bop-page-receiver", of: app)
     }
 
     /// With Deezer saved, a Claimed link shows the record and "Opening in Deezer" while the bop is read, which the
     /// stand-in holds 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`); then Deezer's real link is
-    /// Auto-opened, in Safari as the simulator has no Deezer, and the Bop page stays in boppin.
+    /// Auto-opened, in Safari as the simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
         let app = XCUIApplication()
@@ -293,7 +290,7 @@ final class ScreensTests: XCTestCase {
             XCUIDevice.shared.press(.home)
         }
 
-        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
         XCTAssertTrue(app.staticTexts["Opening in Deezer"].waitForExistence(timeout: 10), "no \"Opening in Deezer\" while the bop is read")
         capture("claimed-link-opening", of: app)
 
@@ -307,7 +304,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
-        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), to: app)
         let said = app.staticTexts["No connection. Check that you're online, then try again."]
         XCTAssertTrue(said.waitForExistence(timeout: answered), "no \"No connection\" for a read with no answer")
         let tryAgain = app.buttons["Try again"]
@@ -319,7 +316,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
-        openClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), to: app)
         XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].waitForExistence(timeout: answered), "no message for a missing bop")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again for a bop that doesn't exist")
         capture("claimed-link-missing-bop", of: app)
@@ -387,14 +384,6 @@ final class ScreensTests: XCTestCase {
     /// iOS Oldest OS run.
     @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-    }
-
-    /// The cover comes from the music app's server, as in the app: a screen taken before it lands would differ. Longer
-    /// than the stand-in's answers: a TLS handshake that server broke off failed only after about 19 s on the runner,
-    /// and the boppin app then asks again.
-    @MainActor private func waitForTheCover(in app: XCUIApplication) {
-        let cover = app.descendants(matching: .any).matching(identifier: "cover-loaded").firstMatch
-        XCTAssertTrue(cover.waitForExistence(timeout: 90), "the cover didn't load")
     }
 
     /// Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`

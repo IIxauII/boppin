@@ -40,11 +40,12 @@ runs in compatibility mode.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
   What more than one test does, such as sharing from Safari or keeping a screen, is an
-  `extension XCTestCase` in a file of its own. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link
-  from the home screen through the real association; where the simulator has none, Safari takes it, and the link is
-  handed to the boppin app directly, which the test says in its log and in a `claimed-link-hand-off` attachment.
-  On GitHub's simulators it always is: their builds are signed for no team, and the claim file names the team's
-  app ID. Handing it over relaunches the boppin app.
+  `extension XCTestCase` in a file of its own. `openClaimedLink` (`UITests/ClaimedLinks.swift`), the live test's,
+  opens a short link from the home screen through the real association; where the simulator has none, Safari takes
+  it, and the link is handed to the boppin app directly, which the test says in its log and in a
+  `claimed-link-hand-off` attachment. On GitHub's simulators it always is: their builds are signed for no team, and
+  the claim file names the team's app ID. The Screens tests hand it over directly with `handClaimedLink`, no Safari.
+  Handing it over relaunches the boppin app.
 - `references.txt`: one line, the commit whose `references/ios/<sha>/` on the `screenshots` branch the
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
@@ -78,6 +79,9 @@ commit before it is ready.
   slides cover no other test's screen; a test launches with `BOPPIN_FIRST_OPEN=YES` in `launchEnvironment` to
   start as a new person, and with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep the Saved music app across the
   relaunch that handing over a Claimed link makes.
+- A Screens run never waits on the internet, which failed now and then on the runners: the Bop page shows the
+  drawn record in place of the cover, and a music app's link, tapped or Auto-opened, opens in Safari at the
+  stand-in's `/music-app-link?to=<link>` (`BuildSettings.musicAppLink`), which answers it with a 404.
 - The Share entry's own screens are reached without a share sheet: in a Screens run, the boppin app launched
   with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
   build ignores it. A `https://stand-in.test/<name>` text names the stand-in's answer, and a hand-written one

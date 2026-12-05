@@ -23,10 +23,7 @@ extension XCTestCase {
         let handOff: ClaimedLinkHandOff = safariTookIt || !app.wait(for: .runningForeground, timeout: 5) ? .handedDirectly : .throughTheAssociation
         if handOff == .handedDirectly {
             safari.terminate()
-            // Relaunches the boppin app with the link: a test that needs what it saved launches it with
-            // `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES`.
-            app.open(url)
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "the boppin app didn't open \(url) handed to it")
+            handClaimedLink(url, to: app)
         }
         let said = handOff == .throughTheAssociation
             ? "Opened \(url) through the real association"
@@ -39,5 +36,15 @@ extension XCTestCase {
             activity.add(note)
         }
         return handOff
+    }
+
+    /// Hands `url`, a bop's short link, to the boppin app directly, with no association and no Safari: the Screens
+    /// tests', which never wait on the internet. Safari would load boppin.de first, and the association needs Apple's
+    /// servers; on GitHub's simulators it never worked, and a still-foreground boppin app read as it working.
+    /// Relaunches the boppin app with the link: a test that needs what it saved launches it with
+    /// `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES`.
+    @MainActor func handClaimedLink(_ url: URL, to app: XCUIApplication) {
+        app.open(url)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "the boppin app didn't open \(url) handed to it")
     }
 }

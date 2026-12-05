@@ -122,8 +122,6 @@ private struct CoverAndRecord: View {
             .accessibilityAddTraits(.isImage)
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
             .accessibilityHidden(bop.cover == nil)
-            // For a UI test to wait for: a screen taken before the cover lands would differ.
-            .accessibilityIdentifier(art == nil ? "cover" : "cover-loaded")
         }
         // boppin.de's `min(76%, 300px)` of the page's column.
         .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
@@ -141,7 +139,8 @@ private struct CoverAndRecord: View {
 
 /// The cover from the music app's server, `nil` until it lands. `AsyncImage` asks once: a load that fails, as when the
 /// server breaks off the TLS handshake, would leave the cover missing until the page opens again. It is asked again,
-/// a few times, a little apart.
+/// a few times, a little apart. A Screens run shows the drawn record alone: covers come from the music apps' servers,
+/// not the stand-in, and a UI test waiting for one failed whenever the runner's connection did.
 private struct RetryingCover<Content: View>: View {
     let url: URL?
     @ViewBuilder let content: (Image?) -> Content
@@ -149,6 +148,14 @@ private struct RetryingCover<Content: View>: View {
     private let attempts = 4
 
     var body: some View {
+        if BuildSettings.main.screensRun {
+            content(nil)
+        } else {
+            loading
+        }
+    }
+
+    private var loading: some View {
         AsyncImage(url: url) { phase in
             content(phase.image)
                 .task(id: phase.error != nil) {
@@ -231,7 +238,7 @@ private struct MusicAppRow: View {
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(\.openURL, OpenURLAction { url in
             firstOpen.opened(MusicApp(id: link.id, name: link.name))
-            return .systemAction(url)
+            return .systemAction(BuildSettings.main.musicAppLink(url))
         })
     }
 
