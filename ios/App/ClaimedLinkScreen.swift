@@ -10,7 +10,7 @@ extension View {
             guard let link = ClaimedLink(url) else { return }
             claimed.wrappedValue = ClaimedLinkOpening(link, savedMusicApp: saved.musicApp, api: BoppinAPI(base: BuildSettings.main.apiBase)) { realLink in
                 // Its music app when that claims the address, else the browser: no check for the music app first.
-                UIApplication.shared.open(realLink)
+                UIApplication.shared.open(BuildSettings.main.musicAppLink(realLink))
             }
         }
     }

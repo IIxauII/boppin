@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
 
@@ -53,7 +53,8 @@ export interface StandIn {
 }
 
 /**
- * Serves the answers on 127.0.0.1 in the Worker's place, matched by method, path and country.
+ * Serves the answers on 127.0.0.1 and ::1 in the Worker's place, matched by method, path and country, logging each
+ * request with the time it came.
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
  * pastes one to reach a refusal or a bop, saved or, from `namedOnly`, hand-written, or types
@@ -65,7 +66,8 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
   const answers = (await Promise.all(options.answers.map(answersIn))).flat();
   const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
-  const server = createServer(async (request, response) => {
+  const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
+  const answer = async (request: IncomingMessage, response: ServerResponse) => {
     const asked = `${request.method} ${request.url}`;
     const named = namedIn(await bodyOf(request));
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
@@ -73,26 +75,44 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     const ownAddress = request.method === "GET" && !answers.some(({ answer }) => answer.request === asked) ? namedOnly.find(fits) : undefined;
     const found = ([...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ?? matching[0] ?? ownAddress)?.answer;
     if (found?.dropsConnection) {
-      options.log?.(`dropped ${asked}`);
+      log(`dropped ${asked}`);
       request.socket.destroy();
       return;
     }
     const status = found?.status ?? 404;
     const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
-    options.log?.(`${status} ${asked}`);
+    log(`${status} ${asked}`);
     const hold = found?.holdSeconds ?? 0;
     if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold * 1000));
     // The boppin app may have given up and closed the request meanwhile.
     if (response.destroyed) return;
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));
-  });
-  await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve));
+  };
+  const server = createServer(answer);
+  await listen(server, options.port ?? 0, "127.0.0.1");
   const { port } = server.address() as AddressInfo;
+  // The boppin app asks for localhost, whose IPv6 address it tries first: answered there too, no request starts with a
+  // refused connection. A machine without IPv6 has only the IPv4 one.
+  const servers = [server];
+  const ipv6 = createServer(answer);
+  if (await listen(ipv6, port, "::1").then(() => true, () => false)) servers.push(ipv6);
   return {
     url: `http://127.0.0.1:${port}`,
-    close: () => new Promise((resolve, reject) => server.close((error) => (error ? reject(error) : resolve()))),
+    close: async () => {
+      await Promise.all(servers.map((each) => new Promise<void>((resolve, reject) => each.close((error) => (error ? reject(error) : resolve())))));
+    },
   };
+}
+
+function listen(server: Server, port: number, host: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => {
+      server.off("error", reject);
+      resolve();
+    });
+  });
 }
 
 /** `folder` is `libs/<library>/answers/saved` or `libs/<library>/answers/by-hand`. */

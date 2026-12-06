@@ -124,6 +124,20 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(response.status).toBe(404);
   });
 
+  it("answers on localhost's IPv6 address too, which the boppin app tries first", async () => {
+    standIn = await startStandIn({ answers: SAVED });
+    const { port } = new URL(standIn.url);
+    const response = await fetch(`http://[::1]:${port}/api/v1/music-apps`);
+    expect(response.status).toBe(200);
+  });
+
+  it("logs each request with the time it came, to read beside the boppin app's own log", async () => {
+    const lines: string[] = [];
+    standIn = await startStandIn({ answers: SAVED, log: (line) => lines.push(line) });
+    await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(lines).toEqual([expect.stringMatching(/^\d\d:\d\d:\d\d\.\d{3} 200 GET \/api\/v1\/music-apps$/)]);
+  });
+
   it("answers 404 naming a request it has no saved answer for, so a test's failure says what was asked", async () => {
     standIn = await startStandIn({ answers: SAVED });
     const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });

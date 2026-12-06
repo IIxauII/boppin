@@ -14,6 +14,17 @@ import Testing
     #expect(settings.screensRun == true)
 }
 
+@Test func aMusicAppsLinkGoesToTheMusicApp() {
+    let deezer = URL(string: "https://www.deezer.com/track/3135556")!
+    #expect(BuildSettings(info: [:]).musicAppLink(deezer) == deezer)
+}
+
+@Test func aScreensBuildSendsAMusicAppsLinkToTheStandInNamingIt() {
+    let settings = BuildSettings(info: ["BoppinAPIBase": "http://localhost:8787", "BoppinScreensRun": "YES"])
+    let sent = settings.musicAppLink(URL(string: "https://www.deezer.com/track/3135556")!)
+    #expect(sent == URL(string: "http://localhost:8787/music-app-link?to=https://www.deezer.com/track/3135556")!)
+}
+
 @Test func anEmptyOrUnreadableAddressFallsBackToBoppinDe() {
     #expect(BuildSettings(info: ["BoppinAPIBase": ""]).apiBase == URL(string: "https://boppin.de")!)
     #expect(BuildSettings(info: ["BoppinAPIBase": "not a link"]).apiBase == URL(string: "https://boppin.de")!)
