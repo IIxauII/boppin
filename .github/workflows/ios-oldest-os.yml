@@ -1,8 +1,10 @@
 # Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
 # a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
 # saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
-# For the release's checks to call (#121), for a PR that changes the Share entry or the Claimed links,
-# and by hand.
+# For the release's checks to call (#121), by the `oldest-os` label on a PR, and by hand.
+# By a label, as iOS Screens is, and not by every push that changes the Share entry or the Claimed links: the
+# account runs 5 macOS jobs at once, iOS Screens takes all five and this workflow three, so started together
+# on one PR they took over 30 minutes. To run it again on a later commit, take the label off and put it back.
 name: iOS Oldest OS
 
 on:
@@ -13,28 +15,17 @@ on:
         required: false
         type: string
   workflow_dispatch:
-  # The claim file is served as JSON by a rule in _headers. The Share entry and the boppin app's code for
-  # Claimed links don't exist yet (#113): its file names are this list's guess, and ios/CLAUDE.md asks
-  # it to fit them.
   pull_request:
-    paths:
-      - ios/Share/**
-      # The Share entry's state and screen in BoppinKit, and the boppin app's way to its screens for tests.
-      - ios/**/Share*
-      - ios/**/TurningRecord.swift
-      - ios/**/*.entitlements
-      - ios/**/*Claim*
-      - website/public/.well-known/apple-app-site-association
-      - website/public/_headers
-      - .github/workflows/ios-oldest-os.yml
+    types: [labeled]
 
 permissions:
   contents: read
 
-# A push replaces a PR's run; any other run has its own group. A called run's github context is its
-# caller's, so a caller started by a PR would share that PR's group without the sha it passes.
+# A label put back replaces a PR's run; any other run has its own group. The label in the group: any other
+# label starts a run too, and must not cancel this one. A called run's github context is its caller's, so a
+# caller started by a PR would share that PR's group without the sha it passes.
 concurrency:
-  group: ios-oldest-os-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
+  group: ios-oldest-os-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -58,6 +49,8 @@ jobs:
   # iOS 26 is built with Xcode 27.2 on xcode-27 and tested on macos-26, which has its simulator: on
   # xcode-27 the iOS 26 download finished but no job using it did (#17).
   build:
+    # On a PR only its own label starts the work; the screens job needs this one, so it is skipped with it.
+    if: inputs.sha || github.event_name != 'pull_request' || github.event.label.name == 'oldest-os'
     runs-on: xcode-27
     timeout-minutes: 30
     env:
