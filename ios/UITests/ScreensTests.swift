@@ -76,7 +76,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
     }
 
-    /// The Share entry from end to end, as a person uses it, and never retried: share a page from Safari, tap boppin,
+    /// The Share entry from end to end, as a person uses it: share a page from Safari, tap boppin,
     /// and the Second share sheet opens by itself with the short link. Safari shares the stand-in's own address,
     /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
