@@ -180,7 +180,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(link("Source code", in: app).exists, "no Source code in Settings")
         capture("settings", of: app)
 
-        openLinksIn.tap()
+        openOpenLinksIn(openLinksIn, in: app)
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("settings-open-links-in", of: app)
@@ -196,7 +196,7 @@ final class ScreensTests: XCTestCase {
         goBack(in: app)
         openSettings(in: app)
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
-        openLinksIn.tap()
+        openOpenLinksIn(openLinksIn, in: app)
         let askEachTime = app.buttons["Ask each time"]
         XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
         askEachTime.tap()
@@ -338,7 +338,7 @@ final class ScreensTests: XCTestCase {
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
-        openLinksIn.tap()
+        openOpenLinksIn(openLinksIn, in: app)
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
         deezer.tap()
@@ -376,15 +376,24 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
     }
 
-    /// On the iPad, XCTest now and then found no point to tap the gear at (hit point {-1, -1}) and the tap went nowhere:
-    /// tapped again while Settings, which always shows Open links in, hasn't opened.
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
-        let opened = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
-        for _ in 1...3 where !opened.exists && settings.exists {
-            settings.tap()
-            _ = opened.waitForExistence(timeout: 5)
+        tap(settings, until: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch)
+    }
+
+    /// Opens Open links in's list of music apps from Settings.
+    @MainActor private func openOpenLinksIn(_ openLinksIn: XCUIElement, in app: XCUIApplication) {
+        tap(openLinksIn, until: app.buttons["Ask each time"])
+    }
+
+    /// Taps `element` again, up to three times in all, while `shown` hasn't come and `element` is still there: on
+    /// the iPad, XCTest now and then tapped and nothing happened, once with no point to tap at (hit point {-1, -1}),
+    /// once just after failing to read the app's window (kAXErrorServerNotFound).
+    @MainActor private func tap(_ element: XCUIElement, until shown: XCUIElement) {
+        for _ in 1...3 where !shown.exists && element.exists {
+            element.tap()
+            _ = shown.waitForExistence(timeout: 5)
         }
     }
 
