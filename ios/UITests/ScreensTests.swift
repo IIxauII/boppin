@@ -12,16 +12,6 @@ final class ScreensTests: XCTestCase {
     /// has taken over 10 s on GitHub's runners.
     private let answered: TimeInterval = 30
 
-    /// Not for merging: fails the first time it runs on a simulator and passes the second, to show the workflows'
-    /// second run of a failed test.
-    @MainActor func testFailsOnceThenPasses() {
-        let marker = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("failed-once")
-        guard FileManager.default.fileExists(atPath: marker.path) else {
-            FileManager.default.createFile(atPath: marker.path, contents: nil)
-            return XCTFail("the first run, meant to fail")
-        }
-    }
-
     @MainActor func testThePasteBoxEmpty() {
         let app = XCUIApplication()
         app.launch()
