@@ -59,7 +59,7 @@ jobs:
   # xcode-27 the iOS 26 download finished but no job using it did (#17).
   build:
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 10
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -107,7 +107,8 @@ jobs:
           - name: ipad
             device: iPad (A16)
     runs-on: macos-26
-    timeout-minutes: 45
+    # With the build before it, the run stays under 25 minutes.
+    timeout-minutes: 22
     env:
       DEVICE: ${{ matrix.device }}
       OUT: ${{ github.workspace }}/out

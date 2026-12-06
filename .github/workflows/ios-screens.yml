@@ -3,6 +3,9 @@
 # Takes the boppin app's screens light and dark on the simulator, then light at the largest text size, with a
 # recording, audits each one's accessibility, and compares them with the references ios/references.txt names.
 # The files go to the run; the agent puts them on the screenshots branch.
+# Three jobs side by side, each with its own simulator, then the comparison: one after the other in one job,
+# the three passes took 40 minutes. Not more than three: the account runs 5 macOS jobs at once, iOS Oldest OS
+# takes three of them, and a job that waits for a runner costs more than a fourth saves.
 name: iOS Screens
 
 on:
@@ -11,6 +14,11 @@ on:
 
 permissions:
   contents: read
+
+# The label in the group: any other label starts a run too, and must not cancel this one.
+concurrency:
+  group: ios-screens-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
 defaults:
@@ -22,17 +30,30 @@ defaults:
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
+  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
+  # named for it.
+  SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
-  screens:
+  pass:
     if: github.event.label.name == 'screens'
-    # On the job, not the workflow: any other label starts a run too, and must not cancel this one.
-    concurrency:
-      group: ios-screens-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
+    strategy:
+      # A failing job doesn't stop the others, so their screens are still compared.
+      fail-fast: false
+      matrix:
+        include:
+          - name: light
+            passes: light
+          - name: dark
+            passes: dark
+          # The largest text size pass skips half the tests, so this job also runs the light and dark
+          # passes' longest test (MOVED), and the three jobs end at about the same time.
+          - name: largest-text
+            passes: largest-text light-moved dark-moved
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
-    timeout-minutes: 60
+    # With the comparison after it, the run stays under 25 minutes.
+    timeout-minutes: 22
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The newest iOS on this image, on one iPhone (#53).
@@ -42,43 +63,40 @@ jobs:
       # unless Info.plist allows it, and lets an unqualified name like localhost through.
       STAND_IN: http://localhost:8787
       OUT: ${{ github.workspace }}/out
+      PASSES: ${{ matrix.passes }}
+      # Safari's share sheets: the longest test, skipped at the largest text size, its screens looked at and
+      # never compared.
+      MOVED: testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
     steps:
-      # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
-      # named for it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Node only: the stand-in and the comparison import nothing installed.
+      # Node only: the stand-in imports nothing installed.
       - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
         with:
           install_args: node
 
       - name: Name the commit the pictures are of
-        env:
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
-          echo "$HEAD_SHA" > "$OUT/commit.txt"
-          echo "Screens of $HEAD_SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$OUT/screens" "$OUT/looked-at"
+          echo "$SHA" > "$OUT/commit.txt"
+          echo "Screens of $SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The repo is public, so the screenshots branch is fetched without the token.
-      - name: Fetch the references ios/references.txt names
-        id: references
-        run: |
-          sha="$(head -n 1 ios/references.txt | tr -d '[:space:]')"
-          if [ -z "$sha" ]; then
-            echo "named=false" >> "$GITHUB_OUTPUT"
-            echo "ios/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git fetch --no-tags --depth 1 origin screenshots
-          mkdir -p "$RUNNER_TEMP/references"
-          git archive FETCH_HEAD "references/ios/$sha" | tar -x -C "$RUNNER_TEMP/references"
-          echo "folder=$RUNNER_TEMP/references/references/ios/$sha" >> "$GITHUB_OUTPUT"
-          echo "named=true" >> "$GITHUB_OUTPUT"
-          echo "Comparing with references/ios/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
+      # In each job, and before its simulator boots: alone the build takes 2 minutes, less than a job of its
+      # own handing the products over, and beside a simulator just booted it took 6 to 9.
+      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_SCREENS_RUN=YES
 
       # A fresh simulator with a fixed status bar, so the clock and battery never make a screen differ.
       - name: Boot the simulator
@@ -104,37 +122,37 @@ jobs:
           node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
           curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
-      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
-      - name: Build the boppin app and its UI tests
-        run: >-
-          xcodebuild build-for-testing
-          -project ios/Boppin.xcodeproj
-          -scheme Boppin
-          -configuration Debug
-          -destination "id=$UDID"
-          -derivedDataPath "$RUNNER_TEMP/DerivedData"
-          BOPPIN_API_BASE="$STAND_IN"
-          BOPPIN_SCREENS_RUN=YES
-
       - name: Start the recording
         run: |
           xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/screens.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
-      # One pass per theme, then one light at the largest text size (#53), the simulator's appearance and text
-      # size set before the app launches: the appearance set from inside a test left the app light on iOS 27.2.
+      # The simulator's appearance and text size are set before the app launches: the appearance set from
+      # inside a test left the app light on iOS 27.2. The largest text size pass is light (#53). A -moved pass
+      # runs the MOVED test alone, which every other pass leaves out.
       # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
-      # to looked-at/, never compared. A failing pass doesn't skip the others, so its screens are still compared.
-      - name: UI tests, light, dark, and light at the largest text size
+      # to looked-at/, never compared. A failing pass doesn't skip the ones after it.
+      - name: UI tests
         id: tests
         run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          # Renamed, the test would be left out of no pass and run twice, and its -moved passes would run nothing.
+          grep -q "func $MOVED()" ios/UITests/ScreensTests.swift \
+            || { echo "::error::ios/UITests/ScreensTests.swift has no $MOVED: name the test in this workflow's MOVED"; exit 1; }
           failed=""
-          for pass in light dark largest-text; do
+          for pass in $PASSES; do
+            text=default
+            size=large
+            filter="-skip-testing:UITests/ScreensTests/$MOVED"
             case "$pass" in
-              light) theme=light text=default size=large ;;
-              dark) theme=dark text=default size=large ;;
+              light) theme=light ;;
+              dark) theme=dark ;;
+              light-moved) theme=light filter="-only-testing:UITests/ScreensTests/$MOVED" ;;
+              dark-moved) theme=dark filter="-only-testing:UITests/ScreensTests/$MOVED" ;;
               largest-text) theme=light text=largest size=accessibility-extra-extra-extra-large ;;
+              *) echo "::error::No pass named $pass"; exit 1 ;;
             esac
             xcrun simctl ui "$UDID" appearance "$theme"
             xcrun simctl ui "$UDID" content_size "$size"
@@ -142,10 +160,9 @@ jobs:
               TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
               TEST_RUNNER_STAND_IN="$STAND_IN" \
               xcodebuild test-without-building \
-              -project ios/Boppin.xcodeproj \
-              -scheme Boppin \
+              -xctestrun "$xctestrun" \
               -destination "id=$UDID" \
-              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              "$filter" \
               -resultBundlePath "$OUT/Screens-$pass.xcresult" || failed="$failed $pass"
           done
           [ -z "$failed" ] || { echo "::error title=UI tests::Failed in:$failed"; exit 1; }
@@ -158,8 +175,76 @@ jobs:
           for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
           cat "$RUNNER_TEMP/record.log"
 
-      - name: Compare with the references
+      # The pictures alone, for the compare job: with its result bundles a job's files come to 150 MB.
+      - name: Hand the pictures to the comparison
         if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screens-pictures-${{ matrix.name }}
+          path: |
+            out/screens/
+            out/looked-at/
+          if-no-files-found: warn
+          retention-days: 1
+
+      - name: Save the pictures, recording, result bundles and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-screens-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+  # On Linux: the comparison reads PNG files with Node alone, and a Linux runner never waits behind the Mac jobs.
+  compare:
+    needs: pass
+    # After a failed job too: the screens it took are still compared.
+    if: ${{ !cancelled() && github.event.label.name == 'screens' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the comparison imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      # Every job's screens/ and looked-at/ into one of each: a picture's name says its pass.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ios-screens-pictures-*
+          path: out
+          merge-multiple: true
+
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
+          echo "$SHA" > "$OUT/commit.txt"
+
+      # The repo is public, so the screenshots branch is fetched without the token.
+      - name: Fetch the references ios/references.txt names
+        id: references
+        run: |
+          sha="$(head -n 1 ios/references.txt | tr -d '[:space:]')"
+          if [ -z "$sha" ]; then
+            echo "named=false" >> "$GITHUB_OUTPUT"
+            echo "ios/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git fetch --no-tags --depth 1 origin screenshots
+          mkdir -p "$RUNNER_TEMP/references"
+          git archive FETCH_HEAD "references/ios/$sha" | tar -x -C "$RUNNER_TEMP/references"
+          echo "folder=$RUNNER_TEMP/references/references/ios/$sha" >> "$GITHUB_OUTPUT"
+          echo "named=true" >> "$GITHUB_OUTPUT"
+          echo "Comparing with references/ios/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare with the references
         env:
           NAMED: ${{ steps.references.outputs.named }}
           REFERENCES: ${{ steps.references.outputs.folder }}
@@ -170,7 +255,7 @@ jobs:
           fi
           node tools/compare/main.ts "$REFERENCES" "$OUT/screens" "$OUT/diffs" | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Save the screens, diffs, recording and logs to the run
+      - name: Save the screens and diffs to the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
