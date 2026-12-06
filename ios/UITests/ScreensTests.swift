@@ -11,6 +11,18 @@ final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
     /// has taken over 10 s on GitHub's runners.
     private let answered: TimeInterval = 30
+    @MainActor private static var safariIsWarm = false
+
+    /// Before the first test, Safari is launched once (`warmUpSafari`), for the tests that leave for it.
+    override func setUp() {
+        super.setUp()
+        MainActor.assumeIsolated {
+            guard !Self.safariIsWarm, let standIn = ProcessInfo.processInfo.environment["STAND_IN"],
+                  let page = URL(string: "\(standIn)/api/v1/music-apps") else { return }
+            Self.safariIsWarm = true
+            warmUpSafari(on: page)
+        }
+    }
 
     @MainActor func testThePasteBoxEmpty() {
         let app = XCUIApplication()
@@ -239,7 +251,7 @@ final class ScreensTests: XCTestCase {
         deezer.tap()
         // The link opens in Safari, which is waited for: on the runner boppin's own state didn't read as gone within 10 s,
         // though it had gone.
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
+        XCTAssertTrue(safariOpened(safari, timeout: 90), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
         // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
@@ -257,7 +269,7 @@ final class ScreensTests: XCTestCase {
         // and boppin, brought back while Safari opens, timed out launching.
         safari.terminate()
         deezer.tap()
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "the music app's link didn't open Safari")
+        XCTAssertTrue(safariOpened(safari, timeout: 90), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
     }
@@ -294,7 +306,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Opening in Deezer"].waitForExistence(timeout: 10), "no \"Opening in Deezer\" while the bop is read")
         capture("claimed-link-opening", of: app)
 
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: answered), "Deezer's real link wasn't Auto-opened")
+        XCTAssertTrue(safariOpened(safari, timeout: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: 10), "the Bop page didn't stay in boppin after Auto-open")
     }
@@ -364,10 +376,16 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
     }
 
+    /// On the iPad, XCTest now and then found no point to tap the gear at (hit point {-1, -1}) and the tap went nowhere:
+    /// tapped again while Settings, which always shows Open links in, hasn't opened.
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
         XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
-        settings.tap()
+        let opened = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
+        for _ in 1...3 where !opened.exists && settings.exists {
+            settings.tap()
+            _ = opened.waitForExistence(timeout: 5)
+        }
     }
 
     @MainActor private func goBack(in app: XCUIApplication) {
