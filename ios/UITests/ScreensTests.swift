@@ -22,6 +22,11 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    /// Not for merging: fails both times, to show the warning for the test above in a job that fails.
+    @MainActor func testFailsTwice() {
+        XCTFail("meant to fail")
+    }
+
     @MainActor func testThePasteBoxEmpty() {
         let app = XCUIApplication()
         app.launch()
