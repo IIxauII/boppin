@@ -17,10 +17,10 @@ final class ScreensTests: XCTestCase {
     override func setUp() {
         super.setUp()
         MainActor.assumeIsolated {
-            guard !Self.safariIsWarm, let standIn = ProcessInfo.processInfo.environment["STAND_IN"],
+            guard !ScreensTests.safariIsWarm, let standIn = ProcessInfo.processInfo.environment["STAND_IN"],
                   let page = URL(string: "\(standIn)/api/v1/music-apps") else { return }
-            Self.safariIsWarm = true
-            warmUpSafari(on: page)
+            ScreensTests.safariIsWarm = true
+            XCUIApplication.warmUpSafari(on: page)
         }
     }
 
@@ -251,7 +251,7 @@ final class ScreensTests: XCTestCase {
         deezer.tap()
         // The link opens in Safari, which is waited for: on the runner boppin's own state didn't read as gone within 10 s,
         // though it had gone.
-        XCTAssertTrue(safariOpened(safari, timeout: 90), "the music app's link didn't open Safari")
+        XCTAssertTrue(safari.hasLaunched(within: 90), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
         // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
@@ -269,7 +269,7 @@ final class ScreensTests: XCTestCase {
         // and boppin, brought back while Safari opens, timed out launching.
         safari.terminate()
         deezer.tap()
-        XCTAssertTrue(safariOpened(safari, timeout: 90), "the music app's link didn't open Safari")
+        XCTAssertTrue(safari.hasLaunched(within: 90), "the music app's link didn't open Safari")
         app.activate()
         XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
     }
@@ -306,7 +306,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Opening in Deezer"].waitForExistence(timeout: 10), "no \"Opening in Deezer\" while the bop is read")
         capture("claimed-link-opening", of: app)
 
-        XCTAssertTrue(safariOpened(safari, timeout: 90), "Deezer's real link wasn't Auto-opened")
+        XCTAssertTrue(safari.hasLaunched(within: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: 10), "the Bop page didn't stay in boppin after Auto-open")
     }

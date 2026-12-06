@@ -2,6 +2,22 @@ import XCTest
 
 extension XCUIApplication {
     @MainActor static var safari: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.mobilesafari") }
+
+    /// Whether this app, Safari opened from the boppin app, has launched: it reads as running in front well before, and
+    /// the boppin app brought back meanwhile timed out launching. Safari's first launch on a simulator just booted took
+    /// 98 s on the runner. Asking for one of its elements waits for it to answer.
+    @MainActor func hasLaunched(within timeout: TimeInterval) -> Bool {
+        wait(for: .runningForeground, timeout: timeout) && buttons.firstMatch.waitForExistence(timeout: timeout)
+    }
+
+    /// Launches Safari once on `page` and waits for it, never failing: the first launch on a simulator just booted is
+    /// the slow one, and a test that leaves for Safari then finds it warm.
+    @MainActor static func warmUpSafari(on page: URL) {
+        XCUIDevice.shared.system.open(page)
+        _ = safari.hasLaunched(within: 180)
+        safari.terminate()
+        XCUIDevice.shared.press(.home)
+    }
 }
 
 /// Sharing a page from Safari to the Share entry, as a person does: the Screens test shares the stand-in's address, the
@@ -20,23 +36,6 @@ extension XCTestCase {
             XCUIDevice.shared.press(.home)
         }
         try steps(safari)
-    }
-
-    /// Whether Safari, opened from the boppin app, has launched: it reads as running in front well before, and the boppin
-    /// app brought back meanwhile timed out launching. Safari's first launch on a simulator just booted took 98 s on the
-    /// runner. Asking for one of its elements waits for it to answer.
-    @MainActor func safariOpened(_ safari: XCUIApplication, timeout: TimeInterval) -> Bool {
-        safari.wait(for: .runningForeground, timeout: timeout) && safari.buttons.firstMatch.waitForExistence(timeout: timeout)
-    }
-
-    /// Launches Safari once on `page` and waits for it, never failing: the first launch on a simulator just booted is
-    /// the slow one, and a test that leaves for Safari then finds it warm.
-    @MainActor func warmUpSafari(on page: URL) {
-        let safari = XCUIApplication.safari
-        XCUIDevice.shared.system.open(page)
-        _ = safariOpened(safari, timeout: 180)
-        safari.terminate()
-        XCUIDevice.shared.press(.home)
     }
 
     /// Opens `page` in Safari, then Safari's share sheet, and gives back boppin's Share entry in it, waited for but not
