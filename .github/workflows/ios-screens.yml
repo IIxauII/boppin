@@ -194,7 +194,6 @@ jobs:
             out/screens/
             out/looked-at/
           if-no-files-found: warn
-          retention-days: 1
 
       - name: Save the pictures, recording, result bundles and logs to the run
         if: always()
@@ -257,7 +256,9 @@ jobs:
         env:
           NAMED: ${{ steps.references.outputs.named }}
           REFERENCES: ${{ steps.references.outputs.folder }}
+          PASSES: ${{ needs.pass.result }}
         run: |
+          [ "$PASSES" = success ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
           if [ "$NAMED" != true ]; then
             echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"
             exit 1
