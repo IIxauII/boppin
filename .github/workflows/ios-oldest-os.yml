@@ -168,7 +168,7 @@ jobs:
       # Screens only looks at go with the others.
       # A test that fails is run once more, and the step passes when it passes then: on the iPad's simulator a tap
       # has missed its button for a whole launch of the boppin app, and a slow first launch has outlasted a
-      # test's wait. A test that passed only then is named in a warning.
+      # test's wait. A test that passed only then is named in a warning, also when another test failed twice.
       - name: UI tests
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
@@ -180,9 +180,12 @@ jobs:
             -destination "id=$UDID" \
             -retry-tests-on-failure \
             -test-iterations 2 \
-            -resultBundlePath "$OUT/OldestOS.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
-          again="$(grep -o -E "Test Case '[^']+' failed" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u | tr '\n' ' ' || true)"
+            -resultBundlePath "$OUT/OldestOS.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?
+          # The second pattern is for a test whose runner died, in case it has no "failed" line of its own.
+          ended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
+          again="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"
           [ -z "$again" ] || echo "::warning title=Oldest OS::Failed, then passed when run once more: $again"
+          exit "${status:-0}"
 
       - name: Save the screens and logs to the run
         if: always()
