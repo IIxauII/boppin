@@ -35,8 +35,7 @@ runs in compatibility mode.
   `ClaimedLink` in BoppinKit follows Apple's claim file (`../website/public/.well-known/apple-app-site-association`):
   a change to that file fails `theRuleIsTheClaimFiles` until the rule follows.
   `App/ClaimedLinkScreen.swift` takes a link in `onOpenURL` and shows it; `ClaimedLinkOpening` reads the bop
-  (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. Their code stays in files named
-  `*Claim*`, which start the Oldest OS run. The claim is turned off with iOS's own long-press on a link.
+  (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. The claim is turned off with iOS's own long-press on a link.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one. `openClaimedLink` (`UITests/ClaimedLinks.swift`) opens a short link from
   the home screen through the real association; where the simulator has none, Safari takes it, and the link is
@@ -118,10 +117,13 @@ an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds 
 and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
 iOS's.
 
-- It runs on a PR that changes the Share entry (`Share/`, or a file whose name starts with `Share`), the claim file or its rule
-  (`../website/public/.well-known/`, `../website/public/_headers`), an `.entitlements` file or a file whose
-  name has `Claim` in it (the boppin app's code for Claimed links), and by hand from the Actions tab. The
-  Share entry and the Claimed links' code go where those paths find them, or into the workflow's `paths`.
+- It runs on a PR that carries the `oldest-os` label (`gh pr edit <n> --add-label oldest-os`; to run it again
+  on a later commit, take the label off and put it back), and by hand from the Actions tab. Run it once on the
+  last commit of a PR that changes the Share entry, the Claimed links, the claim file or its rule
+  (`../website/public/.well-known/`, `../website/public/_headers`) or an `.entitlements` file.
+- One after the other with Screens, never both labels at once: the account runs 5 macOS jobs at a time,
+  Screens takes all five and this workflow three, and together on one PR they took over 30 minutes. Alone
+  each takes about 20.
 - The release's checks are to call it before every upload (#121), passing the commit they test as `sha`.
 - Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
   `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with

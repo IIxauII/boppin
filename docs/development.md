@@ -153,9 +153,9 @@ screen, and a comparison with the references `ios/references.txt` names on the `
 A screen that differs, or an audit issue that isn't a listed false alarm, fails it. See "Screens"
 in `ios/CLAUDE.md`.
 
-A PR that changes the iOS Share entry or the Claimed links starts the iOS Oldest OS workflow: the
-UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with screenshots to look at and nothing
-compared. See "Oldest OS" in `ios/CLAUDE.md`.
+The `oldest-os` label on a PR starts the iOS Oldest OS workflow, for a PR that changes the iOS Share
+entry or the Claimed links: the UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with
+screenshots to look at and nothing compared. See "Oldest OS" in `ios/CLAUDE.md`.
 
 ## Release the iOS app
 
