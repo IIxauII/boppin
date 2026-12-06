@@ -148,8 +148,12 @@ jobs:
       # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
       # to looked-at/, never compared.
+      # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
+      # step itself is stopped after 14, so a simulator that hangs leaves the job time to save what it has: one
+      # that ran into the job's own limit saved nothing and held the run for 30 minutes.
       - name: UI tests
         id: tests
+        timeout-minutes: 14
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
@@ -174,6 +178,8 @@ jobs:
             -xctestrun "$xctestrun" \
             -destination "id=$UDID" \
             "${halved[@]}" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 240 \
             -resultBundlePath "$OUT/Screens.xcresult"
 
       # SIGINT, so simctl finishes the file instead of leaving it unplayable.
