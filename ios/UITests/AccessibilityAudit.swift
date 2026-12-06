@@ -106,19 +106,26 @@ extension XCTestCase {
     /// check and the element `falseAlarms` would list it by.
     @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool) {
         let checks = XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
-        do {
-            try app.performAccessibilityAudit(for: checks) { issue in
-                if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
-                    || AccessibilityAudit.isUnderTheBar(issue, in: app) {
+        // Tried twice: on a simulator just booted the audit now and then "failed to complete in time", and every
+        // job of a Screens run starts on one.
+        for attempt in 1...2 {
+            do {
+                try app.performAccessibilityAudit(for: checks) { issue in
+                    if AccessibilityAudit.falseAlarms.contains(where: { $0.matches(issue, largestText: largestText) })
+                        || AccessibilityAudit.isUnderTheBar(issue, in: app) {
+                        return true
+                    }
+                    let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
+                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\"" } ?? "no element"
+                    XCTFail("\(screen): \(check) on \(element): \(issue.compactDescription). \(issue.detailedDescription)")
                     return true
                 }
-                let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
-                let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\"" } ?? "no element"
-                XCTFail("\(screen): \(check) on \(element): \(issue.compactDescription). \(issue.detailedDescription)")
-                return true
+                return
+            } catch {
+                if attempt == 2 {
+                    XCTFail("\(screen): the accessibility audit didn't run: \(error)")
+                }
             }
-        } catch {
-            XCTFail("\(screen): the accessibility audit didn't run: \(error)")
         }
     }
 }

@@ -35,8 +35,7 @@ runs in compatibility mode.
   `ClaimedLink` in BoppinKit follows Apple's claim file (`../website/public/.well-known/apple-app-site-association`):
   a change to that file fails `theRuleIsTheClaimFiles` until the rule follows.
   `App/ClaimedLinkScreen.swift` takes a link in `onOpenURL` and shows it; `ClaimedLinkOpening` reads the bop
-  (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. Their code stays in files named
-  `*Claim*`, which start the Oldest OS run. The claim is turned off with iOS's own long-press on a link.
+  (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. The claim is turned off with iOS's own long-press on a link.
 - `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
   What more than one test does, such as sharing from Safari or keeping a screen, is an
@@ -62,12 +61,18 @@ log (`gh run view <id> --log-failed`). `mise run check` builds nothing here.
 
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
 screens`); to run it again on a later commit, take it off and put it back. The iOS Screens workflow
-(`../.github/workflows/ios-screens.yml`) runs `UITests/` on one iPhone simulator with the newest iOS,
+(`../.github/workflows/ios-screens.yml`) runs `UITests/` on an iPhone simulator with the newest iOS,
 once light, once dark and once light at the largest text size, with the status bar fixed at 9:41,
 records a video, audits each screen's accessibility, and compares each screen with its reference
 (`../tools/compare/`). A screen that differs, a screen with no reference, or a reference with no screen
 fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
+
+- The run is five jobs side by side, each on a simulator of its own, then `compare`: `light-1`, `light-2`,
+  `dark-1`, `dark-2` and `largest-text`. So no test may count on what another left on the simulator. `-2` runs
+  the four longest tests, which the workflow names in `SECOND`, and `-1` every other one: a new test runs in
+  `-1`, and the run fails until a rename of one of the four is followed there. Five is every macOS job the
+  account runs at once: beside another workflow's Mac jobs, such as iOS Oldest OS, jobs wait for a runner.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
   saved answers, and a hand-written one to a paste that names it; its record stands still and the Paste box
@@ -104,8 +109,9 @@ commit before it is ready.
 - A screen that isn't boppin's own, such as the system's share sheet, is taken with `lookAt`, not `capture`:
   it goes to `looked-at/`, to be looked at, never compared nor audited.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `looked-at/`, `diffs/` (differing
-  pixels in magenta), `screens.mp4`, `stand-in.log`, an `.xcresult` per pass and `commit.txt`, the PR branch's commit
-  the pictures are of. `gh run download <run-id> -n ios-screens -D <folder>`.
+  pixels in magenta) and `commit.txt`, the PR branch's commit the pictures are of.
+  `gh run download <run-id> -n ios-screens -D <folder>`. Each job's `screens.mp4`, `stand-in.log` and
+  `.xcresult` are in `ios-screens-<job>`.
 - Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
   `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).
 - A change to a screen you meant, or a new screen, fails the run: record the run's `screens/` as a new set
@@ -124,10 +130,13 @@ an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds 
 and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
 iOS's.
 
-- It runs on a PR that changes the Share entry (`Share/`, or a file whose name starts with `Share`), the claim file or its rule
-  (`../website/public/.well-known/`, `../website/public/_headers`), an `.entitlements` file or a file whose
-  name has `Claim` in it (the boppin app's code for Claimed links), and by hand from the Actions tab. The
-  Share entry and the Claimed links' code go where those paths find them, or into the workflow's `paths`.
+- It runs on a PR that carries the `oldest-os` label (`gh pr edit <n> --add-label oldest-os`; to run it again
+  on a later commit, take the label off and put it back), and by hand from the Actions tab. Run it once on the
+  last commit of a PR that changes the Share entry, the Claimed links, the claim file or its rule
+  (`../website/public/.well-known/`, `../website/public/_headers`) or an `.entitlements` file.
+- One after the other with Screens, never both labels at once: the account runs 5 macOS jobs at a time,
+  Screens takes all five and this workflow three, and together on one PR they took over 30 minutes. Alone
+  each takes about 20.
 - The release's checks are to call it before every upload (#121), passing the commit they test as `sha`.
 - Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
   `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with
