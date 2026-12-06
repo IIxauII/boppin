@@ -175,6 +175,9 @@ jobs:
       # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
       # step itself is stopped after 14, so a simulator that hangs leaves the job time to save what it has: one
       # that ran into the job's own limit saved nothing and held the run for 30 minutes.
+      # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
+      # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
+      # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning.
       - name: UI tests
         id: tests
         timeout-minutes: 14
@@ -204,7 +207,11 @@ jobs:
             "${halved[@]}" \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 240 \
-            -resultBundlePath "$OUT/Screens.xcresult"
+            -retry-tests-on-failure \
+            -test-iterations 2 \
+            -resultBundlePath "$OUT/Screens.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
+          again="$(grep -o -E "Test Case '[^']+' failed" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u | tr '\n' ' ' || true)"
+          [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more: $again"
 
       # SIGINT, so simctl finishes the file instead of leaving it unplayable.
       - name: Stop the recording
