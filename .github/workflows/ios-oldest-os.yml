@@ -14,6 +14,13 @@ on:
         description: "The commit to test; the calling run's commit when left out"
         required: false
         type: string
+      # Never passed: its default tells a called run from one a PR started. A called run's github context is its
+      # caller's, so a caller started by a PR would otherwise be skipped for want of the label.
+      called:
+        description: "Leave out: true in every called run"
+        required: false
+        type: boolean
+        default: true
   workflow_dispatch:
   pull_request:
     types: [labeled]
@@ -50,7 +57,7 @@ jobs:
   # xcode-27 the iOS 26 download finished but no job using it did (#17).
   build:
     # On a PR only its own label starts the work; the screens job needs this one, so it is skipped with it.
-    if: inputs.sha || github.event_name != 'pull_request' || github.event.label.name == 'oldest-os'
+    if: inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'oldest-os'
     runs-on: xcode-27
     timeout-minutes: 30
     env:
