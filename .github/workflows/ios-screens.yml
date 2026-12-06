@@ -100,6 +100,13 @@ jobs:
           echo "$SHA" > "$OUT/commit.txt"
           echo "Screens of $SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # Background processes outlive their step and end with the job. Started before the simulator: beside one
+      # just booted, Node's first start took over a minute, and alone from 5 to over 11 seconds.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
       # In each job, and before its simulator boots: alone the build takes 2 minutes, less than a job of its
       # own handing the products over, and beside a simulator just booted it took 6 to 9.
       # The build settings reach the app's Info.plist (BuildSettings in BoppinKit).
@@ -131,24 +138,26 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
-      # Background processes outlive their step and end with the job. Node's first start on the runner has
-      # taken from 5 to over 11 seconds.
-      - name: Start the stand-in server
-        run: |
-          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
-          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
-
       # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it,
       # and every job starts on one: it is opened here once, on the stand-in's own page, and closed again. The
       # stand-in's log has the page's request once from curl above, and a second time when Safari has loaded it.
+      # A warm-up only: when the simulator won't open the page, which it has refused with a timeout, the tests
+      # still run.
       - name: Open Safari once
         run: |
-          xcrun simctl openurl "$UDID" "$STAND_IN/api/v1/music-apps"
-          for _ in $(seq 90); do
-            [ "$(grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true)" -lt 2 ] || break
-            sleep 1
+          asked() { grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true; }
+          opened=no
+          for _ in 1 2 3; do
+            if xcrun simctl openurl "$UDID" "$STAND_IN/api/v1/music-apps"; then opened=yes; break; fi
+            sleep 5
           done
-          echo "Safari asked the stand-in $(( $(grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true) - 1 )) time(s)"
+          if [ "$opened" = yes ]; then
+            for _ in $(seq 90); do
+              [ "$(asked)" -lt 2 ] || break
+              sleep 1
+            done
+          fi
+          [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
       - name: Start the recording
