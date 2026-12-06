@@ -141,9 +141,11 @@ jobs:
       # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it,
       # and every job starts on one: it is opened here once, on the stand-in's own page, and closed again. The
       # stand-in's log has the page's request once from curl above, and a second time when Safari has loaded it.
-      # A warm-up only: when the simulator won't open the page, which it has refused with a timeout, the tests
-      # still run.
+      # A warm-up only: when the simulator won't open the page, which it has refused with a timeout, or the step
+      # runs out of its minutes, the tests still run. It has taken up to 2 minutes.
       - name: Open Safari once
+        timeout-minutes: 3
+        continue-on-error: true
         run: |
           asked() { grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true; }
           opened=no
