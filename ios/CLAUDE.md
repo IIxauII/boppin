@@ -66,10 +66,11 @@ records a video, audits each screen's accessibility, and compares each screen wi
 fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
 
-- The run is three jobs side by side, `light`, `dark` and `largest-text`, each on a simulator of its own, then
-  `compare`; it takes about 20 minutes. So no test may count on what another left on the simulator. The Safari
-  share test, the longest, runs light and dark in the `largest-text` job, which is otherwise the shortest: the
-  workflow names it in `MOVED`, and fails until a rename is followed there.
+- The run is five jobs side by side, each on a simulator of its own, then `compare`: `light-1`, `light-2`,
+  `dark-1`, `dark-2` and `largest-text`. So no test may count on what another left on the simulator. `-2` runs
+  the four longest tests, which the workflow names in `SECOND`, and `-1` every other one: a new test runs in
+  `-1`, and the run fails until a rename of one of the four is followed there. Five is every macOS job the
+  account runs at once: beside another workflow's Mac jobs, such as iOS Oldest OS, jobs wait for a runner.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
   saved answers, and a hand-written one to a paste that names it; its record stands still and the Paste box
@@ -104,8 +105,8 @@ commit before it is ready.
   it goes to `looked-at/`, to be looked at, never compared nor audited.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `looked-at/`, `diffs/` (differing
   pixels in magenta) and `commit.txt`, the PR branch's commit the pictures are of.
-  `gh run download <run-id> -n ios-screens -D <folder>`. Each job's `screens.mp4`, `stand-in.log` and an
-  `.xcresult` per pass are in `ios-screens-<light|dark|largest-text>`, about 150 MB each.
+  `gh run download <run-id> -n ios-screens -D <folder>`. Each job's `screens.mp4`, `stand-in.log` and
+  `.xcresult` are in `ios-screens-<job>`.
 - Look at them, push the ones the PR should show to `screenshots/<sha>/` on the `screenshots` branch as
   `.webp`, and link them in the PR (`git show origin/screenshots:CLAUDE.md`).
 - A change to a screen you meant, or a new screen, fails the run: record the run's `screens/` as a new set

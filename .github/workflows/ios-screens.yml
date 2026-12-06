@@ -3,9 +3,9 @@
 # Takes the boppin app's screens light and dark on the simulator, then light at the largest text size, with a
 # recording, audits each one's accessibility, and compares them with the references ios/references.txt names.
 # The files go to the run; the agent puts them on the screenshots branch.
-# Three jobs side by side, each with its own simulator, then the comparison: one after the other in one job,
-# the three passes took 40 minutes. Not more than three: the account runs 5 macOS jobs at once, iOS Oldest OS
-# takes three of them, and a job that waits for a runner costs more than a fourth saves.
+# Five jobs side by side, each with its own simulator, then the comparison: one after the other in one job,
+# the three passes took 40 minutes. Five is every macOS job the account runs at once, so a run that starts
+# beside another workflow's Mac jobs waits for runners.
 name: iOS Screens
 
 on:
@@ -37,24 +37,44 @@ env:
 jobs:
   pass:
     if: github.event.label.name == 'screens'
+    name: ${{ matrix.name }}
     strategy:
       # A failing job doesn't stop the others, so their screens are still compared.
       fail-fast: false
       matrix:
+        # A whole light or dark pass takes 11 to 16 minutes, too long beside a job's 7 to 11 minutes of building,
+        # booting and saving, so each is two jobs: -2 runs the tests in SECOND, -1 every other one. The largest
+        # text size pass is light (#53) and skips half the tests.
         include:
-          - name: light
-            passes: light
-          - name: dark
-            passes: dark
-          # The largest text size pass skips half the tests, so this job also runs the light and dark
-          # passes' longest test (MOVED), and the three jobs end at about the same time.
+          - name: light-1
+            theme: light
+            half: first
+          - name: light-2
+            theme: light
+            half: second
+          - name: dark-1
+            theme: dark
+            half: first
+          - name: dark-2
+            theme: dark
+            half: second
           - name: largest-text
-            passes: largest-text light-moved dark-moved
+            theme: light
+            text: largest
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
-    # With the comparison after it, the run stays under 25 minutes.
-    timeout-minutes: 22
+    timeout-minutes: 25
     env:
+      THEME: ${{ matrix.theme }}
+      TEXT: ${{ matrix.text || 'default' }}
+      HALF: ${{ matrix.half }}
+      # The four longest tests, which take as long as the twelve others together: the ones that leave the boppin app
+      # for Safari, and Settings. A new test runs in -1 until it is named here.
+      SECOND: >-
+        testNextTimeIsAskedOnceOnComingBackFromAMusicApp
+        testOpeningAClaimedLinkAutoOpensTheSavedMusicApp
+        testSettingsSetsAndClearsTheSavedMusicApp
+        testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The newest iOS on this image, on one iPhone (#53).
       DEVICE: iPhone 17
@@ -63,10 +83,6 @@ jobs:
       # unless Info.plist allows it, and lets an unqualified name like localhost through.
       STAND_IN: http://localhost:8787
       OUT: ${{ github.workspace }}/out
-      PASSES: ${{ matrix.passes }}
-      # Safari's share sheets: the longest test, skipped at the largest text size, its screens looked at and
-      # never compared.
-      MOVED: testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -128,44 +144,37 @@ jobs:
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
       # The simulator's appearance and text size are set before the app launches: the appearance set from
-      # inside a test left the app light on iOS 27.2. The largest text size pass is light (#53). A -moved pass
-      # runs the MOVED test alone, which every other pass leaves out.
+      # inside a test left the app light on iOS 27.2.
       # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
-      # to looked-at/, never compared. A failing pass doesn't skip the ones after it.
+      # to looked-at/, never compared.
       - name: UI tests
         id: tests
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          # Renamed, the test would be left out of no pass and run twice, and its -moved passes would run nothing.
-          grep -q "func $MOVED()" ios/UITests/ScreensTests.swift \
-            || { echo "::error::ios/UITests/ScreensTests.swift has no $MOVED: name the test in this workflow's MOVED"; exit 1; }
-          failed=""
-          for pass in $PASSES; do
-            text=default
-            size=large
-            filter="-skip-testing:UITests/ScreensTests/$MOVED"
-            case "$pass" in
-              light) theme=light ;;
-              dark) theme=dark ;;
-              light-moved) theme=light filter="-only-testing:UITests/ScreensTests/$MOVED" ;;
-              dark-moved) theme=dark filter="-only-testing:UITests/ScreensTests/$MOVED" ;;
-              largest-text) theme=light text=largest size=accessibility-extra-extra-extra-large ;;
-              *) echo "::error::No pass named $pass"; exit 1 ;;
+          halved=()
+          for test in $SECOND; do
+            # Renamed, the test would run in both halves, and -2 would miss it without failing.
+            grep -q "func $test()" ios/UITests/ScreensTests.swift \
+              || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's SECOND names it"; exit 1; }
+            case "$HALF" in
+              first) halved+=("-skip-testing:UITests/ScreensTests/$test") ;;
+              second) halved+=("-only-testing:UITests/ScreensTests/$test") ;;
             esac
-            xcrun simctl ui "$UDID" appearance "$theme"
-            xcrun simctl ui "$UDID" content_size "$size"
-            TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$text" TEST_RUNNER_AUDIT=YES \
-              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
-              TEST_RUNNER_STAND_IN="$STAND_IN" \
-              xcodebuild test-without-building \
-              -xctestrun "$xctestrun" \
-              -destination "id=$UDID" \
-              "$filter" \
-              -resultBundlePath "$OUT/Screens-$pass.xcresult" || failed="$failed $pass"
           done
-          [ -z "$failed" ] || { echo "::error title=UI tests::Failed in:$failed"; exit 1; }
+          size=large
+          [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
+          xcrun simctl ui "$UDID" appearance "$THEME"
+          xcrun simctl ui "$UDID" content_size "$size"
+          TEST_RUNNER_THEME="$THEME" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_AUDIT=YES \
+            TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+            TEST_RUNNER_STAND_IN="$STAND_IN" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            "${halved[@]}" \
+            -resultBundlePath "$OUT/Screens.xcresult"
 
       # SIGINT, so simctl finishes the file instead of leaving it unplayable.
       - name: Stop the recording
@@ -175,7 +184,7 @@ jobs:
           for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
           cat "$RUNNER_TEMP/record.log"
 
-      # The pictures alone, for the compare job: with its result bundles a job's files come to 150 MB.
+      # The pictures alone, for the compare job: a job's result bundle is 50 MB and more.
       - name: Hand the pictures to the comparison
         if: always() && steps.tests.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
