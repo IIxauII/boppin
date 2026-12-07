@@ -1,5 +1,5 @@
 import { readdir, readFile } from "node:fs/promises";
-import { createServer } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
 
@@ -65,8 +65,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
   const answers = (await Promise.all(options.answers.map(answersIn))).flat();
   const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
-  // oxlint-disable-next-line typescript/no-misused-promises -- Nothing catches this handler's promise yet: a request broken off while its body is read ends the process.
-  const server = createServer(async (request, response) => {
+  const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const asked = `${request.method} ${request.url}`;
     const named = namedIn(await bodyOf(request));
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
@@ -87,6 +86,11 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     if (response.destroyed) return;
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));
+  };
+  // A request the boppin app breaks off while its body is read, as a call it cancels can be, fails that
+  // request alone: uncaught, it would end the server under every UI test still to run.
+  const server = createServer((request, response) => {
+    answer(request, response).catch(() => response.destroy());
   });
   await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

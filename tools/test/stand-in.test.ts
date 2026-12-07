@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -129,5 +130,21 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const response = await fetch(`${standIn.url}/api/v1/nothing`, { method: "POST" });
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ standIn: "No saved answer for POST /api/v1/nothing in DE" });
+  });
+
+  it("goes on answering after a request is broken off before its body has all arrived, as a call the boppin app cancels can be", async () => {
+    standIn = await startStandIn({ answers: SAVED });
+    const { port } = new URL(standIn.url);
+    await new Promise<void>((resolve, reject) => {
+      const socket = connect(Number(port), "127.0.0.1", () => {
+        socket.write("POST /api/v1/bops HTTP/1.1\r\nHost: stand-in\r\nContent-Length: 100\r\n\r\n{\"text\":", () => socket.destroy());
+      });
+      socket.on("close", () => resolve());
+      socket.on("error", reject);
+    });
+    // Long enough for the stand-in to have met the broken request.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const response = await fetch(`${standIn.url}/api/v1/music-apps`);
+    expect(response.status).toBe(200);
   });
 });
