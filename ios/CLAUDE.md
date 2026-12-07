@@ -73,6 +73,9 @@ commit before it is ready.
 - A test that fails is run once more in the same job, here and in iOS Oldest OS, and the job passes when it
   passes then: a slow runner's first launch of Safari or of the boppin app has outlasted a test's wait. The
   run then carries a warning naming the test; a test named there often needs a fix, not the second run.
+- `mise run //tools:ui-test-failures` counts from the jobs' logs, per job and test, how often each test failed
+  and how often it failed, then passed, in both workflows' runs of the last 30 days, with what it said: run it
+  before changing a test's wait, the second run or which tests a job runs.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
   saved answers, and a hand-written one to a paste that names it; its record stands still and the Paste box
