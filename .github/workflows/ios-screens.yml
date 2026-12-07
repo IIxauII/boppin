@@ -105,7 +105,7 @@ jobs:
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       THEME: ${{ matrix.theme }}
       TEXT: ${{ matrix.text || 'default' }}
@@ -217,16 +217,17 @@ jobs:
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
       # to looked-at/, never compared.
       # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
-      # step itself is stopped after 14, so a simulator that hangs leaves the job time to save what it has: one
-      # that ran into the job's own limit saved nothing and held the run for 30 minutes.
+      # step itself is stopped after 20, so a simulator that hangs leaves the job time to save what it has: one
+      # that ran into the job's own limit saved nothing and held the run for 30 minutes. The light job's fourteen
+      # tests take 7 to 8 minutes, and on a slow runner xcodebuild took 6 more before the first one started.
       # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
       # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
       # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning, also
-      # when another test failed twice. The step's 14 minutes stay: a test that hangs twice, or many failing
+      # when another test failed twice. The step's 20 minutes stay: a test that hangs twice, or many failing
       # twice, can run into them, in a job that was failing anyway.
       - name: UI tests
         id: tests
-        timeout-minutes: 14
+        timeout-minutes: 20
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
