@@ -4,10 +4,21 @@
 description = "Generate binding types, then run tsc"
 run = "pnpm run typecheck"
 
+# The linter reads types, the bindings' too, and stops without them.
+[tasks.lint]
+description = "Generate binding types, then run oxlint: mistakes only, by the root .oxlintrc.jsonc"
+run = ["pnpm run types", "pnpm run lint"]
+
 [tasks.test]
 description = "Run vitest in the Workers runtime, no network"
 run = "pnpm test"
 
+# The typecheck has written the binding types the linter reads.
 [tasks.check]
-description = "Typecheck, then test"
-run = ["pnpm run typecheck", "pnpm test"]
+description = "Typecheck, lint, then test"
+run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
+
+# Not part of check. Counts the website's and the libraries' src/ too, as far as the Worker's tests run them.
+[tasks.coverage]
+description = "Run the tests and print how much of each file they ran; line by line in coverage/"
+run = "pnpm run coverage"

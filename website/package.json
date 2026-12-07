@@ -10,7 +10,9 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "coverage": "vitest run --coverage",
+    "lint": "oxlint",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p checks"
   },
   "dependencies": {
     "@boppin/bop": "workspace:*",
@@ -19,8 +21,12 @@
     "@boppin/texts": "workspace:*"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-istanbul": "^4.1.12",
     "esbuild": "^0.28.1",
-    "playwright": "^1.65.1",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12"
   },

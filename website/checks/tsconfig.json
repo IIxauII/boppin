@@ -1,0 +1,9 @@
+// The page checks run under Node. A tsconfig of their own, so Node's types stay out of src/, which
+// runs in the Worker and in the browser.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [".", "../playwright.config.ts"]
+}

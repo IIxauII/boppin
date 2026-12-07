@@ -3,7 +3,7 @@ import type { IsrcAsk, IsrcsFound } from "./isrc-sources";
 import type { RefusalFacts, ShortRef, TrackRef } from "@boppin/paste";
 import { describe } from "./lib/log";
 import { localLookups, type LocalLookupOptions } from "./lookups";
-import { foundNothing, type AnyFinder, type LinksFound } from "./real-links";
+import { foundNothing, type LinksFound } from "./real-links";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
 

@@ -31,10 +31,12 @@ run = "pnpm install --frozen-lockfile"
 description = "Every Node folder's check: the local gate before a PR"
 depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
 
-# Needs `mise run browsers` once.
+# Needs `mise run browsers` once. Not a `depends` on the website's task: that would drop what follows `--`,
+# such as `-g "<words of a check's name>"` to run one check alone.
 [tasks.page-checks]
 description = "Run the bop and landing pages' scripts in Chromium"
-depends = ["//website:page-checks"]
+dir = "website"
+run = "pnpm exec playwright test"
 
 # Run it once per machine. The website and the tools pin the same Playwright, so one Chromium serves both.
 [tasks.browsers]

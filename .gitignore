@@ -4,6 +4,8 @@ node_modules/
 .dev.vars
 .env
 .review-receipts/
+website/checks/results/
+coverage/
 *.log
 __pycache__/
 .DS_Store

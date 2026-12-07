@@ -13,5 +13,5 @@
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "test", "checks/render.ts", "vitest.config.ts"]
+  "include": ["src"]
 }

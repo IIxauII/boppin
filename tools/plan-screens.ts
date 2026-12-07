@@ -1,0 +1,72 @@
+// usage: node tools/plan-screens.ts <head sha> <workflow file>
+// Run by the iOS Screens workflow's plan job, in a checkout of the PR branch's commit, with gh signed in by
+// GH_TOKEN: says whether the run takes its own pictures, and writes the plan to the job's outputs.
+// With its arguments it always exits 0: a plan that can't be made is a full run.
+import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+import { type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
+
+const [head, workflow] = process.argv.slice(2);
+if (head === undefined || workflow === undefined) {
+  console.error("usage: node tools/plan-screens.ts <head sha> <workflow file>");
+  process.exit(2);
+}
+
+function said(command: string, args: string[]): string {
+  try {
+    return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  } catch (error) {
+    // What git or gh said last, for the run's summary, in place of Node's message, which is the whole command.
+    const last = String((error as { stderr?: unknown }).stderr ?? "").trim().split("\n").at(-1);
+    throw new Error(last || (error instanceof Error ? error.message : String(error)));
+  }
+}
+
+// gh fills {owner}/{repo} from GH_REPO or the checkout's remote.
+function github<T>(path: string, jq: string): T {
+  return JSON.parse(said("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, "--jq", jq])) as T;
+}
+
+const look: Lookups = {
+  changed(from, to) {
+    // The checkout holds the PR branch's commit alone. GitHub serves any commit of the repo by its sha, also
+    // one no branch holds any more.
+    said("git", ["fetch", "--no-tags", "--depth", "1", "origin", from]);
+    return said("git", ["diff", "--name-only", from, to]).split("\n").filter((file) => file !== "");
+  },
+  runsOn(commit) {
+    // Any other label on the PR starts a run that skips every job: it has nothing to read.
+    const ids = github<number[]>(
+      `workflows/${workflow}/runs?head_sha=${commit}&per_page=100`,
+      '[.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.conclusion != "skipped") | .id]',
+    );
+    return ids.map(
+      (id): Run => ({
+        id,
+        jobs: github<Job[]>(`runs/${id}/jobs?per_page=100`, '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]'),
+        artifacts: github<Artifact[]>(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]"),
+      }),
+    );
+  },
+};
+
+// The line as the commit holds it, whatever the checkout's files say.
+function referencesLine(commit: string): string {
+  try {
+    return (said("git", ["show", `${commit}:ios/references.txt`]).split("\n")[0] ?? "").trim();
+  } catch {
+    return "";
+  }
+}
+
+const plan = planScreens(head, referencesLine(head), look);
+const runs = `${process.env.GITHUB_SERVER_URL ?? "https://github.com"}/${process.env.GITHUB_REPOSITORY ?? ""}/actions/runs`;
+console.log(
+  plan.path === "reuse"
+    ? `Comparing the pictures of [run ${plan.run}](${runs}/${plan.run}), with no simulator: ${plan.why}.`
+    : `Taking the screens on the simulators: ${plan.why}.`,
+);
+if (process.env.GITHUB_OUTPUT !== undefined) {
+  const outputs = plan.path === "reuse" ? { path: plan.path, run: plan.run, commit: plan.commit } : { path: plan.path };
+  appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`).join(""));
+}

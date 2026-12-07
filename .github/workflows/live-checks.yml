@@ -1,24 +1,22 @@
-# Checks the live site from GitHub's network.
+# Checks the live site from GitHub's network: once a day, and when started by hand.
 name: Live checks
 
 on:
+  # Off the full hour, when GitHub starts scheduled runs late.
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
     inputs:
       base:
-        description: Site to check
-        default: https://boppin.de
+        description: "Site to check (empty: https://boppin.de)"
       spotify:
-        description: A Spotify song link
-        required: true
+        description: "A Spotify song link (empty: the daily run's)"
       apple:
-        description: An Apple Music song link
-        required: true
+        description: "An Apple Music song link (empty: the daily run's)"
       deezer:
-        description: A Deezer song link
-        required: true
+        description: "A Deezer song link (empty: the daily run's)"
       browser_link:
-        description: A song link for the browser to paste
-        required: true
+        description: "A song link for the browser to paste (empty: the daily run's)"
 
 permissions:
   contents: read
@@ -38,16 +36,21 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A scheduled run has no inputs, so the defaults are here and not on the inputs. The links are the
+    # song the Worker's tests paste. A link pasted again reuses its bop, so a run a day stores nothing
+    # new; at most it starts the bop's daily re-check.
     env:
-      BASE: ${{ inputs.base }}
-      SPOTIFY: ${{ inputs.spotify }}
-      APPLE: ${{ inputs.apple }}
-      DEEZER: ${{ inputs.deezer }}
-      BROWSER_LINK: ${{ inputs.browser_link }}
+      BASE: ${{ inputs.base || 'https://boppin.de' }}
+      SPOTIFY: ${{ inputs.spotify || 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' }}
+      APPLE: ${{ inputs.apple || 'https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421' }}
+      DEEZER: ${{ inputs.deezer || 'https://www.deezer.com/track/14408104' }}
+      BROWSER_LINK: ${{ inputs.browser_link || 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
 
       - name: How this runner resolves the site
         run: |
@@ -66,6 +69,14 @@ jobs:
       - name: Six checks with curl
         run: python3 tools/live-checks.py "$BASE" "$SPOTIFY" "$APPLE" "$DEEZER" | tee out/checks.txt
 
+      # The deploy's last step, here too: a run started by hand on a branch says whether that step
+      # passes from GitHub's network before a deploy depends on it. It compares the site with this
+      # checkout, so the daily run fails here while a merge that changes the Catalog or the claim file
+      # is still deploying, or after its deploy failed.
+      - name: The deploy's smoke check
+        if: ${{ !cancelled() }}
+        run: mise run //tools:smoke-check "$BASE" | tee out/smoke.txt
+
       - name: Browser checks and screenshots
         if: ${{ !cancelled() }}
         run: |
@@ -73,7 +84,7 @@ jobs:
           mise run browsers
           mise run //tools:browser-checks "$BASE" "$BROWSER_LINK" out/screenshots | tee out/browser.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: live-checks
