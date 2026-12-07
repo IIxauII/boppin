@@ -150,8 +150,9 @@ work skipped when not.
 The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light,
 dark and at the largest text size on the simulator, a recording, an accessibility audit of each
 screen, and a comparison with the references `ios/references.txt` names on the `screenshots` branch.
-A screen that differs, or an audit issue that isn't a listed false alarm, fails it. See "Screens"
-in `ios/CLAUDE.md`.
+A screen that differs, or an audit issue that isn't a listed false alarm, fails it. On a commit that
+only names its parent's pictures as the new references in `ios/references.txt`, it boots no simulator
+and compares the pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 
 The `oldest-os` label on a PR starts the iOS Oldest OS workflow, for a PR that changes the iOS Share
 entry or the Claimed links: the UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with

@@ -65,7 +65,7 @@ records a video, audits each screen's accessibility, and compares each screen wi
 fails the run. Run it when you want to see something, and once on the PR's last
 commit before it is ready.
 
-- The run is five jobs side by side, each on a simulator of its own, then `compare`: `light-1`, `light-2`,
+- The run is `plan`, then five jobs side by side, each on a simulator of its own, then `compare`: `light-1`, `light-2`,
   `dark-1`, `dark-2` and `largest-text`. So no test may count on what another left on the simulator. `-2` runs
   the four longest tests, which the workflow names in `SECOND`, and `-1` every other one: a new test runs in
   `-1`, and the run fails until a rename of one of the four is followed there. Five is every macOS job the
@@ -114,6 +114,13 @@ commit before it is ready.
 - A change to a screen you meant, or a new screen, fails the run: record the run's `screens/` as a new set
   under `references/ios/<sha>/` on the `screenshots` branch, `<sha>` from `commit.txt`, put that `<sha>` in
   `references.txt` in the same PR, and run Screens again. The screenshots branch's `CLAUDE.md` says how.
+- That next run boots no simulator when its commit differs from `<sha>` in `references.txt` alone, so push that
+  line as a commit of its own on top of `<sha>`: the screens are `<sha>`'s, and `plan`
+  (`../tools/screens-plan.ts`) has `compare` take the pictures of the newest Screens run on `<sha>` whose five
+  jobs all passed. A screen that differs still fails it. Its `commit.txt` names `<sha>`. Anything else is the
+  five jobs as ever, and the run's summary says why: another file differs, as after a merge of `main`, no such
+  run, or pictures GitHub has deleted, after 90 days. So is the next run on a commit whose reused pictures
+  differed: take the label off and put it back.
 - References are recorded only from a Screens run, never another machine: the runner draws them. When
   GitHub changes the runner's image and every screen differs by a little, a run on a PR that changes
   nothing else records a fresh set first.
