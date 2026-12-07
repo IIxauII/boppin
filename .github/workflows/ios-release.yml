@@ -227,7 +227,7 @@ jobs:
 
       # The numbers go on the command line, so no step edits the project or the .xcconfig files (#21). Signed ad
       # hoc for no team: unlike an unsigned archive, it keeps the entitlements, Associated Domains among them (#21).
-      # The last job signs it for the App Store.
+      # The upload job signs it for the App Store.
       - name: Archive the boppin app
         run: >-
           xcodebuild archive
@@ -243,7 +243,8 @@ jobs:
           CODE_SIGN_IDENTITY=-
           AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: The boppin app and the Share entry carry the version and build, and the app claims boppin.de
+      # iOS Build checks the icon in a Debug build for the simulator; Apple refuses an upload whose app has none (#101).
+      - name: The boppin app and the Share entry carry the version and build, and the app its icon and claim on boppin.de
         run: |
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
           for bundle in "$app" "$app/PlugIns/Share.appex"; do
@@ -252,6 +253,8 @@ jobs:
             [ "$version ($build)" = "$VERSION ($BUILD)" ] \
               || { echo "::error::$(basename "$bundle") is $version ($build), not $VERSION ($BUILD)"; exit 1; }
           done
+          icon="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw "$app/Info.plist")"
+          [ "$icon" = AppIcon ] || { echo "::error::The archived boppin app's icon is \"$icon\", not AppIcon"; exit 1; }
           codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The archived boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
@@ -275,15 +278,14 @@ jobs:
     needs: [version, build]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
-    timeout-minutes: 60
+    # The upload waits for Apple's processing of the build, whose length Apple doesn't promise.
+    timeout-minutes: 90
     environment: app-store
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
-      # The team in Apple's claim file and in ios/fastlane/ExportOptions.plist.
-      TEAM: UH6472V43Q
     steps:
       # For the Gemfile, the Fastfile and the export options; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -299,7 +301,7 @@ jobs:
       - name: Unpack the archive
         run: tar -xzf "$RUNNER_TEMP/Boppin.xcarchive.tgz" -C "$RUNNER_TEMP"
 
-      # The runner's Ruby, with every gem's version and checksum from Gemfile.lock.
+      # Frozen to Gemfile.lock, checksums checked: no gem reaches the key that wasn't locked in a reviewed PR.
       - name: Install fastlane
         working-directory: ios
         run: |
@@ -319,7 +321,8 @@ jobs:
           KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
         run: |
           key="$RUNNER_TEMP/AuthKey.p8"
-          (umask 077 && printf '%s\n' "$KEY" > "$key")
+          # A key stored on one line with \n escapes, which fastlane reads too, gets its line breaks back.
+          (umask 077 && printf '%s\n' "${KEY//\\n/$'\n'}" > "$key")
           status=0
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Boppin.xcarchive" \
@@ -339,16 +342,17 @@ jobs:
           [ -n "$ipa" ] || { echo "::error::The export made no ipa"; ls -la "$RUNNER_TEMP/export"; exit 1; }
           unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/Boppin.app"
-          for bundle in "$app" "$app/PlugIns/Share.appex"; do
+          team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
+          for bundle in "$app/PlugIns/Share.appex" "$app"; do
             id="$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")"
             codesign -d --entitlements - --xml "$bundle" > "$RUNNER_TEMP/entitlements.plist"
             signed_as="$(plutil -extract application-identifier raw "$RUNNER_TEMP/entitlements.plist")"
-            [ "$signed_as" = "$TEAM.$id" ] || { echo "::error::$id is signed as $signed_as, not $TEAM.$id"; exit 1; }
+            [ "$signed_as" = "$team.$id" ] || { echo "::error::$id is signed as $signed_as, not $team.$id"; exit 1; }
           done
-          codesign -d --entitlements - --xml "$app" > "$RUNNER_TEMP/entitlements.plist"
+          # The loop ends on the boppin app, so this reads its entitlements.
           grep -q 'applinks:boppin.de' "$RUNNER_TEMP/entitlements.plist" \
             || { echo "::error::The signed boppin app doesn't claim boppin.de"; cat "$RUNNER_TEMP/entitlements.plist"; exit 1; }
-          echo "Signed iOS $VERSION ($BUILD) for team $TEAM, claiming boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Signed iOS $VERSION ($BUILD) for team $team, claiming boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
           bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
           printf 'ipa=%s\nbundle_id=%s\n' "$ipa" "$bundle_id" >> "$GITHUB_OUTPUT"
 

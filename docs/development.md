@@ -207,7 +207,6 @@ run then goes on to TestFlight, where the owner is the only internal tester:
   that is the owner's call before one is stored.
 - To try a failed release again, re-run all jobs, never the failed ones alone: a re-run of `upload`
   alone sends the same build number, which Apple refuses once it has taken it.
-
 - The rules are in `ios/release.config.mjs`. `ios/package.json` is no Node project: it names the
   app's folder and its tags for semantic-release-monorepo.
 - The seed tag `ios-v0.0.0` keeps versions at `0.x.y` until the owner raises the first number by

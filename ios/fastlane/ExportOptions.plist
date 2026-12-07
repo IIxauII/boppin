@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The iOS release workflow's last job signs the archive with this (`xcodebuild -exportArchive`): Apple's cloud
+<!-- The iOS release workflow's upload job signs the archive with this (`xcodebuild -exportArchive`): Apple's cloud
      signing, which makes the distribution certificate and both profiles with the App Store Connect key. -->
 <plist version="1.0">
 <dict>
