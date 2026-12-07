@@ -1,0 +1,61 @@
+# The iOS release workflow's last job runs this (../../.github/workflows/ios-release.yml) with the App Store
+# Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
+# 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
+# only uploads.
+default_platform(:ios)
+
+# What Apple wants done by hand, said in the run's summary, where the owner reads it.
+def by_hand(step)
+  summary = ENV["GITHUB_STEP_SUMMARY"]
+  File.write(summary, "**By hand**, then re-run all jobs: #{step}\n\n", mode: "a") if summary
+  UI.user_error!("By hand, then re-run all jobs: #{step}")
+end
+
+def say(line)
+  summary = ENV["GITHUB_STEP_SUMMARY"]
+  File.write(summary, "#{line}\n\n", mode: "a") if summary
+  UI.message(line)
+end
+
+platform :ios do
+  # The signed ipa in IPA to TestFlight's internal testers, the owner alone, with no notes for them. Returns once
+  # Apple has processed the build, so the tag that follows marks a build Apple took.
+  lane :testers do
+    app_store_connect_api_key
+    bundle_id = ENV.fetch("BUNDLE_ID")
+    ipa = ENV.fetch("IPA")
+
+    # Asked before the upload, so a missing first-lap step costs no build number.
+    app = Spaceship::ConnectAPI::App.find(bundle_id)
+    by_hand("make the app record for the bundle ID #{bundle_id} in App Store Connect.") unless app
+    internal = app.get_beta_groups(filter: { isInternalGroup: true })
+    if internal.empty?
+      by_hand("in App Store Connect, open the app's TestFlight › Internal Testing, add a group and yourself to it.")
+    end
+
+    upload_to_testflight(
+      ipa: ipa,
+      distribute_external: false,
+      skip_waiting_for_build_processing: false,
+    )
+
+    version = FastlaneCore::IpaFileAnalyser.fetch_app_version(ipa)
+    build_number = FastlaneCore::IpaFileAnalyser.fetch_app_build(ipa)
+    say("Apple took iOS #{version} (#{build_number}) and processed it.")
+
+    # A group with automatic distribution has every build already; the others get this one. Apple has the build
+    # by now, so a failure here warns and leaves the tag to follow.
+    by_hand_groups = internal.reject(&:has_access_to_all_builds)
+    begin
+      unless by_hand_groups.empty?
+        build = Spaceship::ConnectAPI::Build.all(app_id: app.id, version: version, build_number: build_number).first
+        UI.user_error!("App Store Connect lists no build #{version} (#{build_number})") unless build
+        build.add_beta_groups(beta_groups: by_hand_groups)
+      end
+      say("For the internal groups #{internal.map { |group| "\"#{group.name}\"" }.join(', ')} on TestFlight.")
+    rescue => error
+      say("**Warning**: adding the build to the internal groups #{by_hand_groups.map(&:name).join(', ')} failed " \
+          "(#{error.message}). Add it in App Store Connect › TestFlight.")
+    end
+  end
+end

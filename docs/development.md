@@ -189,7 +189,24 @@ and shows the Bop page. It talks to boppin.de itself and needs no secret. See "L
 Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
 deploy. Its first job asks semantic-release, in a dry run over the newest `main`, whether a `feat:`,
 `fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
-run's summary shows the answer, the build number and semantic-release's log. It builds nothing yet.
+run's summary shows the answer, the build number and semantic-release's log. With a version, the
+run then goes on to TestFlight, where the owner is the only internal tester:
+
+1. `build`, with no key in reach: BoppinKit's unit tests, then `xcodebuild archive` with the version
+   and build number on the command line, signed ad hoc for no team so the entitlements stay. A
+   failure here ends the run before anything is signed.
+2. `upload`, the only job in the `app-store` environment, on a fresh runner: Apple's cloud signing
+   with the App Manager key (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`), then
+   fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends the build to TestFlight
+   with no notes for testers and waits until Apple has processed it.
+3. `tag`, with no store key and only write access to the repo: tags the commit `ios-v<version>`. A
+   refused upload leaves no tag, so the next run counts everything since the last one again.
+
+- A step Apple wants done by hand, such as making the internal testing group, stops `upload` before
+  anything is sent, and the run's summary names it. If cloud signing turns out to need an Admin key,
+  that is the owner's call before one is stored.
+- To try a failed release again, re-run all jobs, never the failed ones alone: a re-run of `upload`
+  alone sends the same build number, which Apple refuses once it has taken it.
 
 - The rules are in `ios/release.config.mjs`. `ios/package.json` is no Node project: it names the
   app's folder and its tags for semantic-release-monorepo.
