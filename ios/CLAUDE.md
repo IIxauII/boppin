@@ -49,6 +49,11 @@ runs in compatibility mode.
   iOS Screens workflow compares with. Empty until the first set is recorded.
 - `package.json` and `release.config.mjs`: no Node project; they tell the iOS release workflow
   (`../.github/workflows/ios-release.yml`) the boppin app's folder, its tags and its version rules.
+- `Gemfile`, `Gemfile.lock` and `fastlane/`: the release's upload job, the only one with the App Store Connect
+  key. `fastlane/ExportOptions.plist` tells `xcodebuild -exportArchive` to sign with Apple's cloud signing,
+  and the `testers` lane in `fastlane/Fastfile` sends the build to TestFlight. fastlane never builds:
+  its `build_app` crashes on this project's JSON format. See "Release the iOS app" in
+  `../docs/development.md`.
 
 Nothing native runs on the Linux machine: no Xcode, no Swift, no simulator. The iOS Build workflow
 (`../.github/workflows/ios-build.yml`) builds and checks the boppin app on GitHub's runners, on every
