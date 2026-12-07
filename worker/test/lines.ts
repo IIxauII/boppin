@@ -30,12 +30,29 @@ export async function linesDrained(timeoutMs = 10_000): Promise<void> {
   throw new Error("the lines never drained");
 }
 
+/**
+ * The tests' lines keep a real finder's gap a tenth as long as boppin.de does, so a test that waits
+ * one out waits 0.1 s for MusicBrainz, not 1 s. No shorter: two turns of a line with no gap come
+ * 5 to 50 ms apart here, and a gap near that would no longer show whether the line kept it.
+ */
+const GAPS_SHORTER = 10;
+
+/** The gap the tests' line of a real queued finder runs with: what a test measures the line's spacing against. */
+export function lineGapMs(finder: QueuedFinder): number {
+  return finder.queued.gapMs / GAPS_SHORTER;
+}
+
+function withShortGap(finder: AnyFinder): AnyFinder {
+  return "queued" in finder ? { ...finder, queued: { ...finder.queued, gapMs: lineGapMs(finder) } } : finder;
+}
+
 const added: AnyFinder[] = [];
 const addedSources: IsrcSource[] = [];
 
 /**
  * What the tests' lines are built over (`test/worker.ts`), and by default a test's store and
- * `Looks` too, so all of them go by the same lists. Of `env`'s secrets only `TEST_SECRET` is
+ * `Looks` too, so all of them go by the same lists. The real finders are boppin.de's but for their
+ * lines' gaps (`lineGapMs`). Of `env`'s secrets only `TEST_SECRET` is
  * read: a developer's own keys in `.dev.vars` would otherwise switch real finders on here. A
  * request no queued finder's music app answers is refused, so no test reaches the network.
  */
@@ -43,7 +60,7 @@ export function linesBase(env: object): LineBase {
   return {
     log,
     fetcher: (url) => musicBrainzFetch(url) ?? qqMusicFetch(url) ?? bandcampFetch(url) ?? youTubeFetch(url) ?? Promise.reject(new Error(`unexpected request in a line: ${url}`)),
-    allFinders: [...FINDERS, ...added],
+    allFinders: [...FINDERS.map(withShortGap), ...added],
     allIsrcSources: [...ISRC_SOURCES, ...addedSources],
     secrets: { ...secretsFor(env, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
   };

@@ -24,9 +24,9 @@ function fakeSource(name: string, options: Partial<Pick<IsrcSource, "kind" | "mu
 
 const found = (...isrcs: string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
 
-function setup(isrcSources: readonly IsrcSource[], secrets: Record<string, string> = {}) {
+function setup(isrcSources: readonly IsrcSource[], secrets: Record<string, string> = {}, isrcWaitMs?: number) {
   const fake = recordedFetcher({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
-  const { looks, store } = testLooksFor(env, fake.fetch, { now: () => Date.now(), log: () => {}, itunesGate: itunesGate(() => null), isrcSources, secrets });
+  const { looks, store } = testLooksFor(env, fake.fetch, { now: () => Date.now(), log: () => {}, itunesGate: itunesGate(() => null), isrcSources, secrets, isrcWaitMs });
   return { store, paste: (input: string) => looks.paste(input, "boppin.test") };
 }
 
@@ -74,13 +74,22 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     expect((await setup([keyed], { KEYED_TOKEN: "t" }).paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600001");
   });
 
-  it("end as a miss once 3 s have gone by, asking no later source", async () => {
+  it("end as a miss once the wait has gone by, 3 s on boppin.de, asking no later source", async () => {
+    // boppin.de's own wait is read off what a source is told, not waited out.
+    let until = 0;
+    const told: IsrcSource = { name: "told", kind: "by-name", wait: "direct", secrets: [], find: async (ask) => ((until = ask.until), NOTHING) };
+    const toldFrom = Date.now();
+    expect(await failureOf(setup([told]).paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
+    expect(until - toldFrom).toBeGreaterThanOrEqual(3000);
+    expect(until - toldFrom).toBeLessThan(4500);
+
+    const waitMs = 300;
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)]);
+    const { paste } = setup([fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)], {}, waitMs);
     const started = Date.now();
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(3000);
-    expect(Date.now() - started).toBeLessThan(4500);
+    expect(Date.now() - started).toBeGreaterThanOrEqual(waitMs);
+    expect(Date.now() - started).toBeLessThan(waitMs + 1500);
     expect(asked).toEqual(["hangs"]);
   });
 

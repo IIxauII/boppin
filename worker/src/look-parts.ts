@@ -19,6 +19,8 @@ export interface LookBase {
   allFinders?: readonly AnyFinder[];
   allIsrcSources?: readonly IsrcSource[];
   allSourceMusicApps?: readonly SourceMusicApp[];
+  /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
+  isrcWaitMs?: number;
 }
 
 export interface LookParts {
@@ -55,6 +57,6 @@ export function lookParts(env: Env, base: LookBase): LookParts {
     store,
     secretsFor: (entry) => secretsFor(secrets, entry),
     inProcessSteps: ({ fetcher, apple, tidal }) => inProcessSteps({ fetcher, log, apple, tidal, finders, isrcSources, sourceMusicApps, lines: env.LINES, env: secrets, store: store() }),
-    forRequest: (steps) => ({ looks: createLooks({ steps, store: store(), finders, isrcSources, sourceMusicApps, log }), store: store(), sourceMusicApps }),
+    forRequest: (steps) => ({ looks: createLooks({ steps, store: store(), finders, isrcSources, sourceMusicApps, isrcWaitMs: base.isrcWaitMs, log }), store: store(), sourceMusicApps }),
   };
 }

@@ -49,6 +49,8 @@ export interface LooksOptions {
   isrcSources: readonly IsrcSourcePlan[];
   /** The ones switched on: a paste from any other is refused before anything is asked. */
   sourceMusicApps: readonly Pick<SourceMusicApp, "id">[];
+  /** How long a paste waits for its ISRC sources. `ISRC_WAIT_MS` unless given. */
+  isrcWaitMs?: number;
   log(entry: Record<string, unknown>): void;
 }
 
@@ -262,7 +264,7 @@ interface PasteIsrcs {
  */
 async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, options: LooksOptions): Promise<PasteIsrcs> {
   if (meta.isrc === null) {
-    const chain = await askIsrcSources({ track, details: meta }, options.isrcSources, (source, ask) => options.steps.findIsrcs(source, ask));
+    const chain = await askIsrcSources({ track, details: meta }, options.isrcSources, (source, ask) => options.steps.findIsrcs(source, ask), options.isrcWaitMs);
     if (chain.ranOut) options.log({ event: "isrc_wait_ran_out", source: track.musicApp });
     return { isrcs: chain.isrcs, found: chain, known: false, musicAppFailed: chain.musicAppFailed };
   }
