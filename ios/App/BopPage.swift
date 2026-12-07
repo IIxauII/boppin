@@ -99,8 +99,7 @@ private struct CoverAndRecord: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AsyncImage(url: bop.cover) { phase in
-            let art = phase.image
+        RetryingCover(url: bop.cover) { art in
             GeometryReader { geometry in
                 let side = geometry.size.width
                 let record = side * 0.94
@@ -123,8 +122,6 @@ private struct CoverAndRecord: View {
             .accessibilityAddTraits(.isImage)
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
             .accessibilityHidden(bop.cover == nil)
-            // For a UI test to wait for: a screen taken before the cover lands would differ.
-            .accessibilityIdentifier(art == nil ? "cover" : "cover-loaded")
         }
         // boppin.de's `min(76%, 300px)` of the page's column.
         .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
@@ -137,6 +134,39 @@ private struct CoverAndRecord: View {
         copy(passOn)
         withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { spinning.toggle() }
         copies += 1
+    }
+}
+
+/// The cover from the music app's server, `nil` until it lands. `AsyncImage` asks once: a load that fails, as when the
+/// server breaks off the TLS handshake, would leave the cover missing until the page opens again. It is asked again,
+/// a few times, a little apart. A Screens run shows the drawn record alone: covers come from the music apps' servers,
+/// not the stand-in, and a UI test waiting for one failed whenever the runner's connection did.
+private struct RetryingCover<Content: View>: View {
+    let url: URL?
+    @ViewBuilder let content: (Image?) -> Content
+    @State private var attempt = 0
+    private let attempts = 4
+
+    var body: some View {
+        if BuildSettings.main.screensRun {
+            content(nil)
+        } else {
+            loading
+        }
+    }
+
+    private var loading: some View {
+        AsyncImage(url: url) { phase in
+            content(phase.image)
+                .task(id: phase.error != nil) {
+                    guard phase.error != nil, attempt < attempts - 1 else { return }
+                    try? await Task.sleep(for: .seconds(2))
+                    guard !Task.isCancelled else { return }
+                    attempt += 1
+                }
+        }
+        // A new identity is a new AsyncImage, which loads again.
+        .id(attempt)
     }
 }
 
@@ -208,7 +238,7 @@ private struct MusicAppRow: View {
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(\.openURL, OpenURLAction { url in
             firstOpen.opened(MusicApp(id: link.id, name: link.name))
-            return .systemAction(url)
+            return .systemAction(BuildSettings.main.musicAppLink(url))
         })
     }
 
