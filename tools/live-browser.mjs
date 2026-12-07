@@ -36,13 +36,17 @@ if (!base || !link || !out) {
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch();
+// Headless Chromium calls itself HeadlessChrome, and boppin.de's bot challenge answers that name with 403.
+const asked = await browser.newPage();
+const userAgent = (await asked.evaluate(() => navigator.userAgent)).replace("HeadlessChrome", "Chrome");
+await asked.close();
 let failed = false;
 const check = (name, passed, detail) => {
   if (!passed) failed = true;
   console.log(`[${passed ? "PASS" : "FAIL"}] browser · ${name}: ${detail}`);
 };
 
-const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light", userAgent });
 const page = await desktop.newPage();
 const landing = await page.goto(`${base}/`);
 check("landing page", landing.status() === 200, `GET ${base}/ -> ${landing.status()}`);
@@ -82,8 +86,13 @@ check("the save offer saves the music app", Boolean(confirmed?.startsWith("Done.
 const cookies = await desktop.cookies(base);
 const cookie = cookies.find((entry) => entry.name === "saved-music-app");
 check("cookie set", cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax", JSON.stringify(cookie));
-const second = await desktop.request.get(`${base}/s/${id}`, { maxRedirects: 0 });
-check("second visit redirects", second.status() === 302, `GET /s/${id} with cookie -> ${second.status()} Location: ${second.headers()["location"]}`);
+// The page asks, not Playwright's own client (`desktop.request`): that one asks from Node, which the bot
+// challenge answers with 403 whatever its user agent. "commit", so the music app's own site, where the
+// redirect leads, need not finish loading.
+const redirect = page.waitForResponse((response) => response.url() === `${base}/s/${id}`, { timeout: 30000 }).catch(() => null);
+await page.goto(`${base}/s/${id}`, { waitUntil: "commit" }).catch(() => {});
+const second = await redirect;
+check("second visit redirects", second?.status() === 302, `GET /s/${id} with cookie -> ${second?.status()} Location: ${second?.headers()["location"]}`);
 await desktop.close();
 
 const sizes = {
@@ -92,7 +101,7 @@ const sizes = {
 };
 for (const [width, device] of Object.entries(sizes)) {
   for (const scheme of ["light", "dark"]) {
-    const context = await browser.newContext({ ...device, colorScheme: scheme });
+    const context = await browser.newContext({ ...device, colorScheme: scheme, userAgent });
     const shot = await context.newPage();
     for (const [name, path] of [["landing", "/"], ["bop-page-maker", `/s/${id}?made=1`], ["bop-page", `/s/${id}`]]) {
       await shot.goto(`${base}${path}`, { waitUntil: "networkidle" });
