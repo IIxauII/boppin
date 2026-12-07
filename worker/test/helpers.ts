@@ -42,6 +42,8 @@ export interface TestLooksOptions {
   sourceMusicApps?: readonly SourceMusicApp[];
   /** The secrets set in this Worker's `env`: the tests' lines' by default (`linesBase`). */
   secrets?: Record<string, string>;
+  /** How long a paste waits for its ISRC sources. boppin.de's 3 s by default. */
+  isrcWaitMs?: number;
 }
 
 export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptions): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
@@ -54,6 +56,7 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
     allIsrcSources: options.isrcSources ?? lines.allIsrcSources,
     allSourceMusicApps: options.sourceMusicApps,
     secrets: options.secrets ?? lines.secrets,
+    isrcWaitMs: options.isrcWaitMs,
   });
   const inProcess = parts.inProcessSteps({ fetcher, apple: appleAccess({ gate: options.itunesGate, now, log }), tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }) });
   return parts.forRequest(options.steps?.(inProcess) ?? inProcess);

@@ -67,7 +67,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const answers = (await Promise.all(options.answers.map(answersIn))).flat();
   const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
   const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
-  const answer = async (request: IncomingMessage, response: ServerResponse) => {
+  const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const asked = `${request.method} ${request.url}`;
     const named = namedIn(await bodyOf(request));
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
@@ -89,13 +89,21 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
     response.end(JSON.stringify(body));
   };
-  const server = createServer(answer);
+  // A request the boppin app breaks off while its body is read, as a call it cancels can be, fails that
+  // request alone: uncaught, it would end the server under every UI test still to run.
+  const answerOrFail = (request: IncomingMessage, response: ServerResponse) => {
+    answer(request, response).catch((error: unknown) => {
+      log(`failed ${request.method} ${request.url}: ${error instanceof Error ? error.message : String(error)}`);
+      response.destroy();
+    });
+  };
+  const server = createServer(answerOrFail);
   await listen(server, options.port ?? 0, "127.0.0.1");
   const { port } = server.address() as AddressInfo;
   // The boppin app asks for localhost, whose IPv6 address it tries first: answered there too, no request starts with a
   // refused connection. A machine without IPv6 has only the IPv4 one.
   const servers = [server];
-  const ipv6 = createServer(answer);
+  const ipv6 = createServer(answerOrFail);
   if (await listen(ipv6, port, "::1").then(() => true, () => false)) servers.push(ipv6);
   return {
     url: `http://127.0.0.1:${port}`,

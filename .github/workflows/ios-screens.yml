@@ -6,6 +6,9 @@
 # Five jobs side by side, each with its own simulator, then the comparison: one after the other in one job,
 # the three passes took 40 minutes. Five is every macOS job the account runs at once, so a run that starts
 # beside another workflow's Mac jobs waits for runners.
+# A commit that differs from the references' commit in ios/references.txt alone has that commit's screens: its
+# run boots no simulator and compares the pictures the run on that commit took (the plan job). Without it,
+# recording a new set of references cost a second run of the five jobs, to take the same pictures again.
 name: iOS Screens
 
 on:
@@ -35,8 +38,46 @@ env:
   SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
-  pass:
+  # Whether this run takes its own pictures (tools/screens-plan.ts). On Linux, so it never waits for a Mac runner.
+  # `path` is "reuse" when the comparison takes another run's pictures, `run` that run, `commit` the commit they
+  # are of. Anything else, also no outputs at all, is a full run.
+  plan:
     if: github.event.label.name == 'screens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A plan that can't be made costs the fast path, never the run: the passes then run as if it weren't here.
+    continue-on-error: true
+    permissions:
+      contents: read
+      # The runs on the references' commit, their jobs and their artifacts.
+      actions: read
+    outputs:
+      path: ${{ steps.plan.outputs.path }}
+      run: ${{ steps.plan.outputs.run }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the plan imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      # The script fetches the references' commit itself: the repo is public, so without the token.
+      - name: Reuse a run's pictures, or take them
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node tools/plan-screens.ts "$SHA" ios-screens.yml | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pass:
+    needs: plan
+    # After a failed plan too: only a plan that says reuse leaves the simulators out.
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
       # A failing job doesn't stop the others, so their screens are still compared.
@@ -248,13 +289,22 @@ jobs:
 
   # On Linux: the comparison reads PNG files with Node alone, and a Linux runner never waits behind the Mac jobs.
   compare:
-    needs: pass
-    # After a failed job too: the screens it took are still compared.
+    needs: [plan, pass]
+    # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
+    # are then another run's.
     if: ${{ !cancelled() && github.event.label.name == 'screens' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # Another run's artifacts are downloaded with the token; this run's own need none.
+      actions: read
     env:
       OUT: ${{ github.workspace }}/out
+      # Empty when this run took its own pictures.
+      REUSED_RUN: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.run || '' }}
+      # The commit the pictures are of: the references' commit when they are another run's.
+      PICTURES_OF: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.commit || github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -268,15 +318,28 @@ jobs:
 
       # Every job's screens/ and looked-at/ into one of each: a picture's name says its pass.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.REUSED_RUN == ''
         with:
           pattern: ios-screens-pictures-*
           path: out
           merge-multiple: true
 
+      # The same pictures from the run the plan found. A step of its own, so a run that takes its own pictures
+      # downloads them as it always has.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.REUSED_RUN != ''
+        with:
+          pattern: ios-screens-pictures-*
+          path: out
+          merge-multiple: true
+          run-id: ${{ env.REUSED_RUN }}
+          github-token: ${{ github.token }}
+
       - name: Name the commit the pictures are of
         run: |
           mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
-          echo "$SHA" > "$OUT/commit.txt"
+          echo "$PICTURES_OF" > "$OUT/commit.txt"
+          [ -z "$REUSED_RUN" ] || echo "The pictures are [run $REUSED_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED_RUN)'s, of $PICTURES_OF: $SHA differs from it only in ios/references.txt." | tee -a "$GITHUB_STEP_SUMMARY"
 
       # The repo is public, so the screenshots branch is fetched without the token.
       - name: Fetch the references ios/references.txt names
@@ -295,13 +358,15 @@ jobs:
           echo "named=true" >> "$GITHUB_OUTPUT"
           echo "Comparing with references/ios/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # tools/screens-plan.ts knows this step by its name: rename one, rename both.
       - name: Compare with the references
         env:
           NAMED: ${{ steps.references.outputs.named }}
           REFERENCES: ${{ steps.references.outputs.folder }}
           PASSES: ${{ needs.pass.result }}
         run: |
-          [ "$PASSES" = success ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
+          # Skipped passes are the plan's doing when the pictures are another run's, whose passes all succeeded.
+          [ "$PASSES" = success ] || [ -n "$REUSED_RUN" ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
           if [ "$NAMED" != true ]; then
             echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"
             exit 1

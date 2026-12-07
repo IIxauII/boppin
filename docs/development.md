@@ -27,8 +27,8 @@
   `@boppin/texts/website`, so a text change counts as a change of all three.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks, the PR title check, the
-  icon script (`icons.ts`), which draws the boppin apps' icons from the record in
+- `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
+  PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
   `website/public/favicon.svg`, and for the boppin apps' Screens workflows the picture comparison
   and the stand-in server.
 
@@ -57,8 +57,18 @@ mise run check                     # every folder's check: the gate before a PR
 
 Without mise, install pnpm at the version `mise.toml` pins, then run
 `pnpm install --frozen-lockfile` in place of the first two lines and
-`pnpm -r run typecheck && pnpm -r test` in place of the last. With mise but no
+`pnpm -r run typecheck && pnpm -r run lint && pnpm -r test` in place of the last. With mise but no
 shell activation, prefix the `pnpm` lines with `mise x --`.
+
+A folder's `check` is its typecheck, its lint and its tests. The lint is oxlint, for mistakes
+only, such as a promise nobody awaits, a condition that can't come out otherwise, an unused import
+or a test left as `.only`: the root `.oxlintrc.jsonc` holds the rules, and the reason for each one
+turned off.
+
+`mise run //worker:coverage` runs the Worker's tests and prints how much of each file they ran,
+the website's and the libraries' too, with the line-by-line report in `worker/coverage/`, which git
+ignores. Every Node folder has the task for its own tests (`mise run '//...:coverage'` runs them
+all); it is no part of `mise run check` or of any workflow.
 
 mise sends usage to its versions host unless told not to. The workflows turn it off; to do the same on
 your machine: `mise settings set use_versions_host false` and
@@ -69,7 +79,7 @@ offer to update Cloudflare's agent skills, which wrangler shows only if you once
 `wrangler --install-skills`. To turn it off there too: `pnpm exec wrangler telemetry disable` in `worker/`.
 
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
-the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
+the repo, so `mise run //worker:check` runs the Worker's typecheck, lint and tests alone. A bare task
 name means the nearest folder's task: `mise run check` at the root runs every Node folder's
 `check`, inside `worker/` only the Worker's. From inside a folder, write a root task as
 `//:<task>`. The root `check` names each Node folder's `check` in the root `mise.toml`, so it
@@ -88,9 +98,12 @@ The Worker's tests also write the answers of the boppin apps' endpoints to
 rewrites them on purpose.
 
 The pages' browser-side scripts (bop page and landing page) are covered by
-`mise run page-checks`, which runs the real pages in Chromium. It isn't part of
-`mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
+`mise run page-checks`, which runs the real pages in Chromium with Playwright Test. It isn't
+part of `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
+`mise run page-checks -- -g "<words of a check's name>"` runs one check alone. A failed check
+leaves a screenshot and a trace under `website/checks/results/`; in `website/`,
+`pnpm exec playwright show-trace <trace.zip>` opens the trace.
 
 ## Texts
 
@@ -143,15 +156,24 @@ title decides releases: the boppin apps' release workflows
 The required check "PR title is typed" refuses any other title and says what to fix; it runs again
 when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
 
+The check "Checks" runs on every PR: `mise run check` when `mise run --affected` finds any project
+affected, and beside it `mise run page-checks` when it finds the website affected. It passes with
+that work skipped when not.
+
 The required check "iOS Build" runs on every PR: it compiles the iOS boppin app and runs its unit
 tests on GitHub's Mac runners when `mise run --affected` finds it affected, and passes with that
 work skipped when not.
 
+A PR that changes only Markdown affects nothing, so both checks pass with no work done. The rule is
+in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
+`website/public/` and in the folders of `ios/` to mise, since every file there ships.
+
 The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light,
 dark and at the largest text size on the simulator, a recording, an accessibility audit of each
 screen, and a comparison with the references `ios/references.txt` names on the `screenshots` branch.
-A screen that differs, or an audit issue that isn't a listed false alarm, fails it. See "Screens"
-in `ios/CLAUDE.md`.
+A screen that differs, or an audit issue that isn't a listed false alarm, fails it. On a commit that
+only names its parent's pictures as the new references in `ios/references.txt`, it boots no simulator
+and compares the pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 
 The `oldest-os` label on a PR starts the iOS Oldest OS workflow, for a PR that changes the iOS Share
 entry or the Claimed links: the UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with
@@ -186,12 +208,20 @@ run's summary shows the answer, the build number and semantic-release's log. It 
 ## Deploy
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
-website, a library they use, or a file in no folder of its own, such as the root's mise and Node files, the deploy
-workflow or the docs. The workflow compares the newest `main` with the commit of its last successful run, so a
-merge that waited behind a running deploy is never skipped, and its log shows mise's reasons
+website, a library they use, or a file in no folder of its own, such as the root's mise and Node
+files or the deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`,
+where every file ships. The workflow compares the newest `main` with the commit of its last
+successful run, so a merge that waited behind a running deploy is never skipped, and its log shows
+mise's reasons
 (`--affected-explain`). Then it runs the checks and page checks, applies new D1 migrations, and
 deploys the newest `main`, on a re-run too. To redeploy `main` without a merge, whatever changed:
 `gh workflow run deploy.yml`.
+
+Its last step is the smoke check (`mise run //tools:smoke-check`): three GETs to boppin.de, asked
+again for about a minute, that fail the run unless the landing page has the paste form,
+`/api/v1/music-apps` names this checkout's music apps, and a static file comes with its `_headers`
+line. It pastes nothing, so no look starts. A failed smoke check rolls nothing back: the deploy is
+live, and the run's error says what boppin.de answered.
 
 The workflow's Cloudflare credentials are secrets in the `production` environment, which only
 `main` can use.
@@ -204,15 +234,25 @@ Run from the commit that is live: the checks expect one button per music app in 
 `libs/catalog/src/catalog.ts`.
 
 ```sh
+mise run //tools:smoke-check
 python3 tools/live-checks.py https://boppin.de '<spotify link>' '<apple music link>' '<deezer link>'
 mise run //tools:browser-checks https://boppin.de '<song link>' out/screenshots
 ```
 
-Or from a GitHub runner:
+The first is the deploy's smoke check: GETs only. The other two are the Live checks: they paste, so
+they start looks and ask music apps. A link pasted again reuses its bop.
+
+The Live checks workflow runs both from a GitHub runner once a day, with the song the Worker's tests
+paste. To start it by hand, with those links or your own:
 
 ```sh
+gh workflow run live-checks.yml
 gh workflow run live-checks.yml -f spotify='…' -f apple='…' -f deezer='…' -f browser_link='…'
 ```
+
+boppin.de's bot challenge answers a script with 403, so each check asks as a browser would: curl
+with a browser's user agent, Chromium without "Headless" in its name. Node's own requests are
+refused whatever they send.
 
 ## More
 

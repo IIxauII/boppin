@@ -68,14 +68,18 @@ jobs:
           [ -n "$base" ] || deploy "Deploying: no earlier successful run to compare with."
           git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
 
-          # Both revisions given, or in Actions mise takes GITHUB_SHA, the commit that started this run, as the head.
-          mise run --affected --affected-base "$base" --affected-head HEAD --affected-explain --dry-run '//...:check'
-          mise run --affected --affected-base "$base" --affected-head HEAD --affected-json '//...:check' > "$RUNNER_TEMP/affected.json"
-          # An assignment, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
+          # Only Markdown since the base affects nothing (.github/affected.sh).
+          bash .github/affected.sh "$base" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
           affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
+          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
           echo "deploy=false" >> "$GITHUB_OUTPUT"
-          echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$only_markdown" = true ]; then
+            echo "Not deployed: only Markdown changed since $base." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
   deploy:
     needs: affected
@@ -118,15 +122,27 @@ jobs:
       # run shares the runner with the two steps below.
       - run: mise run install
 
+      # Again, after the Checks workflow passed them on each PR: this ships the newest main, which
+      # may be a merge of several PRs that no PR's run saw together.
       - name: Typecheck and test
         run: mise run check
 
       # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it
       # passes the step above. Here, not in `mise run check`: it needs Chromium and about a minute.
       - name: Page checks in Chromium
+        id: page-checks
         run: |
           mise run browsers
           mise run page-checks
+
+      # Each failed check's screenshot and trace: `pnpm exec playwright show-trace <trace.zip>` in website/.
+      - name: Save the failed checks' traces to the run
+        if: failure() && steps.page-checks.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-checks
+          path: website/checks/results/
+          if-no-files-found: ignore
 
       # Before the deploy, so new code never runs against an old schema. Wrangler answers its
       # "continue?" prompt with yes in CI.
@@ -143,3 +159,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         working-directory: worker
         run: pnpm run deploy
+
+      # A deploy wrangler calls done can still leave boppin.de not answering. GETs only, so no look
+      # starts and no music app is asked, and no credentials in its env. A failure here rolls nothing
+      # back: the deploy above is live.
+      - name: boppin.de answers after the deploy
+        run: mise run //tools:smoke-check https://boppin.de

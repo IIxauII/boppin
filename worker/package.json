@@ -9,6 +9,8 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "lint": "oxlint",
     "types": "wrangler types",
     "typecheck": "wrangler types && tsc --noEmit",
     "migrate:local": "wrangler d1 migrations apply boppin --local",
@@ -23,6 +25,9 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",
+    "@vitest/coverage-istanbul": "^4.1.12",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",
     "vitest": "^4.1.12",
     "wrangler": "^4.169.1"
