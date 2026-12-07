@@ -1,0 +1,6 @@
+// vitest's own types bring Node's with them. A tsconfig of the tests' own, so they stay out of src/,
+// which runs in the Worker and in the browser.
+{
+  "extends": "../tsconfig.json",
+  "include": [".", "../vitest.config.ts"]
+}

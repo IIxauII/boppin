@@ -68,7 +68,8 @@ for (const workflow of WORKFLOWS) {
       log = await github(`jobs/${id}/logs`, "--allow-escape-sequences");
     } catch (error) {
       // A log GitHub has deleted, after the repo's retention time. Anything else, such as a rate limit,
-      // ends the count: a table from the logs that happened to arrive would understate every test.
+      // ends the count: a table from the logs that happened to arrive would understate every test. The
+      // status is read off gh's error text, the only place gh gives it.
       if (!/HTTP (404|410)/.test(String((error as { stderr?: unknown }).stderr ?? ""))) throw error;
       gone += 1;
       return;

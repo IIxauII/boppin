@@ -7,7 +7,10 @@ const PASSES = ["light-1", "light-2", "dark-1", "dark-2", "largest-text"];
 
 /** A run as GitHub lists it: its passes all succeeded and saved their pictures, its comparison failed. */
 function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}): Run {
-  const jobs: Job[] = [...PASSES.map((name) => ({ name, conclusion: "success" })), { name: "compare", conclusion: "failure" }];
+  const jobs: Job[] = [
+    ...PASSES.map((name) => ({ name, conclusion: "success", failedSteps: [] })),
+    { name: "compare", conclusion: "failure", failedSteps: ["Compare with the references"] },
+  ];
   for (const [name, conclusion] of Object.entries(change.jobs ?? {})) {
     const job = jobs.find((job) => job.name === name);
     if (job) job.conclusion = conclusion;
@@ -24,8 +27,8 @@ function reusing(id: number, compare: string, failedSteps: string[] = compare ==
   return {
     id,
     jobs: [
-      { name: "plan", conclusion: "success" },
-      { name: "matrix.name", conclusion: "skipped" },
+      { name: "plan", conclusion: "success", failedSteps: [] },
+      { name: "matrix.name", conclusion: "skipped", failedSteps: [] },
       { name: "compare", conclusion: compare, failedSteps },
     ],
     artifacts: [{ name: "ios-screens", expired: false }],
@@ -75,7 +78,7 @@ describe("a Screens run's plan", () => {
     ["a pass still runs", REFERENCES, look({ onReferences: [run(7, { jobs: { "light-1": null } })] }), "run 7's light-1 hasn't ended"],
     ["the pictures have expired", REFERENCES, look({ onReferences: [run(7, { expired: ["largest-text"] })] }), "ios-screens-pictures-largest-text"],
     ["a pass saved no pictures", REFERENCES, look({ onReferences: [run(7, { unsaved: ["light-2"] })] }), "ios-screens-pictures-light-2"],
-    ["the only run took its screens in one job with its comparison", REFERENCES, look({ onReferences: [{ id: 7, jobs: [{ name: "screens", conclusion: "failure" }], artifacts: [{ name: "ios-screens", expired: false }] }] }), "run 7's screens ended in failure"],
+    ["the only run took its screens in one job with its comparison", REFERENCES, look({ onReferences: [{ id: 7, jobs: [{ name: "screens", conclusion: "failure", failedSteps: [] }], artifacts: [{ name: "ios-screens", expired: false }] }] }), "run 7's screens ended in failure"],
     ["the only run reused pictures itself", REFERENCES, look({ onReferences: [reusing(7, "success")] }), "run 7's matrix.name ended in skipped"],
     ["an earlier run on this commit reused pictures and failed", REFERENCES, look({ onReferences: [run(7)], onHead: [reusing(8, "failure")] }), "run 8 compared this commit with another run's pictures and failed"],
   ])("takes the screens in full when %s, and says so", (_, references, found, why) => {

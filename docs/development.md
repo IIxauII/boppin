@@ -79,7 +79,7 @@ offer to update Cloudflare's agent skills, which wrangler shows only if you once
 `wrangler --install-skills`. To turn it off there too: `pnpm exec wrangler telemetry disable` in `worker/`.
 
 mise runs in monorepo mode: a folder's own tasks run as `//<folder>:<task>` from anywhere in
-the repo, so `mise run //worker:check` runs the Worker's typecheck and tests alone. A bare task
+the repo, so `mise run //worker:check` runs the Worker's typecheck, lint and tests alone. A bare task
 name means the nearest folder's task: `mise run check` at the root runs every Node folder's
 `check`, inside `worker/` only the Worker's. From inside a folder, write a root task as
 `//:<task>`. The root `check` names each Node folder's `check` in the root `mise.toml`, so it
@@ -203,10 +203,11 @@ run's summary shows the answer, the build number and semantic-release's log. It 
 ## Deploy
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
-website, a library they use, or a file in no folder of its own, such as the root's mise and Node files or the
-deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`, where every file ships. The workflow compares the newest
-`main` with the commit of its last successful run, so a
-merge that waited behind a running deploy is never skipped, and its log shows mise's reasons
+website, a library they use, or a file in no folder of its own, such as the root's mise and Node
+files or the deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`,
+where every file ships. The workflow compares the newest `main` with the commit of its last
+successful run, so a merge that waited behind a running deploy is never skipped, and its log shows
+mise's reasons
 (`--affected-explain`). Then it runs the checks and page checks, applies new D1 migrations, and
 deploys the newest `main`, on a re-run too. To redeploy `main` without a merge, whatever changed:
 `gh workflow run deploy.yml`.

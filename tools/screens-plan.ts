@@ -5,8 +5,8 @@ export interface Job {
   name: string;
   /** `null` while the job runs. */
   conclusion: string | null;
-  /** The names of its steps that failed. */
-  failedSteps?: string[];
+  /** Not a field of GitHub's: tools/plan-screens.ts gathers it from the job's steps. */
+  failedSteps: string[];
 }
 
 export interface Artifact {
@@ -99,7 +99,7 @@ function whyNotReused(run: Run): string | undefined {
 function comparedAnotherRunsAndFailed(run: Run): boolean {
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));
   const compare = run.jobs.find((job) => job.name === "compare");
-  return compare?.conclusion === "failure" && (compare.failedSteps ?? []).includes(COMPARISON_STEP) && passes.every((job) => job.conclusion === "skipped");
+  return compare?.conclusion === "failure" && compare.failedSteps.includes(COMPARISON_STEP) && passes.every((job) => job.conclusion === "skipped");
 }
 
 function listed(files: string[]): string {

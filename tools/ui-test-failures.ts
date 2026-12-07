@@ -20,7 +20,7 @@ const REASONS_SHOWN = 3;
 const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/;
 const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/;
 /** `Class.method`, without the module: two classes may each have a test of one name. */
-const named = (inClass = "", method = "") => `${inClass.split(".").at(-1)}.${method}`;
+const named = (moduleAndClass = "", method = "") => `${moduleAndClass.split(".").at(-1)}.${method}`;
 
 /**
  * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as the Screens
@@ -33,8 +33,8 @@ export function testRuns(log: string): TestRun[] {
     const ended = ENDED.exec(line);
     const last = runs.at(-1);
     if (ended) {
-      const [, inClass, method, what = "", iteration = "1"] = ended;
-      const test = named(inClass, method);
+      const [, moduleAndClass, method, what = "", iteration = "1"] = ended;
+      const test = named(moduleAndClass, method);
       if (what !== "started") {
         if (last?.test === test) last.tries[last.tries.length - 1] = what;
       } else if (Number(iteration) > 1 && last?.test === test) {
