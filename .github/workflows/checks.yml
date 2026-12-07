@@ -1,0 +1,137 @@
+# Its last job is to be a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
+# Starts on every PR, so the check always reports; the work itself runs only when mise finds something affected.
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A push replaces the run for the commit before it.
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  affected:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      check: ${{ steps.affected.outputs.check }}
+      page_checks: ${{ steps.affected.outputs.page_checks }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install: false
+
+      # Any affected project starts the checks, the iOS boppin app too: a Node folder's check reads
+      # outside its own project, such as the marks, the app icon and the String Catalog in ios/.
+      # Only Markdown affects nothing (.github/affected.sh).
+      - name: Ask mise what the PR affects
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the checks.
+          check="$(jq '.projects | length > 0' "$RUNNER_TEMP/affected.json")"
+          page_checks="$(jq 'any(.projects[].id; . == "node:@boppin/website")' "$RUNNER_TEMP/affected.json")"
+          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
+          echo "check=$check" >> "$GITHUB_OUTPUT"
+          echo "page_checks=$page_checks" >> "$GITHUB_OUTPUT"
+          if [ "$page_checks" = true ]; then
+            echo "Running the checks and the page checks: this PR affects the website."
+          elif [ "$check" = true ]; then
+            echo "Running the checks without the page checks: nothing in this PR reaches the website."
+          elif [ "$only_markdown" = true ]; then
+            echo "Nothing to run: this PR changes only Markdown."
+          else
+            echo "Nothing to run: this PR affects no project."
+          fi | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Every Node folder's check, not only the affected folders': it takes under a minute.
+  check:
+    needs: affected
+    if: needs.affected.outputs.check == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      - run: mise run install
+
+      - name: Typecheck and test
+        run: mise run check
+
+  # Beside the checks, not after them: installing Chromium is most of its two minutes.
+  page-checks:
+    needs: affected
+    if: needs.affected.outputs.page_checks == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      - run: mise run install
+
+      # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it
+      # passes `mise run check`.
+      - name: Page checks in Chromium
+        run: |
+          mise run browsers
+          mise run page-checks
+
+  # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
+  # runs always() and fails unless each job above passed or was rightly skipped.
+  result:
+    name: Checks
+    needs: [affected, check, page-checks]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The checks passed, or the PR doesn't need them
+        env:
+          AFFECTED: ${{ needs.affected.result }}
+          WANTS_CHECK: ${{ needs.affected.outputs.check }}
+          WANTS_PAGE_CHECKS: ${{ needs.affected.outputs.page_checks }}
+          CHECK: ${{ needs.check.result }}
+          PAGE_CHECKS: ${{ needs.page-checks.result }}
+        run: |
+          [ "$AFFECTED" = success ] || { echo "::error::Asking mise what the PR affects ended in $AFFECTED"; exit 1; }
+          if [ "$WANTS_CHECK" = true ]; then
+            [ "$CHECK" = success ] || { echo "::error::The typecheck and tests ended in $CHECK"; exit 1; }
+          else
+            [ "$CHECK" = skipped ] || { echo "::error::The typecheck and tests should have been skipped, but ended in $CHECK"; exit 1; }
+          fi
+          if [ "$WANTS_PAGE_CHECKS" = true ]; then
+            [ "$PAGE_CHECKS" = success ] || { echo "::error::The page checks ended in $PAGE_CHECKS"; exit 1; }
+          else
+            [ "$PAGE_CHECKS" = skipped ] || { echo "::error::The page checks should have been skipped, but ended in $PAGE_CHECKS"; exit 1; }
+          fi

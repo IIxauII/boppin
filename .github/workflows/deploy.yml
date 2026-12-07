@@ -68,14 +68,18 @@ jobs:
           [ -n "$base" ] || deploy "Deploying: no earlier successful run to compare with."
           git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
 
-          # Both revisions given, or in Actions mise takes GITHUB_SHA, the commit that started this run, as the head.
-          mise run --affected --affected-base "$base" --affected-head HEAD --affected-explain --dry-run '//...:check'
-          mise run --affected --affected-base "$base" --affected-head HEAD --affected-json '//...:check' > "$RUNNER_TEMP/affected.json"
-          # An assignment, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
+          # Only Markdown since the base affects nothing (.github/affected.sh).
+          bash .github/affected.sh "$base" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
           affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
+          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
           echo "deploy=false" >> "$GITHUB_OUTPUT"
-          echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$only_markdown" = true ]; then
+            echo "Not deployed: only Markdown changed since $base." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
   deploy:
     needs: affected
@@ -118,6 +122,8 @@ jobs:
       # run shares the runner with the two steps below.
       - run: mise run install
 
+      # Again, after the Checks workflow passed them on each PR: this ships the newest main, which
+      # may be a merge of several PRs that no PR's run saw together.
       - name: Typecheck and test
         run: mise run check
 
