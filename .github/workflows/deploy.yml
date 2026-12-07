@@ -130,9 +130,19 @@ jobs:
       # The pages' inlined script is a string to tsc and never runs in vitest, so a typo in it
       # passes the step above. Here, not in `mise run check`: it needs Chromium and about a minute.
       - name: Page checks in Chromium
+        id: page-checks
         run: |
           mise run browsers
           mise run page-checks
+
+      # Each failed check's screenshot and trace: `pnpm exec playwright show-trace <trace.zip>` in website/.
+      - name: Save the failed checks' traces to the run
+        if: failure() && steps.page-checks.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page-checks
+          path: website/checks/results/
+          if-no-files-found: ignore
 
       # Before the deploy, so new code never runs against an old schema. Wrangler answers its
       # "continue?" prompt with yes in CI.
