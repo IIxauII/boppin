@@ -73,6 +73,9 @@ commit before it is ready.
   the four longest tests, which the workflow names in `SECOND`, and `-1` every other one: a new test runs in
   `-1`, and the run fails until a rename of one of the four is followed there. Five is every macOS job the
   account runs at once: beside another workflow's Mac jobs, such as iOS Oldest OS, jobs wait for a runner.
+- A test that fails is run once more in the same job, here and in iOS Oldest OS, and the job passes when it
+  passes then: a slow runner's first launch of Safari or of the boppin app has outlasted a test's wait. The
+  run then carries a warning naming the test; a test named there often needs a fix, not the second run.
 
 - The app in a Screens run talks to the stand-in server (`../tools/stand-in/`), which serves the libraries'
   saved answers, and a hand-written one to a paste that names it; its record stands still and the Paste box
