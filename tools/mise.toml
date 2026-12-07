@@ -29,3 +29,9 @@ run = "node smoke-check.ts"
 description = "Paste a link in a real browser against a site, check it, and take the screenshots"
 dir = "{{cwd}}"
 run = "node {{config_root}}/live-browser.mjs"
+
+# usage: mise run //tools:ui-test-failures [days]
+# Needs gh signed in. Reads a log per job, some hundred in a busy month, and takes a minute or two.
+[tasks.ui-test-failures]
+description = "Count how often each iOS UI test failed in the Screens and Oldest OS workflows' runs"
+run = "node count-ui-test-failures.ts"
