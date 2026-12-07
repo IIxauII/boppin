@@ -198,9 +198,10 @@ run then goes on to TestFlight, where the owner is the only internal tester:
    anything is signed:
    - `build`: BoppinKit's unit tests, then `xcodebuild archive` with the version and build number
      on the command line, signed ad hoc for no team so the entitlements stay.
-   - The gate (#121), the same commit's runs of two workflows the release calls: `oldest-os`, the UI
-     tests on iOS 26 on an iPhone, the small iPhone and an iPad (iOS Oldest OS), and `live`, the
-     live test against boppin.de (iOS live test). See "Oldest OS" and "Live test" in `ios/CLAUDE.md`.
+   - The gate (#121): two workflows the release calls on the same commit, iOS Oldest OS
+     (`oldest-os`) and the iOS live test (`live`). See "Oldest OS" and "Live test" in
+     `ios/CLAUDE.md`. With `build` they can take all five macOS runners the account runs at once,
+     so a release beside a Screens run waits for runners.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: Apple's cloud signing
    with the App Manager key (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`), then
    fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends the build to TestFlight

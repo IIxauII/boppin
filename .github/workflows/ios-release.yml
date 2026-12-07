@@ -201,9 +201,8 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Checks first, with no key in reach, side by side: this job, then the gate's two workflows below. A failure in
-  # any of them stops the run before anything is signed. This job: the iOS Build's unit tests, then the archive,
-  # which compiles the boppin app for devices.
+  # Checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in any
+  # of them stops the run before anything is signed.
   build:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -272,8 +271,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The gate (#121): these two workflows, on the commit the archive is built from, with no secret passed. Their
-  # jobs show in this run as "oldest-os / …" (iOS 26 on an iPhone, the small iPhone and an iPad) and "live / live".
+  # The gate (#121): iOS Oldest OS and the iOS live test, on the commit the archive is built from, with no secret
+  # passed. With build they can take all five macOS runners the account runs at once.
   oldest-os:
     needs: version
     if: needs.version.outputs.release == 'true'

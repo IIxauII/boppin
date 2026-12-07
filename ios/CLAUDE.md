@@ -163,8 +163,8 @@ iOS's.
   oldest-os`; to run it again on a later commit, take the label off and put it back), or start it by hand from
   the Actions tab. It takes about 20 minutes. The account runs 5 macOS jobs at a time and this workflow takes
   three, so beside a Screens run its jobs wait for a runner.
-- The iOS release calls it before every upload (#121), with the commit it archives as `sha`: a failure on any of
-  the three devices stops the release.
+- The iOS release calls it before every upload (#121), with the commit it archives as `sha`: a failure in it
+  stops the release.
 - Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
   `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with
   `gh run download <run-id> -p 'ios-oldest-os-screens-*' -D <folder>`, look at every screen for what is cut
@@ -183,8 +183,9 @@ It needs no secret.
   slides with no Saved music app. `LiveTests` runs only with `TEST_RUNNER_LIVE=YES`, which the workflow alone
   passes; Screens and Oldest OS skip it. The workflow fails unless the result bundle shows that one test ran and
   passed, so a skip can't pass the gate.
-- It runs on a PR that changes it, by hand, and from the iOS release before every upload (#121), which calls it
-  with the commit it archives as `sha`: its failure stops the release. Its `base` input points the app at another address, to see it fail.
+- It runs on a PR that changes it, by hand, and from the iOS release before every upload (#121), which calls
+  it with the commit it archives as `sha`: its failure stops the release. Its `base` input points the app at
+  another address, to see it fail.
 - The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `summary.json`,
   `live.log` and `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
 
