@@ -85,7 +85,7 @@ jobs:
       - name: Typecheck and test
         run: mise run check
 
-  # Beside the checks, not after them: installing Chromium is most of its two minutes.
+  # Beside the checks, not after them: each takes about a minute.
   page-checks:
     needs: affected
     if: needs.affected.outputs.page_checks == 'true'
