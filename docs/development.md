@@ -197,16 +197,16 @@ run then goes on to TestFlight, where the owner is the only internal tester:
 1. `build`, with no key in reach: BoppinKit's unit tests, then `xcodebuild archive` with the version
    and build number on the command line, signed ad hoc for no team so the entitlements stay. A
    failure here ends the run before anything is signed.
-2. `upload`, the only job in the `app-store` environment, on a fresh runner: Apple's cloud signing
-   with the App Manager key (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`), then
-   fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends the build to TestFlight
-   with no notes for testers and waits until Apple has processed it.
+2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
+   certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
+   see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
+   the build to TestFlight with the App Manager key, with no notes for testers, and waits until Apple has
+   processed it.
 3. `tag`, with no store key and only write access to the repo: tags the commit `ios-v<version>`. A
    refused upload leaves no tag, so the next run counts everything since the last one again.
 
 - A step Apple wants done by hand, such as making the internal testing group, stops `upload` before
-  anything is sent, and the run's summary names it. If cloud signing turns out to need an Admin key,
-  that is the owner's call before one is stored.
+  anything is sent, and the run's summary names it.
 - To try a failed release again, re-run all jobs, never the failed ones alone: a re-run of `upload`
   alone sends the same build number, which Apple refuses once it has taken it.
 - The rules are in `ios/release.config.mjs`. `ios/package.json` is no Node project: it names the
@@ -222,6 +222,36 @@ run then goes on to TestFlight, where the owner is the only internal tester:
   run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
   about a day behind a release; until then the list also holds that release's features. When the
   lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
+
+### Sign the iOS app
+
+The release signs with an Apple Distribution certificate and an App Store profile each for the boppin app
+(`boppin`) and the Share entry (`boppin.share`), stored in the `app-store` environment. Not Apple's cloud
+signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key controls the whole
+App Store Connect team (#119).
+The certificate and its profiles last a year. Thirty days before they end, a release warns in its summary;
+after, it fails at signing. The owner makes them, once and then each year, on any machine with `openssl` and
+`gh`:
+
+1. A key and a signing request: `openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key
+   -out distribution.csr -subj "/CN=boppin release"`.
+2. In the developer portal, Certificates › + › Apple Distribution, upload `distribution.csr` and download
+   `distribution.cer`.
+3. The certificate with its key, under a password you choose:
+   `openssl x509 -inform DER -in distribution.cer -out distribution.pem`, then
+   `openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
+   -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1` (the older algorithms macOS's keychain reads).
+4. Identifiers: the App IDs `boppin`, with Associated Domains on, and `boppin.share`. Profiles › + ›
+   App Store Connect, once per App ID, with the new certificate; download both.
+5. Store them (`gh secret set` asks for the password):
+   `openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store`,
+   `gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store`, and each profile
+   as `APP_STORE_PROFILE_APP` and `APP_STORE_PROFILE_SHARE` the same way as the certificate.
+6. Keep `distribution.p12` and its password in the password manager, delete the other files, and revoke the
+   old certificate once a release has signed with the new one.
+
+The upload job matches each profile to its bundle by the app ID inside it, and fails naming the secret when one
+is missing, is for another app ID, lists devices or has expired.
 
 ## Deploy
 
