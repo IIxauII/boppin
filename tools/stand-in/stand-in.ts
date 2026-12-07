@@ -65,6 +65,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const country = options.country ?? "DE";
   const answers = (await Promise.all(options.answers.map(answersIn))).flat();
   const namedOnly = (await Promise.all((options.namedOnly ?? []).map(answersIn))).flat();
+  // oxlint-disable-next-line typescript/no-misused-promises -- Nothing catches this handler's promise yet: a request broken off while its body is read ends the process.
   const server = createServer(async (request, response) => {
     const asked = `${request.method} ${request.url}`;
     const named = namedIn(await bodyOf(request));
