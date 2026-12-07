@@ -335,20 +335,32 @@ jobs:
           security create-keychain -p "$keychain_password" "$keychain"
           security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$keychain_password" "$keychain"
-          printf '%s' "$APPLE_DISTRIBUTION_CERTIFICATE" | base64 --decode > "$secrets/distribution.p12"
+          printf '%s' "$APPLE_DISTRIBUTION_CERTIFICATE" | base64 --decode > "$secrets/distribution.p12" \
+            || { echo "::error::APPLE_DISTRIBUTION_CERTIFICATE is no base64 text"; exit 1; }
           security import "$secrets/distribution.p12" -k "$keychain" -P "$APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD" \
-            -T /usr/bin/codesign
+            -T /usr/bin/codesign || {
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE is no .p12 that APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD opens"
+            exit 1
+          }
           # Lets codesign use the key without a dialog nobody is there to answer.
           security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
           identities="$(security find-identity -v -p codesigning "$keychain")"
           # Its SHA-1, which find-identity prints second, to find the certificate in the profiles.
-          certificate="$(awk -v team="($team)" '/Apple Distribution: / && index($0, team) { print $2; exit }' \
+          certificate="$(awk -v team="($team)" '/Apple Distribution: / && index($0, team) { print $2 }' \
             <<< "$identities")"
+          # -v lists valid identities only. Without it the list gives the reason, such as CSSMERR_TP_CERT_EXPIRED,
+          # or CSSMERR_TP_NOT_TRUSTED when the runner lacks the Apple intermediate that issued the certificate.
+          # The names are cut: this log is public, and the certificate carries its holder's name.
           [ -n "$certificate" ] || {
-            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds no Apple Distribution certificate of team $team"
-            echo "$identities"
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds no valid Apple Distribution certificate of team $team: the log lists what it holds"
+            security find-identity -p codesigning "$keychain" | sed -E 's/"[^"]*"/(name cut)/' || true
+            exit 1
+          }
+          # The profiles are compared with one certificate, and Xcode would pick the newest by itself.
+          [ "$(wc -l <<< "$certificate")" -eq 1 ] || {
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds more than one Apple Distribution certificate: store the new one alone"
             exit 1
           }
 
@@ -363,20 +375,30 @@ jobs:
           for pair in "APP_STORE_PROFILE_APP:$app" "APP_STORE_PROFILE_SHARE:$app/PlugIns/Share.appex"; do
             name="${pair%%:*}"
             id="$(plutil -extract CFBundleIdentifier raw "${pair#*:}/Info.plist")"
-            printf '%s' "${!name}" | base64 --decode > "$secrets/$name.mobileprovision"
-            security cms -D -i "$secrets/$name.mobileprovision" > "$secrets/$name.plist"
+            printf '%s' "${!name}" | base64 --decode > "$secrets/$name.mobileprovision" \
+              || { echo "::error::$name is no base64 text"; exit 1; }
+            security cms -D -i "$secrets/$name.mobileprovision" > "$secrets/$name.plist" \
+              || { echo "::error::$name is no provisioning profile"; exit 1; }
             names="$(plutil -extract Entitlements.application-identifier raw "$secrets/$name.plist")"
             [ "$names" = "$team.$id" ] || { echo "::error::$name is a profile for $names, not $team.$id"; exit 1; }
-            # xml1, which takes an array; raw may refuse one, and the test would then pass any profile.
-            if plutil -extract ProvisionedDevices xml1 -o /dev/null "$secrets/$name.plist" 2> /dev/null; then
+            # Only whether the key is there counts. plutil prints "Could not extract" on stdout for a good profile.
+            if plutil -extract ProvisionedDevices xml1 -o /dev/null "$secrets/$name.plist" > /dev/null 2>&1; then
               echo "::error::$name lists devices: it is no App Store profile"; exit 1
+            fi
+            # A profile made before Associated Domains was turned on for the App ID fails deep in xcodebuild too.
+            if [ "$name" = APP_STORE_PROFILE_APP ] \
+              && ! grep -q 'com.apple.developer.associated-domains' "$secrets/$name.plist"; then
+              echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
+              exit 1
             fi
             # A profile made with last year's certificate fails deep in xcodebuild, naming no secret.
             made_with=""
             i=0
             while plutil -extract "DeveloperCertificates.$i" raw "$secrets/$name.plist" \
               > "$secrets/certificate.b64" 2> /dev/null; do
-              sha1="$(base64 --decode -i "$secrets/certificate.b64" | shasum -a 1 | awk '{ print toupper($1) }')"
+              base64 --decode -i "$secrets/certificate.b64" > "$secrets/certificate.$i.der"
+              sha1="$(shasum -a 1 "$secrets/certificate.$i.der" | awk '{ print toupper($1) }')"
+              [ "$sha1" != "$certificate" ] || cp "$secrets/certificate.$i.der" "$secrets/certificate.der"
               made_with="$made_with $sha1"
               i=$((i + 1))
             done
@@ -401,6 +423,12 @@ jobs:
             done
             /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$id string $uuid" "$RUNNER_TEMP/ExportOptions.plist"
           done
+          # The certificate ends on its own day: a profile made again later in the year outlives it.
+          if ! openssl x509 -inform DER -in "$secrets/certificate.der" -noout -checkend $((30 * 86400)) > /dev/null; then
+            ends="$(openssl x509 -inform DER -in "$secrets/certificate.der" -noout -enddate || true)"
+            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles (docs/development.md)"
+            echo "**Warning**: the distribution certificate expires ($ends). Renew it and its profiles." >> "$GITHUB_STEP_SUMMARY"
+          fi
           rm -rf "$secrets"
 
       - name: Sign for the App Store
@@ -411,16 +439,19 @@ jobs:
             -exportPath "$RUNNER_TEMP/export" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
 
-      # Right after signing, before fastlane's gems run beside the unlocked key.
+      # Right after signing, before fastlane's gems run beside the unlocked key. The keychain goes last, and one
+      # that stays fails the step, so fastlane never starts beside it.
       - name: Remove the certificate and the profiles
         if: always()
         run: |
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
           rm -rf "$RUNNER_TEMP/signing"
           if [ -f "$RUNNER_TEMP/installed-profiles" ]; then
             while IFS= read -r profile; do rm -f "$profile"; done < "$RUNNER_TEMP/installed-profiles"
             rm -f "$RUNNER_TEMP/installed-profiles"
           fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          [ ! -e "$keychain" ] || security delete-keychain "$keychain"
+          [ ! -e "$keychain" ] || { echo "::error::The signing keychain is still there"; exit 1; }
 
       - name: The boppin app and the Share entry are signed for the team, and the app claims boppin.de
         id: ipa

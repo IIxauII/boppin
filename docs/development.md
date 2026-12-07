@@ -241,18 +241,19 @@ after, it fails at signing. The owner makes them, once and then each year, on an
    `openssl x509 -inform DER -in distribution.cer -out distribution.pem`, then
    `openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
    -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1` (the older algorithms macOS's keychain reads).
-4. Identifiers: the App IDs `boppin`, with Associated Domains on, and `boppin.share`. Profiles › + ›
-   App Store Connect, once per App ID, with the new certificate; download both.
-5. Store them (`gh secret set` asks for the password):
+4. Identifiers: the App IDs `boppin`, with Associated Domains on, and `boppin.share`. Only then Profiles › + ›
+   App Store Connect, once per App ID, with the new certificate: a profile holds the App ID's capabilities
+   as they were when it was made. Download both.
+5. Store them, each file as one line of base64 (`gh secret set` asks for the password):
    `openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store`,
-   `gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store`, and each profile
-   as `APP_STORE_PROFILE_APP` and `APP_STORE_PROFILE_SHARE` the same way as the certificate.
+   `gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store`, and each downloaded
+   `.mobileprovision` with the certificate's command, as `APP_STORE_PROFILE_APP` and `APP_STORE_PROFILE_SHARE`.
 6. Keep `distribution.p12` and its password in the password manager, delete the other files, and revoke the
    old certificate once a release has signed with the new one.
 
 The upload job matches each profile to its bundle by the app ID inside it, and fails naming the secret when one
-is missing, is for another app ID, lists devices, was made with another certificate or has expired. It removes
-the certificate and the profiles right after signing, before fastlane runs.
+is missing, can't be read, is for another app ID, lists devices, lacks Associated Domains, was made with another
+certificate or has expired. It removes the certificate and the profiles right after signing, before fastlane runs.
 
 ## Deploy
 
