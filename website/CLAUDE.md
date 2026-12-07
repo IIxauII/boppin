@@ -6,4 +6,4 @@ It imports only the libraries its `package.json` declares, never `../worker/`.
 
 Paths in this folder's code, comments and docs are relative to `website/`.
 
-Here, `mise run check` runs the website's typecheck and tests, and `mise run page-checks` the page checks: the real pages and their scripts in Chromium (installed once with `mise run //:browsers`). The repo's rules are in the root `CLAUDE.md`.
+Here, `mise run check` runs the website's typecheck and tests, and `mise run page-checks` the page checks: Playwright Test (`checks/*.checks.ts`) on the real pages and their scripts in Chromium (installed once with `mise run //:browsers`). `mise run page-checks -- -g "<words of a check's name>"` runs one check alone. A failed check leaves a screenshot and a trace in `checks/results/`. The repo's rules are in the root `CLAUDE.md`.

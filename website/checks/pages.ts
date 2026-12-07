@@ -1,0 +1,333 @@
+// The website's tests run no browser, so the checks are the only place the bop page's and the
+// landing page's scripts run before a deploy. Playwright routes stand in for the socket,
+// the links endpoint, the paste and suggest endpoints, and every address outside the site.
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { build } from "esbuild";
+import { expect, test as base, type BrowserContext, type BrowserContextOptions, type Page, type WebSocketRoute } from "@playwright/test";
+import type { LiveLink } from "@boppin/bop";
+import type { SuggestRefusal } from "@boppin/paste";
+import type { Song } from "./render";
+
+export { expect };
+
+type Site = typeof import("./render");
+type Viewport = { width: number; height: number };
+
+declare global {
+  interface Window {
+    changedOutsideApple: string[];
+    heldFade: Promise<{ fades: number; go: number; find: number }>;
+    fades: Animation[];
+    shared?: ShareData;
+    realClipboard: Clipboard;
+    pointerAt?: string;
+  }
+}
+
+export const PHONE: Viewport = { width: 390, height: 844 };
+export const DESKTOP: Viewport = { width: 1280, height: 800 };
+export const PHONE_AND_DESKTOP = [PHONE, DESKTOP];
+
+// A clock the check moves by hand, so a wait of the page's script is exact and takes no real time:
+// `installClock` before the page loads, `stopClock` once it has, and from then on the page's timers
+// and frames run only in `page.clock.runFor`. CSS animations and the clipboard keep to real time.
+export const installClock = (context: BrowserContext) => context.clock.install();
+export const stopClock = (page: Page) => page.clock.pauseAt(Date.now() + 1000);
+/** Runs a stopped clock on until the page has been open for `ms`, as its script counts it. */
+export async function runClockTo(page: Page, ms: number) {
+  await page.clock.runFor(ms - (await page.evaluate(() => performance.now())));
+}
+/** Longer than the record takes to reach any speed and straighten, and a nudge to fade. */
+export const RECORD_SETTLES = 12_000;
+export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
+export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
+/** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
+export const turning = (page: Page, platter: string) => page.locator(platter).evaluate((element) => element.getAnimations().map((animation) => animation.playbackRate));
+
+// A clicked music app button opens its music app in a new tab, and Auto-open goes to one: no check may reach a real one.
+const noOutsideAddress = (context: BrowserContext) => context.route((url) => url.hostname !== "boppin.test", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>A music app</title>" }));
+
+export const APPLE_BUTTON = 'a.music-app[data-music-app="apple"]';
+export const appleState = (page: Page) =>
+  page.locator(APPLE_BUTTON).evaluate((a: HTMLAnchorElement) => ({
+    search: a.classList.contains("is-search"),
+    href: a.href,
+    go: Number(getComputedStyle(a.querySelector(".go")!).opacity),
+    find: Number(getComputedStyle(a.querySelector(".find")!).opacity),
+  }));
+export const appleTurnsReal = (page: Page) => expect(page.locator(APPLE_BUTTON)).not.toHaveClass(/is-search/);
+
+export const COPY_LINK = ".pass-on [data-copy]";
+export const SHARE = ".pass-on [data-share]";
+
+interface BopPageOptions {
+  cookie?: string | null;
+  looking?: boolean;
+  country?: string | null;
+  script?: boolean;
+  /** Renders a search link for every Catalog music app. */
+  everyMusicAppASearch?: boolean;
+  /** Another title, artist or album. */
+  song?: Song;
+  viewport?: Viewport;
+  reducedMotion?: "reduce" | "no-preference";
+  colorScheme?: "light" | "dark";
+  permissions?: string[];
+  /** Plays the Bop's object once the page opens its socket; `null` leaves the socket unrouted, so it fails to open. */
+  socket?: ((ws: WebSocketRoute) => void) | null;
+  /** The links the links endpoint answers. */
+  links?: readonly LiveLink[];
+  /** Runs before the page loads. */
+  beforeLoad?: (context: BrowserContext) => Promise<unknown>;
+}
+
+interface BopPage {
+  page: Page;
+  context: BrowserContext;
+  /** The page's errors, thrown or logged. */
+  problems: string[];
+  seen: { sockets: number; linkFetches: number; closedByPage: boolean };
+  /** The page's socket, once it opens one: the check plays the Bop's object on it. */
+  live: Promise<WebSocketRoute>;
+}
+
+/** `delay` is how long the answer takes: milliseconds, or until a promise of the check's resolves. */
+type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number | Promise<unknown> };
+
+interface LandingOptions {
+  script?: boolean;
+  /** Opens the page on a failed paste of these words. */
+  failed?: string | null;
+  viewport?: Viewport;
+  /** Answers a suggestion call. A link gets the paste mark. */
+  suggest?: (words: string) => Suggested;
+  /** The paste endpoint answers only once this resolves. */
+  held?: Promise<unknown> | null;
+  /**
+   * How the paste endpoint answers: "bop" as the Worker answers a paste that makes the bop (JSON to
+   * the script, the bop page to a form post), "refused" as it answers one it refuses, "fail-fetch"
+   * by failing the script's post (a plain submit then gets the bop).
+   */
+  answer?: "bop" | "refused" | "fail-fetch";
+  /** The bop page is rendered with the Saved music app in this cookie. */
+  cookie?: string | null;
+  /** Plays the Bop's object for the bop page. */
+  socket?: ((ws: WebSocketRoute) => void) | null;
+}
+
+interface Landing {
+  page: Page;
+  context: BrowserContext;
+  /** What the paste box submitted to the paste endpoint. */
+  submits: (string | null)[];
+  /** The same, with which of the two sent each. */
+  posts: { by: "script" | "form"; url: string | null }[];
+  /** The words of each suggestion call. */
+  suggests: (string | null)[];
+  problems: string[];
+  /** Each load of the landing page and the bop page. */
+  loads: string[];
+  /** The bop page's socket, once it opens one. */
+  live: Promise<WebSocketRoute>;
+}
+
+export const LANDING = "https://boppin.test/";
+export const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
+
+type Fixtures = {
+  newContext: (options: BrowserContextOptions) => Promise<BrowserContext>;
+  openBopPage: (options?: BopPageOptions) => Promise<BopPage>;
+  openLanding: (options?: LandingOptions) => Promise<Landing>;
+};
+
+export const test = base.extend<Fixtures, { site: Site }>({
+  site: [
+    async ({}, use) => {
+      // src/ imports without file extensions, the way the Worker bundler wants, which Node can't load.
+      // keepNames as the Worker's bundler has it, since a page script inlines the source of a function.
+      // Playwright's own loader would rewrite that source: playwright.config.ts keeps it off this file, by its name.
+      const bundleDir = mkdtempSync(join(tmpdir(), "page-checks-"));
+      const bundle = join(bundleDir, "render.mjs");
+      await build({ entryPoints: [fileURLToPath(new URL("./render.ts", import.meta.url))], bundle: true, format: "esm", platform: "node", keepNames: true, outfile: bundle, logLevel: "warning" });
+      const site: Site = await import(pathToFileURL(bundle).href);
+      rmSync(bundleDir, { recursive: true });
+      await use(site);
+    },
+    { scope: "worker" },
+  ],
+
+  // Playwright closes only the context of its own `page` after a check, and a check here may open two.
+  newContext: async ({ browser }, use) => {
+    const contexts: BrowserContext[] = [];
+    await use(async (options) => {
+      const context = await browser.newContext(options);
+      contexts.push(context);
+      return context;
+    });
+    // The pages first: a context closed while a page is still on its way somewhere takes five seconds over its trace.
+    await Promise.all(contexts.flatMap((context) => context.pages()).map((page) => page.close()));
+    await Promise.all(contexts.map((context) => context.close()));
+  },
+
+  openBopPage: async ({ newContext, site }, use) => {
+    await use(async ({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad } = {}) => {
+      const context = await newContext({ reducedMotion, colorScheme, permissions, javaScriptEnabled: script, viewport });
+      await noOutsideAddress(context);
+      await beforeLoad?.(context);
+      const page = await context.newPage();
+      const problems: string[] = [];
+      const seen = { sockets: 0, linkFetches: 0, closedByPage: false };
+      page.on("pageerror", (error) => problems.push(String(error)));
+      page.on("console", (message) => {
+        if (message.type() === "error") problems.push(message.text());
+      });
+      await page.route(`${site.PAGE}*`, async (route) => route.fulfill(await site.render(route.request().url(), cookie, looking, country, everyMusicAppASearch, song)));
+      await page.route(site.LINKS, async (route) => {
+        seen.linkFetches++;
+        await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(links) });
+      });
+      let opened!: (ws: WebSocketRoute) => void;
+      const live = new Promise<WebSocketRoute>((resolve) => (opened = resolve));
+      if (socket !== null) {
+        await page.routeWebSocket(site.LIVE, (ws) => {
+          seen.sockets++;
+          ws.onClose(() => {
+            seen.closedByPage = true;
+          });
+          socket?.(ws);
+          opened(ws);
+        });
+      }
+      await page.goto(site.PAGE);
+      return { page, context, problems, seen, live };
+    });
+  },
+
+  openLanding: async ({ newContext, site }, use) => {
+    await use(async ({ script = true, failed = null, viewport = PHONE, suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null } = {}) => {
+      const context = await newContext({ javaScriptEnabled: script, permissions: CLIPBOARD_ALLOWED, viewport });
+      await noOutsideAddress(context);
+      if (script) await installClock(context);
+      const page = await context.newPage();
+      const submits: Landing["submits"] = [];
+      const posts: Landing["posts"] = [];
+      const suggests: Landing["suggests"] = [];
+      const problems: string[] = [];
+      const loads: string[] = [];
+      page.on("pageerror", (error) => problems.push(String(error)));
+      await page.route((url) => url.origin === new URL(LANDING).origin && url.pathname === "/", async (route) => {
+        const url = route.request().url();
+        loads.push(url);
+        await route.fulfill(failed !== null ? await site.renderPasteFailed(url, failed) : await site.renderLanding(url));
+      });
+      await page.route(`${site.PAGE}*`, async (route) => {
+        const url = route.request().url();
+        loads.push(url);
+        await route.fulfill(await site.render(url, cookie, true, null));
+      });
+      let opened!: (ws: WebSocketRoute) => void;
+      const live = new Promise<WebSocketRoute>((resolve) => (opened = resolve));
+      if (socket !== null) {
+        await page.routeWebSocket(site.LIVE, (ws) => {
+          socket(ws);
+          opened(ws);
+        });
+      }
+      await page.route(`${LANDING}api/v1/paste`, async (route) => {
+        const url = new URLSearchParams(route.request().postData() ?? "").get("url");
+        const by = route.request().resourceType() === "fetch" ? "script" : "form";
+        submits.push(url);
+        posts.push({ by, url });
+        await held;
+        if (answer === "fail-fetch" && by === "script") return route.abort();
+        if (answer === "refused") return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", REFUSED));
+        // Chromium fails a form's navigation that a route answers with a redirect, so a form post gets
+        // the page the Worker's 303 leads to, at the post's address.
+        await route.fulfill(by === "script" ? await site.renderPasted() : await site.render(site.ARRIVAL, cookie, true, null));
+      });
+      await page.route(`${LANDING}api/v1/suggestion-rows`, async (route) => {
+        const words = new URLSearchParams(route.request().postData() ?? "").get("q");
+        suggests.push(words);
+        const { rows, delay } = suggest(words ?? "");
+        await (typeof delay === "number" ? new Promise((resolve) => setTimeout(resolve, delay)) : delay);
+        // The page may have aborted the call meanwhile.
+        await route.fulfill(await site.renderSuggestions(words ?? "", rows)).catch(() => {});
+      });
+      await page.goto(LANDING);
+      if (script) await stopClock(page);
+      return { page, context, submits, posts, suggests, problems, loads, live };
+    });
+  },
+});
+
+/** An answer the check holds back: it goes out once `release()` is called. */
+export function held() {
+  let release!: () => void;
+  const until = new Promise<void>((resolve) => (release = resolve));
+  return { until, release };
+}
+
+// Where its script runs, the landing page's clock stands still from the start. In real time, keys
+// typed on a busy runner can come further apart than the pause that sends a suggestion call, and a
+// check that counts the calls then fails for it.
+
+/** Types on like a person: a key every 60 ms of the page's clock, quicker than the pause that sends a call. */
+export async function keys(page: Page, text: string) {
+  for (const key of text) {
+    await page.keyboard.type(key);
+    await page.clock.runFor(60);
+  }
+}
+
+export async function type(page: Page, text: string) {
+  await page.focus("#url");
+  await keys(page, text);
+}
+
+/** The pause in typing that sends a suggestion call. */
+export const pause = (page: Page) => page.clock.runFor(300);
+
+/**
+ * For a check that nothing more is sent: the page's script runs on for `ms` of its clock, and a call
+ * or a post it sent in that time has a moment of real time to be counted.
+ */
+export async function runOn(page: Page, ms: number) {
+  await page.clock.runFor(ms);
+  await page.waitForTimeout(200);
+}
+
+/** A real paste: the text goes through the clipboard and Ctrl+V into the focused paste box. */
+export async function paste(page: Page, text: string) {
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+  await page.focus("#url");
+  await page.keyboard.press("ControlOrMeta+V");
+  // The paste box looks at a paste in a timeout of its own.
+  await page.clock.runFor(1);
+}
+
+const ROWS = ".suggest:not([hidden]) [role=option]";
+export const rowsShow = (page: Page) => expect(page.locator(ROWS).first()).toBeVisible();
+
+/** Types, pauses, and waits for the suggestions for that text to show. */
+export async function typeUntilSuggested(page: Page, text: string) {
+  await type(page, text);
+  await pause(page);
+  await expect(page.locator(`.suggest[data-words="${text}"]`)).toBeVisible();
+}
+
+export const shownRows = (page: Page) => page.locator(ROWS).evaluateAll((all) => all.map((row) => ({ link: row.dataset.link, on: row.getAttribute("aria-selected") === "true" })));
+export const highlighted = async (page: Page) => (await shownRows(page)).findIndex((row) => row.on);
+/** The row of a link that didn't come by paste: what it says, the text it holds, and whether it is highlighted. */
+export const linkRows = (page: Page) => page.locator(ROWS).evaluateAll((all) => all.map((row) => ({ says: row.querySelector(".song-title")!.textContent, text: row.querySelector(".song-artist")!.textContent, on: row.getAttribute("aria-selected") === "true" })));
+
+/** The note the panel shows, "" when none shows, and what a screen reader is told. */
+export const shownNote = (page: Page) => page.evaluate(() => document.querySelector(".suggest:not([hidden]) .note:not([hidden])")?.textContent ?? "");
+export const toldNote = (page: Page) => page.evaluate(() => document.querySelector("form.convert .suggest-status[role=status]")?.textContent ?? null);
+
+export const FINDING = "Finding songs";
+export const NO_SONG = "No song found. Try other words, or paste a link.";
+export const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+export const BOP_BUTTON = "form.convert button[type=submit]";

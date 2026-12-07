@@ -88,9 +88,12 @@ The Worker's tests also write the answers of the boppin apps' endpoints to
 rewrites them on purpose.
 
 The pages' browser-side scripts (bop page and landing page) are covered by
-`mise run page-checks`, which runs the real pages in Chromium. It isn't part of
-`mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
+`mise run page-checks`, which runs the real pages in Chromium with Playwright Test. It isn't
+part of `mise run check`: run it after a change to `website/src/`, `website/checks/` or a library
 module the website imports. Install Chromium once with `mise run browsers` (asks for sudo).
+`mise run page-checks -- -g "<words of a check's name>"` runs one check alone. A failed check
+leaves a screenshot and a trace under `website/checks/results/`; in `website/`,
+`pnpm exec playwright show-trace <trace.zip>` opens the trace.
 
 ## Texts
 
