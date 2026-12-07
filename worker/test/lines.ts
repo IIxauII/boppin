@@ -2,7 +2,7 @@ import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
 import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
 import { log } from "../src/lib/log";
 import type { LineBase } from "../src/line";
-import { FINDERS, type AnyFinder, type QueuedFinder } from "../src/real-links";
+import { FINDERS, queuedFinders, type AnyFinder, type QueuedFinder } from "../src/real-links";
 import { secretsFor, type SecretValues } from "../src/secrets";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../src/types";
@@ -13,9 +13,11 @@ import { forgetYouTube, youTubeFetch, youTubeSecrets } from "./youtube";
 
 /** Whether a bop in a line is still unanswered, or its answer not yet stored. */
 export async function linesWaiting(): Promise<boolean> {
-  const ids = await listDurableObjectIds(env.LINES);
+  // Every finder's line by its name, listed or not: a line made while the list was read isn't in it, and the line whose answer queued the bop there can be done before it is looked at.
+  const named = queuedFinders(allFinders()).map((finder) => env.LINES.idFromName(finder.name));
+  const ids = new Map([...named, ...(await listDurableObjectIds(env.LINES))].map((id) => [id.toString(), id]));
   const waiting = await Promise.all(
-    ids.map((id) => runInDurableObject(env.LINES.get(id), async (_, state) => state.storage.sql.exec("SELECT 1 FROM waiting").toArray().length > 0 || (await state.storage.getAlarm()) !== null)),
+    [...ids.values()].map((id) => runInDurableObject(env.LINES.get(id), async (_, state) => state.storage.sql.exec("SELECT 1 FROM waiting").toArray().length > 0 || (await state.storage.getAlarm()) !== null)),
   );
   return waiting.includes(true);
 }
@@ -49,6 +51,10 @@ function withShortGap(finder: AnyFinder): AnyFinder {
 const added: AnyFinder[] = [];
 const addedSources: IsrcSource[] = [];
 
+function allFinders(): AnyFinder[] {
+  return [...FINDERS.map(withShortGap), ...added];
+}
+
 /**
  * What the tests' lines are built over (`test/worker.ts`), and by default a test's store and
  * `Looks` too, so all of them go by the same lists. The real finders are boppin.de's but for their
@@ -60,7 +66,7 @@ export function linesBase(env: object): LineBase {
   return {
     log,
     fetcher: (url) => musicBrainzFetch(url) ?? qqMusicFetch(url) ?? bandcampFetch(url) ?? youTubeFetch(url) ?? Promise.reject(new Error(`unexpected request in a line: ${url}`)),
-    allFinders: [...FINDERS.map(withShortGap), ...added],
+    allFinders: allFinders(),
     allIsrcSources: [...ISRC_SOURCES, ...addedSources],
     secrets: { ...secretsFor(env, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
   };
