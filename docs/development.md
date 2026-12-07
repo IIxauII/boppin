@@ -251,7 +251,8 @@ after, it fails at signing. The owner makes them, once and then each year, on an
    old certificate once a release has signed with the new one.
 
 The upload job matches each profile to its bundle by the app ID inside it, and fails naming the secret when one
-is missing, is for another app ID, lists devices or has expired.
+is missing, is for another app ID, lists devices, was made with another certificate or has expired. It removes
+the certificate and the profiles right after signing, before fastlane runs.
 
 ## Deploy
 
