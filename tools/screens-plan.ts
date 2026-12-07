@@ -43,7 +43,7 @@ const picturesOf = (pass: string) => `ios-screens-pictures-${pass}`;
 /**
  * `head` is the PR branch's commit and `references` the line of its ios/references.txt, the commit the
  * references were recorded from. When the two differ in that file alone, head's screens are that commit's,
- * so the pictures a run took of it are compared in place of five simulators taking them again. Anything
+ * so the pictures a run took of it are compared in place of the simulators taking them again. Anything
  * short of that is a full run, never a failure.
  */
 export function planScreens(head: string, references: string, look: Lookups): Plan {

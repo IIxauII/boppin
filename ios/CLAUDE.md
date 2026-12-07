@@ -62,17 +62,25 @@ log (`gh run view <id> --log-failed`). `mise run check` builds nothing here.
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
 screens`); to run it again on a later commit, take it off and put it back. The iOS Screens workflow
 (`../.github/workflows/ios-screens.yml`) runs `UITests/` on an iPhone simulator with the newest iOS,
-once light, once dark and once light at the largest text size, with the status bar fixed at 9:41,
-records a video, audits each screen's accessibility, and compares each screen with its reference
-(`../tools/compare/`). A screen that differs, a screen with no reference, or a reference with no screen
-fails the run. Run it when you want to see something, and once on the PR's last
-commit before it is ready.
+light and dark, with the status bar fixed at 9:41, records a video, audits each screen's accessibility, and
+compares each screen with its reference (`../tools/compare/`). A screen that differs, a screen with no
+reference, or a reference with no screen fails the run. Run it when you want to see something, and once on the
+PR's last commit before it is ready.
 
-- The run is `plan`, then five jobs side by side, each on a simulator of its own, then `compare`: `light-1`, `light-2`,
-  `dark-1`, `dark-2` and `largest-text`. So no test may count on what another left on the simulator. `-2` runs
-  the four longest tests, which the workflow names in `SECOND`, and `-1` every other one: a new test runs in
-  `-1`, and the run fails until a rename of one of the four is followed there. Five is every macOS job the
-  account runs at once: beside another workflow's Mac jobs, such as iOS Oldest OS, jobs wait for a runner.
+- The run is `plan`, then two jobs side by side, each on a simulator of its own, then `compare`. `light` runs
+  every test whole. `dark` is for the pictures: a tap does in dark what it does in light, so there a test
+  stops after its last `capture` (`if picturesOnly { return }`), and a test that takes no picture starts with
+  `try XCTSkipIf(picturesOnly, …)`. No test may count on what another left on the simulator.
+- Neither job runs the tests that leave the boppin app for Safari, which the workflow names in
+  `LEAVE_FOR_SAFARI`: Safari's first launch on a simulator just booted outlasted their waits often, and
+  seldom for a reason in the PR. A new test that leaves for Safari starts with `warmUpSafariOnce()` and is
+  named there; the run fails until a rename of one of them is followed there.
+- Every night on `main` the workflow runs two other jobs: `largest-text`, light at the largest text size, and
+  `safari`, the tests in `LEAVE_FOR_SAFARI`. Their screens are audited and saved to the run
+  (`ios-screens-largest-text`, `ios-screens-safari`), never compared, so they have no references. The
+  `screens-nightly` label starts the same two jobs on a PR: put it on one that changes how text grows, the
+  Share entry, "next time?" or Auto-open, and look at the screens. A failed nightly run is read like any
+  other (`gh run list --workflow ios-screens.yml --event schedule`), and fixed in a PR of its own.
 - A test that fails is run once more in the same job, here and in iOS Oldest OS, and the job passes when it
   passes then: a slow runner's first launch of Safari or of the boppin app has outlasted a test's wait. The
   run then carries a warning naming the test; a test named there often needs a fix, not the second run.
@@ -109,8 +117,8 @@ commit before it is ready.
 - Text in the boppin app and the Share entry takes its font from BoppinKit's `scaledFont`: boppin.de's size at
   the default text size, growing with the person's. Text that steps back is BoppinKit's `.muted`, boppin.de's
   `--muted`: the system's `.secondary` fails the contrast check.
-- The largest-text pass is for the Paste box, the Bop page and the Share entry: a test of any other screen,
-  or of a system screen, starts with `try XCTSkipIf(largestText, …)`. Its screens are named
+- The nightly largest-text job is for the Paste box, the Bop page and the Share entry: a test of any other
+  screen, or of a system screen, starts with `try XCTSkipIf(largestText, …)`. Its screens are named
   `ios-<screen>-largest-text-light.png`.
 - A screen that isn't boppin's own, such as the system's share sheet, is taken with `lookAt`, not `capture`:
   it goes to `looked-at/`, to be looked at, never compared nor audited.
@@ -125,9 +133,9 @@ commit before it is ready.
   `references.txt` in the same PR, and run Screens again. The screenshots branch's `CLAUDE.md` says how.
 - That next run boots no simulator when its commit differs from `<sha>` in `references.txt` alone, so push that
   line as a commit of its own on top of `<sha>`: the screens are `<sha>`'s, and `plan`
-  (`../tools/screens-plan.ts`) has `compare` take the pictures of the newest Screens run on `<sha>` whose five
-  jobs all passed. A screen that differs still fails it. Its `commit.txt` names `<sha>`. Anything else is the
-  five jobs as ever, and the run's summary says why: another file differs, as after a merge of `main`, no such
+  (`../tools/screens-plan.ts`) has `compare` take the pictures of the newest Screens run on `<sha>` whose two
+  jobs both passed. A screen that differs still fails it. Its `commit.txt` names `<sha>`. Anything else is the
+  two jobs as ever, and the run's summary says why: another file differs, as after a merge of `main`, no such
   run, or pictures GitHub has deleted, after 90 days. So is the next run on a commit whose reused pictures
   differed: take the label off and put it back.
 - References are recorded only from a Screens run, never another machine: the runner draws them. When
@@ -143,13 +151,13 @@ an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds 
 and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
 iOS's.
 
-- It runs on a PR that carries the `oldest-os` label (`gh pr edit <n> --add-label oldest-os`; to run it again
-  on a later commit, take the label off and put it back), and by hand from the Actions tab. Run it once on the
-  last commit of a PR that changes the Share entry, the Claimed links, the claim file or its rule
-  (`../website/public/.well-known/`, `../website/public/_headers`) or an `.entitlements` file.
-- One after the other with Screens, never both labels at once: the account runs 5 macOS jobs at a time,
-  Screens takes all five and this workflow three, and together on one PR they took over 30 minutes. Alone
-  each takes about 20.
+- It runs every night on `main`, half an hour after Screens's nightly jobs, and no PR waits for it. A failed
+  nightly run is read like any other (`gh run list --workflow ios-oldest-os.yml --event schedule`), and fixed
+  in a PR of its own.
+- To see a PR on old phones before it merges, put the `oldest-os` label on it (`gh pr edit <n> --add-label
+  oldest-os`; to run it again on a later commit, take the label off and put it back), or start it by hand from
+  the Actions tab. It takes about 20 minutes. The account runs 5 macOS jobs at a time and this workflow takes
+  three, so beside a Screens run its jobs wait for a runner.
 - The release's checks are to call it before every upload (#121), passing the commit they test as `sha`.
 - Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
   `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with

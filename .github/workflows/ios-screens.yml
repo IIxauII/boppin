@@ -1,26 +1,34 @@
 # Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
 # again on a later commit, take the label off and put it back.
-# Takes the boppin app's screens light and dark on the simulator, then light at the largest text size, with a
-# recording, audits each one's accessibility, and compares them with the references ios/references.txt names.
-# The files go to the run; the agent puts them on the screenshots branch.
-# Five jobs side by side, each with its own simulator, then the comparison: one after the other in one job,
-# the three passes took 40 minutes. Five is every macOS job the account runs at once, so a run that starts
-# beside another workflow's Mac jobs waits for runners.
+# On a PR, two jobs side by side, each with its own simulator on the newest iOS, then the comparison:
+# `light` runs the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since
+# a tap does in dark what it does in light. Each records a video and audits each screen's accessibility, and
+# `compare` compares the pictures with the references ios/references.txt names. The files go to the run; the
+# agent puts them on the screenshots branch.
+# Every night on main, and on a PR by the `screens-nightly` label, two other jobs: `largest-text`, light at the
+# largest text size, and `safari`, the tests that leave the boppin app for Safari, which failed most often and
+# seldom for a reason in the PR. Their screens are audited and saved to the run, never compared: references
+# are a PR run's pictures, so a screen a PR changed would fail every night until someone recorded it again.
 # A commit that differs from the references' commit in ios/references.txt alone has that commit's screens: its
 # run boots no simulator and compares the pictures the run on that commit took (the plan job). Without it,
-# recording a new set of references cost a second run of the five jobs, to take the same pictures again.
+# recording a new set of references cost a second run of the jobs, to take the same pictures again.
 name: iOS Screens
 
 on:
   pull_request:
     types: [labeled]
+  # Off the full hour, when GitHub starts scheduled runs late, and half an hour before iOS Oldest OS's
+  # nightly run, whose Mac jobs would wait behind these.
+  schedule:
+    - cron: "17 2 * * *"
 
 permissions:
   contents: read
 
-# The label in the group: any other label starts a run too, and must not cancel this one.
+# The label in the group: any other label starts a run too, and must not cancel this one. A nightly run has
+# neither a PR nor a label.
 concurrency:
-  group: ios-screens-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  group: ios-screens-${{ github.event.pull_request.number || 'main' }}-${{ github.event.label.name || 'nightly' }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -34,13 +42,14 @@ env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
-  # named for it.
-  SHA: ${{ github.event.pull_request.head.sha }}
+  # named for it. A nightly run's is main's.
+  SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   # Whether this run takes its own pictures (tools/screens-plan.ts). On Linux, so it never waits for a Mac runner.
   # `path` is "reuse" when the comparison takes another run's pictures, `run` that run, `commit` the commit they
-  # are of. Anything else, also no outputs at all, is a full run.
+  # are of. Anything else, also no outputs at all, is a full run. Only for the `screens` label: the nightly
+  # jobs compare nothing.
   plan:
     if: github.event.label.name == 'screens'
     runs-on: ubuntu-latest
@@ -76,45 +85,38 @@ jobs:
 
   pass:
     needs: plan
-    # After a failed plan too: only a plan that says reuse leaves the simulators out.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.plan.outputs.path != 'reuse' }}
+    # After a failed plan too, and after one skipped, as in a nightly run: only a plan that says reuse leaves
+    # the simulators out.
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.path != 'reuse'
+      && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the others, so their screens are still compared.
+      # A failing job doesn't stop the other, so its screens are still compared.
       fail-fast: false
       matrix:
-        # A whole light or dark pass takes 11 to 16 minutes, too long beside a job's 7 to 11 minutes of building,
-        # booting and saving, so each is two jobs: -2 runs the tests in SECOND, -1 every other one. The largest
-        # text size pass is light (#53) and skips half the tests.
-        include:
-          - name: light-1
-            theme: light
-            half: first
-          - name: light-2
-            theme: light
-            half: second
-          - name: dark-1
-            theme: dark
-            half: first
-          - name: dark-2
-            theme: dark
-            half: second
-          - name: largest-text
-            theme: light
-            text: largest
+        # The `screens` label's two jobs, or the nightly two. `pictures: only` has each test stop after its last
+        # screen; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
+        # text size pass is light (#53), and its tests of any screen but the Paste box, the Bop page and the Share
+        # entry skip themselves.
+        include: >-
+          ${{ fromJSON(github.event.label.name == 'screens'
+          && '[{"name":"light","theme":"light"},{"name":"dark","theme":"dark","pictures":"only"}]'
+          || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       THEME: ${{ matrix.theme }}
       TEXT: ${{ matrix.text || 'default' }}
-      HALF: ${{ matrix.half }}
-      # The four longest tests, which take as long as the twelve others together: the ones that leave the boppin app
-      # for Safari, and Settings. A new test runs in -1 until it is named here.
-      SECOND: >-
+      PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
+      SAFARI: ${{ matrix.safari || 'skip' }}
+      # The tests that leave the boppin app for Safari, to share from it or because a music app's link opens
+      # there: Safari's first launch on a simulator just booted has taken over a minute, and these three failed
+      # more often than the thirteen others together. A new test that leaves for Safari is named here.
+      LEAVE_FOR_SAFARI: >-
         testNextTimeIsAskedOnceOnComingBackFromAMusicApp
         testOpeningAClaimedLinkAutoOpensTheSavedMusicApp
-        testSettingsSetsAndClearsTheSavedMusicApp
         testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The newest iOS on this image, on one iPhone (#53).
@@ -179,12 +181,13 @@ jobs:
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
-      # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it,
-      # and every job starts on one: it is opened here once, on the stand-in's own page, and closed again. The
+      # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it:
+      # in the job whose tests leave for it, it is opened here once, on the stand-in's own page, and closed again. The
       # stand-in's log has the page's request once from curl above, and a second time when Safari has loaded it.
       # A warm-up only: when the simulator won't open the page, which it has refused with a timeout, or the step
       # runs out of its minutes, the tests still run. It has taken up to 2 minutes.
       - name: Open Safari once
+        if: matrix.safari == 'only'
         timeout-minutes: 3
         continue-on-error: true
         run: |
@@ -214,40 +217,41 @@ jobs:
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
       # to looked-at/, never compared.
       # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
-      # step itself is stopped after 14, so a simulator that hangs leaves the job time to save what it has: one
-      # that ran into the job's own limit saved nothing and held the run for 30 minutes.
+      # step itself is stopped after 20, so a simulator that hangs leaves the job time to save what it has: one
+      # that ran into the job's own limit saved nothing and held the run for 30 minutes. The light job's fourteen
+      # tests take 7 to 8 minutes, and on a slow runner xcodebuild took 6 more before the first one started.
       # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
       # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
       # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning, also
-      # when another test failed twice. The step's 14 minutes stay: a test that hangs twice, or many failing
+      # when another test failed twice. The step's 20 minutes stay: a test that hangs twice, or many failing
       # twice, can run into them, in a job that was failing anyway.
       - name: UI tests
         id: tests
-        timeout-minutes: 14
+        timeout-minutes: 20
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          halved=()
-          for test in $SECOND; do
-            # Renamed, the test would run in both halves, and -2 would miss it without failing.
+          chosen=()
+          for test in $LEAVE_FOR_SAFARI; do
+            # Renamed, the test would run on every PR, and the nightly run would miss it without failing.
             grep -q "func $test()" ios/UITests/ScreensTests.swift \
-              || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's SECOND names it"; exit 1; }
-            case "$HALF" in
-              first) halved+=("-skip-testing:UITests/ScreensTests/$test") ;;
-              second) halved+=("-only-testing:UITests/ScreensTests/$test") ;;
+              || { echo "::error::ios/UITests/ScreensTests.swift has no $test: this workflow's LEAVE_FOR_SAFARI names it"; exit 1; }
+            case "$SAFARI" in
+              skip) chosen+=("-skip-testing:UITests/ScreensTests/$test") ;;
+              only) chosen+=("-only-testing:UITests/ScreensTests/$test") ;;
             esac
           done
           size=large
           [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
           xcrun simctl ui "$UDID" appearance "$THEME"
           xcrun simctl ui "$UDID" content_size "$size"
-          TEST_RUNNER_THEME="$THEME" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_AUDIT=YES \
+          TEST_RUNNER_THEME="$THEME" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_PICTURES_ONLY="$PICTURES_ONLY" TEST_RUNNER_AUDIT=YES \
             TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
             TEST_RUNNER_STAND_IN="$STAND_IN" \
             xcodebuild test-without-building \
             -xctestrun "$xctestrun" \
             -destination "id=$UDID" \
-            "${halved[@]}" \
+            "${chosen[@]}" \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 240 \
             -retry-tests-on-failure \
@@ -268,9 +272,10 @@ jobs:
           for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
           cat "$RUNNER_TEMP/record.log"
 
-      # The pictures alone, for the compare job: a job's result bundle is 50 MB and more.
+      # The pictures alone, for the compare job: a job's result bundle is 50 MB and more. Not from a nightly job:
+      # tools/screens-plan.ts takes every job that isn't plan or compare for one that saves them.
       - name: Hand the pictures to the comparison
-        if: always() && steps.tests.outcome != 'skipped'
+        if: always() && steps.tests.outcome != 'skipped' && github.event.label.name == 'screens'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-screens-pictures-${{ matrix.name }}
@@ -291,7 +296,7 @@ jobs:
   compare:
     needs: [plan, pass]
     # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
-    # are then another run's.
+    # are then another run's. Never in a nightly run, whose screens are only looked at.
     if: ${{ !cancelled() && github.event.label.name == 'screens' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

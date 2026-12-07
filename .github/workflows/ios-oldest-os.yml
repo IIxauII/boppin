@@ -1,13 +1,16 @@
 # Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
 # a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
 # saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
-# For the release's checks to call (#121), by the `oldest-os` label on a PR, and by hand.
-# By a label, as iOS Screens is, and not by every push that changes the Share entry or the Claimed links: the
-# account runs 5 macOS jobs at once, iOS Screens takes all five and this workflow three, so started together
-# on one PR they took over 30 minutes. To run it again on a later commit, take the label off and put it back.
+# Every night on main, for the release's checks to call (#121), by the `oldest-os` label on a PR, and by hand.
+# Not on every PR: what breaks only on an old iOS or a small screen is rare, and its three simulators take 20
+# minutes. To run it again on a later commit of a PR, take the label off and put it back.
 name: iOS Oldest OS
 
 on:
+  # Off the full hour, when GitHub starts scheduled runs late, and half an hour after iOS Screens's nightly
+  # run: the account runs 5 macOS jobs at once.
+  schedule:
+    - cron: "47 2 * * *"
   workflow_call:
     inputs:
       sha:
