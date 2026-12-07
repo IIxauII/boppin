@@ -381,7 +381,7 @@ jobs:
               || { echo "::error::$name is no provisioning profile"; exit 1; }
             names="$(plutil -extract Entitlements.application-identifier raw "$secrets/$name.plist")"
             [ "$names" = "$team.$id" ] || { echo "::error::$name is a profile for $names, not $team.$id"; exit 1; }
-            # Only whether the key is there counts. plutil prints "Could not extract" on stdout for a good profile.
+            # Only whether the key is there counts: what plutil says of a missing one stays out of the log.
             if plutil -extract ProvisionedDevices xml1 -o /dev/null "$secrets/$name.plist" > /dev/null 2>&1; then
               echo "::error::$name lists devices: it is no App Store profile"; exit 1
             fi
