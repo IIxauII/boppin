@@ -5,7 +5,7 @@ description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.test]
-description = "Run vitest under Node: the PR title rule, the icon script, the picture comparison and the stand-in server"
+description = "Run vitest under Node: the PR title rule, the smoke check's rule, the icon script, the picture comparison and the stand-in server"
 run = "pnpm test"
 
 [tasks.icons]
@@ -16,6 +16,12 @@ run = "node icons.ts"
 [tasks.check]
 description = "Draw the icons and fail if that changed any, then typecheck and test"
 run = ["node icons.ts --check", "pnpm run typecheck", "pnpm test"]
+
+# usage: mise run //tools:smoke-check [<base>]
+# GETs only, through curl, and nothing installed: Node runs it as it is.
+[tasks.smoke-check]
+description = "Ask a site, boppin.de unless told otherwise, what it must answer right after a deploy"
+run = "node smoke-check.ts"
 
 # usage: mise run //tools:browser-checks <base> <song-link> <out-dir>
 # Runs where it is called from, so <out-dir> is relative to there.

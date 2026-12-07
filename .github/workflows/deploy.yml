@@ -149,3 +149,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         working-directory: worker
         run: pnpm run deploy
+
+      # A deploy wrangler calls done can still leave boppin.de not answering. GETs only, so no look
+      # starts and no music app is asked, and no credentials in its env. A failure here rolls nothing
+      # back: the deploy above is live.
+      - name: boppin.de answers after the deploy
+        run: mise run //tools:smoke-check https://boppin.de
