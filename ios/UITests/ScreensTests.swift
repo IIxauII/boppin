@@ -4,8 +4,12 @@ import XCTest
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
 ///
-/// The workflow runs every test light, dark, and once more light at the largest text size, which is for the
-/// Paste box, the Bop page and the Share entry only: a test of any other screen, or of a system screen, starts with
+/// On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does in dark what it
+/// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
+/// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
+/// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
+/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
+/// Share entry only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -13,15 +17,13 @@ final class ScreensTests: XCTestCase {
     private let answered: TimeInterval = 30
     @MainActor private static var safariIsWarm = false
 
-    /// Before the first test, Safari is launched once (`warmUpSafari`), for the tests that leave for it.
-    override func setUp() {
-        super.setUp()
-        MainActor.assumeIsolated {
-            guard !ScreensTests.safariIsWarm, let standIn = ProcessInfo.processInfo.environment["STAND_IN"],
-                  let page = URL(string: "\(standIn)/api/v1/music-apps") else { return }
-            ScreensTests.safariIsWarm = true
-            XCUIApplication.warmUpSafari(on: page)
-        }
+    /// Launches Safari once (`warmUpSafari`) before the first test that leaves for it. Not before every job's first
+    /// test: a job whose tests stay in the boppin app would wait a minute or more for a Safari it never opens.
+    @MainActor private func warmUpSafariOnce() {
+        guard !ScreensTests.safariIsWarm, let standIn = ProcessInfo.processInfo.environment["STAND_IN"],
+              let page = URL(string: "\(standIn)/api/v1/music-apps") else { return }
+        ScreensTests.safariIsWarm = true
+        XCUIApplication.warmUpSafari(on: page)
     }
 
     @MainActor func testThePasteBoxEmpty() {
@@ -59,6 +61,7 @@ final class ScreensTests: XCTestCase {
         let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
         capture("paste-box-suggestions", of: app)
+        if picturesOnly { return }
 
         // Dragged by a row in view: `app.scrollViews` also finds the keyboard's, and the first of them is one.
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blinding Lights'"))
@@ -81,6 +84,7 @@ final class ScreensTests: XCTestCase {
     /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
         let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
         withSafari { safari in
@@ -109,6 +113,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
         capture("share-entry-not-answering", of: app)
+        if picturesOnly { return }
 
         tryAgain.tap()
         XCTAssertTrue(app.staticTexts["bopping"].waitForExistence(timeout: 5), "Try again didn't bop again")
@@ -184,6 +189,7 @@ final class ScreensTests: XCTestCase {
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("settings-open-links-in", of: app)
+        if picturesOnly { return }
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
@@ -222,6 +228,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(slide2.exists, "no slide 2")
         XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("first-open-where-links-open", of: app)
+        if picturesOnly { return }
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
@@ -232,6 +239,7 @@ final class ScreensTests: XCTestCase {
     /// (`BuildSettings.musicAppLink`).
     @MainActor func testNextTimeIsAskedOnceOnComingBackFromAMusicApp() throws {
         try XCTSkipIf(largestText, "\"next time?\" is left out of the largest text size pass")
+        warmUpSafariOnce()
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         let deezer = link("Open in Deezer", in: app)
@@ -290,6 +298,7 @@ final class ScreensTests: XCTestCase {
     /// Auto-opened, in Safari as the simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
+        warmUpSafariOnce()
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
@@ -349,6 +358,7 @@ final class ScreensTests: XCTestCase {
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
     @MainActor func testHowToShareOpensSlide1() throws {
         try XCTSkipIf(largestText, "How to share is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "How to share takes no picture")
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         let howToShare = app.buttons["How to share"]
@@ -452,6 +462,11 @@ final class ScreensTests: XCTestCase {
     /// The pass at the largest text size, which the workflow names in `TEXT_SIZE`.
     private var largestText: Bool {
         ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
+    }
+
+    /// The pass that takes each screen and stops, which the workflow names in `PICTURES_ONLY`: the dark one.
+    private var picturesOnly: Bool {
+        ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
     }
 
     /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS

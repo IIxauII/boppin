@@ -1,4 +1,4 @@
-# Its last job is to be a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
+# Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
 # Starts on every PR, so the check always reports; the work itself runs only when mise finds something affected.
 name: Checks
 

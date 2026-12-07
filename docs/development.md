@@ -156,7 +156,7 @@ title decides releases: the boppin apps' release workflows
 The required check "PR title is typed" refuses any other title and says what to fix; it runs again
 when the title is edited. Its rule is `tools/pr-title.ts`, tested in `mise run check`.
 
-The check "Checks" runs on every PR: `mise run check` when `mise run --affected` finds any project
+The required check "Checks" runs on every PR: `mise run check` when `mise run --affected` finds any project
 affected, and beside it `mise run page-checks` when it finds the website affected. It passes with
 that work skipped when not.
 
@@ -168,16 +168,18 @@ A PR that changes only Markdown affects nothing, so both checks pass with no wor
 in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
 `website/public/` and in the folders of `ios/` to mise, since every file there ships.
 
-The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light,
-dark and at the largest text size on the simulator, a recording, an accessibility audit of each
-screen, and a comparison with the references `ios/references.txt` names on the `screenshots` branch.
-A screen that differs, or an audit issue that isn't a listed false alarm, fails it. On a commit that
-only names its parent's pictures as the new references in `ios/references.txt`, it boots no simulator
-and compares the pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
+The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light
+and dark on the simulator, a recording, an accessibility audit of each screen, and a comparison with
+the references `ios/references.txt` names on the `screenshots` branch. A screen that differs, or an
+audit issue that isn't a listed false alarm, fails it. On a commit that only names its parent's
+pictures as the new references in `ios/references.txt`, it boots no simulator and compares the
+pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 
-The `oldest-os` label on a PR starts the iOS Oldest OS workflow, for a PR that changes the iOS Share
-entry or the Claimed links: the UI tests on iOS 26 on an iPhone, a small iPhone and an iPad, with
-screenshots to look at and nothing compared. See "Oldest OS" in `ios/CLAUDE.md`.
+Every night on `main`, the iOS Screens workflow runs what no PR waits for: the screens at the largest
+text size, and the UI tests that leave the boppin app for Safari, audited and saved to the run with
+nothing compared. The iOS Oldest OS workflow follows it: the UI tests on iOS 26 on an iPhone, a small
+iPhone and an iPad, with screenshots to look at and nothing compared. The `screens-nightly` and
+`oldest-os` labels start them on a PR. See "Screens" and "Oldest OS" in `ios/CLAUDE.md`.
 
 A PR that changes the iOS live test starts the iOS live test workflow: on the simulator, Safari shares
 "Blade Runner Blues" to the Share entry, boppin.de makes the short link, and the boppin app opens it

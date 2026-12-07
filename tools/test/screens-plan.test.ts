@@ -3,7 +3,7 @@ import { type Job, type Lookups, planScreens, type Run } from "../screens-plan.t
 
 const HEAD = "b".repeat(40);
 const REFERENCES = "a".repeat(40);
-const PASSES = ["light-1", "light-2", "dark-1", "dark-2", "largest-text"];
+const PASSES = ["light", "dark"];
 
 /** A run as GitHub lists it: its passes all succeeded and saved their pictures, its comparison failed. */
 function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}): Run {
@@ -50,7 +50,7 @@ describe("a Screens run's plan", () => {
   });
 
   it("reuses the newest run whose passes all succeeded and whose pictures are still there", () => {
-    const runs = [run(9, { jobs: { "dark-2": "failure" } }), run(8, { expired: ["light-1"] }), run(7), run(6)];
+    const runs = [run(9, { jobs: { dark: "failure" } }), run(8, { expired: ["light"] }), run(7), run(6)];
     expect(planScreens(HEAD, REFERENCES, look({ onReferences: runs }))).toMatchObject({ path: "reuse", run: 7 });
   });
 
@@ -74,10 +74,10 @@ describe("a Screens run's plan", () => {
     ["ios/references.txt names no full sha", "--upload-pack=x", look({ onReferences: [run(7)] }), "no commit by its full sha"],
     ["another file differs too", REFERENCES, look({ changed: ["ios/references.txt", "ios/App/BopPage.swift"], onReferences: [run(7)] }), "ios/App/BopPage.swift"],
     ["no run took pictures of the references' commit", REFERENCES, look({}), "no Screens run took pictures"],
-    ["a pass failed", REFERENCES, look({ onReferences: [run(7, { jobs: { "dark-2": "failure" } })] }), "run 7's dark-2 ended in failure"],
-    ["a pass still runs", REFERENCES, look({ onReferences: [run(7, { jobs: { "light-1": null } })] }), "run 7's light-1 hasn't ended"],
-    ["the pictures have expired", REFERENCES, look({ onReferences: [run(7, { expired: ["largest-text"] })] }), "ios-screens-pictures-largest-text"],
-    ["a pass saved no pictures", REFERENCES, look({ onReferences: [run(7, { unsaved: ["light-2"] })] }), "ios-screens-pictures-light-2"],
+    ["a pass failed", REFERENCES, look({ onReferences: [run(7, { jobs: { dark: "failure" } })] }), "run 7's dark ended in failure"],
+    ["a pass still runs", REFERENCES, look({ onReferences: [run(7, { jobs: { light: null } })] }), "run 7's light hasn't ended"],
+    ["the pictures have expired", REFERENCES, look({ onReferences: [run(7, { expired: ["dark"] })] }), "ios-screens-pictures-dark"],
+    ["a pass saved no pictures", REFERENCES, look({ onReferences: [run(7, { unsaved: ["light"] })] }), "ios-screens-pictures-light"],
     ["the only run took its screens in one job with its comparison", REFERENCES, look({ onReferences: [{ id: 7, jobs: [{ name: "screens", conclusion: "failure", failedSteps: [] }], artifacts: [{ name: "ios-screens", expired: false }] }] }), "run 7's screens ended in failure"],
     ["the only run reused pictures itself", REFERENCES, look({ onReferences: [reusing(7, "success")] }), "run 7's matrix.name ended in skipped"],
     ["an earlier run on this commit reused pictures and failed", REFERENCES, look({ onReferences: [run(7)], onHead: [reusing(8, "failure")] }), "run 8 compared this commit with another run's pictures and failed"],
