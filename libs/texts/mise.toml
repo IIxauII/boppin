@@ -8,11 +8,20 @@ run = "node generate.mjs"
 description = "Run tsc over the written texts"
 run = "pnpm run typecheck"
 
+[tasks.lint]
+description = "Run oxlint over the script and its test, not the written texts: mistakes only, by the root .oxlintrc.jsonc"
+run = "pnpm run lint"
+
 [tasks.test]
 description = "Run vitest under Node"
 run = "pnpm test"
 
 # Writes the texts too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
-description = "Write the texts and fail if that changed any, then typecheck and test"
-run = ["node generate.mjs --check", "pnpm run typecheck", "pnpm test"]
+description = "Write the texts and fail if that changed any, then typecheck, lint and test"
+run = ["node generate.mjs --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
+
+# Not part of check.
+[tasks.coverage]
+description = "Run the tests and print how much of the script they ran; line by line in coverage/"
+run = "pnpm run coverage"

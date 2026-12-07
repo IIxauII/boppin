@@ -57,8 +57,18 @@ mise run check                     # every folder's check: the gate before a PR
 
 Without mise, install pnpm at the version `mise.toml` pins, then run
 `pnpm install --frozen-lockfile` in place of the first two lines and
-`pnpm -r run typecheck && pnpm -r test` in place of the last. With mise but no
+`pnpm -r run typecheck && pnpm -r run lint && pnpm -r test` in place of the last. With mise but no
 shell activation, prefix the `pnpm` lines with `mise x --`.
+
+A folder's `check` is its typecheck, its lint and its tests. The lint is oxlint, for mistakes
+only, such as a promise nobody awaits, a condition that can't come out otherwise, an unused import
+or a test left as `.only`: the root `.oxlintrc.jsonc` holds the rules, and the reason for each one
+turned off.
+
+`mise run //worker:coverage` runs the Worker's tests and prints how much of each file they ran,
+the website's and the libraries' too, with the line-by-line report in `worker/coverage/`, which git
+ignores. Every Node folder has the task for its own tests (`mise run '//...:coverage'` runs them
+all); it is no part of `mise run check` or of any workflow.
 
 mise sends usage to its versions host unless told not to. The workflows turn it off; to do the same on
 your machine: `mise settings set use_versions_host false` and

@@ -1158,7 +1158,7 @@ describe("the Privacy and terms link", () => {
 
   it("is the landing page's first footer link in every state, and the only mention of it there", async () => {
     const { request } = setup();
-    const id = await paste(request, SPOTIFY_LINK);
+    await paste(request, SPOTIFY_LINK);
     const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
     for (const response of pages) {
       const page = await response.text();

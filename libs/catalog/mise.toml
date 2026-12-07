@@ -4,13 +4,22 @@
 description = "Run tsc"
 run = "pnpm run typecheck"
 
+[tasks.lint]
+description = "Run oxlint: mistakes only, by the root .oxlintrc.jsonc"
+run = "pnpm run lint"
+
 [tasks.test]
 description = "Run vitest under Node"
 run = "pnpm test"
 
 [tasks.check]
-description = "Typecheck, then test"
-run = ["pnpm run typecheck", "pnpm test"]
+description = "Typecheck, lint, then test"
+run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
+
+# Not part of check. Only these tests count: the Worker's coverage counts this library too.
+[tasks.coverage]
+description = "Run the tests and print how much of each file they ran; line by line in coverage/"
+run = "pnpm run coverage"
 
 # The check fails until this has run after a change to the Catalog or its marks.
 [tasks.ios-marks]

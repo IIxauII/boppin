@@ -1,0 +1,64 @@
+// Mistakes only: nothing here is about style, and no rule formats or sorts.
+// One file at the root for every Node folder: it belongs to no mise project, so a change to it
+// counts as a change of them all. Each folder's `lint` task finds it from its own folder.
+{
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "promise", "vitest"],
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    // Mistakes the correctness category leaves out.
+    "eslint/array-callback-return": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-self-compare": "error",
+    "eslint/no-template-curly-in-string": "error",
+    "eslint/no-unexpected-multiline": "error",
+    "promise/no-multiple-resolved": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/return-await": "error",
+    // A `default` that throws covers what the cases leave out.
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+    "vitest/no-identical-title": "error",
+
+    // A Playwright fixture has to destructure its first parameter, even to nothing.
+    "eslint/no-empty-pattern": ["error", { "allowObjectPatternsAsParameters": true }],
+    // `expect(value, message)` is Vitest's way to say which case of a loop failed.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    // A helper that asserts is named `expect…`; `says` and `check` are the two that aren't.
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect*", "says", "check"] }],
+
+    // Off: each only found code that is right as it is.
+    // The privacy page marks its values with NUL characters on purpose.
+    "eslint/no-control-regex": "off",
+    // The rule cases name their outcome `then`.
+    "unicorn/no-thenable": "off",
+    // Style: a regex with a caret is as right as `startsWith`.
+    "unicorn/prefer-string-starts-ends-with": "off",
+    // The parts handed around are objects of plain functions written as methods: none reads `this`.
+    "typescript/unbound-method": "off",
+    // A URLSearchParams or a list of numbers in a template is meant.
+    "typescript/restrict-template-expressions": "off",
+    // `String(value)` of an unknown value is how untyped input is read.
+    "typescript/no-base-to-string": "off",
+    // `() => void count++` is how a one-line function that returns nothing is written here.
+    "typescript/no-meaningless-void-operator": "off",
+    // A string is spread to count or walk its code points.
+    "typescript/no-misused-spread": "off",
+    // Only strings and booleans are sorted without a compare function.
+    "typescript/require-array-sort-compare": "off",
+    // Style: `toThrow()` with no message is enough where any failure will do.
+    "vitest/require-to-throw-message": "off",
+    // Tests hand their `expect` to a shared helper, which the next three can't follow.
+    "vitest/no-standalone-expect": "off",
+    "vitest/no-conditional-expect": "off",
+    "vitest/valid-title": "off"
+  },
+  "overrides": [
+    {
+      // No tsconfig covers the plain scripts, so their types are guesses without `strict`.
+      "files": ["**/*.mjs"],
+      "rules": { "typescript/no-unnecessary-condition": "off" }
+    }
+  ],
+  "ignorePatterns": ["ios/", "libs/texts/generated/", "libs/texts/test/fixtures/expected/", "worker/worker-configuration.d.ts"]
+}

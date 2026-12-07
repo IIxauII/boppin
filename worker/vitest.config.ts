@@ -16,6 +16,9 @@ export default defineConfig(async () => {
     ],
     test: {
       setupFiles: ["./test/setup.ts"],
+      // Off unless `--coverage` asks. Istanbul, since the Workers runtime can't report V8's own coverage.
+      // `allowExternal` counts the website's and the libraries' `src/` too: the Worker ships them, and its tests run them.
+      coverage: { provider: "istanbul" as const, include: ["src/**"], allowExternal: true, reporter: ["text", "html"] },
     },
   };
 });

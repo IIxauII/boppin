@@ -5,6 +5,7 @@ node_modules/
 .env
 .review-receipts/
 website/checks/results/
+coverage/
 *.log
 __pycache__/
 .DS_Store
