@@ -69,6 +69,12 @@ jobs:
       - name: Six checks with curl
         run: python3 tools/live-checks.py "$BASE" "$SPOTIFY" "$APPLE" "$DEEZER" | tee out/checks.txt
 
+      # The deploy's last step, here too: a run started by hand on a branch says whether that step
+      # passes from GitHub's network before a deploy depends on it.
+      - name: The deploy's smoke check
+        if: ${{ !cancelled() }}
+        run: mise run //tools:smoke-check "$BASE" | tee out/smoke.txt
+
       - name: Browser checks and screenshots
         if: ${{ !cancelled() }}
         run: |
