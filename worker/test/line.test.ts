@@ -2,15 +2,17 @@ import { env, runInDurableObject } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
+import { musicBrainzFinder } from "../src/music-apps/musicbrainz";
 import type { MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
 import { resetBops, storedMatches, storedTables, testBopStore } from "./bops";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { addQueuedFinder, addQueuedIsrcSource, linesDrained } from "./lines";
+import { addQueuedFinder, addQueuedIsrcSource, lineGapMs, linesDrained } from "./lines";
 import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
 import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, musicBrainzSearchAnswers, musicBrainzSearches } from "./musicbrainz";
 
 const BUSY = { status: 503, body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}' };
+const GAP_MS = lineGapMs(musicBrainzFinder);
 const enqueue = (id: string, finder = "musicbrainz") => lineOf(env.LINES, finder).enqueue(finder, id);
 
 const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
@@ -39,13 +41,14 @@ async function expectNoBop(id: string): Promise<void> {
 beforeEach(resetBops);
 
 describe("the MusicBrainz finder's line", () => {
-  it("sends two bops queued in the same moment at least a second apart", async () => {
+  it("sends two bops queued in the same moment at least its gap apart, a second or more on boppin.de", async () => {
+    expect(musicBrainzFinder.queued.gapMs).toBeGreaterThanOrEqual(1000);
     const [rick, other] = await Promise.all([seed(RICK), seed(OTHER)]);
     await Promise.all([enqueue(rick.id), enqueue(other.id)]);
     await linesDrained();
     expect(musicBrainzCalls.map((call) => call.isrc).sort()).toEqual(["GBARL0600786", "USQX91300809"]);
     const [first, second] = musicBrainzCalls;
-    expect(second!.at - first!.at).toBeGreaterThanOrEqual(1000);
+    expect(second!.at - first!.at).toBeGreaterThanOrEqual(GAP_MS);
   });
 
   it("looks up a bop queued twice once, and once more only after the next re-check's wait", async () => {
@@ -151,27 +154,35 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
     const { id } = await seed();
     await enqueue(id);
     while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(await askFirst(GOTYE, Date.now() + 500)).toEqual({ kind: "failed", error: "the paste stopped waiting", calls: 0 });
+    // Counted from the bop's call, not from now: the paste gives up halfway through the gap however late this test gets here.
+    expect(await askFirst(GOTYE, musicBrainzCalls[0]!.at + GAP_MS / 2)).toEqual({ kind: "failed", error: "the paste stopped waiting", calls: 0 });
     await linesDrained();
     expect(musicBrainzSearches).toEqual([]);
   });
 
-  it("is served before the bops already waiting, a second after the call before it and a second before the next", async () => {
+  it("is served before the bops already waiting, the gap after the call before it and the gap before the next", async () => {
     const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
+    // The first bop's call is held until the paste's is in the line: with the tests' short gap, a slow run could reach the second bop's turn first.
+    const musicBrainz = musicBrainzHeld({});
     for (const bop of bops) await enqueue(bop.id);
     while (musicBrainzCalls.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(await askFirst()).toEqual({ kind: "answered", isrcs: [], calls: 1 });
+    const line = lineOf(env.LINES, "musicbrainz");
+    const waited = line.askFirst("musicbrainz", GOTYE, Date.now() + 3000);
+    // One stub's calls reach the line in the order they were made: once this one is back, the paste's is in.
+    await line.enqueue("musicbrainz", bops[0]!.id);
+    musicBrainz.release();
+    expect(await waited).toEqual({ kind: "answered", isrcs: [], calls: 1 });
     await linesDrained();
 
     const [search] = musicBrainzSearches;
     const [first, second, third] = musicBrainzCalls;
     expect(musicBrainzCalls).toHaveLength(3);
-    expect(search!.at - first!.at).toBeGreaterThanOrEqual(1000);
-    expect(second!.at - search!.at).toBeGreaterThanOrEqual(1000);
-    expect(third!.at - second!.at).toBeGreaterThanOrEqual(1000);
+    expect(search!.at - first!.at).toBeGreaterThanOrEqual(GAP_MS);
+    expect(second!.at - search!.at).toBeGreaterThanOrEqual(GAP_MS);
+    expect(third!.at - second!.at).toBeGreaterThanOrEqual(GAP_MS);
   });
 
-  it("is tried once more a second after a busy answer", async () => {
+  it("is tried once more the gap after a busy answer", async () => {
     let busy = true;
     musicBrainzSearchAnswers(() => {
       if (!busy) return { body: searchGotyeJson };
@@ -180,7 +191,7 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
     });
     expect(await askFirst()).toEqual({ kind: "answered", isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"], calls: 2 });
     const [busyAt, againAt] = musicBrainzSearches.map((search) => search.at);
-    expect(againAt! - busyAt!).toBeGreaterThanOrEqual(1000);
+    expect(againAt! - busyAt!).toBeGreaterThanOrEqual(GAP_MS);
   });
 
   it("fails after a second busy answer, and isn't tried a third time", async () => {
