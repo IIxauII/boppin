@@ -194,9 +194,13 @@ deploy. Its first job asks semantic-release, in a dry run over the newest `main`
 run's summary shows the answer, the build number and semantic-release's log. With a version, the
 run then goes on to TestFlight, where the owner is the only internal tester:
 
-1. `build`, with no key in reach: BoppinKit's unit tests, then `xcodebuild archive` with the version
-   and build number on the command line, signed ad hoc for no team so the entitlements stay. A
-   failure here ends the run before anything is signed.
+1. The checks, side by side, with no key in reach. A failure in any of them ends the run before
+   anything is signed:
+   - `build`: BoppinKit's unit tests, then `xcodebuild archive` with the version and build number
+     on the command line, signed ad hoc for no team so the entitlements stay.
+   - The gate (#121), the same commit's runs of two workflows the release calls: `oldest-os`, the UI
+     tests on iOS 26 on an iPhone, the small iPhone and an iPad (iOS Oldest OS), and `live`, the
+     live test against boppin.de (iOS live test). See "Oldest OS" and "Live test" in `ios/CLAUDE.md`.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: Apple's cloud signing
    with the App Manager key (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`), then
    fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends the build to TestFlight

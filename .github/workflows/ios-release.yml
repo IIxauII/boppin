@@ -201,8 +201,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Checks first, with no key in reach: the iOS Build's unit tests, then the archive, which compiles the boppin
-  # app for devices. A failure stops the run before anything is signed. The full gate (#121) joins upload's `needs`.
+  # Checks first, with no key in reach, side by side: this job, then the gate's two workflows below. A failure in
+  # any of them stops the run before anything is signed. This job: the iOS Build's unit tests, then the archive,
+  # which compiles the boppin app for devices.
   build:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -271,11 +272,27 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The gate (#121): these two workflows, on the commit the archive is built from, with no secret passed. Their
+  # jobs show in this run as "oldest-os / …" (iOS 26 on an iPhone, the small iPhone and an iPad) and "live / live".
+  oldest-os:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/ios-oldest-os.yml
+    with:
+      sha: ${{ needs.version.outputs.sha }}
+
+  live:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/ios-live.yml
+    with:
+      sha: ${{ needs.version.outputs.sha }}
+
   # The only job with the store key, on a fresh runner: it signs the archive with Apple's cloud signing and the
   # App Manager key, and sends it to TestFlight's internal testers. The key is in the app-store environment, which
   # only main reaches (#85).
   upload:
-    needs: [version, build]
+    needs: [version, build, oldest-os, live]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
     # The upload waits for Apple's processing of the build, whose length Apple doesn't promise.

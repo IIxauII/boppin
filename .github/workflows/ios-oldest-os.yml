@@ -1,7 +1,7 @@
 # Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
 # a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
 # saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
-# Every night on main, for the release's checks to call (#121), by the `oldest-os` label on a PR, and by hand.
+# Every night on main, from the iOS release before every upload (#121), by the `oldest-os` label on a PR, and by hand.
 # Not on every PR: what breaks only on an old iOS or a small screen is rare, and its three simulators take 20
 # minutes. To run it again on a later commit of a PR, take the label off and put it back.
 name: iOS Oldest OS
