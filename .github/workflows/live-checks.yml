@@ -70,7 +70,9 @@ jobs:
         run: python3 tools/live-checks.py "$BASE" "$SPOTIFY" "$APPLE" "$DEEZER" | tee out/checks.txt
 
       # The deploy's last step, here too: a run started by hand on a branch says whether that step
-      # passes from GitHub's network before a deploy depends on it.
+      # passes from GitHub's network before a deploy depends on it. It compares the site with this
+      # checkout, so the daily run fails here while a merge that changes the Catalog or the claim file
+      # is still deploying, or after its deploy failed.
       - name: The deploy's smoke check
         if: ${{ !cancelled() }}
         run: mise run //tools:smoke-check "$BASE" | tee out/smoke.txt

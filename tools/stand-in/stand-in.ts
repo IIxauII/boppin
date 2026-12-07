@@ -90,7 +90,10 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   // A request the boppin app breaks off while its body is read, as a call it cancels can be, fails that
   // request alone: uncaught, it would end the server under every UI test still to run.
   const server = createServer((request, response) => {
-    answer(request, response).catch(() => response.destroy());
+    answer(request, response).catch((error: unknown) => {
+      options.log?.(`failed ${request.method} ${request.url}: ${error instanceof Error ? error.message : String(error)}`);
+      response.destroy();
+    });
   });
   await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

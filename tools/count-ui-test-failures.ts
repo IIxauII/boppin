@@ -66,8 +66,10 @@ for (const workflow of WORKFLOWS) {
     try {
       // The flag: a log carries the colours of the commands it ran, which gh otherwise refuses to print.
       log = await github(`jobs/${id}/logs`, "--allow-escape-sequences");
-    } catch {
-      // Most often a log GitHub has deleted, after the repo's retention time.
+    } catch (error) {
+      // A log GitHub has deleted, after the repo's retention time. Anything else, such as a rate limit,
+      // ends the count: a table from the logs that happened to arrive would understate every test.
+      if (!/HTTP (404|410)/.test(String((error as { stderr?: unknown }).stderr ?? ""))) throw error;
       gone += 1;
       return;
     }

@@ -204,7 +204,7 @@ run's summary shows the answer, the build number and semantic-release's log. It 
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
 website, a library they use, or a file in no folder of its own, such as the root's mise and Node files or the
-deploy workflow. Markdown alone deploys nothing, wherever the files are. The workflow compares the newest
+deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`, where every file ships. The workflow compares the newest
 `main` with the commit of its last successful run, so a
 merge that waited behind a running deploy is never skipped, and its log shows mise's reasons
 (`--affected-explain`). Then it runs the checks and page checks, applies new D1 migrations, and

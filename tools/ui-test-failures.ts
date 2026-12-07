@@ -17,8 +17,10 @@ const REASON_LENGTH = 100;
 const REASONS_SHOWN = 3;
 
 // The "-[" keeps out the workflow's own script, which a job's log repeats and which greps for these lines.
-const ENDED = /Test Case '-\[\S+ (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/;
-const SAID = / error: -\[\S+ (\w+)\] : (.*)$/;
+const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/;
+const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/;
+/** `Class.method`, without the module: two classes may each have a test of one name. */
+const named = (inClass = "", method = "") => `${inClass.split(".").at(-1)}.${method}`;
 
 /**
  * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as the Screens
@@ -31,7 +33,8 @@ export function testRuns(log: string): TestRun[] {
     const ended = ENDED.exec(line);
     const last = runs.at(-1);
     if (ended) {
-      const [, test = "", what = "", iteration = "1"] = ended;
+      const [, inClass, method, what = "", iteration = "1"] = ended;
+      const test = named(inClass, method);
       if (what !== "started") {
         if (last?.test === test) last.tries[last.tries.length - 1] = what;
       } else if (Number(iteration) > 1 && last?.test === test) {
@@ -42,7 +45,7 @@ export function testRuns(log: string): TestRun[] {
       continue;
     }
     const said = SAID.exec(line);
-    if (said && last !== undefined && last.test === said[1]) last.reasons.push((said[2] ?? "").trim().slice(0, REASON_LENGTH));
+    if (said && last !== undefined && last.test === named(said[1], said[2])) last.reasons.push((said[3] ?? "").trim().slice(0, REASON_LENGTH));
   }
   return runs.map(({ test, tries, reasons }) => ({ test, outcome: outcome(tries), reasons }));
 }

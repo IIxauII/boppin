@@ -20,13 +20,13 @@ function run(id: number, change: { jobs?: Record<string, string | null>; expired
 }
 
 /** A run that compared another run's pictures: GitHub lists its skipped passes as one job. */
-function reusing(id: number, compare: string): Run {
+function reusing(id: number, compare: string, failedSteps: string[] = compare === "failure" ? ["Compare with the references"] : []): Run {
   return {
     id,
     jobs: [
       { name: "plan", conclusion: "success" },
       { name: "matrix.name", conclusion: "skipped" },
-      { name: "compare", conclusion: compare },
+      { name: "compare", conclusion: compare, failedSteps },
     ],
     artifacts: [{ name: "ios-screens", expired: false }],
   };
@@ -58,6 +58,11 @@ describe("a Screens run's plan", () => {
 
   it("reuses again after a run that reused and passed", () => {
     const found = look({ onReferences: [run(7)], onHead: [reusing(8, "success")] });
+    expect(planScreens(HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
+  });
+
+  it("reuses again after a run that reused and failed before it compared anything, as when the references weren't recorded yet", () => {
+    const found = look({ onReferences: [run(7)], onHead: [reusing(8, "failure", ["Fetch the references ios/references.txt names"])] });
     expect(planScreens(HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
   });
 

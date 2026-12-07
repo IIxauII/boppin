@@ -5,6 +5,8 @@ export interface Job {
   name: string;
   /** `null` while the job runs. */
   conclusion: string | null;
+  /** The names of its steps that failed. */
+  failedSteps?: string[];
 }
 
 export interface Artifact {
@@ -34,6 +36,8 @@ export type Plan =
 const REFERENCES_FILE = "ios/references.txt";
 // The workflow's jobs that take no pictures: every other job of a run is one of its passes.
 const NOT_A_PASS = ["plan", "compare"];
+// The compare job's step that fails on a screen that differs, as ios-screens.yml names it.
+const COMPARISON_STEP = "Compare with the references";
 const picturesOf = (pass: string) => `ios-screens-pictures-${pass}`;
 
 /**
@@ -91,10 +95,11 @@ function whyNotReused(run: Run): string | undefined {
   return undefined;
 }
 
+/** Only a comparison that was made and differed: a compare job that failed before it, as on references not yet recorded, says nothing of the pictures. */
 function comparedAnotherRunsAndFailed(run: Run): boolean {
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));
   const compare = run.jobs.find((job) => job.name === "compare");
-  return compare?.conclusion === "failure" && passes.every((job) => job.conclusion === "skipped");
+  return compare?.conclusion === "failure" && (compare.failedSteps ?? []).includes(COMPARISON_STEP) && passes.every((job) => job.conclusion === "skipped");
 }
 
 function listed(files: string[]): string {

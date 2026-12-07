@@ -358,6 +358,7 @@ jobs:
           echo "named=true" >> "$GITHUB_OUTPUT"
           echo "Comparing with references/ios/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # tools/screens-plan.ts knows this step by its name: rename one, rename both.
       - name: Compare with the references
         env:
           NAMED: ${{ steps.references.outputs.named }}

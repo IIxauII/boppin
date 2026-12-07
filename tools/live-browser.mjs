@@ -87,10 +87,11 @@ const cookies = await desktop.cookies(base);
 const cookie = cookies.find((entry) => entry.name === "saved-music-app");
 check("cookie set", cookie?.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax", JSON.stringify(cookie));
 // The page asks, not Playwright's own client (`desktop.request`): that one asks from Node, which the bot
-// challenge answers with 403 whatever its user agent. "commit", so the music app's own site, where the
-// redirect leads, need not finish loading.
+// challenge answers with 403 whatever its user agent. With `fetch`, told not to follow: the music app's
+// own site, where the redirect leads, is never loaded. The page's script sees nothing of such an answer,
+// so it is read off the network.
 const redirect = page.waitForResponse((response) => response.url() === `${base}/s/${id}`, { timeout: 30000 }).catch(() => null);
-await page.goto(`${base}/s/${id}`, { waitUntil: "commit" }).catch(() => {});
+await page.evaluate((url) => fetch(url, { redirect: "manual" }).then(() => {}, () => {}), `${base}/s/${id}`);
 const second = await redirect;
 check("second visit redirects", second?.status() === 302, `GET /s/${id} with cookie -> ${second?.status()} Location: ${second?.headers()["location"]}`);
 await desktop.close();

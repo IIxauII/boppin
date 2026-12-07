@@ -43,7 +43,7 @@ const look: Lookups = {
     return ids.map(
       (id): Run => ({
         id,
-        jobs: github<Job[]>(`runs/${id}/jobs?per_page=100`, "[.jobs[] | {name, conclusion}]"),
+        jobs: github<Job[]>(`runs/${id}/jobs?per_page=100`, '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]'),
         artifacts: github<Artifact[]>(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]"),
       }),
     );
