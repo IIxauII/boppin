@@ -54,10 +54,10 @@ describe("generate", () => {
     expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("leaves fastlane's other files in the metadata folders: images, changelogs, release notes and the store's settings", async () => {
+  it("leaves fastlane's other files in the metadata folders: images, changelogs and the store's settings", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
-    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/release_notes.txt", "googlePlay/en-US/changelogs/default.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
+    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/default.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
     for (const file of others) {
       await mkdir(join(root, file, ".."), { recursive: true });
       await writeFile(join(root, file), file);
@@ -120,7 +120,7 @@ describe("generate", () => {
     const { root, paths } = await output();
     await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
     expect(Object.keys(await written(root)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
-      ["description", "keywords", "name", "privacy_url", "promotional_text", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
+      ["description", "keywords", "name", "privacy_url", "promotional_text", "release_notes", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
     );
   });
 
