@@ -1120,7 +1120,7 @@ describe("the privacy page's language", () => {
     "Sie stehen im Inhalt der Anfrage, nicht in ihrer Adresse, also enthält das Anfrage-Log sie nicht.",
     "Das Log enthält aber deine IP-Adresse, und eine von zehn Anfragen wird außerdem aufgezeichnet (siehe Anfrage-Logs).",
     "die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen und die eine Frage der App gesehen hast",
-    "Cover laden direkt von den Servern der Musik-Apps.",
+    "Cover werden direkt von den Servern der Musik-Apps geladen.",
     "boppin nutzt die YouTube API Services.",
     "Diese Seite gilt für boppin.de und die boppin-Apps.",
     '<h2 id="contact">Kontakt</h2>',
