@@ -39,7 +39,7 @@ runs in compatibility mode.
   a change to that file fails `theRuleIsTheClaimFiles` until the rule follows.
   `App/ClaimedLinkScreen.swift` takes a link in `onOpenURL` and shows it; `ClaimedLinkOpening` reads the bop
   (`GET /api/v1/bops/<id>`) and Auto-opens by `AutoOpen`, boppin.de's rule. The claim is turned off with iOS's own long-press on a link.
-- `UITests/`: the UI tests the iOS Screens and iOS Oldest OS workflows run, one `capture` per boppin
+- `UITests/`: the UI tests the iOS Screens and iOS Devices workflows run, one `capture` per boppin
   screen, and `lookAt` for a system one; and `LiveTests`, which the iOS live test workflow alone runs.
   What more than one test does, such as sharing from Safari or keeping a screen, is an
   `extension XCTestCase` in a file of its own. `openClaimedLink` (`UITests/ClaimedLinks.swift`), the live test's,
@@ -89,7 +89,7 @@ PR's last commit before it is ready.
   `screens-nightly` label starts the same two jobs on a PR: put it on one that changes how text grows, the
   Share entry, "next time?" or Auto-open, and look at the screens. A failed nightly run is read like any
   other (`gh run list --workflow ios-screens.yml --event schedule`), and fixed in a PR of its own.
-- A test that fails is run once more in the same job, here and in iOS Oldest OS, and the job passes when it
+- A test that fails is run once more in the same job, here and in iOS Devices, and the job passes when it
   passes then: a slow runner's first launch of Safari or of the boppin app has outlasted a test's wait. The
   run then carries a warning naming the test; a test named there often needs a fix, not the second run.
 - `mise run //tools:ui-test-failures` counts from the jobs' logs, per job and test, how often each test failed
@@ -120,7 +120,7 @@ PR's last commit before it is ready.
   contrast, Dynamic Type and clipped text. An issue fails the test, naming the check and the element. Fix it;
   only an issue that isn't one for a person using large text or VoiceOver goes in `falseAlarms`, with
   the check, the element and why it is false, and `onlyAtLargestText` when only that size causes it. Text
-  scrolled under the navigation bar passes contrast on its own (`isUnderTheBar`). The iOS Oldest OS workflow
+  scrolled under the navigation bar passes contrast on its own (`isUnderTheBar`). The iOS Devices workflow
   doesn't audit.
 - Text in the boppin app and the Share entry takes its font from BoppinKit's `scaledFont`: boppin.de's size at
   the default text size, growing with the person's. Text that steps back is BoppinKit's `.muted`, boppin.de's
@@ -151,25 +151,28 @@ PR's last commit before it is ready.
   nothing else records a fresh set first.
 - The tolerance (`TOLERANCE` in `../tools/compare/compare.ts`) starts small, to be tuned on real runs.
 
-### Oldest OS
+### Devices
 
-The iOS Oldest OS workflow (`../.github/workflows/ios-oldest-os.yml`) runs `UITests/`, light only, on iOS 26
-(the oldest iOS the boppin app takes) on three simulators: an iPhone, the smallest iPhone iOS 26 runs on, and
-an iPad, where the iPhone-only boppin app runs in compatibility mode. It builds with Xcode 27.2 on `xcode-27`
-and tests on `macos-26`, the runner with iOS 26's simulator. It compares nothing: references are the newest
-iOS's.
+The iOS Devices workflow (`../.github/workflows/ios-devices.yml`) runs `UITests/`, light only, on the newest iOS
+(27.2) on two simulators: the smallest iPhone it runs on, and an iPad, where the iPhone-only boppin app runs in
+compatibility mode. Each builds on its own `xcode-27` runner. It compares nothing: references are Screens's
+iPhone 17's.
 
+- No test runs the boppin app on iOS 26, the oldest iOS it takes: the owner's decision of 8 Dec 2026. The
+  compiler still refuses an API newer than iOS 26 without an `#available` check; how iOS 26 draws a screen
+  is untested.
 - It runs every night on `main`, half an hour after Screens's nightly jobs, and no PR waits for it. A failed
-  nightly run is read like any other (`gh run list --workflow ios-oldest-os.yml --event schedule`), and fixed
+  nightly run is read like any other (`gh run list --workflow ios-devices.yml --event schedule`), and fixed
   in a PR of its own.
-- To see a PR on old phones before it merges, put the `oldest-os` label on it (`gh pr edit <n> --add-label
-  oldest-os`; to run it again on a later commit, take the label off and put it back), or start it by hand from
-  the Actions tab. It takes about 20 minutes. The account runs 5 macOS jobs at a time and this workflow takes
-  three, so beside a Screens run its jobs wait for a runner.
-- The release's checks are to call it before every upload (#121), passing the commit they test as `sha`.
-- Each device saves `ios-oldest-os-screens-<iphone|small-iphone|ipad>` to the run: `screens/`,
-  `stand-in.log`, `OldestOS.xcresult` and `commit.txt`. Download them all with
-  `gh run download <run-id> -p 'ios-oldest-os-screens-*' -D <folder>`, look at every screen for what is cut
+- To see a PR on a small phone and an iPad before it merges, put the `devices` label on it (`gh pr edit <n>
+  --add-label devices`; to run it again on a later commit, take the label off and put it back), or start it by
+  hand from the Actions tab. It takes about 20 minutes, and two of the 5 macOS jobs the account runs at a time,
+  so beside a Screens run its jobs may wait for a runner.
+- The iOS release calls it before every upload (#121), with the commit it archives as `sha`: a failure in it
+  stops the release.
+- Each device saves `ios-devices-screens-<small-iphone|ipad>` to the run: `screens/`, `stand-in.log`,
+  `Devices.xcresult` and `commit.txt`. Download them all with
+  `gh run download <run-id> -p 'ios-devices-screens-*' -D <folder>`, look at every screen for what is cut
   off, overlaps or doesn't fit, and link the ones the PR should show from the `screenshots` branch, as for
   Screens.
 
@@ -183,10 +186,11 @@ It needs no secret.
 
 - The app is a Screens run's build talking to boppin.de (`BOPPIN_API_BASE`), so it starts past the first-open
   slides with no Saved music app. `LiveTests` runs only with `TEST_RUNNER_LIVE=YES`, which the workflow alone
-  passes; Screens and Oldest OS skip it. The workflow fails unless the result bundle shows that one test ran and
+  passes; Screens and Devices skip it. The workflow fails unless the result bundle shows that one test ran and
   passed, so a skip can't pass the gate.
-- It runs on a PR that changes it, by hand, and from the release's checks before every upload (#121), which call
-  it with the commit they test as `sha`. Its `base` input points the app at another address, to see it fail.
+- It runs on a PR that changes it, by hand, and from the iOS release before every upload (#121), which calls
+  it with the commit it archives as `sha`: its failure stops the release. Its `base` input points the app at
+  another address, to see it fail.
 - The run saves `ios-live` to itself: `screens/` (each step's screen), `Live.xcresult`, `summary.json`,
   `live.log` and `commit.txt`. `gh run download <run-id> -n ios-live -D <folder>`.
 

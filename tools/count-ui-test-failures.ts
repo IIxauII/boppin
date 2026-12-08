@@ -1,5 +1,5 @@
 // usage: node tools/count-ui-test-failures.ts [days]
-// How often each UI test failed in the iOS Screens and iOS Oldest OS workflows, per job, over the runs of the
+// How often each UI test failed in the iOS Screens and iOS Devices workflows, per job, over the runs of the
 // last <days> days (30 when left out), and how often it failed, then passed when run once more.
 // Reads each job's log through gh, which must be signed in, from inside the repo. A log holds xcodebuild's
 // output and is a few hundred KB; the artifacts hold the same in result bundles of 50 MB and more.
@@ -7,7 +7,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { countJob, type JobCount, tableLines } from "./ui-test-failures.ts";
 
-const WORKFLOWS = ["ios-screens.yml", "ios-oldest-os.yml"];
+const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml"];
 // GitHub allows more, but each log is a download of its own.
 const AT_ONCE = 6;
 

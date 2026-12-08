@@ -1,8 +1,8 @@
 # The live test (#53): app → boppin.de → app, for real. On a simulator, Safari shares "Blade Runner Blues" to the Share
 # entry, boppin.de makes the short link, and the boppin app opens it as a Claimed link and shows the Bop page
 # (ios/UITests/LiveTests.swift). It needs no secret: boppin.de's API is public.
-# For the release's checks to call before every upload (#121), where its failure stops the release; for a PR that
-# changes it; and by hand.
+# From the iOS release before every upload (#121), where its failure stops the release; on a PR that changes it; and
+# by hand.
 name: iOS live test
 
 on:
