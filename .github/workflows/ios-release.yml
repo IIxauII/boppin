@@ -24,128 +24,42 @@ defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
-env:
-  MISE_USE_VERSIONS_HOST: "false"
-  MISE_USE_VERSIONS_HOST_TRACK: "false"
-
 jobs:
-  # Whether this merge releases iOS, and as which version: semantic-release's dry run over the
-  # titles of merges into ios/ since the last ios-v tag (#33).
+  # Whether this merge releases iOS, and as which version and build number: the job both boppin apps' release
+  # workflows call. The build number counts this workflow's runs.
   version:
-    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release-version.yml
+    with:
+      app: iOS
+      folder: ios
+      tag_prefix: ios-v
+      version: ${{ inputs.version }}
+
+  # What only iOS's release settles before its upload, with no key: whether the build also goes to App Review,
+  # and what Apple's reviewer is told.
+  app-review:
+    needs: version
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     outputs:
-      release: ${{ steps.version.outputs.release }}
-      version: ${{ steps.version.outputs.version }}
-      build: ${{ steps.version.outputs.build }}
-      sha: ${{ steps.version.outputs.sha }}
       submit: ${{ steps.submit.outputs.submit }}
       review_notes: ${{ steps.review-notes.outputs.review_notes }}
     steps:
-      # The newest main, not the commit that started this run, with its history and tags.
+      # With its history and tags, for the reviewer's notes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
-
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
-
-      # semantic-release and its two plugins only, the root package's devDependencies.
-      - run: pnpm install --frozen-lockfile --filter boppin
-
-      - name: Ask semantic-release for the next version
-        id: version
-        env:
-          VERSION_BY_HAND: ${{ inputs.version }}
-        run: |
-          fail() { echo "::error::$1"; exit 1; }
-          log="$RUNNER_TEMP/dry-run.log"
-          local_main="$RUNNER_TEMP/main.git"
-          log_to_summary() {
-            echo "$1"
-            echo
-            echo "<details><summary>semantic-release's dry run</summary>"
-            echo
-            echo '```text'
-            cat "$log"
-            echo '```'
-            echo
-            echo "</details>"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          if [ -n "$VERSION_BY_HAND" ]; then
-            [[ "$VERSION_BY_HAND" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
-              || fail "\"$VERSION_BY_HAND\" is no version: give three numbers, such as 1.0.0"
-          fi
-          # Without the seed tag, the first feat: would make 1.0.0 instead of 0.1.0.
-          [ -n "$(git tag --merged HEAD --list 'ios-v*')" ] \
-            || fail "No ios-v tag on main: tag main's first commit ios-v0.0.0 and push the tag"
-
-          for try in 1 2 3 4 5; do
-            # semantic-release checks that it may push to the repository it is given, in a dry run
-            # too, and this job's token may not. So it is given a copy of this checkout, and the
-            # comparison below stands in for its own check that main hasn't moved on.
-            rm -rf "$local_main"
-            git clone --quiet --bare . "$local_main"
-            if ! (cd ios && ../node_modules/.bin/semantic-release --dry-run --repository-url "file://$local_main") 2>&1 \
-              | sed 's/\x1b\[[0-9;]*m//g' | tee "$log"; then
-              log_to_summary "**semantic-release failed** at $(git rev-parse HEAD)."
-              fail "semantic-release failed: see its log in the summary"
-            fi
-            tip="$(git ls-remote origin refs/heads/main | cut -f1)"
-            [ "$tip" != "$(git rev-parse HEAD)" ] || break
-            [ "$try" != 5 ] || fail "main kept moving while semantic-release was asked; run it again"
-            echo "main moved on to $tip: asking again" | tee -a "$GITHUB_STEP_SUMMARY"
-            git fetch --quiet --tags origin main
-            git checkout --quiet -B main origin/main
-          done
-
-          sha="$(git rev-parse HEAD)"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          last="$(git tag --merged HEAD --list 'ios-v*' --sort=-v:refname | head -n 1)"
-
-          if grep -q 'There are no relevant changes, so no new version is released' "$log"; then
-            next=""
-            dry_run_answer="no feat:, fix: or perf: merge into ios/ since $last"
-          else
-            next="$(sed -n 's/.*The next release version is \([0-9][0-9.]*\)$/\1/p' "$log")"
-            [ -n "$next" ] || fail "semantic-release gave neither a version nor no release: see its log"
-            dry_run_answer="$next"
-          fi
-
-          version="$next"
-          if [ -n "$VERSION_BY_HAND" ]; then
-            [ "$VERSION_BY_HAND" != "${last#ios-v}" ] && [ "$(printf '%s\n' "${last#ios-v}" "$VERSION_BY_HAND" | sort -V | tail -n 1)" = "$VERSION_BY_HAND" ] \
-              || fail "$VERSION_BY_HAND is not higher than $last"
-            version="$VERSION_BY_HAND"
-          fi
-
-          if [ -n "$version" ]; then
-            build=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
-            printf 'release=true\nversion=%s\nbuild=%s\n' "$version" "$build" >> "$GITHUB_OUTPUT"
-            if [ -n "$VERSION_BY_HAND" ]; then
-              version_from="set by hand; semantic-release's answer: $dry_run_answer"
-            else
-              version_from="from semantic-release; the last release is $last"
-            fi
-            log_to_summary "**Releases iOS $version, build $build**, from $sha. Version $version_from. Build: run $GITHUB_RUN_NUMBER × 100 + attempt $GITHUB_RUN_ATTEMPT."
-          else
-            echo "release=false" >> "$GITHUB_OUTPUT"
-            log_to_summary "**No iOS release** at $sha: $dry_run_answer."
-          fi
 
       # The owner's switch (docs/development.md). A 0.x.y version stays on TestFlight even with it on: the store's
       # first version is the owner's 1.0.0.
       - name: Whether the build goes to App Review
         id: submit
-        if: steps.version.outputs.release == 'true'
         env:
           SUBMISSION: ${{ vars.IOS_SUBMISSION }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           case "$SUBMISSION" in
             on)
@@ -175,9 +89,8 @@ jobs:
       # day behind a release, and until then the list also holds what that release brought.
       - name: Write the notes for Apple's reviewer
         id: review-notes
-        if: steps.version.outputs.release == 'true'
         env:
-          SHA: ${{ steps.version.outputs.sha }}
+          SHA: ${{ needs.version.outputs.sha }}
           # The lookup answers per storefront: one the app is sold in.
           STOREFRONT: de
         run: |
@@ -324,7 +237,7 @@ jobs:
   # owner has switched submission on, submits it to App Review. They are in the app-store environment, which only
   # main reaches (#85).
   upload:
-    needs: [version, build, devices, live]
+    needs: [version, app-review, build, devices, live]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
     # The upload waits for Apple's processing of the build, whose length Apple doesn't promise, and a submission for
@@ -336,7 +249,7 @@ jobs:
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
-      SUBMIT: ${{ needs.version.outputs.submit }}
+      SUBMIT: ${{ needs.app-review.outputs.submit }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_CHANGELOG: "1"
       FASTLANE_OPT_OUT_USAGE: "1"
@@ -573,7 +486,7 @@ jobs:
           BUNDLE_ID: ${{ steps.ipa.outputs.bundle_id }}
           METADATA: ${{ github.workspace }}/ios/fastlane/metadata
           SCREENSHOTS: ${{ steps.listing.outputs.screenshots }}
-          REVIEW_NOTES: ${{ needs.version.outputs.review_notes }}
+          REVIEW_NOTES: ${{ needs.app-review.outputs.review_notes }}
         run: bundle exec fastlane review
 
       - name: What to do after a failure
@@ -602,7 +515,7 @@ jobs:
   # Without store keys: marks the commit once Apple has taken the build, so a refused upload leaves no tag and the
   # next run counts everything since the last one again (#33).
   tag:
-    needs: [version, upload]
+    needs: [version, app-review, upload]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -611,7 +524,7 @@ jobs:
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
-      SUBMIT: ${{ needs.version.outputs.submit }}
+      SUBMIT: ${{ needs.app-review.outputs.submit }}
     steps:
       # The token stays in the checkout, for the push.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

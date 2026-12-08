@@ -29,8 +29,9 @@
   store listing images' texts as `@boppin/texts/listing`.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `android/`: the Android boppin app (Jetpack Compose), and Google Play's listing, which the texts
-  script writes. It builds only on GitHub's runners: see `android/CLAUDE.md`.
+- `android/`: the Android boppin app (Jetpack Compose), Google Play's listing, which the texts
+  script writes, and `package.json` and `release.config.mjs`, which the Android release workflow
+  reads. It builds only on GitHub's runners: see `android/CLAUDE.md`.
 - `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
   `website/public/favicon.svg`, the store listing images' tool (`listing/`), and for the boppin apps'
@@ -216,9 +217,10 @@ and shows the Bop page. It talks to boppin.de itself and needs no secret. See "L
 ## Release the iOS app
 
 Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
-deploy. Its first job asks semantic-release, in a dry run over the newest `main`, whether a `feat:`,
-`fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
-run's summary shows the answer, the build number and semantic-release's log. With a version, the
+deploy. Its first job, `version`, asks semantic-release, in a dry run over the newest `main`, whether a
+`feat:`, `fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
+run's summary shows the answer, the build number and semantic-release's log. The job is
+`release-version.yml`, which the Android release calls too. With a version, the
 run then goes on to TestFlight, where the owner is the only internal tester:
 
 1. The checks, side by side, with no key in reach. A failure in any of them ends the run before
@@ -229,6 +231,7 @@ run then goes on to TestFlight, where the owner is the only internal tester:
      (`devices`: a small iPhone and an iPad) and the iOS live test (`live`). See "Devices" and
      "Live test" in `ios/CLAUDE.md`. With `build` they take four of the five macOS runners the
      account runs at once, so a release beside a Screens run waits for runners.
+   - `app-review`: reads the submission switch and writes the notes for Apple's reviewer, both below.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
    certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
@@ -243,8 +246,10 @@ run then goes on to TestFlight, where the owner is the only internal tester:
   anything is sent, and the run's summary names it.
 - To try a failed release again, re-run all jobs, never the failed ones alone: a re-run of `upload`
   alone sends the same build number, which Apple refuses once it has taken it.
-- The rules are in `ios/release.config.mjs`. `ios/package.json` is no Node project: it names the
-  app's folder and its tags for semantic-release-monorepo.
+- The rules are in `.github/release.config.mjs`, one file for both boppin apps. semantic-release reads
+  only the config in the folder it runs in, so `ios/release.config.mjs` passes them on.
+  `ios/package.json` is no Node project: it names the app's folder and its tags for
+  semantic-release-monorepo.
 - The seed tag `ios-v0.0.0` keeps versions at `0.x.y` until the owner raises the first number by
   hand: `gh workflow run ios-release.yml -f version=1.0.0`. A version by hand must be higher than
   the last tag.
@@ -344,6 +349,22 @@ after, it fails at signing. The owner makes them, once and then each year, on an
 The upload job matches each profile to its bundle by the app ID inside it, and fails naming the secret when one
 is missing, can't be read, is for another app ID, lists devices, lacks Associated Domains, was made with another
 certificate or has expired. It removes the certificate and the profiles right after signing, before fastlane runs.
+
+## Release the Android app
+
+Every merge to `main` runs the Android release workflow (`android-release.yml`), in a queue of its own
+beside iOS's. Nothing is built or uploaded yet: its one job is the `version` job iOS's release calls
+(`release-version.yml`), over `android/` and the `android-v` tags, and the run's summary says whether the
+merge releases Android, and as which version and build number.
+
+- The rules are iOS's, from the same file: `android/release.config.mjs` passes on
+  `.github/release.config.mjs`, and `android/package.json`, no Node project, names the app's folder and
+  its tags.
+- The seed tag `android-v0.0.0` keeps versions at `0.x.y` until the owner raises the first number by
+  hand: `gh workflow run android-release.yml -f version=1.0.0`. A version by hand must be higher than
+  the last tag. No run tags a commit yet, so every run counts from the seed tag.
+- The build number, Play's version code, is the run number × 100 + the attempt, so the workflow file
+  keeps its name: a renamed file starts its run count again.
 
 ## Deploy
 

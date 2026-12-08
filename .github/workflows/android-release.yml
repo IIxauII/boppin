@@ -1,0 +1,32 @@
+# Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
+# Nothing is built or uploaded yet: a run only says whether the merge releases Android.
+name: Android release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release this version instead of the next one, such as 1.0.0: the only way to raise the first number"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# A merge that lands mid-run waits, and only the newest waiting one runs.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  # Whether this merge releases Android, and as which version and build number, Play's version code: the job both
+  # boppin apps' release workflows call. The build number counts this workflow's runs.
+  version:
+    uses: ./.github/workflows/release-version.yml
+    with:
+      app: Android
+      folder: android
+      tag_prefix: android-v
+      version: ${{ inputs.version }}
