@@ -1,0 +1,139 @@
+# PROTOTYPE for #235, never merged: Share boppin link in the share sheet's card against through the boppin app.
+# Runs on each push to the prototype's own branch: builds the boppin app with the two throwaway actions, has the
+# UI test share from Safari both ways several times, and saves a clip per run with each step's time.
+name: Prototype share flows
+
+on:
+  push:
+    branches: [prototype/share-boppin-link-flows]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-share-flows
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  flows:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVICE: iPhone 17
+      RUNTIME: iOS 27.2
+      STAND_IN: http://localhost:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Start the stand-in server
+        run: |
+          mkdir -p "$OUT/looked-at" "$OUT/clips"
+          echo "$GITHUB_SHA" > "$OUT/commit.txt"
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      # Release, as a person's boppin app is built: a Debug build launches slower, and the launch is what is timed.
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Release
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_SCREENS_RUN=YES
+
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
+          udid="$(xcrun simctl create boppin-prototype "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl ui "$udid" appearance light
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Start the helper
+        run: |
+          node tools/prototype-share-flows/helper.mjs 8788 "$UDID" "$OUT" > "$OUT/helper.log" 2>&1 &
+          curl --silent --show-error --retry 30 --retry-max-time 30 --retry-connrefused --retry-delay 1 --output /dev/null "http://localhost:8788/run?name=none"
+
+      # As in iOS Screens: Safari's first launch on a simulator just booted has taken over a minute.
+      - name: Open Safari once
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          asked() { grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true; }
+          opened=no
+          for _ in 1 2 3; do
+            if xcrun simctl openurl "$UDID" "$STAND_IN/api/v1/music-apps"; then opened=yes; break; fi
+            sleep 5
+          done
+          if [ "$opened" = yes ]; then
+            for _ in $(seq 90); do
+              [ "$(asked)" -lt 2 ] || break
+              sleep 1
+            done
+          fi
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+
+      # The whole session too, in case a run's own clip fails.
+      - name: Start the recording
+        run: |
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/session.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
+          echo "RECORDING=$!" >> "$GITHUB_ENV"
+
+      - name: Share both ways
+        id: tests
+        timeout-minutes: 30
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_THEME=light TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" TEST_RUNNER_STAND_IN="$STAND_IN" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            -only-testing:UITests/PrototypeShareFlows \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 840 \
+            -maximum-test-execution-time-allowance 840 \
+            -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
+
+      - name: Stop the recording
+        if: always() && env.RECORDING != ''
+        run: |
+          curl --silent --max-time 20 "http://localhost:8788/record/stop" || true
+          kill -INT "$RECORDING" || true
+          for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
+          cat "$RUNNER_TEMP/record.log"
+          ls -la "$OUT" "$OUT/clips" || true
+
+      - name: Save the clips, times, pictures and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prototype-share-flows
+          path: out/
+          if-no-files-found: error

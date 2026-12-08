@@ -58,6 +58,34 @@
       ],
     }, {
       "kind": "folder",
+      "path": "PrototypeCard",
+      "target-membership": [
+        "PrototypeCard",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "PrototypeCard",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeApp",
+      "target-membership": [
+        "PrototypeApp",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "PrototypeApp",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -68,6 +96,8 @@
       "children": [
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/PrototypeCard.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/PrototypeApp.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -80,6 +110,8 @@
       "product-type": "application",
       "dependencies": [
         "Share",
+        "PrototypeCard",
+        "PrototypeApp",
       ],
       "build-phases": [
         "compile-sources",
@@ -124,6 +156,52 @@
         "INFOPLIST_FILE": "Share/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share",
         "PRODUCT_NAME": "Share",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "PrototypeCard",
+      "id": "B0BB1E000000000000000004",
+      "product": "Products/PrototypeCard.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeCard/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).linkcard",
+        "PRODUCT_NAME": "PrototypeCard",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "PrototypeApp",
+      "id": "B0BB1E000000000000000005",
+      "product": "Products/PrototypeApp.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "NO",
+        "INFOPLIST_FILE": "PrototypeApp/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).linkapp",
+        "PRODUCT_NAME": "PrototypeApp",
         "SKIP_INSTALL": "YES",
       },
     }, {

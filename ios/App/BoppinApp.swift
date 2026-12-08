@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct BoppinApp: App {
-    @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var pasteBox = PrototypeShare.pasteBox()
     @State private var claimed: ClaimedLinkOpening?
     @State private var savedMusicApp: SavedMusicApp
     @State private var firstOpen: FirstOpen
@@ -27,6 +27,8 @@ struct BoppinApp: App {
                         .environment(savedMusicApp)
                         .environment(firstOpen)
                         .opensClaimedLinks($claimed, saved: savedMusicApp)
+                        // PROTOTYPE for #235: the app flow's action hands its shared text over here.
+                        .onOpenURL { link in PrototypeShare.take(link, box: pasteBox) }
                 }
             }
             .statusBarHidden(Self.statusBarHidden)
