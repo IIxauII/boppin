@@ -54,7 +54,8 @@ runs in compatibility mode.
   (`../.github/workflows/ios-release.yml`) the boppin app's folder, its tags and its version rules.
 - `Gemfile`, `Gemfile.lock` and `fastlane/`: the release's upload job, the only one with the App Store Connect
   key and the signing secrets. `fastlane/ExportOptions.plist` tells `xcodebuild -exportArchive` to sign with the
-  distribution certificate and the App Store profiles, and the `testers` lane in `fastlane/Fastfile` sends the build to TestFlight. fastlane never builds:
+  distribution certificate and the App Store profiles, and the `testers` lane in `fastlane/Fastfile` sends the build to TestFlight, and the `review` lane, once the
+  owner has switched submission on, to App Review. fastlane never builds:
   its `build_app` crashes on this project's JSON format. See "Release the iOS app" in
   `../docs/development.md`. `fastlane/metadata/` is the App Store listing's text, which
   `../libs/texts/generate.mjs` writes from the texts files: a listing text changes there, never here.
