@@ -459,11 +459,11 @@ describe("GET /s/<id>", () => {
     expect(page).toContain(`data-copy="${ORIGIN}/s/${id}"`);
   });
 
-  it("leaves the YouTube API Services notice to Privacy and terms, which it links", async () => {
+  it("leaves the YouTube API Services notice to Privacy policy and terms, which it links", async () => {
     const { id, request } = await seeded();
     const page = await (await request(`/s/${id}`)).text();
     expect(page).not.toContain("YouTube API Services");
-    expect(page).toContain('<a href="/privacy">Privacy and terms</a>');
+    expect(page).toContain('<a href="/privacy">Privacy policy and terms</a>');
   });
 
   it("lists every music app once, in the default order, search links among the real ones, with no group label", async () => {
@@ -1012,7 +1012,7 @@ describe("GET /robots.txt and /sitemap.xml", () => {
 });
 
 describe("GET /privacy", () => {
-  it("shows the Privacy and terms page under the same security headers as every page, and lets search engines index it", async () => {
+  it("shows the Privacy policy and terms page under the same security headers as every page, and lets search engines index it", async () => {
     const { request } = setup();
     const response = await request("/privacy");
     expect(response.status).toBe(200);
@@ -1020,8 +1020,8 @@ describe("GET /privacy", () => {
     expect(response.headers.get("Content-Security-Policy")).toMatch(/^default-src 'none'; style-src 'nonce-[^']+'; script-src 'nonce-[^']+'; img-src /);
     expect(response.headers.get("X-Content-Type-Options")).toBe("nosniff");
     const page = await response.text();
-    expect(page).toContain("<title>Privacy and terms · boppin</title>");
-    expect(page).toContain("<h1>Privacy and terms</h1>");
+    expect(page).toContain("<title>Privacy policy and terms · boppin</title>");
+    expect(page).toContain("<h1>Privacy policy and terms</h1>");
     expect(page).not.toContain('name="robots"');
     expect((await request("/privacy", { method: "HEAD" })).status).toBe(200);
   });
@@ -1042,60 +1042,110 @@ describe("GET /privacy", () => {
     expect(page).toContain("The Saved music app cookie");
     expect(page).toContain("<code>saved-music-app</code>");
     expect(page).toContain("one year");
-    expect(page).toContain("3 days");
+    expect(page).toContain("The logs and traces are deleted after 7 days.");
+    expect(page).not.toContain("3 days");
   });
 
-  it("says words typed into the box go to Deezer and are neither kept nor logged", async () => {
+  it("says in a section In the apps what the apps send, what boppin keeps of it, what stays on the device, and where covers load from", async () => {
+    const { request } = setup();
+    const page = await (await request("/privacy")).text();
+    const apps = /<h3 id="apps">In the apps<\/h3>([\s\S]*?)<h[23] /.exec(page)?.[1] ?? "";
+    expect(apps).toContain("the text you share or paste, and the words you type into its search");
+    expect(apps).toContain("in the body of the request, never in its address");
+    expect(apps).toContain("logged like any other, with your IP address, and one in ten is traced");
+    expect(apps).toContain("whether the first-open slides were shown");
+    expect(apps).toContain("the music app you chose to open boppin links in");
+    expect(apps).toContain("cover art straight from the music app it came from");
+  });
+
+  it("says words typed into the box go to Deezer, are kept only in a trace, and that searches are counted by IP address for a minute", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     expect(page).toContain('id="song-search"');
-    expect(page).toContain("boppin neither keeps nor logs the words you type");
+    expect(page).toContain("boppin keeps none of the words you type");
+    expect(page).toContain("a trace can hold the addresses boppin called, so for a song search the words you typed");
+    expect(page).toContain("counts the song searches from each IP address for one minute, then drops the count");
     expect(page).toContain("Deezer receives the words of a song search");
   });
 
-  it("names the reader's rights, and boppin's own address as the only one to write to", async () => {
+  it("names the reader's rights, deletion by boppin's own address, and that address as the only one to write to", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     for (const right of ["access", "erasure", "object", "complain to a data protection supervisory authority"]) expect(page).toContain(right);
-    expect(page).toContain('<h2 id="contact">Contact</h2>');
-    expect(page).toContain('write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.');
-    expect([...page.matchAll(/mailto:([^"]+)/g)].map((match) => match[1])).toEqual(["boppin@boppin.de"]);
+    expect(page).toContain('To use them, or to ask for data about you or a bop to be deleted, write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.');
+    expect(new Set([...page.matchAll(/mailto:([^"]+)/g)].map((match) => match[1]))).toEqual(new Set(["boppin@boppin.de"]));
     expect(page.toLowerCase()).not.toContain("gmail");
     expect(page).not.toMatch(/\[[A-Z ]+\]/);
+  });
+
+  it("gives boppin's address as the contact and the public tracker as a second route for bugs, before what boppin keeps", async () => {
+    const { request } = setup();
+    const page = await (await request("/privacy")).text();
+    const contact = /<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /.exec(page)?.[1] ?? "";
+    expect(contact).toContain('write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.');
+    expect(contact).toContain('To report a bug, you can also open an issue on <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker</a>; everything there is public.');
+    expect(page.indexOf('id="contact"')).toBeLessThan(page.indexOf('id="what"'));
+  });
+
+  it("covers boppin.de and the boppin apps, and never says that nothing is collected", async () => {
+    const { request } = setup();
+    for (const language of ["en", "de"]) {
+      const page = await (await request("/privacy", { headers: { "Accept-Language": language } })).text();
+      const main = /<main[\s\S]*<\/main>/.exec(page)?.[0] ?? "";
+      expect(main).not.toMatch(/collects? nothing|nothing is collected|collects? no data|no data is collected|sammelt (nichts|keine Daten)|erhebt (nichts|keine Daten)|keine Daten (gesammelt|erhoben)/i);
+    }
+    expect(await (await request("/privacy")).text()).toContain("This page covers boppin.de and the boppin apps.");
   });
 });
 
 describe("the privacy page's language", () => {
   const GERMAN = [
     '<html lang="de">',
-    "<title>Datenschutz und Nutzungsbedingungen · boppin</title>",
-    "<h1>Datenschutz und Nutzungsbedingungen</h1>",
-    '<p class="updated">Zuletzt aktualisiert am 2. Dezember 2026</p>',
+    "<title>Datenschutzerklärung und Nutzungsbedingungen · boppin</title>",
+    "<h1>Datenschutzerklärung und Nutzungsbedingungen</h1>",
+    '<p class="updated">Zuletzt aktualisiert am 8. Dezember 2026</p>',
     '<h3 id="saved-music-app">Das Cookie für die gespeicherte Musik-App</h3>',
     "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
-    "boppin speichert und protokolliert die Wörter nicht, die du tippst",
+    "boppin speichert keines der Wörter, die du tippst",
+    "zählt boppin die Songsuchen von jeder IP-Adresse eine Minute lang",
+    "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
+    '<h3 id="apps">In den Apps</h3>',
+    "den Text, den du teilst oder einfügst, und die Wörter, die du in ihre Suche tippst",
+    "im Inhalt der Anfrage, nie in ihrer Adresse",
+    "wie jede andere protokolliert, mit deiner IP-Adresse, und eine von zehn wird aufgezeichnet",
+    "ob die Folien beim ersten Öffnen gezeigt wurden",
+    "Cover direkt von der Musik-App, von der es kommt",
     "boppin nutzt die YouTube API Services.",
+    "Diese Seite gilt für boppin.de und die boppin-Apps.",
     '<h2 id="contact">Kontakt</h2>',
     'schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
+    'Einen Fehler kannst du auch als Issue im <a href="https://github.com/IIxauII/boppin/issues">öffentlichen Tracker von boppin</a> melden; dort ist alles öffentlich.',
+    'Um sie zu nutzen oder um Daten über dich oder einen Bop löschen zu lassen, schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
     '<a href="https://www.google.com/policies/privacy">Datenschutzerklärung von Google</a>',
     '<a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a>',
     '<a href="/">Bop teilen</a>',
     'aria-label="boppin, Startseite"',
-    '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+    '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
   ];
   const ENGLISH = [
     '<html lang="en">',
-    "<title>Privacy and terms · boppin</title>",
-    "<h1>Privacy and terms</h1>",
-    '<p class="updated">Last updated 2 December 2026</p>',
+    "<title>Privacy policy and terms · boppin</title>",
+    "<h1>Privacy policy and terms</h1>",
+    '<p class="updated">Last updated 8 December 2026</p>',
     '<h3 id="saved-music-app">The Saved music app cookie</h3>',
     "It holds only that app&#39;s name, for example <code>spotify</code>",
-    "boppin neither keeps nor logs the words you type",
+    "boppin keeps none of the words you type",
+    "The logs and traces are deleted after 7 days.",
+    "This page covers boppin.de and the boppin apps.",
+    '<h2 id="contact">Contact</h2>',
+    'write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
+    'To report a bug, you can also open an issue on <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker</a>; everything there is public.',
+    '<h3 id="apps">In the apps</h3>',
     '<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>',
     '<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>',
     '<a href="/">Share a bop</a>',
     'aria-label="boppin, home"',
-    '<a href="/privacy">Privacy and terms</a>',
+    '<a href="/privacy">Privacy policy and terms</a>',
   ];
   const ASKED = [
     ["de", GERMAN],
@@ -1127,12 +1177,12 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy", { headers: { Accept: "text/markdown" } })).text();
     const asked = await (await request("/privacy", { headers: { Accept: "text/markdown", "Accept-Language": "de" } })).text();
     expect(asked).toBe(english);
-    expect(asked).toContain("# Privacy and terms\n\nLast updated 2 December 2026");
+    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 8 December 2026");
   });
 });
 
-describe("the Privacy and terms link", () => {
-  const LINK = '<a href="/privacy">Privacy and terms</a>';
+describe("the Privacy policy and terms link", () => {
+  const LINK = '<a href="/privacy">Privacy policy and terms</a>';
 
   it("is on the landing page, a bop page and the not-found page", async () => {
     const { request } = setup();
@@ -1178,7 +1228,7 @@ describe("the error pages' language", () => {
       '<meta name="description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
       '<a class="btn primary" href="/">Songlink umwandeln</a>',
-      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+      '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
     ],
   };
   const ENGLISH = {
@@ -1190,7 +1240,7 @@ describe("the error pages' language", () => {
       '<meta name="description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
       '<a class="btn primary" href="/">Convert a song link</a>',
-      '<a href="/privacy">Privacy and terms</a>',
+      '<a href="/privacy">Privacy policy and terms</a>',
     ],
   };
   const ASKED = [
@@ -1240,7 +1290,7 @@ describe("the landing page's language", () => {
       '<html lang="de">',
       '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
-      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+      '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
@@ -1258,7 +1308,7 @@ describe("the landing page's language", () => {
       '<html lang="en">',
       '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
-      '<a href="/privacy">Privacy and terms</a>',
+      '<a href="/privacy">Privacy policy and terms</a>',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
@@ -1420,7 +1470,7 @@ describe("the bop page's language", () => {
       "data-save-offer-no>Jetzt nicht</button>",
       '<a href="/">Bop teilen</a>',
       'aria-label="boppin, Startseite"',
-      '<a href="/privacy">Datenschutz und Nutzungsbedingungen</a>',
+      '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
     ],
     saved: [
       '<p class="notice" role="status">Erledigt. In diesem Browser führen boppin-Links jetzt direkt zu Deezer. <a href="/change?id={id}" rel="nofollow">Rückgängig</a></p>',
@@ -1450,7 +1500,7 @@ describe("the bop page's language", () => {
       "data-save-offer-no>Not now</button>",
       '<a href="/">Share a bop</a>',
       'aria-label="boppin, home"',
-      '<a href="/privacy">Privacy and terms</a>',
+      '<a href="/privacy">Privacy policy and terms</a>',
     ],
     saved: [
       '<p class="notice" role="status">Done. In this browser, boppin links now go straight to Deezer. <a href="/change?id={id}" rel="nofollow">Undo</a></p>',
@@ -1543,7 +1593,7 @@ describe("markdown for agents", () => {
     expect(text.startsWith(`---\ntitle: "boppin"\ndescription: "Paste a song link from `)).toBe(true);
     expect(text).toContain(`\nimage: "${ORIGIN}/og.png"\n---\n\n# boppin\n\n`);
     expect(text).toContain(`## Make a link\n\nPost the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${ORIGIN}/api/v1/paste`);
-    expect(text).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
+    expect(text).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
     expect(text).not.toMatch(/<[a-z]/);
   });
 
@@ -1630,12 +1680,12 @@ describe("markdown for agents", () => {
     expect(text).not.toContain("kennt diese Website");
   });
 
-  it("answers Privacy and terms with every heading and link the page has", async () => {
+  it("answers Privacy policy and terms with every heading and link the page has", async () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
     const text = await markdownOf(await request("/privacy", { headers: MARKDOWN }));
-    expect(text).toContain('title: "Privacy and terms · boppin"');
-    expect(text).toContain("# Privacy and terms\n\nLast updated ");
+    expect(text).toContain('title: "Privacy policy and terms · boppin"');
+    expect(text).toContain("# Privacy policy and terms\n\nLast updated ");
     const headings = [...html.matchAll(/<h([23]) id="[^"]+">([^<]+)<\/h\1>/g)];
     expect(headings.length).toBeGreaterThan(5);
     for (const [, level, heading] of headings) expect(text).toContain(`\n${"#".repeat(Number(level))} ${heading}\n`);
@@ -1645,7 +1695,7 @@ describe("markdown for agents", () => {
     expect(text).toContain("[boppin@boppin.de](mailto:boppin@boppin.de)");
   });
 
-  it("builds Privacy and terms only of the elements its markdown is read from", async () => {
+  it("builds Privacy policy and terms only of the elements its markdown is read from", async () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
     const main = /<main class="doc-wrap">[\s\S]*<\/main>/.exec(html)?.[0] ?? "";
