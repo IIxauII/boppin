@@ -42,8 +42,9 @@ jobs:
         with:
           install: false
 
-      # Any affected project starts the checks, the iOS boppin app too: a Node folder's check reads
-      # outside its own project, such as the marks, the app icon and the String Catalog in ios/.
+      # Any affected project starts the checks, a boppin app too: a Node folder's check reads
+      # outside its own project, such as the marks, the app icon and the String Catalog in ios/,
+      # and Google Play's listing in android/.
       # Only Markdown affects nothing (.github/affected.sh).
       - name: Ask mise what the PR affects
         id: affected
