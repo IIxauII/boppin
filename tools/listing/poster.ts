@@ -1,9 +1,8 @@
 // The store listing's images as HTML pages, one per image, for Chromium to take: a poster strip of four with one
-// record running across the first three (spec #54, the store listings prototype of #20). Pure, so the tests read
-// what a page holds without a browser; make.ts renders them.
-import type { Texts } from "@boppin/texts/listing";
+// record running across the first three. Pure, so the tests read what a page holds without a browser.
+import { TEXTS, type Language, type Texts } from "@boppin/texts/listing";
+import { recordShapes } from "../icons.ts";
 
-/** The four images, in the store's order. Bop page and Song search are the iOS Screens run's pictures. */
 export const IMAGES = ["share", "send", "pick", "search"] as const;
 export type Image = (typeof IMAGES)[number];
 
@@ -30,20 +29,63 @@ export interface Ingredients {
  */
 const WIDE = 330;
 
+interface Screen {
+  texts: Texts;
+  ingredients: Ingredients;
+  high: number;
+}
+
+/** What sets each image apart. The fourth is dark and without the record, so the strip ends on it. */
+const LOOKS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number; screen: (screen: Screen) => string }> = {
+  share: {
+    headline: (texts) => texts.listingShareHeadline,
+    dark: false,
+    // The sheet, and the music app under it.
+    from: 141,
+    screen: ({ ingredients, high }) => drawn("", high, shareSheet(ingredients.favicon)),
+  },
+  send: {
+    headline: (texts) => texts.listingSendHeadline,
+    dark: false,
+    from: 141,
+    screen: ({ texts, high }) => drawn(" chat", high, chat(texts)),
+  },
+  pick: {
+    headline: (texts) => texts.listingPickHeadline,
+    dark: false,
+    // From the song's name to More apps: the music apps are what the image is about.
+    from: 200,
+    screen: ({ ingredients }) => picture(ingredients.bopPage),
+  },
+  search: {
+    headline: (texts) => texts.listingSearchHeadline,
+    dark: true,
+    // The wordmark, the words typed and the Suggestions.
+    from: 120,
+    screen: ({ ingredients }) => picture(ingredients.songSearch),
+  },
+};
+
+/**
+ * Each image's window onto its screen, in the same place on all four: under a headline of two lines, and ending
+ * above the bottom, where the record shows as one band across the first three.
+ */
+const WINDOW = { top: 170, height: 410, scale: 0.72 };
+
 /**
  * A page that is one image, laid out for a viewport of `size` at a device pixel ratio of `scale`: Chromium's
  * screenshot of it is the image itself.
  */
-export function posterPage({ image, size, scale, language, texts, ingredients }: { image: Image; size: Size; scale: number; language: string; texts: Texts; ingredients: Ingredients }): string {
+export function posterPage({ image, size, scale, language, ingredients }: { image: Image; size: Size; scale: number; language: Language; ingredients: Ingredients }): string {
   const zoom = size.width / scale / WIDE;
   const high = (size.height / size.width) * WIDE;
-  const place = IMAGES.indexOf(image);
-  const dark = image === "search";
+  const look = LOOKS[image];
+  const texts = TEXTS[language];
   return `<!DOCTYPE html>
 <html lang="${language}"><head><meta charset="utf-8"><style>
 @font-face{font-family:Poster;src:url(${ingredients.font}) format("woff2-variations");font-weight:100 900}
 *{box-sizing:border-box;margin:0}
-html,body{background:${dark ? "#0b0b0b" : "#fff"}}
+html,body{background:${look.dark ? "#0b0b0b" : "#fff"}}
 .poster{position:relative;width:${WIDE}px;height:${high}px;overflow:hidden;zoom:${zoom};font:400 14px/1.3 Poster,sans-serif;
   background:#fff;color:#0b0b0b;-webkit-font-smoothing:antialiased}
 .poster.dark{background:#0b0b0b;color:#fff}
@@ -51,21 +93,14 @@ html,body{background:${dark ? "#0b0b0b" : "#fff"}}
 .record{position:absolute;display:block}
 .window{position:absolute;overflow:hidden;border-radius:18px;border:1px solid rgba(0,0,0,.28);background:#fff}
 .dark .window{border-color:rgba(255,255,255,.36)}
-.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0}
+.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0;transform:scale(${WINDOW.scale}) translateY(${-look.from}px)}
 img.screen{display:block}
 ${DRAWN_STYLE}
 </style></head><body>
-<div class="poster${dark ? " dark" : ""}">${place < 3 ? record(place, high, ingredients.favicon) : ""}<div class="headline">${escape(HEADLINE[image](texts))}</div>${window(image, high, texts, ingredients)}</div>
+<div class="poster${look.dark ? " dark" : ""}">${look.dark ? "" : record(IMAGES.indexOf(image), high, ingredients.favicon)}<div class="headline">${escape(look.headline(texts))}</div>${window(look.screen({ texts, ingredients, high }))}</div>
 </body></html>
 `;
 }
-
-const HEADLINE: Record<Image, (texts: Texts) => string> = {
-  share: (texts) => texts.listingShareHeadline,
-  send: (texts) => texts.listingSendHeadline,
-  pick: (texts) => texts.listingPickHeadline,
-  search: (texts) => texts.listingSearchHeadline,
-};
 
 /**
  * One record across the first three images: each shows its own part, as if the three lay side by side with the
@@ -81,43 +116,18 @@ function record(place: number, high: number, favicon: string): string {
   return recordShapes(favicon).replace("<svg ", `<svg class="record" width="${box}" height="${box}" style="left:${centre.x - box / 2}px;top:${centre.y - box / 2}px" `);
 }
 
-/** The favicon without its rounded white ground. */
-export function recordShapes(favicon: string): string {
-  const grounds = favicon.match(/<rect\b[^>]*\/>/g) ?? [];
-  if (grounds.length !== 1) throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
-  return favicon.replace(grounds[0]!, "");
-}
-
-/**
- * Each image's window onto its screen, in the same place on all four: under a headline of two lines, and ending
- * above the bottom, where the record shows as one band across the first three.
- */
-const WINDOW = { top: 170, height: 410, scale: 0.72 };
-
-/** The part of each screen the window shows: from this far down the screen. */
-const FROM: Record<Image, number> = {
-  // The sheet, and the music app under it.
-  share: 141,
-  // The chat's last messages.
-  send: 141,
-  // From the song's name to More apps: the music apps are what the image is about.
-  pick: 200,
-  // The wordmark, the words typed and the Suggestions.
-  search: 120,
-};
-
-function window(image: Image, high: number, texts: Texts, ingredients: Ingredients): string {
+function window(screen: string): string {
   const { top, height, scale } = WINDOW;
   const width = Math.round(WIDE * scale);
-  const left = (WIDE - width) / 2;
-  const style = `transform:scale(${scale}) translateY(${-FROM[image]}px)`;
-  const screen =
-    image === "pick"
-      ? `<img class="screen" style="${style}" src="${ingredients.bopPage}" alt="">`
-      : image === "search"
-        ? `<img class="screen" style="${style}" src="${ingredients.songSearch}" alt="">`
-        : `<div class="screen drawn${image === "send" ? " chat" : ""}" style="${style};height:${high}px">${image === "share" ? shareSheet(ingredients.favicon) : chat(texts)}</div>`;
-  return `<div class="window" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">${screen}</div>`;
+  return `<div class="window" style="left:${(WIDE - width) / 2}px;top:${top}px;width:${width}px;height:${height}px">${screen}</div>`;
+}
+
+function picture(src: string): string {
+  return `<img class="screen" src="${src}" alt="">`;
+}
+
+function drawn(kind: string, high: number, content: string): string {
+  return `<div class="screen drawn${kind}" style="height:${high}px">${content}</div>`;
 }
 
 const SONG = "Blade Runner Blues";

@@ -50,7 +50,7 @@ export async function writeIcons({ favicon, ios }: { favicon: string; ios: strin
  * The favicon without its rounded white ground: an app icon's ground fills the square, since iOS
  * and the launchers round the corners themselves.
  */
-function recordShapes(favicon: string): string {
+export function recordShapes(favicon: string): string {
   const grounds = favicon.match(/<rect\b[^>]*\/>/g) ?? [];
   if (grounds.length !== 1) throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
   return favicon.replace(grounds[0]!, "");

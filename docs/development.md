@@ -25,7 +25,8 @@
   each build's texts from them into `generated/`, the iOS boppin app's String Catalog into
   `ios/BoppinKit/`, and the store listings into `ios/fastlane/metadata/` and
   `android/fastlane/metadata/android/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
-  `@boppin/texts/website`, so a text change counts as a change of all three.
+  `@boppin/texts/website`, so a text change counts as a change of all three. The tools read the
+  store listing images' texts as `@boppin/texts/listing`.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `android/`: no Android boppin app yet, only Google Play's listing, which the texts script writes.
@@ -263,7 +264,8 @@ uncommitted (needs Chromium: `mise run browsers`):
 mise run //tools:listing out
 ```
 
-It writes `out/listing/<commit sha>/app-store/<locale>/<number>-<width>x<height>.png`. Look at every
+It writes `out/listing/<commit sha>/app-store/<locale>/<number>-<width>x<height>.png`, or with
+uncommitted changes `out/listing/uncommitted/…`, to look at and never to push. Look at every
 image, add each under the same path on the `screenshots` branch (its `CLAUDE.md` says how; name the
 commit `Listing images of <commit sha>`), put `<commit sha>` as the one line of
 `tools/listing/images.txt`, and link every image in the PR for the owner to look at.

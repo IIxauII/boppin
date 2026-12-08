@@ -1,15 +1,16 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { TEXTS } from "@boppin/texts/listing";
+import { TEXTS, type Language } from "@boppin/texts/listing";
 import { describe, expect, it } from "vitest";
+import { recordShapes } from "../icons.ts";
 import { checkPng, plan, SCALE, screensPaths } from "../listing/make.ts";
-import { IMAGES, posterPage, recordShapes, type Image } from "../listing/poster.ts";
+import { IMAGES, posterPage, type Image } from "../listing/poster.ts";
 
 const FAVICON = readFileSync(fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url)), "utf8");
 const INGREDIENTS = { bopPage: "data:image/png;base64,BOP", songSearch: "data:image/png;base64,SEARCH", favicon: FAVICON, font: "data:font/woff2;base64,FONT" };
 
-function page(image: Image, language: "en" | "de" = "en"): string {
-  return posterPage({ image, size: { width: 1320, height: 2868 }, scale: SCALE, language, texts: TEXTS[language], ingredients: INGREDIENTS });
+function page(image: Image, language: Language = "en"): string {
+  return posterPage({ image, size: { width: 1320, height: 2868 }, scale: SCALE, language, ingredients: INGREDIENTS });
 }
 
 /** A PNG's signature and IHDR chunk, which is all `checkPng` reads. */
@@ -76,7 +77,9 @@ describe("a listing image's page", () => {
   });
 
   it("draws the record from the favicon without its ground, and refuses a favicon it can't read", () => {
-    expect(recordShapes(FAVICON)).not.toContain("<rect");
+    // The chat's image has the record and no other drawing of the favicon.
+    expect(page("send")).toContain('<svg class="record"');
+    expect(page("send")).not.toContain("<rect");
     expect(() => recordShapes(FAVICON.replace(/<rect[^>]*\/>/, ""))).toThrow("one <rect>");
   });
 });

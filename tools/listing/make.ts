@@ -1,12 +1,13 @@
 // usage: node tools/listing/make.ts <out-dir>
 // Makes the store listing's images, laid out by poster.ts and taken in Chromium, into
 // <out-dir>/listing/<commit sha>/<store>/<locale>/: the same paths as on the screenshots branch, where they go
-// next. The Bop page and Song search come from the iOS Screens references that ios/references.txt names.
+// next; from a tree with uncommitted changes, into <out-dir>/listing/uncommitted/ instead. The Bop page and Song
+// search come from the iOS Screens references that ios/references.txt names.
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TEXTS, type Language } from "@boppin/texts/listing";
+import type { Language } from "@boppin/texts/listing";
 import { IMAGES, posterPage, type Ingredients, type Size } from "./poster.ts";
 
 /** Each store's sizes, largest first. Apple takes the 6.9" and the 6.3" iPhone (1320 x 2868 and 1206 x 2622). */
@@ -34,7 +35,7 @@ export interface Shot {
   path: string;
 }
 
-/** Every image of a set: for each store, locale and size, the four in order. */
+/** In the order a store shows them, so each file's number is its place. */
 export function plan(): Shot[] {
   return Object.entries(STORES).flatMap(([store, sizes]) =>
     Object.keys(LOCALES).flatMap((locale) =>
@@ -64,7 +65,6 @@ export function checkPng(png: Buffer, size: Size): void {
   if (depth !== 8 || colour !== 2) throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
 }
 
-/** The Screens pictures of the boppin app's two screens, as the references commit holds them, for each language. */
 export function screensPaths(references: string, language: Language): { bopPage: string; songSearch: string } {
   const at = (screen: string) => `references/ios/${references}/ios-listing-${screen}-${language}-light.png`;
   return { bopPage: at("bop-page"), songSearch: at("song-search") };
@@ -78,7 +78,11 @@ async function make(out: string): Promise<void> {
   const root = fileURLToPath(new URL("../..", import.meta.url));
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
   const commit = git("rev-parse", "HEAD").toString().trim();
-  if (git("status", "--porcelain").length > 0) console.warn(`The working tree has changes, so these images aren't of ${commit} alone: commit them before you push the set.`);
+  // Under a commit's name, a set from uncommitted work would show what that commit never held, and the
+  // screenshots branch keeps a folder for good.
+  const uncommitted = git("status", "--porcelain").length > 0;
+  if (uncommitted) console.warn("The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.");
+  const folder = uncommitted ? "uncommitted" : commit;
   git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
   const references = (await readFile(join(root, "ios/references.txt"), "utf8")).trim();
   const font = await readFile(fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")));
@@ -98,7 +102,7 @@ async function make(out: string): Promise<void> {
     for (const shot of plan()) {
       const language = LOCALES[shot.locale];
       const page = await browser.newPage({ viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE }, deviceScaleFactor: SCALE });
-      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, texts: TEXTS[language], ingredients: ingredients[language]! }));
+      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, ingredients: ingredients[language]! }));
       // A string, not a function: the folder's types are Node's, with no DOM.
       await page.evaluate("document.fonts.ready.then(() => true)");
       const png = await page.screenshot({ type: "png" });
@@ -108,7 +112,7 @@ async function make(out: string): Promise<void> {
       } catch (error) {
         throw new Error(`${shot.path}: ${error instanceof Error ? error.message : error}`, { cause: error });
       }
-      const file = join(out, "listing", commit, shot.path);
+      const file = join(out, "listing", folder, shot.path);
       await mkdir(join(file, ".."), { recursive: true });
       await writeFile(file, png);
       console.log(`Wrote ${file}`);
