@@ -1,6 +1,6 @@
 // Change this page, and LAST_UPDATED, whenever boppin starts storing, reading or sending something
-// new: a cookie, browser storage, a new field in a bop or a log line, a new service that receives
-// data. Its texts are the privacy… ones in libs/texts, in both languages, and neither language is
+// new: a cookie, browser storage, a value a boppin app keeps on the device or sends, a new field in a
+// bop or a log line, a new service that receives data. Its texts are the privacy… ones in libs/texts, in both languages, and neither language is
 // the binding one. It covers YouTube's Developer Policies III.A.1 and III.A.2 and the GDPR's
 // information duties.
 
@@ -37,7 +37,6 @@ function body(language: Language): SafeHtml {
 
   <h3 id="apps">${t.privacyAppsHeading}</h3>
   <p>${t.privacyAppsSent}</p>
-  <p>${t.privacyAppsLogs}</p>
   <p>${t.privacyAppsDevice}</p>
   <p>${t.privacyAppsCovers}</p>
 

@@ -1051,12 +1051,13 @@ describe("GET /privacy", () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     const apps = /<h3 id="apps">In the apps<\/h3>([\s\S]*?)<h[23] /.exec(page)?.[1] ?? "";
-    expect(apps).toContain("the text you share or paste, and the words you type into its search");
-    expect(apps).toContain("in the body of the request, never in its address");
-    expect(apps).toContain("logged like any other, with your IP address, and one in ten is traced");
-    expect(apps).toContain("whether the first-open slides were shown");
-    expect(apps).toContain("the music app you chose to open boppin links in");
-    expect(apps).toContain("cover art straight from the music app it came from");
+    expect(apps).toContain("the text you share or paste and the words you type into its paste box");
+    expect(apps).toContain("They go inside the request, not in its address, so the request log doesn&#39;t hold them.");
+    expect(apps).toContain("The log does hold your IP address, and one request in ten also gets a trace (see Request logs).");
+    expect(apps).toContain("the music app you chose for boppin links, and whether you have seen the first-open slides and the app&#39;s one question");
+    expect(apps).toContain("Cover art loads straight from the music apps&#39; servers.");
+    expect(apps).not.toContain("crash");
+    expect(apps).not.toContain("as described under");
     expect(page).toContain("the song links people pasted or shared for it");
   });
 
@@ -1064,8 +1065,10 @@ describe("GET /privacy", () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     expect(page).toContain('id="song-search"');
-    expect(page).toContain("boppin keeps none of the words you type");
-    expect(page).toContain("a trace can hold the addresses boppin called, so for a song search the words you typed, and for a pasted short link the link as pasted");
+    expect(page).toContain("boppin&#39;s own log line for a song search holds only how many characters the words had and how many songs came back; a trace of one request in ten can hold the words (see Request logs).");
+    expect(page).toContain("a trace can hold the addresses boppin called, such as the words of a song search.");
+    expect(page).not.toContain("keeps none");
+    expect(page).not.toContain("short link the link as pasted");
     expect(page).toContain("counts the song searches from each IP address for one minute, then drops the count");
     expect(page).toContain("Deezer receives the words of a song search");
   });
@@ -1080,12 +1083,12 @@ describe("GET /privacy", () => {
     expect(page).not.toMatch(/\[[A-Z ]+\]/);
   });
 
-  it("gives boppin's address as the contact and the public tracker as a second route for bugs, before what boppin keeps", async () => {
+  it("gives boppin's address as the contact and the public issue list as a second route for bugs, before what boppin keeps", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
     const contact = /<h2 id="contact">Contact<\/h2>([\s\S]*?)<h2 /.exec(page)?.[1] ?? "";
-    expect(contact).toContain('write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.');
-    expect(contact).toContain('To report a bug, you can also open an issue on <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker</a>; everything there is public.');
+    expect(contact).toContain('Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.');
+    expect(contact).not.toContain("tracker");
     expect(page.indexOf('id="contact"')).toBeLessThan(page.indexOf('id="what"'));
   });
 
@@ -1108,20 +1111,20 @@ describe("the privacy page's language", () => {
     '<p class="updated">Zuletzt aktualisiert am 8. Dezember 2026</p>',
     '<h3 id="saved-music-app">Das Cookie für die gespeicherte Musik-App</h3>',
     "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
-    "boppin speichert keines der Wörter, die du tippst",
+    "Die eigene Logzeile von boppin für eine Songsuche enthält nur, wie viele Zeichen die Wörter hatten und wie viele Songs zurückkamen; die Aufzeichnung einer von zehn Anfragen kann die Wörter enthalten (siehe Anfrage-Logs).",
+    "eine Aufzeichnung kann die Adressen enthalten, die boppin aufgerufen hat, etwa die Wörter einer Songsuche.",
     "zählt boppin die Songsuchen von jeder IP-Adresse eine Minute lang",
     "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
     '<h3 id="apps">In den Apps</h3>',
-    "den Text, den du teilst oder einfügst, und die Wörter, die du in ihre Suche tippst",
-    "im Inhalt der Anfrage, nie in ihrer Adresse",
-    "wie jede andere protokolliert, mit deiner IP-Adresse, und eine von zehn wird aufgezeichnet",
-    "ob die Folien beim ersten Öffnen gezeigt wurden",
-    "Cover direkt von der Musik-App, von der es kommt",
+    "den Text, den du teilst oder einfügst, und die Wörter, die du in ihr Feld tippst",
+    "Sie stehen im Inhalt der Anfrage, nicht in ihrer Adresse, also enthält das Anfrage-Log sie nicht.",
+    "Das Log enthält aber deine IP-Adresse, und eine von zehn Anfragen wird außerdem aufgezeichnet (siehe Anfrage-Logs).",
+    "die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen und die eine Frage der App gesehen hast",
+    "Cover laden direkt von den Servern der Musik-Apps.",
     "boppin nutzt die YouTube API Services.",
     "Diese Seite gilt für boppin.de und die boppin-Apps.",
     '<h2 id="contact">Kontakt</h2>',
-    'schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
-    'Einen Fehler kannst du auch als Issue im <a href="https://github.com/IIxauII/boppin/issues">öffentlichen Tracker von boppin</a> melden; dort ist alles öffentlich.',
+    'Schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Fehler kannst du auch in der <a href="https://github.com/IIxauII/boppin/issues">öffentlichen Issue-Liste von boppin auf GitHub</a> melden.',
     'Um sie zu nutzen oder um Daten über dich oder einen Bop löschen zu lassen, schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
     '<a href="https://www.google.com/policies/privacy">Datenschutzerklärung von Google</a>',
     '<a href="https://www.youtube.com/t/terms">Nutzungsbedingungen von YouTube</a>',
@@ -1136,12 +1139,11 @@ describe("the privacy page's language", () => {
     '<p class="updated">Last updated 8 December 2026</p>',
     '<h3 id="saved-music-app">The Saved music app cookie</h3>',
     "It holds only that app&#39;s name, for example <code>spotify</code>",
-    "boppin keeps none of the words you type",
+    "a trace of one request in ten can hold the words (see Request logs).",
     "The logs and traces are deleted after 7 days.",
     "This page covers boppin.de and the boppin apps.",
     '<h2 id="contact">Contact</h2>',
-    'write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>.',
-    'To report a bug, you can also open an issue on <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker</a>; everything there is public.',
+    'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.',
     '<h3 id="apps">In the apps</h3>',
     '<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>',
     '<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>',
