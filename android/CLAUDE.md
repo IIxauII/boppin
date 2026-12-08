@@ -1,9 +1,9 @@
 ## The Android boppin app
 
 Jetpack Compose with Material 3, Android 8 and up (`minSdk` 26), targeting the newest SDK. One `:app`
-module, Kotlin DSL. Its libraries are AndroidX, Compose and coroutines; OkHttp, Coil and
-kotlinx.serialization come when a ticket first needs them (#53). No other library, no crash or
-analytics library, and no GPL or AGPL code from anyone else.
+module, Kotlin DSL. Its libraries are AndroidX and Compose; coroutines, OkHttp, Coil and
+kotlinx.serialization come when a ticket first needs them, and JUnit is for the unit tests alone
+(#53). No other library, no crash or analytics library, and no GPL or AGPL code from anyone else.
 
 - `gradle.properties`: the application ID (`boppin.applicationId`) and the version numbers
   (`boppin.versionName`, `boppin.versionCode`). They live here, not in a build file, so no release
@@ -14,7 +14,8 @@ analytics library, and no GPL or AGPL code from anyone else.
 - `gradlew`, `gradlew.bat` and `gradle/wrapper/`: the Gradle wrapper. A new Gradle version changes
   `distributionUrl` and `distributionSha256Sum` in `gradle-wrapper.properties` and the jar; the
   Android Build workflow fails on a jar whose checksum isn't the one Gradle published for that version.
-- `app/build.gradle.kts`: the app's build. `compileSdk` and `targetSdk` are the newest SDK.
+- `app/build.gradle.kts`: the boppin app's build. `compileSdk` is the newest SDK with its minor
+  release, which Compose asks for; `targetSdk` is the same SDK, and a target has no minor part.
 - `app/src/main/`: the boppin app. `MainActivity` draws edge to edge, and nothing opts out of what
   the newest target requires: no `android:enableOnBackInvokedCallback="false"` in the manifest and
   no `onBackPressed`, so Back is the system's, taken through Compose's `BackHandler` where a screen
@@ -32,8 +33,9 @@ skips that work when `mise run --affected` finds the Android boppin app unaffect
 (`gh run view <id> --log-failed`): a failing test prints its whole failure there. `mise run check`
 builds nothing here.
 
-Usage reporting is off in every tool with a switch (#53). Gradle publishes a Build Scan only when
-asked with `--scan`: never pass it, and add no Develocity plugin.
+Usage reporting is off in every tool with a switch (#53): `gradle.properties` stops Kotlin's Gradle
+plugin writing its usage statistics. Gradle publishes a Build Scan only when asked with `--scan`:
+never pass it, and add no Develocity plugin.
 
 mise knows this folder only from `[monorepo.projects."custom:android"]` in the root `mise.toml`: a
 library the Android boppin app starts reading goes in its `depends_add`, so a change to that library

@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "de.boppin"
-    // Compose refuses to build against less than SDK 37.1. A target SDK has no minor part.
+    // The newest SDK with its newest minor release: Compose refuses to build against less than
+    // 37.1. A target SDK has no minor part.
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
