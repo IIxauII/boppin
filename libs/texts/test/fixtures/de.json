@@ -7,5 +7,6 @@
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,hören,lied" },
   "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "Ein Link.\n\nJEDE APP\nEr öffnet dort, wo du hörst." },
   "appStoreReleaseNote": { "builds": ["appStore"], "text": "Fehlerbehebungen und Verbesserungen." },
+  "shareHeadline": { "builds": ["listing"], "text": "Teilen." },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" }
 }

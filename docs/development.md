@@ -25,14 +25,15 @@
   each build's texts from them into `generated/`, the iOS boppin app's String Catalog into
   `ios/BoppinKit/`, and the store listings into `ios/fastlane/metadata/` and
   `android/fastlane/metadata/android/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
-  `@boppin/texts/website`, so a text change counts as a change of all three.
+  `@boppin/texts/website`, so a text change counts as a change of all three. The tools read the
+  store listing images' texts as `@boppin/texts/listing`.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `android/`: no Android boppin app yet, only Google Play's listing, which the texts script writes.
 - `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
-  `website/public/favicon.svg`, and for the boppin apps' Screens workflows the picture comparison
-  and the stand-in server.
+  `website/public/favicon.svg`, the store listing images' tool (`listing/`), and for the boppin apps'
+  Screens workflows the picture comparison and the stand-in server.
 
 Each folder is a pnpm workspace package with its own `package.json` and `mise.toml`. One
 `pnpm-lock.yaml`, `GLOSSARY.md` and `docs/adr/` serve the whole repo.
@@ -117,8 +118,9 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
 ```
 
-- `builds` names every build that uses the text: `worker`, `website`, `ios`, and the store listings
-  `appStore` and `googlePlay`. The script writes a text only into the builds it names, so a build
+- `builds` names every build that uses the text: `worker`, `website`, `ios`, the store listings
+  `appStore` and `googlePlay`, and `listing`, the store listing images' headlines and the words on
+  their drawn screens. The script writes a text only into the builds it names, so a build
   that doesn't name it can't use it.
 - A listing text fills one field of each store it names, fixed in `STORES` in
   `libs/texts/generate.mjs` with the store's limit: `storeDescription` is both stores'
@@ -244,6 +246,29 @@ run then goes on to TestFlight, where the owner is the only internal tester:
   run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
   about a day behind a release; until then the list also holds that release's features. When the
   lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
+
+### Store listing images
+
+The App Store shows four images in each language, one poster strip with a record running across the
+first three: the share sheet and the chat are drawn, the Bop page and Song search are the iOS
+Screens run's `ios-listing-*` pictures from the references `ios/references.txt` names. A set is 16
+images: two languages, Apple's two iPhone sizes (1320 x 2868 and 1206 x 2622), four each. Their
+headlines and the chat's reply are texts for `listing` in `libs/texts/`. `tools/listing/poster.ts`
+lays each image out as HTML and `tools/listing/make.ts` takes it in Chromium. The live set is on the
+`screenshots` branch at `listing/<commit sha>/`, and `tools/listing/images.txt` names that commit.
+
+Make a new set when a shown screen, a headline or the layout changes, from a commit with nothing
+uncommitted (needs Chromium: `mise run browsers`):
+
+```
+mise run //tools:listing out
+```
+
+It writes `out/listing/<commit sha>/app-store/<locale>/<number>-<width>x<height>.png`, or with
+uncommitted changes `out/listing/uncommitted/…`, to look at and never to push. Look at every
+image, add each under the same path on the `screenshots` branch (its `CLAUDE.md` says how; name the
+commit `Listing images of <commit sha>`), put `<commit sha>` as the one line of
+`tools/listing/images.txt`, and link every image in the PR for the owner to look at.
 
 ### Sign the iOS app
 

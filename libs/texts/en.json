@@ -167,5 +167,10 @@
   "privacyUrl": { "builds": ["appStore"], "text": "https://boppin.de/privacy" },
   "supportUrl": { "builds": ["appStore"], "text": "https://boppin.de/support" },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
-  "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Share a song as one short link. Friends open it in the music app they use." }
+  "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Share a song as one short link. Friends open it in the music app they use." },
+  "listingShareHeadline": { "builds": ["listing"], "text": "Share a bop." },
+  "listingSendHeadline": { "builds": ["listing"], "text": "Send." },
+  "listingPickHeadline": { "builds": ["listing"], "text": "Pick your app." },
+  "listingSearchHeadline": { "builds": ["listing"], "text": "Search bops." },
+  "listingChatReply": { "builds": ["listing"], "text": "that's a bop!" }
 }

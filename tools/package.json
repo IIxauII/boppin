@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Scripts that are no build of their own: the Live checks, the deploy's smoke check, the PR title check, the icon script, and the Screens workflows' picture comparison and stand-in server.",
+  "description": "Scripts that are no build of their own: the Live checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, and the Screens workflows' picture comparison and stand-in server.",
   "scripts": {
     "test": "vitest run",
     "coverage": "vitest run --coverage",
@@ -12,6 +12,8 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@boppin/texts": "workspace:*",
+    "@fontsource-variable/inter": "^5.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
