@@ -170,8 +170,9 @@ private struct RetryingCover<Content: View>: View {
     }
 }
 
-/// boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded.
-private struct Sleeve: View {
+/// boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded: boppin's
+/// missing-cover drawing, which a Screens run's Suggestions show too.
+struct Sleeve: View {
     let art: Image?
 
     var body: some View {

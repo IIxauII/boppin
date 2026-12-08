@@ -59,6 +59,17 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(await (await suggest("blinding lights")).json()).toEqual(answer("isrc.json").body);
   });
 
+  it("answers words with the answer named for them, so a UI test's Paste box shows the words a person types", async () => {
+    const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
+    standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`, `${libs}paste/answers/saved`] });
+    const suggest = (text: string) => fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"));
+
+    expect(await (await suggest("vangelis blade")).json()).toEqual(answer("vangelis-blade.json").body);
+    expect(await (await suggest(" Vangelis  Blade ")).json()).toEqual(answer("vangelis-blade.json").body);
+    expect(await (await suggest("vangelis bla")).json()).toEqual(answer("isrc.json").body);
+  });
+
   it("answers with a hand-written answer only when a pasted stand-in.test link names it, its byHand note left out as the Worker would", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`, `${libs}paste/answers/by-hand`] });
@@ -69,9 +80,10 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(made.status).toBe(200);
     expect(await made.json()).toEqual(byHand.body);
 
-    const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
-    const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
-    expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+    for (const unnamed of [await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), await paste("unknown music app")]) {
+      const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
+      expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+    }
   });
 
   it("holds a hand-written answer for its holdSeconds, so a UI test sees a wait", async () => {

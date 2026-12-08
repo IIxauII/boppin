@@ -22,11 +22,13 @@ private let rickAstley = URL(string: "https://open.spotify.com/track/4uLU6hMCjMI
 
 @Test func everySavedBopIsMade() async throws {
     let files = try Answers.files(in: "bop/answers/saved/v1/bops")
-    #expect(files.count == 4)
+    #expect(files.count == 5)
     for file in files {
         let paste = try await Answers.api(answering: file).makeBop(from: rickAstley.absoluteString)
         guard case .made(let bop, _) = paste else { Issue.record("\(file) refused: \(paste)"); continue }
-        #expect(bop.title == "Never Gonna Give You Up", "\(file)")
+        // The store listing's song is the one other song among them.
+        let song = file.hasSuffix("/store-listing-song.json") ? "Blade Runner Blues" : "Never Gonna Give You Up"
+        #expect(bop.title == song, "\(file)")
     }
 }
 

@@ -89,15 +89,18 @@ private struct RowStyle: ButtonStyle {
     }
 }
 
-/// The cover from the music app, on the empty sleeve while it loads. A Screens run shows the sleeve alone: the
-/// covers come from Deezer, not the stand-in, and would make a picture depend on Deezer's answer and its timing.
+/// The cover from the music app, on the empty sleeve while it loads. A Screens run shows boppin's missing-cover
+/// drawing, as its Bop page does: the covers come from Deezer, not the stand-in, and would make a picture depend on
+/// Deezer's answer and its timing; and the store listing's pictures, taken in a Screens run, may show no album cover.
 private struct Cover: View {
     let url: URL?
 
     var body: some View {
         let sleeve = RoundedRectangle(cornerRadius: 4).fill(Color(uiColor: .secondarySystemBackground))
         Group {
-            if let url, !BuildSettings.main.screensRun {
+            if BuildSettings.main.screensRun {
+                Sleeve(art: nil)
+            } else if let url {
                 AsyncImage(url: url) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
