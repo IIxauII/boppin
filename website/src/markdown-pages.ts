@@ -21,7 +21,7 @@ Post the form field \`url\` (\`application/x-www-form-urlencoded\`) to ${origin}
 - A song link answers with a redirect to its bop page, which gives its short link.
 - A song's name is refused: finding a song by name takes the landing page's script.
 
-${mdLink("Privacy and terms", `${origin}/privacy`)}`;
+${mdLink(TEXTS.en.privacyTitle, `${origin}/privacy`)}`;
 }
 
 export function landingMarkdown(context: LandingContext, error: string | null): string {

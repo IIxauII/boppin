@@ -56,7 +56,7 @@ const LOGO = trusted(
 
 // YouTube's Developer Policies III.A.2 ask for the privacy policy to be easy to reach at all times.
 export function privacyLink(language: Language): SafeHtml {
-  return html`<a href="/privacy">${TEXTS[language].privacyLink}</a>`;
+  return html`<a href="/privacy">${TEXTS[language].privacyTitle}</a>`;
 }
 
 export function wordmark(language: Language): SafeHtml {

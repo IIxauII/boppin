@@ -1,28 +1,32 @@
 // Change this page, and LAST_UPDATED, whenever boppin starts storing, reading or sending something
-// new: a cookie, browser storage, a new field in a bop or a log line, a new service that receives
-// data. Its texts are the privacy… ones in libs/texts, in both languages, and neither language is
-// the binding one. It covers YouTube's Developer Policies III.A.1 and III.A.2 and the GDPR's
-// information duties.
+// new: a cookie, browser storage, a value a boppin app keeps on the device or sends, a new field in a
+// bop or a log line, a new service that receives data. Its texts are the privacy… ones in
+// libs/texts, in both languages, and neither language is the binding one. It covers YouTube's
+// Developer Policies III.A.1 and III.A.2 and the GDPR's information duties.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { CONTACT } from "./contact";
+import { CONTACT, TRACKER } from "./contact";
 import { html, link, withMarkup, type SafeHtml } from "./html";
 import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
-const LAST_UPDATED = new Date("2026-12-02T00:00:00Z");
+const LAST_UPDATED = new Date("2026-12-08T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 
 function body(language: Language): SafeHtml {
   const t = TEXTS[language];
+  const email = link(`mailto:${CONTACT}`, CONTACT);
   const date = new Intl.DateTimeFormat(DATE_LOCALES[language], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(LAST_UPDATED);
   return html`<main class="doc-wrap">
   ${wordmark(language)}
   <h1>${t.privacyTitle}</h1>
   <p class="updated">${t.privacyUpdated({ date })}</p>
   <p>${t.privacyIntro}</p>
+
+  <h2 id="contact">${t.privacyContactHeading}</h2>
+  <p>${withMarkup(t.privacyContactWhat, { email, tracker: link(TRACKER, t.privacyTrackerLink) })}</p>
 
   <h2 id="what">${t.privacyKeptHeading}</h2>
 
@@ -31,6 +35,11 @@ function body(language: Language): SafeHtml {
   <p>${t.privacyCookieRemove}</p>
   <p>${t.privacyCookieWhy}</p>
 
+  <h3 id="apps">${t.privacyAppsHeading}</h3>
+  <p>${t.privacyAppsSent}</p>
+  <p>${t.privacyAppsDevice}</p>
+  <p>${t.privacyAppsCovers}</p>
+
   <h3 id="bops">${t.privacyBopsHeading}</h3>
   <p>${t.privacyBopsWhat}</p>
   <p>${t.privacyBopsKept}</p>
@@ -38,6 +47,7 @@ function body(language: Language): SafeHtml {
 
   <h3 id="song-search">${t.privacySearchHeading}</h3>
   <p>${t.privacySearchWhat}</p>
+  <p>${t.privacySearchLimit}</p>
   <p>${t.privacySearchWhy}</p>
 
   <h3 id="country">${t.privacyCountryHeading}</h3>
@@ -63,10 +73,8 @@ function body(language: Language): SafeHtml {
 
   <h2 id="rights">${t.privacyRightsHeading}</h2>
   <p>${t.privacyRightsWhat}</p>
+  <p>${withMarkup(t.privacyRightsHow, { email })}</p>
   <p>${t.privacyRightsComplain}</p>
-
-  <h2 id="contact">${t.privacyContactHeading}</h2>
-  <p>${withMarkup(t.privacyContactWhat, { email: link(`mailto:${CONTACT}`, CONTACT) })}</p>
 
   <h2 id="terms">${t.privacyTermsHeading}</h2>
   <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
