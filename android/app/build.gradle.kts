@@ -7,7 +7,12 @@ plugins {
 
 android {
     namespace = "de.boppin"
-    compileSdk = 37
+    // Compose refuses to build against less than SDK 37.1. A target SDK has no minor part.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = providers.gradleProperty("boppin.applicationId").get()
