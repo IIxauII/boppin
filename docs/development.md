@@ -273,13 +273,13 @@ With the switch on, `upload` goes on after TestFlight (the `review` lane in `ios
   branch, the commit `tools/listing/images.txt` names, fetched before any key is read. The images
   replace the ones the version had in each language.
 - The notes for Apple's reviewer above go in App Review's notes; the contact stays as the owner set it.
-- A merge that lands while a version is waiting for review, in review, or turned down by Apple takes
-  that version out of review, and fastlane gives it the new number and build and submits it again,
-  so review starts over. The same for a version Apple approved and the owner hasn't released; if
-  Apple refuses that, the run stops and its summary says to remove it from review by hand. A replaced
-  version keeps its tag and never becomes public.
-- Afterwards it checks that the version waits for review with this build and manual release, and says
-  so in the run's summary.
+- A merge that lands while a version is waiting for review or in review, or while Apple's rejection of
+  it awaits an answer, withdraws that version's submission, and fastlane gives it the new number and
+  build and submits it again, so review starts over. The same for a version Apple approved and the
+  owner hasn't released; if Apple refuses that, the run stops and its summary says to remove it from
+  review by hand. A replaced version keeps its tag and never becomes public.
+- Afterwards it checks that the version is waiting for or in review with this build and manual
+  release, and says so in the run's summary.
 
 ### Store listing images
 

@@ -22,49 +22,63 @@ def by_hand(step)
   UI.user_error!("By hand, then re-run all jobs: #{step}")
 end
 
-def wait_until(what, tries: 40)
+POLL_SECONDS = 15
+
+def wait_for(what, tries: 40)
   tries.times do
     return if yield
-    UI.message("Waiting until #{what}…")
-    sleep(15)
+    UI.message("Waiting for #{what}…")
+    sleep(POLL_SECONDS)
   end
-  UI.user_error!("Still not #{what} after #{tries * 15 / 60} minutes")
+  UI.user_error!("Gave up waiting for #{what} after #{tries * POLL_SECONDS / 60} minutes")
+end
+
+# A cancelled submission is CANCELING for a while, and only then is the version one deliver may change: rejected,
+# by Apple or the developer, or not yet submitted.
+def wait_out_of_review(submission, version)
+  submission_states = Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState
+  open = [submission_states::CANCELING, submission_states::WAITING_FOR_REVIEW, submission_states::IN_REVIEW,
+          submission_states::UNRESOLVED_ISSUES]
+  version_states = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+  editable = [version_states::DEVELOPER_REJECTED, version_states::REJECTED, version_states::METADATA_REJECTED,
+              version_states::INVALID_BINARY, version_states::PREPARE_FOR_SUBMISSION]
+  wait_for("iOS #{version&.version_string || '(no version named)'} to leave review") do
+    next false if open.include?(Spaceship::ConnectAPI::ReviewSubmission.get(review_submission_id: submission.id).state)
+    version.nil? ||
+      editable.include?(Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: version.id).app_version_state)
+  end
 end
 
 # A newer build replaces the version waiting for or in review, and one approved but not yet released (#52): taken out
 # of review here, before deliver runs. deliver renames the version it may edit before it takes anything out of
 # review, and counts one waiting for review as such a version.
 def take_out_of_review(app, platform, version)
-  states = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
   submission = app.get_in_progress_review_submission(platform: platform, includes: "appStoreVersionForReview")
   if submission
-    replaced = submission.app_store_version_for_review&.version_string || "(no version named)"
+    replaced = submission.app_store_version_for_review
     submission.cancel_submission
-    wait_until("iOS #{replaced} is out of review") { app.get_in_progress_review_submission(platform: platform).nil? }
-    say("Took iOS #{replaced} out of review, for #{version} to replace it.")
+    wait_out_of_review(submission, replaced)
+    say("Took iOS #{replaced&.version_string} out of review, for #{version} to replace it.")
   end
 
   approved = app.get_pending_release_app_store_version(platform: platform)
   return unless approved
 
-  # Read, not tried (#52): Apple's help lets the owner remove an approved version from review, and the review
-  # submission that brought it there is what is cancelled for one still in review.
+  # Untested against Apple: its help lets the owner remove an approved version from review, and cancelling the
+  # submission that brought it there is how one still in review is removed.
   begin
     submission = app.get_review_submissions(
       filter: { state: Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState::COMPLETE, platform: platform },
       includes: "appStoreVersionForReview",
-    ).find { |done| done.app_store_version_for_review&.id == approved.id }
+    ).find { |complete| complete.app_store_version_for_review&.id == approved.id }
     UI.user_error!("App Store Connect lists no review submission for it") unless submission
     submission.cancel_submission
-    wait_until("iOS #{approved.version_string} is out of review") do
-      Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: approved.id).app_version_state ==
-        states::DEVELOPER_REJECTED
-    end
   rescue => error
     by_hand("Apple approved iOS #{approved.version_string} and refused to take it out of review " \
             "(#{error.message}). In App Store Connect, open iOS #{approved.version_string} and remove it from " \
             "review, or release it.")
   end
+  wait_out_of_review(submission, approved)
   say("Took iOS #{approved.version_string}, approved and not yet released, out of review, for #{version} to replace it.")
 end
 
@@ -133,7 +147,7 @@ platform :ios do
   end
 
   # Once the owner has switched submission on: the build the testers lane sent, with the listing and the notes for
-  # Apple's reviewer. Manual release: the owner releases by hand after approval.
+  # Apple's reviewer.
   lane :review do
     app_store_connect_api_key
     bundle_id = ENV.fetch("BUNDLE_ID")
@@ -163,7 +177,7 @@ platform :ios do
     )
 
     submitted = nil
-    wait_until("iOS #{version} is waiting for review", tries: 8) do
+    wait_for("iOS #{version} to wait for review", tries: 8) do
       submitted = app.get_app_store_versions(filter: { versionString: version, platform: platform }).first
       [states::WAITING_FOR_REVIEW, states::IN_REVIEW].include?(submitted&.app_version_state)
     end
@@ -172,7 +186,8 @@ platform :ios do
       UI.user_error!("iOS #{version} is in review with build #{reviewed_build || '(none)'} and release " \
                      "#{submitted.release_type}, not build #{build_number} and manual release")
     end
-    say("iOS #{version} (#{build_number}) is waiting for App Review, with manual release: once Apple approves it, " \
+    say("iOS #{version} (#{build_number}) is #{submitted.app_version_state == states::IN_REVIEW ? 'in' : 'waiting for'} " \
+        "App Review, with manual release: once Apple approves it, " \
         "release it in App Store Connect.")
   end
 end

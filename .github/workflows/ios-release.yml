@@ -138,8 +138,8 @@ jobs:
             log_to_summary "**No iOS release** at $sha: $dry_run_answer."
           fi
 
-      # The owner's switch (docs/development.md): the repository variable IOS_SUBMISSION, on or off. A 0.x.y
-      # version stays on TestFlight even with the switch on: the store's first version is the owner's 1.0.0.
+      # The owner's switch (docs/development.md). A 0.x.y version stays on TestFlight even with it on: the store's
+      # first version is the owner's 1.0.0.
       - name: Whether the build goes to App Review
         id: submit
         if: steps.version.outputs.release == 'true'
@@ -337,6 +337,9 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.version.outputs.build }}
       SUBMIT: ${{ needs.version.outputs.submit }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
     steps:
       # For the Gemfile, the Fastfile, the export options and the listing's texts; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -556,13 +559,9 @@ jobs:
           APP_STORE_CONNECT_API_KEY_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
           IPA: ${{ steps.ipa.outputs.ipa }}
           BUNDLE_ID: ${{ steps.ipa.outputs.bundle_id }}
-          FASTLANE_SKIP_UPDATE_CHECK: "1"
-          FASTLANE_HIDE_CHANGELOG: "1"
-          FASTLANE_OPT_OUT_USAGE: "1"
         run: bundle exec fastlane testers
 
-      # The same build, once Apple has processed it. A version waiting for or in review, or approved and not yet
-      # released, is taken out of review for this one; it keeps its tag and never becomes public.
+      # The same build, once Apple has processed it; the lane replaces a version still in review.
       - name: Submit it to App Review
         id: review
         if: env.SUBMIT == 'true'
@@ -575,9 +574,6 @@ jobs:
           METADATA: ${{ github.workspace }}/ios/fastlane/metadata
           SCREENSHOTS: ${{ steps.listing.outputs.screenshots }}
           REVIEW_NOTES: ${{ needs.version.outputs.review_notes }}
-          FASTLANE_SKIP_UPDATE_CHECK: "1"
-          FASTLANE_HIDE_CHANGELOG: "1"
-          FASTLANE_OPT_OUT_USAGE: "1"
         run: bundle exec fastlane review
 
       - name: What to do after a failure
