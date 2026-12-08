@@ -201,7 +201,8 @@ run then goes on to TestFlight, where the owner is the only internal tester:
    certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
    the build to TestFlight with the App Manager key, with no notes for testers, and waits until Apple has
-   processed it.
+   processed it. It then writes to the run's summary the languages App Store Connect read in the build,
+   the list the App Store shows, and warns when English or German is missing.
 3. `tag`, with no store key and only write access to the repo: tags the commit `ios-v<version>`. A
    refused upload leaves no tag, so the next run counts everything since the last one again.
 

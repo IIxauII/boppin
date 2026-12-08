@@ -100,6 +100,17 @@ jobs:
           [ "$name" = AppIcon ] || { echo "::error::The boppin app's icon is \"$name\", not AppIcon"; exit 1; }
           echo "The boppin app's icon: $name"
 
+      # The texts are BoppinKit's, so these folders, holding only the app's name, are all that give the
+      # app's own bundle its languages, for the App Store's list (#163).
+      - name: The boppin app's own bundle is English and German
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
+          for language in en de; do
+            [ -f "$app/$language.lproj/InfoPlist.strings" ] \
+              || { echo "::error::The boppin app has no $language.lproj/InfoPlist.strings"; find "$app" -maxdepth 1; exit 1; }
+          done
+          echo "The boppin app's own bundle: en.lproj and de.lproj"
+
       # The share sheet lists it by this name, with the boppin app's icon. Texts reads BoppinKit's bundle,
       # which a share extension that links the package must carry too, or the Share entry stops on its first word.
       - name: The Share entry is in the boppin app, named boppin, with its texts

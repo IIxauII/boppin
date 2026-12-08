@@ -8,8 +8,9 @@
 	<string>$(BOPPIN_SCREENS_RUN)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<!-- The texts are in the BoppinKit bundle, so the app bundle has no .lproj: without this list the
-	     system takes the app for English only, never picks German and offers no language setting. -->
+	<!-- The texts are in the BoppinKit bundle, which doesn't count as the app's languages: this list, with
+	     the app bundle's own en.lproj and de.lproj (#163), lets the system pick German and offer a
+	     language setting. -->
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
