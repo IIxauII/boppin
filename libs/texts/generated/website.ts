@@ -302,7 +302,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     supportWrongSongHeading: "Ein Link öffnet den falschen Song oder gar keinen",
     supportWrongSongWhat: "Hat boppin einen Song in einer Musik-App nicht gefunden, sucht es erneut, wenn die Seite des Bops das nächste Mal geöffnet wird, frühestens einen Tag nach der letzten Suche. Öffnet ein Link den falschen Song, schreib boppin den kurzen Link des Bops und die Musik-App, in der er falsch ist.",
     supportWrongMusicAppHeading: "Links öffnen sich in der falschen Musik-App",
-    supportWrongMusicAppWhat: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“.",
+    supportWrongMusicAppWhat: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“.",
     supportContactHeading: "Kontakt",
     supportContactWhat: (values) => "Schreib an " + values.email + ", wenn du eine Frage zu boppin hast. Fehler und Ideen kannst du auch in " + values.tracker + " melden, wo alle sie lesen können.",
     supportTrackerLink: "boppins öffentlichem Tracker auf GitHub",

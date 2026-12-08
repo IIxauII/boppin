@@ -147,7 +147,7 @@
   "supportWrongSongHeading": { "builds": ["website"], "text": "Ein Link öffnet den falschen Song oder gar keinen" },
   "supportWrongSongWhat": { "builds": ["website"], "text": "Hat boppin einen Song in einer Musik-App nicht gefunden, sucht es erneut, wenn die Seite des Bops das nächste Mal geöffnet wird, frühestens einen Tag nach der letzten Suche. Öffnet ein Link den falschen Song, schreib boppin den kurzen Link des Bops und die Musik-App, in der er falsch ist." },
   "supportWrongMusicAppHeading": { "builds": ["website"], "text": "Links öffnen sich in der falschen Musik-App" },
-  "supportWrongMusicAppWhat": { "builds": ["website"], "text": "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“." },
+  "supportWrongMusicAppWhat": { "builds": ["website"], "text": "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“." },
   "supportContactHeading": { "builds": ["website"], "text": "Kontakt" },
   "supportContactWhat": { "builds": ["website"], "text": "Schreib an {email}, wenn du eine Frage zu boppin hast. Fehler und Ideen kannst du auch in {tracker} melden, wo alle sie lesen können." },
   "supportTrackerLink": { "builds": ["website"], "text": "boppins öffentlichem Tracker auf GitHub" }
