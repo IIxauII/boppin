@@ -61,8 +61,8 @@ platform :ios do
       find_build.call.add_beta_groups(beta_groups: groups_without_every_build) unless groups_without_every_build.empty?
       say("For the internal groups #{internal.map { |group| "\"#{group.name}\"" }.join(', ')} on TestFlight.")
     rescue => error
-      say("**Warning**: adding the build to the internal groups #{groups_without_every_build.map(&:name).join(', ')} " \
-          "failed (#{error.message}). Add it in App Store Connect › TestFlight.")
+      warn_owner("adding the build to the internal groups #{groups_without_every_build.map(&:name).join(', ')} " \
+                 "failed (#{error.message}). Add it in App Store Connect › TestFlight.")
     end
 
     # The App Store's list of the app's languages is Apple's reading of the build, not a setting (#163).
@@ -70,15 +70,16 @@ platform :ios do
       app_bundle = (find_build.call.build_bundles || []).find { |bundle| bundle.bundle_id == bundle_id }
       UI.user_error!("App Store Connect gives the build no bundle #{bundle_id}") unless app_bundle
       locales = app_bundle.locales || []
+      UI.user_error!("App Store Connect gives the build no languages yet") if locales.empty?
       missing = %w[en de].reject do |language|
         locales.any? { |locale| locale.downcase.split(/[-_]/).first == language }
       end
-      read = locales.empty? ? "no languages" : "the languages #{locales.join(', ')}"
+      languages_line = "App Store Connect reads the languages #{locales.join(', ')} in iOS #{version} (#{build_number})"
       if missing.empty?
-        say("App Store Connect reads #{read} in iOS #{version} (#{build_number}).")
+        say("#{languages_line}.")
       else
-        warn_owner("App Store Connect reads #{read} in iOS #{version} (#{build_number}), without " \
-                   "#{missing.join(' and ')}: the App Store would list the boppin app without them (#163).")
+        warn_owner("#{languages_line}, without #{missing.join(' and ')}: " \
+                   "the App Store would list the boppin app without them (#163).")
       end
     rescue => error
       warn_owner("reading the build's languages from App Store Connect failed (#{error.message}).")
