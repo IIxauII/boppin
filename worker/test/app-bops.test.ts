@@ -5,6 +5,8 @@ import type { BopAnswer } from "../src/app-endpoints";
 import { createRouter } from "../src/router";
 import { resetBops, storedTables, testStart } from "./bops";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
+import deezerBladeRunnerBluesJson from "./fixtures/deezer-track-blade-runner-blues.json?raw";
+import itunesBladeRunnerBluesJson from "./fixtures/itunes-search-blade-runner-blues.json?raw";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
@@ -15,6 +17,8 @@ const ORIGIN = "https://boppin.de";
 const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const DEEZER_LINK = "https://www.deezer.com/track/14408104";
 const APPLE_LINK = "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421";
+/** "Blade Runner Blues" by Vangelis on Deezer, the song the store listing's images show. */
+const BLADE_RUNNER_BLUES = "691099";
 /** A share ID is random: a saved answer holds this one in its place, so it changes only when the answer does. */
 const SAVED_ID = "Ab3dE9xZ";
 
@@ -121,6 +125,25 @@ describe("POST /api/v1/bops", () => {
     expect(answer.bop.id).toBe(bop.id);
     expect(linkOf(answer, "apple")).toEqual({ id: "apple", name: "Apple Music", url: APPLE_LINK, real: true });
     await save("../libs/bop/answers/saved/v1/bops/known-song.json", response, bop.id);
+  });
+
+  it("answers the store listing's song, pasted from Deezer, once its look has found Apple Music's link", async () => {
+    const fake = recordedFetcher({
+      [`https://api.deezer.com/track/${BLADE_RUNNER_BLUES}`]: { body: deezerBladeRunnerBluesJson },
+      "https://itunes.apple.com/search": { body: itunesBladeRunnerBluesJson },
+    });
+    const { post, settled } = setup(fake.fetch);
+    const link = `https://www.deezer.com/track/${BLADE_RUNNER_BLUES}`;
+    const { bop } = await (await post(link)).json<BopAnswer>();
+    await settled();
+    await linesDrained();
+
+    const response = await post(link);
+    const answer = await response.clone().json<BopAnswer>();
+    expect(answer.looking).toBe(false);
+    expect(answer.bop).toMatchObject({ title: "Blade Runner Blues", artist: "Vangelis", shown: 5 });
+    expect(answer.bop.musicApps.filter((musicApp) => musicApp.real).map((musicApp) => musicApp.id)).toEqual(["apple", "deezer"]);
+    await save("../libs/bop/answers/saved/v1/bops/store-listing-song.json", response, bop.id);
   });
 
   it("says a look is running to a second paste of the song while the first paste's look runs", async () => {

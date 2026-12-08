@@ -1,12 +1,14 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
+import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
 import { recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { expectSavedAnswer } from "./saved-answers";
 import type { SuggestionsAnswer } from "../src/app-endpoints";
 
 const ORIGIN = "https://boppin.test";
 const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
+const VANGELIS_BLADE = "https://api.deezer.com/search?q=vangelis%20blade&limit=5";
 const SAVED = "../libs/paste/answers/saved/v1/suggestions";
 const REQUEST = "POST /api/v1/suggestions";
 
@@ -52,6 +54,19 @@ describe("POST /api/v1/suggestions", () => {
       cover: "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
     });
     await expectSavedAnswer(`${SAVED}/words.json`, { request: REQUEST, response });
+  });
+
+  it("answers the store listing's Song search with the listing's song first", async () => {
+    const { suggestions } = setup({ [VANGELIS_BLADE]: { body: vangelisBladeJson } });
+
+    const response = await suggestions("vangelis blade");
+
+    expect(response.status).toBe(200);
+    const answer = await response.clone().json<SuggestionsAnswer>();
+    expect(answer.songs).toHaveLength(5);
+    expect(answer.songs[0]).toMatchObject({ link: "https://www.deezer.com/track/691099", title: "Blade Runner Blues", artist: "Vangelis" });
+    expect(new Set(answer.songs.map((song) => song.artist))).toEqual(new Set(["Vangelis"]));
+    await expectSavedAnswer(`${SAVED}/vangelis-blade.json`, { request: REQUEST, response });
   });
 
   it("answers words Deezer finds nothing for with no songs", async () => {

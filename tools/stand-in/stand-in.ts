@@ -58,7 +58,8 @@ export interface StandIn {
  * A request several answers share, such as every paste's `POST /api/v1/bops`, gets the first of them in
  * folder and path order, unless its body's `text` is a link to `https://stand-in.test/<name>`: a UI test
  * pastes one to reach a refusal or a bop, saved or, from `namedOnly`, hand-written, or types
- * `stand-in.test/<name>` to reach Suggestions. A GET has no body to name an answer, so a hand-written answer
+ * `stand-in.test/<name>` to reach Suggestions. Typed words name the answer whose file is named for them
+ * (`wordsIn`), for a picture whose Paste box shows them. A GET has no body to name an answer, so a hand-written answer
  * for a GET no saved answer has in any country, such as a bop read under a share ID of its own, answers it.
  * A hand-written answer with `holdSeconds` is held that long; one with `dropsConnection` is never answered.
  */
@@ -69,11 +70,19 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
   const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const asked = `${request.method} ${request.url}`;
-    const named = namedIn(await bodyOf(request));
+    const text = textIn(await bodyOf(request));
+    const named = text === null ? null : namedIn(text);
+    const words = text === null ? null : wordsIn(text);
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
     const matching = answers.filter(fits);
     const ownAddress = request.method === "GET" && !answers.some(({ answer }) => answer.request === asked) ? namedOnly.find(fits) : undefined;
-    const found = ([...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ?? matching[0] ?? ownAddress)?.answer;
+    const candidates = [...matching, ...namedOnly.filter(fits)];
+    const found = (
+      candidates.find(({ name }) => name === named) ??
+      candidates.find(({ name }) => words !== null && name.endsWith(`/${words}`)) ??
+      matching[0] ??
+      ownAddress
+    )?.answer;
     if (found?.dropsConnection) {
       log(`dropped ${asked}`);
       request.socket.destroy();
@@ -141,18 +150,36 @@ async function bodyOf(request: AsyncIterable<Buffer>): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/**
- * The answer a body `{ "text": "https://stand-in.test/<name>" }` names, or null. Without `https://` it names
- * one too: the boppin app sends that as words, for Suggestions.
- */
-function namedIn(body: string): string | null {
+/** A body's `text`, as a paste or Suggestions send it, or null. */
+function textIn(body: string): string | null {
   try {
     const { text } = JSON.parse(body) as { text?: unknown };
-    if (typeof text !== "string") return null;
-    const trimmed = text.trim();
+    return typeof text === "string" ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The answer `https://stand-in.test/<name>` names, or null. Without `https://` it names one too: the boppin app
+ * sends that as words, for Suggestions.
+ */
+function namedIn(text: string): string | null {
+  const trimmed = text.trim();
+  try {
     const link = new URL(trimmed.startsWith(`${NAMING_HOST}/`) ? `https://${trimmed}` : trimmed);
     return link.hostname === NAMING_HOST ? link.pathname.slice(1) : null;
   } catch {
     return null;
   }
+}
+
+/**
+ * Words as the name of the answer for them, lowercase and joined by `-`: `vangelis blade` names
+ * `…/suggestions/vangelis-blade`. A UI test types them, so its picture shows what a person would type, not a
+ * stand-in.test name.
+ */
+function wordsIn(text: string): string | null {
+  const words = text.trim().toLowerCase().split(/\s+/).filter((word) => word !== "");
+  return words.length === 0 || words.some((word) => /[/:]/.test(word)) ? null : words.join("-");
 }

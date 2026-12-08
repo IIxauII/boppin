@@ -1,0 +1,85 @@
+{
+  "request": "POST /api/v1/bops",
+  "country": "DE",
+  "status": 200,
+  "body": {
+    "bop": {
+      "id": "Ab3dE9xZ",
+      "shortLink": "https://boppin.de/s/Ab3dE9xZ",
+      "title": "Blade Runner Blues",
+      "artist": "Vangelis",
+      "album": "Blade Runner (Music From The Original Soundtrack)",
+      "cover": "https://cdn-images.dzcdn.net/images/cover/6d15927709b4f91db05b80f7d7ddee96/1000x1000-000000-80-0-0.jpg",
+      "shown": 5,
+      "musicApps": [
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "url": "https://open.spotify.com/search/Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "youtube",
+          "name": "YouTube Music",
+          "url": "https://music.youtube.com/search?q=Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "amazon",
+          "name": "Amazon Music",
+          "url": "https://music.amazon.de/search/Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "apple",
+          "name": "Apple Music",
+          "url": "https://music.apple.com/de/album/blade-runner-blues/73327394?i=73327316",
+          "real": true
+        },
+        {
+          "id": "deezer",
+          "name": "Deezer",
+          "url": "https://www.deezer.com/track/691099",
+          "real": true
+        },
+        {
+          "id": "tidal",
+          "name": "Tidal",
+          "url": "https://tidal.com/search?q=Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "soundcloud",
+          "name": "SoundCloud",
+          "url": "https://soundcloud.com/search/sounds?q=Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "qobuz",
+          "name": "Qobuz",
+          "url": "https://www.qobuz.com/de-de/search/tracks/Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "audiomack",
+          "name": "Audiomack",
+          "url": "https://audiomack.com/search?q=Vangelis%20Blade%20Runner%20Blues",
+          "real": false
+        },
+        {
+          "id": "bandcamp",
+          "name": "Bandcamp",
+          "url": "https://bandcamp.com/search?q=Vangelis%20Blade%20Runner%20Blues&item_type=t",
+          "real": false
+        },
+        {
+          "id": "qqmusic",
+          "name": "QQ Music",
+          "url": "https://y.qq.com/n/ryqq_v2/search?w=Vangelis%20Blade%20Runner%20Blues&t=song",
+          "real": false
+        }
+      ]
+    },
+    "looking": false
+  }
+}

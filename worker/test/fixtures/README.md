@@ -53,6 +53,9 @@ Real responses from each service, recorded 2026-11-11 with
 | `deezer-songs-never-gonna-give-you-up.json` | `https://api.deezer.com/search?q=never gonna give you up&limit=25` (same day). The suggestion tests answer its first five hits. |
 | `deezer-suggest-blinding-lig.json` | `https://api.deezer.com/search?q=blinding lig&limit=5` (same day): a suggestion call for half-typed words, The Weeknd's song first |
 | `deezer-track-blinding-lights.json` | `https://api.deezer.com/track/908604612` (same day) |
+| `deezer-track-blade-runner-blues.json` | `https://api.deezer.com/track/691099` (2026-12-08): "Blade Runner Blues" by Vangelis, the store listing's song |
+| `itunes-search-blade-runner-blues.json` | `https://itunes.apple.com/search?term=Vangelis Blade Runner Blues&entity=song&country=de&limit=15` (same day) |
+| `deezer-suggest-vangelis-blade.json` | `https://api.deezer.com/search?q=vangelis blade&limit=5` (same day): the store listing's Song search, "Blade Runner Blues" first and Vangelis in every hit |
 
 The QQ Music detail recordings are the answers to `https://u.y.qq.com/cgi-bin/musicu.fcg?data=<the URL-encoded JSON>`,
 with the JSON `{"songinfo":{"module":"music.pf_song_detail_svr","method":"get_song_detail_yqq","param":{"song_mid":"<mid>"}}}`.

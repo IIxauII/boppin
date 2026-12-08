@@ -107,7 +107,7 @@ PR's last commit before it is ready.
   start as a new person, and with `BOPPIN_KEEPS_SAVED_MUSIC_APP=YES` to keep the Saved music app across the
   relaunch that handing over a Claimed link makes.
 - A Screens run never waits on the internet, which failed now and then on the runners: the Bop page shows the
-  drawn record in place of the cover, and a music app's link, tapped or Auto-opened, opens in Safari at the
+  drawn record in place of the cover, as do the Suggestions, and a music app's link, tapped or Auto-opened, opens in Safari at the
   stand-in's `/music-app-link?to=<link>` (`BuildSettings.musicAppLink`), which answers it with a 404.
 - The Share entry's own screens are reached without a share sheet: in a Screens run, the boppin app launched
   with `-ShareEntry <text>` shows them for that text shared (`App/ShareEntryForScreens.swift`); every other
@@ -128,6 +128,13 @@ PR's last commit before it is ready.
 - The nightly largest-text job is for the Paste box, the Bop page and the Share entry: a test of any other
   screen, or of a system screen, starts with `try XCTSkipIf(largestText, …)`. Its screens are named
   `ios-<screen>-largest-text-light.png`.
+- The store listing's two screens of the boppin app, Song search and the Bop page for "Blade Runner Blues" by
+  Vangelis, are `ios-listing-<song-search|bop-page>-<en|de>-light.png` among the light job's screens, compared
+  like any other; the poster tool takes them from there. Their tests launch the boppin app in each language
+  (`-AppleLanguages`) and with `BOPPIN_NO_STATUS_BAR=YES`, which hides the status bar in a Screens run alone, and
+  skip themselves in the dark and largest-text jobs. Song search types `vangelis blade`: the stand-in answers words
+  with the answer named for them (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the Paste
+  box shows what a person types. The Bop page is `../libs/bop/answers/saved/v1/bops/store-listing-song.json`.
 - A screen that isn't boppin's own, such as the system's share sheet, is taken with `lookAt`, not `capture`:
   it goes to `looked-at/`, to be looked at, never compared nor audited.
 - The run saves `ios-screens` to itself: `screens/` (what was compared), `looked-at/`, `diffs/` (differing

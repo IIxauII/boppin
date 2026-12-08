@@ -343,6 +343,68 @@ final class ScreensTests: XCTestCase {
         capture("claimed-link-missing-bop", of: app)
     }
 
+    /// The store listing's two screens of the boppin app, which the poster tool lays out: Song search finding
+    /// "Blade Runner Blues" by Vangelis, and its Bop page with More apps closed. Light, with no status bar, and
+    /// the missing-cover drawing in place of every cover, as a Screens run draws covers. The stand-in answers the
+    /// words with the answer named for them (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`).
+    @MainActor func testTheStoreListingsScreensInEnglish() throws {
+        try storeListingsScreens(in: .english)
+    }
+
+    @MainActor func testTheStoreListingsScreensInGerman() throws {
+        try storeListingsScreens(in: .german)
+    }
+
+    @MainActor private func storeListingsScreens(in language: ListingLanguage) throws {
+        try XCTSkipIf(largestText, "The store listing's screens are left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "The store listing's screens are light")
+
+        let search = listingApp(in: language)
+        search.launch()
+        let box = search.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        box.tap()
+        box.typeText("vangelis blade")
+        let song = search.buttons.matching(NSPredicate(format: "label CONTAINS 'Blade Runner Blues'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: answered), "no Blade Runner Blues in the Suggestions")
+        XCTAssertTrue(search.buttons.matching(NSPredicate(format: "label CONTAINS 'Love Theme'")).firstMatch.exists, "not all five Suggestions")
+        // Down, so the rows stay at their top while the drag puts the keyboard away.
+        for _ in 1...3 where search.keyboards.firstMatch.exists {
+            song.swipeDown()
+            _ = search.keyboards.firstMatch.waitForNonExistence(timeout: 5)
+        }
+        XCTAssertFalse(search.keyboards.firstMatch.exists, "dragging the Suggestions left the keyboard up")
+        capture("listing-song-search-\(language.code)", of: search)
+        search.terminate()
+
+        let bopPage = listingApp(in: language)
+        bopPage.launch()
+        pasteLink("bop/v1/bops/store-listing-song", in: bopPage, menuItem: language.paste)
+        XCTAssertTrue(bopPage.staticTexts["Blade Runner Blues"].waitForExistence(timeout: answered), "no Bop page")
+        let more = bopPage.buttons[language.moreApps]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More apps")
+        dragIntoView(more, in: bopPage)
+        XCTAssertFalse(link(language.tidalSearch, in: bopPage).exists, "More apps isn't closed")
+        capture("listing-bop-page-\(language.code)", of: bopPage)
+    }
+
+    /// The boppin app in the language the store listing shows, with no status bar (`BoppinApp`).
+    @MainActor private func listingApp(in language: ListingLanguage) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        app.launchEnvironment["BOPPIN_NO_STATUS_BAR"] = "YES"
+        return app
+    }
+
+    /// Drags the screen up until `element` ends a little above the bottom, held at the end so it doesn't glide on: the
+    /// same distance each run, so the picture is the same. A swipe's glide varies.
+    @MainActor private func dragIntoView(_ element: XCUIElement, in app: XCUIApplication) {
+        let below = element.frame.maxY - (app.windows.firstMatch.frame.maxY - 40)
+        guard below > 0 else { return }
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -below)), withVelocity: .slow, thenHoldForDuration: 0.5)
+    }
+
     @MainActor private func saveDeezer(in app: XCUIApplication) {
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
@@ -431,13 +493,14 @@ final class ScreensTests: XCTestCase {
         return app
     }
 
-    @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication) {
+    /// `menuItem` is the edit menu's Paste in the app's language.
+    @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication, menuItem: String = "Paste") {
         let link = "https://stand-in.test/\(answer)"
         let box = app.textFields.firstMatch
         XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
         UIPasteboard.general.string = link
         box.tap()
-        let pasteItem = app.menuItems["Paste"]
+        let pasteItem = app.menuItems[menuItem]
         // Typed in place of a paste, the link would arrive in pieces and bop the first piece. On a
         // simulator just booted, a tap can land too late after the one before it to open the menu,
         // so the tap is tried again.
@@ -461,6 +524,11 @@ final class ScreensTests: XCTestCase {
     /// The pass at the largest text size, which the workflow names in `TEXT_SIZE`.
     private var largestText: Bool {
         ProcessInfo.processInfo.environment["TEXT_SIZE"] == "largest"
+    }
+
+    /// `light` or `dark`, which the workflow names in `THEME`.
+    private var theme: String {
+        ProcessInfo.processInfo.environment["THEME"] ?? "light"
     }
 
     /// The pass that takes each screen and stops, which the workflow names in `PICTURES_ONLY`: the dark one.
@@ -487,8 +555,22 @@ final class ScreensTests: XCTestCase {
     /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
     /// theme in `THEME`.
     @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
-        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(ProcessInfo.processInfo.environment["THEME"] ?? "light")"
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(theme)"
         keepScreen(name, in: folder)
         return name
     }
+}
+
+/// A language of the store listing, with the words its tests find: the boppin app's from `../libs/texts`, the edit
+/// menu's the system's.
+private struct ListingLanguage {
+    let code: String
+    let locale: String
+    let paste: String
+    let moreApps: String
+    /// Tidal's row, the first behind More apps.
+    let tidalSearch: String
+
+    static let english = ListingLanguage(code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search")
+    static let german = ListingLanguage(code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen")
 }
