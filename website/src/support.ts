@@ -1,5 +1,4 @@
-// The support address both stores show. Apple requires one with a way to get in touch. Its texts are
-// the support… ones in libs/texts, in both languages.
+// The support address both stores show: Apple requires one with a way to get in touch.
 
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { CONTACT, TRACKER } from "./contact";
