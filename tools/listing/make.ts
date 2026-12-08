@@ -1,0 +1,129 @@
+// usage: node tools/listing/make.ts <out-dir>
+// Makes the store listing's images, laid out by poster.ts and taken in Chromium, into
+// <out-dir>/listing/<commit sha>/<store>/<locale>/: the same paths as on the screenshots branch, where they go
+// next. The Bop page and Song search come from the iOS Screens references that ios/references.txt names.
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { TEXTS, type Language } from "@boppin/texts/listing";
+import { IMAGES, posterPage, type Ingredients, type Size } from "./poster.ts";
+
+/** Each store's sizes, largest first. Apple takes the 6.9" and the 6.3" iPhone (1320 x 2868 and 1206 x 2622). */
+export const STORES = {
+  "app-store": [
+    { width: 1320, height: 2868 },
+    { width: 1206, height: 2622 },
+  ],
+} as const satisfies Record<string, readonly Size[]>;
+export type Store = keyof typeof STORES;
+
+/** The listing's locales as fastlane and the screenshots branch name them, and the texts' language for each. */
+export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Record<string, Language>;
+export type Locale = keyof typeof LOCALES;
+
+/** A page laid out at a third of the size and taken at three times: whole CSS pixels for each of the sizes. */
+export const SCALE = 3;
+
+export interface Shot {
+  store: Store;
+  locale: Locale;
+  image: (typeof IMAGES)[number];
+  size: Size;
+  /** The file's path under `listing/<commit sha>/`: `<store>/<locale>/<number>-<width>x<height>.png`. */
+  path: string;
+}
+
+/** Every image of a set: for each store, locale and size, the four in order. */
+export function plan(): Shot[] {
+  return Object.entries(STORES).flatMap(([store, sizes]) =>
+    Object.keys(LOCALES).flatMap((locale) =>
+      sizes.flatMap((size) =>
+        IMAGES.map((image, index) => ({
+          store: store as Store,
+          locale: locale as Locale,
+          image,
+          size,
+          path: `${store}/${locale}/${index + 1}-${size.width}x${size.height}.png`,
+        })),
+      ),
+    ),
+  );
+}
+
+/**
+ * Throws unless `png` is an 8-bit RGB PNG of `size`: a store refuses a wrong size at upload, and Apple an image
+ * with an alpha channel.
+ */
+export function checkPng(png: Buffer, size: Size): void {
+  if (!png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) || png.toString("latin1", 12, 16) !== "IHDR") throw new Error("not a PNG");
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (width !== size.width || height !== size.height) throw new Error(`${width} x ${height}, not ${size.width} x ${size.height}`);
+  const [depth, colour] = [png[24], png[25]];
+  if (depth !== 8 || colour !== 2) throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
+}
+
+/** The Screens pictures of the boppin app's two screens, as the references commit holds them, for each language. */
+export function screensPaths(references: string, language: Language): { bopPage: string; songSearch: string } {
+  const at = (screen: string) => `references/ios/${references}/ios-listing-${screen}-${language}-light.png`;
+  return { bopPage: at("bop-page"), songSearch: at("song-search") };
+}
+
+function dataUrl(type: string, bytes: Buffer): string {
+  return `data:${type};base64,${bytes.toString("base64")}`;
+}
+
+async function make(out: string): Promise<void> {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
+  const commit = git("rev-parse", "HEAD").toString().trim();
+  if (git("status", "--porcelain").length > 0) console.warn(`The working tree has changes, so these images aren't of ${commit} alone: commit them before you push the set.`);
+  git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
+  const references = (await readFile(join(root, "ios/references.txt"), "utf8")).trim();
+  const font = await readFile(fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")));
+  const shared = { favicon: await readFile(join(root, "website/public/favicon.svg"), "utf8"), font: dataUrl("font/woff2", font) };
+  const ingredients = Object.fromEntries(
+    Object.values(LOCALES).map((language) => {
+      const paths = screensPaths(references, language);
+      const picture = (path: string) => dataUrl("image/png", git("show", `origin/screenshots:${path}`));
+      return [language, { ...shared, bopPage: picture(paths.bopPage), songSearch: picture(paths.songSearch) } satisfies Ingredients];
+    }),
+  );
+
+  // Loaded here, not at the top, so the tests import this file without a browser.
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch();
+  try {
+    for (const shot of plan()) {
+      const language = LOCALES[shot.locale];
+      const page = await browser.newPage({ viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE }, deviceScaleFactor: SCALE });
+      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, texts: TEXTS[language], ingredients: ingredients[language]! }));
+      // A string, not a function: the folder's types are Node's, with no DOM.
+      await page.evaluate("document.fonts.ready.then(() => true)");
+      const png = await page.screenshot({ type: "png" });
+      await page.close();
+      try {
+        checkPng(png, shot.size);
+      } catch (error) {
+        throw new Error(`${shot.path}: ${error instanceof Error ? error.message : error}`, { cause: error });
+      }
+      const file = join(out, "listing", commit, shot.path);
+      await mkdir(join(file, ".."), { recursive: true });
+      await writeFile(file, png);
+      console.log(`Wrote ${file}`);
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const out = process.argv[2];
+  if (out === undefined) {
+    console.error("usage: node tools/listing/make.ts <out-dir>");
+    process.exitCode = 2;
+  } else {
+    await make(resolve(out));
+  }
+}

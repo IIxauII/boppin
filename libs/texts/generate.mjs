@@ -51,6 +51,8 @@ const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
 const BUILDS = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
+  // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
+  listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
   ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
   ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
 };

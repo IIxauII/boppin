@@ -34,7 +34,7 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website and the Worker, a String Catalog for iOS, fastlane's metadata for each store, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, fastlane's metadata for each store, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));

@@ -5,7 +5,7 @@ description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.test]
-description = "Run vitest under Node: the PR title rule, the smoke check's rule, the icon script, the picture comparison and the stand-in server"
+description = "Run vitest under Node: the PR title rule, the smoke check's rule, the icon script, the listing images' layout, the picture comparison and the stand-in server"
 run = "pnpm test"
 
 [tasks.lint]
@@ -38,6 +38,14 @@ run = "node smoke-check.ts"
 description = "Paste a link in a real browser against a site, check it, and take the screenshots"
 dir = "{{cwd}}"
 run = "node {{config_root}}/live-browser.mjs"
+
+# usage: mise run //tools:listing <out-dir>
+# Needs Chromium (`mise run //:browsers`) and fetches the screenshots branch. Runs where it is called from,
+# so <out-dir> is relative to there. docs/development.md, "Store listing images", says what follows.
+[tasks.listing]
+description = "Make the store listing's images from the iOS Screens pictures and the drawn screens"
+dir = "{{cwd}}"
+run = "node {{config_root}}/listing/make.ts"
 
 # usage: mise run //tools:ui-test-failures [days]
 # Needs gh signed in. Reads a log per job, some hundred in a busy month, and takes a minute or two.

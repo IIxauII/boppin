@@ -167,5 +167,10 @@
   "privacyUrl": { "builds": ["appStore"], "text": "https://boppin.de/privacy" },
   "supportUrl": { "builds": ["appStore"], "text": "https://boppin.de/support" },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
-  "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Songs als kurzen Link teilen. Alle hören sie in ihrer eigenen Musik-App." }
+  "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Songs als kurzen Link teilen. Alle hören sie in ihrer eigenen Musik-App." },
+  "listingShareHeadline": { "builds": ["listing"], "text": "Teilen." },
+  "listingSendHeadline": { "builds": ["listing"], "text": "Senden." },
+  "listingPickHeadline": { "builds": ["listing"], "text": "Auswählen." },
+  "listingSearchHeadline": { "builds": ["listing"], "text": "Suchen." },
+  "listingChatReply": { "builds": ["listing"], "text": "richtiger Bop!" }
 }

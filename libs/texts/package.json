@@ -7,7 +7,8 @@
   "description": "Every translated text, one file per language, and the script that writes each build's texts from them.",
   "exports": {
     "./website": "./generated/website.ts",
-    "./worker": "./generated/worker.ts"
+    "./worker": "./generated/worker.ts",
+    "./listing": "./generated/listing.ts"
   },
   "scripts": {
     "test": "vitest run",
