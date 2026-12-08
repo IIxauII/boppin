@@ -343,10 +343,9 @@ final class ScreensTests: XCTestCase {
         capture("claimed-link-missing-bop", of: app)
     }
 
-    /// The store listing's two screens of the boppin app, which the poster tool lays out: Song search finding
-    /// "Blade Runner Blues" by Vangelis, and its Bop page with More apps closed. Light, with no status bar, and
-    /// the missing-cover drawing in place of every cover, as a Screens run draws covers. The stand-in answers the
-    /// words with the answer named for them (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`).
+    /// The store listing's two screens of the boppin app, for `../tools/listing/` to lay out (spec #54). Light, with
+    /// no status bar: the listing's images show none. The stand-in answers the words with the answer named for them
+    /// (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the Paste box shows what a person types.
     @MainActor func testTheStoreListingsScreensInEnglish() throws {
         try storeListingsScreens(in: .english)
     }
@@ -403,6 +402,9 @@ final class ScreensTests: XCTestCase {
         guard below > 0 else { return }
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -below)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        // The scroll indicator stays a moment before it fades, long enough for two screenshots to match: one run's
+        // picture caught it, the other's didn't.
+        Thread.sleep(forTimeInterval: 2)
     }
 
     @MainActor private func saveDeezer(in app: XCUIApplication) {

@@ -80,9 +80,10 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     expect(made.status).toBe(200);
     expect(await made.json()).toEqual(byHand.body);
 
-    const unnamed = await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC");
-    const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
-    expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+    for (const unnamed of [await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), await paste("unknown music app")]) {
+      const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
+      expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
+    }
   });
 
   it("holds a hand-written answer for its holdSeconds, so a UI test sees a wait", async () => {
