@@ -225,9 +225,10 @@ run then goes on to TestFlight, where the owner is the only internal tester:
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
    the build to TestFlight with the App Manager key, with no notes for testers, and waits until Apple has
    processed it. It then writes to the run's summary the languages App Store Connect read in the build,
-   the list the App Store shows, and warns when English or German is missing.
+   the list the App Store shows, and warns when English or German is missing. Once the owner has switched
+   submission on, the same job then submits the build to App Review (see "Submit to App Review").
 3. `tag`, with no store key and only write access to the repo: tags the commit `ios-v<version>`. A
-   refused upload leaves no tag, so the next run counts everything since the last one again.
+   refused upload or submission leaves no tag, so the next run counts everything since the last one again.
 
 - A step Apple wants done by hand, such as making the internal testing group, stops `upload` before
   anything is sent, and the run's summary names it.
@@ -246,6 +247,39 @@ run then goes on to TestFlight, where the owner is the only internal tester:
   run asks Apple's public lookup (`itunes.apple.com/lookup?bundleId=…`), which needs no key. It can lag
   about a day behind a release; until then the list also holds that release's features. When the
   lookup fails, or names a version with no `ios-v` tag, the run warns and the list starts at the seed tag.
+
+### Submit to App Review
+
+Off until the owner switches it on, and then every releasing run submits its build after TestFlight.
+The switch is the repository variable `IOS_SUBMISSION`, `on` or `off` (unset is off); the run's
+summary says which it read. Switching on goes with the run that sets `1.0.0`: with the switch on,
+a `0.x.y` version still goes to TestFlight only, and the run warns.
+
+```
+gh variable set IOS_SUBMISSION --body on -R IIxauII/boppin
+gh workflow run ios-release.yml -R IIxauII/boppin -f version=1.0.0
+```
+
+Switch it off with `--body off`. Before the first submission, the owner fills in once in App Store
+Connect what the release doesn't send: the App Review contact, App Privacy, the age rating, the content
+rights, the price and the countries. A submission that lacks one fails, and the fastlane log names it.
+
+With the switch on, `upload` goes on after TestFlight (the `review` lane in `ios/fastlane/Fastfile`):
+
+- The same build, under its version, set to Apple's manual release: once Apple approves it, the owner
+  releases it by hand in App Store Connect.
+- The listing goes with it: the texts from `ios/fastlane/metadata/`, release notes included (Apple takes
+  none for the first version), and the images at `listing/<sha>/app-store/` on the `screenshots`
+  branch, the commit `tools/listing/images.txt` names, fetched before any key is read. The images
+  replace the ones the version had in each language.
+- The notes for Apple's reviewer above go in App Review's notes; the contact stays as the owner set it.
+- A merge that lands while a version is waiting for review, in review, or turned down by Apple takes
+  that version out of review, and fastlane gives it the new number and build and submits it again,
+  so review starts over. The same for a version Apple approved and the owner hasn't released; if
+  Apple refuses that, the run stops and its summary says to remove it from review by hand. A replaced
+  version keeps its tag and never becomes public.
+- Afterwards it checks that the version waits for review with this build and manual release, and says
+  so in the run's summary.
 
 ### Store listing images
 

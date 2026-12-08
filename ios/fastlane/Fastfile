@@ -1,7 +1,7 @@
 # The iOS release workflow's upload job runs this (../../.github/workflows/ios-release.yml) with the App Store
 # Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
 # 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
-# only uploads.
+# only uploads and submits.
 default_platform(:ios)
 
 # The run's summary is where the owner reads what a run did and what it needs.
@@ -20,6 +20,52 @@ end
 def by_hand(step)
   say("**By hand**, then re-run all jobs: #{step}")
   UI.user_error!("By hand, then re-run all jobs: #{step}")
+end
+
+def wait_until(what, tries: 40)
+  tries.times do
+    return if yield
+    UI.message("Waiting until #{what}…")
+    sleep(15)
+  end
+  UI.user_error!("Still not #{what} after #{tries * 15 / 60} minutes")
+end
+
+# A newer build replaces the version waiting for or in review, and one approved but not yet released (#52): taken out
+# of review here, before deliver runs. deliver renames the version it may edit before it takes anything out of
+# review, and counts one waiting for review as such a version.
+def take_out_of_review(app, platform, version)
+  states = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+  submission = app.get_in_progress_review_submission(platform: platform, includes: "appStoreVersionForReview")
+  if submission
+    replaced = submission.app_store_version_for_review&.version_string || "(no version named)"
+    submission.cancel_submission
+    wait_until("iOS #{replaced} is out of review") { app.get_in_progress_review_submission(platform: platform).nil? }
+    say("Took iOS #{replaced} out of review, for #{version} to replace it.")
+  end
+
+  approved = app.get_pending_release_app_store_version(platform: platform)
+  return unless approved
+
+  # Read, not tried (#52): Apple's help lets the owner remove an approved version from review, and the review
+  # submission that brought it there is what is cancelled for one still in review.
+  begin
+    submission = app.get_review_submissions(
+      filter: { state: Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState::COMPLETE, platform: platform },
+      includes: "appStoreVersionForReview",
+    ).find { |done| done.app_store_version_for_review&.id == approved.id }
+    UI.user_error!("App Store Connect lists no review submission for it") unless submission
+    submission.cancel_submission
+    wait_until("iOS #{approved.version_string} is out of review") do
+      Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: approved.id).app_version_state ==
+        states::DEVELOPER_REJECTED
+    end
+  rescue => error
+    by_hand("Apple approved iOS #{approved.version_string} and refused to take it out of review " \
+            "(#{error.message}). In App Store Connect, open iOS #{approved.version_string} and remove it from " \
+            "review, or release it.")
+  end
+  say("Took iOS #{approved.version_string}, approved and not yet released, out of review, for #{version} to replace it.")
 end
 
 platform :ios do
@@ -84,5 +130,49 @@ platform :ios do
     rescue => error
       warn_owner("reading the build's languages from App Store Connect failed (#{error.message}).")
     end
+  end
+
+  # Once the owner has switched submission on: the build the testers lane sent, with the listing and the notes for
+  # Apple's reviewer. Manual release: the owner releases by hand after approval.
+  lane :review do
+    app_store_connect_api_key
+    bundle_id = ENV.fetch("BUNDLE_ID")
+    version = ENV.fetch("VERSION")
+    build_number = ENV.fetch("BUILD")
+    platform = Spaceship::ConnectAPI::Platform::IOS
+    states = Spaceship::ConnectAPI::AppStoreVersion::AppVersionState
+    app = Spaceship::ConnectAPI::App.find(bundle_id)
+
+    take_out_of_review(app, platform, version)
+
+    # Without precheck: when it finds a problem, deliver skips the submission and still succeeds. App Review checks.
+    deliver(
+      app_identifier: bundle_id,
+      platform: "ios",
+      app_version: version,
+      build_number: build_number,
+      skip_binary_upload: true,
+      metadata_path: ENV.fetch("METADATA"),
+      screenshots_path: ENV.fetch("SCREENSHOTS"),
+      overwrite_screenshots: true,
+      app_review_information: { notes: ENV.fetch("REVIEW_NOTES") },
+      automatic_release: false,
+      submit_for_review: true,
+      run_precheck_before_submit: false,
+      force: true,
+    )
+
+    submitted = nil
+    wait_until("iOS #{version} is waiting for review", tries: 8) do
+      submitted = app.get_app_store_versions(filter: { versionString: version, platform: platform }).first
+      [states::WAITING_FOR_REVIEW, states::IN_REVIEW].include?(submitted&.app_version_state)
+    end
+    reviewed_build = submitted.build&.version
+    unless reviewed_build == build_number && submitted.release_type == Spaceship::ConnectAPI::AppStoreVersion::ReleaseType::MANUAL
+      UI.user_error!("iOS #{version} is in review with build #{reviewed_build || '(none)'} and release " \
+                     "#{submitted.release_type}, not build #{build_number} and manual release")
+    end
+    say("iOS #{version} (#{build_number}) is waiting for App Review, with manual release: once Apple approves it, " \
+        "release it in App Store Connect.")
   end
 end
