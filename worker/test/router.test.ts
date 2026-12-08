@@ -1054,7 +1054,7 @@ describe("GET /privacy", () => {
     expect(apps).toContain("the text you share or paste and the words you type into its paste box");
     expect(apps).toContain("They go inside the request, not in its address, so the request log doesn&#39;t hold them.");
     expect(apps).toContain("The log does hold your IP address, and one request in ten also gets a trace (see Request logs).");
-    expect(apps).toContain("the music app you chose for boppin links, and whether you have seen the first-open slides and the app&#39;s one question");
+    expect(apps).toContain("The boppin apps keep a few settings on your device, such as the music app you chose for boppin links and whether you&#39;ve seen the first-open slides. Deleting the boppin app removes them.");
     expect(apps).toContain("Cover art loads straight from the music apps&#39; servers.");
     expect(apps).not.toContain("crash");
     expect(apps).not.toContain("as described under");
@@ -1119,7 +1119,7 @@ describe("the privacy page's language", () => {
     "den Text, den du teilst oder einfügst, und die Wörter, die du in ihr Feld tippst",
     "Sie stehen im Inhalt der Anfrage, nicht in ihrer Adresse, also enthält das Anfrage-Log sie nicht.",
     "Das Log enthält aber deine IP-Adresse, und eine von zehn Anfragen wird außerdem aufgezeichnet (siehe Anfrage-Logs).",
-    "die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen und die eine Frage der App gesehen hast",
+    "Die boppin-Apps speichern ein paar Einstellungen auf deinem Gerät, etwa die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen gesehen hast. Wenn du die boppin-App löschst, sind sie weg.",
     "Cover werden direkt von den Servern der Musik-Apps geladen.",
     "boppin nutzt die YouTube API Services.",
     "Diese Seite gilt für boppin.de und die boppin-Apps.",
