@@ -65,7 +65,9 @@ def take_out_of_review(app, platform, version)
   return unless approved
 
   # Untested against Apple: its help lets the owner remove an approved version from review, and cancelling the
-  # submission that brought it there is how one still in review is removed.
+  # submission that brought it there is how one still in review is removed. Apple may refuse the cancel, or take
+  # it and leave the version approved: either way the owner is told the step by hand.
+  by_hand_step = "In App Store Connect, open iOS #{approved.version_string} and remove it from review, or release it."
   begin
     submission = app.get_review_submissions(
       filter: { state: Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState::COMPLETE, platform: platform },
@@ -75,10 +77,14 @@ def take_out_of_review(app, platform, version)
     submission.cancel_submission
   rescue => error
     by_hand("Apple approved iOS #{approved.version_string} and refused to take it out of review " \
-            "(#{error.message}). In App Store Connect, open iOS #{approved.version_string} and remove it from " \
-            "review, or release it.")
+            "(#{error.message}). #{by_hand_step}")
   end
-  wait_out_of_review(submission, approved)
+  begin
+    wait_out_of_review(submission, approved)
+  rescue FastlaneCore::Interface::FastlaneError => error
+    by_hand("Apple approved iOS #{approved.version_string}, and it hasn't left review since its submission was " \
+            "cancelled (#{error.message}). #{by_hand_step}")
+  end
   say("Took iOS #{approved.version_string}, approved and not yet released, out of review, for #{version} to replace it.")
 end
 

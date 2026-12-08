@@ -276,8 +276,8 @@ With the switch on, `upload` goes on after TestFlight (the `review` lane in `ios
 - A merge that lands while a version is waiting for review or in review, or while Apple's rejection of
   it awaits an answer, withdraws that version's submission, and fastlane gives it the new number and
   build and submits it again, so review starts over. The same for a version Apple approved and the
-  owner hasn't released; if Apple refuses that, the run stops and its summary says to remove it from
-  review by hand. A replaced version keeps its tag and never becomes public.
+  owner hasn't released; if Apple refuses that, or the version stays approved, the run stops and its
+  summary says to remove it from review by hand. A replaced version keeps its tag and never becomes public.
 - Afterwards it checks that the version is waiting for or in review with this build and manual
   release, and says so in the run's summary.
 
