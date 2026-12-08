@@ -35,7 +35,7 @@ jobs:
       tag_prefix: ios-v
       version: ${{ inputs.version }}
 
-  # What only iOS's release settles before its upload, with no key: whether the build also goes to App Review,
+  # What only iOS's release settles before anything is built, with no key: whether the build also goes to App Review,
   # and what Apple's reviewer is told.
   app-review:
     needs: version
@@ -149,7 +149,7 @@ jobs:
   # Checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in any
   # of them stops the run before anything is signed.
   build:
-    needs: version
+    needs: [version, app-review]
     if: needs.version.outputs.release == 'true'
     # iOS 26 builds with Xcode 27.2, found on this image (#17).
     runs-on: xcode-27
@@ -219,14 +219,14 @@ jobs:
   # The gate (#121): iOS Devices and the iOS live test, on the commit the archive is built from, with no secret
   # passed. With build they take four of the five macOS runners the account runs at once.
   devices:
-    needs: version
+    needs: [version, app-review]
     if: needs.version.outputs.release == 'true'
     uses: ./.github/workflows/ios-devices.yml
     with:
       sha: ${{ needs.version.outputs.sha }}
 
   live:
-    needs: version
+    needs: [version, app-review]
     if: needs.version.outputs.release == 'true'
     uses: ./.github/workflows/ios-live.yml
     with:

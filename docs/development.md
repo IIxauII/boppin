@@ -220,8 +220,9 @@ Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs qu
 deploy. Its first job, `version`, asks semantic-release, in a dry run over the newest `main`, whether a
 `feat:`, `fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
 run's summary shows the answer, the build number and semantic-release's log. The job is
-`release-version.yml`, which the Android release calls too. With a version, the
-run then goes on to TestFlight, where the owner is the only internal tester:
+`release-version.yml`, which the Android release calls too. With a version, `app-review` reads the
+submission switch and writes the notes for Apple's reviewer (both below), and the run then goes on to
+TestFlight, where the owner is the only internal tester:
 
 1. The checks, side by side, with no key in reach. A failure in any of them ends the run before
    anything is signed:
@@ -231,7 +232,6 @@ run then goes on to TestFlight, where the owner is the only internal tester:
      (`devices`: a small iPhone and an iPad) and the iOS live test (`live`). See "Devices" and
      "Live test" in `ios/CLAUDE.md`. With `build` they take four of the five macOS runners the
      account runs at once, so a release beside a Screens run waits for runners.
-   - `app-review`: reads the submission switch and writes the notes for Apple's reviewer, both below.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
    certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
