@@ -10,9 +10,4 @@ IN DER APP
 • Erhaltene boppin-Links öffnen und eine Musik-App auswählen.
 • Auf Wunsch Songs immer direkt in derselben Musik-App öffnen.
 
-GUT ZU WISSEN
-boppin funktioniert mit einzelnen Songs, nicht mit Alben, Playlists oder Künstlern. Hat boppin den Song in einer Musik-App nicht gefunden, öffnet sich dort die Suche. Teilen kannst du Songs aus Spotify, Apple Music, YouTube Music, Tidal, Deezer, Audiomack und Bandcamp.
-
 Kostenlos, ohne Konto und ohne Werbung. Der Quellcode ist öffentlich.
-
-boppin enthält eine Erweiterung für das Teilen-Menü. boppin steht in keiner Verbindung zu den Musik-Apps; deren Namen gehören ihren Inhabern.
