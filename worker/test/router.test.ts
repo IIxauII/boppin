@@ -1056,6 +1056,7 @@ describe("GET /privacy", () => {
     expect(apps).toContain("whether the first-open slides were shown");
     expect(apps).toContain("the music app you chose to open boppin links in");
     expect(apps).toContain("cover art straight from the music app it came from");
+    expect(page).toContain("the song links people pasted or shared for it");
   });
 
   it("says words typed into the box go to Deezer, are kept only in a trace, and that searches are counted by IP address for a minute", async () => {
@@ -1063,7 +1064,7 @@ describe("GET /privacy", () => {
     const page = await (await request("/privacy")).text();
     expect(page).toContain('id="song-search"');
     expect(page).toContain("boppin keeps none of the words you type");
-    expect(page).toContain("a trace can hold the addresses boppin called, so for a song search the words you typed");
+    expect(page).toContain("a trace can hold the addresses boppin called, so for a song search the words you typed, and for a pasted short link the link as pasted");
     expect(page).toContain("counts the song searches from each IP address for one minute, then drops the count");
     expect(page).toContain("Deezer receives the words of a song search");
   });
