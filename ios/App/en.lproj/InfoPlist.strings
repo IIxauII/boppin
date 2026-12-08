@@ -1,0 +1,2 @@
+/* Gives the boppin app's own bundle this language, for the App Store's list of languages (#163). The texts are BoppinKit's. */
+"CFBundleDisplayName" = "boppin";

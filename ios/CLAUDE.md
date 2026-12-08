@@ -24,6 +24,9 @@ runs in compatibility mode.
   writes it from the texts files, so a text changes there, never here (see "Texts" in
   `../docs/development.md`). `Texts` reads it, and the system picks the language: the app's
   `Info.plist` lists `en` and `de` in `CFBundleLocalizations`, and the Share entry's must too.
+  `App/en.lproj` and `App/de.lproj` hold only the app's name: they give the app's own bundle both
+  languages, for the App Store's list of them, which the iOS Build workflow checks and the release reads
+  back from App Store Connect after each upload (#163).
 - `Share/`: the Share entry, a share extension embedded in the boppin app as `Share.appex`, named "boppin"
   in the share sheet, where it shows the boppin app's icon. `ShareViewController` is its entry point: a
   UIKit class hosting the SwiftUI `ShareScreen` and opening the Second share sheet. What it does lives in
