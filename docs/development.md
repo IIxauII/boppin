@@ -177,9 +177,10 @@ pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 
 Every night on `main`, the iOS Screens workflow runs what no PR waits for: the screens at the largest
 text size, and the UI tests that leave the boppin app for Safari, audited and saved to the run with
-nothing compared. The iOS Oldest OS workflow follows it: the UI tests on iOS 26 on an iPhone, a small
+nothing compared. The iOS Devices workflow follows it: the UI tests on the newest iOS on a small
 iPhone and an iPad, with screenshots to look at and nothing compared. The `screens-nightly` and
-`oldest-os` labels start them on a PR. See "Screens" and "Oldest OS" in `ios/CLAUDE.md`.
+`devices` labels start them on a PR. No test runs on iOS 26, the oldest iOS the boppin app takes. See
+"Screens" and "Devices" in `ios/CLAUDE.md`.
 
 A PR that changes the iOS live test starts the iOS live test workflow: on the simulator, Safari shares
 "Blade Runner Blues" to the Share entry, boppin.de makes the short link, and the boppin app opens it
@@ -198,10 +199,10 @@ run then goes on to TestFlight, where the owner is the only internal tester:
    anything is signed:
    - `build`: BoppinKit's unit tests, then `xcodebuild archive` with the version and build number
      on the command line, signed ad hoc for no team so the entitlements stay.
-   - The gate (#121): two workflows the release calls on the same commit, iOS Oldest OS
-     (`oldest-os`) and the iOS live test (`live`). See "Oldest OS" and "Live test" in
-     `ios/CLAUDE.md`. With `build` they can take all five macOS runners the account runs at once,
-     so a release beside a Screens run waits for runners.
+   - The gate (#121): two workflows the release calls on the same commit, iOS Devices
+     (`devices`: a small iPhone and an iPad) and the iOS live test (`live`). See "Devices" and
+     "Live test" in `ios/CLAUDE.md`. With `build` they take four of the five macOS runners the
+     account runs at once, so a release beside a Screens run waits for runners.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
    certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends

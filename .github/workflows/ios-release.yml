@@ -271,12 +271,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The gate (#121): iOS Oldest OS and the iOS live test, on the commit the archive is built from, with no secret
-  # passed. With build they can take all five macOS runners the account runs at once.
-  oldest-os:
+  # The gate (#121): iOS Devices and the iOS live test, on the commit the archive is built from, with no secret
+  # passed. With build they take four of the five macOS runners the account runs at once.
+  devices:
     needs: version
     if: needs.version.outputs.release == 'true'
-    uses: ./.github/workflows/ios-oldest-os.yml
+    uses: ./.github/workflows/ios-devices.yml
     with:
       sha: ${{ needs.version.outputs.sha }}
 
@@ -291,7 +291,7 @@ jobs:
   # and the App Store profiles, and sends it to TestFlight's internal testers with the App Manager key. They are in
   # the app-store environment, which only main reaches (#85).
   upload:
-    needs: [version, build, oldest-os, live]
+    needs: [version, build, devices, live]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
     # The upload waits for Apple's processing of the build, whose length Apple doesn't promise.

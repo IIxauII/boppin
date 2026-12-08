@@ -1,14 +1,15 @@
-# Old phones keep working (#53): the UI tests on iOS 26, the oldest iOS the boppin app takes, on an iPhone,
-# a small iPhone and an iPad, where the iPhone-only boppin app runs in compatibility mode. Its screens are
-# saved to the run to be looked at, never compared: references are recorded on the newest iOS only.
-# Every night on main, from the iOS release before every upload (#121), by the `oldest-os` label on a PR, and by hand.
-# Not on every PR: what breaks only on an old iOS or a small screen is rare, and its three simulators take 20
-# minutes. To run it again on a later commit of a PR, take the label off and put it back.
-name: iOS Oldest OS
+# The screens Screens doesn't see (#53): the UI tests on the newest iOS on the smallest iPhone and on an iPad, where
+# the iPhone-only boppin app runs in compatibility mode. Its screens are saved to the run to be looked at, never
+# compared: references are Screens's iPhone 17's only. No test runs on iOS 26, the oldest iOS the boppin app takes:
+# owner's decision, 8 Dec 2026.
+# From the iOS release before every upload (#121), every night on main, by the `devices` label on a PR, and by hand.
+# Not on every PR: what breaks only on a small screen or an iPad is rare. To run it again on a later commit of a PR,
+# take the label off and put it back.
+name: iOS Devices
 
 on:
-  # Off the full hour, when GitHub starts scheduled runs late, and half an hour after iOS Screens's nightly
-  # run: the account runs 5 macOS jobs at once.
+  # Off the full hour, when GitHub starts scheduled runs late, and half an hour after iOS Screens's nightly run:
+  # the account runs 5 macOS jobs at once.
   schedule:
     - cron: "47 2 * * *"
   workflow_call:
@@ -35,7 +36,7 @@ permissions:
 # label starts a run too, and must not cancel this one. A called run's github context is its caller's, so a
 # caller started by a PR would share that PR's group without the sha it passes.
 concurrency:
-  group: ios-oldest-os-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
+  group: ios-devices-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -56,63 +57,26 @@ env:
   STAND_IN: http://localhost:8787
 
 jobs:
-  # iOS 26 is built with Xcode 27.2 on xcode-27 and tested on macos-26, which has its simulator: on
-  # xcode-27 the iOS 26 download finished but no job using it did (#17).
-  build:
-    # On a PR only its own label starts the work; the screens job needs this one, so it is skipped with it.
-    if: inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'oldest-os'
-    runs-on: xcode-27
-    timeout-minutes: 30
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ env.SHA }}
-          persist-credentials: false
-
-      # The build settings reach the app's Info.plist (BuildSettings in BoppinKit): the stand-in's
-      # address is the test runner's own.
-      - name: Build the boppin app and its UI tests
-        run: >-
-          xcodebuild build-for-testing
-          -project ios/Boppin.xcodeproj
-          -scheme Boppin
-          -configuration Debug
-          -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath "$RUNNER_TEMP/DerivedData"
-          BOPPIN_API_BASE="$STAND_IN"
-          BOPPIN_SCREENS_RUN=YES
-
-      # A tarball keeps the app bundles' symlinks and modes, which an artifact's files lose.
-      - name: Pack the products
-        run: tar -czf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build" Products
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-oldest-os-products
-          path: ${{ runner.temp }}/products.tgz
-          if-no-files-found: error
-          retention-days: 1
-
   screens:
-    needs: build
+    # On a PR only its own label starts the work.
+    if: inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices'
     strategy:
       # Each device's screens are worth seeing when another's tests fail.
       fail-fast: false
       matrix:
         include:
-          - name: iphone
-            device: iPhone 17
-          # The smallest screen iOS 26 runs on.
+          # The smallest screen the newest iOS runs on.
           - name: small-iphone
             device: iPhone SE (3rd generation)
           - name: ipad
             device: iPad (A16)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: ${{ matrix.device }}
+      # The newest iOS on this image, as in Screens.
+      RUNTIME: iOS 27.2
       OUT: ${{ github.workspace }}/out
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -125,34 +89,42 @@ jobs:
         with:
           install_args: node
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ios-oldest-os-products
-          path: ${{ runner.temp }}
-
-      # The tests run with this runner's Xcode, older than the one that built them (#17).
-      - name: Unpack the products
-        run: |
-          mkdir -p "$RUNNER_TEMP/DerivedData/Build"
-          tar -xzf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build"
-          xcodebuild -version
-
       - name: Name the commit the pictures are of
         run: |
           mkdir -p "$OUT/screens"
           echo "$SHA" > "$OUT/commit.txt"
 
+      # Background processes outlive their step and end with the job. Started before the simulator, as in Screens.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      # In each job and before its simulator boots, as in Screens: quicker than a job of its own handing the products
+      # over. The build settings reach the app's Info.plist (BuildSettings in BoppinKit): the stand-in's address is
+      # the test runner's own.
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_SCREENS_RUN=YES
+
       # A fixed status bar, so two runs' pictures of a screen differ only where the boppin app does.
       - name: Boot the simulator
         run: |
+          # An image may also hold a runtime of the same name built for one device model only.
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
-          runtime="$(jq -r --arg device "$DEVICE" \
-            '[.runtimes[] | select(.platform == "iOS" and (.version | startswith("26.")) and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))]
-             | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty' \
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
             "$RUNNER_TEMP/runtimes.json")"
-          [ -n "$runtime" ] || { echo "::error::No iOS 26 simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; xcrun simctl list devicetypes; exit 1; }
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; xcrun simctl list devicetypes; exit 1; }
           echo "Runtime: $runtime"
-          udid="$(xcrun simctl create boppin-oldest-os "$DEVICE" "$runtime")"
+          udid="$(xcrun simctl create boppin-devices "$DEVICE" "$runtime")"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
@@ -160,12 +132,6 @@ jobs:
           xcrun simctl ui "$udid" appearance light
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "Screens of $SHA on the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # Background processes outlive their step and end with the job.
-      - name: Start the stand-in server
-        run: |
-          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
-          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
       # TEST_RUNNER_ variables reach the UI tests without the prefix. Nothing is compared here, so the screens
       # Screens only looks at go with the others.
@@ -183,17 +149,17 @@ jobs:
             -destination "id=$UDID" \
             -retry-tests-on-failure \
             -test-iterations 2 \
-            -resultBundlePath "$OUT/OldestOS.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?
+            -resultBundlePath "$OUT/Devices.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?
           # The second pattern is for a test whose runner died, in case it has no "failed" line of its own.
           ended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
           again="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"
-          [ -z "$again" ] || echo "::warning title=Oldest OS::Failed, then passed when run once more: $again"
+          [ -z "$again" ] || echo "::warning title=Devices::Failed, then passed when run once more: $again"
           exit "${status:-0}"
 
       - name: Save the screens and logs to the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-oldest-os-screens-${{ matrix.name }}
+          name: ios-devices-screens-${{ matrix.name }}
           path: out/
           if-no-files-found: error

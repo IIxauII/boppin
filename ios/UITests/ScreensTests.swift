@@ -417,8 +417,7 @@ final class ScreensTests: XCTestCase {
         return XCTWaiter().wait(for: [said], timeout: 15) == .completed
     }
 
-    /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` misses it in the
-    /// iOS Oldest OS run.
+    /// A SwiftUI `Link`, by its label: iOS 27 reads it as a link but iOS 26 doesn't, so `app.links` would miss it there.
     @MainActor private func link(_ label: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
     }
@@ -470,7 +469,7 @@ final class ScreensTests: XCTestCase {
     }
 
     /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
-    /// Screens does, on the newest iOS; iOS Oldest OS doesn't.
+    /// Screens does; iOS Devices doesn't.
     @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
         let name = take(screen, into: "SCREENS_DIR")
         if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {

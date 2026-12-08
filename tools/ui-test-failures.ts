@@ -65,7 +65,7 @@ export interface TestCount {
   reasons: Map<string, number>;
 }
 
-/** One job of a workflow over many runs, such as Oldest OS's iPad: its tests by name. */
+/** One job of a workflow over many runs, such as Devices's iPad: its tests by name. */
 export interface JobCount {
   jobs: number;
   tests: Map<string, TestCount>;
