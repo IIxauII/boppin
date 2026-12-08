@@ -5,7 +5,7 @@
 // search come from the iOS Screens references that ios/references.txt names.
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Language } from "@boppin/texts/listing";
 import { IMAGES, posterPage, type Ingredients, type Size } from "./poster.ts";
@@ -79,8 +79,11 @@ async function make(out: string): Promise<void> {
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root, maxBuffer: 64 * 1024 * 1024 });
   const commit = git("rev-parse", "HEAD").toString().trim();
   // Under a commit's name, a set from uncommitted work would show what that commit never held, and the
-  // screenshots branch keeps a folder for good.
-  const uncommitted = git("status", "--porcelain").length > 0;
+  // screenshots branch keeps a folder for good. The out-dir's own files are left out: it is no part of
+  // the commit, and the docs put it in the tree.
+  const inTree = relative(root, out);
+  const exclude = inTree === "" || inTree.startsWith("..") || isAbsolute(inTree) ? [] : [`:(exclude)${inTree}`];
+  const uncommitted = git("status", "--porcelain", "--", ".", ...exclude).length > 0;
   if (uncommitted) console.warn("The working tree has changes: the set goes in listing/uncommitted/, to look at, not to push. Commit, then make it again.");
   const folder = uncommitted ? "uncommitted" : commit;
   git("fetch", "--no-recurse-submodules", "origin", "screenshots:refs/remotes/origin/screenshots");
