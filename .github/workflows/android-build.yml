@@ -110,13 +110,6 @@ jobs:
       - name: Build the boppin app
         run: ./gradlew assembleDebug
 
-      # TEMPORARY, for this PR's first runs: the wrapper's files were put together without running Gradle.
-      - name: The wrapper is what Gradle writes
-        if: always()
-        run: |
-          ./gradlew wrapper
-          git diff --exit-code -- gradlew gradlew.bat gradle/wrapper
-
   # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
   # runs always() and fails unless the build passed or was rightly skipped.
   result:
