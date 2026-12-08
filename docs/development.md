@@ -22,8 +22,9 @@
   `answers/` holds the Suggestions and the refusals the app endpoints answer (see "Saved answers"
   in the root `CLAUDE.md`).
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
-  each build's texts from them into `generated/`, and the iOS boppin app's String Catalog into
-  `ios/BoppinKit/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
+  each build's texts from them into `generated/`, the iOS boppin app's String Catalog into
+  `ios/BoppinKit/`, and the store listings into `ios/fastlane/metadata/` and
+  `android/fastlane/metadata/android/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
   `@boppin/texts/website`, so a text change counts as a change of all three.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
@@ -115,14 +116,22 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
 ```
 
-- `builds` names every build that uses the text: `worker`, `website`, `ios`. The script writes a
-  text only into the builds it names, so a build that doesn't name it can't use it.
+- `builds` names every build that uses the text: `worker`, `website`, `ios`, and the store listings
+  `appStore` and `googlePlay`. The script writes a text only into the builds it names, so a build
+  that doesn't name it can't use it.
+- A listing text fills one field of each store it names, fixed in `STORES` in
+  `libs/texts/generate.mjs` with the store's limit: `storeDescription` is both stores'
+  description. It holds no value, and the check fails on one over its limit in either language,
+  characters counted, keywords in bytes. Its file in `fastlane/metadata/` has no newline at its
+  end, since Google Play's upload sends a file as it is. Apple's keywords name no other app.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
   brace is refused, and so is a `%` in a text for `ios`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
 
 After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:
-`libs/texts/generated/` and `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`. The code
+`libs/texts/generated/`, `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`,
+`ios/fastlane/metadata/` and `android/fastlane/metadata/android/`. Each is the script's alone: it
+removes any other file there. The code
 then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
 `TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
 where each text for `ios` gets a line by hand, except a refusal's: `Texts.says` picks it by code,

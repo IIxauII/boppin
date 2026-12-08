@@ -1,0 +1,18 @@
+Deine Freunde nutzen eine andere Musik-App? boppin macht aus einem Song einen kurzen Link, der für alle funktioniert.
+
+SO FUNKTIONIERT ES
+Tippe in deiner Musik-App auf „Teilen“ und wähle boppin aus. Öffnet sich zuerst ein eigenes Menü der Musik-App, tippe dort auf „Mehr“. boppin erstellt den kurzen Link und öffnet das Teilen-Menü erneut, damit du ihn verschicken kannst.
+
+Wer den Link öffnet, sieht den Song und kann die eigene Musik-App auswählen. Dafür muss boppin nicht installiert sein.
+
+IN DER APP
+• Song-Link einfügen oder nach einem Song suchen.
+• Erhaltene boppin-Links öffnen und eine Musik-App auswählen.
+• Auf Wunsch Songs immer direkt in derselben Musik-App öffnen.
+
+GUT ZU WISSEN
+boppin funktioniert mit einzelnen Songs, nicht mit Alben, Playlists oder Künstlern. Hat boppin den Song in einer Musik-App nicht gefunden, öffnet sich dort die Suche. Teilen kannst du Songs aus Spotify, Apple Music, YouTube Music, Tidal, Deezer, Audiomack und Bandcamp.
+
+Kostenlos, ohne Konto und ohne Werbung. Der Quellcode ist öffentlich.
+
+boppin enthält eine Erweiterung für das Teilen-Menü. boppin steht in keiner Verbindung zu den Musik-Apps; deren Namen gehören ihren Inhabern.
