@@ -45,22 +45,22 @@ const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
 /**
  * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
  * goes where Xcode compiles it, in the iOS boppin app's folder; each store's listing into the
- * metadata folder its app's fastlane reads.
+ * metadata folder its app's fastlane reads, given under the store's name.
  */
 const BUILDS = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
-  appStore: { write: (texts, paths) => metadata(STORES.appStore, texts, paths.appStore) },
-  googlePlay: { write: (texts, paths) => metadata(STORES.googlePlay, texts, paths.googlePlay) },
+  ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
  * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `appStore` and
- * `googlePlay`. Every path is the script's alone: any other file in it is removed, so is the file
- * of a build no text names. Returns the paths it changed, added or removed.
+ * `googlePlay`. `to` and the String Catalog are the script's alone, and so is each store field's
+ * file: any other file of theirs is removed, so is the file of a build no text names. Returns the
+ * paths it changed, added or removed.
  */
 export async function generate({ from, ...paths }) {
   const texts = await read(from);
@@ -70,7 +70,7 @@ export async function generate({ from, ...paths }) {
     if (own.length > 0) for (const [path, content] of Object.entries(write(own, paths))) files.set(path, content);
   }
   const changed = [];
-  for (const path of await filesIn(Object.values(paths))) {
+  for (const path of await filesIn(owned(paths))) {
     if (files.has(path)) continue;
     await rm(path);
     changed.push(path);
@@ -85,13 +85,24 @@ export async function generate({ from, ...paths }) {
   return { changed };
 }
 
+/**
+ * In a store's folder only the fields' files, not the whole folder: fastlane keeps the listing's
+ * images, the changelogs and the store's settings there too.
+ */
+function owned(paths) {
+  const fields = Object.entries(STORES).flatMap(([build, store]) =>
+    Object.values(store.fields).flatMap(({ file }) => LANGUAGES.map((language) => fieldFile(paths[build], language, file))),
+  );
+  return [paths.to, paths.stringCatalog, ...fields];
+}
+
 /** Every file at or under the paths, once each. */
 async function filesIn(paths) {
   const files = new Set();
   for (const path of paths) {
-    const found = await stat(path).catch(() => null);
-    if (found?.isFile()) files.add(path);
-    if (!found?.isDirectory()) continue;
+    const stats = await stat(path).catch(() => null);
+    if (stats?.isFile()) files.add(path);
+    if (!stats?.isDirectory()) continue;
     for (const entry of await readdir(path, { recursive: true, withFileTypes: true })) if (entry.isFile()) files.add(join(entry.parentPath, entry.name));
   }
   return files;
@@ -173,11 +184,11 @@ function storeProblems(store, key, text, language) {
 
 /** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
 function metadata(store, texts, folder) {
-  return Object.fromEntries(
-    texts.flatMap(({ key, text }) =>
-      LANGUAGES.map((language) => [join(folder, STORE_LANGUAGES[language], `${store.fields[key].file}.txt`), text[language]]),
-    ),
-  );
+  return Object.fromEntries(texts.flatMap(({ key, text }) => LANGUAGES.map((language) => [fieldFile(folder, language, store.fields[key].file), text[language]])));
+}
+
+function fieldFile(folder, language, file) {
+  return join(folder, STORE_LANGUAGES[language], `${file}.txt`);
 }
 
 function isEntry(entry) {

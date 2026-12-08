@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,10 +20,11 @@ async function files(en, de) {
   return { from, to: join(from, "generated"), stringCatalog: join(from, "Localizable.xcstrings"), appStore: join(from, "appStore"), googlePlay: join(from, "googlePlay") };
 }
 
-/** Every file in one folder, so the output reads as one tree beside `expected/`. */
+/** Every path in one folder, `root`, so the output reads as one tree beside `expected/`. */
 async function output() {
-  const to = await mkdtemp(join(tmpdir(), "texts-"));
-  return { to, stringCatalog: join(to, "Localizable.xcstrings"), appStore: join(to, "appStore"), googlePlay: join(to, "googlePlay") };
+  const root = await mkdtemp(join(tmpdir(), "texts-"));
+  const paths = { to: join(root, "generated"), stringCatalog: join(root, "Localizable.xcstrings"), appStore: join(root, "appStore"), googlePlay: join(root, "googlePlay") };
+  return { root, paths };
 }
 
 /** Each text for the website. */
@@ -34,24 +35,35 @@ function pair(en, de) {
 
 describe("generate", () => {
   it("writes each build's texts: typed TypeScript for the website and the Worker, a String Catalog for iOS, fastlane's metadata for each store, and nothing else", async () => {
-    const paths = await output();
+    const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
-    expect(await written(paths.to)).toEqual(await written(EXPECTED));
+    expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("says which files it changed, rewriting a hand edit and removing a file no build has", async () => {
-    const paths = await output();
-    const { to, stringCatalog } = paths;
-    const changed = async () => (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(to, path)).sort();
+  it("says which files it changed, rewriting a hand edit and removing a file no build has or a store field no text fills", async () => {
+    const { root, paths } = await output();
+    const changed = async () => (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).sort();
     expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).sort());
     expect(await changed()).toEqual([]);
-    await writeFile(join(to, "worker.ts"), "// edited by hand\n");
-    await writeFile(stringCatalog, "{}\n");
-    await writeFile(join(to, "android.ts"), "");
-    await writeFile(join(to, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
-    await writeFile(join(to, "googlePlay/de-DE/video.txt"), "");
-    expect(await changed()).toEqual(["Localizable.xcstrings", "android.ts", "appStore/en-US/subtitle.txt", "googlePlay/de-DE/video.txt", "worker.ts"]);
-    expect(await written(to)).toEqual(await written(EXPECTED));
+    await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
+    await writeFile(paths.stringCatalog, "{}\n");
+    await writeFile(join(root, "generated/android.ts"), "");
+    await writeFile(join(root, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
+    await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
+    expect(await changed()).toEqual(["Localizable.xcstrings", "appStore/en-US/name.txt", "appStore/en-US/subtitle.txt", "generated/android.ts", "generated/worker.ts"]);
+    expect(await written(root)).toEqual(await written(EXPECTED));
+  });
+
+  it("leaves fastlane's other files in the metadata folders: images, changelogs, release notes and the store's settings", async () => {
+    const { root, paths } = await output();
+    await generate({ from: FIXTURES, ...paths });
+    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/release_notes.txt", "googlePlay/en-US/changelogs/default.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
+    for (const file of others) {
+      await mkdir(join(root, file, ".."), { recursive: true });
+      await writeFile(join(root, file), file);
+    }
+    expect((await generate({ from: FIXTURES, ...paths })).changed).toEqual([]);
+    expect(Object.keys(await written(root))).toEqual(expect.arrayContaining(others));
   });
 
   it("removes the String Catalog once no text names iOS", async () => {
@@ -95,19 +107,19 @@ describe("generate", () => {
   });
 
   it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
-    const both = (key, builds, text) => files({ [key]: { builds, text } }, { [key]: { builds, text } });
-    await expect(generate(await both("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
+    const same = (key, builds, text) => files({ [key]: { builds, text } }, { [key]: { builds, text } });
+    await expect(generate(await same("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
       "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription",
     );
-    await expect(generate(await both("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
+    await expect(generate(await same("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
       "appStoreSubtitle: a value in en.json, which the App Store would show as it is",
     );
   });
 
   it("fits every real store text in its store's limits", async () => {
-    const real = await output();
-    await expect(generate({ from: new URL("../", import.meta.url).pathname, ...real })).resolves.toBeDefined();
-    expect(Object.keys(await written(real.to)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
+    const { root, paths } = await output();
+    await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
+    expect(Object.keys(await written(root)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
       ["description", "keywords", "name", "privacy_url", "promotional_text", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
     );
   });
