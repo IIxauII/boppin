@@ -127,10 +127,12 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
   description. A listing text holds no value, and the check fails on one over its limit in either
   language, characters counted, keywords in bytes. Its file in `fastlane/metadata/` has no newline at its
   end, since Google Play's upload sends a file as it is. Apple's keywords name no other app.
-- `appStoreReleaseNote` is one generic note for every release: nobody writes one per release. If
-  Apple rejects a feature release for it (App Review Guideline 2.3.12), the `feat:` PR replaces it in
-  both languages with a line naming the feature, and the first PR after that release is public puts
-  the generic note back.
+- `appStoreReleaseNote` and `googlePlayReleaseNote` are one generic note for every release, the same
+  sentence for each store: nobody writes one per release. Play's is its change notes,
+  `changelogs/default.txt`, which fastlane sends for every version code. If Apple rejects a feature
+  release for it (App Review Guideline 2.3.12), the `feat:` PR replaces `appStoreReleaseNote` in both
+  languages with a line naming the feature, and the first PR after that release is public puts the
+  generic note back. Play's note has an entry of its own so that it can stay as it is meanwhile.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
   brace is refused, and so is a `%` in a text for `ios`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
@@ -139,7 +141,7 @@ After a change, run `mise run //libs/texts:generate` and commit what it wrote wi
 `libs/texts/generated/`, `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`,
 `ios/fastlane/metadata/` and `android/fastlane/metadata/android/`. It removes any other file in
 `generated/`, and a store field's file that no text fills, but leaves the rest of fastlane's
-folders alone: their images, changelogs and the stores' settings. The code
+folders alone: their images, one version code's change notes and the stores' settings. The code
 then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with values as
 `TEXTS[language].found({ musicApp })`. The iOS boppin app reads it from `Texts` in BoppinKit,
 where each text for `ios` gets a line by hand, except a refusal's: `Texts.says` picks it by code,

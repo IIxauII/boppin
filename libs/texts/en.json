@@ -168,6 +168,7 @@
   "supportUrl": { "builds": ["appStore"], "text": "https://boppin.de/support" },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
   "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Share a song as one short link. Friends open it in the music app they use." },
+  "googlePlayReleaseNote": { "builds": ["googlePlay"], "text": "Fixes and improvements." },
   "listingShareHeadline": { "builds": ["listing"], "text": "Share a bop." },
   "listingSendHeadline": { "builds": ["listing"], "text": "Send." },
   "listingPickHeadline": { "builds": ["listing"], "text": "Pick your app." },
