@@ -6,5 +6,6 @@
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Every song, one link" },
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,listen,hear" },
   "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "One link.\n\nEVERY APP\nIt opens where you listen." },
+  "appStoreReleaseNote": { "builds": ["appStore"], "text": "Fixes and improvements." },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" }
 }

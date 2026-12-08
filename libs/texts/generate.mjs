@@ -24,6 +24,7 @@ const STORES = {
       appStoreSubtitle: { file: "subtitle", limit: 30 },
       appStorePromotionalText: { file: "promotional_text", limit: 170 },
       storeDescription: { file: "description", limit: 4000 },
+      appStoreReleaseNote: { file: "release_notes", limit: 4000 },
       appStoreKeywords: { file: "keywords", limit: 100, inBytes: true },
       privacyUrl: { file: "privacy_url" },
       supportUrl: { file: "support_url" },
