@@ -28,3 +28,17 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeH
 export function trusted(markup: string): SafeHtml {
   return new SafeHtml(markup);
 }
+
+/**
+ * A text whose values are markup, such as a link: the text is escaped, the markup is not. Each
+ * value is first a marker of NUL characters, which no text holds and escaping leaves alone.
+ */
+export function withMarkup<Value extends string>(text: (values: Record<Value, string>) => string, markup: Record<Value, SafeHtml>): SafeHtml {
+  const names = Object.keys(markup) as Value[];
+  const markers = Object.fromEntries(names.map((name) => [name, `\u0000${name}\u0000`])) as Record<Value, string>;
+  return trusted(escapeHtml(text(markers)).replace(/\u0000([A-Za-z0-9]+)\u0000/g, (marker, name: string) => (markup as Record<string, SafeHtml>)[name]?.value ?? marker));
+}
+
+export function link(href: string, text: string): SafeHtml {
+  return html`<a href="${href}">${text}</a>`;
+}
