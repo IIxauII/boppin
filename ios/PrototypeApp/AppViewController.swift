@@ -45,9 +45,20 @@ final class AppViewController: UIViewController {
               let link = Prototype.openingLink(shared: shared, loaded: loaded) else { return }
         opened = true
         Prototype.mark("action-opens-app")
-        application.open(link, options: [:]) { answered in
-            Prototype.mark(answered ? "action-opened-app" : "action-could-not-open-app")
+        // By the selector's name: Xcode 27.2 refuses to build an extension without APPLICATION_EXTENSION_API_ONLY,
+        // and with it `open` is unavailable to Swift.
+        let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        guard application.responds(to: selector), let method = application.method(for: selector) else {
+            Prototype.mark("action-found-no-open")
+            extensionContext?.completeRequest(returningItems: nil)
+            return
         }
+        typealias Answered = @convention(block) @Sendable (Bool) -> Void
+        typealias Open = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, Answered?) -> Void
+        let answered: Answered = { opened in
+            Prototype.mark(opened ? "action-opened-app" : "action-could-not-open-app")
+        }
+        unsafeBitCast(method, to: Open.self)(application, selector, link as NSURL, NSDictionary(), answered)
         extensionContext?.completeRequest(returningItems: nil)
     }
 

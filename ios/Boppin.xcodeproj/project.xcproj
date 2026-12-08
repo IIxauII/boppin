@@ -198,7 +198,7 @@
         },
       ],
       "build-settings": {
-        "APPLICATION_EXTENSION_API_ONLY": "NO",
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
         "INFOPLIST_FILE": "PrototypeApp/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).linkapp",
         "PRODUCT_NAME": "PrototypeApp",
