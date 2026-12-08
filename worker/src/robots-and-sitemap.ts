@@ -5,7 +5,7 @@ import { CONTENT_SIGNAL } from "@boppin/website";
 
 // Bop pages are left out: each bop page is noindex, so a sitemap entry would only ask search
 // engines to fetch a page they are told not to index. A new indexed page gets its path here.
-const INDEXED_PATHS = ["/", "/privacy"] as const;
+const INDEXED_PATHS = ["/", "/privacy", "/support"] as const;
 
 const CACHE = "public, max-age=86400";
 
