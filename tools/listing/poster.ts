@@ -36,7 +36,7 @@ interface Screen {
 }
 
 /** What sets each image apart. The fourth is dark and without the record, so the strip ends on it. */
-const LOOKS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number; screen: (screen: Screen) => string }> = {
+const LAYOUTS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number; screen: (screen: Screen) => string }> = {
   share: {
     headline: (texts) => texts.listingShareHeadline,
     dark: false,
@@ -79,13 +79,13 @@ const WINDOW = { top: 170, height: 410, scale: 0.72 };
 export function posterPage({ image, size, scale, language, ingredients }: { image: Image; size: Size; scale: number; language: Language; ingredients: Ingredients }): string {
   const zoom = size.width / scale / WIDE;
   const high = (size.height / size.width) * WIDE;
-  const look = LOOKS[image];
+  const layout = LAYOUTS[image];
   const texts = TEXTS[language];
   return `<!DOCTYPE html>
 <html lang="${language}"><head><meta charset="utf-8"><style>
 @font-face{font-family:Poster;src:url(${ingredients.font}) format("woff2-variations");font-weight:100 900}
 *{box-sizing:border-box;margin:0}
-html,body{background:${look.dark ? "#0b0b0b" : "#fff"}}
+html,body{background:${layout.dark ? "#0b0b0b" : "#fff"}}
 .poster{position:relative;width:${WIDE}px;height:${high}px;overflow:hidden;zoom:${zoom};font:400 14px/1.3 Poster,sans-serif;
   background:#fff;color:#0b0b0b;-webkit-font-smoothing:antialiased}
 .poster.dark{background:#0b0b0b;color:#fff}
@@ -93,11 +93,11 @@ html,body{background:${look.dark ? "#0b0b0b" : "#fff"}}
 .record{position:absolute;display:block}
 .window{position:absolute;overflow:hidden;border-radius:18px;border:1px solid rgba(0,0,0,.28);background:#fff}
 .dark .window{border-color:rgba(255,255,255,.36)}
-.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0;transform:scale(${WINDOW.scale}) translateY(${-look.from}px)}
+.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0;transform:scale(${WINDOW.scale}) translateY(${-layout.from}px)}
 img.screen{display:block}
 ${DRAWN_STYLE}
 </style></head><body>
-<div class="poster${look.dark ? " dark" : ""}">${look.dark ? "" : record(IMAGES.indexOf(image), high, ingredients.favicon)}<div class="headline">${escape(look.headline(texts))}</div>${window(look.screen({ texts, ingredients, high }))}</div>
+<div class="poster${layout.dark ? " dark" : ""}">${layout.dark ? "" : record(IMAGES.indexOf(image), high, ingredients.favicon)}<div class="headline">${escape(layout.headline(texts))}</div>${window(layout.screen({ texts, ingredients, high }))}</div>
 </body></html>
 `;
 }
