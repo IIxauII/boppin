@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The iOS release workflow's upload job signs the archive with this (`xcodebuild -exportArchive`): Apple's cloud
-     signing, which makes the distribution certificate and both profiles with the App Store Connect key. -->
+<!-- The iOS release workflow's upload job signs the archive with this (`xcodebuild -exportArchive`), with the
+     distribution certificate and the App Store profiles it installs. It adds provisioningProfiles, the profile of
+     each bundle ID, to a copy, since the profiles are secrets. -->
 <plist version="1.0">
 <dict>
 	<key>method</key>
@@ -9,7 +10,9 @@
 	<key>destination</key>
 	<string>export</string>
 	<key>signingStyle</key>
-	<string>automatic</string>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
 	<!-- The team in Apple's claim file (../../website/public/.well-known/apple-app-site-association). -->
 	<key>teamID</key>
 	<string>UH6472V43Q</string>

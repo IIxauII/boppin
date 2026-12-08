@@ -287,9 +287,9 @@ jobs:
     with:
       sha: ${{ needs.version.outputs.sha }}
 
-  # The only job with the store key, on a fresh runner: it signs the archive with Apple's cloud signing and the
-  # App Manager key, and sends it to TestFlight's internal testers. The key is in the app-store environment, which
-  # only main reaches (#85).
+  # The only job with the store secrets, on a fresh runner: it signs the archive with the distribution certificate
+  # and the App Store profiles, and sends it to TestFlight's internal testers with the App Manager key. They are in
+  # the app-store environment, which only main reaches (#85).
   upload:
     needs: [version, build, oldest-os, live]
     if: needs.version.outputs.release == 'true'
@@ -327,29 +327,147 @@ jobs:
           bundle config set --local frozen true
           bundle install
 
-      # Cloud signing: Xcode makes the distribution certificate and the App Store profiles of the boppin app and
-      # the Share entry with the key, so nothing but the key is stored (#21).
+      # Not cloud signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key
+      # controls the whole App Store Connect team, so the owner chose a certificate and two profiles (#119). Each
+      # profile is matched to the boppin app or the Share entry by the app ID it names, so their names don't matter.
+      - name: Install the distribution certificate and the App Store profiles
+        id: install
+        env:
+          APPLE_DISTRIBUTION_CERTIFICATE: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE }}
+          APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APP_STORE_PROFILE_APP: ${{ secrets.APP_STORE_PROFILE_APP }}
+          APP_STORE_PROFILE_SHARE: ${{ secrets.APP_STORE_PROFILE_SHARE }}
+        run: |
+          for name in APPLE_DISTRIBUTION_CERTIFICATE APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD \
+            APP_STORE_PROFILE_APP APP_STORE_PROFILE_SHARE; do
+            [ -n "${!name}" ] || { echo "::error::The app-store environment has no secret $name"; exit 1; }
+          done
+          team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
+          secrets="$RUNNER_TEMP/signing"
+          (umask 077 && mkdir -p "$secrets")
+
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$APPLE_DISTRIBUTION_CERTIFICATE" | base64 --decode > "$secrets/distribution.p12" \
+            || { echo "::error::APPLE_DISTRIBUTION_CERTIFICATE is no base64 text"; exit 1; }
+          security import "$secrets/distribution.p12" -k "$keychain" -P "$APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD" \
+            -T /usr/bin/codesign || {
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE is no .p12 that APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD opens"
+            exit 1
+          }
+          # Lets codesign use the key without a dialog nobody is there to answer.
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
+          identities="$(security find-identity -v -p codesigning "$keychain")"
+          # Its SHA-1, which find-identity prints second, to find the certificate in the profiles.
+          certificate="$(awk -v team="($team)" '/Apple Distribution: / && index($0, team) { print $2 }' \
+            <<< "$identities")"
+          # -v lists valid identities only. Without it the list gives the reason, such as CSSMERR_TP_CERT_EXPIRED,
+          # or CSSMERR_TP_NOT_TRUSTED when the runner lacks the Apple intermediate that issued the certificate.
+          # The names are cut: this log is public, and the certificate carries its holder's name.
+          [ -n "$certificate" ] || {
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds no valid Apple Distribution certificate of team $team: the log lists what it holds"
+            security find-identity -p codesigning "$keychain" | sed -E 's/"[^"]*"/(name cut)/' || true
+            exit 1
+          }
+          # The profiles are compared with one certificate, and Xcode would pick the newest by itself.
+          [ "$(wc -l <<< "$certificate")" -eq 1 ] || {
+            echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds more than one Apple Distribution certificate: store the new one alone"
+            exit 1
+          }
+
+          # Xcode 16 moved profiles to UserData from MobileDevice; a copy in each costs nothing.
+          profiles=("$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+            "$HOME/Library/MobileDevice/Provisioning Profiles")
+          mkdir -p "${profiles[@]}"
+          cp ios/fastlane/ExportOptions.plist "$RUNNER_TEMP/ExportOptions.plist"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$RUNNER_TEMP/ExportOptions.plist"
+          app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
+          now="$(date +%s)"
+          for pair in "APP_STORE_PROFILE_APP:$app" "APP_STORE_PROFILE_SHARE:$app/PlugIns/Share.appex"; do
+            name="${pair%%:*}"
+            id="$(plutil -extract CFBundleIdentifier raw "${pair#*:}/Info.plist")"
+            printf '%s' "${!name}" | base64 --decode > "$secrets/$name.mobileprovision" \
+              || { echo "::error::$name is no base64 text"; exit 1; }
+            security cms -D -i "$secrets/$name.mobileprovision" > "$secrets/$name.plist" \
+              || { echo "::error::$name is no provisioning profile"; exit 1; }
+            names="$(plutil -extract Entitlements.application-identifier raw "$secrets/$name.plist")"
+            [ "$names" = "$team.$id" ] || { echo "::error::$name is a profile for $names, not $team.$id"; exit 1; }
+            # Only whether the key is there counts: what plutil says of a missing one stays out of the log.
+            if plutil -extract ProvisionedDevices xml1 -o /dev/null "$secrets/$name.plist" > /dev/null 2>&1; then
+              echo "::error::$name lists devices: it is no App Store profile"; exit 1
+            fi
+            # A profile made before Associated Domains was turned on for the App ID fails deep in xcodebuild too.
+            if [ "$name" = APP_STORE_PROFILE_APP ] \
+              && ! grep -q 'com.apple.developer.associated-domains' "$secrets/$name.plist"; then
+              echo "::error::$name doesn't allow Associated Domains: turn it on for the App ID and make the profile again"
+              exit 1
+            fi
+            # A profile made with last year's certificate fails deep in xcodebuild, naming no secret.
+            made_with=""
+            i=0
+            while plutil -extract "DeveloperCertificates.$i" raw "$secrets/$name.plist" \
+              > "$secrets/certificate.b64" 2> /dev/null; do
+              base64 --decode -i "$secrets/certificate.b64" > "$secrets/certificate.$i.der"
+              sha1="$(shasum -a 1 "$secrets/certificate.$i.der" | awk '{ print toupper($1) }')"
+              [ "$sha1" != "$certificate" ] || cp "$secrets/certificate.$i.der" "$secrets/certificate.der"
+              made_with="$made_with $sha1"
+              i=$((i + 1))
+            done
+            case " $made_with " in
+              *" $certificate "*) ;;
+              *)
+                echo "::error::$name was made with another certificate than APPLE_DISTRIBUTION_CERTIFICATE: make it again"
+                exit 1
+                ;;
+            esac
+            expires="$(plutil -extract ExpirationDate raw "$secrets/$name.plist")"
+            expires_at="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)"
+            [ "$expires_at" -gt "$now" ] || { echo "::error::$name expired on $expires: renew it (docs/development.md)"; exit 1; }
+            if [ "$expires_at" -lt $((now + 30 * 86400)) ]; then
+              echo "::warning::$name expires on $expires: renew it and its certificate (docs/development.md)"
+              echo "**Warning**: the profile for $id expires on $expires. Renew it and its certificate." >> "$GITHUB_STEP_SUMMARY"
+            fi
+            uuid="$(plutil -extract UUID raw "$secrets/$name.plist")"
+            for folder in "${profiles[@]}"; do
+              cp "$secrets/$name.mobileprovision" "$folder/$uuid.mobileprovision"
+              echo "$folder/$uuid.mobileprovision" >> "$RUNNER_TEMP/installed-profiles"
+            done
+            /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$id string $uuid" "$RUNNER_TEMP/ExportOptions.plist"
+          done
+          # The certificate ends on its own day: a profile made again later in the year outlives it.
+          if ! openssl x509 -inform DER -in "$secrets/certificate.der" -noout -checkend $((30 * 86400)) > /dev/null; then
+            ends="$(openssl x509 -inform DER -in "$secrets/certificate.der" -noout -enddate || true)"
+            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles (docs/development.md)"
+            echo "**Warning**: the distribution certificate expires ($ends). Renew it and its profiles." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          rm -rf "$secrets"
+
       - name: Sign for the App Store
         id: sign
-        env:
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-          KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_KEY }}
         run: |
-          key="$RUNNER_TEMP/AuthKey.p8"
-          # A key stored on one line with \n escapes, which fastlane reads too, gets its line breaks back.
-          (umask 077 && printf '%s\n' "${KEY//\\n/$'\n'}" > "$key")
-          status=0
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/Boppin.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist ios/fastlane/ExportOptions.plist \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$key" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" || status=$?
-          rm -f "$key"
-          exit "$status"
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
+
+      # Right after signing, before fastlane's gems run beside the unlocked key. The keychain goes last, and one
+      # that stays fails the step, so fastlane never starts beside it.
+      - name: Remove the certificate and the profiles
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/signing"
+          if [ -f "$RUNNER_TEMP/installed-profiles" ]; then
+            while IFS= read -r profile; do rm -f "$profile"; done < "$RUNNER_TEMP/installed-profiles"
+            rm -f "$RUNNER_TEMP/installed-profiles"
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          [ ! -e "$keychain" ] || security delete-keychain "$keychain"
+          [ ! -e "$keychain" ] || { echo "::error::The signing keychain is still there"; exit 1; }
 
       - name: The boppin app and the Share entry are signed for the team, and the app claims boppin.de
         id: ipa
@@ -388,12 +506,13 @@ jobs:
       - name: What to do after a failure
         if: failure()
         env:
+          INSTALL: ${{ steps.install.outcome }}
           SIGNING: ${{ steps.sign.outcome }}
         run: |
           {
-            if [ "$SIGNING" = failure ]; then
-              echo "**Signing failed.** If the log says the key may not use cloud signing, it may need the Admin role:"
-              echo "that is the owner's call (#119), and no such key is stored without asking."
+            if [ "$INSTALL" = failure ] || [ "$SIGNING" = failure ]; then
+              echo "**Signing failed.** A missing, expired or mismatched certificate or profile is renewed and stored"
+              echo "again as \"Sign the iOS app\" in docs/development.md says."
               echo
             fi
             echo "**Re-run all jobs**, not the failed ones alone: build $BUILD counts this attempt, and Apple refuses"
