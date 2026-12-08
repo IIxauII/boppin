@@ -2,5 +2,9 @@
   "home": { "builds": ["website", "worker", "ios"], "text": "Home" },
   "greeting": { "builds": ["website", "ios"], "text": "Hello, {name}! \"{song}\" is on {musicApp}." },
   "onlyValue": { "builds": ["website"], "text": "{name}" },
-  "gone": { "builds": ["worker"], "text": "That's gone." }
+  "gone": { "builds": ["worker"], "text": "That's gone." },
+  "appStoreSubtitle": { "builds": ["appStore"], "text": "Every song, one link" },
+  "appStoreKeywords": { "builds": ["appStore"], "text": "song,listen,hear" },
+  "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "One link.\n\nEVERY APP\nIt opens where you listen." },
+  "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" }
 }

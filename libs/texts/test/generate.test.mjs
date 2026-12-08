@@ -1,28 +1,30 @@
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { generate } from "../generate.mjs";
 
 const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 const EXPECTED = join(FIXTURES, "expected");
 
+/** Every file under `to`, by its path from there. */
 async function written(to) {
-  const files = (await readdir(to)).sort();
-  return Object.fromEntries(await Promise.all(files.map(async (file) => [file, await readFile(join(to, file), "utf8")])));
+  const files = (await readdir(to, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile()).map((entry) => relative(to, join(entry.parentPath, entry.name)));
+  return Object.fromEntries(await Promise.all(files.sort().map(async (file) => [file, await readFile(join(to, file), "utf8")])));
 }
 
 async function files(en, de) {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
   await writeFile(join(from, "de.json"), JSON.stringify(de));
-  return { from, to: join(from, "generated"), stringCatalog: join(from, "Localizable.xcstrings") };
+  return { from, to: join(from, "generated"), stringCatalog: join(from, "Localizable.xcstrings"), appStore: join(from, "appStore"), googlePlay: join(from, "googlePlay") };
 }
 
-/** Every file in one folder, so the output reads as one tree beside `expected/`. */
+/** Every path in one folder, `root`, so the output reads as one tree beside `expected/`. */
 async function output() {
-  const to = await mkdtemp(join(tmpdir(), "texts-"));
-  return { to, stringCatalog: join(to, "Localizable.xcstrings") };
+  const root = await mkdtemp(join(tmpdir(), "texts-"));
+  const paths = { to: join(root, "generated"), stringCatalog: join(root, "Localizable.xcstrings"), appStore: join(root, "appStore"), googlePlay: join(root, "googlePlay") };
+  return { root, paths };
 }
 
 /** Each text for the website. */
@@ -32,22 +34,36 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website and the Worker, a String Catalog for iOS, and nothing else", async () => {
-    const { to, stringCatalog } = await output();
-    await generate({ from: FIXTURES, to, stringCatalog });
-    expect(await written(to)).toEqual(await written(EXPECTED));
+  it("writes each build's texts: typed TypeScript for the website and the Worker, a String Catalog for iOS, fastlane's metadata for each store, and nothing else", async () => {
+    const { root, paths } = await output();
+    await generate({ from: FIXTURES, ...paths });
+    expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("says which files it changed, rewriting a hand edit and removing a file no build has", async () => {
-    const { to, stringCatalog } = await output();
-    const changed = async () => (await generate({ from: FIXTURES, to, stringCatalog })).changed.map((path) => basename(path)).sort();
-    expect(await changed()).toEqual(["Localizable.xcstrings", "website.ts", "worker.ts"]);
+  it("says which files it changed, rewriting a hand edit and removing a file no build has or a store field no text fills", async () => {
+    const { root, paths } = await output();
+    const changed = async () => (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).sort();
+    expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).sort());
     expect(await changed()).toEqual([]);
-    await writeFile(join(to, "worker.ts"), "// edited by hand\n");
-    await writeFile(stringCatalog, "{}\n");
-    await writeFile(join(to, "android.ts"), "");
-    expect(await changed()).toEqual(["Localizable.xcstrings", "android.ts", "worker.ts"]);
-    expect(await written(to)).toEqual(await written(EXPECTED));
+    await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
+    await writeFile(paths.stringCatalog, "{}\n");
+    await writeFile(join(root, "generated/android.ts"), "");
+    await writeFile(join(root, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
+    await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
+    expect(await changed()).toEqual(["Localizable.xcstrings", "appStore/en-US/name.txt", "appStore/en-US/subtitle.txt", "generated/android.ts", "generated/worker.ts"]);
+    expect(await written(root)).toEqual(await written(EXPECTED));
+  });
+
+  it("leaves fastlane's other files in the metadata folders: images, changelogs, release notes and the store's settings", async () => {
+    const { root, paths } = await output();
+    await generate({ from: FIXTURES, ...paths });
+    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/release_notes.txt", "googlePlay/en-US/changelogs/default.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
+    for (const file of others) {
+      await mkdir(join(root, file, ".."), { recursive: true });
+      await writeFile(join(root, file), file);
+    }
+    expect((await generate({ from: FIXTURES, ...paths })).changed).toEqual([]);
+    expect(Object.keys(await written(root))).toEqual(expect.arrayContaining(others));
   });
 
   it("removes the String Catalog once no text names iOS", async () => {
@@ -67,6 +83,45 @@ describe("generate", () => {
     const off = (builds) => ({ off: { builds, text: "50% off" } });
     await expect(generate(await files(off(["ios"]), off(["ios"])))).rejects.toThrow("off: a % in en.json, which iOS would read as a value");
     await expect(generate(await files(off(["website"]), off(["website"])))).resolves.toBeDefined();
+  });
+
+  it("fails on a store text over its store's limit in either language, keywords counted in bytes", async () => {
+    const both = (key, builds, en, de) => files({ [key]: { builds, text: en } }, { [key]: { builds, text: de } });
+    const subtitle = "One link, every music app";
+    await expect(generate(await both("appStoreSubtitle", ["appStore"], subtitle, "Ein Link für jede Musik-App!!!!"))).rejects.toThrow(
+      "appStoreSubtitle: 31 characters in de.json, over the App Store's 30 for subtitle",
+    );
+    await expect(generate(await both("appStoreSubtitle", ["appStore"], subtitle, "Ein Link für jede Musik-App!!!"))).resolves.toBeDefined();
+
+    // 98 bytes before the last keyword: "hö" is 3 bytes in 2 characters, "ö" 2 bytes.
+    const keywords = (last) => `${"a,".repeat(49)}${last}`;
+    await expect(generate(await both("appStoreKeywords", ["appStore"], keywords("x"), keywords("hö")))).rejects.toThrow(
+      "appStoreKeywords: 101 bytes in de.json, over the App Store's 100 for keywords",
+    );
+    await expect(generate(await both("appStoreKeywords", ["appStore"], keywords("x"), keywords("ö")))).resolves.toBeDefined();
+
+    const long = "x".repeat(4001);
+    await expect(generate(await both("storeDescription", ["appStore", "googlePlay"], long, "kurz"))).rejects.toThrow(
+      "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
+    );
+  });
+
+  it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
+    const same = (key, builds, text) => files({ [key]: { builds, text } }, { [key]: { builds, text } });
+    await expect(generate(await same("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
+      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription",
+    );
+    await expect(generate(await same("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
+      "appStoreSubtitle: a value in en.json, which the App Store would show as it is",
+    );
+  });
+
+  it("fits every real store text in its store's limits", async () => {
+    const { root, paths } = await output();
+    await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
+    expect(Object.keys(await written(root)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
+      ["description", "keywords", "name", "privacy_url", "promotional_text", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
+    );
   });
 
   it("fails on a text missing in one language, naming it and the file it's missing from", async () => {

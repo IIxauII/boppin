@@ -1,10 +1,10 @@
 // Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
 // on Node alone and the folder needs no Node types.
 //
-//   node generate.mjs            write generated/ and the iOS String Catalog
+//   node generate.mjs            write generated/, the iOS String Catalog and both stores' fastlane/metadata/
 //   node generate.mjs --check    write them, and fail if that changed a file
 
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,49 +12,100 @@ import { fileURLToPath } from "node:url";
 const LANGUAGES = ["en", "de"];
 
 /**
+ * Each store's listing, as fastlane reads it: one file per field and language, named by the field
+ * (deliver for the App Store, supply for Google Play). A field names the text it is written from,
+ * which may serve both stores, and the store's limit for it.
+ */
+const STORES = {
+  appStore: {
+    name: "the App Store",
+    fields: {
+      appStoreName: { file: "name", limit: 30 },
+      appStoreSubtitle: { file: "subtitle", limit: 30 },
+      appStorePromotionalText: { file: "promotional_text", limit: 170 },
+      storeDescription: { file: "description", limit: 4000 },
+      appStoreKeywords: { file: "keywords", limit: 100, inBytes: true },
+      privacyUrl: { file: "privacy_url" },
+      supportUrl: { file: "support_url" },
+    },
+  },
+  googlePlay: {
+    name: "Google Play",
+    fields: {
+      googlePlayName: { file: "title", limit: 30 },
+      googlePlayShortDescription: { file: "short_description", limit: 80 },
+      storeDescription: { file: "full_description", limit: 4000 },
+    },
+  },
+};
+
+/** App Store Connect and Google Play name the languages alike. */
+const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
+
+/**
  * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
- * goes where Xcode compiles it, in the iOS boppin app's folder.
+ * goes where Xcode compiles it, in the iOS boppin app's folder; each store's listing into the
+ * metadata folder its app's fastlane reads, given under the store's name.
  */
 const BUILDS = {
-  website: { write: typeScript, path: ({ to }) => join(to, "website.ts") },
-  worker: { write: typeScript, path: ({ to }) => join(to, "worker.ts") },
-  ios: { write: stringCatalog, path: ({ stringCatalog }) => stringCatalog },
+  website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
+  worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
+  ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
+  ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
- * Writes one file for each build a text names, removes the file of a build no text names, and any
- * other file in `to`. Returns the paths it changed, added or removed.
+ * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `appStore` and
+ * `googlePlay`. `to` and the String Catalog are the script's alone, and so is each store field's
+ * file: any other file of theirs is removed, so is the file of a build no text names. Returns the
+ * paths it changed, added or removed.
  */
-export async function generate({ from, to, stringCatalog }) {
+export async function generate({ from, ...paths }) {
   const texts = await read(from);
   const files = new Map();
-  for (const [build, { write, path }] of Object.entries(BUILDS)) {
+  for (const [build, { write }] of Object.entries(BUILDS)) {
     const own = texts.filter((text) => text.builds.includes(build));
-    files.set(path({ to, stringCatalog }), own.length > 0 ? write(own) : null);
+    if (own.length > 0) for (const [path, content] of Object.entries(write(own, paths))) files.set(path, content);
   }
-  await mkdir(to, { recursive: true });
   const changed = [];
-  for (const file of await readdir(to)) {
-    const path = join(to, file);
-    if (!files.has(path)) {
-      await rm(path, { recursive: true });
-      changed.push(path);
-    }
+  for (const path of await filesIn(owned(paths))) {
+    if (files.has(path)) continue;
+    await rm(path);
+    changed.push(path);
   }
   for (const [path, content] of files) {
     const old = await readFile(path, "utf8").catch(() => null);
     if (old === content) continue;
-    if (content === null) {
-      await rm(path);
-    } else {
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, content);
-    }
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
     changed.push(path);
   }
   return { changed };
+}
+
+/**
+ * In a store's folder only the fields' files, not the whole folder: fastlane keeps the listing's
+ * images, the changelogs and the store's settings there too.
+ */
+function owned(paths) {
+  const fields = Object.entries(STORES).flatMap(([build, store]) =>
+    Object.values(store.fields).flatMap(({ file }) => LANGUAGES.map((language) => fieldFile(paths[build], language, file))),
+  );
+  return [paths.to, paths.stringCatalog, ...fields];
+}
+
+/** Every file at or under the paths, once each. */
+async function filesIn(paths) {
+  const files = new Set();
+  for (const path of paths) {
+    const stats = await stat(path).catch(() => null);
+    if (stats?.isFile()) files.add(path);
+    if (!stats?.isDirectory()) continue;
+    for (const entry of await readdir(path, { recursive: true, withFileTypes: true })) if (entry.isFile()) files.add(join(entry.parentPath, entry.name));
+  }
+  return files;
 }
 
 /**
@@ -100,6 +151,7 @@ function problemsWith(key, entries) {
     const { builds, text } = entries[language];
     if (builds.length === 0) problems.push(`names no build in ${language}.json`);
     for (const build of builds) if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
+    for (const build of builds.filter((build) => Object.hasOwn(STORES, build))) problems.push(...storeProblems(STORES[build], key, text, language));
     if (/[{}]/.test(text.replace(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
     // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
     // on the call, so neither spelling is right everywhere.
@@ -115,6 +167,28 @@ function problemsWith(key, entries) {
   });
   if (lone.length > 0) problems.push(lone.join(", "));
   return problems;
+}
+
+/** A store shows a text as it is, so a value would show as `{name}`; and each field has its limit. */
+function storeProblems(store, key, text, language) {
+  if (!Object.hasOwn(store.fields, key)) {
+    return [`no field of ${store.name}'s listing, named in ${language}.json: those are ${Object.keys(store.fields).join(", ")}`];
+  }
+  const problems = [];
+  if (valuesIn(text).length > 0) problems.push(`a value in ${language}.json, which ${store.name} would show as it is`);
+  const { file, limit, inBytes } = store.fields[key];
+  const length = inBytes ? new TextEncoder().encode(text).length : [...text].length;
+  if (length > limit) problems.push(`${length} ${inBytes ? "bytes" : "characters"} in ${language}.json, over ${store.name}'s ${limit} for ${file}`);
+  return problems;
+}
+
+/** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
+function metadata(store, texts, folder) {
+  return Object.fromEntries(texts.flatMap(({ key, text }) => LANGUAGES.map((language) => [fieldFile(folder, language, store.fields[key].file), text[language]])));
+}
+
+function fieldFile(folder, language, file) {
+  return join(folder, STORE_LANGUAGES[language], `${file}.txt`);
 }
 
 function isEntry(entry) {
@@ -212,6 +286,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       to: join(here, "generated"),
       // BoppinKit's, not the app's: the Share entry reads the same texts, and BoppinKit's tests can.
       stringCatalog: join(root, "ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings"),
+      // Where deliver and supply look by default, run from the app's folder.
+      appStore: join(root, "ios/fastlane/metadata"),
+      googlePlay: join(root, "android/fastlane/metadata/android"),
     });
     if (process.argv.includes("--check") && changed.length > 0) {
       const files = changed.map((path) => relative(root, path)).join(", ");

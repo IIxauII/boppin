@@ -1,0 +1,13 @@
+Your friend uses another music app. boppin turns the song into one short link that works for both of you.
+
+HOW IT WORKS
+In your music app, tap Share on a song and choose boppin. If your music app shows its own share screen first, tap More. boppin makes a short link and opens the share sheet again, ready to send to any chat.
+
+Your friend taps the link and sees the song with a button for each music app. They don't need boppin for that: the link opens in the browser.
+
+IN THE APP
+• Paste a song link, or type a song's name and pick it from the list.
+• Open boppin links you receive, and choose where the song plays.
+• Pick a music app once, and links go straight to the song there.
+
+Free, with no account and no ads. The source code is public.
