@@ -147,5 +147,16 @@
   "privacyTermsWhat": { "builds": ["website"], "text": "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the {youtubeTerms}." },
   "privacyYoutubeTermsLink": { "builds": ["website"], "text": "YouTube Terms of Service" },
   "privacyChangesHeading": { "builds": ["website"], "text": "Changes" },
-  "privacyChangesWhat": { "builds": ["website"], "text": "This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed." }
+  "privacyChangesWhat": { "builds": ["website"], "text": "This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed." },
+  "supportTitle": { "builds": ["website"], "text": "Support" },
+  "supportDescription": { "builds": ["website"], "text": "Help with boppin, and how to reach it." },
+  "supportShareSheetHeading": { "builds": ["website"], "text": "boppin isn't in the share sheet" },
+  "supportShareSheetWhat": { "builds": ["website"], "text": "Many music apps show their own share screen first: tap More there, then boppin. To keep boppin at the front on an iPhone, tap More at the end of the apps in the share sheet, then Edit, and add boppin to Favorites." },
+  "supportWrongSongHeading": { "builds": ["website"], "text": "A link opens the wrong song, or none" },
+  "supportWrongSongWhat": { "builds": ["website"], "text": "When boppin hasn't found a song in a music app, it looks again the next time the bop's page is opened, a day or more after it last looked. If a link opens the wrong song, write to boppin with the bop's short link and the music app it's wrong in." },
+  "supportWrongMusicAppHeading": { "builds": ["website"], "text": "Links open in the wrong music app" },
+  "supportWrongMusicAppWhat": { "builds": ["website"], "text": "In the boppin app, go to Settings, then “Open links in”. In a browser, choose “Change” beside “Links open in” on boppin.de, or “Stop auto-opening” at the foot of a bop's page." },
+  "supportContactHeading": { "builds": ["website"], "text": "Get in touch" },
+  "supportContactWhat": { "builds": ["website"], "text": "Write to {email} with any question about boppin. Bugs and ideas can also go to {tracker}, where everyone can read them." },
+  "supportTrackerLink": { "builds": ["website"], "text": "boppin's public tracker on GitHub" }
 }

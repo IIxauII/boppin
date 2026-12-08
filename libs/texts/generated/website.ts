@@ -98,6 +98,17 @@ export interface Texts {
   readonly privacyYoutubeTermsLink: string;
   readonly privacyChangesHeading: string;
   readonly privacyChangesWhat: string;
+  readonly supportTitle: string;
+  readonly supportDescription: string;
+  readonly supportShareSheetHeading: string;
+  readonly supportShareSheetWhat: string;
+  readonly supportWrongSongHeading: string;
+  readonly supportWrongSongWhat: string;
+  readonly supportWrongMusicAppHeading: string;
+  readonly supportWrongMusicAppWhat: string;
+  readonly supportContactHeading: string;
+  readonly supportContactWhat: (values: { email: string; tracker: string }) => string;
+  readonly supportTrackerLink: string;
 }
 
 export const TEXTS: Readonly<Record<Language, Texts>> = {
@@ -197,6 +208,17 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyYoutubeTermsLink: "YouTube Terms of Service",
     privacyChangesHeading: "Changes",
     privacyChangesWhat: "This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed.",
+    supportTitle: "Support",
+    supportDescription: "Help with boppin, and how to reach it.",
+    supportShareSheetHeading: "boppin isn't in the share sheet",
+    supportShareSheetWhat: "Many music apps show their own share screen first: tap More there, then boppin. To keep boppin at the front on an iPhone, tap More at the end of the apps in the share sheet, then Edit, and add boppin to Favorites.",
+    supportWrongSongHeading: "A link opens the wrong song, or none",
+    supportWrongSongWhat: "When boppin hasn't found a song in a music app, it looks again the next time the bop's page is opened, a day or more after it last looked. If a link opens the wrong song, write to boppin with the bop's short link and the music app it's wrong in.",
+    supportWrongMusicAppHeading: "Links open in the wrong music app",
+    supportWrongMusicAppWhat: "In the boppin app, go to Settings, then “Open links in”. In a browser, choose “Change” beside “Links open in” on boppin.de, or “Stop auto-opening” at the foot of a bop's page.",
+    supportContactHeading: "Get in touch",
+    supportContactWhat: (values) => "Write to " + values.email + " with any question about boppin. Bugs and ideas can also go to " + values.tracker + ", where everyone can read them.",
+    supportTrackerLink: "boppin's public tracker on GitHub",
   },
   de: {
     sitePitch: "Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
@@ -294,5 +316,16 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyYoutubeTermsLink: "Nutzungsbedingungen von YouTube",
     privacyChangesHeading: "Änderungen",
     privacyChangesWhat: "Diese Seite ändert sich, wenn boppin anfängt, etwas Neues zu speichern oder zu lesen. Das Datum oben sagt, wann sie sich zuletzt geändert hat.",
+    supportTitle: "Hilfe",
+    supportDescription: "Hilfe zu boppin, und wie du boppin erreichst.",
+    supportShareSheetHeading: "boppin fehlt im Teilen-Menü",
+    supportShareSheetWhat: "Viele Musik-Apps zeigen zuerst ein eigenes Teilen-Fenster: Tippe dort auf Mehr, dann auf boppin. Damit boppin auf dem iPhone vorne bleibt, tippe am Ende der Apps im Teilen-Menü auf Mehr, dann auf Bearbeiten, und füge boppin zu den Favoriten hinzu.",
+    supportWrongSongHeading: "Ein Link öffnet den falschen Song oder gar keinen",
+    supportWrongSongWhat: "Hat boppin einen Song in einer Musik-App nicht gefunden, sucht es erneut, wenn die Seite des Bops das nächste Mal geöffnet wird, frühestens einen Tag nach der letzten Suche. Öffnet ein Link den falschen Song, schreib boppin den kurzen Link des Bops und die Musik-App, in der er falsch ist.",
+    supportWrongMusicAppHeading: "Links öffnen sich in der falschen Musik-App",
+    supportWrongMusicAppWhat: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“.",
+    supportContactHeading: "Kontakt",
+    supportContactWhat: (values) => "Schreib an " + values.email + ", wenn du eine Frage zu boppin hast. Fehler und Ideen kannst du auch in " + values.tracker + " melden, wo alle sie lesen können.",
+    supportTrackerLink: "boppins öffentlichem Tracker auf GitHub",
   },
 };

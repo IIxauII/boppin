@@ -1,4 +1,4 @@
-import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, type Message, type PasteAnswer } from "@boppin/website";
+import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
 import { Refusal, parseLink, refused, songSearchWords } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
@@ -134,6 +134,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
         if (pathname === "/privacy") return privacyPage(readerLanguage(request.headers.get("Accept-Language")));
+        if (pathname === "/support") return supportPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
         const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
