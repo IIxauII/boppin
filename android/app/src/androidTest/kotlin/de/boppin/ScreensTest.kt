@@ -3,6 +3,7 @@ package de.boppin
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.OkHttpClient
@@ -114,6 +117,26 @@ class ScreensTest {
         }
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
+        waitForTheKeyboard()
         box.performSemanticsAction(SemanticsActions.PasteText)
+    }
+
+    /**
+     * A person pastes once the keyboard is up. Pasted while it was still starting on the box, the
+     * link was taken back by its start: the box stood empty while the paste bopped. A pass where it
+     * never comes up goes on after 10 s.
+     */
+    private fun waitForTheKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            var shown = false
+            instrumentation.runOnMainSync {
+                shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            if (shown) break
+            Thread.sleep(100)
+        }
+        compose.waitForIdle()
     }
 }
