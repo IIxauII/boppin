@@ -1,13 +1,16 @@
 import XCTest
 
 /// PROTOTYPE for #242, never merged: does a see-through, full-screen share entry hold on iOS 26 and 27?
-/// Shares the helper's page from Safari to each throwaway extension (`PrototypeTop/` and its siblings), which draw
+/// Shares the helper's page from Safari to one throwaway extension (`PrototypeTop/` and its siblings), which draws
 /// the small card over a clear view, and takes what a person would see: the card over the page, the Second share
 /// sheet over it, and the page after the card left. The run's helper
 /// (`../tools/prototype-see-through/helper.mjs`) serves the page, records a clip per run and keeps what the
-/// extensions say of how iOS presented them.
+/// extension says of how iOS presented it.
+///
+/// One pass per variant, named in `VARIANT`: iOS lists one share entry per app, so the workflow installs the
+/// boppin app with that variant's extension alone.
 final class PrototypeSeeThrough: XCTestCase {
-    private enum Variant: String, CaseIterable {
+    private enum Variant: String {
         case top, attr, ffx, none, action
 
         /// The entry's name in Safari's share sheet.
@@ -28,7 +31,6 @@ final class PrototypeSeeThrough: XCTestCase {
 
     private struct Run {
         let name: String
-        let variant: Variant
         /// What the shared address asks of the extension, as `SeeThrough.Asks` reads it.
         let asks: String
         let does: Does
@@ -38,54 +40,61 @@ final class PrototypeSeeThrough: XCTestCase {
     private let helper = "http://localhost:8788"
     @MainActor private static var needsLaunch = true
 
+    private var variant: Variant {
+        Variant(rawValue: ProcessInfo.processInfo.environment["VARIANT"] ?? "") ?? .action
+    }
+
     override func setUpWithError() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["PROTOTYPE"] == "YES", "the prototype's own workflow alone runs it")
         continueAfterFailure = true
     }
 
-    /// Each variant as it comes, and once more with every superview made clear.
-    @MainActor func test1HowEachIsPresented() async {
-        await go(Variant.allCases.flatMap { variant in
-            [
-                Run(name: "\(variant.rawValue)-plain", variant: variant, asks: "hold=3500", does: .share),
-                Run(name: "\(variant.rawValue)-clear", variant: variant, asks: "hold=1200&clear=1", does: .share),
-            ]
+    /// As it comes, and once more with every superview made clear.
+    @MainActor func test1HowItIsPresented() async {
+        await go([
+            Run(name: "plain", asks: "hold=3500", does: .share),
+            Run(name: "clear", asks: "hold=1200&clear=1", does: .share),
+        ])
+    }
+
+    @MainActor func test2HowTheCardLeaves() async throws {
+        try await skipUnlessWorthTheDetail()
+        await go(["close", "tap-beside", "drag-down"].map { how in
+            Run(name: "leave-by-\(how)", asks: "hold=9000", does: .leave(by: how))
         })
     }
 
-    @MainActor func test2HowTheCardLeaves() async {
-        await go([Variant.top, .action].flatMap { variant in
-            ["close", "tap-beside", "drag-down"].map { how in
-                Run(name: "\(variant.rawValue)-leave-by-\(how)", variant: variant, asks: "hold=9000", does: .leave(by: how))
-            }
-        })
-    }
-
-    @MainActor func test3Refused() async {
-        await go([Variant.top, .action].flatMap { variant in
-            [
-                Run(name: "\(variant.rawValue)-refused", variant: variant, asks: "named=paste/v1/bops/not-a-song", does: .refused(triesAgain: false)),
-                Run(name: "\(variant.rawValue)-refused-try-again", variant: variant, asks: "named=paste/v1/bops/music-app-not-answering", does: .refused(triesAgain: true)),
-            ]
-        })
+    @MainActor func test3Refused() async throws {
+        try await skipUnlessWorthTheDetail()
+        await go([
+            Run(name: "refused", asks: "named=paste/v1/bops/not-a-song", does: .refused(triesAgain: false)),
+            Run(name: "refused-try-again", asks: "named=paste/v1/bops/music-app-not-answering", does: .refused(triesAgain: true)),
+        ])
     }
 
     /// The Second share sheet's header and what is under it.
-    @MainActor func test4TheSecondShareSheet() async {
+    @MainActor func test4TheSecondShareSheet() async throws {
+        try await skipUnlessWorthTheDetail()
         await go([
-            Run(name: "action-header-none", variant: .action, asks: "hold=600&header=none", does: .share),
-            Run(name: "action-header-title", variant: .action, asks: "hold=600&header=title", does: .share),
-            Run(name: "action-dim-kept", variant: .action, asks: "hold=600&dim=keep", does: .share),
-            Run(name: "top-dim-kept", variant: .top, asks: "hold=600&dim=keep", does: .share),
+            Run(name: "header-none", asks: "hold=600&header=none", does: .share),
+            Run(name: "header-title", asks: "hold=600&header=title", does: .share),
+            Run(name: "dim-kept", asks: "hold=600&dim=keep", does: .share),
         ])
     }
 
-    @MainActor func test5Dark() async {
+    @MainActor func test5Dark() async throws {
+        try await skipUnlessWorthTheDetail()
         await go([
-            Run(name: "top-dark", variant: .top, asks: "hold=3500", does: .share, dark: true),
-            Run(name: "action-dark", variant: .action, asks: "hold=3500", does: .share, dark: true),
-            Run(name: "action-dark-refused", variant: .action, asks: "named=paste/v1/bops/music-app-not-answering", does: .refused(triesAgain: false), dark: true),
+            Run(name: "dark", asks: "hold=3500", does: .share, dark: true),
+            Run(name: "dark-refused", asks: "named=paste/v1/bops/music-app-not-answering", does: .refused(triesAgain: false), dark: true),
         ])
+    }
+
+    /// The detail is for the action, and for the first share entry that came up full screen: the helper knows
+    /// from what the extensions told it.
+    @MainActor private func skipUnlessWorthTheDetail() async throws {
+        let said = await ask("detail?variant=\(variant.rawValue)")
+        try XCTSkipUnless(said == "yes", "no detail for \(variant.rawValue): \(said)")
     }
 
     @MainActor private func go(_ runs: [Run]) async {
@@ -95,30 +104,31 @@ final class PrototypeSeeThrough: XCTestCase {
         let safari = XCUIApplication.safari
         Self.needsLaunch = true
         for run in runs {
-            if run.dark { await tell("appearance?to=dark") }
-            await once(run, safari: safari)
-            if run.dark { await tell("appearance?to=light") }
+            if run.dark { _ = await ask("appearance?to=dark") }
+            await once(Run(name: "\(variant.rawValue)-\(run.name)", asks: run.asks, does: run.does, dark: run.dark), safari: safari)
+            if run.dark { _ = await ask("appearance?to=light") }
         }
-        await tell("record/stop")
+        _ = await ask("record/stop")
         app.terminate()
         safari.terminate()
         XCUIDevice.shared.press(.home)
     }
 
     @MainActor private func once(_ run: Run, safari: XCUIApplication) async {
-        await tell("run?name=\(run.name)")
+        _ = await ask("run?name=\(run.name)")
         guard let page = URL(string: "\(helper)/song?run=\(run.name)&\(run.asks)") else { return }
-        let entry = openSafarisShareSheet(on: page, in: safari, showing: run.variant)
+        let entry = openSafarisShareSheet(on: page, in: safari)
         if run.name.hasSuffix("-plain") { keepTree(of: safari, as: "\(run.name)-first-sheet") }
         guard entry.exists, entry.isHittable else {
             snap(run, "0-no-entry")
-            XCTFail("\(run.variant.entry) isn't in Safari's share sheet for \(run.name)")
+            XCTFail("\(variant.entry) isn't in Safari's share sheet for \(run.name)")
             Self.needsLaunch = true
             safari.terminate()
             return
         }
+        snap(run, "0-first-sheet")
 
-        await tell("record/start?name=\(run.name)")
+        _ = await ask("record/start?name=\(run.name)")
         try? await Task.sleep(for: .seconds(1))
         mark("tap")
         entry.tap()
@@ -131,21 +141,23 @@ final class PrototypeSeeThrough: XCTestCase {
         // The Second share sheet names the short link's host or the song; the first names the page.
         let secondSheet = any.matching(NSPredicate(format: "label CONTAINS 'boppin.de' OR label CONTAINS 'Never Gonna Give You Up'")).firstMatch
         let opened = any.matching(NSPredicate(format: "label == 'bopping' OR identifier == 'prototype-close' OR label CONTAINS 'boppin.de' OR label CONTAINS 'Never Gonna Give You Up'")).firstMatch
-        if !opened.waitForExistence(timeout: 10), entry.exists, entry.isHittable {
+        if !opened.waitForExistence(timeout: 12), entry.exists, entry.isHittable {
             // A tap while the sheet still drew was lost on iOS 26.
             mark("tap-again")
             entry.tap()
-            _ = opened.waitForExistence(timeout: 10)
+            _ = opened.waitForExistence(timeout: 12)
         }
         mark(opened.exists ? "opened" : "never-opened")
 
         switch run.does {
         case .share:
-            try? await Task.sleep(for: .seconds(0.7))
-            snap(run, "1-card")
-            if run.name.hasSuffix("-plain") { keepTree(of: safari, as: "\(run.name)-card") }
-            if run.asks.contains("hold=3500") {
-                try? await Task.sleep(for: .seconds(1.9))
+            // A new process took seven seconds to start on the simulator: the card is taken once it says bopping.
+            if bopping.exists {
+                snap(run, "1-card")
+                if run.name.hasSuffix("-plain") { keepTree(of: safari, as: "\(run.name)-card") }
+            }
+            let takingAWhile = any.matching(NSPredicate(format: "label BEGINSWITH 'Your music app'")).firstMatch
+            if run.asks.contains("hold=3500"), takingAWhile.waitForExistence(timeout: 4) {
                 snap(run, "2-taking-a-while")
             }
             let seen = secondSheet.waitForExistence(timeout: 25) && copy.waitForExistence(timeout: 5)
@@ -181,10 +193,11 @@ final class PrototypeSeeThrough: XCTestCase {
             snap(run, "2-after")
 
         case .refused(let triesAgain):
-            XCTAssertTrue(close.waitForExistence(timeout: 20), "no refusal for \(run.name)")
+            // The ✕ beside "bopping" is a Close too: the refusal's is there once "bopping" has gone.
+            let refused = bopping.waitForNonExistence(timeout: 20) && close.waitForExistence(timeout: 10)
+            XCTAssertTrue(refused, "no refusal for \(run.name)")
             try? await Task.sleep(for: .seconds(0.8))
             snap(run, "1-refused")
-            keepTree(of: safari, as: "\(run.name)-refused")
             if triesAgain {
                 let tryAgain = any.matching(NSPredicate(format: "identifier == 'prototype-try-again'")).firstMatch
                 if tryAgain.exists { tryAgain.tap() } else { XCTFail("no Try again for \(run.name)") }
@@ -199,26 +212,23 @@ final class PrototypeSeeThrough: XCTestCase {
             snap(run, "3-after")
         }
 
-        // Whether the person is back in the page with nothing of boppin's over it.
-        let share = shareButton(in: safari)
-        let back = share.waitForExistence(timeout: 5) && share.isHittable
+        // Whether the person is back in the page with no sheet over it: both share sheets have a Copy, and Safari
+        // keeps its Share behind More where its toolbar is short.
+        let back = copy.waitForNonExistence(timeout: 6) && !close.exists && !bopping.exists
         mark(back ? "safari-back" : "safari-not-back")
-        await tell("record/stop")
+        _ = await ask("record/stop")
         if !back {
+            snap(run, "9-not-back")
             XCTFail("Safari's page isn't back for \(run.name)")
             Self.needsLaunch = true
             safari.terminate()
         }
     }
 
-    @MainActor private func shareButton(in safari: XCUIApplication) -> XCUIElement {
-        safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
-    }
-
-    /// Opens `page` in Safari and its share sheet, and brings the variant's entry into reach: a share entry by
-    /// scrolling the row of apps, the action by opening the list of actions and scrolling to its end. Gives the
-    /// entry back, waited for but not asserted.
-    @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication, showing variant: Variant) -> XCUIElement {
+    /// Opens `page` in Safari and its share sheet, and brings the variant's entry into reach: a share entry in the
+    /// row of apps, the action by opening the list of actions and scrolling to its end. Gives the entry back,
+    /// waited for but not asserted.
+    @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) -> XCUIElement {
         let first = Self.needsLaunch
         Self.needsLaunch = false
         if first {
@@ -239,7 +249,7 @@ final class PrototypeSeeThrough: XCTestCase {
         // The page's own title, so the sheet opens over the new page and not the one before it.
         _ = safari.staticTexts["Blade Runner Blues"].waitForExistence(timeout: 15)
 
-        let share = shareButton(in: safari)
+        let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
         let more = safari.buttons["MoreMenuButton"]
         for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
             more.tap()
@@ -260,25 +270,22 @@ final class PrototypeSeeThrough: XCTestCase {
                 let from = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
                 from.press(forDuration: 0.05, thenDragTo: safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
             }
-        } else {
-            // boppin's own Share entry is in the row every throwaway one is in.
-            let boppin = NSPredicate(format: "label == 'boppin'")
-            _ = any.matching(boppin).firstMatch.waitForExistence(timeout: 15)
-            let row = safari.collectionViews.containing(boppin).firstMatch
-            for _ in 1...5 where !(entry.waitForExistence(timeout: 2) && entry.isHittable) && row.exists {
-                row.swipeLeft()
-            }
-            for _ in 1...5 where !(entry.exists && entry.isHittable) && row.exists {
-                row.swipeRight()
+        } else if entry.waitForExistence(timeout: 15) {
+            // A new share entry goes at the end of the row of apps, off a small screen. Dragged by its place on
+            // screen: a swipe on the row's collection view failed, its visible frame empty.
+            let height = entry.frame.midY
+            let corner = safari.coordinate(withNormalizedOffset: .zero)
+            for _ in 1...4 where !entry.isHittable {
+                corner.withOffset(CGVector(dx: 330, dy: height)).press(forDuration: 0.05, thenDragTo: corner.withOffset(CGVector(dx: 90, dy: height)))
             }
         }
         return entry
     }
 
-    /// Tells the helper something and waits for its answer: a recording started, the simulator gone dark.
-    @MainActor private func tell(_ asked: String) async {
-        guard let url = URL(string: "\(helper)/\(asked)") else { return }
-        _ = try? await URLSession.shared.data(from: url)
+    /// Asks the helper something and waits for its answer: a recording started, the simulator gone dark.
+    @MainActor private func ask(_ asked: String) async -> String {
+        guard let url = URL(string: "\(helper)/\(asked)"), let (said, _) = try? await URLSession.shared.data(from: url) else { return "" }
+        return String(decoding: said, as: UTF8.self)
     }
 
     /// Tells the helper when a step of this test happened, without waiting.

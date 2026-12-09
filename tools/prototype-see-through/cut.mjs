@@ -30,34 +30,40 @@ const sheets = {
   "presented-plain-after": variants.map((variant) => [`${variant}`, `${variant}-plain-4-after`]),
   "presented-clear-card": variants.map((variant) => [`${variant}, superviews cleared`, `${variant}-clear-1-card`]),
   "presented-clear-second-sheet": variants.map((variant) => [`${variant}, superviews cleared`, `${variant}-clear-3-second-sheet`]),
-  "leaving": ["top", "action"].flatMap((variant) =>
-    ["close", "tap-beside", "drag-down"].flatMap((how) => [
-      [`${variant}: card`, `${variant}-leave-by-${how}-1-card`],
-      [`after ${how}`, `${variant}-leave-by-${how}-2-after`],
-    ]),
-  ),
-  "refused": ["top", "action"].flatMap((variant) => [
-    [`${variant}: refused`, `${variant}-refused-1-refused`],
-    [`${variant}: can try again`, `${variant}-refused-try-again-1-refused`],
-    [`${variant}: tried again`, `${variant}-refused-try-again-2-tried-again`],
-    [`${variant}: after Close`, `${variant}-refused-try-again-3-after`],
-  ]),
-  "second-sheet": [
-    ["title and artist", "action-plain-3-second-sheet"],
-    ["title alone", "action-header-title-3-second-sheet"],
-    ["the link alone", "action-header-none-3-second-sheet"],
-    ["action, own dimming kept", "action-dim-kept-3-second-sheet"],
-    ["top, own dimming kept", "top-dim-kept-3-second-sheet"],
-  ],
-  "dark": [
-    ["top: card", "top-dark-1-card"],
-    ["top: taking a while", "top-dark-2-taking-a-while"],
-    ["top: Second share sheet", "top-dark-3-second-sheet"],
-    ["action: card", "action-dark-1-card"],
-    ["action: Second share sheet", "action-dark-3-second-sheet"],
-    ["action: refused", "action-dark-refused-1-refused"],
-  ],
 };
+// The detail runs, of whichever variants had them.
+for (const variant of variants) {
+  sheets[`${variant}-flow`] = [
+    ["Safari's share sheet", `${variant}-plain-0-first-sheet`],
+    ["bopping", `${variant}-plain-1-card`],
+    ["taking a while", `${variant}-plain-2-taking-a-while`],
+    ["Second share sheet", `${variant}-plain-3-second-sheet`],
+    ["after Copy", `${variant}-plain-4-after`],
+  ];
+  sheets[`${variant}-leaving`] = ["close", "tap-beside", "drag-down"].flatMap((how) => [
+    ["card", `${variant}-leave-by-${how}-1-card`],
+    [`after ${how}`, `${variant}-leave-by-${how}-2-after`],
+  ]);
+  sheets[`${variant}-refused`] = [
+    ["refused", `${variant}-refused-1-refused`],
+    ["can try again", `${variant}-refused-try-again-1-refused`],
+    ["tried again", `${variant}-refused-try-again-2-tried-again`],
+    ["after Close", `${variant}-refused-try-again-3-after`],
+  ];
+  sheets[`${variant}-second-sheet`] = [
+    ["title and artist", `${variant}-plain-3-second-sheet`],
+    ["title alone", `${variant}-header-title-3-second-sheet`],
+    ["the link alone", `${variant}-header-none-3-second-sheet`],
+    ["own dimming kept", `${variant}-dim-kept-3-second-sheet`],
+  ];
+  sheets[`${variant}-dark`] = [
+    ["card", `${variant}-dark-1-card`],
+    ["taking a while", `${variant}-dark-2-taking-a-while`],
+    ["Second share sheet", `${variant}-dark-3-second-sheet`],
+    ["after Copy", `${variant}-dark-4-after`],
+    ["refused", `${variant}-dark-refused-1-refused`],
+  ];
+}
 
 const clean = (text) => text.replace(/[':,\\]/g, " ");
 for (const [sheet, columns] of Object.entries(sheets)) {

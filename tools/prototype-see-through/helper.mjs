@@ -13,6 +13,8 @@ mkdirSync(`${out}/clips`, { recursive: true });
 
 let run = "none";
 let recorder = null;
+const fullScreen = new Set();
+let detailed = null;
 
 const now = () => Number((Date.now() / 1000).toFixed(3));
 const keep = (file, entry) => {
@@ -119,7 +121,17 @@ const answer = async (request) => {
         said = { unread: body };
       }
       keep("diagnostics.jsonl", { variant: value("variant"), ...said });
+      if (said.view !== undefined && said.view === said.screen) fullScreen.add(value("variant"));
       return "ok";
+    }
+    // Whether a variant's detail runs are worth their minutes: the action's always, and those of the first
+    // share entry that told of a view as large as the screen.
+    case "/detail": {
+      const variant = value("variant");
+      if (variant !== "action" && fullScreen.has(variant) && detailed === null) detailed = variant;
+      const said = variant === "action" || detailed === variant ? "yes" : fullScreen.has(variant) ? `${detailed} has it` : "not full screen";
+      keep("marks.jsonl", { step: "detail", variant, said, at: now() });
+      return said;
     }
     case "/record/start": {
       await stopRecording();

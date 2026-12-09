@@ -74,7 +74,7 @@ jobs:
             xcode: ""
             major: "26."
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       DEVICE: iPhone 17
       MAJOR: ${{ matrix.major }}
@@ -149,21 +149,44 @@ jobs:
           fi
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
+      # One pass per variant, the boppin app installed with that variant's share entry alone: iOS lists one share
+      # entry per app, and with all five in the app only boppin's own showed. The action's pass keeps boppin's own.
       # No recording of the whole session: simctl keeps one recording at a time, and each run has its own clip.
       - name: Share to each
-        timeout-minutes: 45
+        timeout-minutes: 75
         run: |
-          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
-          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" TEST_RUNNER_STAND_IN="$STAND_IN" \
-            xcodebuild test-without-building \
-            -xctestrun "$xctestrun" \
-            -destination "id=$UDID" \
-            -only-testing:UITests/PrototypeSeeThrough \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 1200 \
-            -maximum-test-execution-time-allowance 1200 \
-            -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
+          build="$RUNNER_TEMP/DerivedData/Build"
+          for variant in action none top attr ffx; do
+            case "$variant" in
+              action) keep=Share ;;
+              none) keep=PrototypeNone ;;
+              top) keep=PrototypeTop ;;
+              attr) keep=PrototypeAttr ;;
+              ffx) keep=PrototypeFfx ;;
+            esac
+            rm -rf "$build/Products"
+            tar -xzf "$RUNNER_TEMP/products.tgz" -C "$build"
+            app="$(find "$build/Products" -name Boppin.app -type d | head -n 1)"
+            for each in Share PrototypeNone PrototypeTop PrototypeAttr PrototypeFfx; do
+              [ "$each" = "$keep" ] || rm -rf "$app/PlugIns/$each.appex"
+            done
+            ls "$app/PlugIns"
+            # The simulator takes an app whose seal no longer fits; signed again all the same.
+            codesign --force --sign - --preserve-metadata=entitlements,identifier,flags "$app" || echo "::warning::$variant: not signed again"
+            xcrun simctl uninstall "$UDID" boppin || true
+            xctestrun="$(find "$build/Products" -name '*.xctestrun' | head -n 1)"
+            [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+            TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_VARIANT="$variant" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" TEST_RUNNER_STAND_IN="$STAND_IN" \
+              xcodebuild test-without-building \
+              -xctestrun "$xctestrun" \
+              -destination "id=$UDID" \
+              -only-testing:UITests/PrototypeSeeThrough \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 900 \
+              -maximum-test-execution-time-allowance 900 \
+              -resultBundlePath "$RUNNER_TEMP/Prototype-$variant.xcresult" 2>&1 | tee "$OUT/xcodebuild-$variant.log" || failed="$failed $variant"
+          done
+          [ -z "${failed:-}" ] || { echo "::error::Failed:$failed"; exit 1; }
 
       - name: Stop the last clip
         if: always()
