@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
+<resources>
+    <string name="pasteBoxPlaceholder">Link einfügen oder suchen</string>
+</resources>

@@ -120,7 +120,7 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" }
 ```
 
-- `builds` names every build that uses the text: `worker`, `website`, `ios`, the store listings
+- `builds` names every build that uses the text: `worker`, `website`, `ios`, `android`, the store listings
   `appStore` and `googlePlay`, and `listing`, the store listing images' headlines and the words on
   their drawn screens. The script writes a text only into the builds it names, so a build
   that doesn't name it can't use it.
@@ -137,12 +137,14 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
   the generic note back. The line goes to Play too: if Play's note should stay, that PR gives each
   store a note of its own in `STORES`.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
-  brace is refused, and so is a `%` in a text for `ios`.
+  brace is refused, and so is a `%` in a text for `ios` or `android`, and a Java keyword as the name
+  of a text for `android`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
 
 After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:
 `libs/texts/generated/`, `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`,
-`ios/fastlane/metadata/` and `android/fastlane/metadata/android/`. It removes any other file in
+`android/app/src/main/res/values*/strings.xml`, `ios/fastlane/metadata/` and
+`android/fastlane/metadata/android/`. It removes any other file in
 `generated/`, and a store field's file that no text fills, but leaves the rest of fastlane's
 folders alone: their images, the stores' settings and one version code's change notes
 (`changelogs/<version code>.txt`, which Play would get in place of the generic note, unchecked). The code
@@ -151,7 +153,14 @@ then reads the text by its name, as `TEXTS[language].bopMissingTitle`, or with v
 where each text for `ios` gets a line by hand, except a refusal's: `Texts.says` picks it by code,
 and a new refusal code the app should know gets a line in its `refusalValues`. In the String
 Catalog a value is `%1$@`, `%2$@`, numbered as that text's comment there says: in the order of the
-value names, sorted. `mise run check`
+value names, sorted. The Android boppin app reads a text from its string resources, as
+`stringResource(R.string.pasteBoxPlaceholder)`, or with values as
+`stringResource(R.string.openIn, musicApp)`: there a value is `%1$s`, `%2$s`, numbered as in the String
+Catalog and named in the comment above the text. English is written to `values/`, the resources Android
+falls back to, German to `values-de/`. Both boppin apps take the language the system picks: German when
+the device's order, or the boppin app's own language setting, puts it before English, English otherwise.
+Android's per-app language setting offers the languages in `android/app/src/main/res/xml/locales_config.xml`.
+`mise run check`
 writes the texts again and fails if that changed one, and fails on a text missing in one language
 or a value named in only one.
 
