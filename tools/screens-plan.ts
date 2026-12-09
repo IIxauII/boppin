@@ -1,4 +1,4 @@
-// Whether an iOS Screens run takes its own pictures or compares another run's: ios/CLAUDE.md, "Screens".
+// Whether an iOS Screens run takes its own pictures or compares another run's: the head of .github/workflows/ios-screens.yml.
 
 /** A job and an artifact of a Screens run, as GitHub's API names them. */
 export interface Job {
