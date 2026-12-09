@@ -10,8 +10,9 @@ enum ClaimedLinkHandOff {
 extension XCTestCase {
     /// Opens `url`, a bop's short link, as a tapped link does: through the boppin app's real association with
     /// boppin.de, from the home screen. Where the simulator has no association, Safari takes the link: it is then
-    /// handed to the boppin app directly, and the test says so in its log and in an attachment. The caller
-    /// launches the boppin app first. Either way the boppin app ends in front with the link opened.
+    /// handed to the boppin app directly, and the test says so in its log and in an attachment. On GitHub's
+    /// simulators it always is: their builds are signed for no team, and the claim file names the team's app ID.
+    /// The caller launches the boppin app first. Either way the boppin app ends in front with the link opened.
     @MainActor @discardableResult
     func openClaimedLink(_ url: URL, in app: XCUIApplication) -> ClaimedLinkHandOff {
         let safari = XCUIApplication.safari
