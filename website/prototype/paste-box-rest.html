@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the Paste box rests: prototype</title>
+<meta name="claude:search" content="A throwaway layout prototype for a music link app's first screen: where its one input box rests, and where the box and its list of song suggestions go once the keyboard opens. Four layouts are drawn side by side in phone frames, each in four states, with a live phone that animates between the states and notes on what each platform can build. Also called a UI variant comparison or keyboard layout mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Four layouts of the first screen (today, A, B, D), switchable with the bar at the bottom or #today #a #b #d,
+  each in four states, in a phone frame drawn with boppin.de's own styles (website/src/styles.ts).
+  For https://github.com/IIxauII/boppin/issues/250. Open the file in a browser: it needs nothing else.
+-->
+<style>
+:root{color-scheme:light dark;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fdecc8;--no:#9b1c1c;--no-bg:#fbe0e0}
+@media (prefers-color-scheme:dark){:root{--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 150px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul{margin:0}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.top p{margin-top:10px;max-width:78ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:78ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+
+.stage{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;padding:24px}
+.livecol{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut)}
+.rec-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em}
+.info li+li{margin-top:4px}
+.builds{display:grid;gap:8px}
+.build{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.no{background:var(--no-bg);color:var(--no)}
+.build .what{grid-column:2;color:var(--mut);font-size:14px}
+.build b{font-weight:600}
+
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.strip{display:flex;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol{margin:10px 0 0;padding-left:1.3em}
+.rec li+li{margin-top:8px}
+.rec h3{margin-top:18px;font-size:15px}
+.rec p{margin-top:6px;max-width:86ch}
+.rec .muted{color:var(--mut)}
+
+.bar{position:fixed;left:50%;bottom:14px;z-index:50;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:34px;padding:0 11px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:190px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---- The phone. Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.phone-wrap{--s:.5;flex:none;width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.phone{width:418px;height:890px;transform:scale(var(--s));transform-origin:0 0;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.livecol .phone-wrap{--s:.8;cursor:pointer}
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  --kb:#d2d4da;--key:#fff;--key2:#abb0ba;
+  position:relative;isolation:isolate;width:402px;height:874px;overflow:hidden;border-radius:58px;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){.screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}}
+.p{position:absolute}
+.live .p{transition:top .5s cubic-bezier(.2,.8,.2,1),left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+
+.deck{z-index:0}
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+
+.wm{z-index:1;color:var(--fg)}
+.wm svg{display:block;width:100%;height:auto;fill:currentColor}
+.gear{z-index:2;top:62px;right:16px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wfoot{z-index:2;left:16px;font:400 13px/1.3 inherit;color:var(--muted)}
+.wfoot span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:999px;background:var(--paper);text-decoration:underline;text-underline-offset:3px}
+
+.field{z-index:3;left:20px;width:362px;height:64px;display:flex;align-items:center;gap:8px;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px}
+.field.focus{border-color:var(--fg)}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .ph{color:var(--muted)}
+.caret{display:inline-block;width:2px;height:22px;margin:0 1px;vertical-align:-4px;border-radius:1px;background:#0a7aff;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.field .clear{flex:none;display:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;border-radius:50%;color:var(--muted)}
+.field .clear.show{display:flex}
+.bopping{display:none;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted)}
+.bopping.show{display:inline-flex}
+.bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+
+.suggest{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;padding:0 6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;opacity:0;pointer-events:none}
+.suggest.show{opacity:1}
+.suggest.above{justify-content:flex-end}
+.suggest ul{flex:none;display:flex;flex-direction:column;list-style:none;margin:0;padding:6px 0}
+.suggest.flip ul{flex-direction:column-reverse}
+.song{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:6px 8px;border-radius:10px}
+.song.on{background:var(--fill-strong)}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+
+/* The phone's own parts: drawn by eye, not boppin's. */
+.callout{z-index:5;left:34px;padding:10px 16px;border-radius:12px;background:#2b2b2f;color:#fff;font:500 15px/1 inherit;opacity:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.callout.show{opacity:1}
+.kb{z-index:6;left:0;right:0;bottom:0;padding:52px 5px 0;background:var(--kb);border-radius:30px 30px 0 0;transform:translateY(102%)}
+.live .kb{transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.kb.up{transform:none}
+.kb .acc{display:none;position:absolute;top:8px;right:14px;gap:22px;font-size:22px;color:var(--fg);opacity:.75}
+.kb.web{padding-top:96px}
+.kb.web .acc{display:flex}
+.kb .row{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.kb .k{flex:none;width:33.5px;height:43px;border-radius:6px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.kb .k.w{width:44px;margin:0 8px;background:var(--key2);font-size:17px}
+.kb .k.n{width:90px;background:var(--key2);font-size:16px}
+.kb .k.sp{flex:1;width:auto}
+.kb .k.go{width:90px;background:#0a7aff;color:#fff}
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:none;justify-content:center;padding-top:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.status{z-index:8;top:0;left:0;right:0;height:62px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85}
+.thumb{z-index:7;inset:0;pointer-events:none;display:none;
+  background:radial-gradient(circle 400px at 432px 704px,rgba(0,170,95,.22) 0 99.4%,rgba(0,170,95,0) 100%)}
+.thumb.show{display:block}
+@media (prefers-reduced-motion:reduce){.live .p,.live .kb{transition:none}.platter,.caret{animation:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>Where does the Paste box rest, and where do it and the Suggestions go while someone types?</h1>
+    <p>Four layouts of the first screen, each in four states: <b>just opened</b>, <b>keyboard up and empty</b>, <b>typing with five Suggestions</b>, <b>a link pasted</b>.
+      The phone on the left moves between the states; the sheets below show every state side by side. Drawn with boppin.de's own record, Paste box and Suggestions.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone. The screen is 402 × 874 pt with a 327 pt keyboard, both measured on the iOS Screens reference pictures; every position is computed from the sizes in the code.
+      Safari's bars, the Paste bubble and the thumb's reach are drawn by eye. "A link pasted" still shows today's "bopping" in the box: what the wait becomes is the map's other change.</p>
+  </header>
+
+  <section class="stage card" aria-label="The live phone">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every layout, every state</h2>
+  <p class="sub">Click a phone to load it on the live phone above. The bar at the bottom changes the build, the order of the Suggestions and the wordmark on all of them at once.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>A · Rides the keyboard.</b></p>
+    <ol>
+      <li><b>The thumb stays low for the whole paste.</b> Pasting a link takes three taps: the box, the box again for the Paste bubble, then Paste. In A all three are just above the keyboard.
+        In B only the first one is: the box leaves for the top of the screen the moment it is tapped, and the Paste bubble, the ✕ and the best match go with it.</li>
+      <li><b>The best match lands next to the keyboard</b>, the shortest way from the last letter typed. In B it is the row farthest from the thumb.</li>
+      <li><b>It is what an iPhone's own apps do.</b> Apple's guidance: "Place search at the bottom if there's room", and a bottom field "animates into a search field above the keyboard" (Settings, Mail, Notes).
+        Material names no bottom placement, but Compose builds it with one modifier, <code>imePadding()</code>.</li>
+      <li><b>The record's upper half stays in view</b> above the box while the keyboard is up, so the wait has a record to bring to the front. In D the keyboard covers all of it.</li>
+      <li><b>All five Suggestions fit</b>, once the wordmark shrinks into the top row. Today 3.2 of 5 show above the keyboard.</li>
+    </ol>
+    <h3>What A costs</h3>
+    <p><b>boppin.de in Safari on an iPhone is the build that can't follow by layout alone.</b> Until Safari 27.3 (a beta since 2026-12-07) is what iPhones run, the box needs script on <code>visualViewport</code> to find the keyboard's edge.
+      That script is reported to trail the keyboard and to hold wrong values after the keyboard closes on iOS 26. It has to be tried on a phone before the spec relies on it; if it doesn't hold, boppin.de in Safari does B's move on focus, as the one named difference.</p>
+    <p>The Suggestions move above the box, so the glossary's "shown under the paste box" changes, and their order needs a pick (drawn: best match next to the box; the bar flips it).</p>
+    <h3>Why not the others</h3>
+    <p><b>B</b> is the one layout all three builds make the same way with no keyboard measuring, and that is its whole case. It spends the reach the map is for: the box is low only until it is used.</p>
+    <p><b>D</b> moves nothing, but only keeps the box clear if the keyboard's height is known before it shows. No platform publishes it, and it changes with the keyboard app, Safari's bar and the text size. Measuring it at run time is A.</p>
+    <p class="muted">Not drawn: the system's own bottom search on iOS (<code>.searchable</code>). It exists on one build only, and it is the system's field, with no place for the Paste box's look.</p>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous layout">←</button>
+    <span class="vname" id="vname"></span>
+    <button type="button" id="next" aria-label="Next layout">→</button>
+  </div>
+  <div class="grp"><span class="lab">State</span><div class="seg" id="states"></div><button type="button" id="play">▶ Play</button></div>
+  <div class="grp"><span class="lab">Build</span><div class="seg" data-opt="build"><button type="button" data-v="app">boppin app</button><button type="button" data-v="web">boppin.de in Safari</button></div></div>
+  <div class="grp"><span class="lab">Best match</span><div class="seg" data-opt="order"><button type="button" data-v="near">next to the box</button><button type="button" data-v="top">at the top</button></div></div>
+  <div class="grp"><span class="lab">Wordmark on focus</span><div class="seg" data-opt="wordmark"><button type="button" data-v="shrink">shrinks</button><button type="button" data-v="stay">stays</button></div></div>
+  <div class="grp"><div class="seg" data-opt="thumb"><button type="button" data-v="off">no reach</button><button type="button" data-v="on">show thumb's reach</button></div></div>
+</nav>
+
+<template id="phone-tpl">
+  <div class="phone-wrap"><div class="phone"><div class="screen">
+    <div class="p deck"><div class="disc"><div class="platter"><svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg></div><div class="sheen"></div></div></div>
+    <div class="p wm"><svg viewBox="0 -838 3030 988" aria-hidden="true"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></div>
+    <div class="p gear"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+    <div class="p wfoot"><span>Privacy policy and terms</span></div>
+    <div class="p field"><span class="in"></span><span class="clear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span><span class="bopping">bopping</span></div>
+    <div class="p suggest"><ul></ul></div>
+    <div class="p callout">Paste</div>
+    <div class="p kb"><div class="acc"><span>‹</span><span>›</span><span>✓</span></div></div>
+    <div class="p safari"><span>boppin.de</span></div>
+    <div class="p thumb"></div>
+    <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+    <div class="p home"></div>
+  </div></div></div>
+</template>
+
+<script>
+// Sizes, in points. Screen, top safe area and keyboard are measured on the iOS Screens reference pictures
+// (references/ios/0dcb2f0…/ios-paste-box-light.png and …-suggestions-light.png on the screenshots branch).
+var W = 402, H = 874, TOP = 62, BOX = 64, PANEL = 292, WM_W = 222, WM_H = 72;
+
+var SONGS = [["Blinding Lights", "The Weeknd"], ["Blinding Lights", "Emily Dawn"], ["Blinding Lights (Country Version)", "Tebey"], ["Blinding Lights (Acoustic Version)", "Victoria Voss"], ["Blinding Lights", "Loi"]];
+var STATES = [
+  { name: "Just opened", note: "No keyboard, nothing typed." },
+  { name: "Keyboard up, empty", note: "The box was tapped. A second tap brings the Paste bubble." },
+  { name: "Typing, five Suggestions", note: "“blinding li” typed; the highlighted row is the best match." },
+  { name: "A link pasted", note: "“bopping” shows in the box and the record turns faster, as today." }
+];
+var ORDER = ["today", "a", "b", "d"];
+var VARIANTS = {
+  today: {
+    name: "Today",
+    lede: "The Paste box sits on the record's top edge, in the upper third. The keyboard covers the record and moves nothing.",
+    moves: ["Nothing moves.", "The box's top edge is 273 pt down a 874 pt screen: 31%.", "With the keyboard up, 3.2 of 5 Suggestions show; the rest scroll."],
+    builds: [["ok", "iOS boppin app", "built"], ["ok", "Android boppin app", "specified so, not built"], ["ok", "boppin.de", "built"]],
+    pro: ["Nothing to build."],
+    con: ["The box is out of a thumb's easy reach.", "Two of five Suggestions are under the keyboard."]
+  },
+  a: {
+    name: "A · Rides the keyboard", rec: true,
+    lede: "The Paste box rests at the bottom, on the record's foot. It rises with the keyboard and stays on top of it. The Suggestions open above it.",
+    moves: ["The box: from the bottom to just above the keyboard, with the keyboard.", "The wordmark: shrinks into the top row on focus, so five Suggestions fit (the bar's “stays” shows them covering it).", "The record: stays. Its upper half shows above the box while the keyboard is up.", "The gear: stays top right."],
+    builds: [
+      ["ok", "iOS boppin app", "the keyboard is a safe area a bottom bar sits above; or the box is placed from the keyboard's frame, which <code>Keyboard.swift</code> reads already. Reported on iOS 26: the safe area can stay stuck with Reduce Motion and Prefer Cross-Fade Transitions on."],
+      ["ok", "Android boppin app", "<code>imePadding()</code> with <code>adjustResize</code>."],
+      ["warn", "boppin.de", "<b>Safari on an iPhone can't follow by layout alone.</b> It needs script on <code>visualViewport</code> until Safari 27.3 (a beta since 2026-12-07), reported to trail the keyboard and to hold wrong values after it closes. Chrome on Android: one viewport setting."]
+    ],
+    pro: ["Every tap of a paste stays just above the keyboard: the box, the Paste bubble, the ✕.", "The best match is the row next to the keyboard.", "What Apple's guidance asks of search; Settings, Mail and Notes do it.", "The record stays in view for the wait."],
+    con: ["boppin.de needs the script, tried on a phone first.", "Suggestions above the box: the glossary's “under the paste box” changes, and their order and a screen reader's order need a pick.", "On boppin.de the footer's links sit where the box rests, so the box rests above them."]
+  },
+  b: {
+    name: "B · Goes to the top",
+    lede: "The Paste box rests at the bottom, as in A. On focus it travels to the top of the screen. The Suggestions open below it, as today.",
+    moves: ["The box: about 650 pt, from the bottom to under the top row, on every focus, and back when the keyboard leaves.", "The wordmark: shrinks into the top row on focus (it has to: the box takes its place).", "The record: stays, half under the keyboard.", "The gear: stays top right."],
+    builds: [
+      ["ok", "iOS boppin app", "a focus state moves the box; the Suggestions panel stays as it is."],
+      ["ok", "Android boppin app", "the same, or Material's own <code>ExpandedFullScreenSearchBar</code> in Material's look."],
+      ["ok", "boppin.de", "a class on focus. To confirm on a phone: that Safari doesn't leave the page scrolled when a low box takes focus."]
+    ],
+    pro: ["One way of building it on all three builds, with no keyboard measuring.", "The Suggestions stay under the box: today's panel, today's glossary.", "Material's pattern on Android."],
+    con: ["The box is in reach only for the first tap. The Paste bubble, the ✕ and the best match are at the top.", "The longest move of the three, on every focus.", "With Reduce Motion it is a jump from the bottom to the top."]
+  },
+  d: {
+    name: "D · Stays at the keyboard line",
+    lede: "The Paste box rests just above where the keyboard will end and never moves. The wordmark sits on it and the record under it, as today, lower. The Suggestions open above it.",
+    moves: ["Nothing moves.", "The box's centre is 58% down the screen: lower than today, not low.", "The Suggestions cover the wordmark; the keyboard covers the whole record."],
+    builds: [
+      ["no", "iOS boppin app", "can draw it, can't promise it: the keyboard's height isn't known before it shows."],
+      ["no", "Android boppin app", "the same, and the height is the keyboard app's choice."],
+      ["no", "boppin.de", "the same, plus Safari's own bar on top of the keyboard."]
+    ],
+    pro: ["No motion at all, no script.", "The same on every build while the keyboard is no taller than drawn."],
+    con: ["A taller keyboard covers the box, which the map rules out. Measuring the keyboard to prevent it is A.", "The top third of the screen is empty at rest.", "No record in view once the keyboard is up, so nothing to bring forward as the wait."]
+  }
+};
+
+var opts = { build: "app", order: "near", wordmark: "shrink", thumb: "off" };
+var cur = { v: "a", s: 0 };
+
+function layout(v, s) {
+  var app = opts.build === "app";
+  var pageBottom = app ? 840 : 790, footer = app ? 0 : 70, kbH = app ? 327 : 371, K = H - kbH;
+  var kb = s > 0, pageH = pageBottom - TOP;
+  var big = function (t) { return { l: (W - WM_W) / 2, t: t, w: WM_W }; };
+  var small = { l: (W - 110) / 2, t: TOP + 4, w: 110 };
+  var wm, rec, box, panel = null, above = false, d;
+  if (v === "today") {
+    // `Deck` in ios/App/PasteScreen.swift, which is `.deck` in website/src/styles.ts.
+    d = Math.max(280, Math.min(W * 1.3, 760, pageH - 340));
+    rec = { x: W - d * 0.7, y: TOP + pageH - 64 - d, d: d };
+    wm = big(TOP + Math.max(24, rec.y - TOP - 170));
+    box = wm.t + WM_H + 33;
+    if (s === 2) panel = { t: box + BOX + 16, h: Math.min(PANEL, K - 8 - (box + BOX + 16)) };
+  } else if (v === "a" || v === "b") {
+    var rest = pageBottom - footer - 12 - BOX;
+    d = Math.min(480, rest + 24 - 300);
+    rec = { x: W - d * 0.7, y: rest + 24 - d, d: d };
+    wm = big(168);
+    box = rest;
+    if (kb && v === "a") {
+      box = K - 8 - BOX;
+      if (opts.wordmark === "shrink") wm = small;
+      if (s === 2) { var t = Math.max(TOP + 52, box - 8 - PANEL); panel = { t: t, h: box - 8 - t }; above = true; }
+    } else if (kb) {
+      box = TOP + 56; wm = small;
+      if (s === 2) panel = { t: box + BOX + 8, h: Math.min(PANEL, K - 8 - (box + BOX + 8)) };
+    }
+  } else {
+    box = K - 8 - BOX;
+    wm = big(box - 33 - WM_H);
+    d = 438;
+    rec = { x: W - d * 0.7, y: box + BOX + 2, d: d };
+    if (s === 2) { var top = Math.max(TOP + 52, box - 8 - PANEL); panel = { t: top, h: box - 8 - top }; above = true; }
+  }
+  return { app: app, kb: kb, kbH: kbH, pageBottom: pageBottom, wm: wm, rec: rec, box: box, panel: panel, above: above };
+}
+
+function px(node, styles) { for (var k in styles) node.style[k] = styles[k] + "px"; }
+
+function makePhone() {
+  var node = document.getElementById("phone-tpl").content.firstElementChild.cloneNode(true);
+  node.querySelector(".suggest ul").innerHTML = SONGS.map(function (song, i) {
+    return '<li class="song' + (i === 0 ? " on" : "") + '"><span class="song-cover"></span><span class="song-text"><span class="song-title">' + song[0] + '</span><span class="song-artist">' + song[1] + "</span></span></li>";
+  }).join("");
+  var key = function (c, cls) { return '<span class="k ' + (cls || "") + '">' + c + "</span>"; };
+  var row = function (inner) { return '<div class="row">' + inner + "</div>"; };
+  node.querySelector(".kb").insertAdjacentHTML("beforeend",
+    row("qwertyuiop".split("").map(function (c) { return key(c); }).join("")) +
+    row("asdfghjkl".split("").map(function (c) { return key(c); }).join("")) +
+    row(key("⇧", "w") + "zxcvbnm".split("").map(function (c) { return key(c); }).join("") + key("⌫", "w")) +
+    row(key("123", "n") + key("", "sp") + key("→", "go")));
+  return node;
+}
+
+function apply(node, v, s) {
+  var L = layout(v, s), q = function (c) { return node.querySelector(c); };
+  px(q(".deck"), { left: L.rec.x, top: L.rec.y, width: L.rec.d, height: L.rec.d });
+  q(".platter").style.animationDuration = s === 3 ? "2.4s" : "30s";
+  px(q(".wm"), { left: L.wm.l, top: L.wm.t, width: L.wm.w });
+  px(q(".field"), { top: L.box });
+  q(".field").classList.toggle("focus", s > 0);
+  var caret = '<span class="caret"></span>';
+  q(".in").innerHTML = s === 0 ? '<span class="ph">Paste a link or search</span>'
+    : s === 1 ? caret + '<span class="ph">Paste a link or search</span>'
+    : s === 2 ? "blinding li" + caret
+    : "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b";
+  q(".clear").classList.toggle("show", !L.app && s === 2);
+  q(".bopping").classList.toggle("show", s === 3);
+  var panel = q(".suggest");
+  px(panel, L.panel ? { top: L.panel.t, height: L.panel.h } : { top: L.box, height: 0 });
+  panel.classList.toggle("show", !!L.panel);
+  panel.classList.toggle("above", L.above);
+  panel.classList.toggle("flip", L.above && opts.order === "near");
+  var callout = q(".callout");
+  px(callout, { top: v === "b" ? L.box + BOX + 8 : L.box - 44 });
+  callout.classList.toggle("show", s === 1);
+  var kb = q(".kb");
+  kb.style.height = L.kbH + "px";
+  kb.classList.toggle("web", !L.app);
+  kb.classList.toggle("up", L.kb);
+  q(".gear").style.display = L.app ? "" : "none";
+  q(".wfoot").style.display = L.app ? "none" : "";
+  px(q(".wfoot"), { top: L.pageBottom - 58 });
+  q(".safari").style.display = !L.app && !L.kb ? "flex" : "none";
+  q(".thumb").classList.toggle("show", opts.thumb === "on");
+  return L;
+}
+
+var live = makePhone();
+live.classList.add("live");
+document.getElementById("live").appendChild(live);
+// The whole live phone stays in view above the bar while its states are stepped through.
+function fitLive() { live.style.setProperty("--s", Math.max(0.5, Math.min(0.8, (window.innerHeight - 190) / 890)).toFixed(3)); }
+fitLive();
+window.addEventListener("resize", fitLive);
+
+var cells = [];
+ORDER.forEach(function (v) {
+  var V = VARIANTS[v], row = document.createElement("section");
+  row.className = "vrow card"; row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="vchips">' +
+    V.builds.map(function (b) { return '<span class="chip ' + b[0] + '">' + b[1] + ": " + { ok: "can", warn: "needs script in Safari", no: "can't promise" }[b[0]] + "</span>"; }).join("") + '</div><div class="strip"></div>';
+  STATES.forEach(function (state, s) {
+    var cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", V.name + ", " + state.name + ": load on the live phone");
+    var phone = makePhone();
+    cell.appendChild(phone);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap"><b>' + (s + 1) + " · " + state.name + "</b></p>");
+    cell.addEventListener("click", function () { select(v, s); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    row.querySelector(".strip").appendChild(cell);
+    cells.push({ node: phone, v: v, s: s });
+  });
+  document.getElementById("sheets").appendChild(row);
+});
+
+document.getElementById("states").innerHTML = STATES.map(function (state, s) { return '<button type="button" data-s="' + s + '" title="' + state.name + '">' + (s + 1) + "</button>"; }).join("");
+
+function render() {
+  var V = VARIANTS[cur.v], L = apply(live, cur.v, cur.s);
+  cells.forEach(function (c) { apply(c.node, c.v, c.s); });
+  document.getElementById("vname").textContent = V.name;
+  var rows = L.panel ? Math.min(5, (L.panel.h - 12) / 56) : null;
+  document.getElementById("stateline").innerHTML = "<b>" + V.name + "</b> · state " + (cur.s + 1) + " of 4: " + STATES[cur.s].name + ". " + STATES[cur.s].note +
+    "<br>Paste box at " + Math.round(L.box) + "–" + Math.round(L.box + BOX) + " pt of " + H + " (centre " + Math.round((L.box + BOX / 2) / H * 100) + "% down)" +
+    (rows === null ? "" : " · Suggestions in view: " + (rows % 1 ? rows.toFixed(1) : rows) + " of 5") + ".";
+  var list = function (items) { return "<ul>" + items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>"; };
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+    "<h4>What moves</h4>" + list(V.moves) +
+    '<h4>Which build can follow</h4><div class="builds">' + V.builds.map(function (b) {
+      return '<div class="build"><span class="chip ' + b[0] + '">' + { ok: "can", warn: "needs script", no: "can't promise" }[b[0]] + "</span><b>" + b[1] + '</b><span class="what">' + b[2] + "</span></div>";
+    }).join("") + "</div><h4>For</h4>" + list(V.pro) + "<h4>Against</h4>" + list(V.con);
+  document.querySelectorAll("#states button").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.s === cur.s)); });
+  document.querySelectorAll(".bar [data-opt]").forEach(function (seg) {
+    seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(opts[seg.dataset.opt] === b.dataset.v)); });
+  });
+  document.querySelectorAll(".vrow").forEach(function (r) { r.classList.toggle("picked", r.dataset.v === cur.v); });
+}
+
+var timer = null;
+function stop() { if (timer) { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Play"; } }
+function select(v, s) {
+  stop(); cur.v = v; if (s !== undefined) cur.s = s;
+  try { if (location.hash !== "#" + v) location.hash = v; } catch (e) {}
+  render();
+}
+function step(by) { select(ORDER[(ORDER.indexOf(cur.v) + by + ORDER.length) % ORDER.length]); }
+
+document.getElementById("prev").addEventListener("click", function () { step(-1); });
+document.getElementById("next").addEventListener("click", function () { step(1); });
+document.getElementById("states").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) select(cur.v, +b.dataset.s); });
+document.querySelectorAll(".bar [data-opt]").forEach(function (seg) {
+  seg.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { opts[seg.dataset.opt] = b.dataset.v; render(); } });
+});
+live.addEventListener("click", function () { select(cur.v, (cur.s + 1) % 4); });
+document.getElementById("play").addEventListener("click", function () {
+  if (timer) { stop(); return; }
+  cur.s = 0; render();
+  this.textContent = "■ Stop";
+  timer = setInterval(function () { cur.s = (cur.s + 1) % 4; render(); }, 1700);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key >= "1" && e.key <= "4") select(cur.v, +e.key - 1);
+});
+function fromHash() { var v = location.hash.slice(1); if (VARIANTS[v] && v !== cur.v) { cur.v = v; render(); } }
+window.addEventListener("hashchange", fromHash);
+var first = location.hash.slice(1);
+if (VARIANTS[first]) cur.v = first;
+render();
+</script>
+</body>
+</html>
