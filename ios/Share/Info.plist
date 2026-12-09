@@ -36,13 +36,21 @@
 		<!-- Text as well as links: most music apps share a text with one link in it (#53). -->
 		<key>NSExtensionAttributes</key>
 		<dict>
+			<!-- PROTOTYPE for #244, never merged: the dictionary rule as a predicate that also refuses the marker types. -->
 			<key>NSExtensionActivationRule</key>
-			<dict>
-				<key>NSExtensionActivationSupportsText</key>
-				<true/>
-				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
-				<integer>1</integer>
-			</dict>
+			<string>SUBQUERY (
+    extensionItems,
+    $extensionItem,
+    SUBQUERY (
+        $extensionItem.attachments,
+        $attachment,
+        (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
+            OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text")
+        AND NOT (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.file-url")
+        AND NOT (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "de.boppin.short-link")
+        AND NOT (ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "de.boppin.declared-short-link")
+    ).@count == $extensionItem.attachments.@count
+).@count &gt;= 1</string>
 		</dict>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>

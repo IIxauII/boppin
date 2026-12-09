@@ -58,6 +58,78 @@
       ],
     }, {
       "kind": "folder",
+      "path": "PrototypeShareLink",
+      "target-membership": [
+        "ProtoShareLink",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ProtoShareLink",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeOpenIn",
+      "target-membership": [
+        "ProtoOpenIn",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ProtoOpenIn",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeStandInApp",
+      "target-membership": [
+        "StandInTele",
+        "StandInDict",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StandInTele",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+        {
+          "target": "StandInDict",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeStandInShare",
+      "target-membership": [
+        "StandInTeleShare",
+        "StandInDictShare",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StandInTeleShare",
+          "exclusions": [
+            "Tele.plist",
+            "Dict.plist",
+          ],
+        },
+        {
+          "target": "StandInDictShare",
+          "exclusions": [
+            "Tele.plist",
+            "Dict.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -68,6 +140,12 @@
       "children": [
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/ProtoShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/ProtoOpenIn.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/StandInTele.app", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/StandInTeleShare.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "StandInTele/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/StandInDict.app", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/StandInDictShare.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "StandInDict/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -80,6 +158,8 @@
       "product-type": "application",
       "dependencies": [
         "Share",
+        "ProtoShareLink",
+        "ProtoOpenIn",
       ],
       "build-phases": [
         "compile-sources",
@@ -127,6 +207,142 @@
         "SKIP_INSTALL": "YES",
       },
     }, {
+      "name": "ProtoShareLink",
+      "id": "B0BB1E000000000000000010",
+      "product": "Products/ProtoShareLink.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeShareLink/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).sharelink",
+        "PRODUCT_NAME": "ProtoShareLink",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "ProtoOpenIn",
+      "id": "B0BB1E000000000000000011",
+      "product": "Products/ProtoOpenIn.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeOpenIn/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).openin",
+        "PRODUCT_NAME": "ProtoOpenIn",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "StandInTele",
+      "id": "B0BB1E000000000000000012",
+      "product": "Products/StandInTele.app",
+      "product-type": "application",
+      "dependencies": [
+        "StandInTeleShare",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "PrototypeStandInApp/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.tele",
+        "PRODUCT_NAME": "StandInTele",
+        "STAND_IN_NAME": "Tele stand-in",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
+      "name": "StandInTeleShare",
+      "id": "B0BB1E000000000000000013",
+      "product": "Products/StandInTeleShare.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeStandInShare/Tele.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.tele.share",
+        "PRODUCT_NAME": "StandInTeleShare",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
+      "name": "StandInDict",
+      "id": "B0BB1E000000000000000014",
+      "product": "Products/StandInDict.app",
+      "product-type": "application",
+      "dependencies": [
+        "StandInDictShare",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Foundation Extensions",
+          "bundle-base-path": "plugins-directory",
+        },
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "PrototypeStandInApp/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.dict",
+        "PRODUCT_NAME": "StandInDict",
+        "STAND_IN_NAME": "Dict stand-in",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
+      "name": "StandInDictShare",
+      "id": "B0BB1E000000000000000015",
+      "product": "Products/StandInDictShare.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeStandInShare/Dict.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.dict.share",
+        "PRODUCT_NAME": "StandInDictShare",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
       "name": "UITests",
       "id": "B0BB1E000000000000000003",
       "product": "Products/UITests.xctest",
@@ -134,6 +350,8 @@
       "test-host-target": "Boppin",
       "dependencies": [
         "Boppin",
+        "StandInTele",
+        "StandInDict",
       ],
       "build-phases": [
         "compile-sources",

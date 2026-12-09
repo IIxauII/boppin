@@ -43,5 +43,19 @@
 	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<!-- PROTOTYPE for #244, never merged: one of the two marker types is declared, as a kind of URL; the other, de.boppin.short-link, is declared nowhere. -->
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>de.boppin.declared-short-link</string>
+			<key>UTTypeDescription</key>
+			<string>boppin short link</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.url</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
