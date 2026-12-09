@@ -29,7 +29,12 @@ public enum Prototype {
     /// The scheme of the address the app flow's action opens the boppin app with.
     public static let scheme = "boppin-prototype"
 
-    public static func openingLink(shared: String, loaded: Date, scheme: String = scheme) -> URL? {
+    /// PROTOTYPE for #254, way C: what the boppin app's Paste box is handed in a paste's place, the whole answer to
+    /// the action's request, or the bop's share ID to read again.
+    public static let handedBop = "boppin-prototype-bop:"
+    public static let handedID = "boppin-prototype-id:"
+
+    public static func openingLink(shared: String, loaded: Date, scheme: String = scheme, handing: [URLQueryItem] = []) -> URL? {
         var link = URLComponents()
         link.scheme = scheme
         link.host = "share"
@@ -37,7 +42,7 @@ public enum Prototype {
             URLQueryItem(name: "text", value: shared),
             URLQueryItem(name: "loaded", value: String(format: "%.3f", loaded.timeIntervalSince1970)),
             URLQueryItem(name: "opened", value: String(format: "%.3f", Date().timeIntervalSince1970)),
-        ]
+        ] + handing
         return link.url
     }
 
@@ -46,12 +51,21 @@ public enum Prototype {
         public let shared: String
         public let loaded: Date?
         public let opened: Date?
+        /// Way C: the answer the action got for the bop, as JSON, or the bop's share ID alone.
+        public let bop: String?
+        public let id: String?
     }
 
     public static func opened(_ link: URL) -> Opened? {
         guard link.scheme == scheme, let items = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems,
               let shared = items.first(where: { $0.name == "text" })?.value else { return nil }
-        return Opened(shared: shared, loaded: time("loaded", in: items), opened: time("opened", in: items))
+        return Opened(
+            shared: shared,
+            loaded: time("loaded", in: items),
+            opened: time("opened", in: items),
+            bop: items.first(where: { $0.name == "bop" })?.value,
+            id: items.first(where: { $0.name == "id" })?.value
+        )
     }
 
     private static func time(_ name: String, in items: [URLQueryItem]) -> Date? {

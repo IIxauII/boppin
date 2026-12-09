@@ -12,6 +12,7 @@ const here = dirname(new URL(import.meta.url).pathname);
 const { rows } = JSON.parse(execFileSync("node", [join(here, "times.mjs"), out, "--json"], { encoding: "utf8" }));
 mkdirSync(`${to}/strips`, { recursive: true });
 mkdirSync(`${to}/slow`, { recursive: true });
+mkdirSync(`${to}/mid`, { recursive: true });
 writeFileSync(`${to}/times.json`, JSON.stringify(rows, null, 2));
 
 const FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
@@ -45,4 +46,6 @@ for (const row of rows) {
   };
   strip("strips", 0.2, 0.2, 16, 8, 640);
   strip("slow", 0, 1, 16, 8, 640);
+  // A held answer's 3 s and what follows: a frame every 0.4 s.
+  strip("mid", 0.2, 0.4, 16, 8, 640);
 }

@@ -9,7 +9,9 @@ final class PrototypeShareFlows: XCTestCase {
         let name: String
         /// What the page's address asks of the action: `way=nothing`, `way=card` (a card on the way) or `way=late`
         /// (a card only once the open call failed); `open=nowhere` for an address no app takes, so the open call
-        /// fails; `end=atonce` to end right after the call, without waiting for its answer.
+        /// fails; `end=atonce` to end right after the call, without waiting for its answer. Way C, where the card
+        /// makes the bop first: `way=bopwhole` hands the boppin app the whole bop, `way=boplink` its share ID to
+        /// read again. `hold=<milliseconds>` waits that long before the bop is asked for, wherever that is.
         let asks: String
         /// Whether the boppin app and its actions are ended first, so nothing of boppin is running at the tap.
         var cold = false
@@ -38,6 +40,33 @@ final class PrototypeShareFlows: XCTestCase {
         Run(name: "card-fails", asks: "way=card&open=nowhere"),
     ]
 
+    /// A against C's two forms. Runner speed differs between runs, and within one: the ways take turns.
+    private let ways = [(name: "a", asks: "way=nothing"), (name: "cw", asks: "way=bopwhole"), (name: "cl", asks: "way=boplink")]
+
+    /// Warm runs, each round starting with another way, so none always follows the same one.
+    private func warm(rounds: ClosedRange<Int>) -> [Run] {
+        var runs = [Run(name: "warm-up-\(rounds.lowerBound)", asks: "way=nothing")]
+        for round in rounds {
+            for turn in 0..<ways.count {
+                let way = ways[(turn + round - 1) % ways.count]
+                runs.append(Run(name: "\(way.name)-warm-\(round)", asks: way.asks))
+            }
+        }
+        return runs
+    }
+
+    /// A slow answer, to see where the wait is spent, and a cold start of each.
+    private var heldAndCold: [Run] {
+        var runs = [Run(name: "warm-up-held", asks: "way=nothing")]
+        for way in ways {
+            runs.append(Run(name: "\(way.name)-held", asks: "\(way.asks)&hold=3000"))
+        }
+        for way in ways {
+            runs.append(Run(name: "\(way.name)-cold", asks: way.asks, cold: true))
+        }
+        return runs
+    }
+
     private let title = "Share boppin link (app)"
     private let helper = "http://localhost:8788"
 
@@ -46,11 +75,22 @@ final class PrototypeShareFlows: XCTestCase {
         continueAfterFailure = true
     }
 
-    @MainActor func test1Opens() async throws {
-        try await go(through: opens)
+    @MainActor func test1Warm() async throws {
+        try await go(through: warm(rounds: 1...3))
     }
 
-    @MainActor func test2Fails() async throws {
+    @MainActor func test2Warm() async throws {
+        try await go(through: warm(rounds: 4...6))
+    }
+
+    @MainActor func test3HeldAndCold() async throws {
+        try await go(through: heldAndCold)
+    }
+
+    /// The earlier runs of this ticket, A against B and the failed open: run again only when asked for.
+    @MainActor func test4Earlier() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["EARLIER"] == "YES", "measured in run 48397443030")
+        try await go(through: opens)
         try await go(through: failures)
     }
 

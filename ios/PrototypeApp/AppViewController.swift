@@ -6,13 +6,17 @@ import UIKit
 /// text to the boppin app, which treats it like a paste. The shared address says which way a run goes:
 /// `way=nothing` shows nothing and ends whatever the open call answers, `way=card` shows a card saying boppin
 /// is opening, `way=late` shows nothing unless the open call says it failed; `open=nowhere` opens an address
-/// no app takes, so the call fails.
+/// no app takes, so the call fails. `way=bopwhole` and `way=boplink` are way C: the card makes the bop in the
+/// music app, then the boppin app is opened with the whole answer, or with the bop's share ID alone to read again.
 final class AppViewController: UIViewController {
     private let loaded = Date()
     private let stage = OpeningStage()
     private var shared: String?
     private var waiting = false
     private var asked = 0
+    private var appeared = false
+    /// Way C: what the made bop adds to the address the boppin app is opened with; nil until the bop is made.
+    private var handing: [URLQueryItem]?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -48,11 +52,19 @@ final class AppViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         Prototype.mark("action-appeared")
+        appeared = true
         openTheBoppinApp()
-        if asked == 0, shared != nil {
-            Prototype.mark("action-found-no-application")
-            answered(false)
-        }
+        foundNoApplication()
+    }
+
+    private func foundNoApplication() {
+        guard appeared, asked == 0, shared != nil, !makesBopFirst || handing != nil else { return }
+        Prototype.mark("action-found-no-application")
+        answered(false)
+    }
+
+    private var makesBopFirst: Bool {
+        way == "bopwhole" || way == "boplink"
     }
 
     private var way: String {
@@ -66,14 +78,52 @@ final class AppViewController: UIViewController {
             stage.face = .opening
             Prototype.mark("card-says-opening")
         }
+        if makesBopFirst {
+            stage.face = .bopping
+            Prototype.mark("card-says-bopping")
+            Task { await self.makeTheBop(from: shared) }
+            return
+        }
         openTheBoppinApp()
+    }
+
+    /// Way C. The request is the boppin app's own (`BoppinAPI.makeBop`), written out to keep the answer's bytes.
+    private func makeTheBop(from shared: String) async {
+        await Prototype.hold(for: shared)
+        Prototype.mark("bop-asked")
+        var request = URLRequest(url: BuildSettings.main.apiBase.appending(path: "api/v1/bops"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(Boppin.userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = try? JSONEncoder().encode(["text": shared])
+        var answer: BopAnswer?
+        var bytes = Data()
+        if let (data, _) = try? await URLSession.shared.data(for: request) {
+            bytes = data
+            answer = try? JSONDecoder().decode(BopAnswer.self, from: data)
+        }
+        Prototype.mark("bop-answered")
+        guard let answer else {
+            stage.face = .noBop
+            Prototype.mark("card-says-no-bop")
+            return
+        }
+        if way == "bopwhole" {
+            handing = [URLQueryItem(name: "bop", value: String(decoding: bytes, as: UTF8.self))]
+        } else {
+            handing = [URLQueryItem(name: "id", value: answer.bop.id)]
+        }
+        openTheBoppinApp()
+        foundNoApplication()
     }
 
     /// As Firefox's "Open in Firefox" does: up the responder chain to UIApplication, and `open`.
     private func openTheBoppinApp(again: Bool = false) {
         guard again || asked == 0, let shared, let application = theApplication() else { return }
+        if makesBopFirst, handing == nil { return }
         let scheme = shared.contains("open=nowhere") ? "boppin-nowhere" : Prototype.scheme
-        guard let link = Prototype.openingLink(shared: shared, loaded: loaded, scheme: scheme) else { return }
+        guard let link = Prototype.openingLink(shared: shared, loaded: loaded, scheme: scheme, handing: handing ?? []) else { return }
         asked += 1
         waiting = true
         let ask = asked
@@ -147,7 +197,9 @@ final class OpeningStage {
     enum Face {
         case nothing
         case opening
+        case bopping
         case couldNotOpen
+        case noBop
     }
 
     var face = Face.nothing
@@ -177,11 +229,11 @@ struct OpeningCard: View {
     }
 
     @ViewBuilder private var card: some View {
-        if stage.face == .opening {
+        if stage.face == .opening || stage.face == .bopping {
             HStack(spacing: 16) {
                 TurningRecord(playing: true)
                     .frame(width: 56, height: 56)
-                Text("Opening boppin")
+                Text(stage.face == .bopping ? "bopping" : "Opening boppin")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color(white: 0.43))
                 Spacer()
@@ -189,19 +241,21 @@ struct OpeningCard: View {
             .padding(20)
         } else {
             VStack(alignment: .leading, spacing: 20) {
-                Text("boppin didn't open. Open the boppin app and paste the link there.")
+                Text(stage.face == .noBop ? "No bop for this." : "boppin didn't open. Open the boppin app and paste the link there.")
                     .font(.system(size: 17))
                     .foregroundStyle(Color.black)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 10) {
-                    Button(action: tryAgain) {
-                        Text("Try again")
-                            .font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(Color.white)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(Color.black, in: RoundedRectangle(cornerRadius: 12))
+                    if stage.face != .noBop {
+                        Button(action: tryAgain) {
+                            Text("Try again")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(Color.white)
+                                .frame(maxWidth: .infinity, minHeight: 48)
+                                .background(Color.black, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .accessibilityIdentifier("card-try-again")
                     }
-                    .accessibilityIdentifier("card-try-again")
                     Button(action: close) {
                         Text("Close")
                             .font(.system(size: 15, weight: .medium))

@@ -10,6 +10,7 @@ on:
       - tools/prototype-open-in-boppin/clips-of.txt
       - tools/prototype-open-in-boppin/cut.mjs
       - tools/prototype-open-in-boppin/times.mjs
+      - tools/prototype-open-in-boppin/speed.mjs
       - .github/workflows/prototype-clips.yml
 
 permissions:
@@ -55,7 +56,8 @@ jobs:
         run: |
           node tools/prototype-open-in-boppin/cut.mjs run cut
           node tools/prototype-open-in-boppin/times.mjs run | tee cut/times.txt
-          ls -la cut cut/strips cut/slow
+          node tools/prototype-open-in-boppin/speed.mjs run | tee cut/speed.txt
+          ls -la cut cut/strips cut/slow cut/mid
 
       - name: Save the cut clips to the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -74,6 +74,8 @@ struct PasteScreen: View {
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
                     BopPage(bop: bop, looking: looking, maker: true)
+                        // PROTOTYPE for #254: the Bop page by the boppin app's own clock, the same for every way.
+                        .onAppear { Prototype.mark("bop-page-appeared") }
                 }
             }
             .showsClaimedLinks($claimed)

@@ -33,8 +33,9 @@ const zones = Array.from({ length: 29 }, (_, hours) => (hours - 14) * 3600);
 const zone = (firstTap && zones.find((shift) => events.some((event) => event + shift >= firstTap.at - 0.05 && event + shift <= firstTap.at + 10))) || 0;
 
 const STEPS = [
-  "action-loaded", "action-appeared", "card-says-opening", "action-opens-app", "action-opened-app", "action-could-not-open-app",
-  "card-says-could-not-open", "action-ends-saying-nothing", "app-took-link", "bop-asked", "bop-answered", "bop-made",
+  "action-loaded", "action-appeared", "card-says-opening", "card-says-bopping", "action-opens-app", "action-opened-app",
+  "action-could-not-open-app", "card-says-could-not-open", "card-says-no-bop", "action-ends-saying-nothing", "app-took-link",
+  "bop-asked", "bop-answered", "bop-read-asked", "bop-read-answered", "bop-made", "bop-page-appeared",
   "bop-page-seen", "refusal-seen", "try-again", "close",
 ];
 const ANSWERS = ["action-opened-app", "action-could-not-open-app", "action-heard-nothing", "action-found-no-open", "action-found-no-application"];
@@ -49,6 +50,9 @@ for (const [name, its] of runs) {
   const recorded = its.find((mark) => mark.step === "recording" && mark.said === "started")?.at;
   const stopped = its.find((mark) => mark.step === "recording-stopped")?.at;
   const row = { run: name, tapFound: tap !== undefined, tap: tap ?? from, recorded, stopped, steps: {}, calls: [], odd: [] };
+  // The action's process and the boppin app's: a pid seen in an earlier run was still running at this tap.
+  const pidOf = (step) => its.find((mark) => mark.step === step)?.pid;
+  row.pids = { action: pidOf("action-loaded"), app: pidOf("app-took-link") };
   for (const step of STEPS) {
     const when = first(step);
     if (when !== undefined) row.steps[step] = Number((when - row.tap).toFixed(3));
@@ -61,7 +65,7 @@ for (const [name, its] of runs) {
     row.calls.push({ answer: answer && answer.step !== "action-opens-app" ? answer.step : "none", after: answer ? Number((answer.at - mark.at).toFixed(3)) : null });
   });
   for (const mark of its) {
-    if (/never|heard-nothing|no-application|no-open|refused$|safari-/.test(mark.step)) row.odd.push(mark.step);
+    if (/never|heard-nothing|no-application|no-open|no-bop|refused$|safari-/.test(mark.step)) row.odd.push(mark.step);
   }
   rows.push(row);
 }
