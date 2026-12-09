@@ -1,7 +1,9 @@
 package de.boppin
 
 import android.graphics.Bitmap
-import androidx.compose.ui.test.junit4.ComposeTestRule
+import android.view.WindowInsets
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
 
@@ -14,14 +16,20 @@ val picturesOnly: Boolean
     get() = InstrumentationRegistry.getArguments().getString("picturesOnly") == "YES"
 
 /**
- * Takes the whole display, status bar included, once Compose is idle, named
- * `android-<screen>-<theme>.png` as the screenshots branch names an app's pictures. The workflow
- * collects it from the test storage service.
+ * Takes the display once Compose is idle, named `android-<screen>-<theme>.png` as the screenshots
+ * branch names an app's pictures, for the workflow to collect from the test storage service.
+ * The status bar is cut off: it is the system's, and its clock and icons change by themselves,
+ * where the emulator offers nothing as sure as the simulator's status bar override.
  */
-fun ComposeTestRule.capture(screen: String) {
+fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     waitForIdle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
-    val picture = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot of $screen" }
+    var statusBar = 0
+    runOnUiThread {
+        statusBar = activity.window.decorView.rootWindowInsets.getInsets(WindowInsets.Type.statusBars()).top
+    }
+    val display = checkNotNull(instrumentation.uiAutomation.takeScreenshot()) { "no screenshot of $screen" }
+    val picture = Bitmap.createBitmap(display, 0, statusBar, display.width, display.height - statusBar)
     TestStorage().openOutputFile("android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
