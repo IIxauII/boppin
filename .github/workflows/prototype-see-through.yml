@@ -156,7 +156,7 @@ jobs:
         timeout-minutes: 75
         run: |
           build="$RUNNER_TEMP/DerivedData/Build"
-          for variant in action none top attr ffx; do
+          for variant in top attr ffx none; do
             case "$variant" in
               action) keep=Share ;;
               none) keep=PrototypeNone ;;

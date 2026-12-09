@@ -13,9 +13,10 @@ final class PrototypeSeeThrough: XCTestCase {
     private enum Variant: String {
         case top, attr, ffx, none, action
 
-        /// The entry's name in Safari's share sheet.
+        /// The entry's name in Safari's share sheet. A share entry's tile is named for the app, whatever its own
+        /// `CFBundleDisplayName` says: "bop top", installed alone, showed as "boppin".
         var entry: String {
-            self == .action ? "Bop action" : "bop \(rawValue)"
+            self == .action ? "Bop action" : "boppin"
         }
 
         var isAction: Bool { self == .action }
