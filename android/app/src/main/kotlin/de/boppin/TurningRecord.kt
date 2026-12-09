@@ -69,6 +69,7 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
             .drawWithCache {
                 val diameter = min(size.width, size.height)
                 val r = diameter / 2
+                val middle = Offset(size.width / 2, size.height / 2)
                 val dp = density
                 val groove = Color.White.copy(alpha = if (dark) 0.08f else 0.07f)
                 val grooves = generateSequence(0f) { it + 3 * dp }.takeWhile { it < r }.filter { radius -> grooveBands.any { (radius / r).toDouble() in it } }.toList()
@@ -86,10 +87,10 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
                 val ring =
                     Path().apply {
                         fillType = PathFillType.EvenOdd
-                        addOval(Rect(center, r * 0.955f))
-                        addOval(Rect(center, r * 0.38f))
+                        addOval(Rect(middle, r * 0.955f))
+                        addOval(Rect(middle, r * 0.38f))
                     }
-                val sheenBrush = Brush.sweepGradient(*sheen, center = center)
+                val sheenBrush = Brush.sweepGradient(*sheen, center = middle)
                 // The label, drawn in its own 200-unit square as boppin.de's SVG is.
                 val unit = diameter * 0.36f / 200
                 onDrawBehind {
