@@ -31,6 +31,54 @@ final class PrototypeOwnEntries: XCTestCase {
     @MainActor func test6Second() async { await theSecondShareSheet(way: "second") }
     @MainActor func test8Item() async { await theSecondShareSheet(way: "item") }
 
+    /// What the sheet's completion handler names a picked entry: another app's, then boppin's own Share entry. They
+    /// are the names `excludedActivityTypes` was given.
+    @MainActor func test9ActivityTypes() async {
+        openEveryAppOnce()
+        let safari = XCUIApplication.safari
+        var run = "types-pick-dict-stand-in"
+        if await openTheSecondShareSheet(run: run, way: "plain", in: safari), let place = await reach("Dict stand-in", in: safari) {
+            tap(place, in: safari)
+            let done = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'stand-in-done'")).firstMatch
+            if await theStandInShows(in: safari), done.waitForExistence(timeout: 10) {
+                done.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                _ = await ask("wait?step=sheet-ended&seconds=20")
+                snap(run, "2-after-done")
+            }
+        }
+        safari.terminate()
+
+        run = "types-pick-boppin"
+        if await openTheSecondShareSheet(run: run, way: "plain", in: safari) {
+            // The first sheet's tile is still in the tree, under the Second share sheet and before its tile.
+            var mine = places(of: "boppin", in: safari)
+            for _ in 1...5 where mine.count >= 4 && onScreen(Array(mine.suffix(1))) == nil {
+                dragTheRow(at: mine[mine.count - 1].midY, in: safari)
+                try? await Task.sleep(for: .seconds(0.8))
+                mine = places(of: "boppin", in: safari)
+            }
+            if mine.count >= 4, let place = onScreen(Array(mine.suffix(1))) {
+                snap(run, "1-before-pick")
+                // A name of its own for what the Share entry opened from the Second share sheet tells.
+                _ = await ask("run?name=\(run)-nested")
+                tap(place, in: safari)
+                let shown = await ask("wait?step=sheet-shown&seconds=45") == "seen"
+                try? await Task.sleep(for: .seconds(2))
+                snap(run, "2-nested")
+                if shown, let copy = onScreen(places(of: "Copy", in: safari)) {
+                    tap(copy, in: safari)
+                    try? await Task.sleep(for: .seconds(8))
+                    snap(run, "3-after-copy")
+                }
+            } else {
+                snap(run, "1-not-in-reach")
+                await mark("not-in-reach", ["label": "boppin"])
+            }
+        }
+        safari.terminate()
+        XCUIDevice.shared.press(.home)
+    }
+
     /// What a music app shares, from the Tele stand-in's app: a link, a text with a link in it, a link and a text.
     @MainActor func test7TheFirstShareSheet() async {
         openEveryAppOnce()
@@ -123,7 +171,7 @@ final class PrototypeOwnEntries: XCTestCase {
                 snap(run, "3-pasted")
                 await mark("pasted", ["value": pasted])
             case "Messages", "Reminders":
-                let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'New Reminder' OR label == 'New Message'")).firstMatch
+                let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de/s/' OR value CONTAINS 'boppin.de/s/'")).firstMatch
                 await mark(opened.waitForExistence(timeout: 40) ? "pick-opened" : "pick-never-opened", ["label": pick])
                 try? await Task.sleep(for: .seconds(2))
                 snap(run, "2-\(slug(pick))")

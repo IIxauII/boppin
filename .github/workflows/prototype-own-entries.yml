@@ -181,6 +181,7 @@ jobs:
             -only-testing:UITests/PrototypeOwnEntries/test4Declared \
             -only-testing:UITests/PrototypeOwnEntries/test7TheFirstShareSheet \
             -only-testing:UITests/PrototypeOwnEntries/test8Item \
+            -only-testing:UITests/PrototypeOwnEntries/test9ActivityTypes \
             -test-timeouts-enabled YES \
             -default-test-execution-time-allowance 1500 \
             -maximum-test-execution-time-allowance 1500 \
