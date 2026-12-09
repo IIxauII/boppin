@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What tells the wait besides the turning record?</title>
+<meta name="claude:search" content="A throwaway motion prototype for a music link app: what shows while a pasted song link is being converted, besides a spinning record. Three animated variants beside today's (no words, words after two seconds, words from the start) in a phone frame on a timeline with a scrubber, with Reduce Motion, what a screen reader says, a minimum wait time, and the other loading states. Also called a loading-state or progress-indicator mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Three ways the wait can be told besides the turning record (A, B, C) beside today's, switchable with the bar at
+  the bottom or #today #a #b #c, played on a timeline. Opened as a file it also takes
+  ?scene=paste|suggestion|open|claimed|share&wait=300|2000|8000|never&rm=off|on&rmsign=none|breathe
+  &place=title|box&hold=0|650|1000&saved=spotify|none&build=app|web&lang=en|de&t=<ms> (t stops the clock there).
+  Drawn with boppin.de's own styles (website/src/styles.ts), from the motion prototypes of issues 251, 252 and 260.
+  For https://github.com/IIxauII/boppin/issues/261. Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* Layout idea: a live phone with its options on the left, the chosen way's case on the right, then every way frame by frame. */
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fdecc8;--no:#9b1c1c;--no-bg:#fbe0e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 150px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{text-wrap:balance}
+a{color:var(--acc)}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.top p{margin-top:10px;max-width:78ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:78ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+
+.stage{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;padding:24px}
+.livecol{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center}
+.stateline b{color:var(--ink)}
+.heard{width:340px;max-width:100%;min-height:58px;padding:8px 12px;border-radius:12px;border:1px solid var(--ln);font-size:13px;color:var(--mut)}
+.heard b{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.heard.on{border-color:var(--acc);color:var(--ink)}
+.heard.on span{font-size:15px;font-weight:600}
+.flags{display:grid;gap:6px;width:340px;max-width:100%;padding:0;list-style:none;font-size:13px}
+.flags li{padding:6px 10px;border-radius:9px;background:var(--warn-bg);color:var(--warn)}
+.flags li.ok{background:var(--ok-bg);color:var(--ok)}
+.flags li.no{background:var(--no-bg);color:var(--no)}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut);max-width:70ch}
+.rec-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em;max-width:74ch}
+.info li+li{margin-top:4px}
+.builds{display:grid;gap:8px}
+.build{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.no{background:var(--no-bg);color:var(--no)}
+.build .what{grid-column:2;color:var(--mut);font-size:14px}
+.build b{font-weight:600}
+.said{width:100%;max-width:74ch;border-collapse:collapse;font-size:14px}
+.said th{padding:4px 10px 4px 0;text-align:left;font-size:12px;font-weight:700;color:var(--mut);border-bottom:1px solid var(--ln)}
+.said td{padding:6px 10px 6px 0;vertical-align:top;border-bottom:1px solid var(--ln)}
+.said td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mut)}
+.said tr.now td{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.said .q{font-weight:600}
+.said .how{display:block;color:var(--mut);font-size:13px}
+.said .none{color:var(--no);font-weight:600}
+
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.strip{display:flex;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+
+.why-card{margin-top:16px;padding:22px 24px}
+.why-card ol{margin:10px 0 0;padding-left:1.3em;max-width:86ch}
+.why-card li+li{margin-top:8px}
+.why-card h3{margin-top:18px;font-size:15px}
+.why-card p{margin-top:6px;max-width:86ch}
+.why-card .muted{color:var(--mut)}
+
+.bar{position:fixed;left:50%;bottom:14px;z-index:50;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar button{min-height:34px;padding:0 11px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar .vname{min-width:230px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bar input[type=range]{width:220px;accent-color:#97a3ff}
+.bar .tm{min-width:64px;font-variant-numeric:tabular-nums;color:#a9abb6;text-align:right}
+
+.stage .opts{display:grid;gap:10px;margin-top:4px;width:340px;max-width:100%}
+.opt{display:grid;gap:4px}
+.opt .lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.opt .seg{display:flex;flex-wrap:wrap}
+.opt button{min-height:32px;padding:0 10px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:500 13px/1 inherit;cursor:pointer;margin:0 -1px 0 0}
+.opt button:first-child{border-radius:9px 0 0 9px}
+.opt button:last-child{border-radius:0 9px 9px 0;margin:0}
+.opt button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.opt button:disabled{opacity:.45;cursor:default}
+.opt button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;position:relative}
+.opt .hint{font-size:12px;color:var(--mut)}
+
+/* ---- The phone. Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.phone-wrap{--s:.5;flex:none;width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.phone{width:418px;height:890px;transform:scale(var(--s));transform-origin:0 0;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.livecol .phone-wrap{--s:.8;cursor:pointer}
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  --kb:#d2d4da;--key:#fff;--key2:#abb0ba;
+  position:relative;isolation:isolate;width:402px;height:874px;overflow:hidden;border-radius:58px;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}}
+:root[data-theme="dark"] .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}
+.p{position:absolute}
+
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+.rec{z-index:0}
+.cv{position:absolute;inset:32%;border-radius:50%;opacity:0}
+.art-fill{background:radial-gradient(circle at 32% 28%,#ffd36b 0 6%,#ff6a3d 22%,#c4123a 48%,#3a0718 78%,#12030a)}
+
+.first{position:absolute;inset:0;z-index:1}
+.wm{z-index:1;color:var(--fg)}
+.wm svg{display:block;width:100%;height:auto;fill:currentColor}
+.gear{z-index:2;top:62px;right:16px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wfoot{z-index:2;left:16px;font:400 13px/1.3 inherit;color:var(--muted)}
+.wfoot span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:999px;background:var(--paper);text-decoration:underline;text-underline-offset:3px}
+
+.field{z-index:3;left:20px;width:362px;display:flex;align-items:center;gap:8px;height:64px;padding:5px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.field.focus{border-color:var(--fg)}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caret{display:inline-block;width:2px;height:22px;margin:0 1px;vertical-align:-4px;border-radius:1px;background:#0a7aff;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.bopping{display:none;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted)}
+.bopping.show{display:inline-flex}
+.bopping.ring::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.bopping.ring.still::after{animation:none}
+.again{display:inline-flex;align-items:center;flex:none;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line-strong);font-size:15px;font-weight:500;white-space:nowrap}
+.note{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--fg);background:var(--paper);font-size:15px;line-height:1.45;text-align:center}
+
+/* The wait's words. In the title's place they are the Claimed link's "Opening in Spotify" of issue 252. */
+.words{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.words .w1{font-size:17px;font-weight:600;line-height:1.3;color:var(--muted)}
+.words .w2{font-size:15px;line-height:1.4;color:var(--muted)}
+.words.mid{text-align:center}
+.words.plate{padding:6px 10px;border-radius:12px;background:var(--paper)}
+
+.suggest{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;opacity:0;pointer-events:none}
+.suggest.below{justify-content:flex-start}
+.suggest ul{flex:none;display:flex;flex-direction:column-reverse;list-style:none;margin:0;padding:6px 0}
+.suggest.below ul{flex-direction:column}
+.song{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:6px 8px;border-radius:10px}
+.song.on{background:var(--fill-strong)}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+
+/* The Claimed link's pushed screen and the Bop page. */
+.dim{position:absolute;inset:0;z-index:2;background:#000;opacity:0;pointer-events:none}
+.cl{position:absolute;inset:0;z-index:3;background:var(--bg) var(--grain)}
+.nav{position:absolute;left:10px;top:66px;font:300 40px/1 inherit;color:#0a7aff}
+.bp{position:absolute;inset:0;z-index:5;background:var(--bg) var(--grain)}
+.bp .t{position:absolute;left:20px;right:20px;font-weight:700;font-size:34px;line-height:1.08;letter-spacing:-.035em}
+.bp .a{position:absolute;left:20px;font-size:19px}
+.bp .al{position:absolute;left:20px;font-size:15px;color:var(--muted)}
+.bp .rd{position:absolute;width:48px;height:48px;border-radius:50%;border:1px solid var(--line-strong)}
+.bp .rd.f{background:var(--fg);border-color:var(--fg)}
+.bp .hr{position:absolute;left:20px;right:20px;height:1px;background:var(--line)}
+.bp .ma{position:absolute;left:20px;right:20px;height:56px;display:flex;align-items:center;gap:14px;padding:0 16px 0 14px;border-radius:12px;background:var(--fill)}
+.bp .ma i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill-strong)}
+.bp .ma.more{background:none;border:1px dashed var(--line-strong);height:52px}
+.sleeve{position:absolute;z-index:7;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+
+/* The phone's own parts and the other apps: drawn by eye, not boppin's. */
+.kb{z-index:6;left:0;right:0;bottom:0;padding:52px 5px 0;background:var(--kb);border-radius:30px 30px 0 0}
+.kb .acc{display:none;position:absolute;top:8px;right:14px;gap:22px;font-size:22px;color:var(--fg);opacity:.75}
+.kb.web{padding-top:96px}
+.kb.web .acc{display:flex}
+.kb .row{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.kb .k{flex:none;width:33.5px;height:43px;border-radius:6px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.kb .k.w{width:44px;margin:0 8px;background:var(--key2);font-size:17px}
+.kb .k.n{width:90px;background:var(--key2);font-size:16px}
+.kb .k.sp{flex:1;width:auto}
+.kb .k.go{width:90px;background:#0a7aff;color:#fff}
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:none;justify-content:center;padding-top:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.music{position:absolute;inset:0;z-index:8;background:linear-gradient(#5a1730,#1d0710 70%);color:#fff}
+.music .art{position:absolute;left:31px;top:120px;width:340px;height:340px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.music .mt{position:absolute;left:31px;top:492px;font-size:24px;font-weight:700}
+.music .ma2{position:absolute;left:31px;top:526px;font-size:20px;opacity:.7}
+.music .bar2{position:absolute;left:31px;right:31px;top:590px;height:4px;border-radius:2px;background:rgba(255,255,255,.3)}
+.sysdim{position:absolute;inset:0;z-index:10;background:#000;opacity:0;pointer-events:none}
+.scard{position:absolute;z-index:11;left:10px;right:10px;height:150px;border-radius:32px;background:var(--bg) var(--grain);color:var(--fg);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.scard .x{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--fill-strong);text-align:center;line-height:36px;font-size:16px;color:var(--muted)}
+.scard .sa{position:absolute;left:150px;right:56px;top:44px}
+.scard .sa b{display:block;font-size:17px;font-weight:600;color:var(--muted)}
+.scard .sa span{display:block;margin-top:4px;font-size:14px;line-height:1.35;color:var(--muted)}
+.scard .sr{position:absolute;left:24px;right:60px;top:22px;font-size:15px;line-height:1.4}
+.scard .sr .again{margin-top:10px;min-height:40px;padding:0 16px;background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.recC{z-index:12}
+.sheet{position:absolute;z-index:13;left:0;right:0;height:470px;border-radius:34px 34px 0 0;background:#f2f2f7;color:#000;box-shadow:0 -4px 30px rgba(0,0,0,.25);overflow:hidden}
+.sheet .sh-ic{position:absolute;left:20px;top:26px;width:48px;height:48px;border-radius:10px}
+.sheet .sh-t{position:absolute;left:82px;right:66px;top:28px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .sh-s{position:absolute;left:82px;top:50px;font-size:13px;opacity:.55}
+.sheet .apps{position:absolute;left:12px;right:12px;top:100px;display:flex;justify-content:space-between}
+.sheet .app{width:72px;text-align:center;font-size:11px}
+.sheet .app i{display:block;width:60px;height:60px;margin:0 auto 6px;border-radius:14px;background:#9aa0ab}
+.sheet .acts{position:absolute;left:16px;right:16px;top:210px;border-radius:12px;background:#fff}
+.sheet .act{height:48px;padding:0 16px;display:flex;align-items:center;font-size:16px;border-bottom:1px solid rgba(120,120,128,.2)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sheet{background:#1c1c1e;color:#fff}:root:not([data-theme="light"]) .sheet .acts{background:#2c2c2e}}
+:root[data-theme="dark"] .sheet{background:#1c1c1e;color:#fff}
+:root[data-theme="dark"] .sheet .acts{background:#2c2c2e}
+.status{z-index:20;top:0;left:0;right:0;height:62px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.status.light{color:#fff}
+.status.light .batt{background:#fff}
+.home{z-index:21;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>What tells the wait besides the turning record?</h1>
+    <p>Three ways beside today's. Each plays the wait picked in
+      <a href="https://github.com/IIxauII/boppin/issues/251">What does the record do between a paste and the Bop page?</a>: the Paste box back at its rest holding what was pasted, greyed, with no “bopping” in it, and the record turning fast in the sleeve's place.
+      The ways differ in what else says that boppin is working: nothing, words once it takes a while, or words from the start.
+      The phone on the left plays it; scrub it with the bar, slow it to ¼, turn Reduce Motion on, and change how long the answer takes and which wait it is. Under the phone is what a screen reader says at that moment.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone, and nothing was heard through VoiceOver or TalkBack: the spoken lines are what each build would be told to say. Positions are computed from the code's sizes, timings are guesses at boppin.de's own curve, and the keyboard, the music app and the system's share sheet are drawn by eye.
+      The texts are the real ones from the texts files. The cover art is a made-up gradient.</p>
+  </header>
+
+  <section class="stage card" aria-label="The live phone">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+      <div class="heard" id="heard"></div>
+      <ul class="flags" id="flags"></ul>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every way, frame by frame</h2>
+  <p class="sub">Seven moments of each. The build, the language, where the words show and the shortest wait follow the options beside the live phone. Click a frame to load it on the live phone.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="why-card card">
+    <p><b>C · Words from the start, in the title's place; with Reduce Motion the record also fades in and out; no shortest time; every wait gives up at 15 s.</b></p>
+    <ol>
+      <li><b>One wait on every screen.</b> The Share card already waits this way, built: a turning record, “bopping” beside it, “Your music app is taking a while.” after 2 s. A Claimed link has “Opening in Spotify” in the title's place since
+        <a href="https://github.com/IIxauII/boppin/issues/252">Which other waits end the way a paste's does?</a>. With C the paste is the same wait at full size, and the Share entry needs no change. With A or B either the Share card loses its word or the waits differ.</li>
+      <li><b>What is seen is what is said.</b> A screen reader needs words in every way: it can't see a record. In C the word on the screen is the one that is spoken. A and B need lines that are spoken and never shown, and on Android that is the deprecated route: Android 16 deprecates announcements made without a visible element and points to a live region on one
+        (<a href="https://developer.android.com/about/versions/16/behavior-changes-all">Android 16 behaviour changes</a>).</li>
+      <li><b>Reduce Motion needs no second design.</b> The word is there already when the record stands still. A needs a sign that isn't a word, and B has to turn into C.</li>
+      <li><b>A quick answer doesn't flash it.</b> The word fades in as the record arrives, from 0.25 s to 0.65 s. An answer at 0.3 s lands with the word at about a tenth of its ink, and the title takes its place.</li>
+      <li><b>The title's place, not above the box.</b> It is where “Opening in Spotify” sits, the eye is on the record, and the song's title takes the words' place when the bop lands. Above the box is where a refusal shows
+        (<a href="https://github.com/IIxauII/boppin/issues/260">Where does a refusal show?</a>): a grey line there, turning into a bordered note, reads as trouble before there is any.</li>
+    </ol>
+    <h3>Against C</h3>
+    <p>“bopping” left the Paste box so that the record tells the wait, and C writes it again 60 pt under the record. In an ordinary wait of a second or two the person sees a word they don't need.</p>
+    <h3>With Reduce Motion: the record fades in and out</h3>
+    <p>A still record with “bopping” under it is today's level on every build, and it is enough to say that boppin is working. But at 8 s nothing on the screen changes after 2 s. Apple's Reduced Motion criteria say that motion which tells a status shouldn't be taken away but replaced by one that avoids movement, “such as a dissolve, highlight fade, or color shift”
+      (<a href="https://developer.apple.com/help/app-store-connect/manage-app-accessibility/reduced-motion-evaluation-criteria/">Reduced Motion evaluation criteria</a>). The prototype draws the record fading to 60% and back once every 2.4 s, the time of one turn. It costs boppin.de an exception to its rule that turns every animation off under Reduce Motion.</p>
+    <h3>No shortest time</h3>
+    <p>The record is 93% of the way up at 0.3 s, and its way into the sleeve from there is a few points: the landing looks the same as at 2 s, which is why this wait was picked. Holding the answer until the record has arrived costs every quick paste a third of a second, and the quick ones are the bops boppin already has. A hold doesn't mend the one rough case either, a refusal at 0.3 s
+      (<a href="https://github.com/IIxauII/boppin/issues/260">Where does a refusal show?</a>): the record would rise all the way and then go home.</p>
+    <h3>Every wait gives up at 15 s</h3>
+    <p>Only the Share entry gives up today, after 15 s, with “A music service isn't answering right now.” and Try again. A paste and a Claimed link in the iOS boppin app wait as long as the system's own limit, 60 s by default (read from the code, which sets none; not run), and boppin.de as long as the browser does. With the record as the wait, that is a record turning for a minute. The prototype draws the three new ways giving up at 15 s into the refusal picked in
+      <a href="https://github.com/IIxauII/boppin/issues/260">Where does a refusal show?</a>.</p>
+    <h3>Why not A</h3>
+    <p class="muted">At 8 s nothing but the turning has changed since the first half second, and a slow music app looks the same as a broken app. With Reduce Motion it needs a sign of its own. Everything a screen reader hears is spoken and never shown.</p>
+    <h3>Why not B</h3>
+    <p class="muted">It is the cleanest for the ordinary wait: the record alone, and words only when they are needed. But with Reduce Motion it becomes C, the screen reader's first line is spoken and never shown, and the Share card either keeps its “bopping” and differs or changes.</p>
+    <h3>For the spec to word</h3>
+    <p class="muted">“Your music app is taking a while.” was written for the Share entry, where the link came out of that music app. After a paste it may be another music app that is slow. The text is the iOS boppin app's only today: boppin.de and the Android boppin app need it too.</p>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous way">←</button>
+    <span class="vname" id="vname"></span>
+    <button type="button" id="next" aria-label="Next way">→</button>
+  </div>
+  <div class="grp"><button type="button" id="play">▶ Play</button><input type="range" id="scrub" step="10" aria-label="Time"><span class="tm" id="tm"></span><button type="button" id="speed">Speed 1×</button></div>
+</nav>
+
+<template id="phone-tpl">
+  <div class="phone-wrap"><div class="phone"><div class="screen">
+    <div class="p rec recA"></div>
+    <div class="first">
+      <div class="p wm"><svg viewBox="0 -838 3030 988" aria-hidden="true"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></div>
+      <div class="p gear"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <div class="p wfoot"><span>Privacy policy and terms</span></div>
+      <div class="p note"><span class="note-text"></span><span class="again"></span></div>
+      <div class="p field"><span class="in"></span><span class="bopping">bopping</span></div>
+      <div class="p suggest"><ul></ul></div>
+    </div>
+    <div class="dim"></div>
+    <div class="cl"><span class="nav">‹</span></div>
+    <div class="p words"><span class="w1"></span><span class="w2"></span></div>
+    <div class="bp">
+      <span class="nav">‹</span>
+      <div class="t">Blinding Lights</div><div class="a">The Weeknd</div><div class="al">After Hours</div>
+      <span class="rd f"></span><span class="rd s"></span><div class="hr"></div>
+      <div class="ma"><i></i>Spotify</div><div class="ma"><i></i>Apple Music</div><div class="ma"><i></i>YouTube Music</div><div class="ma more">More music apps</div>
+    </div>
+    <div class="p rec recB"></div>
+    <div class="sleeve art-fill"></div>
+    <div class="p kb"><div class="acc"><span>‹</span><span>›</span><span>✓</span></div></div>
+    <div class="p safari"><span>boppin.de</span></div>
+    <div class="music"><div class="art art-fill"></div><div class="mt">Blinding Lights</div><div class="ma2">The Weeknd</div><div class="bar2"></div></div>
+    <div class="sysdim"></div>
+    <div class="scard"><span class="x">✕</span><div class="sa"></div><div class="sr"></div></div>
+    <div class="p rec recC"></div>
+    <div class="sheet"><span class="sh-ic art-fill"></span><span class="sh-t">Blinding Lights · The Weeknd</span><span class="sh-s">boppin.de</span>
+      <div class="apps"><span class="app"><i></i>AirDrop</span><span class="app"><i></i>Messages</span><span class="app"><i></i>Mail</span><span class="app"><i></i>Notes</span></div>
+      <div class="acts"><div class="act">Copy</div><div class="act">Add to Reading List</div></div></div>
+    <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+    <div class="p home"></div>
+  </div></div></div>
+</template>
+<script>
+
+var DISC = "<div class=\"disc\"><div class=\"platter\"><svg class=\"disc-label\" viewBox=\"0 0 200 200\"><circle class=\"lbl-bg\" cx=\"100\" cy=\"100\" r=\"100\"/><circle class=\"lbl-ring\" cx=\"100\" cy=\"100\" r=\"84\"/><path class=\"lbl-line\" d=\"M100 30v34\"/></svg><div class=\"cv art-fill\"></div></div><div class=\"sheen\"></div></div>";
+// Sizes in points, as in the earlier prototypes: screen, top safe area and keyboard measured on the iOS Screens
+// reference pictures; everything else computed from the code's sizes.
+var W = 402, H = 874, TOP = 62, BOX = 64, PANEL = 292;
+var SONGS = [["Blinding Lights", "The Weeknd"], ["Blinding Lights", "Emily Dawn"], ["Blinding Lights (Country Version)", "Tebey"], ["Blinding Lights (Acoustic Version)", "Victoria Voss"], ["Blinding Lights", "Loi"]];
+var LINK = "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b";
+var PICKED = "Blinding Lights · The Weeknd", TYPED = "blinding li";
+// The texts files' own (libs/texts/en.json, de.json).
+var TEXTS = {
+  en: { bopping: "bopping", slow: "Your music app is taking a while.", opening: "Opening in Spotify", gaveUp: "A music service isn't answering right now. Try again in a minute.", again: "Try again", placeholder: "Paste a link or search" },
+  de: { bopping: "bopping", slow: "Deine Musik-App braucht gerade etwas länger.", opening: "Wird in Spotify geöffnet", gaveUp: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.", again: "Noch mal versuchen", placeholder: "Link einfügen oder suchen" }
+};
+
+function bezier(x1, y1, x2, y2) {
+  return function (x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var t = x;
+    for (var i = 0; i < 10; i++) {
+      var cx = 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t - x;
+      var dx = 3 * x1 * (1 - t) * (1 - t) + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+      if (Math.abs(dx) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - cx / dx));
+    }
+    return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+  };
+}
+// boppin.de's own curve for the record (styles.ts: cubic-bezier(.2,.8,.2,1)).
+var ease = bezier(.2, .8, .2, 1);
+function clamp(x) { return Math.min(1, Math.max(0, x)); }
+function mix(a, b, p) { return a + (b - a) * p; }
+function lin(t, s, d) { return clamp((t - s) / d); }
+function seg(t, s, d) { return ease(lin(t, s, d)); }
+function mixPos(a, b, p) { return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), d: mix(a.d, b.d, p) }; }
+
+var opts = { scene: "paste", wait: 2000, rm: "off", rmsign: "none", place: "title", hold: 0, saved: "spotify", build: "app", lang: "en", speed: 1 };
+var cur = "c";
+// What each way adds with Reduce Motion, where the record stands still. Change it beside the phone to mix.
+var WAY_DEFAULTS = { today: { rmsign: "none" }, a: { rmsign: "breathe" }, b: { rmsign: "none" }, c: { rmsign: "breathe" } };
+
+var FWD = 650, SLOWLINE = 2000, GIVEUP = 15000, BOUNCE = 650, BREATH = 2400;
+// Degrees per second: 30 s a turn at rest, 2.4 s a turn while waiting (today's speeds).
+var SLOW = 360 / 30, FAST = 360 / 2.4;
+
+function appOnly(o) { return o.scene === "open" || o.scene === "claimed" || o.scene === "share"; }
+function isApp(o) { return o.build === "app" || appOnly(o); }
+
+// Where everything is, per build. "app" is both boppin apps; "web" is boppin.de in Safari on an iPhone.
+function geo(v, o) {
+  var app = isApp(o);
+  var pageBottom = app ? 840 : 790, footer = app ? 0 : 70, kbH = app ? 327 : 371, K = H - kbH;
+  var rest = pageBottom - footer - 12 - BOX, d = Math.min(480, rest + 24 - 300);
+  var g = { app: app, kbH: kbH, pageBottom: pageBottom, boxKb: K - 8 - BOX, boxRest: rest };
+  g.recRest = { x: W - d * 0.7, y: rest + 24 - d, d: d };
+  g.wmBig = { l: (W - 222) / 2, t: 168, w: 222 };
+  g.wmSmall = { l: (W - 110) / 2, t: TOP + 4, w: 110 };
+  if (v === "today") {
+    var pageH = pageBottom - TOP, td = Math.max(280, Math.min(W * 1.3, 760, pageH - 340));
+    g.recRest = { x: W - td * 0.7, y: TOP + pageH - 64 - td, d: td };
+    g.boxRest = g.wmBig.t + 72 + 33;
+    g.boxKb = g.boxRest;
+  }
+  // The Bop page: boppin.de's .cover is min(76%, 300px) wide, its record 94% of that, half out at 26%.
+  var side = 275, coverTop = app ? 134 : 104, coverLeft = (W - side) / 2, rd = side * 0.94;
+  g.cover = { x: coverLeft, y: coverTop, d: side };
+  g.inPos = { x: coverLeft + side * 0.03, y: coverTop + side * 0.03, d: rd };
+  g.halfPos = { x: g.inPos.x + rd * 0.26, y: g.inPos.y, d: rd };
+  g.titleY = coverTop + side + 28;
+  // Today's Claimed link: a 160 pt record in the middle of the pushed screen.
+  g.mid = { x: (W - 160) / 2, y: (TOP + 44 + pageBottom) / 2 - 80 - 24, d: 160 };
+  return g;
+}
+
+// When things happen. T: the answer is there. L: it shows (the shortest wait holds it). G: the wait gives up.
+function plan(v, o) {
+  var never = o.wait === "never" && o.scene !== "claimed";
+  var T = never ? Infinity : (o.wait === "never" ? 8000 : o.wait);
+  var floor = o.scene === "share" ? 350 : 0;
+  var L = never ? Infinity : Math.max(T, floor, v === "today" ? 0 : o.hold);
+  // Today only the Share entry gives up; the three new ways are drawn giving up everywhere.
+  var G = never && (v !== "today" || o.scene === "share") ? GIVEUP : Infinity;
+  var E = Math.min(L, G);
+  return { T: T, L: L, G: G, E: E, never: never, end: L < Infinity ? L + 2200 : G < Infinity ? G + 2600 : 17000 };
+}
+
+// The wait's words at a moment: which, how inked, and where.
+function words(v, o, t, P) {
+  var tx = TEXTS[o.lang], rm = o.rm === "on", share = o.scene === "share", claimed = o.scene === "claimed";
+  var out = fromE(1 - lin(t, P.E, 150));
+  var w = { w1: null, op1: 0, w2: null, op2: 0 };
+  function fromE(x) { return t < 0 ? 0 : x; }
+  var soft = share || rm || v === "today" ? lin(t, 100, 150) : lin(t, 250, 400);
+  if (claimed && o.saved === "spotify") { w.w1 = tx.opening; w.op1 = lin(t, 100, 250) * out; }
+  else if (v === "c" || (v === "b" && rm) || (v === "today" && !claimed)) { w.w1 = tx.bopping; w.op1 = soft * out; }
+  var line = v === "b" || v === "c" || (v === "today" && share);
+  if (line && P.E > SLOWLINE) { w.w2 = tx.slow; w.op2 = lin(t, SLOWLINE, 250) * out; }
+  return w;
+}
+
+function angleAt(t, o, P) {
+  if (o.rm === "on") return 48;
+  var a = SLOW * 4, speed = function (x) {
+    if (x < 0) return SLOW;
+    if (x >= P.E) return mix(FAST, SLOW, lin(x, P.E, 500));
+    return mix(SLOW, FAST, lin(x, 0, 400));
+  };
+  if (t < 0) return SLOW * (t + 4000) / 1000;
+  for (var x = 0; x < t; x += 16) a += speed(x) * Math.min(16, t - x) / 1000;
+  return a;
+}
+
+function state(v, t, o) {
+  var g = geo(v, o), P = plan(v, o), today = v === "today", rm = o.rm === "on", tx = TEXTS[o.lang];
+  var sc = o.scene, share = sc === "share", claimed = sc === "claimed", open = sc === "open", sug = sc === "suggestion";
+  var L = P.L, G = P.G, E = P.E, landed = t >= L, gaveUp = t >= G, waiting = t >= 0 && t < E;
+  var s = { g: g, P: P, t: t, waiting: waiting, landed: landed, gaveUp: gaveUp };
+  var wd = words(v, o, t, P);
+  s.words = wd;
+  var angle = angleAt(t, o, P);
+  var breath = rm && o.rmsign === "breathe" && waiting && t > 300 ? 1 - 0.4 * (0.5 - 0.5 * Math.cos(2 * Math.PI * (t - 300) / BREATH)) : 1;
+  s.breathing = breath < 1 || (rm && o.rmsign === "breathe" && waiting);
+  var fly = g.app ? 700 : 600;
+  // Moves a record from a to b: a flight, or with Reduce Motion a fade out there and in here.
+  function move(a, b, start, dur) {
+    if (!rm) return { pos: mixPos(a, b, seg(t, start, dur)), op: 1 };
+    return t < start + 150 ? { pos: a, op: 1 - lin(t, start, 150) } : { pos: b, op: lin(t, start + 150, 150) };
+  }
+  function settle(from) {
+    var m = move(from, g.halfPos, L, fly);
+    // The picked "small in-out bounce": 6% of the record's width further in, then back out.
+    if (!rm) m.pos = { x: m.pos.x - 0.06 * g.halfPos.d * Math.sin(Math.PI * lin(t - L, fly * 0.55, BOUNCE)), y: m.pos.y, d: m.pos.d };
+    return m;
+  }
+  function slideOut(start) { return rm ? g.halfPos : mixPos(g.inPos, g.halfPos, seg(t, start, 900)); }
+
+  s.first = { x: 0, op: 1 }; s.dim = 0; s.page = null; s.cl = null; s.recA = null; s.recB = null; s.recC = null; s.sleeve = null;
+  s.kb = 0; s.panel = 0; s.focus = false; s.note = 0; s.bopping = false; s.ink = 1; s.caret = false;
+  s.box = g.boxRest; s.wm = g.wmBig; s.text = ""; s.placeholder = false;
+
+  if (share) {
+    var CARD = H - 34 - 150, SHEET = 470;
+    var cy = t < 0 ? H + 10 : mix(H + 10, CARD, seg(t, 0, 350));
+    s.music = true;
+    s.sysdim = t < 0 ? 0 : 0.25 * lin(t, 0, 250) * (1 - lin(t, L, 300));
+    s.card = { top: cy, op: 1 - lin(t, L, 200), refused: gaveUp };
+    s.recC = { pos: { x: 34, y: cy + 27, d: 96 }, op: s.card.op * (1 - lin(t, G, 150)) * breath, angle: angle, cover: 0 };
+    s.sheet = landed ? H - SHEET + (1 - seg(t, L, 400)) * (SHEET + 20) : null;
+    s.phase = t < 0 ? "Before: the boppin tile tapped in the music app's share sheet" : gaveUp ? "Gave up at 15 s: the reason, and Try again"
+      : landed ? "The bop made at " + fmtS(L) + ": the Second share sheet rises in the card's place" : wd.op2 > 0 ? "Making the bop: taking a while" : "Making the bop";
+    return s;
+  }
+
+  // The Paste screen under everything.
+  var kbStart = sug || sc === "paste";
+  if (today) {
+    s.kb = kbStart ? 1 : 0; s.focus = kbStart && !waiting; s.box = g.boxRest; s.wm = g.wmBig;
+    s.bopping = waiting && !claimed;
+  } else {
+    s.kb = kbStart ? 1 - seg(t, 0, 400) : 0;
+    s.box = kbStart ? mix(g.boxKb, g.boxRest, seg(t, 0, 450)) : g.boxRest;
+    var small = kbStart ? 1 - seg(t, G, 450) : (claimed ? 0 : seg(t, 0, 450) - seg(t, G, 450));
+    s.wm = { l: mix(g.wmBig.l, g.wmSmall.l, small), t: mix(g.wmBig.t, g.wmSmall.t, small), w: mix(g.wmBig.w, g.wmSmall.w, small) };
+    s.focus = kbStart && t < 0;
+    s.ink = claimed ? 1 : 1 - lin(t, 0, 200) + lin(t, G, 200);
+    s.note = lin(t, G, 220);
+  }
+  s.panel = sug ? (t < 0 ? 1 : 1 - lin(t, 0, 220)) : 0;
+  s.text = claimed ? "" : sug ? (waiting ? PICKED : TYPED) : LINK;
+  s.placeholder = claimed;
+  s.caret = s.focus && sug;
+
+  var cover = sug && !today ? lin(t, 0, 250) - lin(t, G, 250) : lin(t, L, 300);
+  var rest = { pos: g.recRest, op: 1 };
+
+  if (claimed) {
+    var push = rm ? lin(t, 0, 250) : seg(t, 0, 350);
+    s.cl = rm ? { x: 0, op: t < 0 ? 0 : push } : { x: t < 0 ? W : W * (1 - push), op: 1 };
+    s.first = { x: rm ? 0 : -0.3 * W * (t < 0 ? 0 : push), op: 1 }; s.dim = t < 0 ? 0 : 0.18 * push;
+    if (today) {
+      s.recA = { pos: { x: g.recRest.x + s.first.x, y: g.recRest.y, d: g.recRest.d }, op: 1, angle: angleAt(Math.min(t, -1), o, P), cover: 0, z: 0 };
+      if (t >= 0 && !landed) s.recB = { pos: { x: g.mid.x + s.cl.x, y: g.mid.y, d: g.mid.d }, op: s.cl.op, angle: angle, cover: 0 };
+      if (landed) { s.page = { x: 0, op: 1, nav: true }; s.recB = { pos: slideOut(L + 150), op: 1, angle: angle, cover: 1 }; s.sleeve = { x: g.cover.x, op: 1 }; }
+      s.wordsAt = { top: g.mid.y + g.mid.d + 24, mid: true, x: s.cl.x };
+    } else {
+      var up = t < 0 ? rest : move(g.recRest, g.inPos, 0, FWD);
+      var m = landed ? settle(move(g.recRest, g.inPos, 0, FWD).pos) : up;
+      s.recA = { pos: m.pos, op: m.op * breath, angle: angle, cover: cover, z: t < 0 ? 0 : 6 };
+      if (landed) { var f = lin(t, L, 300); s.page = { x: 0, op: f, nav: true }; s.sleeve = { x: g.cover.x, op: f }; }
+      s.wordsAt = { top: g.titleY + 6, x: s.cl.x };
+    }
+    s.phase = t < 0 ? "Before: boppin open on the Paste screen, a short link tapped elsewhere" : landed ? "The bop read at " + fmtS(L) + ": the Receiver's Bop page"
+      : t < FWD ? "The Claimed link's screen pushed in" : wd.op2 > 0 ? "Reading the bop: taking a while" : "Reading the bop";
+    return s;
+  }
+
+  // A paste, a picked Suggestion, or Open in boppin.
+  if (today) {
+    s.recA = { pos: g.recRest, op: 1, angle: angle, cover: 0, z: 0 };
+    if (landed) {
+      if (g.app && !rm) { var p = seg(t, L, 500); s.page = { x: W * (1 - p), op: 1, nav: true }; s.first = { x: -0.3 * W * p, op: 1 }; s.dim = 0.18 * p; }
+      else s.page = { x: 0, op: t >= L + 150 ? 1 : 0, nav: g.app };
+      s.recA.pos = { x: g.recRest.x + s.first.x, y: g.recRest.y, d: g.recRest.d };
+      var out = slideOut(L + (g.app ? 150 : 300));
+      s.recB = { pos: { x: out.x + s.page.x, y: out.y, d: out.d }, op: s.page.op, angle: (t - L) * SLOW / 1000, cover: 1 };
+      s.sleeve = { x: g.cover.x + s.page.x, op: s.page.op };
+    }
+    s.wordsAt = null;
+  } else {
+    var m2 = t < 0 ? rest : landed ? settle(move(g.recRest, g.inPos, 0, FWD).pos) : gaveUp ? move(g.inPos, g.recRest, G, FWD) : move(g.recRest, g.inPos, 0, FWD);
+    s.recA = { pos: m2.pos, op: m2.op * breath, angle: angle, cover: cover, z: landed ? 6 : 0 };
+    if (landed) {
+      if (g.app && !rm) { var p2 = seg(t, L, 500); s.page = { x: W * (1 - p2), op: 1, nav: true }; s.first = { x: -0.3 * W * p2, op: 1 }; s.dim = 0.18 * p2; }
+      else { var f2 = lin(t, L, 250); s.page = { x: 0, op: f2, nav: g.app }; s.first = { x: 0, op: 1 - f2 }; }
+      s.sleeve = { x: g.cover.x + s.page.x, op: s.page.op };
+    }
+    s.wordsAt = o.place === "box" ? { bottom: H - (s.box - 8), mid: true, x: s.first.x, plate: true } : { top: g.titleY + 6, x: s.first.x };
+  }
+  var what = sug ? "a Suggestion picked" : open ? "Open in boppin" : "the paste";
+  s.phase = t < 0 ? "Before: " + (sug ? "five Suggestions, the best match next to the box" : open ? "the Paste screen at rest, the shared link in the box" : "the link pasted into the box")
+    : gaveUp ? "Gave up at 15 s: the refusal above the box"
+    : landed ? (t < L + fly ? "The bop landed at " + fmtS(L) + ": into the sleeve" : "On the Bop page")
+    : !today && t < FWD ? "The record coming forward (" + what + " at 0 s)"
+    : P.T < L && t >= P.T ? "The answer is there, held for the shortest wait"
+    : wd.op2 > 0 ? "Waiting for the answer: taking a while" : "Waiting for the answer";
+  return s;
+}
+
+function fmtS(ms) { return (ms / 1000) + " s"; }
+
+// What a screen reader is told, and when. "shown" says whether those words are on the screen too.
+function script(v, o) {
+  var P = plan(v, o), tx = TEXTS[o.lang], rm = o.rm === "on", app = isApp(o), sc = o.scene, today = v === "today";
+  var out = [], q = function (x) { return "“" + x + "”"; };
+  var hidden = app ? "spoken, with nothing on the screen that carries it" : "spoken from a status line no one sees";
+  if (sc === "share") {
+    if (today || v === "c" || (v === "b" && rm)) out.push({ t: 0, say: q(tx.bopping), how: "the card's own word" + (today ? ", read when the reader reaches it; built so today" : "") });
+    else out.push({ t: 0, say: q(tx.bopping), how: hidden + ": the card no longer shows it", hid: true });
+    if (P.E > SLOWLINE) out.push(v === "a" ? { t: SLOWLINE, say: q(tx.slow), how: hidden, hid: true } : { t: SLOWLINE, say: q(tx.slow), how: "the line on the card, announced as it shows" + (today ? "; built so today" : "") });
+    if (P.L < Infinity) out.push({ t: P.L, say: "The Second share sheet", how: "the system's own sheet, read by the system" });
+    if (P.G < Infinity) out.push({ t: P.G, say: q(tx.gaveUp), how: "the reason, announced as it shows; built so today" });
+    return out;
+  }
+  if (sc === "claimed") {
+    if (o.saved === "spotify") out.push({ t: 0, say: q(tx.opening), how: today ? "the pushed screen's one line, read when the reader moves to the new screen (not run)" : "the line in the title's place, announced as it shows" });
+    else if (today) out.push({ t: 0, say: null, how: "the pushed screen shows a record and no words" });
+    else if (v === "c" || (v === "b" && rm)) out.push({ t: 0, say: q(tx.bopping), how: "the word in the title's place, announced as it shows" });
+    else out.push({ t: 0, say: q(tx.bopping), how: hidden, hid: true });
+    if (!today && P.E > SLOWLINE) out.push(v === "a" ? { t: SLOWLINE, say: q(tx.slow), how: hidden, hid: true } : { t: SLOWLINE, say: q(tx.slow), how: "the line under it, announced as it shows" });
+    out.push({ t: P.L, say: "The Bop page: " + q("Blinding Lights") + ", heading", how: "the same screen changes: the reader is moved to the title" + (o.saved === "spotify" ? "; then Spotify opens" : "") });
+    return out;
+  }
+  if (today) {
+    out.push(app ? { t: 0, say: null, how: "“bopping” shows in the box, but the iOS boppin app announces nothing and the reader isn't on it (read from the code, not run)" }
+      : { t: 0, say: q(tx.bopping), how: "the box's word is a status line (<code>role=\"status\"</code>)" });
+  } else if (v === "c" || (v === "b" && rm)) out.push({ t: 0, say: q(tx.bopping), how: "the word on the screen, announced as it shows" });
+  else out.push({ t: 0, say: q(tx.bopping), how: hidden, hid: true });
+  if (!today && P.E > SLOWLINE) out.push(v === "a" ? { t: SLOWLINE, say: q(tx.slow), how: hidden, hid: true } : { t: SLOWLINE, say: q(tx.slow), how: "the line on the screen, announced as it shows" });
+  if (P.L < Infinity) out.push({ t: P.L, say: "The Bop page: " + q("Blinding Lights") + ", heading", how: app ? "a new screen: the reader moves to it, as today (not run)" : "a new page: the browser reads its title, as today (not run)" });
+  if (P.G < Infinity) out.push({ t: P.G, say: q(tx.gaveUp), how: "the reason above the box, announced as it shows, as a refusal is today" });
+  if (P.never && P.G === Infinity) out.push({ t: 16000, say: null, how: "still waiting: today a paste doesn't give up" });
+  return out;
+}
+
+function px(node, st) { for (var k in st) node.style[k] = st[k] + "px"; }
+function show(node, on) { node.style.display = on ? "" : "none"; }
+
+function makePhone() {
+  var node = document.getElementById("phone-tpl").content.firstElementChild.cloneNode(true);
+  node.querySelector(".suggest ul").innerHTML = SONGS.map(function (song, i) {
+    return '<li class="song' + (i === 0 ? " on" : "") + '"><span class="song-cover' + (i === 0 ? " art-fill" : "") + '"></span><span class="song-text"><span class="song-title">' + song[0] + '</span><span class="song-artist">' + song[1] + "</span></span></li>";
+  }).join("");
+  node.querySelectorAll(".rec").forEach(function (r) { r.innerHTML = DISC; });
+  var key = function (c, cls) { return '<span class="k ' + (cls || "") + '">' + c + "</span>"; };
+  var row = function (inner) { return '<div class="row">' + inner + "</div>"; };
+  node.querySelector(".kb").insertAdjacentHTML("beforeend",
+    row("qwertyuiop".split("").map(function (c) { return key(c); }).join("")) +
+    row("asdfghjkl".split("").map(function (c) { return key(c); }).join("")) +
+    row(key("⇧", "w") + "zxcvbnm".split("").map(function (c) { return key(c); }).join("") + key("⌫", "w")) +
+    row(key("123", "n") + key("", "sp") + key("→", "go")));
+  return node;
+}
+
+function drawRec(el, r, z) {
+  show(el, !!r && r.op > 0);
+  if (!r) return;
+  px(el, { left: r.pos.x, top: r.pos.y, width: r.pos.d, height: r.pos.d });
+  el.style.opacity = r.op;
+  if (z !== undefined) el.style.zIndex = z;
+  el.querySelector(".platter").style.transform = "rotate(" + (r.angle % 360).toFixed(2) + "deg)";
+  el.querySelector(".cv").style.opacity = r.cover;
+}
+
+function apply(node, v, t, o) {
+  var s = state(v, t, o), g = s.g, q = function (c) { return node.querySelector(c); };
+  var today = v === "today", tx = TEXTS[o.lang], rm = o.rm === "on", share = o.scene === "share";
+  var first = q(".first");
+  first.style.transform = "translateX(" + s.first.x + "px)"; first.style.opacity = s.first.op;
+  q(".dim").style.opacity = s.dim || 0;
+  px(q(".wm"), { left: s.wm.l, top: s.wm.t, width: s.wm.w });
+  show(q(".gear"), g.app);
+  show(q(".wfoot"), !g.app); px(q(".wfoot"), { top: g.pageBottom - 58 });
+
+  var field = q(".field");
+  px(field, { top: s.box });
+  field.classList.toggle("focus", s.focus);
+  var ink = Math.round(clamp(s.ink) * 100);
+  q(".in").innerHTML = s.placeholder ? '<span style="color:var(--muted)">' + tx.placeholder + "</span>"
+    : '<span style="color:color-mix(in srgb,var(--fg) ' + ink + '%,var(--muted))">' + s.text + "</span>" + (s.caret ? '<span class="caret"></span>' : "");
+  var bopping = q(".bopping");
+  bopping.classList.toggle("show", s.bopping);
+  // boppin.de's word has a spinner, which stops with every other animation under Reduce Motion; the iOS boppin app's has none.
+  bopping.classList.toggle("ring", !g.app); bopping.classList.toggle("still", rm);
+
+  var note = q(".note");
+  show(note, s.note > 0);
+  q(".note-text").textContent = tx.gaveUp; q(".note .again").textContent = tx.again;
+  note.style.opacity = s.note; note.style.bottom = (H - (s.box - 8) - (1 - s.note) * 8) + "px";
+
+  var panel = q(".suggest");
+  px(panel, today ? { top: s.box + BOX + 16, height: PANEL } : { top: s.box - 8 - PANEL, height: PANEL });
+  panel.classList.toggle("below", today);
+  panel.style.opacity = s.panel;
+  panel.querySelectorAll(".song").forEach(function (li, i) { li.style.opacity = i === 0 ? 1 : (t < 0 ? 1 : 1 - lin(t, 0, 120)); });
+
+  var kb = q(".kb");
+  kb.style.height = g.kbH + "px"; kb.classList.toggle("web", !g.app);
+  kb.style.transform = "translateY(" + ((1 - s.kb) * 102) + "%)";
+  kb.style.opacity = s.page ? 1 - lin(t, s.P.L, 200) : 1;
+  q(".safari").style.display = !g.app && s.kb < 0.5 ? "flex" : "none";
+
+  var cl = q(".cl");
+  show(cl, !!s.cl && s.cl.x < W && s.cl.op > 0);
+  if (s.cl) { cl.style.transform = "translateX(" + s.cl.x + "px)"; cl.style.opacity = s.cl.op; }
+
+  // The wait's words.
+  var w = q(".words"), wd = s.words, at = s.wordsAt;
+  show(w, !!at && !share && (wd.op1 > 0 || wd.op2 > 0));
+  if (at) {
+    w.style.top = at.top !== undefined ? at.top + "px" : "auto";
+    w.style.bottom = at.bottom !== undefined ? at.bottom + "px" : "auto";
+    w.style.transform = "translateX(" + (at.x || 0) + "px)";
+    w.classList.toggle("mid", !!at.mid); w.classList.toggle("plate", !!at.plate);
+    q(".w1").textContent = wd.w1 || ""; q(".w1").style.opacity = wd.op1; show(q(".w1"), !!wd.w1);
+    q(".w2").textContent = wd.w2 || ""; q(".w2").style.opacity = wd.op2; show(q(".w2"), !!wd.w2 && wd.op2 > 0);
+  }
+
+  // The Bop page.
+  var bp = q(".bp");
+  show(bp, !!s.page && s.page.x < W && s.page.op > 0);
+  if (s.page) { bp.style.transform = "translateX(" + s.page.x + "px)"; bp.style.opacity = s.page.op; show(bp.querySelector(".nav"), s.page.nav); }
+  var y = g.titleY;
+  px(q(".t"), { top: y }); px(q(".a"), { top: y + 46 }); px(q(".al"), { top: y + 76 });
+  px(q(".rd.f"), { top: y + 48, left: W - 20 - 48 - 56 }); px(q(".rd.s"), { top: y + 48, left: W - 20 - 48 });
+  px(q(".hr"), { top: y + 116 });
+  bp.querySelectorAll(".ma").forEach(function (m, i) { px(m, { top: y + 136 + i * 64 }); });
+  var sl = q(".sleeve");
+  show(sl, !!s.sleeve && s.sleeve.x < W && s.sleeve.op > 0);
+  if (s.sleeve) { px(sl, { left: s.sleeve.x, top: g.cover.y, width: g.cover.d, height: g.cover.d }); sl.style.opacity = s.sleeve.op; }
+
+  drawRec(q(".recA"), share ? null : s.recA, s.recA ? s.recA.z : 0);
+  drawRec(q(".recB"), s.recB, 6);
+  drawRec(q(".recC"), s.recC);
+
+  // The Share card, over the music app.
+  show(q(".music"), !!s.music); q(".sysdim").style.opacity = s.sysdim || 0;
+  q(".status").classList.toggle("light", !!s.music && s.sheet === null);
+  q(".home").style.background = s.music ? "#fff" : "";
+  var card = q(".scard");
+  show(card, !!s.card && s.card.top < H && s.card.op > 0);
+  if (s.card) {
+    card.style.top = s.card.top + "px"; card.style.opacity = s.card.op;
+    show(q(".sa"), !s.card.refused); show(q(".sr"), s.card.refused);
+    q(".sa").innerHTML = (wd.w1 ? '<b style="opacity:' + wd.op1 + '">' + wd.w1 + "</b>" : "") + (wd.w2 && wd.op2 > 0 ? '<span style="opacity:' + wd.op2 + '">' + wd.w2 + "</span>" : "");
+    q(".sr").innerHTML = tx.gaveUp + '<br><span class="again">' + tx.again + "</span>";
+  }
+  var sheet = q(".sheet");
+  show(sheet, s.sheet !== null && s.sheet !== undefined);
+  if (s.sheet != null) sheet.style.top = s.sheet + "px";
+  return s;
+}
+
+var ORDER = ["today", "a", "b", "c"];
+var VARIANTS = {
+  today: {
+    name: "Today · “bopping” in the box",
+    lede: "“bopping” shows at the end of the Paste box while the record turns faster where it rests. Nothing more is said however long it takes, and a paste never gives up. Only the Share card says “Your music app is taking a while.” after 2 s. Drawn on today's layout, for comparison.",
+    moves: ["The word: in the Paste box from the paste until the Bop page; on boppin.de with a small spinner beside it.", "After a few seconds: nothing changes. The iOS boppin app waits up to the system's 60 s, boppin.de as long as the browser.", "With Reduce Motion: the record stands still and boppin.de's spinner stops. The word alone tells the wait.", "A Claimed link: “Opening in Spotify” under a small record, or the record alone without a Saved music app."],
+    builds: [["ok", "iOS boppin app", "built"], ["ok", "Android boppin app", "specified so, not built"], ["ok", "boppin.de", "built"]],
+    pro: ["Nothing to build.", "With Reduce Motion the word is already there."],
+    con: ["The map took “bopping” out of the Paste box.", "In the iOS boppin app a screen reader hears nothing during a paste's wait.", "A slow music app and a broken connection look the same for up to a minute."]
+  },
+  a: {
+    name: "A · No words",
+    lede: "The record turning in the sleeve's place is the whole sign, however long it takes. With Reduce Motion, where the record stands still, it fades in and out instead. A Claimed link keeps “Opening in Spotify”, which says what will happen, not that boppin is working.",
+    moves: ["While it waits: the record turns fast. Nothing else, at 2 s or at 8 s.", "With Reduce Motion: the record stands still and fades to 60% and back once every 2.4 s. Without that fade nothing tells the wait.", "The Share card: loses its “bopping” and its 2 s line, or keeps them and differs.", "A screen reader: hears “bopping” and the 2 s line, which no one sees."],
+    builds: [
+      ["ok", "iOS boppin app", "an announcement at the start and at 2 s; the fade for Reduce Motion."],
+      ["warn", "Android boppin app", "words spoken with no element on the screen are the route Android 16 deprecates; it asks for a live region on a visible element."],
+      ["warn", "boppin.de", "a status line no one sees; and an exception to the rule that turns every animation off under Reduce Motion."]
+    ],
+    pro: ["The calmest screen: one thing tells the wait.", "It is what the map asked for, taken all the way: the record as the wait."],
+    con: ["At 8 s nothing has changed since the first half second: slow and stuck look the same.", "With Reduce Motion it needs a sign of its own, and without one the screen is frozen.", "Everything a screen reader hears is written nowhere on the screen.", "The Share card, which is built, waits differently or has to change."]
+  },
+  b: {
+    name: "B · Words after a while",
+    lede: "The record alone tells the wait for the first 2 s. Then “Your music app is taking a while.” fades in where the song's title will come. With Reduce Motion, where the record stands still, “bopping” shows from the start, as in C.",
+    moves: ["The first 2 s: the record turns fast, and nothing else shows.", "At 2 s: the line fades in under the record, in the title's place. It gives way to the title, or to the refusal.", "With Reduce Motion: “bopping” from the start, then the line at 2 s.", "The Share card: its line stays; its “bopping” goes, or stays and differs."],
+    builds: [
+      ["ok", "iOS boppin app", "the Share entry's 2 s clock, on the Paste screen too; an announcement at the start."],
+      ["warn", "Android boppin app", "the line is a live region; the first “bopping” is spoken with no element on the screen, the route Android 16 deprecates."],
+      ["ok", "boppin.de", "a status line no one sees for the start; the 2 s line's text is new there."]
+    ],
+    pro: ["An ordinary wait shows the record alone.", "Words come when they are needed: the wait is long enough to wonder."],
+    con: ["With Reduce Motion it turns into C: two designs to build and check.", "The screen reader's first line is spoken and never shown.", "For 2 s with Reduce Motion off the screen and the speech say different things.", "The Share card keeps its word and differs, or changes."]
+  },
+  c: {
+    name: "C · Words from the start", rec: true,
+    lede: "“bopping” shows where the song's title will come, under the record, fading in as the record arrives. After 2 s “Your music app is taking a while.” shows under it. It is the Share card's wait at full size, and where a Claimed link says “Opening in Spotify”. With Reduce Motion the words are there already, and the record fades in and out.",
+    moves: ["The word: fades in from 0.25 s to 0.65 s, as the record arrives. An answer at 0.3 s lands before it is read.", "At 2 s: the line fades in under the word.", "When the bop lands: the song's title takes the words' place.", "With Reduce Motion: the same words, at once. The record stands still and fades to 60% and back once every 2.4 s.", "A Claimed link: “Opening in Spotify” in the same place, or “bopping” without a Saved music app."],
+    builds: [
+      ["ok", "iOS boppin app", "the Share card's word and line, on the Paste screen and the Claimed link's; each announced as it shows."],
+      ["ok", "Android boppin app", "the word is a polite live region on the element that shows it, as Android 16 asks."],
+      ["ok", "boppin.de", "today's status line (<code>role=\"status\"</code>), moved from the box to the title's place; the 2 s line's text is new there."]
+    ],
+    pro: ["One wait everywhere: the Share card, built today, already is this.", "What is shown is what is spoken, on every build.", "Reduce Motion needs no second design.", "The title's place is never empty: word, then title."],
+    con: ["“bopping” left the box so the record tells the wait; this writes it again under the record.", "An ordinary wait shows a word the person doesn't need."]
+  }
+};
+
+var OPTS = [
+  ["scene", "The wait", [["paste", "a pasted link"], ["suggestion", "a picked Suggestion"], ["open", "Open in boppin"], ["claimed", "a Claimed link"], ["share", "the Share card"]], "The last three are the boppin apps' only."],
+  ["wait", "The answer comes after", [[300, "0.3 s"], [2000, "2 s"], [8000, "8 s"], ["never", "never"]], "Never: the three new ways give up at 15 s, as the Share entry does today. Today's paste keeps waiting."],
+  ["rm", "Reduce Motion", [["off", "off"], ["on", "on"]], "On: the record stands still and doesn't fly."],
+  ["rmsign", "With Reduce Motion, the record", [["none", "only stands still"], ["breathe", "fades in and out"]], "Each way has its own; change it to mix."],
+  ["place", "The words show", [["title", "in the title's place"], ["box", "above the box"]], "Above the box is where a refusal shows."],
+  ["hold", "Shortest wait", [[0, "none"], [650, "until the record has arrived"], [1000, "1 s"]], "See it with the answer after 0.3 s."],
+  ["saved", "Saved music app", [["spotify", "Spotify"], ["none", "none"]], "For a Claimed link."],
+  ["build", "Build", [["app", "boppin apps"], ["web", "boppin.de in Safari"]]],
+  ["lang", "Texts", [["en", "English"], ["de", "German"]]]
+];
+var NUMERIC = { wait: true, hold: true };
+function parse(k, val) { return NUMERIC[k] && val !== "never" ? +val : val; }
+
+var live = makePhone();
+document.getElementById("live").appendChild(live);
+function fitLive() { live.style.setProperty("--s", Math.max(0.5, Math.min(0.8, (window.innerHeight - 190) / 890)).toFixed(3)); }
+fitLive(); window.addEventListener("resize", fitLive);
+
+document.getElementById("opts").innerHTML = OPTS.map(function (o) {
+  return '<div class="opt"><span class="lab">' + o[1] + '</span><div class="seg" data-opt="' + o[0] + '">' +
+    o[2].map(function (c) { return '<button type="button" id="opt-' + o[0] + "-" + c[0] + '" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>" +
+    (o[3] ? '<span class="hint">' + o[3] + "</span>" : "") + "</div>";
+}).join("");
+
+// Each way's own sign for Reduce Motion, with the build, the language, the words' place and the shortest wait from the options.
+function frameOpts(v, over) {
+  var o = { scene: "paste", wait: 8000, rm: "off", rmsign: WAY_DEFAULTS[v].rmsign, place: opts.place, hold: opts.hold, saved: opts.saved, build: opts.build, lang: opts.lang };
+  for (var k in over) o[k] = over[k];
+  return o;
+}
+var FRAMES = [
+  ["An answer at 0.3 s, as it lands", { wait: 300 }, 420],
+  ["An answer at 2 s, seen at 1 s", { wait: 2000 }, 1000],
+  ["An answer at 8 s, seen at 5 s", { wait: 8000 }, 5000],
+  ["With Reduce Motion, seen at 3.9 s", { wait: 8000, rm: "on" }, 3900],
+  ["No answer: at 16 s", { wait: "never" }, 16200],
+  ["A Claimed link, at 5 s", { scene: "claimed", wait: 8000 }, 5000],
+  ["The Share card, at 5 s", { scene: "share", wait: 8000 }, 5000]
+];
+var cells = [];
+ORDER.forEach(function (v) {
+  var V = VARIANTS[v], row = document.createElement("section");
+  row.className = "vrow card"; row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="strip"></div>';
+  FRAMES.forEach(function (f, i) {
+    var cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", V.name + ", " + f[0] + ": load on the live phone");
+    var phone = makePhone();
+    cell.appendChild(phone);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap"><b>' + (i + 1) + " · " + f[0] + "</b></p>");
+    cell.addEventListener("click", function () {
+      opts.scene = "paste"; opts.rm = "off";
+      for (var k in f[1]) opts[k] = f[1][k];
+      select(v); clock = f[2]; stopPlay(); draw();
+      document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    row.querySelector(".strip").appendChild(cell);
+    cells.push({ node: phone, v: v, f: f });
+  });
+  document.getElementById("sheets").appendChild(row);
+});
+
+var clock = -600, playing = false, last = 0;
+var scrub = document.getElementById("scrub");
+function fmt(ms) { return (ms < 0 ? "−" : "") + (Math.abs(ms) / 1000).toFixed(2) + " s"; }
+function label(key) { var o = OPTS.filter(function (x) { return x[0] === key; })[0]; return o[2].filter(function (c) { return String(c[0]) === String(opts[key]); })[0][1]; }
+
+// What a still picture hides.
+function flags(s) {
+  var out = [], P = s.P, today = cur === "today", rm = opts.rm === "on", t = s.t, wd = s.words, sc = opts.scene;
+  var shown = (wd.w1 && wd.op1 > 0.5) || (wd.w2 && wd.op2 > 0.5) || s.bopping;
+  if (!today && opts.hold > 0 && P.T < P.L && sc !== "share") out.push(["warn", "The answer was there at " + fmtS(P.T) + " and shows " + fmtS(P.L - P.T) + " later. Every answer quicker than " + fmtS(opts.hold) + " waits."]);
+  if (cur === "c" && !rm && P.L < 700 && sc !== "share" && sc !== "claimed") out.push(["ok", "“bopping” was at " + Math.round(lin(P.L, 250, 400) * 100) + "% of its ink when the bop landed."]);
+  if (s.waiting && rm) {
+    if (today && !isApp(opts)) out.push(["warn", "boppin.de turns every animation off under Reduce Motion, its spinner too: the word alone tells the wait."]);
+    if (!shown && !s.breathing && t > 400) out.push(["no", "Reduce Motion: the record stands still, and nothing on the screen says that boppin is working."]);
+    else if (s.breathing && !shown) out.push(["warn", "Reduce Motion: the record's fade is the only sign."]);
+    else if (s.breathing) out.push(["ok", "Reduce Motion: the words say it, and the record fades in and out: a fade, not a movement."]);
+    else if (shown && t > 400) out.push(["warn", "Reduce Motion: the words say it, and nothing on the screen changes" + (wd.w2 && t > 2400 ? " after the line at 2 s." : ".")]);
+  }
+  if (s.waiting && !rm && !today) {
+    var lastChange = wd.w2 && t >= SLOWLINE ? SLOWLINE + 250 : FWD;
+    if (!shown && t - FWD > 1500) out.push(["warn", "Only the turning tells the wait: nothing else has changed for " + ((t - FWD) / 1000).toFixed(1) + " s."]);
+    else if (cur === "c" && t - lastChange > 4000) out.push(["ok", "The words have said it for " + ((t - lastChange) / 1000).toFixed(1) + " s. The wait gives up at 15 s."]);
+  }
+  if (today && P.never && sc !== "share" && t > 3000) out.push(["warn", "Today a paste has no give-up: the iOS boppin app waits up to the system's 60 s (read from the code, not run), boppin.de as long as the browser does."]);
+  if (sc === "share" && (cur === "a" || cur === "b") && !rm) out.push(["warn", "The Share card is built with “bopping” from the start: this way changes it, or the Share card waits differently from a paste."]);
+  if (wd.w2 && wd.op2 > 0.5 && sc !== "share") out.push(["warn", "“Your music app” was written for the Share entry, where the link came out of that app. Here another music app may be the slow one."]);
+  if (!today && opts.place === "box" && s.gaveUp) out.push(["warn", "The refusal shows where the wait's words were a moment ago."]);
+  if (sc === "claimed" && opts.wait === "never") out.push(["warn", "A Claimed link that never answers isn't drawn: what its refusal looks like with the record in the sleeve's place is open. It plays the 8 s wait."]);
+  return out;
+}
+
+var saidKey = "";
+function draw() {
+  var s = apply(live, cur, clock, opts), P = s.P;
+  scrub.min = -600; scrub.max = P.end; scrub.value = clock;
+  document.getElementById("tm").textContent = fmt(clock);
+  document.getElementById("stateline").innerHTML = "<b>" + VARIANTS[cur].name + "</b> · " + fmt(clock) + "<br>" + s.phase + ".<br>" +
+    label("scene") + " · answer: " + label("wait") + (opts.rm === "on" ? " · Reduce Motion" : "");
+  document.getElementById("flags").innerHTML = flags(s).map(function (f) { return '<li class="' + f[0] + '">' + f[1] + "</li>"; }).join("");
+  // What the screen reader says now: each line stays up for 1.8 s.
+  var lines = script(cur, opts), now = -1;
+  lines.forEach(function (l, i) { if (clock >= l.t && clock < l.t + 1800) now = i; });
+  var heard = document.getElementById("heard"), l = lines[now];
+  heard.className = "heard" + (l && l.say ? " on" : "");
+  heard.innerHTML = "<b>VoiceOver, TalkBack</b>" + (l && l.say ? "<span>" + l.say + "</span>" + (l.hid ? " (spoken only)" : "") : l ? "Nothing is said." : "Silent.");
+  var key = cur + JSON.stringify(opts) + now;
+  if (key !== saidKey) { saidKey = key; document.querySelectorAll(".said tr[data-i]").forEach(function (tr) { tr.classList.toggle("now", +tr.dataset.i === now); }); }
+}
+function drawAll() {
+  cells.forEach(function (c) { apply(c.node, c.v, c.f[2], frameOpts(c.v, c.f[1])); });
+  var V = VARIANTS[cur], today = cur === "today";
+  var list = function (items) { return "<ul>" + items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>"; };
+  document.getElementById("vname").textContent = V.name;
+  var lines = script(cur, opts);
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+    "<h4>What tells the wait</h4>" + list(V.moves) +
+    "<h4>What a screen reader hears: " + label("scene") + ", answer " + label("wait") + '</h4><table class="said"><tr><th>When</th><th>VoiceOver and TalkBack say</th></tr>' +
+    lines.map(function (l, i) {
+      return '<tr data-i="' + i + '"><td>' + (l.t === 0 ? "at the start" : "at " + fmtS(l.t)) + "</td><td>" + (l.say ? '<span class="q">' + l.say + "</span>" : '<span class="none">nothing</span>') + '<span class="how">' + l.how + "</span></td></tr>";
+    }).join("") + "</table>" +
+    '<h4>Which build can follow</h4><div class="builds">' + V.builds.map(function (b) {
+      return '<div class="build"><span class="chip ' + b[0] + '">' + { ok: "can", warn: "with a cost", no: "can't" }[b[0]] + "</span><b>" + b[1] + '</b><span class="what">' + b[2] + "</span></div>";
+    }).join("") + "</div><h4>For</h4>" + list(V.pro) + "<h4>Against</h4>" + list(V.con);
+  var only = appOnly(opts);
+  document.querySelectorAll("[data-opt]").forEach(function (seg) {
+    var k = seg.dataset.opt;
+    seg.querySelectorAll("button").forEach(function (b) {
+      var val = k === "build" && only ? "app" : String(opts[k]);
+      b.setAttribute("aria-pressed", String(val === b.dataset.v));
+      b.disabled = (k === "build" && only) || (k === "rmsign" && opts.rm !== "on") || (k === "saved" && opts.scene !== "claimed") ||
+        (k === "place" && (today || opts.scene === "claimed" || opts.scene === "share")) || (k === "hold" && today) || (k === "wait" && b.dataset.v === "never" && opts.scene === "claimed");
+    });
+  });
+  document.querySelectorAll(".vrow").forEach(function (r) { r.classList.toggle("picked", r.dataset.v === cur); });
+  document.getElementById("speed").textContent = opts.speed === 1 ? "Speed 1×" : "Speed ¼×";
+  saidKey = "";
+  draw();
+}
+
+function endNow() { return plan(cur, opts).end; }
+function frame(now) {
+  if (!playing) return;
+  clock += (now - last) * opts.speed; last = now;
+  if (clock > endNow() + 700) clock = -600;
+  draw();
+  requestAnimationFrame(frame);
+}
+function startPlay() { playing = true; last = performance.now(); document.getElementById("play").textContent = "■ Stop"; requestAnimationFrame(frame); }
+function stopPlay() { playing = false; document.getElementById("play").textContent = "▶ Play"; }
+function select(v) {
+  if (v !== cur) opts.rmsign = WAY_DEFAULTS[v].rmsign;
+  cur = v;
+  try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch (e) {}
+  drawAll();
+}
+function step(by) { select(ORDER[(ORDER.indexOf(cur) + by + ORDER.length) % ORDER.length]); clock = -600; if (!playing) draw(); }
+function toggle() { if (playing) stopPlay(); else { if (clock >= endNow()) clock = -600; startPlay(); } }
+
+document.getElementById("prev").addEventListener("click", function () { step(-1); });
+document.getElementById("next").addEventListener("click", function () { step(1); });
+document.getElementById("play").addEventListener("click", toggle);
+document.getElementById("speed").addEventListener("click", function () { opts.speed = opts.speed === 1 ? 0.25 : 1; drawAll(); });
+scrub.addEventListener("input", function () { stopPlay(); clock = +scrub.value; draw(); });
+document.getElementById("opts").addEventListener("click", function (e) {
+  var b = e.target.closest("button"), seg = e.target.closest("[data-opt]");
+  if (!b || !seg || b.disabled) return;
+  var k = seg.dataset.opt; opts[k] = parse(k, b.dataset.v);
+  clock = Math.min(clock, endNow()); drawAll();
+});
+live.addEventListener("click", toggle);
+document.addEventListener("keydown", function (e) {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); toggle(); }
+});
+window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (VARIANTS[h] && h !== cur) select(h); });
+
+var first = location.hash.slice(1);
+if (VARIANTS[first]) cur = first;
+opts.rmsign = WAY_DEFAULTS[cur].rmsign;
+var q = new URLSearchParams(location.search);
+["scene", "wait", "rm", "rmsign", "place", "hold", "saved", "build", "lang"].forEach(function (k) { if (q.has(k)) opts[k] = parse(k, q.get(k)); });
+if (q.has("t")) clock = +q.get("t");
+drawAll();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+if (!q.has("t") && !matchMedia("(prefers-reduced-motion: reduce)").matches) startPlay();
+
+</script>
+</body>
+</html>
