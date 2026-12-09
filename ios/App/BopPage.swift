@@ -126,7 +126,7 @@ private struct CoverAndRecord: View {
     @Environment(RecordFlight.self) private var flight
     @Environment(CoverArt.self) private var covers
 
-    private var reduceMotion: Bool { systemReduceMotion || PrototypeMotion.reduced }
+    private var reduceMotion: Bool { PrototypeMotion.reduces(systemReduceMotion) }
     /// The record above the navigation is this page's record for now.
     private var recordIsAbove: Bool {
         switch arrival {

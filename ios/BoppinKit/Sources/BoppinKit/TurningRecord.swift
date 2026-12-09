@@ -24,7 +24,7 @@ public struct TurningRecord: View {
 
     public var body: some View {
         Group {
-            if BuildSettings.main.screensRun || reduceMotion || PrototypeMotion.reduced {
+            if BuildSettings.main.screensRun || PrototypeMotion.reduces(reduceMotion) {
                 RecordFace(degrees: 0, label: label)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in

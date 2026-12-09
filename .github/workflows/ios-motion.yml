@@ -59,7 +59,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.film == 'true'
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 80
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
@@ -112,7 +112,7 @@ jobs:
       # next. The simulator restarts after a setting changes, so every process reads it.
       - name: Film the scenes
         id: film
-        timeout-minutes: 40
+        timeout-minutes: 60
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
@@ -128,7 +128,7 @@ jobs:
               -test-timeouts-enabled YES \
               -default-test-execution-time-allowance 240 2>&1 | tee "$OUT/xcodebuild-$1.log" || failed="$failed $1"
             curl --silent --max-time 20 "$STAND_IN/prototype?stop=1" || true
-            xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'subsystem == "boppin.prototype"' > "$OUT/app-$1.log" 2>&1 || true
+            xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'subsystem == "boppin.prototype"' > "$OUT/app-$1.log" 2>&1 || true
           }
           restart() {
             xcrun simctl shutdown "$UDID"

@@ -1,5 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { readdir, readFile } from "node:fs/promises";
+import { appendFile, readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { basename, join, resolve, sep } from "node:path";
@@ -34,7 +34,18 @@ interface NamedAnswer {
 // run films each scene with its own wait. `hold` is the seconds every bop answer without a hold of its own is held,
 // `answer` the answer a paste that names none gets, `record` the name of a video of the booted simulator to start
 // in the folder PROTOTYPE_VIDEOS names, and `stop` ends that video.
-const prototype: { hold: number; answer: string | null; recording: ChildProcess | null } = { hold: 0, answer: null, recording: null };
+// `wait` is held until a later `go`: the boppin app asks it and opens its Claimed link at the answer. `cold=<link>`
+// launches the boppin app on the booted simulator with that Claimed link to open at once, as no UI test can: a
+// test's own launch holds the app for seconds before its first frame. `mark=<label>&in=<s>&for=<s>&fps=<n>` writes
+// a line into the video's `.marks` file: frames worth a closer look start `in` seconds from now.
+const prototype: {
+  hold: number;
+  answer: string | null;
+  recording: ChildProcess | null;
+  name: string;
+  started: number;
+  waiting: (() => void)[];
+} = { hold: 0, answer: null, recording: null, name: "", started: 0, waiting: [] };
 
 async function prototypeControl(query: URLSearchParams): Promise<string> {
   const hold = query.get("hold");
@@ -43,6 +54,21 @@ async function prototypeControl(query: URLSearchParams): Promise<string> {
   if (query.has("stop") || query.has("record")) await stopRecording();
   const name = query.get("record");
   if (name !== null && /^[a-z0-9-]+$/.test(name)) await startRecording(name);
+  const label = query.get("mark");
+  if (label !== null && /^[a-z0-9-]+$/.test(label) && prototype.recording !== null) {
+    const start = Math.max(0, (Date.now() - prototype.started) / 1000 + Number(query.get("in") ?? 0));
+    const line = `${start.toFixed(2)} ${Number(query.get("for") ?? 3)} ${Number(query.get("fps") ?? 12)} ${label}\n`;
+    await appendFile(join(process.env.PROTOTYPE_VIDEOS ?? ".", `${prototype.name}.marks`), line);
+  }
+  if (query.has("go")) {
+    for (const answer of prototype.waiting.splice(0)) answer();
+  }
+  const link = query.get("cold");
+  if (link !== null) {
+    const environment = { ...process.env, SIMCTL_CHILD_PROTOTYPE: "YES", SIMCTL_CHILD_PROTOTYPE_CLAIM: link, SIMCTL_CHILD_PROTOTYPE_CLAIM_AFTER: "0" };
+    spawn("xcrun", ["simctl", "launch", "--terminate-running-process", "booted", process.env.PROTOTYPE_BUNDLE_ID ?? "boppin"], { stdio: "ignore", env: environment }).once("error", () => {});
+  }
+  if (query.has("wait")) await new Promise<void>((answer) => prototype.waiting.push(answer));
   return `hold ${prototype.hold}, answer ${prototype.answer}, recording ${prototype.recording !== null}`;
 }
 
@@ -51,10 +77,13 @@ function startRecording(name: string): Promise<void> {
   const file = join(process.env.PROTOTYPE_VIDEOS ?? ".", `${name}.mp4`);
   const recording = spawn("xcrun", ["simctl", "io", "booted", "recordVideo", "--codec=h264", "--force", file], { stdio: ["ignore", "ignore", "pipe"] });
   prototype.recording = recording;
+  prototype.name = name;
+  prototype.started = Date.now();
   return new Promise((done) => {
     const timer = setTimeout(done, 8000);
     const started = () => {
       clearTimeout(timer);
+      prototype.started = Date.now();
       done();
     };
     recording.stderr.on("data", (said: Buffer) => {

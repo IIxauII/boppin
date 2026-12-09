@@ -26,6 +26,9 @@ enum Prototype {
     /// handing one over relaunches the app.
     static let claims = environment["PROTOTYPE_CLAIM"].flatMap(URL.init(string:))
     static let claimsAfter = Double(environment["PROTOTYPE_CLAIM_AFTER"] ?? "") ?? 8
+    /// It opens when the stand-in answers `GET /prototype?wait=claim`, which a UI test's `go=1` lets it do: the
+    /// test then starts the scene without asking the app anything.
+    static let claimsOnGo = environment["PROTOTYPE_CLAIM_AFTER"] == "go"
     static let launched = Date()
 
     static let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.8), endControlPoint: UnitPoint(x: 0.2, y: 1))
@@ -33,6 +36,15 @@ enum Prototype {
 
     static func note(_ text: String) {
         log.notice("\(text, privacy: .public)")
+    }
+
+    @MainActor private static let stalls = Stalls()
+
+    /// Notes every time the main thread stood still, from now on: a UI test's question to the app holds it for
+    /// seconds on a runner, and what the video shows then is the test, not the motion.
+    @MainActor static func watchTheMainThread() {
+        guard on else { return }
+        stalls.start()
     }
 
     @MainActor static var window: UIWindow? {
@@ -140,7 +152,7 @@ struct Glide {
     func place(at now: Date) -> Place {
         let t = now.timeIntervalSince(start)
         switch kind {
-        case .move: return duration <= 0 ? to : from.mixed(with: to, Prototype.curve.value(at: t / duration))
+        case .move: return t < 0 ? from : duration <= 0 ? to : from.mixed(with: to, Prototype.curve.value(at: t / duration))
         case .fade: return t < 0.15 ? from : to
         }
     }
@@ -282,6 +294,26 @@ final class RecordFlight {
     }
 }
 
+@MainActor private final class Stalls: NSObject {
+    private var link: CADisplayLink?
+    private var last = 0.0
+
+    func start() {
+        guard link == nil else { return }
+        let everyFrame = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        everyFrame.add(to: .main, forMode: .common)
+        link = everyFrame
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        let now = CACurrentMediaTime()
+        if last > 0, now - last > 0.1 {
+            Prototype.note(String(format: "the main thread stood still for %.2f s", now - last))
+        }
+        last = now
+    }
+}
+
 @MainActor private final class Ticker: NSObject {
     var onTick: (() -> Void)?
 
@@ -361,13 +393,19 @@ final class CoverArt {
     }
 }
 
-extension View {
-    /// The Maker's Bop page with iOS 27's cross-fade in place of the slide, when a UI test asks for it.
-    @ViewBuilder func prototypePush() -> some View {
-        if #available(iOS 27, *), Prototype.crossFadePush {
-            navigationTransition(.crossFade)
+/// A destination pushed with iOS 27's cross-fade in place of the slide. The transition sits on the destination
+/// itself, outside any `if`: inside one, the first try, the push still slid.
+struct CrossFadePush<Page: View>: ViewModifier {
+    let shown: Binding<Bool>
+    @ViewBuilder let page: () -> Page
+
+    func body(content: Content) -> some View {
+        if #available(iOS 27, *) {
+            content.navigationDestination(isPresented: shown) {
+                page().navigationTransition(.crossFade)
+            }
         } else {
-            self
+            content
         }
     }
 }

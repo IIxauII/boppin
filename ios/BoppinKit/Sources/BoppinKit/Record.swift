@@ -52,6 +52,12 @@ public struct Dust: Equatable, Sendable {
 /// PROTOTYPE #262: Reduce Motion as a UI test asks for it, where the simulator's own setting can't be switched.
 public enum PrototypeMotion {
     public static let reduced = ProcessInfo.processInfo.environment["PROTOTYPE_REDUCE_MOTION"] == "YES"
+    /// The record moves although the simulator reduces motion: to film it over the system's dissolving push.
+    public static let ignored = ProcessInfo.processInfo.environment["PROTOTYPE_IGNORE_REDUCE_MOTION"] == "YES"
+
+    public static func reduces(_ system: Bool) -> Bool {
+        reduced || (system && !ignored)
+    }
 }
 
 /// How fast boppin.de's record turns (`RECORD` in ../website/src/scripts.ts): slowly while idle, fast while a

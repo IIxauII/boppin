@@ -20,7 +20,7 @@ struct PasteScreen: View {
     @Environment(CoverArt.self) private var covers
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
 
-    private var reduceMotion: Bool { systemReduceMotion || PrototypeMotion.reduced }
+    private var reduceMotion: Bool { PrototypeMotion.reduces(systemReduceMotion) }
     private var compact: Bool { focused || box.state == .bopping || box.state.made != nil }
 
     var body: some View {
@@ -81,12 +81,12 @@ struct PasteScreen: View {
                 .accessibilityShowsLargeContentViewer()
                 .padding(.trailing, 16)
             }
-            .navigationDestination(isPresented: makerLanded) {
-                if case .made(let bop, let looking) = box.state {
-                    BopPage(bop: bop, looking: looking, maker: true, arrival: reduceMotion ? .plain : .afterFlight)
-                        .prototypePush()
-                }
+            .navigationDestination(isPresented: Prototype.crossFadePush ? Binding.constant(false) : makerLanded) {
+                LandedBopPage(box: box, reduceMotion: reduceMotion)
             }
+            .modifier(CrossFadePush(shown: Prototype.crossFadePush ? makerLanded : Binding.constant(false)) {
+                LandedBopPage(box: box, reduceMotion: reduceMotion)
+            })
             .showsClaimedLinks($claimed)
         }
     }
@@ -101,7 +101,8 @@ struct PasteScreen: View {
     private func record(_ layout: ScreenLayout) -> some View {
         TimelineView(.animation) { timeline in
             let place = glide.place(at: timeline.date)
-            TurningRecord(playing: box.state == .bopping, label: covers.image(picked?.cover), turntable: turntable)
+            // Back at rest under the Bop page it is the plain record again.
+            TurningRecord(playing: box.state == .bopping, label: box.state.made == nil ? covers.image(picked?.cover) : nil, turntable: turntable)
                 .frame(width: place.d, height: place.d)
                 .offset(x: place.x, y: place.y - layout.origin)
                 .opacity(placed ? glide.opacity(at: timeline.date) : 0)
@@ -125,6 +126,7 @@ struct PasteScreen: View {
     private func appeared(_ layout: ScreenLayout) {
         guard !placed else { return }
         placed = true
+        Prototype.watchTheMainThread()
         let rest = layout.rest
         if reduceMotion || BuildSettings.main.screensRun {
             glide = .still(rest)
@@ -149,12 +151,14 @@ struct PasteScreen: View {
         case .made(let bop, _):
             covers.load(bop.cover)
             if reduceMotion {
-                move(to: layout.rest, at: now)
+                // It stays where it waited until the push has covered it, and is at its rest after.
+                glide = Glide(from: glide.place(at: now), to: layout.rest, start: now.addingTimeInterval(0.8), duration: 0)
             } else {
                 // The record above the navigation takes over where this one is; this one is back at its rest, out
                 // of sight until the Bop page covers it, for a back swipe to find.
                 flight.land(from: glide.place(at: now), taking: turntable, sleeve: layout.sleeve, cover: picked?.cover ?? bop.cover)
-                glide = .still(layout.rest, appearing: now.addingTimeInterval(0.3 * Prototype.slow))
+                // Not before the push has covered the first screen.
+                glide = .still(layout.rest, appearing: now.addingTimeInterval(1.2 * Prototype.slow))
             }
         case .ready:
             picked = nil
@@ -177,7 +181,19 @@ struct PasteScreen: View {
         }
         Prototype.slowTheWindow()
         flight.rise(from: glide.place(at: now), taking: turntable, sleeve: layout.sleeve)
-        glide = .still(layout.rest, appearing: now.addingTimeInterval(0.45 * Prototype.slow))
+        glide = .still(layout.rest, appearing: now.addingTimeInterval(1.2 * Prototype.slow))
+    }
+}
+
+/// PROTOTYPE #262: the Maker's Bop page as a destination of its own, so a transition can sit on it outside any `if`.
+private struct LandedBopPage: View {
+    let box: PasteBox
+    let reduceMotion: Bool
+
+    var body: some View {
+        if case .made(let bop, let looking) = box.state {
+            BopPage(bop: bop, looking: looking, maker: true, arrival: reduceMotion ? .plain : .afterFlight)
+        }
     }
 }
 

@@ -7,7 +7,11 @@ import XCTest
 /// workflow to film: one video a scene, started and stopped through the stand-in's `GET /prototype?…`, which also
 /// sets how long the stand-in holds a bop's answer and which answer a paste gets. The workflow runs the class three
 /// times: `motion`, then `reduce-motion` with the simulator's Reduce Motion on, then `reduce-motion-cross-fade` with
-/// Prefer Cross-Fade Transitions on as well; the later two film four scenes each.
+/// Prefer Cross-Fade Transitions on as well; the later two film a few scenes each.
+///
+/// While something moves the test asks the app nothing and only waits: a question about the screen holds the app's
+/// main thread, for up to 18 s on a runner, and the first run's videos showed the record standing still over the
+/// sleeve because of it. `mark` tells the stand-in where in the video the frames worth a closer look are.
 final class MotionTests: XCTestCase {
     private static let environment = ProcessInfo.processInfo.environment
     private static let phase = environment["PHASE"] ?? ""
@@ -17,6 +21,7 @@ final class MotionTests: XCTestCase {
     private let shortLink = "https://boppin.de/s/Ab3dE9xZ"
     private let slow = ["PROTOTYPE_SLOW": "4"]
     private let crossFadePush = ["PROTOTYPE_PUSH": "crossFade"]
+    private let movesAnyway = ["PROTOTYPE_IGNORE_REDUCE_MOTION": "YES"]
 
     override func setUpWithError() throws {
         try XCTSkipIf(Self.phase.isEmpty, "the iOS Motion workflow alone films these")
@@ -27,53 +32,54 @@ final class MotionTests: XCTestCase {
 
     @MainActor func test01PickedSuggestionAnsweredAfter2s() {
         scene("01-picked-suggestion-2s", hold: 2, answer: "bop/v1/bops/store-listing-song") { app in
-            pick(in: app)
-            landed(app, stays: 3)
+            pickedAndLanded(app, hold: 2)
             back(app)
         }
     }
 
     @MainActor func test02PastedLinkAnsweredAtOnce() throws {
-        try motionOnly()
+        try only("motion")
         scene("02-pasted-link-300ms", hold: 0.3) { app in
             paste(into: app)
-            landed(app, stays: 3)
+            mark("rise-and-landing", in: -1.2, for: 4.5)
+            landed(app, after: 3.5)
             back(app)
         }
     }
 
     @MainActor func test03PastedLinkAnsweredAfter2s() {
         scene("03-pasted-link-2s", hold: 2) { app in
-            paste(into: app)
-            landed(app, stays: 3)
+            pastedAndLanded(app, hold: 2)
             back(app)
         }
     }
 
     @MainActor func test04BackSwipeDuringTheLanding() throws {
-        try motionOnly()
+        try only("motion")
         scene("04-back-swipe-during-landing", hold: 2) { app in
             paste(into: app)
-            XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: 30), "no Bop page")
+            mark("landing-and-back-swipe", in: 2 - 1.3, for: 6)
+            // The bop lands about 1.45 s from here and the push takes half a second: the swipe starts in the dip.
+            pause(2)
             swipeBack(in: app, holding: 0.4)
             pause(3)
         }
     }
 
     @MainActor func test05LandingAtAQuarterSpeed() throws {
-        try motionOnly()
-        scene("05-landing-quarter-speed", hold: 2, environment: slow) { app in
-            paste(into: app)
-            landed(app, stays: 7)
+        try only("motion")
+        scene("05-landing-quarter-speed", hold: 4, environment: slow) { app in
+            pastedAndLanded(app, hold: 4, slowed: true)
         }
     }
 
     @MainActor func test06BackSwipeDuringTheLandingAtAQuarterSpeed() throws {
-        try motionOnly()
-        scene("06-back-swipe-quarter-speed", hold: 2, environment: slow) { app in
+        try only("motion")
+        scene("06-back-swipe-quarter-speed", hold: 4, environment: slow) { app in
             paste(into: app)
-            XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: 30), "no Bop page")
-            pause(0.4)
+            mark("landing-and-back-swipe", in: 4 - 1.3, for: 12, fps: 6)
+            // The bop lands about 3.45 s from here, the push takes 2 s at this speed and the landing 4.1 s.
+            pause(4 + 1.85)
             swipeBack(in: app, holding: 1)
             pause(6)
         }
@@ -84,13 +90,17 @@ final class MotionTests: XCTestCase {
     @MainActor func test07RefusalAfter2sThenTryAgain() {
         scene("07-refusal-2s-try-again", hold: 2, answer: "paste/v1/bops/music-app-not-answering") { app in
             paste(into: app)
+            mark("rise", in: -1.2, for: 3)
+            mark("refusal", in: 2 - 1.3, for: 3)
+            pause(2 + 2.5)
             let reason = app.staticTexts["refusal"]
             XCTAssertTrue(reason.waitForExistence(timeout: 30), "no refusal")
-            pause(2.5)
-            app.buttons["Try again"].tap()
             pause(1)
+            app.buttons["Try again"].tap()
+            mark("try-again", in: -2.5, for: 9, fps: 8)
+            pause(2 + 3.5)
             XCTAssertTrue(reason.waitForExistence(timeout: 30), "no refusal after Try again")
-            pause(2)
+            pause(1)
             // A tap on the box: the keyboard comes and the note rides up with the box; a change takes the note away.
             let box = app.textFields["paste-box"]
             box.tap()
@@ -101,11 +111,13 @@ final class MotionTests: XCTestCase {
     }
 
     @MainActor func test08RefusalAtOnce() throws {
-        try motionOnly()
+        try only("motion")
         scene("08-refusal-300ms", hold: 0.3, answer: "paste/v1/bops/music-app-not-answering") { app in
             paste(into: app)
+            mark("rise-and-refusal", in: -1.2, for: 4.5)
+            pause(3.5)
             XCTAssertTrue(app.staticTexts["refusal"].waitForExistence(timeout: 30), "no refusal")
-            pause(3)
+            pause(1)
         }
     }
 
@@ -116,52 +128,76 @@ final class MotionTests: XCTestCase {
     }
 
     @MainActor func test10ClaimedLinkWithASavedMusicApp() throws {
-        try motionOnly()
+        try only("motion")
         // Tidal's link on the stand-in's bop is a Search link, so nothing Auto-opens and leaves the boppin app.
         claimedLinkScene("10-claimed-link-saved-music-app", hold: 2, environment: ["PROTOTYPE_SAVED_MUSIC_APP": "tidal:Tidal"])
     }
 
     @MainActor func test11ClaimedLinkReadAtOnce() throws {
-        try motionOnly()
+        try only("motion")
         claimedLinkScene("11-claimed-link-300ms", hold: 0.3)
     }
 
-    /// The boppin app not running: there is no Paste screen's record at rest to rise from.
-    @MainActor func test12ClaimedLinkOnAColdStart() throws {
-        try motionOnly()
+    @MainActor func test12ClaimedLinkAtAQuarterSpeed() throws {
+        try only("motion")
+        claimedLinkScene("12-claimed-link-quarter-speed", hold: 4, environment: slow)
+    }
+
+    /// The boppin app not running. The stand-in launches it on the simulator with the link to open at once: the
+    /// test's own launch holds the app for seconds before its first frame, and the Paste screen's record is then in
+    /// sight to rise from, as it never is on a real cold start.
+    @MainActor func test13ClaimedLinkOnAColdStart() throws {
+        try only("motion")
         standIn("hold=2&answer=")
-        let app = configured([:])
-        standIn("record=\(Self.phase)-12-claimed-link-cold-start")
-        pause(0.7)
-        app.open(try XCTUnwrap(URL(string: shortLink)))
-        landed(app, stays: 3)
+        let app = XCUIApplication()
+        app.terminate()
+        standIn("record=\(Self.phase)-13-claimed-link-cold-start")
+        pause(1)
+        standIn("cold=\(shortLink)")
+        mark("cold-start", in: -0.3, for: 6)
+        pause(9)
         standIn("stop=1")
         app.terminate()
     }
 
     // MARK: iOS 27's cross-fade in place of the push's slide
 
-    @MainActor func test13CrossFadePush() throws {
-        try motionOnly()
-        scene("13-cross-fade-push", hold: 2, answer: "bop/v1/bops/store-listing-song", environment: crossFadePush) { app in
-            pick(in: app)
-            landed(app, stays: 3)
+    @MainActor func test14CrossFadePush() throws {
+        try only("motion")
+        scene("14-cross-fade-push", hold: 2, answer: "bop/v1/bops/store-listing-song", environment: crossFadePush) { app in
+            pickedAndLanded(app, hold: 2)
             back(app)
         }
     }
 
-    @MainActor func test14CrossFadePushAtAQuarterSpeed() throws {
-        try motionOnly()
-        scene("14-cross-fade-push-quarter-speed", hold: 2, environment: slow.merging(crossFadePush) { _, new in new }) { app in
-            paste(into: app)
-            landed(app, stays: 7)
+    @MainActor func test15CrossFadePushAtAQuarterSpeed() throws {
+        try only("motion")
+        scene("15-cross-fade-push-quarter-speed", hold: 4, environment: slow.merging(crossFadePush) { _, new in new }) { app in
+            pastedAndLanded(app, hold: 4, slowed: true)
+        }
+    }
+
+    // MARK: The record flying over the push the system dissolves for Prefer Cross-Fade Transitions
+
+    @MainActor func test16FlightOverTheSystemsDissolve() throws {
+        try only("reduce-motion-cross-fade")
+        scene("16-flight-over-the-systems-dissolve", hold: 2, environment: movesAnyway) { app in
+            pastedAndLanded(app, hold: 2)
+            back(app)
+        }
+    }
+
+    @MainActor func test17FlightOverTheSystemsDissolveAtAQuarterSpeed() throws {
+        try only("reduce-motion-cross-fade")
+        scene("17-flight-over-the-systems-dissolve-quarter-speed", hold: 4, environment: slow.merging(movesAnyway) { _, new in new }) { app in
+            pastedAndLanded(app, hold: 4, slowed: true)
         }
     }
 
     // MARK: What the scenes share
 
-    private func motionOnly() throws {
-        try XCTSkipIf(Self.phase != "motion", "filmed in the first phase alone")
+    private func only(_ phase: String) throws {
+        try XCTSkipIf(Self.phase != phase, "filmed in the \(phase) phase alone")
     }
 
     /// Launches the boppin app, films `play` as `<phase>-<name>.mp4`, and ends the app.
@@ -186,12 +222,20 @@ final class MotionTests: XCTestCase {
         app.terminate()
     }
 
-    /// The running boppin app opens the link by itself 9 s after launch (`Prototype.claims`), by when the video runs:
-    /// handing it over from here would relaunch the app.
+    /// The running boppin app opens the link when the stand-in lets it (`Prototype.claimsOnGo`): handing it over
+    /// from here would relaunch the app.
     @MainActor private func claimedLinkScene(_ name: String, hold: Double, environment: [String: String] = [:]) {
-        let claims = ["PROTOTYPE_CLAIM": shortLink, "PROTOTYPE_CLAIM_AFTER": "9"]
+        let claims = ["PROTOTYPE_CLAIM": shortLink, "PROTOTYPE_CLAIM_AFTER": "go"]
+        let slowed = environment["PROTOTYPE_SLOW"] != nil
         scene(name, hold: hold, environment: claims.merging(environment) { _, new in new }) { app in
-            landed(app, stays: 3)
+            standIn("go=1")
+            if slowed {
+                mark("rise-and-grows", in: -0.5, for: 12, fps: 6)
+            } else {
+                mark("rise", in: -0.5, for: 3)
+                if hold > 1 { mark("grows", in: hold - 1, for: 3) }
+            }
+            landed(app, after: hold + (slowed ? 8 : 3))
             back(app)
         }
     }
@@ -222,6 +266,11 @@ final class MotionTests: XCTestCase {
         print("MOTION stand-in \(query): \(said)")
     }
 
+    /// Frames worth a closer look: from `start` seconds from now, for `seconds`.
+    private func mark(_ label: String, in start: Double, for seconds: Double, fps: Int = 12) {
+        standIn("mark=\(label)&in=\(start)&for=\(seconds)&fps=\(fps)")
+    }
+
     @MainActor private func typeIn(_ text: String, into app: XCUIApplication) {
         let box = app.textFields["paste-box"]
         box.tap()
@@ -229,13 +278,14 @@ final class MotionTests: XCTestCase {
         box.typeText(text)
     }
 
-    /// Types words and picks the best match, the row next to the box.
-    @MainActor private func pick(in app: XCUIApplication) {
+    /// Types words, picks the best match, the row next to the box, and waits out the answer and the landing.
+    @MainActor private func pickedAndLanded(_ app: XCUIApplication, hold: Double) {
         typeIn("vangelis blade", into: app)
-        let best = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blade Runner Blues'")).firstMatch
-        XCTAssertTrue(best.waitForExistence(timeout: 20), "no Suggestions above the Paste box")
-        pause(1.2)
-        best.tap()
+        pause(3)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blade Runner Blues'")).firstMatch.tap()
+        // A tap comes back up to 2.5 s after it: the bop may land at once or `hold` from here.
+        mark("wait-and-landing", in: -3, for: hold + 4)
+        landed(app, after: hold + 2)
     }
 
     /// Types a link and Return, which bops it as a paste does.
@@ -243,9 +293,19 @@ final class MotionTests: XCTestCase {
         typeIn(link + "\n", into: app)
     }
 
-    @MainActor private func landed(_ app: XCUIApplication, stays: TimeInterval) {
+    /// The typing comes back about half a second after its Return, so the bop lands `hold` − 0.55 s from then.
+    @MainActor private func pastedAndLanded(_ app: XCUIApplication, hold: Double, slowed: Bool = false) {
+        paste(into: app)
+        mark("rise", in: -1.2, for: slowed ? 6 : 3, fps: slowed ? 6 : 12)
+        mark("landing", in: hold - 1.3, for: slowed ? 9 : 3, fps: slowed ? 8 : 12)
+        landed(app, after: hold + (slowed ? 8 : 2.5))
+    }
+
+    /// Asks for the Bop page only once the landing must be over.
+    @MainActor private func landed(_ app: XCUIApplication, after seconds: TimeInterval) {
+        pause(seconds)
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: 30), "no Bop page")
-        pause(stays)
+        pause(1.5)
     }
 
     @MainActor private func back(_ app: XCUIApplication) {

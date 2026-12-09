@@ -12,7 +12,12 @@ extension View {
         // PROTOTYPE #262: a Claimed link the running app opens by itself, for a UI test to film.
         .task {
             guard let url = Prototype.claims else { return }
-            try? await Task.sleep(for: .seconds(Prototype.claimsAfter))
+            if Prototype.claimsOnGo {
+                let wait = BuildSettings.main.apiBase.appending(path: "prototype").appending(queryItems: [URLQueryItem(name: "wait", value: "claim")])
+                _ = try? await URLSession.shared.data(from: wait)
+            } else {
+                try? await Task.sleep(for: .seconds(Prototype.claimsAfter))
+            }
             Prototype.note("opening \(url.absoluteString) as a Claimed link")
             openClaimedLink(url, claimed, saved: saved)
         }
