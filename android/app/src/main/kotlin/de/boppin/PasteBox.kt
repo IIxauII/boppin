@@ -35,7 +35,7 @@ class PasteBox(
     val canTryAgain: Boolean
         get() = (current.value as? State.Refused)?.refusal?.canRetry == true
 
-    /** Each change to the box's text. A refusal goes once the box changes; a link that arrives pasted bops at once. */
+    /** A refusal goes once the box changes; a link that arrives pasted bops at once. */
     fun changed(old: String, new: String) {
         if (current.value == State.Bopping || old == new) return
         if (current.value is State.Refused) current.value = State.Ready
@@ -52,7 +52,6 @@ class PasteBox(
         if (canTryAgain) bop(paste)
     }
 
-    /** Back from the Bop page: the box is ready for the next paste. */
     fun leftBopPage() {
         current.value = State.Ready
     }

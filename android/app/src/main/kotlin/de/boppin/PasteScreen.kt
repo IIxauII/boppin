@@ -79,7 +79,6 @@ class PasteBoxModel : ViewModel() {
 @Composable
 fun PasteScreen(box: PasteBox) {
     val state by box.state.collectAsState()
-    // The field's own text, as a person edits it; the box hears each change.
     var text by rememberSaveable { mutableStateOf("") }
     val made = state as? PasteBox.State.Made
     if (made != null) {

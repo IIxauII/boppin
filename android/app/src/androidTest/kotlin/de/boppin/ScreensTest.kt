@@ -33,7 +33,7 @@ class ScreensTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     /** How long a pasted link waits for its answer: the first request from an emulator just booted can be slow. */
-    private val answered = 30_000L
+    private val answerTimeoutMillis = 30_000L
 
     @Test
     fun thePasteBoxEmpty() {
@@ -44,14 +44,14 @@ class ScreensTest {
     @Test
     fun aRefusalUnderThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
-        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answered)
+        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
         compose.capture("paste-box-refusal")
     }
 
     @Test
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answered)
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
         compose.capture("bop-page-maker")

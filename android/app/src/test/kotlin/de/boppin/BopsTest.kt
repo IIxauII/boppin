@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import mockwebserver3.MockResponse
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -99,8 +98,19 @@ class BopsTest {
     @Test
     fun aValueThatIsntTextIsDroppedAndTheRefusalKept() {
         val body = """{"refusal":{"code":"isrcNotFound","values":{"isrc":7,"musicApp":"Spotify"},"canRetry":false,"pasteInstead":null}}"""
-        val paste = Answers.serving(answer(404, body)) { api, _ -> api.makeBop("USXXX2600001") }
+        val paste = Answers.serving(Answers.response(404, body)) { api, _ -> api.makeBop("USXXX2600001") }
         assertEquals(PasteOutcome.Refused(Refusal(code = "isrcNotFound", values = mapOf("musicApp" to "Spotify"), canRetry = false)), paste)
+    }
+
+    // The stand-in holds it 20 s for a Screens run; read here, it is the new song.
+    @Test
+    fun aSlowMusicAppsAnswerIsMadeAsAnyOther() {
+        assertEquals("Never Gonna Give You Up", Answers.bop("bop/answers/by-hand/v1/bops/answers-after-20-s.json").title)
+    }
+
+    @Test
+    fun anEndpointTheWorkerDoesntHaveIsARefusalWithoutTryAgain() {
+        assertEquals(Refusal(code = "noSuchEndpoint", canRetry = false), Answers.refusal("paste/answers/saved/v1/no-such-endpoint.json"))
     }
 
     @Test
@@ -111,12 +121,12 @@ class BopsTest {
     @Test
     fun anAnswerThatIsntBoppinsJsonIsAMusicAppNotAnsweringWithTryAgain() {
         val answers = listOf(
-            answer(403, "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>", "text/html"),
-            answer(200, "<html>Sign in to the Wi-Fi</html>", "text/html"),
-            answer(500, """{"error":"internal"}"""),
-            answer(200, """{"bop":{"id":"Ab3dE9xZ"},"looking":false}"""),
-            answer(200, "[]"),
-            answer(200, ""),
+            Answers.response(403, "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>", "text/html"),
+            Answers.response(200, "<html>Sign in to the Wi-Fi</html>", "text/html"),
+            Answers.response(500, """{"error":"internal"}"""),
+            Answers.response(200, """{"bop":{"id":"Ab3dE9xZ"},"looking":false}"""),
+            Answers.response(200, "[]"),
+            Answers.response(200, ""),
         )
         for (answer in answers) {
             val paste = Answers.serving(answer) { api, _ -> api.makeBop(RICK_ASTLEY) }
@@ -148,9 +158,6 @@ class BopsTest {
         assertEquals(shared, sent.getValue("text").jsonPrimitive.content)
     }
 }
-
-private fun answer(status: Int, body: String, contentType: String = "application/json"): MockResponse =
-    MockResponse.Builder().code(status).addHeader("Content-Type", contentType).body(body).build()
 
 /** `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`). */
 private fun code(ofFile: String): String =

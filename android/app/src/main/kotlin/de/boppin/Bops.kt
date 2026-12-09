@@ -94,8 +94,8 @@ private fun bop(json: JsonObject): Bop? {
         shortLink = json.text("shortLink") ?: return null,
         title = json.text("title") ?: return null,
         artist = json.text("artist") ?: return null,
-        album = (json.textOrNone("album") ?: return null).text,
-        cover = (json.textOrNone("cover") ?: return null).text,
+        album = (json.nullableText("album") ?: return null).text,
+        cover = (json.nullableText("cover") ?: return null).text,
         shown = (json["shown"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null,
         musicApps = musicApps,
     )
@@ -140,13 +140,12 @@ private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive
 
 private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
-/** A field that may be null or left out. */
-private class Optional(val text: String?)
+private class NullableText(val text: String?)
 
-/** The text at `key`, or none when it is null or left out; null when it is anything else. */
-private fun JsonObject.textOrNone(key: String): Optional? =
+/** The text at `key`, null inside when it is null or left out; null itself when it is anything else, not boppin's. */
+private fun JsonObject.nullableText(key: String): NullableText? =
     when (val value = this[key]) {
-        null, JsonNull -> Optional(null)
-        is JsonPrimitive -> if (value.isString) Optional(value.content) else null
+        null, JsonNull -> NullableText(null)
+        is JsonPrimitive -> if (value.isString) NullableText(value.content) else null
         else -> null
     }

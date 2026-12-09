@@ -15,10 +15,8 @@ private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 
 class PasteBoxTest {
-    /** What each paste sent, in order. */
     private val pasted = mutableListOf<String>()
 
-    /** A Paste box whose pastes all end in the saved answer at `path`. */
     private fun TestScope.pasteBox(path: String): PasteBox =
         PasteBox(this) { text ->
             pasted += text

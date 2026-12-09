@@ -20,24 +20,20 @@ object Answers {
 
     fun file(path: String): JsonObject = Json.parseToJsonElement(File(libs, path).readText()).jsonObject
 
-    /** Every answer in `folder`, by name. */
     fun files(folder: String): List<String> =
         checkNotNull(File(libs, folder).listFiles()) { "no folder $folder" }
             .filter { it.isFile && it.name.endsWith(".json") }
             .map { "$folder/${it.name}" }
             .sorted()
 
-    /** The saved answer at `path`, as the Worker sends it. */
     fun response(path: String): MockResponse {
         val file = file(path)
-        return MockResponse.Builder()
-            .code(file.getValue("status").jsonPrimitive.int)
-            .addHeader("Content-Type", "application/json")
-            .body(file.getValue("body").toString())
-            .build()
+        return response(file.getValue("status").jsonPrimitive.int, file.getValue("body").toString())
     }
 
-    /** Runs `block` with a server whose every request gets `answer`, and the API asking it. */
+    fun response(status: Int, body: String, contentType: String = "application/json"): MockResponse =
+        MockResponse.Builder().code(status).addHeader("Content-Type", contentType).body(body).build()
+
     fun <T> serving(answer: MockResponse, block: suspend (BoppinApi, MockWebServer) -> T): T {
         val server = MockWebServer()
         server.start()

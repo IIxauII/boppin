@@ -23,7 +23,6 @@ class RecordTest {
         assertEquals(-166.20660829202913, last.y, 1e-9)
     }
 
-    /** Frames a sixtieth of a second apart, for `seconds` from `start`, returning the last angle and when it was. */
     private fun Turntable.turn(start: Double, seconds: Double, goal: Double): Pair<Double, Double> {
         var now = start
         var angle = angle(now, goal)
