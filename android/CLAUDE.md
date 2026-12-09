@@ -1,7 +1,7 @@
 ## The Android boppin app
 
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
-  (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app when
+  (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
   `mise run --affected` finds the Android boppin app affected; its last job, "Android Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.

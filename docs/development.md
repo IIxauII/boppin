@@ -198,7 +198,7 @@ tests on GitHub's Mac runners when `mise run --affected` finds it affected, and 
 work skipped when not.
 
 The required check "Android Build" runs on every PR: it runs the Android boppin app's unit tests and
-compiles it on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
+compiles it and its UI tests on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
 and passes with that work skipped when not.
 
 A PR that changes only Markdown affects nothing, so these checks pass with no work done. The rule is
