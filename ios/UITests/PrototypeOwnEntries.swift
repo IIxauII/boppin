@@ -3,28 +3,18 @@ import XCTest
 /// PROTOTYPE for #244, never merged: does anything keep boppin's three entries out of the Second share sheet without
 /// hiding another app's entry? Shares the helper's page from Safari to the Share entry, which opens the Second share
 /// sheet in the way the page's address names, and takes what the sheet lists: as it comes up, along its row of apps
-/// and down its list of actions. Then picks Copy, Messages and each stand-in, to see what arrives. Last, shares what
-/// music apps share from a stand-in app, to see that the predicate rule still takes each.
+/// and down its list of actions. Then picks Copy, a system app's entry and each stand-in, to see what arrives. Last,
+/// shares what music apps share from a stand-in app, to see that the predicate rule still takes each.
 /// The run's helper (`../tools/prototype-own-entries/helper.mjs`) serves the page and keeps what everyone tells it.
 final class PrototypeOwnEntries: XCTestCase {
-    /// Every labelled element on screen at one moment, and the screen's size.
-    private struct Look {
-        var all: [(label: String, kind: UInt, frame: CGRect)] = []
-        var screen = CGRect.zero
-
-        /// Where `label` is on screen. The last of them: a sheet on top comes after the one it covers.
-        func place(of label: String) -> CGRect? {
-            all.last { $0.label == label && screen.insetBy(dx: 30, dy: 40).contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }?.frame
-        }
-
-        /// How far down the row of apps is: where `label`'s tile is, on screen or off it, or else where Messages' is.
-        func rowHeight(for label: String) -> CGFloat? {
-            let anywhere = all.last { $0.label == label && !$0.frame.isEmpty && $0.frame.midY > 0 && $0.frame.midY < screen.maxY }
-            return (anywhere?.frame ?? place(of: "Messages"))?.midY
-        }
-    }
-
     private let helper = "http://localhost:8788"
+    /// The entries a sweep counts at each stop.
+    private let counted = [
+        "boppin", "Open in boppin", "Share boppin link", "Tele stand-in", "Dict stand-in",
+        "Copy", "Messages", "Mail", "Reminders", "AirDrop",
+    ]
+    private let tiles = ["Reminders", "Tele stand-in", "Dict stand-in", "boppin", "News", "Messages", "Safari"]
+    private let screen = CGRect(x: 0, y: 0, width: 402, height: 874)
     @MainActor private static var openedOnce = false
     @MainActor private static var safariRan = false
 
@@ -48,16 +38,15 @@ final class PrototypeOwnEntries: XCTestCase {
         for (name, button) in shares {
             let listing = "first-\(name)-list"
             _ = await ask("run?name=\(listing)")
-            if openTheHostsShareSheet(button, in: host) {
-                try? await Task.sleep(for: .seconds(2.5))
-                await sweep(host, run: listing)
+            if await openTheHostsShareSheet(button, in: host) {
+                _ = await sweep(host, run: listing)
             }
             host.terminate()
 
             for pick in ["boppin", "Dict stand-in"] {
                 let run = "first-\(name)-pick-\(slug(pick))"
                 _ = await ask("run?name=\(run)")
-                guard openTheHostsShareSheet(button, in: host), let tile = await reach(pick, in: host) else {
+                guard await openTheHostsShareSheet(button, in: host), let tile = await reach(pick, in: host) else {
                     snap(run, "0-not-in-reach")
                     await mark("not-in-reach", ["label": pick])
                     host.terminate()
@@ -67,12 +56,12 @@ final class PrototypeOwnEntries: XCTestCase {
                 tap(tile, in: host)
                 if pick == "boppin" {
                     await waitForTheShareEntry(tile: pick, in: host)
-                    let shown = await ask("wait?step=sheet-shown&seconds=30") == "seen"
+                    let shown = await theSecondShareSheetShows(in: host)
                     XCTAssertTrue(shown, "no Second share sheet for \(run)")
                     try? await Task.sleep(for: .seconds(1.5))
                     snap(run, "2-second-sheet")
                 } else {
-                    let shown = await ask("wait?step=stand-in-shown&seconds=15") == "seen"
+                    let shown = await theStandInShows(in: host)
                     XCTAssertTrue(shown, "\(pick) didn't open for \(run)")
                     try? await Task.sleep(for: .seconds(1))
                     snap(run, "2-stand-in")
@@ -86,8 +75,8 @@ final class PrototypeOwnEntries: XCTestCase {
         _ = await ask("run?name=\(run)")
         if let page = URL(string: "\(helper)/song?run=\(run)") {
             openTheSheetInSafari(on: page, in: safari)
-            try? await Task.sleep(for: .seconds(2.5))
-            await sweep(safari, run: run)
+            _ = await reach("Copy", in: safari, drags: 0)
+            _ = await sweep(safari, run: run)
         }
         safari.terminate()
         XCUIDevice.shared.press(.home)
@@ -98,13 +87,19 @@ final class PrototypeOwnEntries: XCTestCase {
         let safari = XCUIApplication.safari
 
         let listing = "\(way)-list"
+        var listed = Set<String>()
         if await openTheSecondShareSheet(run: listing, way: way, in: safari) {
-            await sweep(safari, run: listing)
+            listed = await sweep(safari, run: listing)
         }
         safari.terminate()
 
-        for pick in ["Copy", "Messages", "Tele stand-in", "Dict stand-in"] {
+        for pick in ["Copy", "Messages", "Reminders", "Tele stand-in", "Dict stand-in"] {
             let run = "\(way)-pick-\(slug(pick))"
+            guard listed.contains(pick) else {
+                _ = await ask("run?name=\(run)")
+                await mark("not-listed", ["label": pick])
+                continue
+            }
             guard await openTheSecondShareSheet(run: run, way: way, in: safari) else {
                 safari.terminate()
                 continue
@@ -116,6 +111,7 @@ final class PrototypeOwnEntries: XCTestCase {
                 continue
             }
             snap(run, "1-before-pick")
+            await mark("picking", ["label": pick, "at": "\(Int(place.midX)),\(Int(place.midY))"])
             tap(place, in: safari)
             switch pick {
             case "Copy":
@@ -125,12 +121,12 @@ final class PrototypeOwnEntries: XCTestCase {
                 let pasted = pasteIntoTheAddressField(of: safari)
                 snap(run, "3-pasted")
                 await mark("pasted", ["value": pasted])
-            case "Messages":
+            case "Messages", "Reminders":
                 try? await Task.sleep(for: .seconds(6))
-                snap(run, "2-messages")
-                await tell(look(at: safari), moment: "messages")
+                snap(run, "2-\(slug(pick))")
+                await tell([:], snapshot: snapshot(of: safari), moment: slug(pick))
             default:
-                let shown = await ask("wait?step=stand-in-shown&seconds=12") == "seen"
+                let shown = await theStandInShows(in: safari)
                 await mark(shown ? "pick-opened" : "pick-never-opened", ["label": pick])
                 try? await Task.sleep(for: .seconds(1))
                 snap(run, "2-stand-in")
@@ -153,7 +149,7 @@ final class PrototypeOwnEntries: XCTestCase {
         snap(run, "0-first-sheet")
         tap(tile, in: safari)
         await waitForTheShareEntry(tile: "boppin", in: safari)
-        let shown = await ask("wait?step=sheet-shown&seconds=30") == "seen"
+        let shown = await theSecondShareSheetShows(in: safari)
         if !shown {
             snap(run, "0-no-second-sheet")
             XCTFail("no Second share sheet for \(run)")
@@ -165,77 +161,136 @@ final class PrototypeOwnEntries: XCTestCase {
     /// On iOS 26 a tap while the sheet still drew was lost: tapped once more when the Share entry never loaded.
     @MainActor private func waitForTheShareEntry(tile: String, in app: XCUIApplication) async {
         guard await ask("wait?step=loaded&seconds=12") != "seen" else { return }
-        if let again = look(at: app).place(of: tile) {
+        let opened = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'bopping' OR label CONTAINS 'boppin.de' OR label CONTAINS 'Never Gonna Give You Up'")).firstMatch
+        guard !opened.exists else { return }
+        if let again = onScreen(places(of: tile, in: app)) {
+            await mark("tap-again", ["label": tile])
             tap(again, in: app)
         }
         _ = await ask("wait?step=loaded&seconds=15")
     }
 
-    /// The sheet as it comes up, along its row of apps, and down its list of actions: a picture and every labelled
-    /// element at each stop.
-    @MainActor private func sweep(_ app: XCUIApplication, run: String) async {
-        var seen = look(at: app)
-        snap(run, "1-as-presented")
-        await tell(seen, moment: "1-as-presented")
+    /// The Share entry says so itself; should its word not arrive, the sheet names the short link's host or the song.
+    @MainActor private func theSecondShareSheetShows(in app: XCUIApplication) async -> Bool {
+        if await ask("wait?step=sheet-shown&seconds=30") == "seen" { return true }
+        let there = secondSheet(in: app).exists
+        await mark(there ? "second-sheet-seen-unsaid" : "second-sheet-never-seen")
+        return there
+    }
 
-        if let height = seen.rowHeight(for: "Messages") {
-            for stop in 1...4 {
+    @MainActor private func secondSheet(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de' OR label CONTAINS 'Never Gonna Give You Up'")).firstMatch
+    }
+
+    @MainActor private func theStandInShows(in app: XCUIApplication) async -> Bool {
+        if await ask("wait?step=stand-in-shown&seconds=15") == "seen" { return true }
+        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'stand-in-done'")).firstMatch.exists
+    }
+
+    /// The sheet as it comes up, along its row of apps, and down its list of actions: a picture and a count of the
+    /// entries at each stop. Gives back every counted entry seen at any stop.
+    @MainActor private func sweep(_ app: XCUIApplication, run: String) async -> Set<String> {
+        var listed = Set<String>()
+        listed.formUnion(await stop(app, run: run, moment: "1-as-presented"))
+
+        if let height = rowHeight(in: app) {
+            for drag in 1...3 {
                 dragTheRow(at: height, in: app)
-                try? await Task.sleep(for: .seconds(0.7))
-                seen = look(at: app)
-                snap(run, "2-row-\(stop)")
-                await tell(seen, moment: "2-row-\(stop)")
+                try? await Task.sleep(for: .seconds(0.8))
+                listed.formUnion(await stop(app, run: run, moment: "2-row-\(drag)"))
             }
         }
 
         // The half-height sheet shows a few actions and View More; the rest are in the list behind it.
-        if let more = seen.place(of: "View More") {
+        if let more = onScreen(places(of: "View More", in: app)) {
             tap(more, in: app)
         } else {
             dragUp(in: app)
         }
-        for stop in 1...4 {
-            try? await Task.sleep(for: .seconds(0.9))
-            seen = look(at: app)
-            snap(run, "3-actions-\(stop)")
-            await tell(seen, moment: "3-actions-\(stop)")
+        for drag in 1...3 {
+            try? await Task.sleep(for: .seconds(1))
+            listed.formUnion(await stop(app, run: run, moment: "3-actions-\(drag)"))
             dragUp(in: app)
         }
+        return listed
     }
 
-    /// Where `label` is on screen, once the row of apps has been dragged far enough to show it.
-    @MainActor private func reach(_ label: String, in app: XCUIApplication, drags: Int = 6) async -> CGRect? {
-        var seen = look(at: app)
-        // The sheet draws its apps a moment after it opens.
-        for _ in 1...12 where seen.rowHeight(for: label) == nil {
-            try? await Task.sleep(for: .seconds(1))
-            seen = look(at: app)
+    @MainActor private func stop(_ app: XCUIApplication, run: String, moment: String) async -> Set<String> {
+        snap(run, moment)
+        var count: [String: [CGRect]] = [:]
+        for label in counted {
+            count[label] = places(of: label, in: app)
         }
-        if let place = seen.place(of: label) { return place }
-        guard drags > 0, let height = seen.rowHeight(for: label) else { return nil }
-        for _ in 1...drags {
-            dragTheRow(at: height, in: app)
-            try? await Task.sleep(for: .seconds(0.7))
-            seen = look(at: app)
-            if let place = seen.place(of: label) { return place }
+        await tell(count, snapshot: snapshot(of: app), moment: moment)
+        return Set(count.filter { onScreen($0.value) != nil }.keys)
+    }
+
+    /// Where every element labelled `label` is, the ones on top last. Asked for by label: an app's whole snapshot
+    /// gives a share sheet's elements by their place in the sheet, not on screen, and in Safari on iOS 27 none.
+    @MainActor private func places(of label: String, in app: XCUIApplication) -> [CGRect] {
+        let found = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
+        var all: [CGRect] = []
+        for one in found {
+            let place = one.frame
+            if !place.isEmpty { all.append(place) }
+        }
+        return all
+    }
+
+    private func onScreen(_ places: [CGRect]) -> CGRect? {
+        places.last { screen.insetBy(dx: 16, dy: 40).contains(CGPoint(x: $0.midX, y: $0.midY)) }
+    }
+
+    @MainActor private func rowHeight(in app: XCUIApplication) -> CGFloat? {
+        for tile in tiles {
+            if let place = onScreen(places(of: tile, in: app)) { return place.midY }
         }
         return nil
     }
 
-    @MainActor private func look(at app: XCUIApplication) -> Look {
-        var seen = Look()
-        guard let root = try? app.snapshot() else { return seen }
-        seen.screen = root.frame
+    /// Where `label` is on screen, once the row of apps has been dragged far enough to show it.
+    @MainActor private func reach(_ label: String, in app: XCUIApplication, drags: Int = 5) async -> CGRect? {
+        var height: CGFloat?
+        // The sheet draws its apps a moment after it opens.
+        for _ in 1...10 {
+            let all = places(of: label, in: app)
+            if let place = onScreen(all) {
+                try? await Task.sleep(for: .seconds(0.8))
+                return onScreen(places(of: label, in: app)) ?? place
+            }
+            // Off the row's end, the tile is in the tree with its place; further off it isn't, and another tile says
+            // how far down the row is.
+            if let offTheEnd = all.last, offTheEnd.midY > 40, offTheEnd.midY < screen.maxY - 40 {
+                height = offTheEnd.midY
+            } else {
+                height = rowHeight(in: app)
+            }
+            if height != nil { break }
+            try? await Task.sleep(for: .seconds(1))
+        }
+        guard let height, drags > 0 else { return nil }
+        for _ in 1...drags {
+            dragTheRow(at: height, in: app)
+            try? await Task.sleep(for: .seconds(0.8))
+            if let place = onScreen(places(of: label, in: app)) { return place }
+        }
+        return nil
+    }
+
+    /// The app's whole snapshot, for the labels alone: its places are the sheet's own.
+    @MainActor private func snapshot(of app: XCUIApplication) -> [String] {
+        var labels: [String] = []
+        guard let root = try? app.snapshot() else { return labels }
         func walk(_ one: any XCUIElementSnapshot) {
             if !one.label.isEmpty {
-                seen.all.append((one.label, one.elementType.rawValue, one.frame))
+                labels.append("\(one.elementType.rawValue) \(one.label.prefix(80))")
             }
             for child in one.children {
                 walk(child)
             }
         }
         walk(root)
-        return seen
+        return Array(labels.prefix(500))
     }
 
     /// By its place on screen: under a share entry XCTest has called an element not hittable that was on screen.
@@ -264,7 +319,8 @@ final class PrototypeOwnEntries: XCTestCase {
         }
     }
 
-    @MainActor private func openTheHostsShareSheet(_ button: String, in host: XCUIApplication) -> Bool {
+    /// Opens the stand-in app's share sheet and waits until it has drawn its entries.
+    @MainActor private func openTheHostsShareSheet(_ button: String, in host: XCUIApplication) async -> Bool {
         host.launch()
         let share = host.buttons[button]
         guard share.waitForExistence(timeout: 30) else {
@@ -272,6 +328,8 @@ final class PrototypeOwnEntries: XCTestCase {
             return false
         }
         share.tap()
+        _ = await reach("Copy", in: host, drags: 0)
+        try? await Task.sleep(for: .seconds(1.5))
         return true
     }
 
@@ -340,17 +398,15 @@ final class PrototypeOwnEntries: XCTestCase {
         _ = try? await URLSession.shared.data(from: url)
     }
 
-    /// Tells the helper every labelled element of one moment, with its place.
-    @MainActor private func tell(_ seen: Look, moment: String) async {
+    /// Tells the helper one moment's count, each entry with every place it has on screen or off it, and the labels
+    /// of the app's whole snapshot.
+    @MainActor private func tell(_ count: [String: [CGRect]], snapshot: [String], moment: String) async {
         guard let url = URL(string: "\(helper)/seen?moment=\(moment)") else { return }
-        let elements: [[String: Any]] = seen.all.prefix(700).map { one in
-            [
-                "label": String(one.label.prefix(80)),
-                "kind": one.kind,
-                "at": [one.frame.minX, one.frame.minY, one.frame.width, one.frame.height].map { Int($0.rounded()) },
-            ]
+        var places: [String: [[Int]]] = [:]
+        for (label, all) in count {
+            places[label] = all.map { one in [Int(one.minX), Int(one.minY), Int(one.width), Int(one.height)] }
         }
-        let said: [String: Any] = ["screen": [Int(seen.screen.width), Int(seen.screen.height)], "elements": elements]
+        let said: [String: Any] = ["count": places, "snapshot": snapshot]
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = try? JSONSerialization.data(withJSONObject: said)
