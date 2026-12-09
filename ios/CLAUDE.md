@@ -29,7 +29,8 @@
 ### Screens
 
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
-screens`); to run it again on a later commit, take it off and put it back. Run it when you want to see
+screens`); to run it again on a later commit, take it off and put it back. The same label starts Android
+Screens, and each workflow takes its app's screens only when the PR affects that app. Run it when you want to see
 something, and once on the PR's last commit before it is ready. The head of
 `../.github/workflows/ios-screens.yml` says what the run does and compares.
 

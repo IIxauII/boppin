@@ -1,5 +1,6 @@
 # Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
-# again on a later commit, take the label off and put it back.
+# again on a later commit, take the label off and put it back. One label serves both boppin apps: a PR that
+# doesn't affect the iOS boppin app boots no simulator (the affected job), and Android Screens does the same.
 # On a PR, two jobs side by side, each with its own simulator on the newest iOS, then the comparison:
 # `light` runs the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since
 # a tap does in dark what it does in light. Each records a video and audits each screen's accessibility, and
@@ -46,12 +47,48 @@ env:
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
+  # Not in a nightly run, which has no PR. A failed one costs the simulators, never hides them: the jobs after it
+  # run unless it says "false".
+  affected:
+    if: github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.affected.outputs.ios }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install: false
+
+      # As the iOS Build workflow asks it (.github/affected.sh).
+      - name: Ask mise whether the iOS boppin app is affected
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the screens.
+          ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          if [ "$ios" = true ]; then
+            echo "Taking the screens: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No screens taken: nothing in this PR reaches the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   # Whether this run takes its own pictures (tools/screens-plan.ts). On Linux, so it never waits for a Mac runner.
   # `path` is "reuse" when the comparison takes another run's pictures, `run` that run, `commit` the commit they
   # are of. Anything else, also no outputs at all, is a full run. Only for the `screens` label: the nightly
   # jobs compare nothing.
   plan:
-    if: github.event.label.name == 'screens'
+    needs: affected
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # A plan that can't be made costs the fast path, never the run: the passes then run as if it weren't here.
@@ -81,14 +118,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: node tools/plan-screens.ts "$SHA" ios-screens.yml | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node tools/plan-screens.ts "$SHA" ios | tee -a "$GITHUB_STEP_SUMMARY"
 
   pass:
-    needs: plan
-    # After a failed plan too, and after one skipped, as in a nightly run: only a plan that says reuse leaves
-    # the simulators out.
+    needs: [affected, plan]
+    # After a failed plan too, and after one skipped, as in a nightly run: only a plan that says reuse, or a PR
+    # that doesn't affect the iOS boppin app, leaves the simulators out.
     if: >-
-      ${{ !cancelled() && needs.plan.outputs.path != 'reuse'
+      ${{ !cancelled() && needs.plan.outputs.path != 'reuse' && needs.affected.outputs.ios != 'false'
       && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
@@ -294,10 +331,10 @@ jobs:
 
   # On Linux: the comparison reads PNG files with Node alone, and a Linux runner never waits behind the Mac jobs.
   compare:
-    needs: [plan, pass]
+    needs: [affected, plan, pass]
     # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
     # are then another run's. Never in a nightly run, whose screens are only looked at.
-    if: ${{ !cancelled() && github.event.label.name == 'screens' }}
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.ios != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

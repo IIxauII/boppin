@@ -1,16 +1,18 @@
-// usage: node tools/plan-screens.ts <head sha> <workflow file>
-// Run by the iOS Screens workflow's plan job, in a checkout of the PR branch's commit, with gh signed in by
+// usage: node tools/plan-screens.ts <head sha> <app>
+// Run by a boppin app's Screens workflow's plan job (<app>-screens.yml), in a checkout of the PR branch's commit, with gh signed in by
 // GH_TOKEN: says whether the run takes its own pictures, and writes the plan to the job's outputs.
 // With its arguments it always exits 0: a plan that can't be made is a full run.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
 
-const [head, workflow] = process.argv.slice(2);
-if (head === undefined || workflow === undefined) {
-  console.error("usage: node tools/plan-screens.ts <head sha> <workflow file>");
+const [head, app] = process.argv.slice(2);
+if (head === undefined || (app !== "ios" && app !== "android")) {
+  console.error("usage: node tools/plan-screens.ts <head sha> ios|android");
   process.exit(2);
 }
+const workflow = `${app}-screens.yml`;
+const device = app === "ios" ? "simulator" : "emulator";
 
 function said(command: string, args: string[]): string {
   try {
@@ -53,18 +55,18 @@ const look: Lookups = {
 // The line as the commit holds it, whatever the checkout's files say.
 function referencesLine(commit: string): string {
   try {
-    return (said("git", ["show", `${commit}:ios/references.txt`]).split("\n")[0] ?? "").trim();
+    return (said("git", ["show", `${commit}:${app}/references.txt`]).split("\n")[0] ?? "").trim();
   } catch {
     return "";
   }
 }
 
-const plan = planScreens(head, referencesLine(head), look);
+const plan = planScreens(app, head, referencesLine(head), look);
 const runs = `${process.env.GITHUB_SERVER_URL ?? "https://github.com"}/${process.env.GITHUB_REPOSITORY ?? ""}/actions/runs`;
 console.log(
   plan.path === "reuse"
-    ? `Comparing the pictures of [run ${plan.run}](${runs}/${plan.run}), with no simulator: ${plan.why}.`
-    : `Taking the screens on the simulators: ${plan.why}.`,
+    ? `Comparing the pictures of [run ${plan.run}](${runs}/${plan.run}), with no ${device}: ${plan.why}.`
+    : `Taking the screens on the ${device}s: ${plan.why}.`,
 );
 if (process.env.GITHUB_OUTPUT !== undefined) {
   const outputs = plan.path === "reuse" ? { path: plan.path, run: plan.run, commit: plan.commit } : { path: plan.path };

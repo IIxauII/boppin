@@ -1,0 +1,377 @@
+# Started by the `screens` label on a PR, as iOS Screens is: one label serves both boppin apps, and each app's
+# workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
+# commit, take the label off and put it back.
+# Two jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
+# the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
+# in dark what it does in light. Each records a video, and `compare` compares the pictures with the
+# references android/references.txt names, with the iOS Screens workflow's tools: the plan
+# (tools/screens-plan.ts), the stand-in server and the comparison. The files go to the run; the agent puts
+# them on the screenshots branch.
+# The emulator reaches the stand-in on the runner and nothing on the internet: it is given a DNS server
+# where none answers, so no name resolves, and the stand-in is an address, 10.0.2.2.
+name: Android Screens
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# The label in the group: any other label starts a run too, and must not cancel this one.
+concurrency:
+  group: android-screens-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
+  # named for it.
+  SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  # A failed one costs the emulators, never hides them: the jobs after it run unless it says "false".
+  affected:
+    if: github.event.label.name == 'screens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install: false
+
+      # As the Android Build workflow asks it (.github/affected.sh).
+      - name: Ask mise whether the Android boppin app is affected
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the screens.
+          android="$(jq 'any(.projects[].id; . == "custom:android")' "$RUNNER_TEMP/affected.json")"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          if [ "$android" = true ]; then
+            echo "Taking the screens: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No screens taken: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  # Whether this run takes its own pictures, as in iOS Screens (tools/screens-plan.ts).
+  plan:
+    needs: affected
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A plan that can't be made costs the fast path, never the run: the passes then run as if it weren't here.
+    continue-on-error: true
+    permissions:
+      contents: read
+      # The runs on the references' commit, their jobs and their artifacts.
+      actions: read
+    outputs:
+      path: ${{ steps.plan.outputs.path }}
+      run: ${{ steps.plan.outputs.run }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the plan imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Reuse a run's pictures, or take them
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: node tools/plan-screens.ts "$SHA" android | tee -a "$GITHUB_STEP_SUMMARY"
+
+  pass:
+    needs: [affected, plan]
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
+    name: ${{ matrix.name }}
+    strategy:
+      # A failing job doesn't stop the other, so its screens are still compared.
+      fail-fast: false
+      matrix:
+        include:
+          - name: light
+            theme: light
+            pictures: "NO"
+          - name: dark
+            theme: dark
+            pictures: "YES"
+    # The runner the references are recorded on: a new image, or another runner, records a new set first.
+    # Its KVM runs the emulator at full speed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      THEME: ${{ matrix.theme }}
+      PICTURES_ONLY: ${{ matrix.pictures }}
+      # The newest Android (#53), on one phone. Google APIs, so a later test can open a link in Chrome.
+      IMAGE: system-images;android-37.0;google_apis;x86_64
+      DEVICE: pixel_9
+      # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
+      STAND_IN: http://10.0.2.2:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the stand-in imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle.kts
+            android/app/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens"
+          echo "$SHA" > "$OUT/commit.txt"
+          echo "Screens of $SHA, the PR branch's commit: name its screenshots and references for it." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      - name: The Gradle wrapper's jar is the one Gradle published
+        working-directory: android
+        run: |
+          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      # Background processes outlive their step and end with the job.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "http://127.0.0.1:8787/api/v1/music-apps"
+
+      # The runner's image carries the SDK and accepted its licences, not the system image. Software
+      # rendering (swiftshader), so a screen draws the same pixels on every runner. The emulator boots while
+      # Gradle builds.
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name screens --package "$IMAGE" --device "$DEVICE"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd screens -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
+            > "$OUT/emulator.log" 2>&1 &
+
+      # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
+      - name: Build the boppin app and its UI tests
+        working-directory: android
+        run: >-
+          ./gradlew assembleDebug assembleDebugAndroidTest
+          -Pboppin.apiBase="$STAND_IN"
+          -Pboppin.screensRun=true
+
+      # A fixed status bar, so the clock and battery never make a screen differ, and no animation.
+      - name: Ready the emulator
+        timeout-minutes: 10
+        run: |
+          adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put global sysui_demo_allowed 1
+          demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
+          demo enter
+          demo clock -e hhmm 0941
+          demo battery -e level 100 -e plugged false
+          demo network -e wifi show -e level 4 -e fully true
+          demo network -e mobile show -e datatype none -e level 4 -e fully true
+          demo notifications -e visible false
+          adb shell cmd uimode night "$([ "$THEME" = dark ] && echo yes || echo no)"
+
+      # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
+      - name: The emulator reaches the stand-in and nothing on the internet
+        run: |
+          answer="$(adb shell "printf 'GET /api/v1/music-apps HTTP/1.0\r\n\r\n' | nc -w 5 10.0.2.2 8787 | head -n 1" | tr -d '\r')"
+          echo "The stand-in answered: $answer"
+          [[ "$answer" == "HTTP/1.1 200"* ]] || { echo "::error::The emulator didn't reach the stand-in at $STAND_IN"; exit 1; }
+          if adb shell "echo | nc -w 5 boppin.de 443" > /dev/null 2>&1; then
+            echo "::error::The emulator reached boppin.de: it is meant to resolve no name"
+            exit 1
+          fi
+
+      # screenrecord stops each file at 3 minutes: the loop starts the next until told to stop.
+      - name: Start the recording
+        run: |
+          adb shell 'rm -f /data/local/tmp/stop; i=1; until [ -e /data/local/tmp/stop ]; do screenrecord --time-limit 180 /sdcard/screens-$i.mp4 || break; i=$((i + 1)); done' > "$RUNNER_TEMP/record.log" 2>&1 &
+          echo "RECORDING=$!" >> "$GITHUB_ENV"
+
+      # The step is stopped after 20 minutes, so an emulator that hangs leaves the job time to save what it has.
+      - name: UI tests
+        id: tests
+        timeout-minutes: 20
+        working-directory: android
+        run: >-
+          ./gradlew connectedDebugAndroidTest
+          -Pboppin.apiBase="$STAND_IN"
+          -Pboppin.screensRun=true
+          -Pandroid.testInstrumentationRunnerArguments.theme="$THEME"
+          -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY"
+
+      - name: Stop the recording
+        if: always() && env.RECORDING != ''
+        run: |
+          adb shell 'touch /data/local/tmp/stop; pkill -INT screenrecord' || true
+          for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
+          for file in $(adb shell 'ls /sdcard/screens-*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/" || true; done
+          cat "$RUNNER_TEMP/record.log"
+
+      # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
+      # the test reports and the emulator's log beside them.
+      - name: Gather the pictures and reports
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$OUT/screens/" \; || true
+          cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
+          adb logcat -d > "$OUT/logcat.txt" || true
+          ls "$OUT/screens"
+
+      # The pictures alone, for the compare job.
+      - name: Hand the pictures to the comparison
+        if: always() && steps.tests.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screens-pictures-${{ matrix.name }}
+          path: out/screens/
+          if-no-files-found: warn
+
+      - name: Save the pictures, recording, reports and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screens-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+  compare:
+    needs: [affected, plan, pass]
+    # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
+    # are then another run's.
+    if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Another run's artifacts are downloaded with the token; this run's own need none.
+      actions: read
+    env:
+      OUT: ${{ github.workspace }}/out
+      # Empty when this run took its own pictures.
+      REUSED_RUN: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.run || '' }}
+      # The commit the pictures are of: the references' commit when they are another run's.
+      PICTURES_OF: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.commit || github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the comparison imports nothing installed.
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      # Both jobs' screens into one folder: a picture's name says its pass.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.REUSED_RUN == ''
+        with:
+          pattern: android-screens-pictures-*
+          path: out/screens
+          merge-multiple: true
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.REUSED_RUN != ''
+        with:
+          pattern: android-screens-pictures-*
+          path: out/screens
+          merge-multiple: true
+          run-id: ${{ env.REUSED_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens" "$OUT/diffs"
+          echo "$PICTURES_OF" > "$OUT/commit.txt"
+          [ -z "$REUSED_RUN" ] || echo "The pictures are [run $REUSED_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED_RUN)'s, of $PICTURES_OF: $SHA differs from it only in android/references.txt." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # The repo is public, so the screenshots branch is fetched without the token.
+      - name: Fetch the references android/references.txt names
+        id: references
+        run: |
+          sha="$(head -n 1 android/references.txt | tr -d '[:space:]')"
+          if [ -z "$sha" ]; then
+            echo "named=false" >> "$GITHUB_OUTPUT"
+            echo "android/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git fetch --no-tags --depth 1 origin screenshots
+          mkdir -p "$RUNNER_TEMP/references"
+          git archive FETCH_HEAD "references/android/$sha" | tar -x -C "$RUNNER_TEMP/references"
+          echo "folder=$RUNNER_TEMP/references/references/android/$sha" >> "$GITHUB_OUTPUT"
+          echo "named=true" >> "$GITHUB_OUTPUT"
+          echo "Comparing with references/android/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # tools/screens-plan.ts knows this step by its name: rename one, rename both.
+      - name: Compare with the references
+        env:
+          NAMED: ${{ steps.references.outputs.named }}
+          REFERENCES: ${{ steps.references.outputs.folder }}
+          PASSES: ${{ needs.pass.result }}
+        run: |
+          [ "$PASSES" = success ] || [ -n "$REUSED_RUN" ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
+          if [ "$NAMED" != true ]; then
+            echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"
+            exit 1
+          fi
+          node tools/compare/main.ts "$REFERENCES" "$OUT/screens" "$OUT/diffs" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the screens and diffs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-screens
+          path: out/
+          if-no-files-found: error
