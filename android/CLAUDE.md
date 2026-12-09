@@ -5,6 +5,9 @@
   `mise run --affected` finds the Android boppin app affected; its last job, "Android Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
+- **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
+  the launcher icon in `app/src/main/res/mipmap-*/` (the record in `../website/public/favicon.svg`).
+  `../docs/development.md` names each script.
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, and JUnit for the unit tests. No crash or analytics
   library, and no GPL or AGPL code.
