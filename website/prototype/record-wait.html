@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The record as the wait: prototype</title>
+<meta name="claude:search" content="A throwaway motion prototype for a music link app: what its spinning record does while a pasted link is converted, and how that record ends in the result page's album sleeve. Three animated variants beside today's, played on a timeline with a scrubber, in a phone frame, with options for wait length, ending and platform. Also called a loading animation or shared-element transition mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Three ways the record can carry the wait from a paste to the Bop page (A, B, C) beside today's, switchable with the bar
+  at the bottom or #today #a #b #c, played on a timeline. Options: ?wait=300|2000|8000&start=paste|suggestion&end=half|in|inout
+  &label=pick|land&build=app|vt|plain&angle=carried|lost&t=<ms> (t stops the clock at that moment).
+  Drawn with boppin.de's own styles (website/src/styles.ts), from the layout prototype of issue 250.
+  For https://github.com/IIxauII/boppin/issues/251. Open the file in a browser: it needs nothing else.
+-->
+<style>
+:root{color-scheme:light dark;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fdecc8;--no:#9b1c1c;--no-bg:#fbe0e0}
+@media (prefers-color-scheme:dark){:root{--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 150px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul{margin:0}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.top p{margin-top:10px;max-width:78ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:78ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+
+.stage{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;padding:24px}
+.livecol{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut)}
+.rec-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em}
+.info li+li{margin-top:4px}
+.builds{display:grid;gap:8px}
+.build{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.no{background:var(--no-bg);color:var(--no)}
+.build .what{grid-column:2;color:var(--mut);font-size:14px}
+.build b{font-weight:600}
+
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.strip{display:flex;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol{margin:10px 0 0;padding-left:1.3em}
+.rec li+li{margin-top:8px}
+.rec h3{margin-top:18px;font-size:15px}
+.rec p{margin-top:6px;max-width:86ch}
+.rec .muted{color:var(--mut)}
+
+.bar{position:fixed;left:50%;bottom:14px;z-index:50;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:34px;padding:0 11px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:190px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+
+/* ---- The phone. Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.phone-wrap{--s:.5;flex:none;width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.phone{width:418px;height:890px;transform:scale(var(--s));transform-origin:0 0;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.livecol .phone-wrap{--s:.8;cursor:pointer}
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  --kb:#d2d4da;--key:#fff;--key2:#abb0ba;
+  position:relative;isolation:isolate;width:402px;height:874px;overflow:hidden;border-radius:58px;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){.screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}}
+.p{position:absolute}
+.live .p{transition:top .5s cubic-bezier(.2,.8,.2,1),left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+
+.deck{z-index:0}
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+
+.wm{z-index:1;color:var(--fg)}
+.wm svg{display:block;width:100%;height:auto;fill:currentColor}
+.gear{z-index:2;top:62px;right:16px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wfoot{z-index:2;left:16px;font:400 13px/1.3 inherit;color:var(--muted)}
+.wfoot span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:999px;background:var(--paper);text-decoration:underline;text-underline-offset:3px}
+
+.field{z-index:3;left:20px;width:362px;height:64px;display:flex;align-items:center;gap:8px;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px}
+.field.focus{border-color:var(--fg)}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .ph{color:var(--muted)}
+.caret{display:inline-block;width:2px;height:22px;margin:0 1px;vertical-align:-4px;border-radius:1px;background:#0a7aff;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.field .clear{flex:none;display:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;border-radius:50%;color:var(--muted)}
+.field .clear.show{display:flex}
+.bopping{display:none;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted)}
+.bopping.show{display:inline-flex}
+.bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+
+.suggest{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;padding:0 6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;opacity:0;pointer-events:none}
+.suggest.show{opacity:1}
+.suggest.above{justify-content:flex-end}
+.suggest ul{flex:none;display:flex;flex-direction:column;list-style:none;margin:0;padding:6px 0}
+.suggest.flip ul{flex-direction:column-reverse}
+.song{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:6px 8px;border-radius:10px}
+.song.on{background:var(--fill-strong)}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+
+/* The phone's own parts: drawn by eye, not boppin's. */
+.callout{z-index:5;left:34px;padding:10px 16px;border-radius:12px;background:#2b2b2f;color:#fff;font:500 15px/1 inherit;opacity:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.callout.show{opacity:1}
+.kb{z-index:6;left:0;right:0;bottom:0;padding:52px 5px 0;background:var(--kb);border-radius:30px 30px 0 0;transform:translateY(102%)}
+.live .kb{transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.kb.up{transform:none}
+.kb .acc{display:none;position:absolute;top:8px;right:14px;gap:22px;font-size:22px;color:var(--fg);opacity:.75}
+.kb.web{padding-top:96px}
+.kb.web .acc{display:flex}
+.kb .row{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.kb .k{flex:none;width:33.5px;height:43px;border-radius:6px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.kb .k.w{width:44px;margin:0 8px;background:var(--key2);font-size:17px}
+.kb .k.n{width:90px;background:var(--key2);font-size:16px}
+.kb .k.sp{flex:1;width:auto}
+.kb .k.go{width:90px;background:#0a7aff;color:#fff}
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:none;justify-content:center;padding-top:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.status{z-index:8;top:0;left:0;right:0;height:62px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85}
+.thumb{z-index:7;inset:0;pointer-events:none;display:none;
+  background:radial-gradient(circle 400px at 432px 704px,rgba(0,170,95,.22) 0 99.4%,rgba(0,170,95,0) 100%)}
+.thumb.show{display:block}
+
+
+.stage .opts{display:grid;gap:10px;margin-top:4px}
+.opt{display:grid;gap:4px}
+.opt .lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.opt .seg{display:flex;flex-wrap:wrap}
+.opt button{min-height:32px;padding:0 10px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:500 13px/1 inherit;cursor:pointer;margin:0 -1px 0 0}
+.opt button:first-child{border-radius:9px 0 0 9px}
+.opt button:last-child{border-radius:0 9px 9px 0;margin:0}
+.opt button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.opt .hint{font-size:12px;color:var(--mut)}
+.scrub{width:100%;max-width:340px}
+.bar input[type=range]{width:220px;accent-color:#97a3ff}
+.bar .tm{min-width:64px;font-variant-numeric:tabular-nums;color:#a9abb6;text-align:right}
+/* Inside the screen. */
+.first{position:absolute;inset:0;z-index:1}
+.dim{position:absolute;inset:0;z-index:4;background:#000;opacity:0;pointer-events:none}
+.bp{position:absolute;inset:0;z-index:5;background:var(--bg) var(--grain)}
+.bp .nav{position:absolute;left:10px;top:66px;font:300 40px/1 inherit;color:#0a7aff}
+.bp .t{position:absolute;left:20px;right:20px;font-weight:700;font-size:34px;line-height:1.08;letter-spacing:-.035em}
+.bp .a{position:absolute;left:20px;font-size:19px}
+.bp .al{position:absolute;left:20px;font-size:15px;color:var(--muted)}
+.bp .rd{position:absolute;width:48px;height:48px;border-radius:50%;border:1px solid var(--line-strong)}
+.bp .rd.f{background:var(--fg);border-color:var(--fg)}
+.bp .hr{position:absolute;left:20px;right:20px;height:1px;background:var(--line)}
+.bp .ma{position:absolute;left:20px;right:20px;height:56px;display:flex;align-items:center;gap:14px;padding:0 16px 0 14px;border-radius:12px;background:var(--fill)}
+.bp .ma i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill-strong)}
+.bp .ma.more{background:none;border:1px dashed var(--line-strong);height:52px}
+.rec{position:absolute}
+.rec .platter{animation:none}
+.cv{position:absolute;inset:32%;border-radius:50%;opacity:0}
+.art-fill{background:radial-gradient(circle at 32% 28%,#ffd36b 0 6%,#ff6a3d 22%,#c4123a 48%,#3a0718 78%,#12030a)}
+.sleeve{position:absolute;z-index:7;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.fieldtext{color:var(--fg)}
+.fieldtext.mut{color:var(--muted)}
+.blank{position:absolute;inset:0;z-index:5;background:var(--bg)}
+
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>What does the record do between a paste and the Bop page?</h1>
+    <p>Three ways the record can carry the wait and end in the Bop page's sleeve, beside today's. Each starts from the layout picked in
+      <a href="https://github.com/IIxauII/boppin/issues/250">Where does the Paste box rest</a>: the Paste box above the keyboard, a link just pasted or a Suggestion about to be picked.
+      The phone on the left plays the whole motion; scrub it with the bar, slow it to ¼, and change the wait, what starts it, how the record ends and the build.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone. Positions are computed from the code's sizes (boppin.de's <code>.cover</code> and <code>.disc</code>), timings are guesses at boppin.de's own curve.
+      The iOS push is drawn as a slide from the right with the first screen moving a third of the way; boppin.de's view transition as a quarter-second cross-fade with the record as a still picture fading into a turning one.
+      The record is drawn under the sleeve throughout, which each build gets its own way (a mask on iOS, <code>zIndexInOverlay</code> on Android, a transition name on the sleeve on boppin.de).
+      The cover art is a made-up gradient.</p>
+  </header>
+
+  <section class="stage card" aria-label="The live phone">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every way, frame by frame</h2>
+  <p class="sub">Five moments of each, with the options set beside the live phone. Click a frame to load it on the live phone.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>C · Waits in the sleeve's place, ending half out, the label taking a picked Suggestion's cover at the pick.</b></p>
+    <ol>
+      <li><b>It is the one where the three builds look alike.</b> Each build carries the record by a different means
+        (<a href="https://github.com/IIxauII/boppin/issues/249">What can carry one record</a>), and each has a seam: the hand-over to the Bop page's own record on iOS, the overlay on Android,
+        a still picture fading into a turning one on boppin.de. In C the record has already done its travelling while it waits, so the flight is a few points and every seam is that small.
+        Even boppin.de without view transitions ends the same way: the Bop page's record slides out from the place the waiting one was.</li>
+      <li><b>An answer that comes at once looks right.</b> At 0.3 s, A and B turn the record from heading for the middle to heading for the sleeve, a bend in its path. In C both are the same move, cut short.</li>
+      <li><b>The Bop page that arrives is today's</b>, the record half out where it already rests and where a tap slides it further. Ending half out is one motion, as the map's direction asks; "in, then half out" is two, and "fully in" hides the record the page uses.</li>
+      <li><b>What was pasted stays in view</b> in the box at its rest, greyed, with the thumb free. B gives that up.</li>
+      <li><b>For a picked Suggestion the label can be the song's cover from the pick</b>, since the Suggestion carries it: the record that waits is already that song's. A pasted link's cover comes with the bop.</li>
+    </ol>
+    <h3>What C costs</h3>
+    <p>The record waits in the upper half of the screen, under the top row, not in its middle: "front and centre" across, not down. On iOS the system's push slides the sleeve in from the right edge across the waiting record; whether that reads as the sleeve closing over it, or needs iOS 27's cross-fade push, is for the simulator video.</p>
+    <h3>On boppin.de: carry the angle</h3>
+    <p class="muted">Not carried, the Bop page's record starts at its own angle, and the label's line jumps in the quarter second the two pictures cross. Carrying it is a few lines of script in the head of both pages (<code>pageswap</code> writes it, <code>pagereveal</code> reads it). It has to be seen in Safari before the spec relies on it.</p>
+    <h3>What the wait lengths show</h3>
+    <p class="muted">At 8 s nothing on the screen changes after the first half second but the record's turning, in every way. What the wait says after a few seconds, and whether a quick answer is held for a shortest time, stay on the map as they are.</p>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous way">←</button>
+    <span class="vname" id="vname"></span>
+    <button type="button" id="next" aria-label="Next way">→</button>
+  </div>
+  <div class="grp"><button type="button" id="play">▶ Play</button><input type="range" id="scrub" step="10" aria-label="Time"><span class="tm" id="tm"></span><button type="button" id="speed">Speed 1×</button></div>
+</nav>
+
+<template id="phone-tpl">
+  <div class="phone-wrap"><div class="phone"><div class="screen">
+    <div class="first">
+      <div class="p wm"><svg viewBox="0 -838 3030 988" aria-hidden="true"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></div>
+      <div class="p gear"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <div class="p wfoot"><span>Privacy policy and terms</span></div>
+      <div class="p field"><span class="in"></span><span class="bopping">bopping</span></div>
+      <div class="p suggest above flip"><ul></ul></div>
+    </div>
+    <div class="dim"></div>
+    <div class="p kb"><div class="acc"><span>‹</span><span>›</span><span>✓</span></div></div>
+    <div class="p safari"><span>boppin.de</span></div>
+    <div class="bp">
+      <span class="nav">‹</span>
+      <div class="t">Blinding Lights</div><div class="a">The Weeknd</div><div class="al">After Hours</div>
+      <span class="rd f"></span><span class="rd s"></span><div class="hr"></div>
+      <div class="ma"><i></i>Spotify</div><div class="ma"><i></i>Apple Music</div><div class="ma"><i></i>YouTube Music</div><div class="ma more">More music apps</div>
+    </div>
+    <div class="blank"></div>
+    <div class="p rec recB"></div>
+    <div class="p rec ghost"></div>
+    <div class="p rec recA"></div>
+    <div class="sleeve art-fill"></div>
+    <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+    <div class="p home"></div>
+  </div></div></div>
+</template>
+<script>
+
+var DISC = "<div class=\"disc\"><div class=\"platter\"><svg class=\"disc-label\" viewBox=\"0 0 200 200\"><circle class=\"lbl-bg\" cx=\"100\" cy=\"100\" r=\"100\"/><circle class=\"lbl-ring\" cx=\"100\" cy=\"100\" r=\"84\"/><path class=\"lbl-line\" d=\"M100 30v34\"/></svg><div class=\"cv art-fill\"></div></div><div class=\"sheen\"></div></div>";
+// Sizes in points, as in the layout prototype (issue 250): screen, top safe area and keyboard measured on the
+// iOS Screens reference pictures; everything else computed from the code's sizes.
+var W = 402, H = 874, TOP = 62, BOX = 64, PANEL = 292;
+var SONGS = [["Blinding Lights", "The Weeknd"], ["Blinding Lights", "Emily Dawn"], ["Blinding Lights (Country Version)", "Tebey"], ["Blinding Lights (Acoustic Version)", "Victoria Voss"], ["Blinding Lights", "Loi"]];
+var LINK = "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b";
+var PICKED = "Blinding Lights · The Weeknd";
+
+function bezier(x1, y1, x2, y2) {
+  return function (x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var t = x;
+    for (var i = 0; i < 10; i++) {
+      var cx = 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t - x;
+      var dx = 3 * x1 * (1 - t) * (1 - t) + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+      if (Math.abs(dx) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - cx / dx));
+    }
+    return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+  };
+}
+// boppin.de's own curve for the record (styles.ts: cubic-bezier(.2,.8,.2,1)).
+var ease = bezier(.2, .8, .2, 1);
+function seg(t, start, dur) { return ease(Math.min(1, Math.max(0, (t - start) / dur))); }
+function lin(t, start, dur) { return Math.min(1, Math.max(0, (t - start) / dur)); }
+function mix(a, b, p) { return a + (b - a) * p; }
+function mixPos(a, b, p) { return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), d: mix(a.d, b.d, p) }; }
+
+var opts = { wait: 2000, start: "paste", end: "half", build: "app", angle: "carried", label: "pick", speed: 1 };
+var cur = "c";
+
+// Where everything is, per build. "app" is both boppin apps; "vt" and "plain" are boppin.de in Safari with
+// and without a cross-document view transition.
+function geo(v) {
+  var app = opts.build === "app";
+  var pageBottom = app ? 840 : 790, footer = app ? 0 : 70, kbH = app ? 327 : 371, K = H - kbH;
+  var rest = pageBottom - footer - 12 - BOX, d = Math.min(480, rest + 24 - 300);
+  var g = { app: app, kbH: kbH, pageBottom: pageBottom, boxKb: K - 8 - BOX, boxRest: rest };
+  g.recRest = { x: W - d * 0.7, y: rest + 24 - d, d: d };
+  g.wmBig = { l: (W - 222) / 2, t: 168, w: 222 };
+  g.wmSmall = { l: (W - 110) / 2, t: TOP + 4, w: 110 };
+  if (v === "today") {
+    var pageH = pageBottom - TOP, td = Math.max(280, Math.min(W * 1.3, 760, pageH - 340));
+    g.recRest = { x: W - td * 0.7, y: TOP + pageH - 64 - td, d: td };
+    g.boxRest = g.wmBig.t + 72 + 33;
+    g.boxKb = g.boxRest;
+  }
+  // The Bop page: boppin.de's .cover is min(76%, 300px) wide, its record 94% of that, half out at 26%.
+  var side = 275, coverTop = app ? 134 : 104, coverLeft = (W - side) / 2, rd = side * 0.94;
+  g.cover = { x: coverLeft, y: coverTop, d: side };
+  g.inPos = { x: coverLeft + side * 0.03, y: coverTop + side * 0.03, d: rd };
+  g.halfPos = { x: g.inPos.x + rd * 0.26, y: g.inPos.y, d: rd };
+  var mid = (TOP + 48 + (app ? rest : g.boxRest)) / 2;
+  if (v === "a") { var ad = app ? 340 : 320; g.waitPos = { x: (W - ad) / 2, y: mid - ad / 2, d: ad }; }
+  else if (v === "b") { var bd = 360, bm = app ? H / 2 : (TOP + 790) / 2; g.waitPos = { x: (W - bd) / 2, y: bm - bd / 2, d: bd }; }
+  else if (v === "c") g.waitPos = g.inPos;
+  else g.waitPos = g.recRest;
+  return g;
+}
+
+var FWD = 650;
+function flightMs() { return opts.build === "vt" ? 600 : 700; }
+function endTime(v) {
+  var T = opts.wait;
+  if (v === "today" || opts.build === "plain") return T + 150 + 150 + 900 + 500;
+  return T + flightMs() + (opts.end === "inout" ? 150 + 900 : 0) + 500;
+}
+
+// Degrees per second: 30 s a turn at rest and on the Bop page, 2.4 s a turn while waiting (today's speeds).
+var SLOW = 360 / 30, FAST = 360 / 2.4;
+function omega(v, t) {
+  var T = opts.wait;
+  if (t < 0) return SLOW;
+  var up = mix(SLOW, FAST, lin(t, 0, 400));
+  if (v === "today" || t < T) return up;
+  return mix(up, SLOW, lin(t, T, flightMs()));
+}
+function angleAt(v, t, from) {
+  var a = 0, step = 8;
+  for (var s = from; s < t; s += step) a += omega(v, s) * Math.min(step, t - s) / 1000;
+  return a;
+}
+
+function state(v, t) {
+  var g = geo(v), T = opts.wait, sug = opts.start === "suggestion", today = v === "today";
+  var plain = today || opts.build === "plain", vt = !today && opts.build === "vt";
+  var s = { g: g, t: t };
+  // The first screen.
+  s.kb = t < 0 ? 0 : seg(t, 0, 400);                  // 0 up, 1 down
+  s.panel = !sug ? 0 : t < 0 ? 1 : 1 - lin(t, 0, 220);
+  s.box = t < 0 ? g.boxKb : mix(g.boxKb, today ? g.boxKb : g.boxRest, seg(t, 0, 450));
+  s.boxOp = v === "b" && t >= 0 ? 1 - lin(t, 0, 350) : 1;
+  s.wm = today ? g.wmBig : g.wmSmall;
+  s.wmOp = v === "b" && t >= 0 ? 1 - lin(t, 0, 300) : 1;
+  s.text = t < 0 ? (sug ? "typing" : "link") : (sug ? "picked" : "link");
+  s.bopping = today && t >= 0;
+  s.focus = t < 0;
+  // The Bop page arriving.
+  var land = t - T;
+  s.pageX = W; s.pageOp = 1; s.firstX = 0; s.firstOp = 1; s.dim = 0; s.blank = 0;
+  if (plain && opts.build !== "app") {
+    s.pageX = land >= 150 ? 0 : W; s.blank = land >= 0 && land < 150 ? 1 : 0; s.firstOp = land >= 0 ? 0 : 1;
+  } else if (vt) {
+    var f = land < 0 ? 0 : seg(land, 0, 250);
+    s.pageX = land < 0 ? W : 0; s.pageOp = f; s.firstOp = 1 - f;
+  } else {
+    var p = land < 0 ? 0 : seg(land, 0, 500);
+    s.pageX = W * (1 - p); s.firstX = -0.3 * W * p; s.dim = 0.18 * p;
+  }
+  // The records.
+  var fwd = function (tt) { return mixPos(g.recRest, g.waitPos, seg(tt, 0, FWD)); };
+  var at = t < 0 ? g.recRest : fwd(Math.min(t, T));
+  s.recA = null; s.recB = null; s.ghost = null;
+  var outSlide = function (start) { return mixPos(g.inPos, g.halfPos, seg(t, start, 900)); };
+  var pageRec = function (start) { var r = opts.end === "in" && !today ? g.inPos : outSlide(start); return { x: r.x + s.pageX, y: r.y, d: r.d }; };
+  if (today) {
+    var r = t < T ? at : g.recRest;
+    s.recA = { pos: { x: r.x + s.firstX, y: r.y, d: r.d }, z: 0, op: s.firstOp, angle: angleAt(v, t, -4000), cover: 0 };
+    if (land >= 0) s.recB = { pos: pageRec(T + (opts.build === "app" ? 150 : 300)), z: 6, op: s.pageOp, angle: land * SLOW / 1000, cover: 1 };
+  } else if (plain && opts.build !== "app") {
+    if (land < 150) s.recA = { pos: at, z: 0, op: s.firstOp, angle: angleAt(v, t, -4000), cover: coverAt(t) };
+    else s.recB = { pos: pageRec(T + 300), z: 6, op: 1, angle: (land - 150) * SLOW / 1000, cover: 1 };
+  } else {
+    var from = fwd(T), end = opts.end === "half" ? g.halfPos : g.inPos;
+    var pos = land < 0 ? at : mixPos(from, end, seg(land, 0, flightMs()));
+    if (land >= 0 && opts.end === "inout") pos = mixPos(pos, g.halfPos, seg(land, flightMs() + 150, 900));
+    var angle = angleAt(v, t, -4000);
+    if (vt && land >= 0) {
+      // Old side: a still picture of the record as it was; new side: the Bop page's live record.
+      s.ghost = { pos: pos, z: 6, op: 1 - lin(land, 0, 250), angle: angleAt(v, T, -4000), cover: coverAt(T) };
+      if (opts.angle !== "carried") angle = angleAt(v, t, T);
+      s.recA = { pos: pos, z: 6, op: lin(land, 0, 250), angle: angle, cover: 1 };
+    } else {
+      s.recA = { pos: pos, z: land < 0 ? 0 : 6, op: 1, angle: angle, cover: coverAt(t) };
+    }
+  }
+  function coverAt(tt) {
+    if (sug && opts.label === "pick" && !today) return tt < 0 ? 0 : lin(tt, 0, 250);
+    return tt < T ? 0 : lin(tt, T, 300);
+  }
+  s.sleeve = { x: g.cover.x + s.pageX, y: g.cover.y, d: g.cover.d, op: s.pageOp, show: land >= 0 && s.blank === 0 && (s.pageX < W) };
+  // The phase, for the line under the live phone.
+  s.phase = t < 0 ? "Before: " + (sug ? "five Suggestions, the best match next to the box" : "the link pasted into the box")
+    : t < Math.min(T, FWD) ? "Coming forward (" + (sug ? "a Suggestion picked" : "the paste") + " at 0 s)"
+    : t < T ? "Waiting for the answer"
+    : t < T + (plain ? 450 : flightMs()) ? "The bop landed at " + (T / 1000) + " s: into the sleeve"
+    : "On the Bop page";
+  return s;
+}
+
+function px(node, st) { for (var k in st) node.style[k] = st[k] + "px"; }
+
+function makePhone() {
+  var node = document.getElementById("phone-tpl").content.firstElementChild.cloneNode(true);
+  node.querySelector(".suggest ul").innerHTML = SONGS.map(function (song, i) {
+    return '<li class="song' + (i === 0 ? " on" : "") + '"><span class="song-cover' + (i === 0 ? " art-fill" : "") + '"></span><span class="song-text"><span class="song-title">' + song[0] + '</span><span class="song-artist">' + song[1] + "</span></span></li>";
+  }).join("");
+  ["recA", "recB", "ghost"].forEach(function (c) { node.querySelector("." + c).innerHTML = DISC; });
+  var key = function (c, cls) { return '<span class="k ' + (cls || "") + '">' + c + "</span>"; };
+  var row = function (inner) { return '<div class="row">' + inner + "</div>"; };
+  node.querySelector(".kb").insertAdjacentHTML("beforeend",
+    row("qwertyuiop".split("").map(function (c) { return key(c); }).join("")) +
+    row("asdfghjkl".split("").map(function (c) { return key(c); }).join("")) +
+    row(key("⇧", "w") + "zxcvbnm".split("").map(function (c) { return key(c); }).join("") + key("⌫", "w")) +
+    row(key("123", "n") + key("", "sp") + key("→", "go")));
+  return node;
+}
+
+function drawRec(el, r) {
+  if (!r) { el.style.display = "none"; return; }
+  el.style.display = "";
+  px(el, { left: r.pos.x, top: r.pos.y, width: r.pos.d, height: r.pos.d });
+  el.style.zIndex = r.z; el.style.opacity = r.op;
+  el.querySelector(".platter").style.transform = "rotate(" + (r.angle % 360).toFixed(2) + "deg)";
+  el.querySelector(".cv").style.opacity = r.cover;
+}
+
+function apply(node, v, t) {
+  var s = state(v, t), g = s.g, q = function (c) { return node.querySelector(c); };
+  var first = q(".first");
+  first.style.transform = "translateX(" + s.firstX + "px)"; first.style.opacity = s.firstOp;
+  q(".dim").style.opacity = s.dim;
+  px(q(".wm"), { left: s.wm.l, top: s.wm.t, width: s.wm.w }); q(".wm").style.opacity = s.wmOp;
+  q(".gear").style.display = g.app ? "" : "none";
+  q(".wfoot").style.display = g.app ? "none" : ""; px(q(".wfoot"), { top: g.pageBottom - 58 });
+  var field = q(".field");
+  px(field, { top: s.box }); field.style.opacity = s.boxOp; field.classList.toggle("focus", s.focus);
+  var caret = '<span class="caret"></span>';
+  q(".in").innerHTML = s.text === "typing" ? '<span class="fieldtext">blinding li</span>' + caret
+    : '<span class="fieldtext' + (t >= 0 && v !== "today" ? " mut" : "") + '">' + (s.text === "picked" ? PICKED : LINK) + "</span>";
+  q(".bopping").classList.toggle("show", s.bopping);
+  var panel = q(".suggest");
+  var below = v === "today";
+  px(panel, below ? { top: s.box + BOX + 16, height: PANEL } : { top: s.box - 8 - PANEL, height: PANEL });
+  panel.classList.toggle("above", !below); panel.classList.toggle("flip", !below);
+  panel.style.opacity = s.panel; panel.classList.toggle("show", s.panel > 0);
+  panel.querySelectorAll(".song").forEach(function (li, i) { li.style.opacity = i === 0 ? 1 : (t < 0 ? 1 : 1 - lin(t, 0, 120)); });
+  var kb = q(".kb");
+  kb.style.height = g.kbH + "px"; kb.classList.toggle("web", !g.app);
+  kb.style.transform = "translateY(" + (s.kb * 102) + "%)";
+  q(".safari").style.display = !g.app && s.kb > 0.5 && s.pageX >= W ? "flex" : "none";
+  // The Bop page.
+  var bp = q(".bp");
+  bp.style.transform = "translateX(" + s.pageX + "px)"; bp.style.opacity = s.pageOp;
+  bp.style.display = s.pageX >= W ? "none" : "";
+  q(".blank").style.display = s.blank ? "" : "none";
+  q(".nav").style.display = g.app ? "" : "none";
+  var y = g.cover.y + g.cover.d + 28;
+  px(q(".t"), { top: y }); px(q(".a"), { top: y + 46 }); px(q(".al"), { top: y + 76 });
+  px(q(".rd.f"), { top: y + 48, left: W - 20 - 48 - 56 }); px(q(".rd.s"), { top: y + 48, left: W - 20 - 48 });
+  px(q(".hr"), { top: y + 116 });
+  q(".bp").querySelectorAll(".ma").forEach(function (m, i) { px(m, { top: y + 136 + i * 64 }); });
+  drawRec(q(".recA"), s.recA); drawRec(q(".recB"), s.recB); drawRec(q(".ghost"), s.ghost);
+  var sl = q(".sleeve");
+  sl.style.display = s.sleeve.show ? "" : "none";
+  px(sl, { left: s.sleeve.x, top: s.sleeve.y, width: s.sleeve.d, height: s.sleeve.d }); sl.style.opacity = s.sleeve.op;
+  return s;
+}
+
+
+var ORDER = ["today", "a", "b", "c"];
+var VARIANTS = {
+  today: {
+    name: "Today",
+    lede: "“bopping” shows in the Paste box and the record turns faster where it rests. When the bop lands, the Bop page is pushed over the first screen and a second record slides out from behind its sleeve. Drawn on today's layout, for comparison.",
+    moves: ["The box: stays, with “bopping”.", "The record: stays, turns faster, goes away with the first screen.", "The Bop page's own record: slides out from behind the sleeve, after the page arrives."],
+    builds: [["ok", "iOS boppin app", "built"], ["ok", "Android boppin app", "specified so, not built"], ["ok", "boppin.de", "built"]],
+    pro: ["Nothing to build."],
+    con: ["Two records: the one that waited is not the one on the Bop page.", "The wait is told by a word in the box the thumb just left."]
+  },
+  a: {
+    name: "A · Front and centre",
+    lede: "The keyboard drops and the Paste box rides it back to its rest at the bottom, holding what was pasted, greyed. The record rises to the middle of the screen, larger, and turns fast. When the bop lands it flies up, smaller, into the sleeve.",
+    moves: ["The box: back to its rest, holding the link or the picked song; no “bopping”.", "The Suggestions: fold away; with “Label: at the pick”, the picked song's cover becomes the record's label.", "The wordmark: stays small in the top row.", "The record: from its rest to the middle, 340 pt wide, then up and smaller into the sleeve: the longest flight here."],
+    builds: [
+      ["ok", "iOS boppin app", "the wait is an animation inside the Paste screen; the flight is one record drawn above the <code>NavigationStack</code>, over the system's push."],
+      ["ok", "Android boppin app", "a <code>sharedElement</code> between the first screen and the Bop page."],
+      ["warn", "boppin.de", "a view transition: the record flies as a still picture fading into the Bop page's turning one. The longest flight shows that most. Without view transitions: today's slide."]
+    ],
+    pro: ["The wait is the one big thing on the screen.", "What was pasted stays in view under it."],
+    con: ["The longest flight, so the most for each build to hide: iOS's hand-over to the Bop page's record, boppin.de's still picture.", "An answer that comes at once (0.3 s) bends the path: the record turns from going to the middle to going to the sleeve."]
+  },
+  b: {
+    name: "B · Only the record",
+    lede: "Everything but the record leaves: the keyboard drops, the Paste box sinks with it and fades, the wordmark fades. The record fills the middle of the screen alone, turning fast, then flies into the sleeve.",
+    moves: ["The box and the wordmark: fade out.", "The Suggestions: fold away.", "The record: to the middle, 360 pt wide, then into the sleeve, as in A."],
+    builds: [
+      ["ok", "iOS boppin app", "as A. The Paste screen must be back at rest under the Bop page, which a back swipe shows."],
+      ["ok", "Android boppin app", "as A."],
+      ["warn", "boppin.de", "as A: the still picture in flight shows most here."]
+    ],
+    pro: ["The plainest wait: nothing else to look at."],
+    con: ["Nothing says what was pasted while it waits: 8 s of a turning record on an empty screen.", "With Reduce Motion the screen holds a still record and nothing else.", "The same long flight as A, and the same bent path at 0.3 s."]
+  },
+  c: {
+    name: "C · Waits in the sleeve's place", rec: true,
+    lede: "The keyboard drops and the Paste box rides it back to its rest, holding what was pasted, greyed. The record rises straight to where the Bop page's sleeve will be and turns fast there. When the bop lands, the Bop page arrives around it and the sleeve closes over it.",
+    moves: ["The box: back to its rest, holding the link or the picked song; no “bopping”.", "The Suggestions: fold away; the picked song's cover can become the label at once.", "The wordmark: stays small in the top row.", "The record: from its rest up to the sleeve's place, 258 pt wide; when the bop lands it moves only from the middle of the sleeve to its end: half out, or in."],
+    builds: [
+      ["ok", "iOS boppin app", "as A, with almost no flight for the hand-over to hide. The system's push slides the sleeve in from the right, across the record: to be seen on a simulator."],
+      ["ok", "Android boppin app", "as A."],
+      ["ok", "boppin.de", "the still picture moves a few points, so it barely shows. Without view transitions it ends as today: the Bop page's record slides out from where this one waited."]
+    ],
+    pro: ["The shortest flight: each build's seam (iOS's hand-over, Android's overlay, boppin.de's still picture) has almost nothing to hide.", "An answer at once doesn't bend the path: going to the wait and going to the sleeve are one move.", "The Bop page that arrives is today's, the record where it rests now.", "What was pasted stays in view, as in A."],
+    con: ["The record waits in the upper half, under the top row, not in the middle of the screen.", "On iOS the push slides the sleeve over the waiting record from the right edge; iOS 27's cross-fade push would fade it in instead."]
+  }
+};
+
+var OPTS = [
+  ["wait", "The answer comes after", [[300, "0.3 s"], [2000, "2 s"], [8000, "8 s"]]],
+  ["start", "What starts it", [["paste", "a pasted link"], ["suggestion", "a picked Suggestion"]]],
+  ["end", "How the record ends", [["half", "half out, as today"], ["in", "fully in"], ["inout", "in, then half out"]]],
+  ["label", "The label becomes the cover", [["pick", "at the pick"], ["land", "when the bop lands"]], "For a picked Suggestion only: a pasted link's cover is known when the bop lands."],
+  ["build", "Build", [["app", "boppin apps"], ["vt", "boppin.de"], ["plain", "boppin.de, no view transitions"]], "boppin.de: a cross-document view transition, the record a still picture in flight."],
+  ["angle", "boppin.de: the record's angle", [["carried", "carried over"], ["lost", "not carried"]], "Carried: passed through sessionStorage from pageswap to pagereveal."]
+];
+
+var live = makePhone();
+document.getElementById("live").appendChild(live);
+function fitLive() { live.style.setProperty("--s", Math.max(0.5, Math.min(0.8, (window.innerHeight - 190) / 890)).toFixed(3)); }
+fitLive(); window.addEventListener("resize", fitLive);
+
+document.getElementById("opts").innerHTML = OPTS.map(function (o) {
+  return '<div class="opt"><span class="lab">' + o[1] + '</span><div class="seg" data-opt="' + o[0] + '">' +
+    o[2].map(function (c) { return '<button type="button" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>" +
+    (o[3] ? '<span class="hint">' + o[3] + "</span>" : "") + "</div>";
+}).join("");
+
+var FRAMES = [
+  ["Before", function () { return -1; }],
+  ["Coming forward", function () { return Math.min(250, opts.wait - 1); }],
+  ["Waiting", function () { return opts.wait - 1; }],
+  ["Landing", function () { return opts.wait + 250; }],
+  ["Bop page", function (v) { return endTime(v); }]
+];
+var cells = [];
+ORDER.forEach(function (v) {
+  var V = VARIANTS[v], row = document.createElement("section");
+  row.className = "vrow card"; row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="vchips">' +
+    V.builds.map(function (b) { return '<span class="chip ' + b[0] + '">' + b[1] + ": " + { ok: "can", warn: "can, with a seam", no: "can't" }[b[0]] + "</span>"; }).join("") + '</div><div class="strip"></div>';
+  FRAMES.forEach(function (f, i) {
+    var cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", V.name + ", " + f[0] + ": load on the live phone");
+    var phone = makePhone();
+    cell.appendChild(phone);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap"><b>' + (i + 1) + " · " + f[0] + '</b><span class="when"></span></p>');
+    cell.addEventListener("click", function () { select(v); clock = f[1](v); stopPlay(); draw(); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    row.querySelector(".strip").appendChild(cell);
+    cells.push({ node: phone, v: v, f: f, cap: cell.querySelector(".when") });
+  });
+  document.getElementById("sheets").appendChild(row);
+});
+
+var clock = -600, playing = false, last = 0;
+var scrub = document.getElementById("scrub");
+function fmt(ms) { return (ms < 0 ? "−" : "") + (Math.abs(ms) / 1000).toFixed(2) + " s"; }
+
+function draw() {
+  var s = apply(live, cur, clock);
+  scrub.min = -600; scrub.max = endTime(cur); scrub.value = clock;
+  document.getElementById("tm").textContent = fmt(clock);
+  document.getElementById("stateline").innerHTML = "<b>" + VARIANTS[cur].name + "</b> · " + fmt(clock) + "<br>" + s.phase + ".";
+}
+function drawAll() {
+  cells.forEach(function (c) { var t = c.f[1](c.v); apply(c.node, c.v, t); c.cap.textContent = " at " + fmt(t); });
+  var V = VARIANTS[cur];
+  var list = function (items) { return "<ul>" + items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>"; };
+  document.getElementById("vname").textContent = V.name;
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+    "<h4>What moves</h4>" + list(V.moves) +
+    '<h4>Which build can follow</h4><div class="builds">' + V.builds.map(function (b) {
+      return '<div class="build"><span class="chip ' + b[0] + '">' + { ok: "can", warn: "with a seam", no: "can't" }[b[0]] + "</span><b>" + b[1] + '</b><span class="what">' + b[2] + "</span></div>";
+    }).join("") + "</div><h4>For</h4>" + list(V.pro) + "<h4>Against</h4>" + list(V.con);
+  document.querySelectorAll("[data-opt]").forEach(function (seg) {
+    seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(String(opts[seg.dataset.opt]) === b.dataset.v)); });
+  });
+  document.querySelectorAll(".vrow").forEach(function (r) { r.classList.toggle("picked", r.dataset.v === cur); });
+  document.getElementById("speed").textContent = opts.speed === 1 ? "Speed 1×" : "Speed ¼×";
+  draw();
+}
+
+function frame(now) {
+  if (!playing) return;
+  clock += (now - last) * opts.speed; last = now;
+  if (clock > endTime(cur) + 700) clock = -600;
+  draw();
+  requestAnimationFrame(frame);
+}
+function startPlay() { playing = true; last = performance.now(); document.getElementById("play").textContent = "■ Stop"; requestAnimationFrame(frame); }
+function stopPlay() { playing = false; document.getElementById("play").textContent = "▶ Play"; }
+function select(v) { cur = v; try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch (e) {} drawAll(); }
+function step(by) { select(ORDER[(ORDER.indexOf(cur) + by + ORDER.length) % ORDER.length]); clock = -600; if (!playing) draw(); }
+
+document.getElementById("prev").addEventListener("click", function () { step(-1); });
+document.getElementById("next").addEventListener("click", function () { step(1); });
+document.getElementById("play").addEventListener("click", function () { if (playing) stopPlay(); else { if (clock >= endTime(cur)) clock = -600; startPlay(); } });
+document.getElementById("speed").addEventListener("click", function () { opts.speed = opts.speed === 1 ? 0.25 : 1; drawAll(); });
+scrub.addEventListener("input", function () { stopPlay(); clock = +scrub.value; draw(); });
+document.getElementById("opts").addEventListener("click", function (e) {
+  var b = e.target.closest("button"), seg = e.target.closest("[data-opt]");
+  if (!b || !seg) return;
+  var k = seg.dataset.opt; opts[k] = k === "wait" ? +b.dataset.v : b.dataset.v;
+  clock = Math.min(clock, endTime(cur)); drawAll();
+});
+live.addEventListener("click", function () { if (playing) stopPlay(); else { if (clock >= endTime(cur)) clock = -600; startPlay(); } });
+document.addEventListener("keydown", function (e) {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === " ") { e.preventDefault(); document.getElementById("play").click(); }
+});
+var first = location.hash.slice(1);
+if (VARIANTS[first]) cur = first;
+drawAll();
+var q = new URLSearchParams(location.search);
+if (q.has("t")) clock = +q.get("t");
+["wait", "start", "end", "label", "build", "angle"].forEach(function (k) { if (q.has(k)) opts[k] = k === "wait" ? +q.get(k) : q.get(k); });
+drawAll();
+if (!q.has("t")) startPlay();
+
+</script>
+</body>
+</html>
