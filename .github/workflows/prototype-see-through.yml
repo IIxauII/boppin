@@ -1,0 +1,222 @@
+# PROTOTYPE for #242, never merged: does a see-through, full-screen share entry hold on iOS 26 and 27?
+# Runs on each push to the prototype's own branch: builds the boppin app with five throwaway extensions, has the
+# UI test share to each from Safari on an iOS 27 and an iOS 26 simulator, and saves a clip and pictures per run
+# with what each extension said of how iOS presented it.
+name: Prototype see-through
+
+on:
+  push:
+    branches: [prototype/see-through-share-entry]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-see-through
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  STAND_IN: http://localhost:8787
+
+jobs:
+  # Built once with Xcode 27.2, as a release is; the iOS 26 job has an older Xcode and only runs the products.
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_SCREENS_RUN=YES
+
+      # A tarball keeps the app bundles' symlinks and modes, which an artifact's files lose.
+      - name: Pack the products
+        run: tar -czf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build" Products
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prototype-see-through-products
+          path: ${{ runner.temp }}/products.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  share:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ios27
+            runner: xcode-27
+            xcode: /Applications/Xcode_27.2.app/Contents/Developer
+            major: "27."
+          # macos-26 has the iOS 26 simulator: on xcode-27 its download finished but no job using it did (#17).
+          - name: ios26
+            runner: macos-26
+            xcode: ""
+            major: "26."
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      DEVICE: iPhone 17
+      MAJOR: ${{ matrix.major }}
+      XCODE: ${{ matrix.xcode }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: prototype-see-through-products
+          path: ${{ runner.temp }}
+
+      - name: Unpack the products
+        run: |
+          if [ -n "$XCODE" ]; then echo "DEVELOPER_DIR=$XCODE" >> "$GITHUB_ENV"; export DEVELOPER_DIR="$XCODE"; fi
+          mkdir -p "$RUNNER_TEMP/DerivedData/Build" "$OUT/looked-at" "$OUT/clips"
+          tar -xzf "$RUNNER_TEMP/products.tgz" -C "$RUNNER_TEMP/DerivedData/Build"
+          echo "$GITHUB_SHA" > "$OUT/commit.txt"
+          xcodebuild -version | tee "$OUT/xcode.txt"
+
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg device "$DEVICE" --arg major "$MAJOR" \
+            '[.runtimes[] | select(.platform == "iOS" and (.version | startswith($major)) and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))]
+             | sort_by(.version | split(".") | map(tonumber)) | last | .identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No iOS $MAJOR simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; xcrun simctl list devicetypes; exit 1; }
+          echo "$runtime" | tee "$OUT/runtime.txt"
+          udid="$(xcrun simctl create boppin-prototype "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl ui "$udid" appearance light
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          echo "On the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the helper
+        run: |
+          node tools/prototype-see-through/helper.mjs 8788 "$UDID" "$OUT" > "$OUT/helper.log" 2>&1 &
+          curl --silent --show-error --retry 30 --retry-max-time 30 --retry-connrefused --retry-delay 1 --output /dev/null "http://localhost:8788/run?name=none"
+
+      # As in iOS Screens: Safari's first launch on a simulator just booted has taken over a minute.
+      - name: Open Safari once
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          asked() { grep -c 'GET /api/v1/music-apps' "$OUT/stand-in.log" || true; }
+          opened=no
+          for _ in 1 2 3; do
+            if xcrun simctl openurl "$UDID" "$STAND_IN/api/v1/music-apps"; then opened=yes; break; fi
+            sleep 5
+          done
+          if [ "$opened" = yes ]; then
+            for _ in $(seq 120); do
+              [ "$(asked)" -lt 2 ] || break
+              sleep 1
+            done
+          fi
+          xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
+
+      # No recording of the whole session: simctl keeps one recording at a time, and each run has its own clip.
+      - name: Share to each
+        timeout-minutes: 45
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" TEST_RUNNER_STAND_IN="$STAND_IN" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            -only-testing:UITests/PrototypeSeeThrough \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 1200 \
+            -maximum-test-execution-time-allowance 1200 \
+            -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
+
+      - name: Stop the last clip
+        if: always()
+        run: |
+          curl --silent --max-time 20 "http://localhost:8788/record/stop" || true
+          ls -la "$OUT" "$OUT/clips" "$OUT/looked-at" || true
+
+      - name: Save the clips, pictures and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prototype-see-through-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
+
+  # On Linux, where ffmpeg is a package away.
+  cut:
+    needs: share
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Install ffmpeg
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core; }
+          ffmpeg -hide_banner -version | head -n 1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: prototype-see-through-ios*
+          path: runs
+
+      - name: Cut the clips and pictures
+        run: |
+          for name in ios27 ios26; do
+            [ -d "runs/prototype-see-through-$name" ] || { echo "no files for $name"; continue; }
+            node tools/prototype-see-through/cut.mjs "runs/prototype-see-through-$name" cut "$name"
+            mkdir -p "cut/said/$name"
+            cp "runs/prototype-see-through-$name"/*.jsonl "runs/prototype-see-through-$name"/*.txt "cut/said/$name/" || true
+          done
+          ls -la cut cut/sheets cut/strips || true
+
+      - name: Save the cut clips and pictures to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prototype-see-through-cut
+          path: cut/
+          if-no-files-found: error

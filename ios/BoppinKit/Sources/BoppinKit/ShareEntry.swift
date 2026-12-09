@@ -29,6 +29,8 @@ public final class ShareEntry {
     public nonisolated static let givesUpAfter = Duration.seconds(15)
 
     public private(set) var state = State.bopping
+    /// PROTOTYPE for #242, never merged: the bop that was made, for the Second share sheet's header to name its song.
+    public private(set) var made: Bop?
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let sleep: Sleep
@@ -61,6 +63,7 @@ public final class ShareEntry {
         state = .bopping
         switch await answerOrGiveUp(shared) {
         case .made(let bop, _):
+            made = bop
             state = .handingOver(PassOn(bop).link)
         case .refused(let refusal):
             state = .refused(refusal)
