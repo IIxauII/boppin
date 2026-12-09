@@ -28,8 +28,8 @@ android {
     }
 }
 
-// Nothing here runs on the Linux machine, so a failing test is read in the Build run's log:
-// the whole failure goes there, not only the line it failed on.
+// A failing test is read in the Android Build run's log: the whole failure goes there, not only
+// the line it failed on.
 tasks.withType<Test>().configureEach {
     testLogging {
         exceptionFormat = TestExceptionFormat.FULL
