@@ -226,8 +226,8 @@ private fun loadedCover(url: String?): Painter? {
 
 private const val COVER_ATTEMPTS = 4
 
-// The widest sleeve, 400 dp on a large window, at a phone's densest screens: a music app's 3000-pixel cover is cut
-// down to it.
+// The widest sleeve boppin.de draws, 400 px in its two columns (#210), at a phone's densest screens: a music app's
+// 3000-pixel cover is cut down to it.
 private const val COVER_PIXELS = 1200
 
 /** boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded. */
@@ -333,7 +333,7 @@ private fun MoreMusicApps(links: List<MusicAppLink>) {
                             style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
                         )
                     }
-                    .clickable { open = !open }
+                    .clickable(role = Role.Button) { open = !open }
                     // A <details> on boppin.de, which says whether it is open; a row doesn't on its own.
                     .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = 14.dp, end = 16.dp),

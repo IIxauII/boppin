@@ -12,11 +12,15 @@ import android.net.Uri
 object LinkOut {
     fun intent(url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
 
-    /** Nothing happens when nothing on the device opens it, as on a phone with no browser left. */
+    /**
+     * Nothing happens when nothing on the device opens it, as on a phone with no browser left, or when the app that
+     * claims it won't be opened by others: the address comes from the Worker, so any app may claim it.
+     */
     fun open(context: Context, url: String) {
         try {
             context.startActivity(intent(url))
         } catch (_: ActivityNotFoundException) {
+        } catch (_: SecurityException) {
         }
     }
 }
