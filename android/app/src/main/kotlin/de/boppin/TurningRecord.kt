@@ -1,0 +1,133 @@
+package de.boppin
+
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
+ * glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast or
+ * back. It stands still in a Screens run, so its pictures compare, and when the person has turned animations off.
+ */
+@Composable
+fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val still = remember { BuildConfig.SCREENS_RUN || Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    var tapped by remember { mutableStateOf(false) }
+    var degrees by remember { mutableFloatStateOf(0f) }
+    val fast by rememberUpdatedState(playing || tapped)
+    if (!still) {
+        LaunchedEffect(Unit) {
+            val turntable = Turntable()
+            while (true) {
+                withFrameNanos { now -> degrees = turntable.angle(now / 1e9, if (fast) Turntable.PLAYING else Turntable.IDLE).toFloat() }
+            }
+        }
+    }
+    val dark = isSystemInDarkTheme()
+    Spacer(
+        modifier
+            .clip(CircleShape)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped }
+            .clearAndSetSemantics {}
+            // The sheen dodges the vinyl it is drawn over, not the screen behind the record.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val diameter = min(size.width, size.height)
+                val r = diameter / 2
+                val middle = Offset(size.width / 2, size.height / 2)
+                val dp = density
+                val groove = Color.White.copy(alpha = if (dark) 0.08f else 0.07f)
+                val grooves = generateSequence(0f) { it + 3 * dp }.takeWhile { it < r }.filter { radius -> grooveBands.any { (radius / r).toDouble() in it } }.toList()
+                // The dust lies as boppin.de places it on a record of this size in CSS pixels, which are dp here.
+                val dust = Dust(diameter / dp.toDouble())
+                val scratch =
+                    Path().apply {
+                        for (step in 0..8) {
+                            val a = dust.scratch.start + dust.scratch.length * step / 8
+                            val x = (dust.scratch.radius * cos(a)).toFloat() * dp
+                            val y = (dust.scratch.radius * sin(a)).toFloat() * dp
+                            if (step == 0) moveTo(x, y) else lineTo(x, y)
+                        }
+                    }
+                val ring =
+                    Path().apply {
+                        fillType = PathFillType.EvenOdd
+                        addOval(Rect(middle, r * 0.955f))
+                        addOval(Rect(middle, r * 0.38f))
+                    }
+                val sheenBrush = Brush.sweepGradient(*sheen, center = middle)
+                // The label, drawn in its own 200-unit square as boppin.de's SVG is.
+                val unit = diameter * 0.36f / 200
+                onDrawBehind {
+                    drawCircle(BoppinColors.vinyl, r, center)
+                    for (radius in grooves) drawCircle(groove, radius + dp / 2, center, style = Stroke(dp))
+                    translate(center.x, center.y) {
+                        rotate(degrees, pivot = Offset.Zero) {
+                            drawPath(scratch, Color.White.copy(alpha = 0.12f), style = Stroke(0.5f * dp))
+                            for (speck in dust.specks) {
+                                drawCircle(Color.White.copy(alpha = speck.opacity.toFloat()), speck.radius.toFloat() * dp, Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp))
+                            }
+                            drawCircle(Color.White, 100 * unit, Offset.Zero)
+                            drawCircle(BoppinColors.vinyl.copy(alpha = 0.25f), 84 * unit, Offset.Zero, style = Stroke(unit))
+                            drawLine(BoppinColors.vinyl, Offset(0f, -70 * unit), Offset(0f, -36 * unit), strokeWidth = 2 * unit, cap = StrokeCap.Round)
+                        }
+                    }
+                    // Colour dodge needs Android 10; drawn plainly before it, the sheen would be grey bands.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        // CSS's conic gradient starts at the top; Compose's sweep at the right.
+                        rotate(-35f - 90f, pivot = center) { drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge) }
+                    }
+                    drawCircle(BoppinColors.vinyl, diameter * 0.014f, center)
+                    if (dark) drawCircle(Color.White.copy(alpha = 0.2f), r - dp / 2, center, style = Stroke(dp))
+                }
+            },
+    )
+}
+
+/** Where the grooves show, as fractions of the radius; the vinyl between them is plain. */
+private val grooveBands = listOf(0.424..0.61, 0.627..0.79, 0.804..0.955)
+
+private val sheen =
+    arrayOf(
+        0.02f to Color.Transparent,
+        0.08f to Color(0xFFAAAAAA),
+        0.15f to Color.Transparent,
+        0.49f to Color.Transparent,
+        0.58f to Color(0xFF969696),
+        0.66f to Color.Transparent,
+    )

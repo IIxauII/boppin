@@ -1,5 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="emptyPasteBox">Nothing to convert yet.</string>
+    <string name="pasteTooLong">That\'s too long to be a song link.</string>
+    <string name="notALink">That doesn\'t look like a link.</string>
+    <string name="unknownSite">boppin doesn\'t know that site.</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="notASourceMusicApp">%1$s links can\'t be converted yet.</string>
+    <string name="boppinLinkNotABop">That boppin link doesn\'t point to a song.</string>
+    <string name="noSuchBop">That boppin link doesn\'t exist any more.</string>
+    <string name="notASong">boppin converts single songs for now, not albums, playlists or artists.</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="notASongLink">That %1$s link doesn\'t point to a song.</string>
+    <string name="musicAppShortLinkNotASong">That short link doesn\'t lead to a song.</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="musicAppHasNoSong">%1$s doesn\'t have a song at that link.</string>
+    <!-- %1$s is {isrc}. -->
+    <string name="isrcNotFound">boppin couldn\'t find a song with the ISRC %1$s.</string>
+    <string name="songNotFound">boppin couldn\'t find this song.</string>
+    <string name="musicAppNotAnswering">A music service isn\'t answering right now. Try again in a minute.</string>
+    <string name="lookFailed">A music service didn\'t answer. Try again in a minute.</string>
+    <string name="noSuchEndpoint">boppin can\'t answer that. Updating boppin may help.</string>
+    <string name="appTooOld">This version of boppin no longer works. Update boppin to keep using it.</string>
+    <string name="noConnection">No connection. Check that you\'re online, then try again.</string>
+    <string name="tryAgain">Try again</string>
+    <!-- %1$s is {musicApps}. -->
+    <string name="pasteInsteadSongLink">Paste a %1$s song link.</string>
+    <!-- %1$s is {musicApps}. -->
+    <string name="pasteInsteadSongLinkAn">Paste an %1$s song link.</string>
+    <!-- %1$s is {musicApps}. -->
+    <string name="pasteInsteadSongLinkOrSong">Paste a %1$s song link, or search for a song.</string>
+    <!-- %1$s is {musicApps}. -->
+    <string name="pasteInsteadSongLinkOrSongAn">Paste an %1$s song link, or search for a song.</string>
+    <!-- %1$s is {musicApp}, %2$s is {musicApps}. -->
+    <string name="musicAppsOr">%2$s or %1$s</string>
     <string name="pasteBoxPlaceholder">Paste a link or search</string>
+    <string name="pasteBoxBopping">bopping</string>
+    <string name="copyLink">Copy link</string>
+    <string name="copied">Copied</string>
+    <string name="share">Share</string>
 </resources>

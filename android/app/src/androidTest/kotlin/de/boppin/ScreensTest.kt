@@ -1,9 +1,24 @@
 package de.boppin
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,14 +31,67 @@ import org.junit.runner.RunWith
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ScreensTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    /** How long a pasted link waits for its answer: the first request from an emulator just booted can be slow. */
+    private val answerTimeoutMillis = 30_000L
+
+    // Cleared with the app's data before each test. Without it Android 17 lets no connection reach the stand-in, and
+    // a paste ends in "No connection" (app/src/debug/AndroidManifest.xml). Older Android has no such permission.
+    @Before
+    fun reachTheStandIn() {
+        if (Build.VERSION.SDK_INT < 37) return
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
+    }
+
+    /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
     @Test
-    fun theLaunchScreen() {
+    fun theStandInServesTheSavedAnswers() {
+        if (picturesOnly) return
+        val request = Request.Builder().url("${BuildConfig.API_BASE}/api/v1/music-apps").build()
+        OkHttpClient().newCall(request).execute().use { assertEquals(200, it.code) }
+    }
+
+    @Test
+    fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
-        compose.capture("launch")
+        compose.capture("paste-box")
+    }
+
+    @Test
+    fun aRefusalUnderThePasteBox() {
+        paste("paste/v1/bops/not-a-source-music-app")
+        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
+        compose.capture("paste-box-refusal")
+    }
+
+    @Test
+    fun theMakersBopPage() {
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
+        compose.capture("bop-page-maker")
+    }
+
+    /**
+     * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
+     * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
+     * would arrive a character at a time and wait for Return.
+     */
+    private fun paste(answer: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
+            clipboard.setPrimaryClip(ClipData.newPlainText("link", "https://stand-in.test/$answer"))
+        }
+        val box = compose.onNodeWithTag("paste-box")
+        box.performClick()
+        box.performSemanticsAction(SemanticsActions.PasteText)
     }
 }
