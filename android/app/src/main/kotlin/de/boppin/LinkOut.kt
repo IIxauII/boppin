@@ -1,0 +1,22 @@
+package de.boppin
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+
+/**
+ * A link that leaves the boppin app: the system opens it in the app that claims its address, a music app for its own
+ * links, or else in the browser. Never in a browser inside the boppin app.
+ */
+object LinkOut {
+    fun intent(url: String): Intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+
+    /** Nothing happens when nothing on the device opens it, as on a phone with no browser left. */
+    fun open(context: Context, url: String) {
+        try {
+            context.startActivity(intent(url))
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+}

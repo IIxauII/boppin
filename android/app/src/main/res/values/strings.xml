@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="privacyLink">Privacy and terms</string>
     <string name="emptyPasteBox">Nothing to convert yet.</string>
     <string name="pasteTooLong">That\'s too long to be a song link.</string>
     <string name="notALink">That doesn\'t look like a link.</string>
@@ -36,6 +37,17 @@
     <string name="musicAppsOr">%2$s or %1$s</string>
     <string name="pasteBoxPlaceholder">Paste a link or search</string>
     <string name="pasteBoxBopping">bopping</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="openIn">Open in %1$s</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="searchIn">%1$s search</string>
+    <string name="moreMusicApps">More apps</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <!-- %1$s is {song}. -->
+    <string name="coverArtFor">Cover art for %1$s</string>
+    <!-- %1$s is {album}. -->
+    <string name="coverOf">Cover of %1$s</string>
     <string name="copyLink">Copy link</string>
     <string name="copied">Copied</string>
     <string name="share">Share</string>

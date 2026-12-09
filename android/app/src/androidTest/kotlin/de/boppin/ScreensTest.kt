@@ -7,12 +7,17 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.OkHttpClient
@@ -77,6 +82,23 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
         compose.capture("bop-page-maker")
+    }
+
+    /**
+     * A music app no boppin app has a mark for shows in its place with the neutral mark and its name, and More apps
+     * opens in place to show the rest, the footer under them.
+     */
+    @Test
+    fun theBopPageWithMoreAppsOpen() {
+        paste("bop/v1/bops/unknown-music-app")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
+        compose.onNodeWithText("More apps").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNodeWithText("Privacy and terms").performScrollTo()
+        // To the very end, so the picture is the same however far a scroll carries.
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.capture("bop-page-more-apps")
     }
 
     /**
