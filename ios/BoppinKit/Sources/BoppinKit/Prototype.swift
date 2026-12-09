@@ -29,7 +29,7 @@ public enum Prototype {
     /// The scheme of the address the app flow's action opens the boppin app with.
     public static let scheme = "boppin-prototype"
 
-    public static func openingLink(shared: String, loaded: Date) -> URL? {
+    public static func openingLink(shared: String, loaded: Date, scheme: String = scheme) -> URL? {
         var link = URLComponents()
         link.scheme = scheme
         link.host = "share"

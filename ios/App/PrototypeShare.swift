@@ -30,9 +30,9 @@ import UIKit
             await box.pick(opened.shared)
             // Not from the Bop page's own appearing: a Bop page already showing is swapped for the new one, and
             // may never appear again.
-            if let bop = box.state.made {
+            // PROTOTYPE for #254: Open in boppin lands on the Bop page and opens no share sheet.
+            if box.state.made != nil {
                 Prototype.mark("bop-made")
-                openTheShareSheet(with: PassOn(bop).link)
             } else {
                 Prototype.mark("bop-refused")
             }

@@ -1,34 +1,35 @@
 import XCTest
 
-/// PROTOTYPE for #235, never merged. Share boppin link both ways from Safari's share sheet, each several times:
-/// in the share sheet's card ("Share boppin link (card)"), and through the boppin app ("Share boppin link
-/// (app)"). The run's helper (`../tools/prototype-share-flows/helper.mjs`) records a clip per run and keeps the
-/// times: this test's tap, and what the actions and the boppin app say of their own steps.
+/// PROTOTYPE for #254, never merged. Open in boppin from Safari's share sheet, several ways: showing nothing,
+/// showing a card on the way, and with an open call that fails. The run's helper
+/// (`../tools/prototype-share-flows/helper.mjs`) records a clip per run and keeps the times: this test's tap, and
+/// what the action and the boppin app say of their own steps.
 final class PrototypeShareFlows: XCTestCase {
-    private enum Flow: String {
-        case card, app
-
-        var action: String { "Share boppin link (\(rawValue))" }
-    }
-
     private struct Run {
         let name: String
+        /// What the action shows: `nothing`, `card` on the way, or `late`, a card only once the open call failed.
+        let way: String
+        /// Whether the action opens an address no app takes, so the open call fails.
+        let nowhere: Bool
         /// Whether the boppin app and its actions are ended first, so nothing of boppin is running at the tap.
         let cold: Bool
-        /// How long both flows wait before asking for the bop, in milliseconds: boppin.de's answer, stood in for.
-        let hold: Int
     }
 
     private let runs = [
-        Run(name: "cold-1", cold: true, hold: 0),
-        Run(name: "warm-1", cold: false, hold: 0),
-        Run(name: "warm-2", cold: false, hold: 0),
-        Run(name: "warm-3", cold: false, hold: 0),
-        Run(name: "cold-2", cold: true, hold: 0),
-        Run(name: "slow-cold", cold: true, hold: 1500),
-        Run(name: "slow-warm", cold: false, hold: 1500),
+        Run(name: "nothing-cold", way: "nothing", nowhere: false, cold: true),
+        Run(name: "nothing-warm-1", way: "nothing", nowhere: false, cold: false),
+        Run(name: "nothing-warm-2", way: "nothing", nowhere: false, cold: false),
+        Run(name: "card-warm-1", way: "card", nowhere: false, cold: false),
+        Run(name: "card-warm-2", way: "card", nowhere: false, cold: false),
+        Run(name: "card-cold", way: "card", nowhere: false, cold: true),
+        Run(name: "nothing-fails", way: "nothing", nowhere: true, cold: false),
+        Run(name: "late-fails-1", way: "late", nowhere: true, cold: false),
+        Run(name: "late-fails-2", way: "late", nowhere: true, cold: false),
+        Run(name: "late-fails-cold", way: "late", nowhere: true, cold: true),
+        Run(name: "card-fails", way: "card", nowhere: true, cold: false),
     ]
 
+    private let title = "Share boppin link (app)"
     private let helper = "http://localhost:8788"
 
     override func setUpWithError() throws {
@@ -36,15 +37,7 @@ final class PrototypeShareFlows: XCTestCase {
         continueAfterFailure = true
     }
 
-    @MainActor func test1InTheCard() async throws {
-        try await share(.card)
-    }
-
-    @MainActor func test2ThroughTheBoppinApp() async throws {
-        try await share(.app)
-    }
-
-    @MainActor private func share(_ flow: Flow) async throws {
+    @MainActor func testOpenInBoppin() async throws {
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
         let app = XCUIApplication()
         // Opened once, so the share sheet lists boppin's entries.
@@ -52,9 +45,9 @@ final class PrototypeShareFlows: XCTestCase {
         let safari = XCUIApplication.safari
         var first = true
         for run in runs {
-            let name = "\(flow.rawValue)-\(run.name)"
-            let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps\(run.hold > 0 ? "?hold=\(run.hold)" : "")"))
-            await once(flow, run, named: name, page: page, first: first, app: app, safari: safari)
+            let asks = "way=\(run.way)\(run.nowhere ? "&open=nowhere" : "")"
+            let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps?\(asks)"))
+            await once(run, page: page, first: first, app: app, safari: safari)
             first = false
         }
         await tell("record/stop")
@@ -63,13 +56,13 @@ final class PrototypeShareFlows: XCTestCase {
         XCUIDevice.shared.press(.home)
     }
 
-    @MainActor private func once(_ flow: Flow, _ run: Run, named name: String, page: URL, first: Bool, app: XCUIApplication, safari: XCUIApplication) async {
+    @MainActor private func once(_ run: Run, page: URL, first: Bool, app: XCUIApplication, safari: XCUIApplication) async {
+        let name = run.name
         await tell("run?name=\(name)")
-        let action = openSafarisShareSheet(on: page, in: safari, first: first, showing: flow.action)
+        let action = openSafarisShareSheet(on: page, in: safari, first: first, showing: title)
         lookAt("\(name)-1-first-sheet")
-        if first { keepTree(of: safari, as: "\(name)-first-sheet") }
         guard action.exists, action.isHittable else {
-            XCTFail("\(flow.action) isn't in Safari's share sheet for \(name)")
+            XCTFail("\(title) isn't in Safari's share sheet for \(name)")
             safari.terminate()
             return
         }
@@ -85,33 +78,50 @@ final class PrototypeShareFlows: XCTestCase {
         action.tap()
         mark("tap-after")
 
-        // The card's Second share sheet is Safari's to show; the app flow's is the boppin app's own.
-        let host = flow == .card ? safari : app
-        let sheet = host.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
-        var seen = sheet.waitForExistence(timeout: 15)
-        if !seen, action.exists, action.isHittable {
-            // A tap while the sheet still drew was lost on iOS 26: this run's time then counts from the second tap.
-            mark("tap-again")
-            action.tap()
-            mark("tap-after")
+        if run.nowhere {
+            await afterAFailedOpen(run, safari: safari)
+            return
         }
-        seen = seen || sheet.waitForExistence(timeout: 30)
-        mark(seen ? "sheet-seen" : "sheet-never-seen")
-        XCTAssertTrue(seen, "no share sheet with the short link for \(name)")
+        let song = app.staticTexts["Never Gonna Give You Up"]
+        let seen = song.waitForExistence(timeout: 60)
+        mark(seen ? "bop-page-seen" : "bop-page-never-seen")
+        XCTAssertTrue(seen, "no Bop page for \(name)")
         try? await Task.sleep(for: .seconds(2))
-        lookAt("\(name)-2-second-sheet")
-        if first { keepTree(of: host, as: "\(name)-second-sheet") }
+        lookAt("\(name)-2-bop-page")
+        await tell("record/stop")
+        // Back at the Paste box, so the next run's Bop page is its own.
+        if seen { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        try? await Task.sleep(for: .seconds(1))
+        // What the music app is left showing.
+        safari.activate()
+        _ = safari.wait(for: .runningForeground, timeout: 15)
+        try? await Task.sleep(for: .seconds(2))
+        lookAt("\(name)-3-back-in-safari")
+    }
 
-        // Copy ends the sheet as sending would, and shows where the person is left.
-        let copy = host.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch
-        if copy.waitForExistence(timeout: 5) {
-            copy.tap()
+    @MainActor private func afterAFailedOpen(_ run: Run, safari: XCUIApplication) async {
+        let name = run.name
+        let tryAgain = safari.buttons["Try again"]
+        if run.way == "nothing" {
+            try? await Task.sleep(for: .seconds(5))
+            lookAt("\(name)-2-after")
+            XCTAssertFalse(tryAgain.exists, "a card where nothing was to show")
         } else {
-            XCTFail("no Copy in the share sheet for \(name)")
+            let seen = tryAgain.waitForExistence(timeout: 30)
+            mark(seen ? "refusal-seen" : "refusal-never-seen")
+            XCTAssertTrue(seen, "no card saying boppin didn't open for \(name)")
+            try? await Task.sleep(for: .seconds(2))
+            lookAt("\(name)-2-could-not-open")
+            if seen {
+                tryAgain.tap()
+                try? await Task.sleep(for: .seconds(3))
+                lookAt("\(name)-3-tried-again")
+                let close = safari.buttons["Close"]
+                if close.exists { close.tap() }
+                try? await Task.sleep(for: .seconds(2.5))
+                lookAt("\(name)-4-closed")
+            }
         }
-        _ = sheet.waitForNonExistence(timeout: 10)
-        try? await Task.sleep(for: .seconds(2.5))
-        lookAt("\(name)-3-after")
         await tell("record/stop")
     }
 
