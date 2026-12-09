@@ -1,0 +1,161 @@
+# The version job of both boppin apps' release workflows (ios-release.yml, android-release.yml): whether the
+# newest main releases the app, and as which version and build number. It reads only and holds no key.
+# A called run's github context is its caller's, so the build number counts the calling workflow's runs.
+name: Release version
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: "The boppin app's name in the summary, such as iOS"
+        required: true
+        type: string
+      folder:
+        description: "The boppin app's folder, with its package.json and release.config.mjs, such as ios"
+        required: true
+        type: string
+      tag_prefix:
+        description: "What the app's version tags start with, such as ios-v: the name in the folder's package.json, then -v"
+        required: true
+        type: string
+      version:
+        description: "Release this version instead of the next one, such as 1.0.0: the only way to raise the first number"
+        required: false
+        type: string
+    outputs:
+      release:
+        description: "true when this run releases the app, false when not"
+        value: ${{ jobs.version.outputs.release }}
+      version:
+        description: "The version to release, such as 0.4.1"
+        value: ${{ jobs.version.outputs.version }}
+      build:
+        description: "The build number: the calling workflow's run number × 100 + the attempt"
+        value: ${{ jobs.version.outputs.build }}
+      sha:
+        description: "The commit of main the answer is for"
+        value: ${{ jobs.version.outputs.sha }}
+
+permissions:
+  contents: read
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  # semantic-release's dry run over the titles of merges into the app's folder since its last tag (#33).
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+      build: ${{ steps.version.outputs.build }}
+      sha: ${{ steps.version.outputs.sha }}
+    steps:
+      # The newest main, not the commit that started this run, with its history and tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+
+      # semantic-release and its two plugins only, the root package's devDependencies.
+      - run: pnpm install --frozen-lockfile --filter boppin
+
+      # The inputs reach the shell through env, never pasted into the script.
+      - name: Ask semantic-release for the next version
+        id: version
+        env:
+          APP: ${{ inputs.app }}
+          FOLDER: ${{ inputs.folder }}
+          TAG_PREFIX: ${{ inputs.tag_prefix }}
+          VERSION_BY_HAND: ${{ inputs.version }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          log="$RUNNER_TEMP/dry-run.log"
+          local_main="$RUNNER_TEMP/main.git"
+          semantic_release="$PWD/node_modules/.bin/semantic-release"
+          log_to_summary() {
+            echo "$1"
+            echo
+            echo "<details><summary>semantic-release's dry run</summary>"
+            echo
+            echo '```text'
+            cat "$log"
+            echo '```'
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$VERSION_BY_HAND" ]; then
+            [[ "$VERSION_BY_HAND" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+              || fail "\"$VERSION_BY_HAND\" is no version: give three numbers, such as 1.0.0"
+          fi
+          # Without the seed tag, the first feat: would make 1.0.0 instead of 0.1.0.
+          [ -n "$(git tag --merged HEAD --list "$TAG_PREFIX*")" ] \
+            || fail "No $TAG_PREFIX tag on main: tag main's first commit ${TAG_PREFIX}0.0.0 and push the tag"
+
+          for try in 1 2 3 4 5; do
+            # semantic-release checks that it may push to the repository it is given, in a dry run
+            # too, and this job's token may not. So it is given a copy of this checkout, and the
+            # comparison below stands in for its own check that main hasn't moved on.
+            rm -rf "$local_main"
+            git clone --quiet --bare . "$local_main"
+            if ! (cd "$FOLDER" && "$semantic_release" --dry-run --repository-url "file://$local_main") 2>&1 \
+              | sed 's/\x1b\[[0-9;]*m//g' | tee "$log"; then
+              log_to_summary "**semantic-release failed** at $(git rev-parse HEAD)."
+              fail "semantic-release failed: see its log in the summary"
+            fi
+            tip="$(git ls-remote origin refs/heads/main | cut -f1)"
+            [ "$tip" != "$(git rev-parse HEAD)" ] || break
+            [ "$try" != 5 ] || fail "main kept moving while semantic-release was asked; run it again"
+            echo "main moved on to $tip: asking again" | tee -a "$GITHUB_STEP_SUMMARY"
+            git fetch --quiet --tags origin main
+            git checkout --quiet -B main origin/main
+          done
+
+          sha="$(git rev-parse HEAD)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          last="$(git tag --merged HEAD --list "$TAG_PREFIX*" --sort=-v:refname | head -n 1)"
+
+          if grep -q 'There are no relevant changes, so no new version is released' "$log"; then
+            next=""
+            dry_run_answer="no feat:, fix: or perf: merge into $FOLDER/ since $last"
+          else
+            next="$(sed -n 's/.*The next release version is \([0-9][0-9.]*\)$/\1/p' "$log")"
+            [ -n "$next" ] || fail "semantic-release gave neither a version nor no release: see its log"
+            dry_run_answer="$next"
+          fi
+
+          version="$next"
+          if [ -n "$VERSION_BY_HAND" ]; then
+            [ "$VERSION_BY_HAND" != "${last#"$TAG_PREFIX"}" ] && [ "$(printf '%s\n' "${last#"$TAG_PREFIX"}" "$VERSION_BY_HAND" | sort -V | tail -n 1)" = "$VERSION_BY_HAND" ] \
+              || fail "$VERSION_BY_HAND is not higher than $last"
+            version="$VERSION_BY_HAND"
+          fi
+
+          if [ -n "$version" ]; then
+            build=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+            printf 'release=true\nversion=%s\nbuild=%s\n' "$version" "$build" >> "$GITHUB_OUTPUT"
+            if [ -n "$VERSION_BY_HAND" ]; then
+              version_from="set by hand; semantic-release's answer: $dry_run_answer"
+            else
+              version_from="from semantic-release; the last release is $last"
+            fi
+            log_to_summary "**Releases $APP $version, build $build**, from $sha. Version $version_from. Build: run $GITHUB_RUN_NUMBER × 100 + attempt $GITHUB_RUN_ATTEMPT."
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            log_to_summary "**No $APP release** at $sha: $dry_run_answer."
+          fi
