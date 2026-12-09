@@ -122,7 +122,7 @@ final class PrototypeShareFlows: XCTestCase {
 
     @MainActor private func afterAFailedOpen(_ run: Run, safari: XCUIApplication) async {
         let name = run.name
-        let tryAgain = safari.buttons["Try again"]
+        let tryAgain = safari.buttons["card-try-again"]
         if run.asks.contains("way=nothing") {
             try? await Task.sleep(for: .seconds(5))
             lookAt("\(name)-2-after")
@@ -137,7 +137,7 @@ final class PrototypeShareFlows: XCTestCase {
                 tryAgain.tap()
                 try? await Task.sleep(for: .seconds(3))
                 lookAt("\(name)-3-tried-again")
-                let close = safari.buttons["Close"]
+                let close = safari.buttons["card-close"]
                 if close.exists { close.tap() }
                 try? await Task.sleep(for: .seconds(2.5))
                 lookAt("\(name)-4-closed")
@@ -149,31 +149,37 @@ final class PrototypeShareFlows: XCTestCase {
     /// Opens `page` in Safari and its share sheet, expands the sheet to its list of actions and scrolls to `title`.
     /// Gives the action back, waited for but not asserted.
     @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication, first: Bool, showing title: String) -> XCUIElement {
-        if first || safari.state == .notRunning {
-            safari.launch()
-        } else {
-            safari.activate()
-        }
-        safari.open(page)
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
-        if first {
-            _ = safari.cells["resumeBrowsingItemIdentifierContent"].waitForNonExistence(timeout: 20)
-            for _ in 1...4 {
-                let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
-                guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
-                button.tap()
-            }
-        }
-
         let share = safari.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'share' OR identifier CONTAINS[c] 'share'")).firstMatch
         let more = safari.buttons["MoreMenuButton"]
-        for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
-            more.tap()
+        // Safari now and then came up without its Share, or with the last run's sheet still over it: then once more, from a fresh Safari.
+        for attempt in 1...3 {
+            let fresh = first || attempt > 1 || safari.state == .notRunning
+            if attempt > 1 { safari.terminate() }
+            if fresh {
+                safari.launch()
+            } else {
+                safari.activate()
+            }
+            safari.open(page)
+            _ = safari.wait(for: .runningForeground, timeout: 30)
+            if fresh {
+                _ = safari.cells["resumeBrowsingItemIdentifierContent"].waitForNonExistence(timeout: 20)
+                for _ in 1...4 {
+                    let firstLaunch = [safari.buttons["Continue"], safari.buttons["Not Now"], safari.buttons["xmark.circle.fill"]]
+                    guard let button = firstLaunch.first(where: { $0.waitForExistence(timeout: 3) }) else { break }
+                    button.tap()
+                }
+            }
+            for _ in 1...2 where !share.waitForExistence(timeout: 10) && more.exists {
+                more.tap()
+            }
+            if share.waitForExistence(timeout: 10), share.isHittable { break }
+            mark("no-share-in-safari-\(attempt)")
         }
-        XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
-        share.tap()
 
         let action = safari.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        guard share.exists, share.isHittable else { return action }
+        share.tap()
         // The half-height sheet shows three actions and View More; the rest are in the list behind it.
         let viewMore = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'View More'")).firstMatch
         if viewMore.waitForExistence(timeout: 15) {

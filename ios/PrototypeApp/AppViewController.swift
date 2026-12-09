@@ -201,6 +201,7 @@ struct OpeningCard: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .background(Color.black, in: RoundedRectangle(cornerRadius: 12))
                     }
+                    .accessibilityIdentifier("card-try-again")
                     Button(action: close) {
                         Text("Close")
                             .font(.system(size: 15, weight: .medium))
@@ -208,6 +209,7 @@ struct OpeningCard: View {
                             .frame(maxWidth: .infinity, minHeight: 48)
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.28)))
                     }
+                    .accessibilityIdentifier("card-close")
                 }
             }
             .padding(22)
