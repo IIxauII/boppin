@@ -23,6 +23,11 @@ public enum SeeThrough {
         var keepsDim = false
         /// What the Second share sheet's header names: `none` (the link alone, as today), `title`, or `both`.
         var header = "both"
+        /// What lies between the card and the music app, whose own share sheet stays open under a full-screen
+        /// extension: `dim` (a quarter black, as drawn in #236), `dark` (half black), `blur`, or `none`.
+        var scrim = "dim"
+        /// Whether the card is as tall as the music app's half-height share sheet, to cover it.
+        var tallCard = false
         /// The stand-in's answer to give, such as `paste/v1/bops/not-a-song`.
         var named: String?
 
@@ -38,6 +43,8 @@ public enum SeeThrough {
             keepsDim = value("dim") == "keep"
             header = value("header") ?? "both"
             named = value("named")
+            scrim = value("scrim") ?? "dim"
+            tallCard = value("card") == "tall"
         }
     }
 
@@ -76,6 +83,8 @@ private final class Hold: Sendable {
 final class CardStage {
     var dimmed = false
     var cardUp = false
+    var scrim = "dim"
+    var tallCard = false
 }
 
 open class SeeThroughCardController: UIViewController {
@@ -143,6 +152,8 @@ open class SeeThroughCardController: UIViewController {
 
     private func bop(_ shared: String) async {
         asks = SeeThrough.Asks(shared: shared)
+        stage.scrim = asks.scrim
+        stage.tallCard = asks.tallCard
         hold.milliseconds.withLock { $0 = asks.holdMilliseconds }
         clearSuperviewsIfAsked()
         SeeThrough.mark("text-read")
@@ -319,12 +330,12 @@ struct SeeThroughScreen: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(stage.dimmed ? 0.25 : 0)
+            scrim
                 .contentShape(Rectangle())
                 .onTapGesture { leave("tap-beside") }
                 .accessibilityHidden(true)
             if stage.cardUp {
-                SmallCard(entry: entry, tryAgain: tryAgain, close: { leave("close") })
+                SmallCard(entry: entry, tall: stage.tallCard, tryAgain: tryAgain, close: { leave("close") })
                     .padding(.horizontal, 10)
                     .padding(.bottom, 10)
                     .offset(y: max(0, dragged))
@@ -346,11 +357,21 @@ struct SeeThroughScreen: View {
         .animation(.easeOut(duration: 0.25), value: stage.cardUp)
         .animation(.easeOut(duration: 0.2), value: stage.dimmed)
     }
+
+    @ViewBuilder private var scrim: some View {
+        switch stage.scrim {
+        case "blur": Rectangle().fill(.ultraThinMaterial).opacity(stage.dimmed ? 1 : 0)
+        case "dark": Color.black.opacity(stage.dimmed ? 0.5 : 0)
+        case "none": Color.clear
+        default: Color.black.opacity(stage.dimmed ? 0.25 : 0)
+        }
+    }
 }
 
 /// The small card of boppin's own, as drawn in row C of #236's mockups.
 struct SmallCard: View {
     let entry: ShareEntry
+    var tall = false
     let tryAgain: () -> Void
     let close: () -> Void
 
@@ -413,7 +434,7 @@ struct SmallCard: View {
                 .padding(EdgeInsets(top: 26, leading: 22, bottom: 22, trailing: 22))
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: tall ? 400 : nil, alignment: .leading)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 38))
         .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
     }

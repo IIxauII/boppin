@@ -91,6 +91,20 @@ final class PrototypeSeeThrough: XCTestCase {
         ])
     }
 
+    /// What lies between the card and the music app's share sheet, which stays open under a full-screen entry.
+    @MainActor func test6Backdrops() async throws {
+        try await skipUnlessWorthTheDetail()
+        await go([
+            Run(name: "scrim-dark", asks: "hold=3500&scrim=dark", does: .share),
+            Run(name: "scrim-blur", asks: "hold=3500&scrim=blur", does: .share),
+            Run(name: "scrim-none", asks: "hold=3500&scrim=none", does: .share),
+            Run(name: "card-tall", asks: "hold=3500&card=tall", does: .share),
+            Run(name: "card-tall-blur", asks: "hold=3500&card=tall&scrim=blur", does: .share),
+            Run(name: "scrim-blur-refused", asks: "named=paste/v1/bops/music-app-not-answering&scrim=blur", does: .refused(triesAgain: false)),
+            Run(name: "card-tall-refused", asks: "named=paste/v1/bops/music-app-not-answering&card=tall", does: .refused(triesAgain: false)),
+        ])
+    }
+
     /// The detail is for the action, and for the first share entry that came up full screen: the helper knows
     /// from what the extensions told it.
     @MainActor private func skipUnlessWorthTheDetail() async throws {
@@ -167,7 +181,8 @@ final class PrototypeSeeThrough: XCTestCase {
             try? await Task.sleep(for: .seconds(1.5))
             snap(run, "3-second-sheet")
             if run.name.hasSuffix("-plain") { keepTree(of: safari, as: "\(run.name)-second-sheet") }
-            if seen { copy.tap() }
+            // Tapped by its place: under a share entry on iOS 26 XCTest called it not hittable, though it was on screen.
+            if seen { copy.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap() }
             try? await Task.sleep(for: .seconds(2.5))
             snap(run, "4-after")
 

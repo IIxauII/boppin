@@ -56,6 +56,27 @@ for (const variant of variants) {
     ["the link alone", `${variant}-header-none-3-second-sheet`],
     ["own dimming kept", `${variant}-dim-kept-3-second-sheet`],
   ];
+  sheets[`${variant}-backdrops`] = [
+    ["a quarter black", `${variant}-plain-2-taking-a-while`],
+    ["half black", `${variant}-scrim-dark-2-taking-a-while`],
+    ["blur", `${variant}-scrim-blur-2-taking-a-while`],
+    ["nothing", `${variant}-scrim-none-2-taking-a-while`],
+    ["tall card", `${variant}-card-tall-2-taking-a-while`],
+    ["tall card and blur", `${variant}-card-tall-blur-2-taking-a-while`],
+  ];
+  sheets[`${variant}-backdrops-second-sheet`] = [
+    ["a quarter black", `${variant}-plain-3-second-sheet`],
+    ["half black", `${variant}-scrim-dark-3-second-sheet`],
+    ["blur", `${variant}-scrim-blur-3-second-sheet`],
+    ["nothing", `${variant}-scrim-none-3-second-sheet`],
+    ["tall card", `${variant}-card-tall-3-second-sheet`],
+    ["own dimming kept", `${variant}-dim-kept-3-second-sheet`],
+  ];
+  sheets[`${variant}-backdrops-refused`] = [
+    ["a quarter black", `${variant}-refused-try-again-1-refused`],
+    ["blur", `${variant}-scrim-blur-refused-1-refused`],
+    ["tall card", `${variant}-card-tall-refused-1-refused`],
+  ];
   sheets[`${variant}-dark`] = [
     ["card", `${variant}-dark-1-card`],
     ["taking a while", `${variant}-dark-2-taking-a-while`],
