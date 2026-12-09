@@ -247,7 +247,7 @@ h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
 
   <h2>Recommendation</h2>
   <section class="rec card">
-    <p><b>C · Waits in the sleeve's place, ending half out, the label taking a picked Suggestion's cover at the pick.</b></p>
+    <p><b>Picked by the owner on 2026-12-09: C · Waits in the sleeve's place, ending half out with a small in-out bounce, the label taking a picked Suggestion's cover at the pick, and on boppin.de the angle carried.</b> The recommendation, as it stood before the pick:</p>
     <ol>
       <li><b>It is the one where the three builds look alike.</b> Each build carries the record by a different means
         (<a href="https://github.com/IIxauII/boppin/issues/249">What can carry one record</a>), and each has a seam: the hand-over to the Bop page's own record on iOS, the overlay on Android,
@@ -333,7 +333,7 @@ function lin(t, start, dur) { return Math.min(1, Math.max(0, (t - start) / dur))
 function mix(a, b, p) { return a + (b - a) * p; }
 function mixPos(a, b, p) { return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), d: mix(a.d, b.d, p) }; }
 
-var opts = { wait: 2000, start: "paste", end: "half", build: "app", angle: "carried", label: "pick", speed: 1 };
+var opts = { wait: 2000, start: "paste", end: "bounce", build: "app", angle: "carried", label: "pick", speed: 1 };
 var cur = "c";
 
 // Where everything is, per build. "app" is both boppin apps; "vt" and "plain" are boppin.de in Safari with
@@ -370,7 +370,7 @@ function flightMs() { return opts.build === "vt" ? 600 : 700; }
 function endTime(v) {
   var T = opts.wait;
   if (v === "today" || opts.build === "plain") return T + 150 + 150 + 900 + 500;
-  return T + flightMs() + (opts.end === "inout" ? 150 + 900 : 0) + 500;
+  return T + flightMs() + (opts.end === "inout" ? 150 + 900 : opts.end === "bounce" ? 300 : 0) + 500;
 }
 
 // Degrees per second: 30 s a turn at rest and on the Bop page, 2.4 s a turn while waiting (today's speeds).
@@ -428,9 +428,11 @@ function state(v, t) {
     if (land < 150) s.recA = { pos: at, z: 0, op: s.firstOp, angle: angleAt(v, t, -4000), cover: coverAt(t) };
     else s.recB = { pos: pageRec(T + 300), z: 6, op: 1, angle: (land - 150) * SLOW / 1000, cover: 1 };
   } else {
-    var from = fwd(T), end = opts.end === "half" ? g.halfPos : g.inPos;
+    var from = fwd(T), end = opts.end === "half" || opts.end === "bounce" ? g.halfPos : g.inPos;
     var pos = land < 0 ? at : mixPos(from, end, seg(land, 0, flightMs()));
     if (land >= 0 && opts.end === "inout") pos = mixPos(pos, g.halfPos, seg(land, flightMs() + 150, 900));
+    // The owner's "small in-out bounce": as the sleeve closes, the record goes 6% of its width further in, then back out to rest.
+    if (land >= 0 && opts.end === "bounce") pos = { x: pos.x - 0.06 * g.halfPos.d * Math.sin(Math.PI * lin(land, flightMs() * 0.55, 650)), y: pos.y, d: pos.d };
     var angle = angleAt(v, t, -4000);
     if (vt && land >= 0) {
       // Old side: a still picture of the record as it was; new side: the Bop page's live record.
@@ -576,7 +578,7 @@ var VARIANTS = {
 var OPTS = [
   ["wait", "The answer comes after", [[300, "0.3 s"], [2000, "2 s"], [8000, "8 s"]]],
   ["start", "What starts it", [["paste", "a pasted link"], ["suggestion", "a picked Suggestion"]]],
-  ["end", "How the record ends", [["half", "half out, as today"], ["in", "fully in"], ["inout", "in, then half out"]]],
+  ["end", "How the record ends", [["bounce", "half out, small bounce"], ["half", "half out, as today"], ["in", "fully in"], ["inout", "in, then half out"]]],
   ["label", "The label becomes the cover", [["pick", "at the pick"], ["land", "when the bop lands"]], "For a picked Suggestion only: a pasted link's cover is known when the bop lands."],
   ["build", "Build", [["app", "boppin apps"], ["vt", "boppin.de"], ["plain", "boppin.de, no view transitions"]], "boppin.de: a cross-document view transition, the record a still picture in flight."],
   ["angle", "boppin.de: the record's angle", [["carried", "carried over"], ["lost", "not carried"]], "Carried: passed through sessionStorage from pageswap to pagereveal."]
