@@ -52,6 +52,10 @@ boppin app.
 
 No comment by default: the code says what it does. Comment only the why it can't say: an approach picked over the obvious alternative, a constraint or business rule that forces it, a gotcha, or what a module connects to at its edges.
 
+### CLAUDE.md files
+
+A `CLAUDE.md` holds only what a session can't read from the files: where a folder is built and checked, a rule or decision no file states, a gotcha. What a file holds goes in that file's own comments. It is written for anyone's checkout: it says where something runs, such as GitHub's runners, never what one developer's machine lacks.
+
 ### Folders
 
 - `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`. Read `worker/CLAUDE.md` before working there.
