@@ -16,12 +16,15 @@ val picturesOnly: Boolean
     get() = InstrumentationRegistry.getArguments().getString("picturesOnly") == "YES"
 
 /**
- * Takes the display once Compose is idle, named `android-<screen>-<theme>.png` as the screenshots
- * branch names an app's pictures, for the workflow to collect from the test storage service.
+ * Takes the display once Compose is idle and the boppin app's window has focus, so no system
+ * window, such as a "not responding" dialog, is in the picture. Named
+ * `android-<screen>-<theme>.png` as the screenshots branch names an app's pictures, for the
+ * workflow to collect from the test storage service.
  * The status bar is cut off: it is the system's, and its clock and icons change by themselves,
  * where the emulator offers nothing as sure as the simulator's status bar override.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
+    waitUntil(timeoutMillis = 30_000) { runOnUiThread { activity.hasWindowFocus() } }
     waitForIdle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
