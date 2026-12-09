@@ -1,0 +1,67 @@
+/* PROTOTYPE (#255), on top of website/src/styles.ts. Phones in portrait only: nothing here asks for
+   an orientation, as a keyboard that shrinks the layout (form=meta) can leave it wider than tall. */
+html.proto{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+.error:empty{display:none}
+
+@media (max-width:879px){
+/* The stage (script, meta, top): every part is placed from --H, the screen's height with no keyboard,
+   so nothing is in the page's flow and nothing moves unless a rule below moves it.
+   --rest is the box's bottom edge above the screen's (over the footer's links), --bt its top edge. */
+html.stage{--H:100dvh;--rest:calc(82px + var(--sab));--bt:calc(var(--H) - var(--rest) - 66px)}
+html.stage,html.stage body{height:100%;overflow:hidden}
+html.stage body{min-height:0;display:block;
+  --d:max(280px,min(480px,calc(var(--bt) + 24px - var(--H)*.36)));--x:calc(100vw - var(--d)*.7);--y:calc(var(--bt) + 24px - var(--d))}
+html.stage body.landing .wrap{position:fixed;left:0;top:0;width:100%;max-width:none;height:var(--H);margin:0;padding:0;display:block}
+html.stage .hero{position:absolute;left:0;right:0;top:max(24px,calc(var(--H)*.19));transition:top .28s cubic-bezier(.2,.8,.2,1)}
+html.stage .hero .wordmark{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
+html.stage .convert{left:20px;right:20px;margin:0}
+html.stage .foot{position:fixed;left:0;right:0;top:calc(var(--H) - 70px - var(--sab));transition:opacity .2s ease}
+html.stage .notice{display:none}
+/* Keyboard up: the wordmark shrinks into the top row, 110 wide, and the footer is under the keyboard. */
+html.stage.kb .hero{top:calc(var(--sat) + 8px)}
+html.stage.kb .hero .wordmark{font-size:36.3px}
+html.stage.kb .foot{opacity:0;visibility:hidden}
+
+/* script: proto.js sets --kbo, how much of --H the keyboard covers, and --pan, how far the browser
+   has pushed the page up to show the box, which every part is moved back down by. */
+html.f-script body.landing .wrap,html.f-script .foot,html.f-script .deck,html.f-script .px,html.f-script .px-panel{translate:0 var(--pan,0px)}
+html.f-script .convert{position:absolute;bottom:var(--rest);transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+html.f-script.kb .convert{bottom:calc(var(--kbo,0px) + 8px)}
+
+/* meta: the keyboard shrinks the layout, so a box fixed to its bottom edge is above the keyboard
+   with no script. proto.js only says when (.kb) and keeps --H at the height without a keyboard. */
+html.f-meta .convert{position:fixed;bottom:var(--rest);transition:bottom .2s ease}
+html.f-meta.kb .convert{bottom:8px}
+
+/* top: no keyboard geometry. The box goes under the top row once it is used. */
+html.f-top .convert{position:absolute;top:var(--bt);transition:top .28s cubic-bezier(.2,.8,.2,1)}
+html.f-top.kb .convert{top:calc(var(--sat) + 56px)}
+
+/* scroll: the page as it flows, the box at its foot, and the browser brings it into view. */
+html.f-scroll body{--bt:calc(100dvh - 148px - var(--sab));
+  --d:max(280px,min(480px,calc(var(--bt) + 24px - 36dvh)));--x:calc(100vw - var(--d)*.7);--y:calc(var(--bt) + 24px - var(--d))}
+html.f-scroll body.landing .wrap{justify-content:space-between;padding:max(24px,19dvh) 20px 12px}
+html.f-scroll .convert{margin:0}
+html.f-scroll .notice{display:none}
+
+/* Suggestions above the box, the best match next to it. --vis is the height still in view. */
+html.up{--room:calc(var(--vis,100dvh) - 134px - var(--sat))}
+html.f-scroll{--room:294px}
+html.up .suggest{top:auto;bottom:calc(100% + 8px);margin:0;max-height:var(--room);display:flex;flex-direction:column-reverse}
+html.up .suggest ul{display:flex;flex-direction:column-reverse;flex:none}
+html.up .suggest .note{flex:none}
+}
+
+/* The prototype's own controls: not part of what is judged. */
+.px{position:fixed;z-index:50;top:calc(var(--sat) + 6px);left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+  font:500 10px/1.25 var(--mono);color:#c2185b}
+.px>*{pointer-events:auto;display:flex;align-items:center;min-height:36px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg)}
+.px button{all:unset;display:flex;align-items:center;justify-content:center;min-width:32px;min-height:36px;font:700 16px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.px .px-chip{display:block;min-width:0;max-width:118px;padding:4px 8px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg);pointer-events:auto;
+  font:500 10px/1.25 var(--mono);text-align:right;white-space:pre}
+.px .px-chip.bad{background:#c2185b;color:#fff}
+.px-panel{position:fixed;z-index:49;top:calc(var(--sat) + 50px);left:8px;right:8px;padding:10px 12px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg);
+  font:400 11px/1.5 var(--mono);color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto}
+.px-panel b{color:#c2185b}
+.px-panel .bad{color:#fff;background:#c2185b}
+.px-panel button{font:inherit;color:#c2185b;background:none;border:1px dashed #c2185b;border-radius:6px;padding:2px 8px}

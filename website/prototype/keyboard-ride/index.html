@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+(function () {
+  var forms = ["script", "meta", "top", "scroll", "today"];
+  var form = new URLSearchParams(location.search).get("form");
+  if (forms.indexOf(form) < 0) form = "script";
+  window.PROTO_FORM = form;
+  var stage = form === "script" || form === "meta" || form === "top", up = form === "script" || form === "meta" || form === "scroll";
+  document.documentElement.className = "proto f-" + form + (stage ? " stage" : "") + (up ? " up" : "");
+  // Written while the head is parsed, so the browser reads it as it reads a page's own viewport setting.
+  document.write('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover' + (form === "meta" ? ", interactive-widget=resizes-content" : "") + '">');
+})();
+</script>
+<meta name="robots" content="noindex">
+<title>boppin · keyboard prototype</title>
+<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Tidal, Audiomack, QQ Music, Bandcamp or YouTube Music, or search for a song, and get one short link that opens in every music app.">
+
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><style nonce="qn/VKp/wU2C4acFvKP/gNw==">
+:root{
+  color-scheme:light dark;
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  /* Opaque versions of the page and of --fill on it, for whatever the record can pass under. */
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+h1,h2,p{margin:0}
+a{color:inherit}
+img{display:block;max-width:100%}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--fg);outline-offset:3px;border-radius:8px}
+::selection{background:var(--fg);color:var(--bg)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+
+.wordmark{display:inline-flex;text-decoration:none;color:var(--fg)}
+.wordmark svg{display:block;width:3.03em;height:.988em;fill:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 20px;border:1px solid var(--line-strong);
+  border-radius:12px;font:500 15px/1 var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.btn.primary:hover{opacity:.85}
+.btn.ghost{background:transparent;color:var(--fg)}
+.btn.ghost:hover{background:var(--fill-strong)}
+.foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 6px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  font:400 13px/1.3 var(--font);color:var(--muted)}
+.foot>a,.foot>span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+.foot .wordmark{font-size:20px;color:var(--fg)}
+.foot a{text-underline-offset:3px}
+.foot a:hover{color:var(--fg)}
+.switch{position:relative}
+.switch summary{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px}
+.switch summary::-webkit-details-marker{display:none}
+.switch summary:hover,.switch[open] summary{color:var(--fg)}
+.switch ul{position:absolute;bottom:calc(100% + 6px);right:0;z-index:5;min-width:200px;margin:0;padding:6px;list-style:none;
+  background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;text-align:left;font-size:15px}
+.switch li a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--fg);white-space:nowrap}
+.switch li a:hover{background:var(--fill-strong)}
+.switch li:last-child{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+
+/* The still light is blended so it barely lifts the black vinyl but makes each speck of dust glint as
+   it passes: that is what shows the vinyl turning, not just the label. Without the script the platter
+   turns by CSS; with it, scripts.ts takes over (.live) and sets --lean-x and --lean-y. */
+.disc{position:relative;isolation:isolate;aspect-ratio:1;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.platter.live{animation:none}
+.dust{position:absolute;inset:0;width:100%;height:100%}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;object-fit:cover;background:var(--label)}
+@media (prefers-reduced-motion:reduce){.platter{animation:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+/* Where the big record can pass under something, that thing has a solid fill, so black type never
+   lands on the black record. The page lets clicks through to it where nothing else is, so it can still
+   be set turning. --d is its size, --x and --y its top left corner. Phones and narrow windows: under
+   the paste box, a third of it off the right edge, its foot clear of the footer. Wide or landscape
+   screens: beside the box, just past the wordmark. */
+body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7);--y:calc(100dvh - 64px - var(--d))}
+.landing,.plain,.hero{pointer-events:none}
+.wrap>*,.hero>*,.message>*,.foot>*{pointer-events:auto}
+.deck{position:fixed;z-index:-1;left:var(--x);top:var(--y);width:var(--d);height:var(--d);pointer-events:none;
+  transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter 1s .1s cubic-bezier(.2,.8,.2,1) backwards;
+  transform:perspective(1600px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
+@keyframes enter{from{transform:translateX(100vw)}}
+.landing .foot>a,.landing .foot>span,.landing .switch summary,.plain .foot>a{border-radius:999px;background:var(--paper)}
+.landing .foot,.plain .foot{justify-content:flex-start}
+.landing .notice{background:var(--fill-solid)}
+@media (max-width:879px) and (orientation:portrait){
+  /* Lift the paste box (or the message) so it sits on the record's top edge. */
+  .landing .wrap{justify-content:flex-start;padding-top:max(24px,calc(var(--y) - 170px))}
+  .plain .message{align-content:start;padding-top:max(24px,calc(var(--y) - 300px))}
+}
+@media (min-width:880px),(orientation:landscape){
+  body{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
+}
+
+.wrap{flex:1;width:100%;max-width:600px;margin:0 auto;padding:40px 20px 16px;display:flex;flex-direction:column;justify-content:center}
+.hero{text-align:center}
+.hero .wordmark{font-size:clamp(64px,19vw,112px)}
+.convert{margin-top:32px}
+/* The fill is solid, as the record can pass under the box. */
+.field{display:flex;align-items:center;gap:8px;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px;transition:border-color .15s ease}
+.field:focus-within{border-color:var(--fg)}
+.field input{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;border:0;background:transparent;font-size:17px;outline:none;text-overflow:ellipsis}
+.field input::placeholder{color:var(--muted);opacity:1}
+.field .clear{display:none;flex:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.field .clear:hover{color:var(--fg);background:var(--fill-strong)}
+.scripted .field input:not(:placeholder-shown)+.clear{display:flex}
+.field .btn.primary{min-height:52px;padding:0 26px;font-size:16px;font-weight:600}
+.bopping{display:none}
+.busy .bopping{display:inline-flex;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted);cursor:progress}
+.busy .bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.error{margin-top:16px;padding:12px 16px;border-radius:12px;border:1px solid var(--fg);background:var(--paper);font-size:15px;line-height:1.45;text-align:center}
+
+/* The Suggestions are a panel floating under the box, over whatever is below it, so nothing on the
+   page moves, and solid, as the record can pass under it. The highlighted row is what Enter picks,
+   and hovering moves it. */
+.convert{position:relative}
+.suggest{position:absolute;top:100%;left:0;right:0;z-index:10;margin-top:8px;padding:6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;
+  overflow-y:auto;overscroll-behavior:contain}
+.suggest ul{list-style:none;margin:0;padding:0}
+.song{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:6px 8px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.song.on{background:var(--fill-strong)}
+.link-mark{display:flex;align-items:center;justify-content:center;color:var(--fg)}
+.suggest .note{padding:16px 10px;font-size:15px;line-height:1.4;color:var(--muted);text-align:center}
+.suggest .note.finding::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid currentColor;
+  border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;object-fit:cover;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist,.song-album{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+.song-album{font-size:13px;line-height:1.35;color:var(--muted);font-style:italic}
+
+@media (max-width:519px){
+  .landing .convert:not(.scripted) .field{flex-wrap:wrap}
+  .landing .field input{flex-basis:60%}
+  .landing .field .btn.primary{flex:1 0 100%;min-height:54px}
+}
+
+.bop-page-wrap{flex:1;width:100%;max-width:468px;margin:0 auto;padding:28px 20px 8px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.cover{position:relative;isolation:isolate;width:min(76%,300px);margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transform:translateX(-10%) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
+.cover .disc{position:absolute;z-index:-1;top:3%;left:3%;width:94%;transform:translateX(26%);
+  transition:transform .5s cubic-bezier(.2,.8,.2,1);animation:slide .9s .15s cubic-bezier(.2,.8,.2,1) backwards}
+.info{position:relative}
+.cover.spinning .disc{transform:translateX(42%)}
+@media (hover:hover){.cover:hover .disc{transform:translateX(42%)}}
+@keyframes slide{from{transform:translateX(0)}}
+.cover .copied{position:absolute;z-index:1;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 14px;border-radius:999px;
+  background:var(--fg);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;animation:rise .2s ease-out}
+/* Hidden by opacity, not display, so screen readers keep the status region and read what lands in it. */
+.cover .copied:empty{opacity:0}
+.art{position:relative;width:100%;aspect-ratio:1;border-radius:4px;overflow:hidden;background:var(--sleeve)}
+.art img{width:100%;height:100%;object-fit:cover}
+.noart{background:radial-gradient(circle closest-side,var(--vinyl) 0 2.6%,var(--label) 3.2% 30%,var(--vinyl) 31% 42%,transparent 43%),var(--sleeve)}
+.title{font-size:clamp(30px,8.4vw,40px);font-weight:700;line-height:1.08;letter-spacing:-.035em;overflow-wrap:anywhere;text-wrap:balance}
+.artist{margin-top:8px;font-size:19px;line-height:1.3}
+.album{margin-top:4px;font-size:15px;color:var(--muted)}
+/* The title has the full width; Copy and Share sit beside the artist and the album, and are no taller
+   than those two lines, so the music apps start where they would without them. The gap is the buttons'
+   margin, not a column gap, so the lines keep the full width while the buttons are hidden. */
+.meta{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.meta .title{grid-column:1/-1}
+.meta .artist,.meta .album{grid-column:1;align-self:center;overflow-wrap:anywhere}
+.pass-on{grid-column:2;grid-row:2/span 2;align-self:center;display:flex;gap:8px;margin:8px 0 0 14px}
+.meta:not(:has(.artist)) .pass-on,.meta:not(:has(.album)) .pass-on{grid-row:2}
+.round{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;padding:0;border:1px solid var(--line-strong);
+  border-radius:50%;background:transparent;color:var(--fg);cursor:pointer;transition:background-color .15s ease,opacity .15s ease}
+.round:hover{background:var(--fill-strong)}
+.round.filled{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.round.filled:hover{background:var(--fg);opacity:.85}
+.round:focus-visible{border-radius:50%}
+.pass-on .copy{position:relative;display:flex}
+.pass-on .said{position:absolute;right:0;bottom:calc(100% + 8px);padding:7px 14px;border-radius:999px;background:var(--fg);color:var(--bg);
+  font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;animation:pop .2s ease-out}
+/* Hidden by opacity, not display, so screen readers keep the status region and read what lands in it. */
+.pass-on .said:empty{opacity:0}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.notice{margin-top:16px;padding:10px 14px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.5;color:var(--muted)}
+.notice a{color:var(--fg);font-weight:600;text-underline-offset:3px}
+.music-apps{display:grid;gap:8px;margin-top:20px}
+.music-app{display:flex;align-items:center;gap:14px;min-height:56px;padding:0 16px 0 14px;border-radius:12px;text-decoration:none;
+  border:1px solid var(--line-strong);font-size:17px;font-weight:600;transition:background-color .15s ease}
+.music-app:hover{background:var(--fill-strong)}
+/* Marks that music-app-icons.ts fills with currentColor get their colour here. */
+.music-app .ic{flex:none;color:var(--fg)}
+.music-app-amazon .ic{color:#0aa5b0}
+@media (prefers-color-scheme:dark){.music-app-amazon .ic{color:#25d1da}}
+.music-app-qqmusic .ic{color:#27a567}
+@media (prefers-color-scheme:dark){.music-app-qqmusic .ic{color:#31c27c}}
+.music-app .name{min-width:0}
+.music-app .tag{flex:none;margin-left:-6px;padding:2px 7px;border:1px solid var(--line-strong);border-radius:999px;font-size:11px;font-weight:500;line-height:1.4;color:var(--muted)}
+/* "More apps" is a row in the list, not a button of it: dashed, with the marks of what it holds. */
+.more summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 16px 0 14px;border:1px dashed var(--line-strong);border-radius:12px;
+  font-size:16px;font-weight:500;cursor:pointer;list-style:none;transition:background-color .15s ease}
+.more summary::-webkit-details-marker{display:none}
+.more summary:hover{background:var(--fill-strong)}
+.more .stack{display:flex;flex:none;padding-left:6px}
+.more .stack .ic{display:block;width:22px;height:22px;margin-left:-6px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--bg)}
+.more .count{margin-left:auto;font-size:14px;color:var(--muted)}
+.more .chev{flex:none;width:18px;height:18px;color:var(--muted);transition:transform .2s ease}
+.more[open] .chev{transform:rotate(180deg)}
+.more .fold{display:grid;gap:8px;margin-top:8px}
+/* A search link differs from a real one only by its end mark: the magnifier where a real link has the
+   arrow. Both sit in one box, so a real link found while the page is open swaps in without anything
+   moving; reduced motion drops the fade with every other transition. */
+.music-app .end{position:relative;flex:none;margin-left:auto;width:18px;height:18px;color:var(--muted)}
+.music-app .end svg{position:absolute;inset:0;width:18px;height:18px;transition:opacity .3s ease,transform .3s cubic-bezier(.2,.8,.2,1)}
+.music-app .find,.music-app.is-search .go{opacity:0;transform:scale(.6)}
+.music-app.is-search .find{opacity:1;transform:none}
+/* The one pane of glass, on purpose: it floats over the page, and it is small and only there when asked. */
+.save-offer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;padding:16px;border-radius:16px;border:1px solid var(--line-strong);
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+.save-offer p{flex:1 1 100%;font-size:16px;line-height:1.4}
+.save-offer .btn{flex:1;min-height:46px;padding:0 14px;font-size:14px}
+.save-offer .yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.save-offer .yes:hover{opacity:.85}
+.save-offer .no{background:transparent}
+@keyframes rise{from{opacity:0;transform:translate(-50%,14px)}}
+
+@media (min-width:880px){
+  .bop-page-wrap{max-width:1040px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,400px);justify-content:center;align-content:center;align-items:center;column-gap:150px;padding:48px 32px 16px}
+  .bop-page-wrap .cover{width:100%;max-width:400px;transform:perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
+  .bop-page-wrap .title{font-size:42px}
+}
+
+.message{flex:1;display:grid;place-content:center;justify-items:center;gap:12px;padding:40px 24px;text-align:center}
+.message .wordmark{font-size:56px;margin-bottom:8px}
+.message h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.message p{color:var(--muted);max-width:34ch}
+.message .btn{margin-top:12px}
+
+.doc-wrap{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 24px}
+.doc-wrap .wordmark{font-size:40px;margin-bottom:28px}
+.doc-wrap h1{font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.doc-wrap h2{margin:36px 0 0;font-size:21px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.doc-wrap h3{margin:24px 0 0;font-size:17px;font-weight:600;line-height:1.35}
+.doc-wrap p,.doc-wrap ul{margin:10px 0 0;line-height:1.6}
+.doc-wrap ul{padding-left:1.25em}
+.doc-wrap li+li{margin-top:6px}
+.doc-wrap a{text-underline-offset:3px}
+.doc-wrap code{font:400 .92em/1 var(--mono);padding:1px 5px;border-radius:6px;background:var(--fill-strong)}
+.doc-wrap .updated{margin-top:6px;font-size:14px;color:var(--muted)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* PROTOTYPE (#255), on top of website/src/styles.ts. Phones in portrait only: nothing here asks for
+   an orientation, as a keyboard that shrinks the layout (form=meta) can leave it wider than tall. */
+html.proto{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+.error:empty{display:none}
+
+@media (max-width:879px){
+/* The stage (script, meta, top): every part is placed from --H, the screen's height with no keyboard,
+   so nothing is in the page's flow and nothing moves unless a rule below moves it.
+   --rest is the box's bottom edge above the screen's (over the footer's links), --bt its top edge. */
+html.stage{--H:100dvh;--rest:calc(82px + var(--sab));--bt:calc(var(--H) - var(--rest) - 66px)}
+html.stage,html.stage body{height:100%;overflow:hidden}
+html.stage body{min-height:0;display:block;
+  --d:max(280px,min(480px,calc(var(--bt) + 24px - var(--H)*.36)));--x:calc(100vw - var(--d)*.7);--y:calc(var(--bt) + 24px - var(--d))}
+html.stage body.landing .wrap{position:fixed;left:0;top:0;width:100%;max-width:none;height:var(--H);margin:0;padding:0;display:block}
+html.stage .hero{position:absolute;left:0;right:0;top:max(24px,calc(var(--H)*.19));transition:top .28s cubic-bezier(.2,.8,.2,1)}
+html.stage .hero .wordmark{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
+html.stage .convert{left:20px;right:20px;margin:0}
+html.stage .foot{position:fixed;left:0;right:0;top:calc(var(--H) - 70px - var(--sab));transition:opacity .2s ease}
+html.stage .notice{display:none}
+/* Keyboard up: the wordmark shrinks into the top row, 110 wide, and the footer is under the keyboard. */
+html.stage.kb .hero{top:calc(var(--sat) + 8px)}
+html.stage.kb .hero .wordmark{font-size:36.3px}
+html.stage.kb .foot{opacity:0;visibility:hidden}
+
+/* script: proto.js sets --kbo, how much of --H the keyboard covers, and --pan, how far the browser
+   has pushed the page up to show the box, which every part is moved back down by. */
+html.f-script body.landing .wrap,html.f-script .foot,html.f-script .deck,html.f-script .px,html.f-script .px-panel{translate:0 var(--pan,0px)}
+html.f-script .convert{position:absolute;bottom:var(--rest);transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
+html.f-script.kb .convert{bottom:calc(var(--kbo,0px) + 8px)}
+
+/* meta: the keyboard shrinks the layout, so a box fixed to its bottom edge is above the keyboard
+   with no script. proto.js only says when (.kb) and keeps --H at the height without a keyboard. */
+html.f-meta .convert{position:fixed;bottom:var(--rest);transition:bottom .2s ease}
+html.f-meta.kb .convert{bottom:8px}
+
+/* top: no keyboard geometry. The box goes under the top row once it is used. */
+html.f-top .convert{position:absolute;top:var(--bt);transition:top .28s cubic-bezier(.2,.8,.2,1)}
+html.f-top.kb .convert{top:calc(var(--sat) + 56px)}
+
+/* scroll: the page as it flows, the box at its foot, and the browser brings it into view. */
+html.f-scroll body{--bt:calc(100dvh - 148px - var(--sab));
+  --d:max(280px,min(480px,calc(var(--bt) + 24px - 36dvh)));--x:calc(100vw - var(--d)*.7);--y:calc(var(--bt) + 24px - var(--d))}
+html.f-scroll body.landing .wrap{justify-content:space-between;padding:max(24px,19dvh) 20px 12px}
+html.f-scroll .convert{margin:0}
+html.f-scroll .notice{display:none}
+
+/* Suggestions above the box, the best match next to it. --vis is the height still in view. */
+html.up{--room:calc(var(--vis,100dvh) - 134px - var(--sat))}
+html.f-scroll{--room:294px}
+html.up .suggest{top:auto;bottom:calc(100% + 8px);margin:0;max-height:var(--room);display:flex;flex-direction:column-reverse}
+html.up .suggest ul{display:flex;flex-direction:column-reverse;flex:none}
+html.up .suggest .note{flex:none}
+}
+
+/* The prototype's own controls: not part of what is judged. */
+.px{position:fixed;z-index:50;top:calc(var(--sat) + 6px);left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+  font:500 10px/1.25 var(--mono);color:#c2185b}
+.px>*{pointer-events:auto;display:flex;align-items:center;min-height:36px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg)}
+.px button{all:unset;display:flex;align-items:center;justify-content:center;min-width:32px;min-height:36px;font:700 16px/1 var(--mono);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.px .px-chip{display:block;min-width:0;max-width:118px;padding:4px 8px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg);pointer-events:auto;
+  font:500 10px/1.25 var(--mono);text-align:right;white-space:pre}
+.px .px-chip.bad{background:#c2185b;color:#fff}
+.px-panel{position:fixed;z-index:49;top:calc(var(--sat) + 50px);left:8px;right:8px;padding:10px 12px;border:1px dashed #c2185b;border-radius:10px;background:var(--bg);
+  font:400 11px/1.5 var(--mono);color:var(--fg);white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:auto}
+.px-panel b{color:#c2185b}
+.px-panel .bad{color:#fff;background:#c2185b}
+.px-panel button{font:inherit;color:#c2185b;background:none;border:1px dashed #c2185b;border-radius:6px;padding:2px 8px}
+</style>
+</head>
+<body class="landing" data-bopping="bopping" data-list-label="Songs" data-note-finding="Finding songs" data-note-none="No song found. Try other words, or paste a link." data-note-short="Keep typing: a song search needs 3 letters." data-note-empty="Paste a song link, or search for a song." data-note-limit="Hold your horses. Try again in a minute, or paste a link." data-note-down="Song search isn&#39;t working right now. Try again in a minute, or paste a link." data-link-row="Bop this link" data-isrc-row="Bop this ISRC">
+<main class="wrap" id="main">
+  <header class="hero">
+    <a class="wordmark" href="/" aria-label="boppin, home"><svg viewBox="0 -838 3030 988" aria-hidden="true" focusable="false"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></a>
+  </header>
+  <form class="convert" method="post" action="/api/v1/paste" novalidate>
+    <label class="sr-only" for="url">Song link or name</label>
+    <div class="field">
+      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a link or search" value="" autofocus>
+      <button class="clear" type="button" data-clear aria-label="Clear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="btn primary" type="submit"><span class="label">bop</span></button>
+    </div>
+    
+  </form>
+  
+</main>
+<footer class="foot">
+  <a href="/privacy">Privacy policy and terms</a>
+  
+</footer>
+<div class="deck" aria-hidden="true"><div class="disc" data-spin><div class="platter"><svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg></div><div class="sheen"></div></div></div>
+<script>
+(function () {
+  var ROWS = "<li class=\"song\" role=\"option\" id=\"suggest-0\" aria-selected=\"false\" data-link=\"https://www.deezer.com/track/908604612\"><span class=\"song-cover\"></span><span class=\"song-text\"><span class=\"song-title\">Blinding Lights</span><span class=\"song-artist\">The Weeknd</span></span></li><li class=\"song\" role=\"option\" id=\"suggest-1\" aria-selected=\"false\" data-link=\"https://www.deezer.com/track/3638278102\"><span class=\"song-cover\"></span><span class=\"song-text\"><span class=\"song-title\">Blinding Lights</span><span class=\"song-artist\">Emily Dawn</span></span></li><li class=\"song\" role=\"option\" id=\"suggest-2\" aria-selected=\"false\" data-link=\"https://www.deezer.com/track/2695430402\"><span class=\"song-cover\"></span><span class=\"song-text\"><span class=\"song-title\">Blinding Lights (Country Version)</span><span class=\"song-artist\">Tebey</span></span></li><li class=\"song\" role=\"option\" id=\"suggest-3\" aria-selected=\"false\" data-link=\"https://www.deezer.com/track/851937072\"><span class=\"song-cover\"></span><span class=\"song-text\"><span class=\"song-title\">Blinding Lights (Acoustic Version)</span><span class=\"song-artist\">Victoria Voss</span></span></li><li class=\"song\" role=\"option\" id=\"suggest-4\" aria-selected=\"false\" data-link=\"https://www.deezer.com/track/1486911192\"><span class=\"song-cover\"></span><span class=\"song-text\"><span class=\"song-title\">Blinding Lights</span><span class=\"song-artist\">Loi</span></span></li>";
+  var real = window.fetch;
+  window.fetch = function (url) {
+    var path = String(url);
+    var later = function (ms, body, type) { return new Promise(function (done) { setTimeout(function () { done(new Response(body, { headers: { "Content-Type": type } })); }, ms); }); };
+    if (/\/api\/v1\/suggestion-rows$/.test(path)) return later(250, ROWS, "text/html");
+    if (/\/api\/v1\/paste$/.test(path)) return later(2500, JSON.stringify({ error: "" }), "application/json");
+    return real.apply(this, arguments);
+  };
+  // The page's own reveal() scrolls and caps Suggestions that open under the box. Above the box, the styles cap them.
+  if (document.documentElement.classList.contains("up")) window.protoReveal = function () {};
+})();
+</script>
+<script nonce="qn/VKp/wU2C4acFvKP/gNw==">(function () {
+
+// A second flash while one shows restarts the wait and any entry animation, and still puts the
+// original text back. data-flash-in names a status region outside the button, which a screen
+// reader reads out where one inside a button is not.
+function flash(button, text) {
+  var label = document.getElementById(button.getAttribute("data-flash-in")) || button.querySelector("[data-flash]") || button.querySelector(".label") || button;
+  if (!label.hasAttribute("data-before")) label.setAttribute("data-before", label.textContent);
+  label.textContent = text;
+  label.style.animation = "none";
+  void label.offsetWidth;
+  label.style.removeProperty("animation");
+  clearTimeout(label.flashTimer);
+  label.flashTimer = setTimeout(function () {
+    label.textContent = label.getAttribute("data-before");
+    label.removeAttribute("data-before");
+  }, 1600);
+}
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+  return new Promise(function (resolve, reject) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy") ? resolve() : reject(); } catch (error) { reject(error); }
+    area.remove();
+  });
+}
+// Share shows only where the browser has a share sheet.
+function showShare() {
+  if (!navigator.share) return;
+  document.querySelectorAll("[data-share]").forEach(function (button) { button.hidden = false; });
+}
+document.addEventListener("click", function (event) {
+  var share = event.target.closest("[data-share]");
+  if (share) {
+    navigator.share({ title: share.getAttribute("data-title"), url: share.getAttribute("data-share") }).catch(function () {});
+    return;
+  }
+  // On the bop page the sleeve also copies the link.
+  var record = event.target.closest("[data-spin]");
+  if (record) record.classList.toggle("spinning");
+  var button = event.target.closest("[data-copy]");
+  if (!button) return;
+  // The button carries its texts in the page's language, so this script holds none.
+  copyText(button.getAttribute("data-copy")).then(
+    function () { flash(button, button.getAttribute("data-copied")); },
+    function () { flash(button, button.getAttribute("data-copy-failed")); }
+  );
+});
+
+
+var turnRecords = function () {};
+(function () {
+  if (!Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var IDLE = 2, HOVER = 5, PLAY = 16, LEAN = 6, NUDGE = 3, NUDGE_MAX = 14;
+  var kicks = [], playing = false;
+  // turnRecords(true) plays every record until turnRecords(false): the landing page's paste box
+  // plays them while a paste converts.
+  turnRecords = function (play) { playing = play; kicks.forEach(function (kick) { kick(); }); };
+
+  // Never more than 1200 pixels across, so a big record on a sharp screen doesn't hold a huge bitmap
+  // for a few hundred specks. The same seed every time, so the dust never moves between visits.
+  function drawDust(canvas) {
+    var size = canvas.parentNode.offsetWidth;
+    if (!size) return;
+    var ratio = Math.min(2, window.devicePixelRatio || 1, 1200 / size);
+    canvas.width = canvas.height = Math.round(size * ratio);
+    var c = canvas.getContext("2d");
+    if (!c) return;
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    var seed = 7;
+    var rand = function () {
+      seed = seed + 0x6D2B79F5 | 0;
+      var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    var r = size / 2, inner = r * 0.4, outer = r * 0.95;
+    c.fillStyle = c.strokeStyle = "#fff";
+    var radius = inner + (0.25 + rand() * 0.6) * (outer - inner), start = rand() * Math.PI * 2;
+    c.globalAlpha = 0.12; c.lineWidth = 0.5;
+    c.beginPath(); c.arc(r, r, radius, start, start + 0.05 + rand() * 0.05); c.stroke();
+    var specks = Math.round(Math.PI * (outer * outer - inner * inner) / 4400);
+    for (var i = 0; i < specks; i++) {
+      var d = Math.sqrt(inner * inner + rand() * (outer * outer - inner * inner)), a = rand() * Math.PI * 2;
+      c.globalAlpha = 0.1 + rand() * 0.22;
+      c.beginPath(); c.arc(r + d * Math.cos(a), r + d * Math.sin(a), 0.3 + Math.pow(rand(), 5) * 0.7, 0, Math.PI * 2); c.fill();
+    }
+  }
+
+  function ease(dt, tau) { return 1 - Math.exp(-dt / tau); }
+
+  document.querySelectorAll("[data-spin]").forEach(function (holder) {
+    var disc = holder.classList.contains("disc") ? holder : holder.querySelector(".disc");
+    var platter = disc && disc.querySelector(".platter");
+    if (!platter) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "dust";
+    platter.prepend(canvas);
+    drawDust(canvas);
+    if (window.ResizeObserver) new ResizeObserver(function () { drawDust(canvas); }).observe(platter);
+
+    platter.classList.add("live");
+    var spin = platter.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 60000, iterations: Infinity });
+    var speed = IDLE, push = 0, hover = false, raf = 0, last = 0;
+    var leanX = 0, leanY = 0, toX = 0, toY = 0, lastAngle = null;
+    spin.playbackRate = speed;
+
+    function target() {
+      if (holder.classList.contains("spinning") || playing) return PLAY;
+      return hover ? HOVER : IDLE;
+    }
+    function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
+    function step(now) {
+      var dt = Math.min(0.05, (now - last) / 1000), goal = target();
+      last = now;
+      speed += (goal - speed) * ease(dt, goal > speed ? 0.6 : 1.2);
+      push -= push * ease(dt, 1.4);
+      leanX += (toX - leanX) * ease(dt, 0.22);
+      leanY += (toY - leanY) * ease(dt, 0.22);
+      var settled = Math.abs(goal - speed) < 0.02 && Math.abs(push) < 0.02 && Math.abs(toX - leanX) + Math.abs(toY - leanY) < 0.01;
+      if (settled) { speed = goal; push = 0; leanX = toX; leanY = toY; }
+      spin.playbackRate = speed + push;
+      if (leanX || leanY) {
+        holder.style.setProperty("--lean-x", leanX.toFixed(2) + "deg");
+        holder.style.setProperty("--lean-y", leanY.toFixed(2) + "deg");
+      } else {
+        holder.style.removeProperty("--lean-x");
+        holder.style.removeProperty("--lean-y");
+      }
+      raf = settled ? 0 : requestAnimationFrame(step);
+    }
+
+    holder.addEventListener("pointerenter", function (event) {
+      if (event.pointerType !== "mouse") return;
+      hover = true; lastAngle = null; kick();
+    });
+    holder.addEventListener("pointerleave", function () {
+      hover = false; toX = toY = 0; lastAngle = null; kick();
+    });
+    holder.addEventListener("pointermove", function (event) {
+      if (!hover) return;
+      // The pointer can be past the sleeve's edge, over the slid-out record: lean no further than LEAN.
+      var box = holder.getBoundingClientRect(), round = platter.getBoundingClientRect();
+      var clamp = function (n) { return Math.max(-1, Math.min(1, n)); };
+      toX = -clamp((event.clientY - box.top) / box.height * 2 - 1) * LEAN;
+      toY = clamp((event.clientX - box.left) / box.width * 2 - 1) * LEAN;
+      // The platter's box grows as it turns, but its centre stays put; its width doesn't change.
+      var dx = event.clientX - (round.left + round.width / 2), dy = event.clientY - (round.top + round.height / 2);
+      var angle = Math.atan2(dy, dx) * 180 / Math.PI, width = platter.offsetWidth;
+      // A hard sweep against the spin can briefly turn it backwards; moving near the middle doesn't nudge.
+      if (lastAngle !== null && dx * dx + dy * dy > width * width * 0.04) {
+        var turned = angle - lastAngle;
+        if (turned > 180) turned -= 360; else if (turned < -180) turned += 360;
+        push = Math.max(-NUDGE_MAX, Math.min(NUDGE_MAX, push + turned / 90 * NUDGE));
+      }
+      lastAngle = angle;
+      kick();
+    });
+    // The click also toggles "spinning" (in the click handler above); look at it on the next frame.
+    holder.addEventListener("click", kick);
+    kicks.push(kick);
+  });
+})();
+
+var pasteBoxRules = (function pasteBoxRules(inputs) {
+  const rules = {
+    // A bare host and path is not a link here: telling a known host from will.i.am takes the
+    // server's list, so it goes as words and the server's answer may still give it the link's row.
+    isLink(text) {
+      return inputs.link.test(text) || text.indexOf("spotify:") === 0 || inputs.isrc.test(text);
+    },
+    // The server holds a call to the same letters: this only saves the request.
+    songsAskedFor(text) {
+      const words = text.trim();
+      return Array.from(words).length < inputs.minLetters || rules.isLink(words) ? null : words;
+    },
+    onArrival(text, arrived) {
+      const trimmed = text.trim();
+      if (!rules.isLink(trimmed)) return "no row";
+      if (arrived === "pasted") return "bop";
+      return inputs.isrc.test(trimmed) ? "isrc row" : "link row";
+    }
+  };
+  return rules;
+})({ minLetters: 3, link: /https?:\/\/[^\s<>"']+/i, isrc: /^(?:isrc[\s:]*)?([a-z]{2})[-\s]?([a-z0-9]{3})[-\s]?(\d{2})[-\s]?(\d{5})$/i });
+
+// The Worker writes the page in the reader's language, so the script's texts come with it.
+function pageSays(name) {
+  return document.body.getAttribute("data-" + name) || "";
+}
+
+// The other parts hook in here: each setup hook gets the form once, and the clear hooks run when
+// the box is submitted, pasted into or cleared. A submit hook that answers true has taken the
+// submit (Enter) itself, and nothing is posted.
+var pasteBoxHooks = { setup: [], clear: [], submit: [] };
+
+function setup() {
+  var form = document.querySelector("form.convert");
+  if (form) scriptPasteBox(form);
+  pasteBoxHooks.setup.forEach(function (hook) { hook(form); });
+}
+
+function clearHooks() {
+  pasteBoxHooks.clear.forEach(function (hook) { hook(); });
+}
+
+// The bop button is only for a page without this script. With it, Enter and the rows under the box
+// do all the button did, and "bopping" shows in its place while a paste converts. The clear button
+// needs this script, so it only shows once the script runs.
+function scriptPasteBox(form) {
+  form.classList.add("scripted");
+  var bopping = document.createElement("span");
+  bopping.className = "bopping";
+  bopping.setAttribute("role", "status");
+  form.querySelector("button[type=submit]").replaceWith(bopping);
+}
+
+function setBusy(form, busy) {
+  form.classList.toggle("busy", busy);
+  form.querySelector(".bopping").textContent = busy ? pageSays("bopping") : "";
+  turnRecords(busy);
+}
+
+function clearError(input) {
+  var error = document.getElementById("error");
+  if (!error) return;
+  error.remove();
+  input.removeAttribute("aria-describedby");
+}
+
+// The same line the server writes under the box for a failed plain post.
+function showError(form, message) {
+  var error = document.getElementById("error");
+  if (!error) {
+    error = document.createElement("p");
+    error.className = "error";
+    error.id = "error";
+    error.setAttribute("role", "alert");
+    form.querySelector(".field").after(error);
+  }
+  error.textContent = message;
+  form.elements.url.setAttribute("aria-describedby", "error");
+}
+
+document.addEventListener("input", function (event) {
+  if (event.target.id === "url") clearError(event.target);
+});
+
+// A page the bfcache brings back is the one left for the bop page, still busy: that paste is
+// done, so the box is ready for the next.
+window.addEventListener("pageshow", function (event) {
+  var input = document.getElementById("url");
+  if (!input || !event.persisted) return;
+  input.value = "";
+  clearError(input);
+  clearHooks();
+  if (input.form.classList.contains("busy")) setBusy(input.form, false);
+});
+
+function convert(form, picked) {
+  var input = form.elements.url;
+  if (form.classList.contains("busy")) return;
+  if (!picked && !input.value.trim()) { input.focus(); return; }
+  var pasted = picked || input.value;
+  setBusy(form, true);
+  // The answer says where to go rather than being the page, so the bop page is opened once, by a
+  // plain navigation the box stays busy through. A refused pick leaves the typed words in the box.
+  fetch(form.action, { method: "POST", body: new URLSearchParams({ url: pasted }), headers: { Accept: "application/json" } })
+    .then(function (response) { return response.json(); })
+    .then(function (answer) {
+      if (answer && typeof answer.to === "string" && /^\/[^\/\\]/.test(answer.to)) return location.assign(answer.to);
+      if (!answer || typeof answer.error !== "string") throw new Error("unexpected answer");
+      setBusy(form, false);
+      showError(form, answer.error);
+      input.focus();
+    })
+    .catch(function () {
+      if (picked) input.value = picked;
+      form.submit();
+    });
+}
+
+document.addEventListener("submit", function (event) {
+  var pasteBox = document.querySelector("form.convert");
+  if (!pasteBox || event.target !== pasteBox) return;
+  event.preventDefault();
+  if (pasteBox.classList.contains("busy")) return;
+  if (pasteBoxHooks.submit.some(function (hook) { return hook(pasteBox); })) return;
+  clearHooks();
+  convert(pasteBox);
+});
+
+// Pasting a link is the whole interaction: convert straight away. Pasted words may be only the
+// start of a song search, so they wait for Enter. A paste converts without a submit, as a submit
+// (Enter) of a link shows its row.
+document.addEventListener("paste", function (event) {
+  var input = event.target.closest && event.target.closest("#url");
+  if (!input) return;
+  setTimeout(function () {
+    if (pasteBoxRules.onArrival(input.value, "pasted") !== "bop") return;
+    clearHooks();
+    convert(input.form);
+  }, 0);
+});
+
+document.addEventListener("click", function (event) {
+  if (!event.target.closest("[data-clear]")) return;
+  var input = document.getElementById("url");
+  input.value = "";
+  clearHooks();
+  input.focus();
+});
+
+// Keep focus (and a phone's keyboard) in the field when the clear button is pressed.
+document.addEventListener("mousedown", function (event) {
+  if (event.target.closest && event.target.closest("[data-clear]")) event.preventDefault();
+});
+
+// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
+// Suggestions are the only list of songs. Words are never posted: a song search needs this script.
+// A bop is only made from a row the person has seen, so Enter picks the highlighted row only while
+// the rows are for the text now in the box; before that it asks for them. A link that didn't arrive
+// by paste gets one row of its own, picked the same way: a pasted one bops at once.
+var pending = { timer: 0, call: null, words: null };
+var NOTES = { finding: pageSays("note-finding"), none: pageSays("note-none"), short: pageSays("note-short"), empty: pageSays("note-empty"), limit: pageSays("note-limit"), down: pageSays("note-down") };
+var LINK_ROW = "<li class=\"song\" role=\"option\" id=\"suggest-link\" aria-selected=\"false\"><span class=\"song-cover link-mark\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path d=\"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg></span><span class=\"song-text\"><span class=\"song-title\"></span><span class=\"song-artist\"></span></span></li>";
+var LINK_ROW_SAYS = { link: pageSays("link-row"), isrc: pageSays("isrc-row") };
+
+pasteBoxHooks.setup.push(function (form) { if (form) setupSuggestions(form); });
+pasteBoxHooks.clear.push(clearSuggestions);
+pasteBoxHooks.submit.push(submitTyped);
+
+// A note in the panel says why no rows show. It is not an option: the box's status region reads
+// it out, as a live region inside the hidden panel might not be.
+function setupSuggestions(form) {
+  stopAsking();
+  var input = form.elements.url;
+  var panel = document.createElement("div");
+  panel.className = "suggest";
+  panel.hidden = true;
+  panel.innerHTML = '<ul role="listbox" id="suggest"></ul><p class="note" aria-hidden="true" hidden></p>';
+  panel.querySelector("[role=listbox]").setAttribute("aria-label", pageSays("list-label"));
+  form.appendChild(panel);
+  var status = document.createElement("p");
+  status.className = "sr-only suggest-status";
+  status.setAttribute("role", "status");
+  form.appendChild(status);
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", "suggest");
+  input.setAttribute("aria-expanded", "false");
+}
+
+function suggestPanel() { return document.querySelector(".suggest"); }
+function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
+
+function getsLinkRow(text, arrived) {
+  var arrival = pasteBoxRules.onArrival(text, arrived);
+  return arrival === "link row" || arrival === "isrc row";
+}
+
+// The panel's data-words are the text its rows are for: the words of a song search, or a link.
+function answered(words) {
+  var panel = suggestPanel();
+  return !!panel && words !== null && panel.getAttribute("data-words") === words;
+}
+function rowsKey(input) { var text = input.value.trim(); return pasteBoxRules.isLink(text) ? text : pasteBoxRules.songsAskedFor(input.value); }
+function rowsFit(input) { return answered(rowsKey(input)) && suggestRows().length > 0; }
+function noneFound(words) { return answered(words) && suggestRows().length === 0; }
+
+function stopAsking() {
+  clearTimeout(pending.timer);
+  if (pending.call) pending.call.abort();
+  pending.call = null;
+  pending.words = null;
+}
+
+function noteText() {
+  var note = document.querySelector(".suggest .note");
+  return note && !note.hidden ? note.textContent : "";
+}
+
+function setNote(text, finding) {
+  var panel = suggestPanel();
+  if (!panel) return;
+  var note = panel.querySelector(".note");
+  note.textContent = text;
+  note.hidden = !text;
+  note.classList.toggle("finding", !!finding);
+  // A status region is read out only when its text changes, so the same note again gets a space.
+  var status = panel.parentNode.querySelector(".suggest-status");
+  status.textContent = text && status.textContent === text ? text + "\u00a0" : text;
+}
+
+function setRows(markup, words) {
+  var panel = suggestPanel();
+  panel.querySelector("[role=listbox]").innerHTML = markup;
+  if (words === null) panel.removeAttribute("data-words"); else panel.setAttribute("data-words", words);
+  highlight(null);
+}
+
+// Also for a bare host and path the server's answer calls a link, which the box itself gives no row.
+function setLinkRow(link) {
+  stopAsking();
+  setRows(LINK_ROW, link);
+  setNote("");
+  var row = suggestRows()[0];
+  row.setAttribute("data-link", link);
+  row.querySelector(".song-title").textContent = pasteBoxRules.onArrival(link, "typed") === "isrc row" ? LINK_ROW_SAYS.isrc : LINK_ROW_SAYS.link;
+  row.querySelector(".song-artist").textContent = link;
+}
+
+function highlight(row) {
+  var input = document.getElementById("url");
+  suggestRows().forEach(function (each) {
+    each.classList.toggle("on", each === row);
+    each.setAttribute("aria-selected", each === row ? "true" : "false");
+  });
+  if (!row) { input.removeAttribute("aria-activedescendant"); return; }
+  input.setAttribute("aria-activedescendant", row.id);
+  if (!row.closest("[hidden]")) row.scrollIntoView({ block: "nearest" });
+}
+
+// Open shows the rows, or the note: the panel never shows empty.
+function showSuggestions(open) {
+  var panel = suggestPanel(), input = document.getElementById("url");
+  if (!panel) return;
+  var hasRows = suggestRows().length > 0;
+  open = open && (hasRows || noteText() !== "");
+  panel.hidden = !open;
+  input.setAttribute("aria-expanded", open && hasRows ? "true" : "false");
+  if (!open || !hasRows) highlight(null);
+  else if (!panel.querySelector(".on")) highlight(suggestRows()[0]);
+  if (open) (window.protoReveal || reveal)(panel, input);
+}
+
+function clearSuggestions() {
+  stopAsking();
+  if (!suggestPanel()) return;
+  setRows("", null);
+  setNote("");
+  showSuggestions(false);
+}
+
+// With a phone's keyboard up the rows can sit under it: scroll them up into what still shows, but
+// never the box out of sight. Rows that still don't fit scroll inside the panel.
+function reveal(panel, input) {
+  var view = window.visualViewport;
+  var top = view ? view.offsetTop : 0, bottom = top + (view ? view.height : window.innerHeight);
+  panel.style.removeProperty("max-height");
+  var by = Math.min(panel.getBoundingClientRect().bottom + 8 - bottom, input.getBoundingClientRect().top - 8 - top);
+  if (by > 0) window.scrollBy(0, by);
+  var room = bottom - 8 - panel.getBoundingClientRect().top;
+  if (panel.getBoundingClientRect().height > room) panel.style.maxHeight = Math.max(room, 120) + "px";
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", function () {
+    var panel = suggestPanel();
+    if (panel && !panel.hidden) (window.protoReveal || reveal)(panel, document.getElementById("url"));
+  });
+}
+
+// The visitor's limit (429) and Deezer not answering (503) say so. Any other failed call answers
+// as none found: a finding note that never went away would be worse.
+// Text the server calls a paste gets the link's row.
+var REFUSED = { 429: NOTES.limit, 503: NOTES.down };
+function refusedNote() { var text = noteText(); return text === REFUSED[429] || text === REFUSED[503]; }
+function askForSuggestions(words) {
+  var call = new AbortController();
+  pending.call = call;
+  pending.words = words;
+  fetch("/api/v1/suggestion-rows", { method: "POST", body: new URLSearchParams({ q: words }), signal: call.signal })
+    .then(function (response) {
+      if (REFUSED[response.status]) return { refused: REFUSED[response.status] };
+      if (!response.ok) return { markup: "", paste: false };
+      return response.text().then(function (markup) { return { markup: markup, paste: response.headers.has("X-Boppin-Paste") }; });
+    })
+    .catch(function () { return { markup: "", paste: false }; })
+    .then(function (answer) {
+      if (pending.call !== call) return;
+      pending.call = null;
+      pending.words = null;
+      if (!suggestPanel()) return;
+      // Not an answer for these words: Enter on them asks again. The same note again while typing
+      // is not read out again.
+      if (answer.refused) {
+        setRows("", null);
+        if (noteText() !== answer.refused) setNote(answer.refused);
+      } else if (answer.paste) setLinkRow(words);
+      else {
+        setRows(answer.markup, words);
+        setNote(suggestRows().length > 0 ? "" : NOTES.none);
+      }
+      showSuggestions(document.activeElement === document.getElementById("url"));
+    });
+}
+
+// Enter: it picks the highlighted row, or shows rows or a note, so it never does nothing.
+function submitTyped(form) {
+  var input = form.elements.url, text = input.value.trim(), panel = suggestPanel();
+  if (!panel) return false;
+  input.focus();
+  if (rowsFit(input)) {
+    var on = panel.querySelector(".on");
+    if (!panel.hidden && on) pick(on); else showSuggestions(true);
+    return true;
+  }
+  var words = pasteBoxRules.songsAskedFor(input.value);
+  if (getsLinkRow(text, "typed")) {
+    setLinkRow(text);
+  } else if (words === null) {
+    stopAsking();
+    setRows("", null);
+    setNote(text ? NOTES.short : NOTES.empty);
+  } else if (noneFound(words)) {
+    setNote(NOTES.none);
+  } else {
+    setRows("", null);
+    setNote(NOTES.finding, true);
+    if (pending.words !== words) {
+      stopAsking();
+      askForSuggestions(words);
+    }
+  }
+  showSuggestions(true);
+  return true;
+}
+
+function pick(row) {
+  var form = document.querySelector("form.convert");
+  var link = row.getAttribute("data-link");
+  clearSuggestions();
+  convert(form, link);
+}
+
+document.addEventListener("click", function (event) {
+  var row = event.target.closest(".suggest [role=option]");
+  if (row) pick(row);
+});
+
+// Keep focus (and a phone's keyboard) in the field when a suggestion is pressed: leaving the box
+// would hide the rows and lose the highlighted one.
+document.addEventListener("mousedown", function (event) {
+  if (event.target.closest && event.target.closest(".suggest")) event.preventDefault();
+});
+
+// A note is for the text it was shown for, but the limit's and Deezer's are for the time: they stay
+// until the next answer, which may still be the same. Rows for other words stay until new ones come.
+// A pasted link gets no row: the paste box bops it at once.
+document.addEventListener("input", function (event) {
+  var input = event.target, panel = suggestPanel();
+  if (input.id !== "url" || !panel) return;
+  stopAsking();
+  var text = input.value.trim(), words = pasteBoxRules.songsAskedFor(input.value);
+  if (getsLinkRow(input.value, event.inputType === "insertFromPaste" ? "pasted" : "typed") && !input.form.classList.contains("busy")) {
+    setLinkRow(text);
+    showSuggestions(true);
+    return;
+  }
+  if (words === null || input.form.classList.contains("busy")) { clearSuggestions(); return; }
+  if (!refusedNote()) setNote("");
+  if (rowsFit(input)) { showSuggestions(true); return; }
+  showSuggestions(!panel.hidden);
+  pending.timer = setTimeout(function () { askForSuggestions(words); }, 300);
+});
+
+document.addEventListener("keydown", function (event) {
+  var input = event.target;
+  if (input.id !== "url" || event.isComposing) return;
+  var panel = suggestPanel(), rows = suggestRows();
+  if (!panel) return;
+  if (event.key === "Escape" && !panel.hidden) {
+    event.preventDefault();
+    showSuggestions(false);
+    return;
+  }
+  if (rows.length === 0 || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+  event.preventDefault();
+  if (panel.hidden) { if (rowsFit(input)) showSuggestions(true); return; }
+  var on = panel.querySelector(".on");
+  var step = event.key === "ArrowDown" ? 1 : -1;
+  var at = on ? (rows.indexOf(on) + step + rows.length) % rows.length : step > 0 ? 0 : rows.length - 1;
+  highlight(rows[at]);
+});
+
+document.addEventListener("mouseover", function (event) {
+  var row = event.target.closest && event.target.closest(".suggest [role=option]");
+  if (row && !row.classList.contains("on")) highlight(row);
+});
+
+// The wait lets a tap that blurred the box on its way still land on its row.
+document.addEventListener("focusout", function (event) {
+  if (event.target.id !== "url") return;
+  setTimeout(function () {
+    if (document.activeElement !== document.getElementById("url")) showSuggestions(false);
+  }, 200);
+});
+document.addEventListener("focusin", function (event) {
+  if (event.target.id === "url" && (rowsFit(event.target) || noteText() !== "")) showSuggestions(true);
+});
+setup();
+})();</script>
+<script>
+// PROTOTYPE (#255). Moves the Paste box per form, and shows and sends what the browser reports, so
+// what a phone did is read from numbers and not from memory.
+(function () {
+  var FORM = window.PROTO_FORM;
+  var FORMS = ["script", "meta", "top", "scroll", "today"];
+  var NAMES = { script: "rides: script", meta: "rides: setting", top: "goes to top", scroll: "page scrolls", today: "today" };
+  var SAYS = {
+    script: "The box rests at the bottom and is moved above the keyboard by script on visualViewport. After the first time it remembers the keyboard's height and leaves with it.",
+    meta: "The box rests at the bottom, fixed to the layout's bottom edge. The viewport setting interactive-widget=resizes-content lets the keyboard shrink the layout. No script moves the box.",
+    top: "Fallback: the box rests at the bottom and goes to the top once it is tapped or typed in, Suggestions below it. No keyboard geometry.",
+    scroll: "Fallback: the box rests at the bottom of the page and the browser scrolls it into view. Suggestions above it.",
+    today: "The landing page as it is on main.",
+  };
+  var root = document.documentElement, vv = window.visualViewport;
+  var input = document.getElementById("url"), field = document.querySelector(".field");
+  var deck = document.querySelector(".deck"), mark = document.querySelector(".hero .wordmark");
+  var W = innerWidth, H = innerHeight;
+  var kb = false, pre = false, preTimer = 0;
+  var KEY = "proto-keyboard:" + W;
+  var THRESHOLD = 120;
+
+  function remembered() { try { return +localStorage.getItem(KEY) || 0; } catch (e) { return 0; } }
+  function remember(height) { try { localStorage.setItem(KEY, String(Math.round(height))); } catch (e) {} }
+  function setVar(name, value) { root.style.setProperty(name, value); }
+  function setKb(on) { if (kb !== on) { kb = on; root.classList.toggle("kb", on); if (!on) restCheckSoon(); } }
+  function seen() { return vv ? H - vv.height : 0; }
+  function zoomed() { return !!vv && Math.abs(vv.scale - 1) > 0.01; }
+
+  function place() {
+    if (innerWidth !== W) { W = innerWidth; H = innerHeight; KEY = "proto-keyboard:" + W; } else if (innerHeight > H) H = innerHeight;
+    if (FORM === "script") {
+      setVar("--H", H + "px");
+      // Blur ends it even if the browser still reports the keyboard (WebKit bug 300523).
+      var up = !zoomed() && document.activeElement === input && seen() > THRESHOLD;
+      if (up) {
+        pre = false;
+        setVar("--kbo", seen() + "px");
+        setVar("--vis", vv.height + "px");
+        setVar("--pan", vv.offsetTop + "px");
+        remember(seen());
+      } else if (!pre) setVar("--pan", "0px");
+      setKb(up || pre);
+    } else if (FORM === "meta") {
+      setVar("--H", H + "px");
+      setVar("--vis", innerHeight + "px");
+      setKb(H - innerHeight > THRESHOLD);
+    }
+  }
+
+  // Leave with the keyboard, not after it: iOS reports the keyboard only once it has finished rising.
+  input.addEventListener("pointerdown", function () {
+    if (FORM === "top") { setKb(true); return; }
+    if (FORM !== "script" || kb || !remembered()) return;
+    pre = true;
+    setVar("--kbo", remembered() + "px");
+    setVar("--vis", H - remembered() + "px");
+    note("ahead");
+    setKb(true);
+    clearTimeout(preTimer);
+    preTimer = setTimeout(function () { if (pre) { pre = false; place(); note("ahead-gave-up"); } }, 1200);
+  });
+  if (FORM === "top") {
+    input.addEventListener("input", function () { setKb(true); });
+    input.addEventListener("focusout", function () { setKb(false); });
+  }
+
+  // ---- What the browser reports ----
+  function rect(el) { var b = el.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.bottom), Math.round(b.left), Math.round(b.width)]; }
+  function rowsInView() {
+    var panel = document.querySelector(".suggest");
+    if (!panel || panel.hidden) return null;
+    var p = panel.getBoundingClientRect(), offset = vv ? vv.offsetTop : 0, height = vv ? vv.height : innerHeight;
+    var top = Math.max(p.top, offset), bottom = Math.min(p.bottom, offset + height);
+    var rows = panel.querySelectorAll("[role=option]"), n = 0;
+    rows.forEach(function (row) { var b = row.getBoundingClientRect(); if (b.top >= top - 1 && b.bottom <= bottom + 1) n++; });
+    return [n, rows.length];
+  }
+  function snapshot() {
+    return {
+      ih: innerHeight, iw: innerWidth, H: H,
+      vh: vv ? +vv.height.toFixed(1) : null, vt: vv ? +vv.offsetTop.toFixed(1) : null, vp: vv ? +vv.pageTop.toFixed(1) : null, vs: vv ? +vv.scale.toFixed(2) : null,
+      sy: Math.round(scrollY), focus: document.activeElement === input ? 1 : 0, kb: kb ? 1 : 0, pre: pre ? 1 : 0,
+      box: rect(field), rec: rect(deck), mark: rect(mark), rows: rowsInView(),
+    };
+  }
+
+  var session = Math.random().toString(36).slice(2, 8), queue = [], sent = 0, logging = true, names = [], frame = 0, lastKey = "", last = snapshot();
+  function note(name) {
+    names.push(name);
+    if (frame) return;
+    frame = requestAnimationFrame(function () {
+      frame = 0;
+      var s = snapshot(), key = JSON.stringify(s), which = names.join("+");
+      names = [];
+      last = s;
+      if (key !== lastKey || /focus|ahead|rest|load/.test(which)) {
+        lastKey = key;
+        s.t = Math.round(performance.now());
+        s.ev = which;
+        queue.push(s);
+      }
+      draw();
+    });
+  }
+  setInterval(function () {
+    if (!logging || queue.length === 0) return;
+    var events = queue;
+    queue = [];
+    fetch("/log", { method: "POST", keepalive: true, body: JSON.stringify({ session: session, form: FORM, ua: navigator.userAgent, screen: [screen.width, screen.height], dpr: devicePixelRatio, events: events }) })
+      .then(function (answer) { if (answer.ok) sent += events.length; else logging = false; })
+      .catch(function () { logging = false; });
+  }, 700);
+
+  // Is everything back where it was once the keyboard has gone?
+  var base = null, restTimer = 0, verdict = null;
+  function resting() { return !kb && seen() < THRESHOLD && H - innerHeight < THRESHOLD; }
+  function onScreen(s) { return { box: s.box[0] - (s.vt || 0), rec: s.rec[0] - (s.vt || 0), size: s.rec[3], mark: s.mark[0] - (s.vt || 0), sy: s.sy, vt: s.vt || 0 }; }
+  function restCheckSoon() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(function () {
+      if (!resting()) return;
+      var now = onScreen(snapshot());
+      if (!base) { base = now; return; }
+      verdict = { box: now.box - base.box, rec: now.rec - base.rec, size: now.size - base.size, mark: now.mark - base.mark, sy: now.sy, vt: now.vt };
+      verdict.ok = !verdict.box && !verdict.rec && !verdict.size && !verdict.mark && !verdict.sy && !verdict.vt;
+      queue.push({ t: Math.round(performance.now()), ev: "rest-check", verdict: verdict });
+      draw();
+    }, 900);
+  }
+
+  // ---- The prototype's own controls ----
+  var bar = document.createElement("div");
+  bar.className = "px";
+  bar.innerHTML = '<div><button type="button" data-step="-1" aria-label="Previous form">‹</button><span>' + (FORMS.indexOf(FORM) + 1) + "/" + FORMS.length +
+    '</span><button type="button" data-step="1" aria-label="Next form">›</button></div><button type="button" class="px-chip"></button>';
+  var panel = document.createElement("div");
+  panel.className = "px-panel";
+  panel.hidden = true;
+  document.body.append(bar, panel);
+  var chip = bar.querySelector(".px-chip");
+  // Keep focus, and a phone's keyboard, when the controls are pressed.
+  [bar, panel].forEach(function (part) { part.addEventListener("mousedown", function (event) { event.preventDefault(); }); });
+  bar.addEventListener("click", function (event) {
+    var step = event.target.closest("[data-step]");
+    if (step) { location.search = "?form=" + FORMS[(FORMS.indexOf(FORM) + +step.getAttribute("data-step") + FORMS.length) % FORMS.length]; return; }
+    if (event.target.closest(".px-chip")) { panel.hidden = !panel.hidden; draw(); }
+  });
+  panel.addEventListener("click", function (event) {
+    if (!event.target.closest("[data-forget]")) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    draw();
+  });
+  var flash = "";
+  new MutationObserver(function () {
+    if (document.querySelector("form.convert").classList.contains("busy")) flash = "pasted: no Bop page here";
+    else if (flash) setTimeout(function () { flash = ""; draw(); }, 2500);
+    note("dom");
+  }).observe(document.querySelector("form.convert"), { attributes: true, attributeFilter: ["class", "hidden"], childList: true, subtree: true });
+
+  function draw() {
+    var s = last, covered = Math.max(0, Math.round(seen())), shrunk = Math.max(0, H - innerHeight);
+    var line2 = flash || ("kb " + (covered > THRESHOLD ? covered : 0) + (s.vt ? " pan " + Math.round(s.vt) : "") + (s.rows ? " " + s.rows[0] + "/" + s.rows[1] : "") + (verdict ? (verdict.ok ? " ✓" : " ✗") : ""));
+    chip.textContent = NAMES[FORM] + "\n" + line2;
+    chip.classList.toggle("bad", !!verdict && !verdict.ok);
+    if (panel.hidden) return;
+    var lines = [
+      "<b>" + (FORMS.indexOf(FORM) + 1) + "/" + FORMS.length + " " + NAMES[FORM] + "</b>  ?form=" + FORM,
+      SAYS[FORM],
+      "",
+      "layout " + s.iw + "×" + s.ih + " (no keyboard: " + H + ")",
+      vv ? "visual " + s.vh + " high, pushed up " + s.vt + ", page top " + s.vp + ", zoom " + s.vs : "no visualViewport",
+      "page scrolled " + s.sy + " · box focused " + (s.focus ? "yes" : "no"),
+      "keyboard covers " + (covered > THRESHOLD ? covered : 0) + (FORM === "meta" && covered > THRESHOLD ? (shrunk > THRESHOLD ? " · the layout shrank with it" : ' · <span class="bad">the layout did not shrink: the setting does nothing here</span>') : ""),
+      "box " + (s.box[0] - (s.vt || 0)) + "–" + (s.box[1] - (s.vt || 0)) + " · record " + s.rec[3] + " wide at " + (s.rec[0] - (s.vt || 0)) + " · wordmark at " + (s.mark[0] - (s.vt || 0)) + " (down the screen)",
+      s.rows ? "Suggestions in view: " + s.rows[0] + " of " + s.rows[1] : "Suggestions: closed",
+      verdict
+        ? "back at rest: " + (verdict.ok ? "everything where it was ✓" : '<span class="bad">box ' + verdict.box + ", record " + verdict.rec + " (size " + verdict.size + "), wordmark " + verdict.mark + ", page scrolled " + verdict.sy + ", pushed up " + verdict.vt + "</span>")
+        : "back at rest: not closed a keyboard yet",
+    ];
+    if (FORM === "script") lines.push("remembered keyboard: " + (remembered() || "none") + '  <button type="button" data-forget>forget</button>');
+    lines.push("", logging ? "sent to the machine serving this page: " + sent + " readings" : "readings are not being collected", navigator.userAgent);
+    panel.innerHTML = lines.join("\n");
+  }
+
+  if (vv) {
+    vv.addEventListener("resize", function () { place(); note("vv-resize"); });
+    vv.addEventListener("scroll", function () { place(); note("vv-scroll"); });
+  }
+  window.addEventListener("resize", function () { place(); note("resize"); });
+  window.addEventListener("scroll", function () { note("scroll"); });
+  document.addEventListener("focusin", function () { place(); note("focusin"); });
+  document.addEventListener("focusout", function () { setTimeout(function () { place(); note("focusout"); }, 0); });
+  place();
+  note("load");
+  setTimeout(function () { note("load+1500"); if (resting()) base = onScreen(snapshot()); }, 1500);
+})();
+</script>
+</body>
+</html>
