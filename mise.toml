@@ -32,7 +32,7 @@ description = "Install every folder's dependencies exactly as pnpm-lock.yaml rec
 run = "pnpm install --frozen-lockfile"
 
 # Each Node folder named, not //...:check: that would also pick up a native folder's check,
-# and this one has to run on a headless Linux machine.
+# and this one has to run where no Xcode or Android SDK is installed.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
 depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
