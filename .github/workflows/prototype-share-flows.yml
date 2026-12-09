@@ -6,6 +6,12 @@ name: Prototype share flows
 on:
   push:
     branches: [prototype/share-boppin-link-flows]
+    # What only cuts a finished run's clips starts no new run on a Mac.
+    paths-ignore:
+      - tools/prototype-share-flows/clips-of.txt
+      - tools/prototype-share-flows/clips.mjs
+      - tools/prototype-share-flows/times.mjs
+      - .github/workflows/**
 
 permissions:
   contents: read

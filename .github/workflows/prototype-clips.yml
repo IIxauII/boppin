@@ -1,0 +1,64 @@
+# PROTOTYPE for #235, never merged: cuts the clips of a Prototype share flows run into filmstrips and
+# side-by-side videos (tools/prototype-share-flows/clips.mjs). On Linux, in a few minutes: the run it reads is
+# named in tools/prototype-share-flows/clips-of.txt, and a push that changes that file starts this.
+name: Prototype clips
+
+on:
+  push:
+    branches: [prototype/share-boppin-link-flows]
+    paths:
+      - tools/prototype-share-flows/clips-of.txt
+      - tools/prototype-share-flows/clips.mjs
+      - .github/workflows/prototype-clips.yml
+
+permissions:
+  contents: read
+  # The named run's clips, times and log.
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Install ffmpeg
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core; }
+          ffmpeg -hide_banner -version | head -n 1
+
+      - name: Fetch the run's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run="$(tr -d '[:space:]' < tools/prototype-share-flows/clips-of.txt)"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" -n prototype-share-flows -D run
+          ls -la run run/clips
+
+      - name: Cut the clips
+        run: |
+          node tools/prototype-share-flows/clips.mjs run cut
+          node tools/prototype-share-flows/times.mjs run | tee cut/times.txt
+          ls -la cut cut/strips cut/pairs
+
+      - name: Save the cut clips to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prototype-clips
+          path: cut/
+          if-no-files-found: error

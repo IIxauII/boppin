@@ -47,7 +47,10 @@ for (const [name, its] of runs) {
   const until = its.filter((mark) => mark.step === "tap-after" && mark.at >= from)[0]?.at;
   const tap = events.map((event) => event + zone).find((event) => event >= from - 0.05 && event <= (until ?? from + 10) + 0.05);
   const pids = [...new Set(its.filter((mark) => mark.pid).map((mark) => mark.pid))];
-  const row = { run: name, flow, tappedAgain: again !== undefined, tapFound: tap !== undefined, tap: tap ?? from, pids, steps: {}, odd: [] };
+  // When the run's clip started and stopped, as the helper heard simctl say it.
+  const recorded = its.find((mark) => mark.step === "recording" && mark.said === "started")?.at;
+  const stopped = its.find((mark) => mark.step === "recording-stopped")?.at;
+  const row = { run: name, flow, tappedAgain: again !== undefined, tapFound: tap !== undefined, tap: tap ?? from, recorded, stopped, pids, steps: {}, odd: [] };
   for (const step of STEPS[flow] ?? []) {
     const when = at(step);
     if (when !== undefined) row.steps[step] = Number((when - row.tap).toFixed(3));
