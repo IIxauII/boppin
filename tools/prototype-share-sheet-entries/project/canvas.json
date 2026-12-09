@@ -1,0 +1,130 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T08:57:05Z"
+ },
+ "title": "boppin in the share sheet: where its entries sit, and what Settings offers",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1808,
+   "h": 1150,
+   "title": "1 · Where the entries sit"
+  },
+  "Symbols.dc.html": {
+   "x": 0,
+   "y": 1270,
+   "w": 1366,
+   "h": 1150,
+   "title": "2 · The two actions' symbols"
+  },
+  "SettingsText.dc.html": {
+   "x": 0,
+   "y": 2540,
+   "w": 924,
+   "h": 1150,
+   "title": "A · How to share says it all"
+  },
+  "SettingsPage.dc.html": {
+   "x": 0,
+   "y": 3810,
+   "w": 1366,
+   "h": 1150,
+   "title": "B · A Share sheet page, with one real setting"
+  },
+  "SettingsGuide.dc.html": {
+   "x": 0,
+   "y": 5080,
+   "w": 1808,
+   "h": 1150,
+   "title": "C · A guide with pictures"
+  },
+  "SettingsNudge.dc.html": {
+   "x": 0,
+   "y": 6350,
+   "w": 1366,
+   "h": 1150,
+   "title": "D · Asked once, at the right moment"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Symbols.dc.html",
+  "SettingsText.dc.html",
+  "SettingsPage.dc.html",
+  "SettingsGuide.dc.html",
+  "SettingsNudge.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -420,
+   "text": "boppin in the share sheet: where its entries sit, and what Settings offers",
+   "kind": "title1",
+   "maxW": 1808
+  },
+  "how": {
+   "x": -560,
+   "y": -760,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Row 1 is what iOS does with boppin's three entries. Row 2 is a pick of symbols. Rows A to D are four takes on what the boppin app's Settings offer; they can be mixed (D's card leading to C's pictures).\n\nNot drawn, because iOS offers none of it: a switch that turns an entry on or off, a button that opens Edit Actions, boppin pinning itself, and a practice share sheet inside boppin (Favorites are kept per app on iOS 27, so pinning there would not carry to the music app).\n\nGerman and dark mode are not drawn."
+  },
+  "about-0": {
+   "x": -560,
+   "y": 0,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Facts, not a choice. boppin decides three things in a music app's sheet: whether an entry is offered for what is shared, its title, and its symbol.\n\nThe tile's place in the app row and an action's place up front are the person's (and iOS's, which fills free up-front slots itself: seen once in the Second share sheet on the simulator).\n\nNot confirmed on a phone: the Edit screen's exact look, and that both actions are offered in every music app's sheet."
+  },
+  "about-1": {
+   "x": -560,
+   "y": 1270,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "A choice: one pair. The titles are settled (Share boppin link, Open in boppin).\n\nS1 and S2 are system symbols, named in the action's Info.plist: documented.\n\nS3 needs two glyphs of boppin's own. Apple's 2019 talk says an action takes “SF Symbols or symbol images”; whether a custom one draws on iOS 26 and 27 needs a build."
+  },
+  "about-2": {
+   "x": -560,
+   "y": 2540,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The smallest: no new screen, only new words in the sheet Settings already opens. The same screen is slide 1 of the First-open slides, so that changes with it.\n\nCost: texts in two languages and the screen's reference pictures.\n\nWeak spot: pinning is five taps in a system screen, told in one sentence."
+  },
+  "about-3": {
+   "x": -560,
+   "y": 3810,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Settings explains the entries and holds the only setting boppin can really offer: what the tile does.\n\nCost: the setting has to reach the share entry (an App Group: a shared store between the boppin app and its extensions, a new entitlement), and a tile that opens boppin needs the undocumented call Open in boppin already rests on. With two actions beside it, the setting repeats what they do.\n\nWithout the setting, B is a longer A on a page of its own."
+  },
+  "about-4": {
+   "x": -560,
+   "y": 5080,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The steps as pictures of the share sheet, the thing to tap ringed. Opened from Settings; the same pictures could replace slide 1.\n\nCost: boppin draws a system screen. iOS 26 redrew the sheet, so the drawings follow each redesign, in light and dark and two languages, and a music app's own sheet looks different again.\n\nStrong spot: the only take that shows where Edit Actions is."
+  },
+  "about-5": {
+   "x": -560,
+   "y": 6350,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Nothing in Settings. boppin asks once, when the person has just shared with the tile, and offers the faster way.\n\nCost: the boppin app has to learn that the share entry was used (the same App Group as B), and the card is one more thing on the first screen, once.\n\nGoes with A or C: the card only leads to the steps; they still need a home."
+  }
+ },
+ "designSystems": []
+}
