@@ -208,7 +208,8 @@ jobs:
           -Pboppin.apiBase="$STAND_IN"
           -Pboppin.screensRun=true
 
-      # A fixed status bar, so the clock and battery never make a screen differ, and no animation.
+      # No animation, and the job's theme. The status bar, whose clock and icons change by themselves, is cut
+      # off each picture (android/app/src/androidTest/kotlin/de/boppin/Capture.kt).
       - name: Ready the emulator
         timeout-minutes: 10
         run: |
@@ -221,20 +222,6 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
-          adb shell settings put global sysui_demo_allowed 1
-          demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" > /dev/null; }
-          # SystemUI listens for the demo only once it has seen the setting above, a moment later.
-          for _ in $(seq 30); do
-            demo enter
-            [ "$(adb shell settings get global sysui_tuner_demo_on | tr -d '\r')" != 1 ] || break
-            sleep 1
-          done
-          [ "$(adb shell settings get global sysui_tuner_demo_on | tr -d '\r')" = 1 ] || { echo "::error::The status bar never entered demo mode"; exit 1; }
-          demo clock -e hhmm 0941
-          demo battery -e level 100 -e plugged false
-          demo network -e wifi show -e level 4 -e fully true
-          demo network -e mobile show -e datatype none -e level 4 -e fully true
-          demo notifications -e visible false
           adb shell cmd uimode night "$([ "$THEME" = dark ] && echo yes || echo no)"
 
       # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
