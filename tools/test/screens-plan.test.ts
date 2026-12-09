@@ -5,9 +5,10 @@ const HEAD = "b".repeat(40);
 const REFERENCES = "a".repeat(40);
 const PASSES = ["light", "dark"];
 
-/** A run as GitHub lists it: its passes all succeeded and saved their pictures, its comparison failed. */
-function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}): Run {
+/** A run as GitHub lists it: it found the app affected, its passes all succeeded and saved their pictures, its comparison failed. */
+function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}, app = "ios"): Run {
   const jobs: Job[] = [
+    { name: "affected", conclusion: "success", failedSteps: [] },
     ...PASSES.map((name) => ({ name, conclusion: "success", failedSteps: [] })),
     { name: "compare", conclusion: "failure", failedSteps: ["Compare with the references"] },
   ];
@@ -16,10 +17,10 @@ function run(id: number, change: { jobs?: Record<string, string | null>; expired
     if (job) job.conclusion = conclusion;
   }
   const artifacts = PASSES.filter((name) => !change.unsaved?.includes(name)).flatMap((name) => [
-    { name: `ios-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
-    { name: `ios-screens-${name}`, expired: false },
+    { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
+    { name: `${app}-screens-${name}`, expired: false },
   ]);
-  return { id, jobs, artifacts: [...artifacts, { name: "ios-screens", expired: false }] };
+  return { id, jobs, artifacts: [...artifacts, { name: `${app}-screens`, expired: false }] };
 }
 
 /** A run that compared another run's pictures: GitHub lists its skipped passes as one job. */
@@ -27,6 +28,7 @@ function reusing(id: number, compare: string, failedSteps: string[] = compare ==
   return {
     id,
     jobs: [
+      { name: "affected", conclusion: "success", failedSteps: [] },
       { name: "plan", conclusion: "success", failedSteps: [] },
       { name: "matrix.name", conclusion: "skipped", failedSteps: [] },
       { name: "compare", conclusion: compare, failedSteps },
@@ -44,29 +46,41 @@ function look(found: { changed?: string[]; onReferences?: Run[]; onHead?: Run[] 
 
 describe("a Screens run's plan", () => {
   it("reuses the pictures of the references' commit when only ios/references.txt differs from it", () => {
-    const plan = planScreens(HEAD, REFERENCES, look({ onReferences: [run(7)] }));
+    const plan = planScreens("ios", HEAD, REFERENCES, look({ onReferences: [run(7)] }));
     expect(plan).toMatchObject({ path: "reuse", run: 7, commit: REFERENCES });
     expect(plan.why).toContain("only in ios/references.txt");
   });
 
   it("reuses the newest run whose passes all succeeded and whose pictures are still there", () => {
     const runs = [run(9, { jobs: { dark: "failure" } }), run(8, { expired: ["light"] }), run(7), run(6)];
-    expect(planScreens(HEAD, REFERENCES, look({ onReferences: runs }))).toMatchObject({ path: "reuse", run: 7 });
+    expect(planScreens("ios", HEAD, REFERENCES, look({ onReferences: runs }))).toMatchObject({ path: "reuse", run: 7 });
   });
 
   it("reuses a run whatever its comparison ended in", () => {
     const passed = run(7, { jobs: { compare: "success" } });
-    expect(planScreens(HEAD, REFERENCES, look({ onReferences: [passed] }))).toMatchObject({ path: "reuse", run: 7 });
+    expect(planScreens("ios", HEAD, REFERENCES, look({ onReferences: [passed] }))).toMatchObject({ path: "reuse", run: 7 });
+  });
+
+  it("reuses the Android boppin app's pictures when only android/references.txt differs", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, look({ changed: ["android/references.txt"], onReferences: [run(7, {}, "android")] }));
+    expect(plan).toMatchObject({ path: "reuse", run: 7, commit: REFERENCES });
+    expect(plan.why).toContain("only in android/references.txt");
+  });
+
+  it("reuses no other app's pictures", () => {
+    const plan = planScreens("android", HEAD, REFERENCES, look({ changed: ["android/references.txt"], onReferences: [run(7)] }));
+    expect(plan).toMatchObject({ path: "full" });
+    expect(plan.why).toContain("android-screens-pictures-light");
   });
 
   it("reuses again after a run that reused and passed", () => {
     const found = look({ onReferences: [run(7)], onHead: [reusing(8, "success")] });
-    expect(planScreens(HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
+    expect(planScreens("ios", HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
   });
 
   it("reuses again after a run that reused and failed before it compared anything, as when the references weren't recorded yet", () => {
     const found = look({ onReferences: [run(7)], onHead: [reusing(8, "failure", ["Fetch the references ios/references.txt names"])] });
-    expect(planScreens(HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
+    expect(planScreens("ios", HEAD, REFERENCES, found)).toMatchObject({ path: "reuse", run: 7 });
   });
 
   it.each([
@@ -77,19 +91,20 @@ describe("a Screens run's plan", () => {
     ["a pass failed", REFERENCES, look({ onReferences: [run(7, { jobs: { dark: "failure" } })] }), "run 7's dark ended in failure"],
     ["a pass still runs", REFERENCES, look({ onReferences: [run(7, { jobs: { light: null } })] }), "run 7's light hasn't ended"],
     ["the pictures have expired", REFERENCES, look({ onReferences: [run(7, { expired: ["dark"] })] }), "ios-screens-pictures-dark"],
+    ["the run found the app unaffected and skipped its passes", REFERENCES, look({ onReferences: [run(7, { jobs: { light: "skipped", dark: "skipped", compare: "skipped" }, unsaved: ["light", "dark"] })] }), "run 7's light ended in skipped"],
     ["a pass saved no pictures", REFERENCES, look({ onReferences: [run(7, { unsaved: ["light"] })] }), "ios-screens-pictures-light"],
     ["the only run took its screens in one job with its comparison", REFERENCES, look({ onReferences: [{ id: 7, jobs: [{ name: "screens", conclusion: "failure", failedSteps: [] }], artifacts: [{ name: "ios-screens", expired: false }] }] }), "run 7's screens ended in failure"],
     ["the only run reused pictures itself", REFERENCES, look({ onReferences: [reusing(7, "success")] }), "run 7's matrix.name ended in skipped"],
     ["an earlier run on this commit reused pictures and failed", REFERENCES, look({ onReferences: [run(7)], onHead: [reusing(8, "failure")] }), "run 8 compared this commit with another run's pictures and failed"],
   ])("takes the screens in full when %s, and says so", (_, references, found, why) => {
-    const plan = planScreens(HEAD, references, found);
+    const plan = planScreens("ios", HEAD, references, found);
     expect(plan.path).toBe("full");
     expect(plan.why).toContain(why);
   });
 
   it("names the first files that differ, and counts the others", () => {
     const changed = ["a.swift", "b.swift", "c.swift", "d.swift", "ios/references.txt", "e.swift"];
-    expect(planScreens(HEAD, REFERENCES, look({ changed })).why).toContain("a.swift, b.swift, c.swift and 2 more");
+    expect(planScreens("ios", HEAD, REFERENCES, look({ changed })).why).toContain("a.swift, b.swift, c.swift and 2 more");
   });
 
   it("takes the screens in full, never fails, when git or GitHub can't be asked", () => {
@@ -99,7 +114,7 @@ describe("a Screens run's plan", () => {
       },
       runsOn: () => [],
     };
-    expect(planScreens(HEAD, REFERENCES, unreachable)).toEqual({
+    expect(planScreens("ios", HEAD, REFERENCES, unreachable)).toEqual({
       path: "full",
       why: "looking for pictures to reuse failed: Command failed: git fetch --no-tags --depth 1 origin aaaa",
     });
@@ -109,7 +124,7 @@ describe("a Screens run's plan", () => {
         throw new Error("gh: Not Found (HTTP 404)");
       },
     };
-    expect(planScreens(HEAD, REFERENCES, noAnswer).path).toBe("full");
+    expect(planScreens("ios", HEAD, REFERENCES, noAnswer).path).toBe("full");
   });
 
   it("asks GitHub nothing when another file differs", () => {
@@ -119,6 +134,6 @@ describe("a Screens run's plan", () => {
         throw new Error("asked");
       },
     };
-    expect(planScreens(HEAD, REFERENCES, found).why).toContain("README.md");
+    expect(planScreens("ios", HEAD, REFERENCES, found).why).toContain("README.md");
   });
 });

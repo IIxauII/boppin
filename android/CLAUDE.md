@@ -15,3 +15,30 @@
   (the texts files, "Texts" in `../docs/development.md`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
   when asked: never pass `--scan`, and add no Develocity plugin.
+- **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
+  `ScreensTest.kt`, whose head says what a test must do. No test may count on what another left on
+  the emulator: the orchestrator clears the app's data before each one. A screen that reads the API,
+  or draws something that moves on its own, reads `BuildConfig.API_BASE` and
+  `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still.
+
+### Screens
+
+To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
+screens`); to run it again on a later commit, take it off and put it back. The same label starts iOS
+Screens, and each workflow takes its app's screens only when the PR affects that app. Run it when you
+want to see something, and once on the PR's last commit before it is ready. The head of
+`../.github/workflows/android-screens.yml` says what the run does and compares.
+
+- Its files: `gh run download <run-id> -n android-screens -D <folder>` holds the screens, the diffs
+  and `commit.txt`; `-n android-screens-light` (or `-dark`) adds the recording, the test report,
+  logcat and the emulator's log. Look at them, and link the ones the PR should show from the
+  `screenshots` branch, whose `CLAUDE.md` says how (`git show origin/screenshots:CLAUDE.md`).
+- References are recorded from a run's own pictures, on the runner Screens uses: the `screenshots`
+  branch's `CLAUDE.md` says how. They go under `references/android/<commit sha>/`, and
+  `references.txt` names that sha in the same PR. Push the new line as a commit of its own on top of
+  the commit the pictures are of: the next run then boots no emulator and compares that commit's
+  pictures.
+- When GitHub changes the runner's image or the emulator and every screen differs by a little, record
+  a fresh set in a PR that changes nothing else.
+
+Paths in this folder's code, comments and docs are relative to `android/`.

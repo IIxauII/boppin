@@ -205,9 +205,15 @@ A PR that changes only Markdown affects nothing, so these checks pass with no wo
 in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
 `website/public/` and in the folders of `ios/` and `android/` to mise, since every file there ships.
 
-The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light
-and dark on the simulator, a recording, an accessibility audit of each screen, and a comparison with
-the references `ios/references.txt` names on the `screenshots` branch. A screen that differs, or an
+The `screens` label on a PR starts the Screens workflow of each boppin app the PR affects, and boots
+no simulator or emulator for an app it doesn't. The Android Screens workflow takes the Android boppin
+app's screens light and dark on an emulator on GitHub's Linux runner, with a recording, and compares
+them with the references `android/references.txt` names, as iOS Screens does below. See "Screens" in
+`android/CLAUDE.md`.
+
+The iOS Screens workflow takes the iOS boppin app's screens light and dark on the simulator, with a
+recording and an accessibility audit of each screen, and compares them with the references
+`ios/references.txt` names on the `screenshots` branch. A screen that differs, or an
 audit issue that isn't a listed false alarm, fails it. On a commit that only names its parent's
 pictures as the new references in `ios/references.txt`, it boots no simulator and compares the
 pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
