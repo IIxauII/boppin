@@ -7,6 +7,8 @@
 # references android/references.txt names, with the iOS Screens workflow's tools: the plan
 # (tools/screens-plan.ts), the stand-in server and the comparison. The files go to the run; the agent puts
 # them on the screenshots branch.
+# A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
+# its run boots no emulator and compares the pictures the run on that commit took (the plan job).
 # The emulator reaches the stand-in on the runner and nothing on the internet: it is given a DNS server
 # where none answers, so no name resolves, and the stand-in is an address, 10.0.2.2.
 name: Android Screens
@@ -118,17 +120,16 @@ jobs:
         include:
           - name: light
             theme: light
-            pictures: "NO"
           - name: dark
             theme: dark
-            pictures: "YES"
+            pictures: only
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       THEME: ${{ matrix.theme }}
-      PICTURES_ONLY: ${{ matrix.pictures }}
+      PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
       # The newest Android (#53), on one phone. Google APIs, so a later test can open a link in Chrome.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: pixel_9

@@ -4,15 +4,18 @@
 // With its arguments it always exits 0: a plan that can't be made is a full run.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
-import { type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
+import { type App, type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
 
-const [head, app] = process.argv.slice(2);
-if (head === undefined || (app !== "ios" && app !== "android")) {
-  console.error("usage: node tools/plan-screens.ts <head sha> ios|android");
+const DEVICE: Record<App, string> = { ios: "simulator", android: "emulator" };
+
+const [head, named] = process.argv.slice(2);
+if (head === undefined || named === undefined || !Object.hasOwn(DEVICE, named)) {
+  console.error(`usage: node tools/plan-screens.ts <head sha> ${Object.keys(DEVICE).join("|")}`);
   process.exit(2);
 }
+const app = named as App;
 const workflow = `${app}-screens.yml`;
-const device = app === "ios" ? "simulator" : "emulator";
+const device = DEVICE[app];
 
 function said(command: string, args: string[]): string {
   try {

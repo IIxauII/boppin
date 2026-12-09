@@ -27,7 +27,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Each test starts the boppin app as if newly installed: the orchestrator clears its data
         // before every test. The test storage service carries the pictures to
-        // build/outputs/connected_android_test_additional_output/.
+        // app/build/outputs/connected_android_test_additional_output/.
         testInstrumentationRunnerArguments["clearPackageData"] = "true"
         testInstrumentationRunnerArguments["useTestStorageService"] = "true"
     }
