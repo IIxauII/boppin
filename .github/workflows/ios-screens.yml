@@ -47,7 +47,7 @@ env:
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
-  # Not in a nightly run, which has no PR. A failed one costs the simulators, never hides them: the jobs after it
+  # Not in the scheduled nightly run, which has no PR. A failed one costs the simulators, never hides them: the jobs after it
   # run unless it says "false".
   affected:
     if: github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly'
