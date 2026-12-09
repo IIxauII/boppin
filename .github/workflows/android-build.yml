@@ -1,0 +1,133 @@
+# Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
+# Starts on every PR, so the check always reports; the work itself runs only when mise finds the Android
+# boppin app affected.
+name: Android Build
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A push replaces the run for the commit before it.
+concurrency:
+  group: android-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  affected:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install: false
+
+      # The Android boppin app's folder and the libraries in `depends_add` of the root mise.toml's
+      # custom:android, and any file in no project (this workflow, the root mise.toml), make it affected.
+      # Only Markdown affects nothing (.github/affected.sh).
+      - name: Ask mise whether the Android boppin app is affected
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the build.
+          android="$(jq 'any(.projects[].id; . == "custom:android")' "$RUNNER_TEMP/affected.json")"
+          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          if [ "$android" = true ]; then
+            echo "Building: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ "$only_markdown" = true ]; then
+            echo "Not built: this PR changes only Markdown." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Not built: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  build:
+    needs: affected
+    if: needs.affected.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # A job's defaults replace the workflow's, so the shell is named again.
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The cache holds Gradle itself and the libraries it downloaded. This workflow runs on PRs alone,
+      # so a PR's first run starts without one and its later runs reuse it.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle.kts
+            android/app/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      # The jar is a binary in the repo that every build runs, and no review reads it: Gradle publishes
+      # the checksum of each version's jar. The distribution it downloads is checked by the wrapper
+      # itself, against `distributionSha256Sum`.
+      - name: The Gradle wrapper's jar is the one Gradle published
+        run: |
+          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      # On the runner's JVM, so no emulator is booted. The runner's image carries the Android SDK.
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Build the boppin app
+        run: ./gradlew assembleDebug
+
+  # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
+  # runs always() and fails unless the build passed or was rightly skipped.
+  result:
+    name: Android Build
+    needs: [affected, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The build passed, or the PR doesn't affect the Android boppin app
+        env:
+          AFFECTED: ${{ needs.affected.result }}
+          ANDROID: ${{ needs.affected.outputs.android }}
+          BUILD: ${{ needs.build.result }}
+        run: |
+          [ "$AFFECTED" = success ] || { echo "::error::Asking mise whether the Android boppin app is affected ended in $AFFECTED"; exit 1; }
+          if [ "$ANDROID" = true ]; then
+            [ "$BUILD" = success ] || { echo "::error::Building the Android boppin app ended in $BUILD"; exit 1; }
+          else
+            [ "$BUILD" = skipped ] || { echo "::error::Building the Android boppin app should have been skipped, but ended in $BUILD"; exit 1; }
+          fi

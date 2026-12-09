@@ -29,7 +29,8 @@
   store listing images' texts as `@boppin/texts/listing`.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `android/`: no Android boppin app yet, only Google Play's listing, which the texts script writes.
+- `android/`: the Android boppin app (Jetpack Compose), and Google Play's listing, which the texts
+  script writes. It builds only on GitHub's runners: see `android/CLAUDE.md`.
 - `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
   `website/public/favicon.svg`, the store listing images' tool (`listing/`), and for the boppin apps'
@@ -185,9 +186,13 @@ The required check "iOS Build" runs on every PR: it compiles the iOS boppin app 
 tests on GitHub's Mac runners when `mise run --affected` finds it affected, and passes with that
 work skipped when not.
 
-A PR that changes only Markdown affects nothing, so both checks pass with no work done. The rule is
+The required check "Android Build" runs on every PR: it runs the Android boppin app's unit tests and
+compiles it on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
+and passes with that work skipped when not.
+
+A PR that changes only Markdown affects nothing, so these checks pass with no work done. The rule is
 in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
-`website/public/` and in the folders of `ios/` to mise, since every file there ships.
+`website/public/` and in the folders of `ios/` and `android/` to mise, since every file there ships.
 
 The `screens` label on a PR starts the iOS Screens workflow: the iOS boppin app's screens light
 and dark on the simulator, a recording, an accessibility audit of each screen, and a comparison with

@@ -52,6 +52,10 @@ boppin app.
 
 No comment by default: the code says what it does. Comment only the why it can't say: an approach picked over the obvious alternative, a constraint or business rule that forces it, a gotcha, or what a module connects to at its edges.
 
+### CLAUDE.md files
+
+A `CLAUDE.md` holds only what a session can't read from the files: where a folder is built and checked, a rule or decision no file states, a gotcha. What a file holds goes in that file's own comments. It is written for anyone's checkout: it says where something runs, such as GitHub's runners, never what one developer's machine lacks.
+
 ### Folders
 
 - `worker/`: the Worker, its tests, recorded responses, migrations and `wrangler.jsonc`. Read `worker/CLAUDE.md` before working there.
@@ -60,7 +64,7 @@ No comment by default: the code says what it does. Comment only the why it can't
 - `libs/bop/`: a bop and its links, the Live links a bop page is sent, and share IDs, imported as `@boppin/bop`; it builds on `@boppin/catalog`.
 - `libs/paste/`: reading a paste, imported as `@boppin/paste`: link and ISRC patterns, how each source music app's links read (not how it is asked about a song: that is the Worker's), refusals as codes and values, and what the Suggestions share; it builds on `@boppin/bop` and `@boppin/catalog`, and names each refusal code by its text in `@boppin/texts`.
 - `ios/`: the iOS boppin app, built and checked only on GitHub's runners by the iOS Build workflow. Read `ios/CLAUDE.md` before working there.
-- `android/`: no Android boppin app yet, only Google Play's listing in `fastlane/metadata/android/`, which `libs/texts/generate.mjs` writes.
+- `android/`: the Android boppin app, built and checked only on GitHub's runners by the Android Build workflow, and Google Play's listing in `fastlane/metadata/android/`, which `libs/texts/generate.mjs` writes. Read `android/CLAUDE.md` before working there.
 - `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool (`listing/`), and for the boppin apps' Screens workflows the picture comparison (`compare/`) and the stand-in server that serves the saved answers (`stand-in/`).
 
 A library under `libs/`, and the website, import nothing from another folder but the libraries their `package.json` declares: the website never imports `worker/`. Code becomes a library only when two builds use it: the rest stays in the build's folder.
@@ -73,4 +77,4 @@ mise runs in monorepo mode: each folder has its own `mise.toml`, and its tasks r
 
 The local gate before a PR is `mise run check` at the root: every Node folder's `check`, nothing native. Each `check` typechecks, lints and tests: the lint is oxlint for mistakes only, and the root `.oxlintrc.jsonc` holds its rules and the reason for each one turned off. `mise run //<folder>:coverage` (all of them: `mise run '//...:coverage'`) prints how much of each file the folder's tests ran; it is no part of the gate. A new Node folder adds its `check` to the root task's list in `mise.toml`. It leaves out the page checks: after a change to `website/src/`, `website/checks/` or a library module the website imports, also run `mise run page-checks` (Playwright Test in Chromium, installed once with `mise run browsers`; `-- -g "<words of a check's name>"` runs one check alone). The Checks workflow runs both on a PR, and the deploy workflow again on the newest `main`, where a failing one stops the deploy.
 
-A merge deploys only when `mise run --affected` finds a project boppin.de ships affected: `mise tasks graph` shows the projects and their dependencies, `DEPLOYED_PROJECTS` in `.github/workflows/deploy.yml` names the shipped ones, and a new one goes there. mise learns the iOS boppin app only from `[monorepo.projects."custom:ios"]` in the root `mise.toml`: a library the iOS boppin app starts reading goes in its `depends_add`. The workflows ask through `.github/affected.sh`, where a change that is only Markdown affects nothing: no deploy, no iOS build, no checks. To see what a change selects: `mise run --affected --affected-explain --affected-base origin/main --dry-run '//...:check'`.
+A merge deploys only when `mise run --affected` finds a project boppin.de ships affected: `mise tasks graph` shows the projects and their dependencies, `DEPLOYED_PROJECTS` in `.github/workflows/deploy.yml` names the shipped ones, and a new one goes there. mise learns the boppin apps only from `[monorepo.projects."custom:ios"]` and `[monorepo.projects."custom:android"]` in the root `mise.toml`: a library a boppin app starts reading goes in its `depends_add`. The workflows ask through `.github/affected.sh`, where a change that is only Markdown affects nothing: no deploy, no iOS or Android build, no checks. To see what a change selects: `mise run --affected --affected-explain --affected-base origin/main --dry-run '//...:check'`.

@@ -4,9 +4,9 @@
 # `--affected-json` prints it, with `onlyMarkdown` added. mise's reasons go to stderr, into the run's log.
 #
 # A change that is only Markdown affects nothing. Left to mise, a docs file in no project selects every
-# project (see the root mise.toml), so a typo fix would redeploy boppin.de and build the iOS boppin app.
-# No build, test or script reads a .md file. Markdown in website/public/ or in a folder of ios/ is
-# left to mise all the same: every file there ships, as a static file or inside the boppin app.
+# project (see the root mise.toml), so a typo fix would redeploy boppin.de and build both boppin apps.
+# No build, test or script reads a .md file. Markdown in website/public/ or in a folder of ios/ or
+# android/ is left to mise all the same: every file there ships, as a static file or inside a boppin app.
 #
 # Needs only bash, git, mise and jq: the `affected` jobs install no Node.
 set -euo pipefail
@@ -22,7 +22,7 @@ if [ -n "$changed" ]; then
   only_markdown=true
   while IFS= read -r file; do
     case "$file" in
-      website/public/* | ios/*/*) only_markdown=false ;;
+      website/public/* | ios/*/* | android/*/*) only_markdown=false ;;
       *.md) ;;
       *) only_markdown=false ;;
     esac
