@@ -27,7 +27,9 @@ const cut = (row) => {
   const clip = `${out}/clips/${row.run}.mp4`;
   if (!row.recorded || !existsSync(clip)) return null;
   const tap = row.tap - row.recorded;
-  const shown = row.steps["sheet-shown"] ?? row.steps["sheet-seen"];
+  // When the share sheet starts to open, the short link in hand. Not when it has opened: in a boppin app just
+  // started, that was told ten seconds after the clip shows it open, while XCTest was attaching to the app.
+  const shown = row.steps["sheet-presenting"];
   const ends = (row.stopped ?? row.tap + (shown ?? 10) + 6) - row.tap;
   return { clip, tap, shown, ends };
 };
@@ -42,8 +44,8 @@ for (const row of rows) {
     console.log(`no clip for ${row.run}`);
     continue;
   }
-  // Twelve frames, in two rows, from half a second before the tap to a second after the share sheet opened.
-  const length = (its.shown ?? 6) + 1.5;
+  // Twelve frames, in two rows, from half a second before the tap to two and a half after the share sheet starts to open.
+  const length = (its.shown ?? 6) + 2.5;
   ffmpeg([
     "-i", its.clip,
     "-vf", `${steady(Math.max(0, its.tap - 0.5))},trim=duration=${length.toFixed(3)},fps=${(12 / length).toFixed(4)}:start_time=0,scale=-2:800,tile=6x2`,
@@ -68,7 +70,7 @@ for (const kind of kinds) {
     console.log(`no pair for ${kind}`);
     continue;
   }
-  const seconds = (its) => (its.shown === undefined ? "no share sheet" : `share sheet after ${its.shown.toFixed(1)} s`);
+  const seconds = (its) => (its.shown === undefined ? "no share sheet" : `share sheet opens at ${its.shown.toFixed(1)} s`);
   const length = LEAD + Math.max(left.ends, right.ends) + 0.5;
   const pair = (counted) => ffmpeg([
     "-i", left.clip, "-i", right.clip,
