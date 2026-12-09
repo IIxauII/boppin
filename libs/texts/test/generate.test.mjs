@@ -54,10 +54,10 @@ describe("generate", () => {
     expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("leaves fastlane's other files in the metadata folders: images, changelogs and the store's settings", async () => {
+  it("leaves fastlane's other files in the metadata folders: images, one version's change notes and the store's settings", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
-    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/default.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
+    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/42.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
     for (const file of others) {
       await mkdir(join(root, file, ".."), { recursive: true });
       await writeFile(join(root, file), file);
@@ -104,12 +104,18 @@ describe("generate", () => {
     await expect(generate(await both("storeDescription", ["appStore", "googlePlay"], long, "kurz"))).rejects.toThrow(
       "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
     );
+
+    // One note for both stores keeps to the smaller limit, Play's.
+    await expect(generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(501)))).rejects.toThrow(
+      "storeReleaseNote: 501 characters in de.json, over Google Play's 500 for changelogs/default",
+    );
+    await expect(generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(500)))).resolves.toBeDefined();
   });
 
   it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
     const same = (key, builds, text) => files({ [key]: { builds, text } }, { [key]: { builds, text } });
     await expect(generate(await same("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
-      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription",
+      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription, storeReleaseNote",
     );
     await expect(generate(await same("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
       "appStoreSubtitle: a value in en.json, which the App Store would show as it is",
@@ -121,6 +127,9 @@ describe("generate", () => {
     await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
     expect(Object.keys(await written(root)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
       ["description", "keywords", "name", "privacy_url", "promotional_text", "release_notes", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
+    );
+    expect(Object.keys(await written(root)).filter((file) => file.startsWith("googlePlay/de-DE/")).sort()).toEqual(
+      ["changelogs/default", "full_description", "short_description", "title"].map((field) => `googlePlay/de-DE/${field}.txt`),
     );
   });
 
