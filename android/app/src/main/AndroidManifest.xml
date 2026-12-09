@@ -4,6 +4,7 @@
     <application
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Boppin">
 
         <activity

@@ -26,6 +26,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Robolectric reads the app's resources as the device would, so a unit test sees which language a
+    // text comes in.
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 // A failing test is read in the Android Build run's log: the whole failure goes there, not only
@@ -42,4 +50,5 @@ dependencies {
     implementation(libs.androidx.activity.compose)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }

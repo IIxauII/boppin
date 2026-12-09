@@ -1,7 +1,7 @@
 // Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
 // on Node alone and the folder needs no Node types.
 //
-//   node generate.mjs            write generated/, the iOS String Catalog and both stores' fastlane/metadata/
+//   node generate.mjs            write generated/, the iOS String Catalog, Android's string resources and both stores' fastlane/metadata/
 //   node generate.mjs --check    write them, and fail if that changed a file
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -47,8 +47,9 @@ const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
 
 /**
  * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
- * goes where Xcode compiles it, in the iOS boppin app's folder; each store's listing into the
- * metadata folder its app's fastlane reads, given under the store's name.
+ * goes where Xcode compiles it, in the iOS boppin app's folder; Android's string resources into the
+ * Android boppin app's resource folder; each store's listing into the metadata folder its app's
+ * fastlane reads, given under the store's name.
  */
 const BUILDS = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
@@ -56,16 +57,18 @@ const BUILDS = {
   // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
   listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
   ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
+  android: { write: (texts, paths) => Object.fromEntries(LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)])) },
   ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
- * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `appStore` and
- * `googlePlay`. `to` and the String Catalog are the script's alone, and so is each store field's
- * file: any other file of theirs is removed, so is the file of a build no text names. Returns the
- * paths it changed, added or removed.
+ * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`,
+ * `androidResources`, `appStore` and `googlePlay`. `to` and the String Catalog are the script's
+ * alone, and so are each language's `strings.xml` and each store field's file: any other file of
+ * theirs is removed, so is the file of a build no text names. Returns the paths it changed, added or
+ * removed.
  */
 export async function generate({ from, ...paths }) {
   const texts = await read(from);
@@ -92,13 +95,15 @@ export async function generate({ from, ...paths }) {
 
 /**
  * In a store's folder only the fields' files, not the whole folder: fastlane keeps the listing's
- * images, one version code's change notes and the store's settings there too.
+ * images, one version code's change notes and the store's settings there too. In Android's resource
+ * folder only `strings.xml`: the app's themes, drawings and other resources live beside it.
  */
 function owned(paths) {
   const fields = Object.entries(STORES).flatMap(([build, store]) =>
     Object.values(store.fields).flatMap(({ file }) => LANGUAGES.map((language) => fieldFile(paths[build], language, file))),
   );
-  return [paths.to, paths.stringCatalog, ...fields];
+  const strings = LANGUAGES.map((language) => stringsFile(paths.androidResources, language));
+  return [paths.to, paths.stringCatalog, ...strings, ...fields];
 }
 
 /** Every file at or under the paths, once each. */
@@ -161,7 +166,10 @@ function problemsWith(key, entries) {
     // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
     // on the call, so neither spelling is right everywhere.
     if (builds.includes("ios") && text.includes("%")) problems.push(`a % in ${language}.json, which iOS would read as a value`);
+    if (builds.includes("android") && text.includes("%")) problems.push(`a % in ${language}.json, which Android would read as a value`);
   }
+  // R.string.<name> is a Java field.
+  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key)) problems.push("a word Java reserves, which can't name a string resource");
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
   if (new Set(builds).size > 1) problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
 
@@ -194,6 +202,65 @@ function metadata(store, texts, folder) {
 
 function fieldFile(folder, language, file) {
   return join(folder, STORE_LANGUAGES[language], `${file}.txt`);
+}
+
+const JAVA_KEYWORDS = new Set(
+  `abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally
+  float for goto if implements import instanceof int interface long native new package private protected public return short
+  static strictfp super switch synchronized this throw throws transient try void volatile while true false null`.split(/\s+/),
+);
+
+/**
+ * English in `values/`, the resources Android falls back to: a device whose languages name neither
+ * gets English. Android reads that folder as English when it picks from the device's order.
+ */
+function stringsFile(folder, language) {
+  return join(folder, language === LANGUAGES[0] ? "values" : `values-${language}`, "strings.xml");
+}
+
+/**
+ * Android's string resources in one language. A value becomes a numbered `%N$s`, numbered as in the
+ * String Catalog; the comment above the text says which number is which value.
+ */
+function stringResources(texts, language) {
+  const strings = texts.flatMap(({ key, values, text }) => {
+    const number = (name) => `%${values.indexOf(name) + 1}$s`;
+    const comment = values.length === 0 ? [] : [`    <!-- ${values.map((name) => `${number(name)} is {${name}}`).join(", ")}. -->`];
+    return [...comment, `    <string name="${key}">${androidString(text[language], number)}</string>`];
+  });
+  return [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->",
+    "<resources>",
+    ...strings,
+    "</resources>",
+    "",
+  ].join("\n");
+}
+
+/**
+ * A text as Android's resource compiler reads it back: escaped where a character means something to
+ * it, and in double quotes when it holds whitespace the compiler would otherwise trim or collapse
+ * into one space. A leading @ or ? would make it a reference to another resource.
+ */
+function androidString(text, number) {
+  const escaped = text
+    .split(VALUE)
+    .map((part, index) => (index % 2 === 1 ? number(part) : escapeAndroid(part)))
+    .join("");
+  const notAReference = /^[@?]/.test(escaped) ? `\\${escaped}` : escaped;
+  return /^\s|\s$|\s\s|[^\S ]/.test(text) ? `"${notAReference}"` : notAReference;
+}
+
+function escapeAndroid(text) {
+  return text
+    .replaceAll("\\", "\\\\")
+    .replaceAll("'", "\\'")
+    .replaceAll('"', '\\"')
+    .replaceAll("\n", "\\n")
+    .replaceAll("\t", "\\t")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;");
 }
 
 function isEntry(entry) {
@@ -291,6 +358,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       to: join(here, "generated"),
       // BoppinKit's, not the app's: the Share entry reads the same texts, and BoppinKit's tests can.
       stringCatalog: join(root, "ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings"),
+      androidResources: join(root, "android/app/src/main/res"),
       // Where deliver and supply look by default, run from the app's folder.
       appStore: join(root, "ios/fastlane/metadata"),
       googlePlay: join(root, "android/fastlane/metadata/android"),

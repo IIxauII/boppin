@@ -1,6 +1,6 @@
 {
-  "home": { "builds": ["website", "worker", "ios"], "text": "Startseite" },
-  "greeting": { "builds": ["website", "ios"], "text": "Hallo, {name}! „{song}“ gibt es bei {musicApp}." },
+  "home": { "builds": ["website", "worker", "ios", "android"], "text": "Startseite" },
+  "greeting": { "builds": ["website", "ios", "android"], "text": "Hallo, {name}! „{song}“ gibt es bei {musicApp}." },
   "onlyValue": { "builds": ["website"], "text": "{name}" },
   "gone": { "builds": ["worker"], "text": "Das ist weg." },
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Jeder Song, ein Link" },
@@ -8,5 +8,7 @@
   "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "Ein Link.\n\nJEDE APP\nEr öffnet dort, wo du hörst." },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fehlerbehebungen und Verbesserungen." },
   "shareHeadline": { "builds": ["listing"], "text": "Teilen." },
-  "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" }
+  "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
+  "mention": { "builds": ["android"], "text": "@{name}s Auswahl <3 & \\ mehr" },
+  "spaced": { "builds": ["android"], "text": "?Zwei  Leerzeichen\nund eine Zeile" }
 }

@@ -17,13 +17,26 @@ async function files(en, de) {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
   await writeFile(join(from, "de.json"), JSON.stringify(de));
-  return { from, to: join(from, "generated"), stringCatalog: join(from, "Localizable.xcstrings"), appStore: join(from, "appStore"), googlePlay: join(from, "googlePlay") };
+  return {
+    from,
+    to: join(from, "generated"),
+    stringCatalog: join(from, "Localizable.xcstrings"),
+    androidResources: join(from, "androidResources"),
+    appStore: join(from, "appStore"),
+    googlePlay: join(from, "googlePlay"),
+  };
 }
 
 /** Every path in one folder, `root`, so the output reads as one tree beside `expected/`. */
 async function output() {
   const root = await mkdtemp(join(tmpdir(), "texts-"));
-  const paths = { to: join(root, "generated"), stringCatalog: join(root, "Localizable.xcstrings"), appStore: join(root, "appStore"), googlePlay: join(root, "googlePlay") };
+  const paths = {
+    to: join(root, "generated"),
+    stringCatalog: join(root, "Localizable.xcstrings"),
+    androidResources: join(root, "androidResources"),
+    appStore: join(root, "appStore"),
+    googlePlay: join(root, "googlePlay"),
+  };
   return { root, paths };
 }
 
@@ -34,7 +47,7 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, fastlane's metadata for each store, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -50,14 +63,26 @@ describe("generate", () => {
     await writeFile(join(root, "generated/android.ts"), "");
     await writeFile(join(root, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
     await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
-    expect(await changed()).toEqual(["Localizable.xcstrings", "appStore/en-US/name.txt", "appStore/en-US/subtitle.txt", "generated/android.ts", "generated/worker.ts"]);
+    await writeFile(join(root, "androidResources/values-de/strings.xml"), "<resources />\n");
+    expect(await changed()).toEqual([
+      "Localizable.xcstrings",
+      "androidResources/values-de/strings.xml",
+      "appStore/en-US/name.txt",
+      "appStore/en-US/subtitle.txt",
+      "generated/android.ts",
+      "generated/worker.ts",
+    ]);
     expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("leaves fastlane's other files in the metadata folders: images, one version's change notes and the store's settings", async () => {
+  it("leaves the other files in the metadata and resource folders: fastlane's images, one version's change notes and the store's settings, and Android's other resources", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
-    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/42.txt", "googlePlay/en-US/images/phoneScreenshots/1.png"];
+    const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/42.txt", "googlePlay/en-US/images/phoneScreenshots/1.png",
+      "androidResources/values/themes.xml",
+      "androidResources/values-de/plurals.xml",
+      "androidResources/xml/locales_config.xml",
+    ];
     for (const file of others) {
       await mkdir(join(root, file, ".."), { recursive: true });
       await writeFile(join(root, file), file);
@@ -73,6 +98,15 @@ describe("generate", () => {
     await expect(readFile(texts.stringCatalog)).rejects.toThrow();
   });
 
+  it("removes the string resources once no text names Android", async () => {
+    const texts = await pair({ home: "Home" }, { home: "Startseite" });
+    const strings = join(texts.androidResources, "values/strings.xml");
+    await mkdir(join(strings, ".."), { recursive: true });
+    await writeFile(strings, "<resources />\n");
+    expect((await generate(texts)).changed).toContain(strings);
+    await expect(readFile(strings)).rejects.toThrow();
+  });
+
   it("orders the String Catalog's texts as Xcode does: case ignored, digits by number", async () => {
     const texts = await files(...[0, 1].map(() => Object.fromEntries(["step10", "songTitle", "step2", "songs"].map((key) => [key, { builds: ["ios"], text: key }]))));
     await generate(texts);
@@ -83,6 +117,18 @@ describe("generate", () => {
     const off = (builds) => ({ off: { builds, text: "50% off" } });
     await expect(generate(await files(off(["ios"]), off(["ios"])))).rejects.toThrow("off: a % in en.json, which iOS would read as a value");
     await expect(generate(await files(off(["website"]), off(["website"])))).resolves.toBeDefined();
+  });
+
+  it("fails on a % in a text for Android, which a string resource would read as a value", async () => {
+    const off = { off: { builds: ["android"], text: "50% off" } };
+    await expect(generate(await files(off, off))).rejects.toThrow("off: a % in en.json, which Android would read as a value");
+  });
+
+  it("fails on a text for Android named by a word Java reserves, which can't name a string resource", async () => {
+    const named = (key, text) => ({ [key]: { builds: ["android"], text } });
+    await expect(generate(await files(named("new", "New"), named("new", "Neu")))).rejects.toThrow("new: a word Java reserves, which can't name a string resource");
+    await expect(generate(await files(named("null", "None"), named("null", "Keiner")))).rejects.toThrow("null: a word Java reserves, which can't name a string resource");
+    await expect(generate(await files({ new: { builds: ["website"], text: "New" } }, { new: { builds: ["website"], text: "Neu" } }))).resolves.toBeDefined();
   });
 
   it("fails on a store text over its store's limit in either language, keywords counted in bytes", async () => {
