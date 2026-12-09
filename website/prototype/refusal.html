@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where does a refusal show?</title>
+<meta name="claude:search" content="A throwaway motion prototype for a music link app: where the message shows when a pasted link can't be converted, and what the spinning record does then. Three animated variants beside today's, in a phone frame on a timeline with a scrubber, with options for when the answer comes, what it says, what the record and the text box do, and what the person does next. Also called an error-state or failed-loading mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Three ways a refusal can show after the wait (A, B, C) beside today's, switchable with the bar at the bottom or
+  #today #a #b #c, played on a timeline. Opened as a file it also takes ?wait=300|2000&kind=help|cant|long
+  &record=home|stay|freeze&focus=rest|again&then=none|retry|tap&start=paste|suggestion&build=app|web&lang=en|de
+  &thumb=off|on&t=<ms> (t stops the clock at that moment).
+  Drawn with boppin.de's own styles (website/src/styles.ts), from the motion prototype of issue 251.
+  For https://github.com/IIxauII/boppin/issues/260. Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* Layout idea: a live phone with its options on the left, the chosen way's case on the right, then every way frame by frame. */
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fdecc8;--no:#9b1c1c;--no-bg:#fbe0e0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 150px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul{margin:0}
+h1,h2,h3{text-wrap:balance}
+a{color:var(--acc)}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.top p{margin-top:10px;max-width:78ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:78ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+
+.stage{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;padding:24px}
+.livecol{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center}
+.stateline b{color:var(--ink)}
+.flags{display:grid;gap:6px;max-width:340px;padding:0;list-style:none;font-size:13px}
+.flags li{padding:6px 10px;border-radius:9px;background:var(--warn-bg);color:var(--warn)}
+.flags li.ok{background:var(--ok-bg);color:var(--ok)}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut);max-width:70ch}
+.rec-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em;max-width:74ch}
+.info li+li{margin-top:4px}
+.builds{display:grid;gap:8px}
+.build{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:baseline}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.no{background:var(--no-bg);color:var(--no)}
+.build .what{grid-column:2;color:var(--mut);font-size:14px}
+.build b{font-weight:600}
+
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.strip{display:flex;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+
+.why-card{margin-top:16px;padding:22px 24px}
+.why-card ol{margin:10px 0 0;padding-left:1.3em;max-width:86ch}
+.why-card li+li{margin-top:8px}
+.why-card h3{margin-top:18px;font-size:15px}
+.why-card p{margin-top:6px;max-width:86ch}
+.why-card .muted{color:var(--mut)}
+
+.bar{position:fixed;left:50%;bottom:14px;z-index:50;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar button{min-height:34px;padding:0 11px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar .vname{min-width:230px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.bar input[type=range]{width:220px;accent-color:#97a3ff}
+.bar .tm{min-width:64px;font-variant-numeric:tabular-nums;color:#a9abb6;text-align:right}
+
+.stage .opts{display:grid;gap:10px;margin-top:4px;max-width:340px}
+.opt{display:grid;gap:4px}
+.opt .lab{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.opt .seg{display:flex;flex-wrap:wrap}
+.opt button{min-height:32px;padding:0 10px;border:1px solid var(--ln);background:var(--card);color:var(--ink);font:500 13px/1 inherit;cursor:pointer;margin:0 -1px 0 0}
+.opt button:first-child{border-radius:9px 0 0 9px}
+.opt button:last-child{border-radius:0 9px 9px 0;margin:0}
+.opt button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.opt button:disabled{opacity:.45;cursor:default}
+.opt button:focus-visible{outline:2px solid var(--acc);outline-offset:2px;position:relative}
+.opt .hint{font-size:12px;color:var(--mut)}
+
+/* ---- The phone. Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.phone-wrap{--s:.5;flex:none;width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.phone{width:418px;height:890px;transform:scale(var(--s));transform-origin:0 0;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.livecol .phone-wrap{--s:.8;cursor:pointer}
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  --kb:#d2d4da;--key:#fff;--key2:#abb0ba;
+  position:relative;isolation:isolate;width:402px;height:874px;overflow:hidden;border-radius:58px;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}}
+:root[data-theme="dark"] .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}
+.p{position:absolute}
+
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+.rec{z-index:0}
+.cv{position:absolute;inset:32%;border-radius:50%;opacity:0}
+.art-fill{background:radial-gradient(circle at 32% 28%,#ffd36b 0 6%,#ff6a3d 22%,#c4123a 48%,#3a0718 78%,#12030a)}
+
+.first{position:absolute;inset:0;z-index:1}
+.wm{z-index:1;color:var(--fg)}
+.wm svg{display:block;width:100%;height:auto;fill:currentColor}
+.gear{z-index:2;top:62px;right:16px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.wfoot{z-index:2;left:16px;font:400 13px/1.3 inherit;color:var(--muted)}
+.wfoot span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:999px;background:var(--paper);text-decoration:underline;text-underline-offset:3px}
+
+/* The Paste box. Anchored by its bottom edge, so way B can grow it upward. */
+.field{z-index:3;left:20px;width:362px;display:flex;flex-direction:column;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.field.focus,.field.told{border-color:var(--fg)}
+.field .line{flex:none;display:flex;align-items:center;gap:8px;height:62px;padding:5px}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caret{display:inline-block;width:2px;height:22px;margin:0 1px;vertical-align:-4px;border-radius:1px;background:#0a7aff;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.bopping{display:none;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted)}
+.bopping.show{display:inline-flex}
+.bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.why{flex:none;overflow:hidden;height:0}
+.why-in{padding:12px 16px 10px;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45;text-align:center}
+.again{display:inline-flex;align-items:center;flex:none;min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line-strong);font-size:15px;font-weight:500;white-space:nowrap}
+.field .again{display:none;min-height:44px;padding:0 14px;margin-right:3px}
+.field .again.show{display:inline-flex}
+
+/* The refusal as a note of its own: boppin.de's .error. */
+.note{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid var(--fg);background:var(--paper);font-size:15px;line-height:1.45;text-align:center}
+.note.plain{z-index:2;border-color:transparent;font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-.01em}
+.note.plain .again{font-weight:500;letter-spacing:0}
+.note .again.off{display:none}
+
+.suggest{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;padding:0 6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;opacity:0;pointer-events:none}
+.suggest.above{justify-content:flex-end}
+.suggest ul{flex:none;display:flex;flex-direction:column;list-style:none;margin:0;padding:6px 0}
+.suggest.flip ul{flex-direction:column-reverse}
+.song{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:6px 8px;border-radius:10px}
+.song.on{background:var(--fill-strong)}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+
+/* The phone's own parts: drawn by eye, not boppin's. */
+.kb{z-index:6;left:0;right:0;bottom:0;padding:52px 5px 0;background:var(--kb);border-radius:30px 30px 0 0}
+.kb .acc{display:none;position:absolute;top:8px;right:14px;gap:22px;font-size:22px;color:var(--fg);opacity:.75}
+.kb.web{padding-top:96px}
+.kb.web .acc{display:flex}
+.kb .row{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.kb .k{flex:none;width:33.5px;height:43px;border-radius:6px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.kb .k.w{width:44px;margin:0 8px;background:var(--key2);font-size:17px}
+.kb .k.n{width:90px;background:var(--key2);font-size:16px}
+.kb .k.sp{flex:1;width:auto}
+.kb .k.go{width:90px;background:#0a7aff;color:#fff}
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:none;justify-content:center;padding-top:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.status{z-index:8;top:0;left:0;right:0;height:62px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85}
+.thumb{z-index:7;inset:0;pointer-events:none;display:none;
+  background:radial-gradient(circle 400px at 432px 704px,rgba(0,170,95,.22) 0 99.4%,rgba(0,170,95,0) 100%)}
+.thumb.show{display:block}
+.tap{z-index:10;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(10,122,255,.35);border:2px solid rgba(10,122,255,.8);opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>Where does a refusal show, and how does the waiting record go back?</h1>
+    <p>Three ways beside today's. Each starts in the wait picked in
+      <a href="https://github.com/IIxauII/boppin/issues/251">What does the record do between a paste and the Bop page?</a>: the Paste box back at its rest holding what was pasted, greyed, and the record turning fast in the sleeve's place.
+      Then the answer is a refusal. The phone on the left plays it; scrub it with the bar, slow it to ¼, and change when the refusal comes, what it says, what the record and the box do, and what the person does next.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone. Positions are computed from the code's sizes, timings are guesses at boppin.de's own curve, and the keyboard and the thumb's reach are drawn by eye.
+      The texts are the real ones from the texts files. The cover art is a made-up gradient.</p>
+  </header>
+
+  <section class="stage card" aria-label="The live phone">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+      <ul class="flags" id="flags"></ul>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every way, frame by frame</h2>
+  <p class="sub">Seven moments of each, drawn with the way's own record and box. What starts it, the build and the language follow the options beside the live phone; frames 1 to 4 also follow the refusal chosen there. Click a frame to load it on the live phone.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="why-card card">
+    <p><b>A · Above the box: the reason in the Suggestions' place, the record back to its rest, the box at its rest holding the paste, and Try again on every build where trying again can help.</b></p>
+    <ol>
+      <li><b>Everything the person needs next is under the thumb.</b> The reason, Try again and the box sit together at the bottom, which is what the map moved the box down for. In C, Try again is 213 pt higher up the screen, 61 pt below where it is today.</li>
+      <li><b>It is today's refusal, moved the way the Suggestions were.</b> Today the reason takes the Suggestions' place under the box and goes at the first change. The Suggestions now open above the box, so the reason does too. Nothing about a refusal is new to learn, and each build keeps the note it has.</li>
+      <li><b>The first screen keeps one layout.</b> With the record home, the screen is the one that opened, plus a note. A record that stays up is a second layout of the first screen that every build has to hold, and has to leave at some moment: with the keyboard up, the reason with Try again needs 76 pt more than there is between the record and the box.</li>
+      <li><b>Every build can follow, Safari included.</b> Going home is the wait's own animation run backwards from wherever the record is
+        (<a href="https://github.com/IIxauII/boppin/issues/249">What can carry one record</a>). Nothing asks for a keyboard, which Safari on an iPhone withholds unless a tap started the focus.</li>
+      <li><b>The box stays at its rest.</b> A refusal that says to try again needs a button, not a keyboard. With "takes focus again" and a refusal at 0.3 s, the keyboard has only just dropped and comes straight back, and the whole lower screen moves twice in under a second.</li>
+    </ol>
+    <h3>What A costs</h3>
+    <p>At 0.3 s the record is already 93% of the way up and turns round: a hop of about a second. The quick refusals are likely the ones boppin reads off the link itself (not a link, an unknown site, a playlist), which is inferred from the refusal codes and not measured. Whether an answer that comes at once is held for a shortest time is open on
+      <a href="https://github.com/IIxauII/boppin/issues/261">What tells the wait besides the turning record?</a>, and decides how often the hop is seen. Editing the paste takes a tap that boppin.de saves today by putting the caret back.</p>
+    <h3>Why not B</h3>
+    <p class="muted">The box changes height with the text: 131 pt for the two-line reason this page opens with and 152 pt for the longest German one, against 64 pt at rest. Try again takes the room from the paste's line. And the map took "bopping" out of the box so the box stops telling the state.</p>
+    <h3>Why not C</h3>
+    <p class="muted">It has the calmest record: no hop, and Try again only speeds it up again. But the reason and Try again are back up near where they are today, the first screen gets a second layout, and the reason has to leave as soon as the box is tapped.</p>
+    <h3>New on boppin.de with any of the three</h3>
+    <p class="muted">boppin.de has no Try again today: the person presses Enter again. The three new ways draw one on every build, as the map's "every build, alike by default" asks.</p>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous way">←</button>
+    <span class="vname" id="vname"></span>
+    <button type="button" id="next" aria-label="Next way">→</button>
+  </div>
+  <div class="grp"><button type="button" id="play">▶ Play</button><input type="range" id="scrub" step="10" aria-label="Time"><span class="tm" id="tm"></span><button type="button" id="speed">Speed 1×</button></div>
+</nav>
+
+<template id="phone-tpl">
+  <div class="phone-wrap"><div class="phone"><div class="screen">
+    <div class="p rec"></div>
+    <div class="first">
+      <div class="p wm"><svg viewBox="0 -838 3030 988" aria-hidden="true"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></div>
+      <div class="p gear"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+      <div class="p wfoot"><span>Privacy policy and terms</span></div>
+      <div class="p note"><span class="note-text"></span><span class="again"></span></div>
+      <div class="p field"><div class="why"><div class="why-in"></div></div><div class="line"><span class="in"></span><span class="again"></span><span class="bopping">bopping</span></div></div>
+      <div class="p suggest above flip"><ul></ul></div>
+    </div>
+    <div class="p kb"><div class="acc"><span>‹</span><span>›</span><span>✓</span></div></div>
+    <div class="p safari"><span>boppin.de</span></div>
+    <div class="p thumb"></div>
+    <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+    <div class="p home"></div>
+    <div class="p tap"></div>
+  </div></div></div>
+</template>
+<script>
+
+var DISC = "<div class=\"disc\"><div class=\"platter\"><svg class=\"disc-label\" viewBox=\"0 0 200 200\"><circle class=\"lbl-bg\" cx=\"100\" cy=\"100\" r=\"100\"/><circle class=\"lbl-ring\" cx=\"100\" cy=\"100\" r=\"84\"/><path class=\"lbl-line\" d=\"M100 30v34\"/></svg><div class=\"cv art-fill\"></div></div><div class=\"sheen\"></div></div>";
+// Sizes in points, as in the layout prototype (issue 250): screen, top safe area and keyboard measured on the
+// iOS Screens reference pictures; everything else computed from the code's sizes.
+var W = 402, H = 874, TOP = 62, BOX = 64, PANEL = 292;
+var SONGS = [["Blinding Lights", "The Weeknd"], ["Blinding Lights", "Emily Dawn"], ["Blinding Lights (Country Version)", "Tebey"], ["Blinding Lights (Acoustic Version)", "Victoria Voss"], ["Blinding Lights", "Loi"]];
+var LINK = "https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b";
+var PICKED = "Blinding Lights · The Weeknd", TYPED = "blinding li";
+
+// The refusals, with their texts from libs/texts (en.json, de.json) as the Worker and the iOS boppin app write them.
+var KINDS = {
+  help: { retry: true, code: "musicAppNotAnswering", link: LINK,
+    en: "A music service isn't answering right now. Try again in a minute.",
+    de: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal." },
+  cant: { retry: false, code: "musicAppHasNoSong", link: LINK,
+    en: "Spotify doesn't have a song at that link.",
+    de: "Spotify hat unter diesem Link keinen Song.",
+    // A pick is no link someone could have got wrong: its refusal is another one.
+    pick: { code: "songNotFound", en: "boppin couldn't find this song.", de: "boppin hat diesen Song nicht gefunden." } },
+  long: { retry: false, code: "unknownSite", link: "https://music.example.com/track/blinding-lights",
+    en: "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+    de: "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." }
+};
+var AGAIN = { en: "Try again", de: "Noch mal versuchen" };
+
+function bezier(x1, y1, x2, y2) {
+  return function (x) {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    var t = x;
+    for (var i = 0; i < 10; i++) {
+      var cx = 3 * x1 * t * (1 - t) * (1 - t) + 3 * x2 * t * t * (1 - t) + t * t * t - x;
+      var dx = 3 * x1 * (1 - t) * (1 - t) + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t;
+      if (Math.abs(dx) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - cx / dx));
+    }
+    return 3 * y1 * t * (1 - t) * (1 - t) + 3 * y2 * t * t * (1 - t) + t * t * t;
+  };
+}
+// boppin.de's own curve for the record (styles.ts: cubic-bezier(.2,.8,.2,1)).
+var ease = bezier(.2, .8, .2, 1);
+function clamp(x) { return Math.min(1, Math.max(0, x)); }
+function mix(a, b, p) { return a + (b - a) * p; }
+
+var opts = { wait: 2000, kind: "help", record: "home", focus: "rest", then: "none", start: "paste", build: "app", lang: "en", thumb: "off", speed: 1 };
+var cur = "a";
+var WAY_DEFAULTS = { today: { record: "home", focus: "rest" }, a: { record: "home", focus: "rest" }, b: { record: "home", focus: "rest" }, c: { record: "stay", focus: "rest" } };
+
+// Where everything is, per build. "app" is both boppin apps; "web" is boppin.de in Safari on an iPhone.
+function geo(v, o) {
+  var app = o.build === "app";
+  var pageBottom = app ? 840 : 790, footer = app ? 0 : 70, kbH = app ? 327 : 371, K = H - kbH;
+  var rest = pageBottom - footer - 12 - BOX, d = Math.min(480, rest + 24 - 300);
+  var g = { app: app, kbH: kbH, pageBottom: pageBottom, boxKb: K - 8 - BOX, boxRest: rest };
+  g.recRest = { x: W - d * 0.7, y: rest + 24 - d, d: d };
+  g.wmBig = { l: (W - 222) / 2, t: 168, w: 222 };
+  g.wmSmall = { l: (W - 110) / 2, t: TOP + 4, w: 110 };
+  if (v === "today") {
+    var pageH = pageBottom - TOP, td = Math.max(280, Math.min(W * 1.3, 760, pageH - 340));
+    g.recRest = { x: W - td * 0.7, y: TOP + pageH - 64 - td, d: td };
+    g.boxRest = g.wmBig.t + 72 + 33;
+    g.boxKb = g.boxRest;
+  }
+  // The sleeve's place: boppin.de's .cover is min(76%, 300px) wide, its record 94% of that.
+  var side = 275, coverTop = app ? 134 : 104, coverLeft = (W - side) / 2, rd = side * 0.94;
+  g.waitPos = v === "today" ? g.recRest : { x: coverLeft + side * 0.03, y: coverTop + side * 0.03, d: rd };
+  return g;
+}
+
+var FWD = 650, THEN = 2200;
+// Degrees per second: 30 s a turn at rest, 2.4 s a turn while waiting (today's speeds).
+var SLOW = 360 / 30, FAST = 360 / 2.4;
+
+function doesRetry(o) { return o.then === "retry" && KINDS[o.kind].retry; }
+function doesTap(v, o) { return o.then === "tap" && v !== "today" && o.focus !== "again"; }
+function endTime(v, o) { return o.wait + (doesRetry(o) || doesTap(v, o) ? THEN + 1900 : 2600); }
+
+// Every moving thing is a track: a list of moves, each from wherever the thing is at that moment.
+function tracks(v, o) {
+  var g = geo(v, o), T = o.wait, today = v === "today", sug = o.start === "suggestion", T2 = T + THEN;
+  var tr = {};
+  function at(p, t) {
+    var segs = tr[p], sg = segs[0];
+    for (var i = segs.length - 1; i > 0; i--) if (segs[i].s <= t) { sg = segs[i]; break; }
+    if (sg.d <= 0) return sg.b;
+    var x = (t - sg.s) / sg.d;
+    return mix(sg.a, sg.b, sg.lin ? clamp(x) : ease(x));
+  }
+  function init(p, val) { tr[p] = [{ s: -1e9, d: 0, a: val, b: val }]; }
+  function to(p, t, target, dur, lin) { tr[p].push({ s: t, d: dur, a: at(p, t), b: target, lin: lin }); }
+  function rec(t, pos, dur) { to("rx", t, pos.x, dur); to("ry", t, pos.y, dur); to("rd", t, pos.d, dur); }
+
+  init("kb", 1); init("box", g.boxKb); init("ink", 1); init("panel", sug ? 1 : 0); init("focus", 1);
+  init("rx", g.recRest.x); init("ry", g.recRest.y); init("rd", g.recRest.d);
+  init("spin", SLOW); init("cover", 0); init("note", 0); init("wm", today ? 1 : 0);
+
+  function startWait(t) {
+    to("spin", t, FAST, 400, true);
+    if (today) return;
+    to("kb", t, 0, 400); to("box", t, g.boxRest, 450); to("ink", t, 0, 200, true); to("focus", t, 0, 0);
+    rec(t, g.waitPos, FWD); to("wm", t, 0, 450);
+    if (sug) to("cover", t, 1, 250, true);
+  }
+  // The paste, or the pick.
+  to("panel", 0, 0, 220, true);
+  startWait(0);
+  // The refusal.
+  to("spin", T, SLOW, 500, true); to("note", T, 1, 220);
+  if (!today) {
+    to("ink", T, 1, 200, true); to("cover", T, 0, 250, true);
+    if (o.record === "home") rec(T, g.recRest, FWD);
+    else if (o.record === "freeze") rec(T, { x: at("rx", T), y: at("ry", T), d: at("rd", T) }, 0);
+    if (o.focus === "again") { to("kb", T, 1, 400); to("box", T, g.boxKb, 450); to("focus", T, 1, 0); }
+    else if (o.record === "home") to("wm", T, 1, 450);
+  }
+  // What the person does next.
+  if (doesRetry(o)) { to("note", T2, 0, 150, true); startWait(T2); }
+  else if (doesTap(v, o)) {
+    to("kb", T2, 1, 400); to("box", T2, g.boxKb, 450); to("focus", T2, 1, 0); to("wm", T2, 0, 450);
+    // Under the record there is no room for the reason once the keyboard is up.
+    if (v === "c") to("note", T2, 0, 150, true);
+    if (o.record !== "home") rec(T2, g.recRest, FWD);
+  }
+  return { g: g, at: at };
+}
+
+var cache = {};
+function tracksFor(v, o) {
+  var key = [v, o.wait, o.kind, o.record, o.focus, o.then, o.start, o.build].join("|");
+  return cache[key] || (cache[key] = tracks(v, o));
+}
+
+function state(v, t, o) {
+  var k = tracksFor(v, o), g = k.g, at = k.at, T = o.wait, T2 = T + THEN, today = v === "today", sug = o.start === "suggestion";
+  var retry = doesRetry(o), tap = doesTap(v, o);
+  var s = { g: g, t: t };
+  ["kb", "box", "ink", "panel", "focus", "cover", "note"].forEach(function (p) { s[p] = at(p, t); });
+  s.rec = { x: at("rx", t), y: at("ry", t), d: at("rd", t) };
+  var w = at("wm", t);
+  s.wm = { l: mix(g.wmSmall.l, g.wmBig.l, w), t: mix(g.wmSmall.t, g.wmBig.t, w), w: mix(g.wmSmall.w, g.wmBig.w, w) };
+  var a = SLOW * 4;
+  if (t < 0) a = SLOW * (t + 4000) / 1000;
+  else for (var x = 0; x < t; x += 8) a += at("spin", x) * Math.min(8, t - x) / 1000;
+  s.angle = a;
+  s.stage = t < 0 ? "before" : t < T ? "wait" : retry && t >= T2 ? "again" : "refused";
+  var waiting = s.stage === "wait" || s.stage === "again";
+  s.bopping = today && waiting;
+  s.text = s.stage === "before" ? (sug ? TYPED : KINDS[o.kind].link) : waiting ? (sug ? PICKED : KINDS[o.kind].link) : (sug ? TYPED : KINDS[o.kind].link);
+  s.caret = s.focus > 0.5 && !waiting && (sug || s.stage === "refused");
+  var said = sug && KINDS[o.kind].pick || KINDS[o.kind];
+  s.said = said[o.lang]; s.code = said.code;
+  // boppin.de has no Try again today; the three new ways draw one on every build.
+  s.again = KINDS[o.kind].retry && !(today && !g.app);
+  s.tapAt = (retry || tap) && t >= T2 - 250 && t < T2 + 250 ? clamp(1 - Math.abs(t - T2) / 250) : 0;
+  s.tapOn = retry ? "again" : "box";
+  s.up = clamp((g.recRest.y - at("ry", T)) / Math.max(1, g.recRest.y - g.waitPos.y));
+  s.phase = s.stage === "before" ? (sug ? "Before: five Suggestions, the best match next to the box" : "Before: the link pasted into the box")
+    : s.stage === "wait" ? (t < Math.min(T, FWD) ? "The record coming forward" : "Waiting for the answer")
+    : s.stage === "again" ? "Try again tapped: waiting again"
+    : tap && t >= T2 ? "The box tapped: the keyboard is up"
+    : t < T + 700 ? "The refusal came at " + (T / 1000) + " s"
+    : "Refused";
+  return s;
+}
+
+function px(node, st) { for (var k in st) node.style[k] = st[k] + "px"; }
+
+function makePhone() {
+  var node = document.getElementById("phone-tpl").content.firstElementChild.cloneNode(true);
+  node.querySelector(".suggest ul").innerHTML = SONGS.map(function (song, i) {
+    return '<li class="song' + (i === 0 ? " on" : "") + '"><span class="song-cover' + (i === 0 ? " art-fill" : "") + '"></span><span class="song-text"><span class="song-title">' + song[0] + '</span><span class="song-artist">' + song[1] + "</span></span></li>";
+  }).join("");
+  node.querySelector(".rec").innerHTML = DISC;
+  var key = function (c, cls) { return '<span class="k ' + (cls || "") + '">' + c + "</span>"; };
+  var row = function (inner) { return '<div class="row">' + inner + "</div>"; };
+  node.querySelector(".kb").insertAdjacentHTML("beforeend",
+    row("qwertyuiop".split("").map(function (c) { return key(c); }).join("")) +
+    row("asdfghjkl".split("").map(function (c) { return key(c); }).join("")) +
+    row(key("⇧", "w") + "zxcvbnm".split("").map(function (c) { return key(c); }).join("") + key("⌫", "w")) +
+    row(key("123", "n") + key("", "sp") + key("→", "go")));
+  return node;
+}
+
+function apply(node, v, t, o) {
+  var s = state(v, t, o), g = s.g, q = function (c) { return node.querySelector(c); };
+  var today = v === "today";
+  px(q(".wm"), { left: s.wm.l, top: s.wm.t, width: s.wm.w });
+  q(".gear").style.display = g.app ? "" : "none";
+  q(".wfoot").style.display = g.app ? "none" : ""; px(q(".wfoot"), { top: g.pageBottom - 58 });
+
+  // The record.
+  var rec = q(".rec");
+  px(rec, { left: s.rec.x, top: s.rec.y, width: s.rec.d, height: s.rec.d });
+  rec.querySelector(".platter").style.transform = "rotate(" + (s.angle % 360).toFixed(2) + "deg)";
+  rec.querySelector(".cv").style.opacity = s.cover;
+
+  // The Paste box, anchored by its bottom edge.
+  var field = q(".field"), inB = v === "b";
+  field.style.bottom = (H - s.box - BOX) + "px";
+  field.classList.toggle("focus", s.focus > 0.5);
+  field.classList.toggle("told", inB && s.note > 0.5);
+  var ink = Math.round(s.ink * 100);
+  q(".in").innerHTML = '<span style="color:color-mix(in srgb,var(--fg) ' + ink + '%,var(--muted))">' + s.text + "</span>" + (s.caret ? '<span class="caret"></span>' : "");
+  q(".bopping").classList.toggle("show", s.bopping);
+  var whyIn = q(".why-in");
+  whyIn.textContent = s.said;
+  q(".why").style.height = inB ? (whyIn.offsetHeight * s.note) + "px" : "0";
+  var inAgain = q(".field .again");
+  inAgain.textContent = AGAIN[o.lang];
+  inAgain.classList.toggle("show", inB && s.again && s.note > 0.5);
+
+  // The refusal as a note of its own.
+  var note = q(".note");
+  note.style.display = inB || s.note <= 0 ? "none" : "flex";
+  note.classList.toggle("plain", v === "c");
+  q(".note-text").textContent = s.said;
+  var again = q(".note .again");
+  again.textContent = AGAIN[o.lang];
+  again.classList.toggle("off", !s.again);
+  note.style.opacity = s.note;
+  note.style.top = "auto"; note.style.bottom = "auto";
+  if (today) note.style.top = (s.box + BOX + 16 - (1 - s.note) * 8) + "px";
+  else if (v === "c") note.style.top = (g.waitPos.y + g.waitPos.d + 10 + (1 - s.note) * 8) + "px";
+  else note.style.bottom = (H - (s.box - 8) - (1 - s.note) * 8) + "px";
+
+  var panel = q(".suggest");
+  px(panel, today ? { top: s.box + BOX + 16, height: PANEL } : { top: s.box - 8 - PANEL, height: PANEL });
+  panel.classList.toggle("above", !today); panel.classList.toggle("flip", !today);
+  panel.style.opacity = s.panel;
+  panel.querySelectorAll(".song").forEach(function (li, i) { li.style.opacity = i === 0 ? 1 : (t < 0 ? 1 : 1 - clamp(t / 120)); });
+
+  var kb = q(".kb");
+  kb.style.height = g.kbH + "px"; kb.classList.toggle("web", !g.app);
+  kb.style.transform = "translateY(" + ((1 - s.kb) * 102) + "%)";
+  q(".safari").style.display = !g.app && s.kb < 0.5 ? "flex" : "none";
+  q(".thumb").classList.toggle("show", o.thumb === "on");
+
+  // Where the person taps next.
+  var tap = q(".tap"), target = s.tapAt > 0 ? (s.tapOn === "box" ? q(".field .line") : inB ? inAgain : again) : null;
+  tap.style.opacity = s.tapAt;
+  if (target) { var r = place(node, target); px(tap, { left: r.x + r.w / 2, top: r.y + r.h / 2 }); }
+  return s;
+}
+
+// A part's place on the screen, in the screen's own points.
+function place(node, el) {
+  var sc = node.querySelector(".screen").getBoundingClientRect(), r = el.getBoundingClientRect(), k = 402 / sc.width;
+  return { x: (r.left - sc.left) * k, y: (r.top - sc.top) * k, w: r.width * k, h: r.height * k };
+}
+
+var ORDER = ["today", "a", "b", "c"];
+var VARIANTS = {
+  today: {
+    name: "Today · Under the box",
+    lede: "The reason shows in a bordered note under the Paste box, which sits in the screen's upper third. The record never left its rest and only slows; the keyboard never left either. Drawn on today's layout, for comparison.",
+    moves: ["The reason: under the box, the box's width, until the box changes.", "Try again: under the reason in the iOS boppin app, where trying again can help. boppin.de has none: the caret goes back into the box and Enter tries again.", "The record: stays at its rest and slows from the wait's turning.", "The box: holds the paste; “bopping” leaves it."],
+    builds: [["ok", "iOS boppin app", "built"], ["ok", "Android boppin app", "specified so, not built"], ["ok", "boppin.de", "built, without Try again"]],
+    pro: ["Nothing to build."],
+    con: ["The reason and Try again are in the upper third, where the map moved the box away from.", "It has no answer for the new wait: here the record never left its rest."]
+  },
+  a: {
+    name: "A · Above the box", rec: true,
+    lede: "The reason shows in the Suggestions' place: a note just above the Paste box, with Try again in it where trying again can help. The record goes back down to its rest, slowing, and the wordmark grows back. The box stays at its rest and holds the paste, back in full ink. The first screen as it opened, plus a note.",
+    moves: ["The reason: fades in 8 pt above the box, the box's width. It goes at the first change to the box, as today.", "The record: from wherever it is back to its rest in 0.65 s, slowing to its rest turning. A picked Suggestion's cover leaves the label.", "The box: stays at its rest, the paste back in ink. A tap brings the keyboard, and the note rides up with the box.", "The wordmark: grows back to where it rests."],
+    builds: [
+      ["ok", "iOS boppin app", "the wait's own animation run backwards from wherever the record is; today's refusal note, placed above the box."],
+      ["ok", "Android boppin app", "the same."],
+      ["ok", "boppin.de", "today's <code>.error</code> line, placed above the box. Try again is new there."]
+    ],
+    pro: ["The reason, Try again and the box are together in the thumb's reach.", "It is today's refusal moved the way the Suggestions were: the reason takes the Suggestions' place, on every build.", "One first screen: after a refusal it is the screen that opened, plus a note.", "Every build can follow, Safari included: nothing asks for a keyboard."],
+    con: ["At 0.3 s the record is 93% of the way up and turns round: a hop of about a second.", "The eye followed the record up, and the reason shows at the bottom.", "Editing the paste takes one tap more than on boppin.de today, which puts the caret back."]
+  },
+  b: {
+    name: "B · In the box",
+    lede: "The Paste box itself tells it: it grows upward, its border turns to ink, and it holds the reason above the paste. Try again sits at the end of the paste's line, where “bopping” used to be. The record goes home as in A.",
+    moves: ["The box: grows upward by the reason's height, one to three lines in English, and shrinks back at the first change.", "Try again: at the end of the paste's line, the closest it can be to the thumb.", "The record and the wordmark: as in A."],
+    builds: [
+      ["ok", "iOS boppin app", "the field gets a second row; its height animates."],
+      ["ok", "Android boppin app", "the same."],
+      ["ok", "boppin.de", "the same. The box's height changes with the text, which the page checks would have to pin."]
+    ],
+    pro: ["One thing on the screen changes: nothing new appears.", "Try again is the closest it can be to the thumb."],
+    con: ["The box changes height with the text's length, and German runs longer.", "Try again takes the room from the paste's line: about 20 letters of the link still show.", "The map took “bopping” out of the box so the box stops telling the state. This puts the next state back in."]
+  },
+  c: {
+    name: "C · Under the waiting record",
+    lede: "The record stays where it waited, in the sleeve's place, and slows to its rest turning. The reason shows under it, where the Bop page's title would have come, with Try again under that. The box stays at its rest and holds the paste, in ink. A tap on the box sends the record home and the reason away.",
+    moves: ["The record: finishes rising and stays, slowing. It goes home when the box is tapped.", "The reason: under the record, in the title's place, as a Claimed link's “Opening in Spotify” sits there.", "Try again: under the reason. It starts the wait from where the record is: the record only speeds up.", "The wordmark: stays small in the top row, since the record is in its resting place."],
+    builds: [
+      ["ok", "iOS boppin app", "a second layout of the Paste screen, with the record up, that it holds until the box is tapped."],
+      ["ok", "Android boppin app", "the same."],
+      ["warn", "boppin.de", "the same, and it has to come back as this layout from the page cache if the person leaves and returns."]
+    ],
+    pro: ["No hop at 0.3 s: the record finishes rising and stays.", "The reason shows where the eye is, at the record.", "Try again doesn't send the record down and up again."],
+    con: ["Try again is 506 pt down the screen: 213 pt higher than A's and 61 pt lower than today's. That is inside the reach as drawn by eye, toward its far edge.", "A second layout of the first screen for every build to hold, and to leave at some moment.", "With the keyboard up, the reason with Try again needs 76 pt more than there is between the record and the box, so it has to go when the box is tapped. Today it stays until the first change.", "It looks like a Bop page that failed to load."]
+  }
+};
+
+var OPTS = [
+  ["wait", "The refusal comes after", [[300, "0.3 s"], [2000, "2 s"]], "0.3 s: the record is still coming forward. 2 s: it waits in the sleeve's place."],
+  ["kind", "The refusal", [["help", "trying again can help"], ["cant", "it can't"], ["long", "it can't, the longest text"]]],
+  ["record", "The record", [["home", "back to its rest"], ["stay", "stays in the sleeve's place"], ["freeze", "stops where it is"]], "Each way has its own; change it to mix."],
+  ["focus", "The box", [["rest", "stays at its rest"], ["again", "takes focus again, keyboard up"]]],
+  ["then", "Then, 2.2 s later", [["none", "nothing"], ["retry", "Try again is tapped"], ["tap", "the box is tapped"]]],
+  ["start", "What starts it", [["paste", "a pasted link"], ["suggestion", "a picked Suggestion"]], "A refused pick leaves the typed words in the box, as on boppin.de today."],
+  ["build", "Build", [["app", "boppin apps"], ["web", "boppin.de in Safari"]]],
+  ["lang", "Texts", [["en", "English"], ["de", "German"]]],
+  ["thumb", "The thumb's reach", [["off", "hidden"], ["on", "shown"]], "Drawn by eye, for a right thumb, as in the layout prototype."]
+];
+
+var live = makePhone();
+document.getElementById("live").appendChild(live);
+function fitLive() { live.style.setProperty("--s", Math.max(0.5, Math.min(0.8, (window.innerHeight - 190) / 890)).toFixed(3)); }
+fitLive(); window.addEventListener("resize", fitLive);
+
+document.getElementById("opts").innerHTML = OPTS.map(function (o) {
+  return '<div class="opt"><span class="lab">' + o[1] + '</span><div class="seg" data-opt="' + o[0] + '">' +
+    o[2].map(function (c) { return '<button type="button" id="opt-' + o[0] + "-" + c[0] + '" data-v="' + c[0] + '">' + c[1] + "</button>"; }).join("") + "</div>" +
+    (o[3] ? '<span class="hint">' + o[3] + "</span>" : "") + "</div>";
+}).join("");
+
+// Each way's own record and box, with what starts it, the build and the language from the options.
+function frameOpts(v, over) {
+  var o = { wait: opts.wait, kind: opts.kind, record: WAY_DEFAULTS[v].record, focus: WAY_DEFAULTS[v].focus, then: "none", start: opts.start, build: opts.build, lang: opts.lang, thumb: opts.thumb };
+  for (var k in over) o[k] = over[k];
+  return o;
+}
+var FRAMES = [
+  ["At 0.3 s, as it comes", { wait: 300 }, 299],
+  ["0.3 s, an eighth of a second on", { wait: 300 }, 425],
+  ["At 2 s, as it comes", { wait: 2000 }, 1999],
+  ["2 s, an eighth of a second on", { wait: 2000 }, 2125],
+  ["Settled: trying again can help", { wait: 2000, kind: "help" }, 3400],
+  ["Settled: it can't", { wait: 2000, kind: "cant" }, 3400],
+  ["Settled: the longest text", { wait: 2000, kind: "long" }, 3400]
+];
+var cells = [];
+ORDER.forEach(function (v) {
+  var V = VARIANTS[v], row = document.createElement("section");
+  row.className = "vrow card"; row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="vchips">' +
+    V.builds.map(function (b) { return '<span class="chip ' + b[0] + '">' + b[1] + ": " + { ok: "can", warn: "can, with a cost", no: "can't" }[b[0]] + "</span>"; }).join("") + '</div><div class="strip"></div>';
+  FRAMES.forEach(function (f, i) {
+    var cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", V.name + ", " + f[0] + ": load on the live phone");
+    var phone = makePhone();
+    cell.appendChild(phone);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap"><b>' + (i + 1) + " · " + f[0] + "</b></p>");
+    cell.addEventListener("click", function () {
+      for (var k in f[1]) opts[k] = f[1][k];
+      opts.then = "none";
+      select(v); clock = f[2]; stopPlay(); draw();
+      document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    row.querySelector(".strip").appendChild(cell);
+    cells.push({ node: phone, v: v, f: f });
+  });
+  document.getElementById("sheets").appendChild(row);
+});
+
+var clock = -600, playing = false, last = 0;
+var scrub = document.getElementById("scrub");
+function fmt(ms) { return (ms < 0 ? "−" : "") + (Math.abs(ms) / 1000).toFixed(2) + " s"; }
+function label(key) { var o = OPTS.filter(function (x) { return x[0] === key; })[0]; return o[2].filter(function (c) { return String(c[0]) === String(opts[key]); })[0][1]; }
+
+// What the settled screen shows that a still picture hides: measured on the live phone.
+function flags(s) {
+  var out = [], g = s.g, today = cur === "today", q = function (c) { return live.querySelector(c); };
+  if (!today && opts.wait < FWD) out.push(["warn", "The record is " + Math.round(s.up * 100) + "% of the way up when the refusal comes" +
+    (opts.record === "home" ? ", and turns round." : opts.record === "freeze" ? ", and stops there: a place no layout names." : ", and finishes rising.")]);
+  if (!today && opts.focus === "again" && opts.wait < 1000) out.push(["warn", "The keyboard dropped " + (opts.wait / 1000) + " s ago and comes straight back: the box and everything above it move twice."]);
+  if (!today && opts.focus === "again" && !g.app) out.push(["warn", "Safari on an iPhone withholds the keyboard when script focuses a box and no tap started it (reported for years, and said to be intended in WebKit bug 195884; not run here). boppin.de could put the caret back, but the keyboard would stay down."]);
+  if (today && !g.app && KINDS[opts.kind].retry) out.push(["warn", "boppin.de has no Try again today: Enter in the box tries again."]);
+  if (s.stage === "refused" && s.note > 0.95) {
+    var again = cur === "b" ? q(".field .again") : q(".note .again");
+    if (s.again && again.offsetParent) {
+      var r = place(live, again), dist = Math.hypot(r.x + r.w / 2 - 432, r.y + r.h / 2 - 704);
+      out.push([dist <= 400 ? "ok" : "warn", "Try again is " + Math.round(dist) + " pt from where the thumb starts, and " + Math.round(r.y + r.h / 2) + " pt down the screen. The reach is drawn as 400 pt."]);
+    }
+    if (cur !== "b") {
+      var n = place(live, q(".note")), box = place(live, q(".field"));
+      var away = Math.abs(s.rec.y - g.recRest.y) > 5;
+      if (cur === "c" && n.y + n.h > box.y - 8) out.push(["warn", "The reason needs " + Math.round(n.y + n.h - (box.y - 8)) + " pt more than there is between the record and the box."]);
+      if (cur === "c" && !away) out.push(["warn", "The record went home, so the reason stands alone in the middle of the screen."]);
+      if (cur === "a" && away && n.y < s.rec.y + s.rec.d) out.push(["warn", "The note covers the lower " + Math.round(s.rec.y + s.rec.d - n.y) + " pt of the record."]);
+    } else {
+      out.push(["ok", "The box is " + Math.round(place(live, q(".field")).h) + " pt tall with this text; 64 pt without."]);
+    }
+  }
+  return out;
+}
+
+function draw() {
+  var s = apply(live, cur, clock, opts);
+  scrub.min = -600; scrub.max = endTime(cur, opts); scrub.value = clock;
+  document.getElementById("tm").textContent = fmt(clock);
+  var today = cur === "today";
+  document.getElementById("stateline").innerHTML = "<b>" + VARIANTS[cur].name + "</b> · " + fmt(clock) + "<br>" + s.phase + ".<br>" +
+    "Refusal: " + label("kind") + " (<code>" + s.code + "</code>) after " + label("wait") +
+    (today ? "" : " · record: " + label("record") + " · box: " + label("focus"));
+  document.getElementById("flags").innerHTML = flags(s).map(function (f) { return '<li class="' + f[0] + '">' + f[1] + "</li>"; }).join("");
+}
+function drawAll() {
+  cells.forEach(function (c) { apply(c.node, c.v, c.f[2], frameOpts(c.v, c.f[1])); });
+  var V = VARIANTS[cur], today = cur === "today";
+  var list = function (items) { return "<ul>" + items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>"; };
+  document.getElementById("vname").textContent = V.name;
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+    "<h4>What moves</h4>" + list(V.moves) +
+    '<h4>Which build can follow</h4><div class="builds">' + V.builds.map(function (b) {
+      return '<div class="build"><span class="chip ' + b[0] + '">' + { ok: "can", warn: "with a cost", no: "can't" }[b[0]] + "</span><b>" + b[1] + '</b><span class="what">' + b[2] + "</span></div>";
+    }).join("") + "</div><h4>For</h4>" + list(V.pro) + "<h4>Against</h4>" + list(V.con);
+  document.querySelectorAll("[data-opt]").forEach(function (seg) {
+    var k = seg.dataset.opt;
+    seg.querySelectorAll("button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(String(opts[k]) === b.dataset.v));
+      b.disabled = today && (k === "record" || k === "focus" || (k === "then" && b.dataset.v === "tap"));
+    });
+  });
+  document.querySelectorAll(".vrow").forEach(function (r) { r.classList.toggle("picked", r.dataset.v === cur); });
+  document.getElementById("speed").textContent = opts.speed === 1 ? "Speed 1×" : "Speed ¼×";
+  draw();
+}
+
+function frame(now) {
+  if (!playing) return;
+  clock += (now - last) * opts.speed; last = now;
+  if (clock > endTime(cur, opts) + 700) clock = -600;
+  draw();
+  requestAnimationFrame(frame);
+}
+function startPlay() { playing = true; last = performance.now(); document.getElementById("play").textContent = "■ Stop"; requestAnimationFrame(frame); }
+function stopPlay() { playing = false; document.getElementById("play").textContent = "▶ Play"; }
+function select(v) {
+  if (v !== cur) { opts.record = WAY_DEFAULTS[v].record; opts.focus = WAY_DEFAULTS[v].focus; }
+  cur = v;
+  try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch (e) {}
+  drawAll();
+}
+function step(by) { select(ORDER[(ORDER.indexOf(cur) + by + ORDER.length) % ORDER.length]); clock = -600; if (!playing) draw(); }
+function toggle() { if (playing) stopPlay(); else { if (clock >= endTime(cur, opts)) clock = -600; startPlay(); } }
+
+document.getElementById("prev").addEventListener("click", function () { step(-1); });
+document.getElementById("next").addEventListener("click", function () { step(1); });
+document.getElementById("play").addEventListener("click", toggle);
+document.getElementById("speed").addEventListener("click", function () { opts.speed = opts.speed === 1 ? 0.25 : 1; drawAll(); });
+scrub.addEventListener("input", function () { stopPlay(); clock = +scrub.value; draw(); });
+document.getElementById("opts").addEventListener("click", function (e) {
+  var b = e.target.closest("button"), seg = e.target.closest("[data-opt]");
+  if (!b || !seg || b.disabled) return;
+  var k = seg.dataset.opt; opts[k] = k === "wait" ? +b.dataset.v : b.dataset.v;
+  clock = Math.min(clock, endTime(cur, opts)); drawAll();
+});
+live.addEventListener("click", toggle);
+document.addEventListener("keydown", function (e) {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === " " && !e.target.closest("button")) { e.preventDefault(); toggle(); }
+});
+window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (VARIANTS[h] && h !== cur) select(h); });
+
+var first = location.hash.slice(1);
+if (VARIANTS[first]) cur = first;
+opts.record = WAY_DEFAULTS[cur].record; opts.focus = WAY_DEFAULTS[cur].focus;
+var q = new URLSearchParams(location.search);
+["wait", "kind", "record", "focus", "then", "start", "build", "lang", "thumb"].forEach(function (k) { if (q.has(k)) opts[k] = k === "wait" ? +q.get(k) : q.get(k); });
+if (q.has("t")) clock = +q.get("t");
+drawAll();
+// The frames' heights are measured, so they are drawn again once the fonts are in.
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawAll);
+if (!q.has("t") && !matchMedia("(prefers-reduced-motion: reduce)").matches) startPlay();
+
+</script>
+</body>
+</html>
