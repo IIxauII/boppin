@@ -2,12 +2,13 @@
 // app, and when the app doesn't open?" (#254).
 //
 // Five artboards of one design canvas: three ways from the tap on Open in boppin to the Bop page, what a
-// failed open shows, and where a link that is no song link is refused. `node gen.mjs` writes `project/`,
+// failed open shows, and where a link that is no song link is refused. A, B and the failed open were also
+// built (ios/PrototypeApp/) and run; the stickies say what the runs showed. `node gen.mjs` writes `project/`,
 // which is published as a claude.ai artifact; nothing here is the boppin app's code. The share sheet and the
 // Share card are drawn as in the prototypes for #236 and #237, boppin's own screens from the Screens
 // references (ios-paste-box-light, ios-paste-box-refusal-light, ios-bop-page-maker-light).
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const out = new URL("./project/", import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -118,7 +119,7 @@ const variants = [
     title: "A · Nothing of boppin's on the way",
     phones: [
       ["The tap", "Open in boppin is at the end of the music app's action list, unless the person pinned it up front.", TAP],
-      ["About half a second", "Nothing changes: the share sheet stands as it was. The action is up, see-through, and has asked iOS to open boppin.", underTheSheet + shareSheet(false)],
+      ["About a second", "Nothing changes: the share sheet stands as it was, while the action starts and asks iOS to open boppin.", underTheSheet + shareSheet(false)],
       ["In the boppin app", "iOS switches apps. The Paste box takes the link as a paste and says “bopping”. iOS's own link back to the music app is in the status bar.", pasteScreen(boppingBox)],
       ["The Bop page", "As after a paste. Back in the music app later, its share sheet is closed.", bopPage],
     ],
@@ -128,7 +129,7 @@ const variants = [
     title: "B · The Share card says boppin is opening",
     phones: [
       ["The tap", "The same tap.", TAP],
-      ["About half a second", "The Share card comes up and says boppin is opening. It is on screen for about as long as it takes to slide in, then iOS switches apps.", overTheSheet(waitingCard("{{t.opening}}"))],
+      ["Held back to be seen", "The Share card says boppin is opening. Built as fast as A, it never came on screen: iOS switched apps before the action\u2019s view was up. To be seen, the open has to wait for the card.", overTheSheet(waitingCard("{{t.opening}}"))],
       ["In the boppin app", "The same as in A.", pasteScreen(boppingBox)],
       ["The Bop page", "The same as in A.", bopPage],
     ],
@@ -147,7 +148,7 @@ const variants = [
     file: "DidNotOpen.dc.html",
     title: "When the boppin app doesn't open",
     phones: [
-      ["1 · Nothing at all", "The action ends. The share sheet closes and the person is back in the music app, with nothing saying why. What Firefox's actions do.", musicApp],
+      ["1 · Nothing at all", "The action ends. The share sheet closes and the person is back in the music app, with nothing saying why. What Firefox\u2019s actions do.", musicApp],
       ["2 · The Share card refuses, Close", "The card says boppin didn't open and what to do instead. Close ends it; the person is back in the music app.", overTheSheet(refusedCard("{{t.didNotOpen}}", [outlined("{{t.close}}")]))],
       ["3 · The Share card refuses, Try again and Close", "The same, with Try again, which asks iOS once more.", overTheSheet(refusedCard("{{t.didNotOpen}}", [filled("{{t.tryAgain}}"), outlined("{{t.close}}")]))],
     ],
@@ -235,16 +236,16 @@ return { t: texts[this.props.lang] ?? texts.en };
 </html>
 `;
 
-// The stickies' facts: FACTS.json beside this file, written from the throwaway build's run.
+// What the throwaway build on this branch showed, on GitHub's iOS 27.2 simulator (runs 48391475784 and 48397443030).
 const stickies = [
-  "Built and run (iOS 27.2 simulator): the action shows nothing, asks iOS to open boppin and ends when iOS answers.\n\nMeasured: {{open}}\n\nWhat a person sees is the share sheet standing still, then the app switch. On a cold start the simulator showed boppin's blank launch screen for seconds; a phone is unmeasured.",
-  "Built and run as a rough card. The card is the same one the tile and Share boppin link show, so all three entries answer a tap alike.\n\nMeasured: {{card}}\n\nCost: a card that leaves almost as it arrives.",
+  "Built and run. The action shows nothing, asks iOS to open boppin, and ends when iOS answers.\n\nWarm, 4 runs: the share sheet stood still for 0.9 to 1.3 s after the tap, then the app switch; the Paste box said bopping and the Bop page was up 2.4 to 4.6 s after the tap.\n\nCold, simulator only: 8 to 9 s of still share sheet while the action's process started, then 5 to 6 s of boppin's blank launch screen. A phone is unmeasured.",
+  "Built and run as fast as A: the card never showed in the 2 opens filmed, and in a third the action's view was up only after boppin had the link. That view comes on screen about a second after the tap, and by then iOS is switching apps.\n\nSo this row needs the open held back until the card is up, about half a second more on every tap. It cannot cover the cold wait either: the card is the action's, and the action is what is starting.",
   "Not built. It reopens what is settled (the boppin app takes the link like a paste): the card would make the bop, as Share boppin link does, and hand boppin the finished bop.\n\nGain: every refusal shows in the music app, and boppin opens on a finished Bop page.\n\nCost: the wait is spent in the music app, two processes still start, and Open in boppin differs from a paste.",
-  "The open call is Apple's own, reached by a way Apple doesn't document (as Firefox does).\n\nMeasured: {{fail}}\n\nSo the action can tell a refused open and show a card. It cannot tell an open that iOS accepts and then drops.\n\nTry again can only help if the failure passes by itself; a call iOS has closed for good fails every time.",
-  "Only the Worker knows whether a link is a song link, so nothing sooner than a request can tell.\n\nWith A or B the boppin app asks, and refuses in its Paste box. With C the card asks, and refuses in the music app.\n\nShared words with no link in them: the Paste box (A, B) can take them as a Song search and show Suggestions. The card has no Suggestions, so C would refuse them.",
+  "Built and run, with an address no app takes. iOS said no within 0.05 s in 11 of 12 calls (once 0.3 s), so the card was up as soon as the action was: 1.0 to 1.4 s after the tap.\n\nThe action can tell a refused open. It cannot tell an open iOS accepts and then drops; none was seen.\n\nTry again asked again and got the same no, as the build was made to. After Close, or with nothing shown, the share sheet is closed and the person is back in the music app.",
+  "Only the Worker knows whether a link is a song link (checked: the boppin app holds no link patterns), so nothing sooner than a request can tell.\n\nWith A or B the boppin app asks, and refuses in its Paste box. With C the card asks, and refuses in the music app.\n\nShared words with no link in them: the Paste box (A, B) can take them as a Song search and show Suggestions. The card has no Suggestions, so C would refuse them.",
 ];
 
-const build = (facts) => {
+const build = () => {
   const boards = {};
   const notes = {
     title: { x: 0, y: -420, text: "Open in boppin: on the way to the boppin app, and when it doesn't open", kind: "title1", maxW: 2200 },
@@ -260,8 +261,7 @@ const build = (facts) => {
   variants.forEach((v, i) => {
     const y = i * (BOARD_H + 120);
     boards[v.file] = { x: 0, y, w: widthOf(v), h: BOARD_H, title: v.title };
-    const text = stickies[i].replace(/\{\{(\w+)\}\}/g, (_, name) => facts[name] ?? "not measured yet.");
-    notes[`about-${i}`] = { x: -560, y, w: 460, size: "m", fill: "gray", text };
+    notes[`about-${i}`] = { x: -560, y, w: 460, size: "m", fill: "gray", text: stickies[i] };
     writeFileSync(new URL(v.file, out), artboard(v));
   });
   writeFileSync(
@@ -284,10 +284,4 @@ const build = (facts) => {
   );
 };
 
-let facts = {};
-try {
-  facts = JSON.parse(readFileSync(new URL("./facts.json", import.meta.url), "utf8"));
-} catch {
-  // No run read yet: the stickies say so.
-}
-build(facts);
+build();

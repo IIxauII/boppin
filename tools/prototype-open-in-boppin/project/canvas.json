@@ -75,7 +75,7 @@
    "w": 460,
    "size": "m",
    "fill": "gray",
-   "text": "Built and run (iOS 27.2 simulator): the action shows nothing, asks iOS to open boppin and ends when iOS answers.\n\nMeasured: not measured yet.\n\nWhat a person sees is the share sheet standing still, then the app switch. On a cold start the simulator showed boppin's blank launch screen for seconds; a phone is unmeasured."
+   "text": "Built and run. The action shows nothing, asks iOS to open boppin, and ends when iOS answers.\n\nWarm, 4 runs: the share sheet stood still for 0.9 to 1.3 s after the tap, then the app switch; the Paste box said bopping and the Bop page was up 2.4 to 4.6 s after the tap.\n\nCold, simulator only: 8 to 9 s of still share sheet while the action's process started, then 5 to 6 s of boppin's blank launch screen. A phone is unmeasured."
   },
   "about-1": {
    "x": -560,
@@ -83,7 +83,7 @@
    "w": 460,
    "size": "m",
    "fill": "gray",
-   "text": "Built and run as a rough card. The card is the same one the tile and Share boppin link show, so all three entries answer a tap alike.\n\nMeasured: not measured yet.\n\nCost: a card that leaves almost as it arrives."
+   "text": "Built and run as fast as A: the card never showed in the 2 opens filmed, and in a third the action's view was up only after boppin had the link. That view comes on screen about a second after the tap, and by then iOS is switching apps.\n\nSo this row needs the open held back until the card is up, about half a second more on every tap. It cannot cover the cold wait either: the card is the action's, and the action is what is starting."
   },
   "about-2": {
    "x": -560,
@@ -99,7 +99,7 @@
    "w": 460,
    "size": "m",
    "fill": "gray",
-   "text": "The open call is Apple's own, reached by a way Apple doesn't document (as Firefox does).\n\nMeasured: not measured yet.\n\nSo the action can tell a refused open and show a card. It cannot tell an open that iOS accepts and then drops.\n\nTry again can only help if the failure passes by itself; a call iOS has closed for good fails every time."
+   "text": "Built and run, with an address no app takes. iOS said no within 0.05 s in 11 of 12 calls (once 0.3 s), so the card was up as soon as the action was: 1.0 to 1.4 s after the tap.\n\nThe action can tell a refused open. It cannot tell an open iOS accepts and then drops; none was seen.\n\nTry again asked again and got the same no, as the build was made to. After Close, or with nothing shown, the share sheet is closed and the person is back in the music app."
   },
   "about-4": {
    "x": -560,
@@ -107,7 +107,7 @@
    "w": 460,
    "size": "m",
    "fill": "gray",
-   "text": "Only the Worker knows whether a link is a song link, so nothing sooner than a request can tell.\n\nWith A or B the boppin app asks, and refuses in its Paste box. With C the card asks, and refuses in the music app.\n\nShared words with no link in them: the Paste box (A, B) can take them as a Song search and show Suggestions. The card has no Suggestions, so C would refuse them."
+   "text": "Only the Worker knows whether a link is a song link (checked: the boppin app holds no link patterns), so nothing sooner than a request can tell.\n\nWith A or B the boppin app asks, and refuses in its Paste box. With C the card asks, and refuses in the music app.\n\nShared words with no link in them: the Paste box (A, B) can take them as a Song search and show Suggestions. The card has no Suggestions, so C would refuse them."
   }
  },
  "designSystems": []
