@@ -1,0 +1,4 @@
+# PROTOTYPE for #262, never merged. What tools/prototype-262/sheets.sh shows closer than its overviews.
+# A commit that changes only this file films nothing: its sheets are of the videos of the run named here.
+run 0
+# <video> <start s> <seconds> <frames a second> <across>x<down> <frame width>

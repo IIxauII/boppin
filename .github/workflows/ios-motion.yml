@@ -5,6 +5,9 @@
 # on, then with Prefer Cross-Fade Transitions on as well.
 # Runs on every push to the prototype's PR, so the `screens` label, which would start a Screens run of screens that
 # all differ, is never put on it.
+# The agent can't play a video where it works, so a Linux job lays each video's frames out side by side with ffmpeg
+# (tools/prototype-262/sheets.sh). A commit that changes only tools/prototype-262/close-ups.txt films nothing and
+# makes its sheets from the videos of the run that file names.
 name: iOS Motion (prototype)
 
 on:
@@ -12,6 +15,8 @@ on:
 
 permissions:
   contents: read
+  # An earlier run's videos, for a commit that only asks for closer sheets.
+  actions: read
 
 concurrency:
   group: ios-motion-${{ github.event.pull_request.number }}
@@ -27,7 +32,32 @@ env:
   SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      film: ${{ steps.plan.outputs.film }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Film, or only make sheets of an earlier run's videos
+        id: plan
+        run: |
+          changed="$(git diff --name-only HEAD~1 HEAD)"
+          run="$(awk '$1 == "run" { print $2 }' tools/prototype-262/close-ups.txt)"
+          if [ "$changed" = tools/prototype-262/close-ups.txt ] && [ "${run:-0}" != 0 ]; then film=false; else film=true; fi
+          echo "film=$film" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "Changed in the last commit: $changed. Filming: $film." | tee -a "$GITHUB_STEP_SUMMARY"
+
   motion:
+    needs: plan
+    if: needs.plan.outputs.film == 'true'
     runs-on: xcode-27
     timeout-minutes: 60
     env:
@@ -122,4 +152,42 @@ jobs:
         with:
           name: ios-motion
           path: out/
+          if-no-files-found: error
+
+  sheets:
+    needs: [plan, motion]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.motion.result != 'skipped' || needs.plan.outputs.film == 'false') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.film == 'true'
+        with:
+          name: ios-motion
+          path: out
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.plan.outputs.film == 'false'
+        with:
+          name: ios-motion
+          path: out
+          run-id: ${{ needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Lay the frames out side by side
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          bash tools/prototype-262/sheets.sh out/videos sheets tools/prototype-262/close-ups.txt
+
+      - name: Save the sheets to the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion-sheets
+          path: sheets/
           if-no-files-found: error
