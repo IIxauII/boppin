@@ -202,13 +202,18 @@ jobs:
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
-      # Built a second time after a pause when the first fails: Maven Central has answered a runner's downloads
-      # with 429 Too Many Requests while the Gradle cache didn't hold the UI tests' libraries yet.
+      # Up to three tries, 90 seconds apart: Maven Central has turned a runner's downloads away with 429 Too
+      # Many Requests, for minutes at a time, on a PR whose Gradle cache didn't hold the libraries yet.
       - name: Build the boppin app and its UI tests
         working-directory: android
         run: |
           build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true; }
-          build || { echo "::warning title=Screens::The build failed once; building again in a minute"; sleep 60; build; }
+          for try in 1 2; do
+            build && exit 0
+            echo "::warning title=Screens::Build $try of 3 failed; trying again in 90 seconds"
+            sleep 90
+          done
+          build
 
       # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
       # dark, and the job's theme. The pictures are of the boppin app's window alone, without the status bar
