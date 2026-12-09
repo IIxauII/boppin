@@ -1036,41 +1036,43 @@ describe("GET /privacy", () => {
     expect(page).toContain('<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>');
   });
 
-  it("names what boppin keeps and reads, with what each is for and how long it is kept", async () => {
+  it("names what boppin reads and keeps about its reader, and how long it is kept", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    for (const section of ['id="saved-music-app"', 'id="bops"', 'id="country"', 'id="logs"', 'id="cover-art"']) expect(page).toContain(section);
-    expect(page).toContain("The Saved music app cookie");
-    expect(page).toContain("<code>saved-music-app</code>");
-    expect(page).toContain("one year");
+    const sections = [...page.matchAll(/<h3 id="([^"]+)">/g)].map((match) => match[1]);
+    expect(sections).toEqual(["logs", "country", "saved-music-app", "pasted", "cover-art"]);
+    expect(page).toContain("legitimate interest in running the service you use and keeping it working (Art. 6(1)(f) GDPR)");
+    expect(page).toContain("a cookie named <code>saved-music-app</code>, kept for one year");
+    expect(page).toContain("your IP address, your browser or the boppin app, and your approximate location");
     expect(page).toContain("The logs and traces are deleted after 7 days.");
-    expect(page).not.toContain("3 days");
+    expect(page).toContain("boppin reads the country Cloudflare gives for your connection");
+    expect(page).toContain("so that app&#39;s servers see your IP address and your browser or the boppin app");
   });
 
-  it("says in a section In the apps what the apps send, what boppin keeps of it, what stays on the device, and where covers load from", async () => {
+  it("says what the boppin apps keep on the device, and how to remove it", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    const apps = /<h3 id="apps">In the apps<\/h3>([\s\S]*?)<h[23] /.exec(page)?.[1] ?? "";
-    expect(apps).toContain("the text you share or paste and the words you type into its paste box");
-    expect(apps).toContain("They go inside the request, not in its address, so the request log doesn&#39;t hold them.");
-    expect(apps).toContain("The log does hold your IP address, and one request in ten also gets a trace (see Request logs).");
-    expect(apps).toContain("The boppin apps keep a few settings on your device, such as the music app you chose for boppin links and whether you&#39;ve seen the first-open slides. Deleting the boppin app removes them.");
-    expect(apps).toContain("Cover art loads straight from the music apps&#39; servers.");
-    expect(apps).not.toContain("crash");
-    expect(apps).not.toContain("as described under");
-    expect(page).toContain("the song links people pasted or shared for it");
+    expect(page).toContain("and in a boppin app as a setting. The boppin apps keep a few other settings there too, such as whether you&#39;ve seen the first-open slides.");
+    expect(page).toContain("deleting a boppin app removes its settings");
+    expect(page).not.toContain("crash");
   });
 
-  it("says words typed into the box go to Deezer, are kept only in a trace, and that searches are counted by IP address for a minute", async () => {
+  it("says a pasted link is kept without its sharing code, that typed words go to Deezer and into a trace, and that searches are limited by IP address", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    expect(page).toContain('id="song-search"');
-    expect(page).toContain("boppin&#39;s own log line for a song search holds only how many characters the words had and how many songs came back; a trace of one request in ten can hold the words (see Request logs).");
-    expect(page).toContain("a trace can hold the addresses boppin called, such as the words of a song search.");
-    expect(page).not.toContain("keeps none");
-    expect(page).not.toContain("short link the link as pasted");
-    expect(page).toContain("counts the song searches from each IP address for one minute, then drops the count");
-    expect(page).toContain("Deezer receives the words of a song search");
+    expect(page).toContain("It is kept without its sharing code and with nothing that says who it came from.");
+    expect(page).toContain("Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above.");
+    expect(page).toContain("One request in ten also gets a trace of how long each step took, which can hold the words of a song search.");
+    expect(page).toContain("boppin uses this only to find faults and stop abuse, for example by limiting how often one IP address can search.");
+  });
+
+  it("says nothing of how boppin works that is not about its reader", async () => {
+    const { request } = setup();
+    for (const language of ["en", "de"]) {
+      const main = /<main[\s\S]*<\/main>/.exec(await (await request("/privacy", { headers: { "Accept-Language": language } })).text())?.[0] ?? "";
+      for (const detail of ["ISRC", "album", "Album", "log line", "Logzeile"]) expect(main).not.toContain(detail);
+      for (const section of ['id="bops"', 'id="song-search"', 'id="apps"', 'id="youtube"', 'id="changes"']) expect(main).not.toContain(section);
+    }
   });
 
   it("names the reader's rights, deletion by boppin's own address, and that address as the only one to write to", async () => {
@@ -1108,20 +1110,17 @@ describe("the privacy page's language", () => {
     '<html lang="de">',
     "<title>Datenschutzerklärung und Nutzungsbedingungen · boppin</title>",
     "<h1>Datenschutzerklärung und Nutzungsbedingungen</h1>",
-    '<p class="updated">Zuletzt aktualisiert am 8. Dezember 2026</p>',
-    '<h3 id="saved-music-app">Das Cookie für die gespeicherte Musik-App</h3>',
-    "Es enthält nur den Namen dieser App, zum Beispiel <code>spotify</code>",
-    "Die eigene Logzeile von boppin für eine Songsuche enthält nur, wie viele Zeichen die Wörter hatten und wie viele Songs zurückkamen; die Aufzeichnung einer von zehn Anfragen kann die Wörter enthalten (siehe Anfrage-Logs).",
-    "eine Aufzeichnung kann die Adressen enthalten, die boppin aufgerufen hat, etwa die Wörter einer Songsuche.",
-    "zählt boppin die Songsuchen von jeder IP-Adresse eine Minute lang",
+    '<p class="updated">Zuletzt aktualisiert am 9. Dezember 2026</p>',
+    '<h3 id="saved-music-app">Deine gespeicherte Musik-App</h3>',
+    "im Browser als Cookie namens <code>saved-music-app</code>, ein Jahr lang, und in einer boppin-App als Einstellung.",
+    "so eine Aufzeichnung kann die Wörter einer Songsuche enthalten.",
+    "etwa indem es begrenzt, wie oft eine IP-Adresse suchen kann.",
     "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
-    '<h3 id="apps">In den Apps</h3>',
-    "den Text, den du teilst oder einfügst, und die Wörter, die du in ihr Feld tippst",
-    "Sie stehen im Inhalt der Anfrage, nicht in ihrer Adresse, also enthält das Anfrage-Log sie nicht.",
-    "Das Log enthält aber deine IP-Adresse, und eine von zehn Anfragen wird außerdem aufgezeichnet (siehe Anfrage-Logs).",
-    "Die boppin-Apps speichern ein paar Einstellungen auf deinem Gerät, etwa die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen gesehen hast. Wenn du die boppin-App löschst, sind sie weg.",
-    "Cover werden direkt von den Servern der Musik-Apps geladen.",
-    "boppin nutzt die YouTube API Services.",
+    '<h3 id="pasted">Was du einfügst, teilst oder tippst</h3>',
+    "Er wird ohne seinen Teilen-Code gespeichert und ohne etwas, das sagt, von wem er kommt.",
+    "Die boppin-Apps speichern dort noch ein paar weitere Einstellungen, etwa ob du die Folien beim ersten Öffnen gesehen hast.",
+    "Cover werden direkt von der Musik-App geladen, von der sie kommen",
+    "boppin nutzt die YouTube API Services, um Songs in YouTube Music zu finden.",
     "Diese Seite gilt für boppin.de und die boppin-Apps.",
     '<h2 id="contact">Kontakt</h2>',
     'Schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Fehler kannst du auch in der <a href="https://github.com/IIxauII/boppin/issues">öffentlichen Issue-Liste von boppin auf GitHub</a> melden.',
@@ -1136,15 +1135,15 @@ describe("the privacy page's language", () => {
     '<html lang="en">',
     "<title>Privacy policy and terms · boppin</title>",
     "<h1>Privacy policy and terms</h1>",
-    '<p class="updated">Last updated 8 December 2026</p>',
-    '<h3 id="saved-music-app">The Saved music app cookie</h3>',
-    "It holds only that app&#39;s name, for example <code>spotify</code>",
-    "a trace of one request in ten can hold the words (see Request logs).",
+    '<p class="updated">Last updated 9 December 2026</p>',
+    '<h3 id="saved-music-app">Your saved music app</h3>',
+    "in a browser as a cookie named <code>saved-music-app</code>, kept for one year, and in a boppin app as a setting.",
+    "which can hold the words of a song search.",
     "The logs and traces are deleted after 7 days.",
     "This page covers boppin.de and the boppin apps.",
     '<h2 id="contact">Contact</h2>',
     'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>. Bugs can also go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public issue list on GitHub</a>.',
-    '<h3 id="apps">In the apps</h3>',
+    '<h3 id="pasted">What you paste, share or type</h3>',
     '<a href="https://www.google.com/policies/privacy">Google Privacy Policy</a>',
     '<a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>',
     '<a href="/">Share a bop</a>',
@@ -1181,7 +1180,7 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy", { headers: { Accept: "text/markdown" } })).text();
     const asked = await (await request("/privacy", { headers: { Accept: "text/markdown", "Accept-Language": "de" } })).text();
     expect(asked).toBe(english);
-    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 8 December 2026");
+    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 9 December 2026");
   });
 });
 

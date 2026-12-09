@@ -1,6 +1,7 @@
 // Change this page, and LAST_UPDATED, whenever boppin starts storing, reading or sending something
-// new: a cookie, browser storage, a value a boppin app keeps on the device or sends, a new field in a
-// bop or a log line, a new service that receives data. Its texts are the privacy… ones in
+// new about its reader: a cookie, browser storage, a value a boppin app keeps on the device or
+// sends, a log line, a new service that receives data. It says only what concerns the reader, not
+// how boppin works: what a bop holds is no part of it. Its texts are the privacy… ones in
 // libs/texts, in both languages, and neither language is the binding one. It covers YouTube's
 // Developer Policies III.A.1 and III.A.2 and the GDPR's information duties.
 
@@ -10,7 +11,7 @@ import { html, link, withMarkup, type SafeHtml } from "./html";
 import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
-const LAST_UPDATED = new Date("2026-12-08T00:00:00Z");
+const LAST_UPDATED = new Date("2026-12-09T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
@@ -29,45 +30,29 @@ function body(language: Language): SafeHtml {
   <p>${withMarkup(t.privacyContactWhat, { email, tracker: link(TRACKER, t.privacyTrackerLink) })}</p>
 
   <h2 id="what">${t.privacyKeptHeading}</h2>
-
-  <h3 id="saved-music-app">${t.privacyCookieHeading}</h3>
-  <p>${withMarkup(t.privacyCookieWhat, { cookieName: html`<code>saved-music-app</code>`, appExample: html`<code>spotify</code>` })}</p>
-  <p>${t.privacyCookieRemove}</p>
-  <p>${t.privacyCookieWhy}</p>
-
-  <h3 id="apps">${t.privacyAppsHeading}</h3>
-  <p>${t.privacyAppsSent}</p>
-  <p>${t.privacyAppsDevice}</p>
-  <p>${t.privacyAppsCovers}</p>
-
-  <h3 id="bops">${t.privacyBopsHeading}</h3>
-  <p>${t.privacyBopsWhat}</p>
-  <p>${t.privacyBopsKept}</p>
-  <p>${t.privacyBopsWhy}</p>
-
-  <h3 id="song-search">${t.privacySearchHeading}</h3>
-  <p>${t.privacySearchWhat}</p>
-  <p>${t.privacySearchLimit}</p>
-  <p>${t.privacySearchWhy}</p>
-
-  <h3 id="country">${t.privacyCountryHeading}</h3>
-  <p>${t.privacyCountryWhat}</p>
-  <p>${t.privacyCountryWhy}</p>
+  <p>${t.privacyKeptWhat}</p>
 
   <h3 id="logs">${t.privacyLogsHeading}</h3>
   <p>${t.privacyLogsWhat}</p>
-  <p>${t.privacyLogsWhy}</p>
+
+  <h3 id="country">${t.privacyCountryHeading}</h3>
+  <p>${t.privacyCountryWhat}</p>
+
+  <h3 id="saved-music-app">${t.privacyCookieHeading}</h3>
+  <p>${withMarkup(t.privacyCookieWhat, { cookieName: html`<code>saved-music-app</code>` })}</p>
+  <p>${t.privacyCookieRemove}</p>
+
+  <h3 id="pasted">${t.privacyPastedHeading}</h3>
+  <p>${t.privacyPastedWhat}</p>
 
   <h3 id="cover-art">${t.privacyCoverArtHeading}</h3>
   <p>${t.privacyCoverArtWhat}</p>
-
-  <h2 id="youtube">${t.privacyYoutubeHeading}</h2>
-  <p>${withMarkup(t.privacyYoutubeWhat, { googlePrivacyPolicy: link("https://www.google.com/policies/privacy", t.privacyGooglePolicyLink) })}</p>
 
   <h2 id="recipients">${t.privacyRecipientsHeading}</h2>
   <ul>
     <li>${t.privacyRecipientsCloudflare}</li>
     <li>${t.privacyRecipientsMusicApps}</li>
+    <li>${withMarkup(t.privacyRecipientsYoutube, { googlePrivacyPolicy: link("https://www.google.com/policies/privacy", t.privacyGooglePolicyLink) })}</li>
     <li>${t.privacyRecipientsLeaving}</li>
   </ul>
 
@@ -78,9 +63,6 @@ function body(language: Language): SafeHtml {
 
   <h2 id="terms">${t.privacyTermsHeading}</h2>
   <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
-
-  <h2 id="changes">${t.privacyChangesHeading}</h2>
-  <p>${t.privacyChangesWhat}</p>
 </main>
 <footer class="foot">
   ${wordmark(language)}

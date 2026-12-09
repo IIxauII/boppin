@@ -53,50 +53,35 @@ export interface Texts {
   readonly privacyDescription: string;
   readonly privacyUpdated: (values: { date: string }) => string;
   readonly privacyIntro: string;
+  readonly privacyContactHeading: string;
+  readonly privacyContactWhat: (values: { email: string; tracker: string }) => string;
+  readonly privacyTrackerLink: string;
   readonly privacyKeptHeading: string;
-  readonly privacyCookieHeading: string;
-  readonly privacyCookieWhat: (values: { appExample: string; cookieName: string }) => string;
-  readonly privacyCookieRemove: string;
-  readonly privacyCookieWhy: string;
-  readonly privacyAppsHeading: string;
-  readonly privacyAppsSent: string;
-  readonly privacyAppsDevice: string;
-  readonly privacyAppsCovers: string;
-  readonly privacyBopsHeading: string;
-  readonly privacyBopsWhat: string;
-  readonly privacyBopsKept: string;
-  readonly privacyBopsWhy: string;
-  readonly privacySearchHeading: string;
-  readonly privacySearchWhat: string;
-  readonly privacySearchLimit: string;
-  readonly privacySearchWhy: string;
-  readonly privacyCountryHeading: string;
-  readonly privacyCountryWhat: string;
-  readonly privacyCountryWhy: string;
+  readonly privacyKeptWhat: string;
   readonly privacyLogsHeading: string;
   readonly privacyLogsWhat: string;
-  readonly privacyLogsWhy: string;
+  readonly privacyCountryHeading: string;
+  readonly privacyCountryWhat: string;
+  readonly privacyCookieHeading: string;
+  readonly privacyCookieWhat: (values: { cookieName: string }) => string;
+  readonly privacyCookieRemove: string;
+  readonly privacyPastedHeading: string;
+  readonly privacyPastedWhat: string;
   readonly privacyCoverArtHeading: string;
   readonly privacyCoverArtWhat: string;
-  readonly privacyYoutubeHeading: string;
-  readonly privacyYoutubeWhat: (values: { googlePrivacyPolicy: string }) => string;
-  readonly privacyGooglePolicyLink: string;
   readonly privacyRecipientsHeading: string;
   readonly privacyRecipientsCloudflare: string;
   readonly privacyRecipientsMusicApps: string;
+  readonly privacyRecipientsYoutube: (values: { googlePrivacyPolicy: string }) => string;
+  readonly privacyGooglePolicyLink: string;
   readonly privacyRecipientsLeaving: string;
   readonly privacyRightsHeading: string;
   readonly privacyRightsWhat: string;
   readonly privacyRightsHow: (values: { email: string }) => string;
   readonly privacyRightsComplain: string;
-  readonly privacyContactHeading: string;
-  readonly privacyContactWhat: (values: { email: string; tracker: string }) => string;
-  readonly privacyTrackerLink: string;
   readonly privacyTermsHeading: string;
   readonly privacyTermsWhat: (values: { youtubeTerms: string }) => string;
   readonly privacyYoutubeTermsLink: string;
-  readonly privacyChangesHeading: string;
-  readonly privacyChangesWhat: string;
   readonly supportTitle: string;
   readonly supportDescription: string;
   readonly supportShareSheetHeading: string;
@@ -159,53 +144,38 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     noticeStopped: (values) => "Links won't open in " + values.musicApp + " automatically any more.",
     noticeSwitched: (values) => "Links now open in " + values.musicApp + ".",
     privacyTitle: "Privacy policy and terms",
-    privacyDescription: "What boppin keeps, what it reads, who receives it, and the terms of using boppin.",
+    privacyDescription: "What boppin knows about you, who else receives it, and the terms of using boppin.",
     privacyUpdated: (values) => "Last updated " + values.date,
-    privacyIntro: "boppin turns a song link into one short link that opens in every music app. It has no accounts, no ads, no analytics and no trackers. This page covers boppin.de and the boppin apps. It says what boppin keeps and reads, why, for how long, and who else receives it. By using boppin you agree to it.",
-    privacyKeptHeading: "What boppin keeps and reads",
-    privacyCookieHeading: "The Saved music app cookie",
-    privacyCookieWhat: (values) => "If you choose, in a browser, to open boppin links straight in one music app, boppin sets a cookie named " + values.cookieName + ". It holds only that app's name, for example " + values.appExample + ", and keeps your choice for one year. boppin sets it only when you save an app.",
-    privacyCookieRemove: "To remove it, choose “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin. boppin sets no other cookie and keeps nothing else in your browser: no local storage, no session storage.",
-    privacyCookieWhy: "Why: to open links in the app you asked for. The cookie is strictly necessary for that setting, so it needs no consent (Art. 5(3) ePrivacy Directive); the legal basis is boppin's legitimate interest in providing the setting you chose (Art. 6(1)(f) GDPR).",
-    privacyAppsHeading: "In the apps",
-    privacyAppsSent: "A boppin app sends boppin the text you share or paste and the words you type into its paste box. They go inside the request, not in its address, so the request log doesn't hold them. The log does hold your IP address, and one request in ten also gets a trace (see Request logs).",
-    privacyAppsDevice: "The boppin apps keep a few settings on your device, such as the music app you chose for boppin links and whether you've seen the first-open slides. Deleting the boppin app removes them.",
-    privacyAppsCovers: "Cover art loads straight from the music apps' servers.",
-    privacyBopsHeading: "Bops",
-    privacyBopsWhat: "A bop is one song as boppin knows it: its title, artist, album, length, ISRC (the song's recording code), a link to its cover art, its links in each music app, the song links people pasted or shared for it, and when it was made and last checked. A pasted or shared link is kept without anything after its address, such as a sharing code: a track link as the track's plain address (a YouTube link as its video's address in YouTube Music), an app's own short link (like spotify.link/…) as its address alone.",
-    privacyBopsKept: "A bop is not tied to the person who made it: boppin keeps no name, account, cookie or IP address with it. Bops are kept for as long as boppin runs, so a boppin short link keeps working.",
-    privacyBopsWhy: "Why: to give every boppin short link the same song and links each time it opens (Art. 6(1)(f) GDPR, legitimate interest).",
-    privacySearchHeading: "Song search",
-    privacySearchWhat: "When you type words into the box instead of pasting a link, boppin sends the words so far to Deezer each time you pause, and when you press Enter, and shows up to five songs Deezer finds under the box. boppin's own log line for a song search holds only how many characters the words had and how many songs came back; a trace of one request in ten can hold the words (see Request logs). A song you pick becomes a bop, as a pasted link does.",
-    privacySearchLimit: "To keep scripts from using up song search, boppin counts the song searches from each IP address for one minute, then drops the count.",
-    privacySearchWhy: "Why: to find the song you mean, and to keep song search working for everyone (Art. 6(1)(f) GDPR, legitimate interest).",
+    privacyIntro: "boppin turns a song link into one short link that opens in every music app. This page covers boppin.de and the boppin apps. boppin has no accounts, no ads and no trackers, and it never asks who you are. What it does read or keep is listed here. By using boppin you agree to this page.",
+    privacyContactHeading: "Contact",
+    privacyContactWhat: (values) => "Write to " + values.email + ". Bugs can also go to " + values.tracker + ".",
+    privacyTrackerLink: "boppin's public issue list on GitHub",
+    privacyKeptHeading: "What boppin reads and keeps",
+    privacyKeptWhat: "Each of these rests on boppin's legitimate interest in running the service you use and keeping it working (Art. 6(1)(f) GDPR).",
+    privacyLogsHeading: "Request log",
+    privacyLogsWhat: "Cloudflare, which hosts boppin, logs each request: the address asked for, the time, and details such as your IP address, your browser or the boppin app, and your approximate location. One request in ten also gets a trace of how long each step took, which can hold the words of a song search. boppin uses this only to find faults and stop abuse, for example by limiting how often one IP address can search. The logs and traces are deleted after 7 days.",
     privacyCountryHeading: "Your country",
-    privacyCountryWhat: "When you open a bop page, or a boppin app shows a bop or the music apps, boppin reads the country Cloudflare gives for your connection, to put the music apps people use in your country first. boppin does not store it.",
-    privacyCountryWhy: "Why: to show you the apps you are most likely to use (Art. 6(1)(f) GDPR, legitimate interest).",
-    privacyLogsHeading: "Request logs",
-    privacyLogsWhat: "boppin's host, Cloudflare, logs each request to boppin: the address asked for, the method, the time, the answer, and other details of the request Cloudflare has. Those details can include your IP address, your browser or the boppin app, and your approximate location. For one request in ten, Cloudflare also keeps a trace of how long each step took; a trace can hold the addresses boppin called, such as the words of a song search. boppin's own log lines name songs, bops and errors, never visitors; but a line naming the bop a paste made sits beside Cloudflare's log of that request. The logs and traces are deleted after 7 days.",
-    privacyLogsWhy: "Why: to find and fix faults and abuse (Art. 6(1)(f) GDPR, legitimate interest).",
+    privacyCountryWhat: "boppin reads the country Cloudflare gives for your connection, to put the music apps people use there first. boppin does not store it.",
+    privacyCookieHeading: "Your saved music app",
+    privacyCookieWhat: (values) => "If you choose to open boppin links straight in one music app, boppin remembers that app on your device: in a browser as a cookie named " + values.cookieName + ", kept for one year, and in a boppin app as a setting. The boppin apps keep a few other settings there too, such as whether you've seen the first-open slides.",
+    privacyCookieRemove: "To remove the cookie, choose “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin; deleting a boppin app removes its settings. boppin sets no other cookie and keeps nothing else in your browser.",
+    privacyPastedHeading: "What you paste, share or type",
+    privacyPastedWhat: "A song link you paste or share is kept for as long as boppin runs, so that its boppin short link keeps working. It is kept without its sharing code and with nothing that says who it came from. Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above.",
     privacyCoverArtHeading: "Cover art",
-    privacyCoverArtWhat: "A song's cover art is loaded straight from the music app it came from, such as Spotify, Apple Music or Deezer. Your browser or the boppin app asks that app's servers for the image, so they see your IP address and your browser or the boppin app. boppin tells your browser not to say which page the image is on.",
-    privacyYoutubeHeading: "YouTube",
-    privacyYoutubeWhat: (values) => "boppin uses YouTube API Services. To find a song's link in YouTube Music, or to read the song behind a pasted YouTube link, boppin sends YouTube the song's title and artist, or the pasted video's ID, nothing about you, and reads no YouTube account data. Google's handling of data is described in the " + values.googlePrivacyPolicy + ".",
-    privacyGooglePolicyLink: "Google Privacy Policy",
+    privacyCoverArtWhat: "Cover art loads straight from the music app it comes from, such as Spotify, Apple Music or Deezer, so that app's servers see your IP address and your browser or the boppin app.",
     privacyRecipientsHeading: "Who else receives data",
     privacyRecipientsCloudflare: "Cloudflare, Inc., which hosts boppin, processes every request on boppin's behalf, including your IP address. Cloudflare is based in the USA; it transfers data there under its certification to the EU-U.S. Data Privacy Framework.",
-    privacyRecipientsMusicApps: "The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, never anything about you. Deezer receives the words of a song search as well, with nothing that says who typed them.",
+    privacyRecipientsMusicApps: "The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, never anything about you.",
+    privacyRecipientsYoutube: (values) => "boppin uses YouTube API Services to find songs on YouTube Music. YouTube receives a song's title and artist, or a pasted video's ID, and nothing about you. Google's handling of data is described in the " + values.googlePrivacyPolicy + ".",
+    privacyGooglePolicyLink: "Google Privacy Policy",
     privacyRecipientsLeaving: "When you open a link to a music app, you leave boppin; that app's own privacy policy applies.",
     privacyRightsHeading: "Your rights",
     privacyRightsWhat: "You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR).",
     privacyRightsHow: (values) => "To use them, or to ask for data about you or a bop to be deleted, write to " + values.email + ".",
     privacyRightsComplain: "You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR).",
-    privacyContactHeading: "Contact",
-    privacyContactWhat: (values) => "Write to " + values.email + ". Bugs can also go to " + values.tracker + ".",
-    privacyTrackerLink: "boppin's public issue list on GitHub",
     privacyTermsHeading: "Terms",
     privacyTermsWhat: (values) => "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the " + values.youtubeTerms + ".",
     privacyYoutubeTermsLink: "YouTube Terms of Service",
-    privacyChangesHeading: "Changes",
-    privacyChangesWhat: "This page changes when boppin starts keeping or reading something new. The date at the top says when it last changed.",
     supportTitle: "Support",
     supportDescription: "Help with boppin, and how to reach it.",
     supportShareSheetHeading: "boppin isn't in the share sheet",
@@ -266,53 +236,38 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     noticeStopped: (values) => "Links öffnen sich nicht mehr automatisch in " + values.musicApp + ".",
     noticeSwitched: (values) => "Links öffnen sich jetzt in " + values.musicApp + ".",
     privacyTitle: "Datenschutzerklärung und Nutzungsbedingungen",
-    privacyDescription: "Was boppin speichert, was es liest, wer es bekommt, und die Bedingungen für die Nutzung von boppin.",
+    privacyDescription: "Was boppin über dich weiß, wer es außerdem bekommt, und die Bedingungen für die Nutzung von boppin.",
     privacyUpdated: (values) => "Zuletzt aktualisiert am " + values.date,
-    privacyIntro: "boppin macht aus einem Songlink einen kurzen Link, der sich in jeder Musik-App öffnet. Es gibt keine Konten, keine Werbung, keine Analyse und keine Tracker. Diese Seite gilt für boppin.de und die boppin-Apps. Sie sagt, was boppin speichert und liest, warum, wie lange, und wer es außerdem bekommt. Wenn du boppin nutzt, stimmst du ihr zu.",
-    privacyKeptHeading: "Was boppin speichert und liest",
-    privacyCookieHeading: "Das Cookie für die gespeicherte Musik-App",
-    privacyCookieWhat: (values) => "Wenn du boppin-Links im Browser direkt in einer Musik-App öffnen willst, setzt boppin ein Cookie namens " + values.cookieName + ". Es enthält nur den Namen dieser App, zum Beispiel " + values.appExample + ", und merkt sich deine Wahl ein Jahr lang. boppin setzt es nur, wenn du eine App speicherst.",
-    privacyCookieRemove: "Um es zu entfernen, wähl unten auf einer Bop-Seite „Nicht mehr automatisch öffnen“, oder lösch die Cookies deines Browsers für boppin. boppin setzt kein anderes Cookie und speichert sonst nichts in deinem Browser: keinen Local Storage, keinen Session Storage.",
-    privacyCookieWhy: "Warum: um Links in der App zu öffnen, die du gewählt hast. Das Cookie ist für diese Einstellung unbedingt erforderlich und braucht deshalb keine Einwilligung (Art. 5 Abs. 3 ePrivacy-Richtlinie); Rechtsgrundlage ist das berechtigte Interesse von boppin, die von dir gewählte Einstellung bereitzustellen (Art. 6 Abs. 1 lit. f DSGVO).",
-    privacyAppsHeading: "In den Apps",
-    privacyAppsSent: "Eine boppin-App schickt boppin den Text, den du teilst oder einfügst, und die Wörter, die du in ihr Feld tippst. Sie stehen im Inhalt der Anfrage, nicht in ihrer Adresse, also enthält das Anfrage-Log sie nicht. Das Log enthält aber deine IP-Adresse, und eine von zehn Anfragen wird außerdem aufgezeichnet (siehe Anfrage-Logs).",
-    privacyAppsDevice: "Die boppin-Apps speichern ein paar Einstellungen auf deinem Gerät, etwa die Musik-App, die du für boppin-Links gewählt hast, und ob du die Folien beim ersten Öffnen gesehen hast. Wenn du die boppin-App löschst, sind sie weg.",
-    privacyAppsCovers: "Cover werden direkt von den Servern der Musik-Apps geladen.",
-    privacyBopsHeading: "Bops",
-    privacyBopsWhat: "Ein Bop ist ein Song, wie boppin ihn kennt: Titel, Interpret, Album, Länge, ISRC (der Aufnahmecode des Songs), ein Link zum Cover, seine Links in jeder Musik-App, die Songlinks, die Leute dafür eingefügt oder geteilt haben, und wann er erstellt und zuletzt geprüft wurde. Ein eingefügter oder geteilter Link wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code: ein Track-Link als die reine Adresse des Tracks (ein YouTube-Link als die Adresse seines Videos in YouTube Music), der eigene Kurzlink einer App (wie spotify.link/…) nur als seine Adresse.",
-    privacyBopsKept: "Ein Bop ist nicht mit der Person verknüpft, die ihn erstellt hat: boppin speichert dazu keinen Namen, kein Konto, kein Cookie und keine IP-Adresse. Bops werden gespeichert, solange es boppin gibt, damit ein boppin-Kurzlink weiter funktioniert.",
-    privacyBopsWhy: "Warum: damit jeder boppin-Kurzlink bei jedem Öffnen denselben Song und dieselben Links zeigt (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse).",
-    privacySearchHeading: "Songsuche",
-    privacySearchWhat: "Wenn du Wörter in das Feld tippst, statt einen Link einzufügen, schickt boppin die bisher getippten Wörter an Deezer, jedes Mal wenn du kurz innehältst und wenn du Enter drückst, und zeigt unter dem Feld bis zu fünf Songs, die Deezer findet. Die eigene Logzeile von boppin für eine Songsuche enthält nur, wie viele Zeichen die Wörter hatten und wie viele Songs zurückkamen; die Aufzeichnung einer von zehn Anfragen kann die Wörter enthalten (siehe Anfrage-Logs). Ein Song, den du auswählst, wird zu einem Bop, wie ein eingefügter Link.",
-    privacySearchLimit: "Damit Skripte die Songsuche nicht aufbrauchen, zählt boppin die Songsuchen von jeder IP-Adresse eine Minute lang und verwirft die Zahl dann.",
-    privacySearchWhy: "Warum: um den Song zu finden, den du meinst, und damit die Songsuche für alle funktioniert (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse).",
+    privacyIntro: "boppin macht aus einem Songlink einen kurzen Link, der sich in jeder Musik-App öffnet. Diese Seite gilt für boppin.de und die boppin-Apps. Es gibt keine Konten, keine Werbung und keine Tracker, und boppin fragt nie, wer du bist. Was es trotzdem liest oder speichert, steht hier. Wenn du boppin nutzt, stimmst du dieser Seite zu.",
+    privacyContactHeading: "Kontakt",
+    privacyContactWhat: (values) => "Schreib an " + values.email + ". Fehler kannst du auch in der " + values.tracker + " melden.",
+    privacyTrackerLink: "öffentlichen Issue-Liste von boppin auf GitHub",
+    privacyKeptHeading: "Was boppin liest und speichert",
+    privacyKeptWhat: "Rechtsgrundlage ist jeweils das berechtigte Interesse von boppin, den Dienst bereitzustellen, den du nutzt, und ihn am Laufen zu halten (Art. 6 Abs. 1 lit. f DSGVO).",
+    privacyLogsHeading: "Anfrage-Log",
+    privacyLogsWhat: "Cloudflare, der Host von boppin, protokolliert jede Anfrage: die angefragte Adresse, die Uhrzeit und Angaben wie deine IP-Adresse, deinen Browser oder die boppin-App und deinen ungefähren Standort. Bei einer von zehn Anfragen wird außerdem aufgezeichnet, wie lange jeder Schritt gedauert hat; so eine Aufzeichnung kann die Wörter einer Songsuche enthalten. boppin nutzt das nur, um Fehler zu finden und Missbrauch zu stoppen, etwa indem es begrenzt, wie oft eine IP-Adresse suchen kann. Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
     privacyCountryHeading: "Dein Land",
-    privacyCountryWhat: "Wenn du eine Bop-Seite öffnest oder eine boppin-App einen Bop oder die Musik-Apps zeigt, liest boppin das Land, das Cloudflare für deine Verbindung angibt, um die Musik-Apps zuerst zu zeigen, die Leute in deinem Land nutzen. boppin speichert es nicht.",
-    privacyCountryWhy: "Warum: um dir die Apps zu zeigen, die du am wahrscheinlichsten nutzt (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse).",
-    privacyLogsHeading: "Anfrage-Logs",
-    privacyLogsWhat: "Cloudflare, der Host von boppin, protokolliert jede Anfrage an boppin: die angefragte Adresse, die Methode, die Uhrzeit, die Antwort und weitere Angaben zur Anfrage, die Cloudflare vorliegen. Dazu können deine IP-Adresse, dein Browser oder die boppin-App und dein ungefährer Standort gehören. Bei einer von zehn Anfragen speichert Cloudflare außerdem eine Aufzeichnung, wie lange jeder Schritt gedauert hat; eine Aufzeichnung kann die Adressen enthalten, die boppin aufgerufen hat, etwa die Wörter einer Songsuche. Die eigenen Logzeilen von boppin nennen Songs, Bops und Fehler, nie Besucher; aber eine Zeile, die den Bop nennt, den ein Einfügen erstellt hat, steht neben dem Log, das Cloudflare von dieser Anfrage hat. Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
-    privacyLogsWhy: "Warum: um Fehler und Missbrauch zu finden und zu beheben (Art. 6 Abs. 1 lit. f DSGVO, berechtigtes Interesse).",
+    privacyCountryWhat: "boppin liest das Land, das Cloudflare für deine Verbindung angibt, um die Musik-Apps zuerst zu zeigen, die Leute dort nutzen. boppin speichert es nicht.",
+    privacyCookieHeading: "Deine gespeicherte Musik-App",
+    privacyCookieWhat: (values) => "Wenn du boppin-Links direkt in einer Musik-App öffnen willst, merkt sich boppin diese App auf deinem Gerät: im Browser als Cookie namens " + values.cookieName + ", ein Jahr lang, und in einer boppin-App als Einstellung. Die boppin-Apps speichern dort noch ein paar weitere Einstellungen, etwa ob du die Folien beim ersten Öffnen gesehen hast.",
+    privacyCookieRemove: "Um das Cookie zu entfernen, wähl unten auf einer Bop-Seite „Nicht mehr automatisch öffnen“, oder lösch die Cookies deines Browsers für boppin; wenn du eine boppin-App löschst, sind ihre Einstellungen weg. boppin setzt kein anderes Cookie und speichert sonst nichts in deinem Browser.",
+    privacyPastedHeading: "Was du einfügst, teilst oder tippst",
+    privacyPastedWhat: "Ein Songlink, den du einfügst oder teilst, wird gespeichert, solange es boppin gibt, damit sein boppin-Kurzlink weiter funktioniert. Er wird ohne seinen Teilen-Code gespeichert und ohne etwas, das sagt, von wem er kommt. Wörter, die du tippst, um einen Song zu finden, gehen an Deezer, das die Suche übernimmt, ohne etwas, das sagt, wer sie getippt hat. boppin speichert sie nicht, abgesehen von der Aufzeichnung oben.",
     privacyCoverArtHeading: "Cover",
-    privacyCoverArtWhat: "Das Cover eines Songs wird direkt von der Musik-App geladen, von der es kommt, etwa Spotify, Apple Music oder Deezer. Dein Browser oder die boppin-App fragt die Server dieser App nach dem Bild, sie sehen also deine IP-Adresse und deinen Browser oder die boppin-App. boppin sagt deinem Browser, nicht zu verraten, auf welcher Seite das Bild ist.",
-    privacyYoutubeHeading: "YouTube",
-    privacyYoutubeWhat: (values) => "boppin nutzt die YouTube API Services. Um den Link eines Songs in YouTube Music zu finden oder den Song hinter einem eingefügten YouTube-Link zu lesen, schickt boppin YouTube den Titel und Interpreten des Songs oder die ID des eingefügten Videos, nichts über dich, und liest keine Daten aus YouTube-Konten. Wie Google mit Daten umgeht, steht in der " + values.googlePrivacyPolicy + ".",
-    privacyGooglePolicyLink: "Datenschutzerklärung von Google",
+    privacyCoverArtWhat: "Cover werden direkt von der Musik-App geladen, von der sie kommen, etwa Spotify, Apple Music oder Deezer. Die Server dieser App sehen also deine IP-Adresse und deinen Browser oder die boppin-App.",
     privacyRecipientsHeading: "Wer außerdem Daten bekommt",
     privacyRecipientsCloudflare: "Cloudflare, Inc., der Host von boppin, verarbeitet jede Anfrage im Auftrag von boppin, auch deine IP-Adresse. Cloudflare sitzt in den USA und überträgt Daten dorthin auf Grundlage seiner Zertifizierung nach dem EU-U.S. Data Privacy Framework.",
-    privacyRecipientsMusicApps: "Die Musik-Apps, die boppin nach Songs fragt, und MusicBrainz bekommen nur Songangaben und Songlinks, nie etwas über dich. Deezer bekommt außerdem die Wörter einer Songsuche, ohne etwas, das sagt, wer sie getippt hat.",
+    privacyRecipientsMusicApps: "Die Musik-Apps, die boppin nach Songs fragt, und MusicBrainz bekommen nur Songangaben und Songlinks, nie etwas über dich.",
+    privacyRecipientsYoutube: (values) => "boppin nutzt die YouTube API Services, um Songs in YouTube Music zu finden. YouTube bekommt den Titel und Interpreten eines Songs oder die ID eines eingefügten Videos und nichts über dich. Wie Google mit Daten umgeht, steht in der " + values.googlePrivacyPolicy + ".",
+    privacyGooglePolicyLink: "Datenschutzerklärung von Google",
     privacyRecipientsLeaving: "Wenn du einen Link zu einer Musik-App öffnest, verlässt du boppin; dann gilt die Datenschutzerklärung dieser App.",
     privacyRightsHeading: "Deine Rechte",
     privacyRightsWhat: "Du hast das Recht auf Auskunft über die Daten, die boppin über dich hat, auf ihre Berichtigung, auf ihre Löschung, auf Einschränkung ihrer Verarbeitung, darauf, sie in einem übertragbaren Format zu bekommen, und das Recht, einer Verarbeitung aufgrund berechtigten Interesses zu widersprechen (Art. 15 bis 21 DSGVO). boppin speichert keine Namen oder Konten und kann deshalb vielleicht nicht erkennen, welche Daten dich betreffen, solange du nicht sagst, wonach es suchen soll (Art. 11 DSGVO).",
     privacyRightsHow: (values) => "Um sie zu nutzen oder um Daten über dich oder einen Bop löschen zu lassen, schreib an " + values.email + ".",
     privacyRightsComplain: "Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren (Art. 77 DSGVO).",
-    privacyContactHeading: "Kontakt",
-    privacyContactWhat: (values) => "Schreib an " + values.email + ". Fehler kannst du auch in der " + values.tracker + " melden.",
-    privacyTrackerLink: "öffentlichen Issue-Liste von boppin auf GitHub",
     privacyTermsHeading: "Nutzungsbedingungen",
     privacyTermsWhat: (values) => "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die " + values.youtubeTerms + " gebunden zu sein.",
     privacyYoutubeTermsLink: "Nutzungsbedingungen von YouTube",
-    privacyChangesHeading: "Änderungen",
-    privacyChangesWhat: "Diese Seite ändert sich, wenn boppin anfängt, etwas Neues zu speichern oder zu lesen. Das Datum oben sagt, wann sie sich zuletzt geändert hat.",
     supportTitle: "Hilfe",
     supportDescription: "Hilfe zu boppin, und wie du boppin erreichst.",
     supportShareSheetHeading: "boppin fehlt im Teilen-Menü",
