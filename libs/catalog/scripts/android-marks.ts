@@ -1,15 +1,23 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs
 // write-marks.ts with nothing built.
+import { readdirSync } from "node:fs";
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
 export const ANDROID_RES = new URL("../../../android/app/src/main/res/", import.meta.url);
 
-const PREFIX = "music_app_";
+/** The start of each mark's drawable name, which sets the marks apart from the app's other drawables. */
+const MARK_FILE_PREFIX = "music_app_";
 
-/** Whether a file in one of ANDROID_RES's drawable folders is a mark the script wrote. */
-export function isAndroidMark(name: string): boolean {
-  return name.startsWith(PREFIX) && name.endsWith(".xml");
+/** The marks in ANDROID_RES's drawable folders now, by their path in it. */
+export function androidMarksOnDisk(): string[] {
+  return readdirSync(ANDROID_RES, { withFileTypes: true })
+    .filter((folder) => folder.isDirectory() && folder.name.startsWith("drawable"))
+    .flatMap((folder) =>
+      readdirSync(new URL(`${folder.name}/`, ANDROID_RES))
+        .filter((name) => name.startsWith(MARK_FILE_PREFIX) && name.endsWith(".xml"))
+        .map((name) => `${folder.name}/${name}`),
+    );
 }
 
 // The app's res/values*/colors.xml hold the ink, boppin.de's --fg, so a mark in it turns white at night as text does.
@@ -32,10 +40,10 @@ function pathData(d: string): string {
   const commands: string[] = [];
   let rest = d.trim();
   while (rest !== "") {
-    const command = /^[MmZzLlHhVvCcSsQqTtAa]/.exec(rest)?.[0];
-    if (command === undefined) throw new Error(`Not path data: ${rest}`);
+    const command = rest.charAt(0);
+    const count = PARAMETERS[command.toLowerCase()];
+    if (count === undefined) throw new Error(`Not path data: ${rest}`);
     rest = rest.slice(1);
-    const count = PARAMETERS[command.toLowerCase()] ?? 0;
     const numbers: string[] = [];
     do {
       for (let i = 0; i < count; i++) {
@@ -56,31 +64,33 @@ interface Shape {
   d: string;
 }
 
-function attributes(text: string): Map<string, string> {
-  return new Map([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1] ?? "", match[2] ?? ""]));
+const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/g;
+const DRAWN: Record<string, readonly string[]> = { path: ["fill", "d"], circle: ["fill", "cx", "cy", "r"] };
+
+// Anything else in a mark (another element, a fill-rule, a transform) would be dropped and the mark
+// drawn wrong, so it stops the script instead.
+function attributes(element: string, text: string): Map<string, string> {
+  const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1] ?? "", match[2] ?? ""]));
+  const unknown = [...attrs.keys()].filter((name) => !DRAWN[element]?.includes(name));
+  if (unknown.length > 0) throw new Error(`A mark's <${element}> has what a vector drawable can't draw: ${unknown.join(", ")}`);
+  return attrs;
 }
 
 // A vector drawable has paths alone: a circle becomes two half arcs.
 function shapes(body: string): Shape[] {
-  const found: Shape[] = [];
-  const rest = body.replace(/<(path|circle)\s([^>]*?)\s*\/>/g, (_, element: string, text: string) => {
-    const attrs = attributes(text);
-    const number = (name: string) => Number(attrs.get(name));
-    if (element === "path") {
-      found.push({ fill: attrs.get("fill"), d: attrs.get("d") ?? "" });
-    } else {
-      const [cx, cy, r] = [number("cx"), number("cy"), number("r")];
-      found.push({ fill: attrs.get("fill"), d: `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z` });
-    }
-    return "";
+  const left = body.replace(ELEMENT, "").trim();
+  if (left !== "") throw new Error(`A mark's body holds what a vector drawable can't draw: ${left}`);
+  return [...body.matchAll(ELEMENT)].map(([, element = "", text = ""]) => {
+    const attrs = attributes(element, text);
+    if (element === "path") return { fill: attrs.get("fill"), d: attrs.get("d") ?? "" };
+    const [cx, cy, r] = ["cx", "cy", "r"].map((name) => Number(attrs.get(name))) as [number, number, number];
+    return { fill: attrs.get("fill"), d: `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z` };
   });
-  if (rest.trim() !== "") throw new Error(`A mark's body holds what a vector drawable can't draw: ${rest}`);
-  return found;
 }
 
-function vector(mark: Mark, currentColor: string): string {
+function vector(mark: Mark, currentColorAs: string): string {
   const paths = shapes(mark.body).map(({ fill, d }) => {
-    const colour = (fill ?? mark.fill) === "currentColor" ? currentColor : argb(fill ?? mark.fill);
+    const colour = (fill ?? mark.fill) === "currentColor" ? currentColorAs : argb(fill ?? mark.fill);
     return `    <path
         android:fillColor="${colour}"
         android:pathData="${pathData(d)}" />
@@ -102,7 +112,7 @@ export function androidMarkFiles(): Map<string, string> {
   const files = new Map<string, string>();
   for (const { id } of CATALOG) {
     const mark = MARKS[id];
-    const name = `${PREFIX}${id}.xml`;
+    const name = `${MARK_FILE_PREFIX}${id}.xml`;
     if (mark.shades === undefined) {
       files.set(`drawable/${name}`, vector(mark, INK));
     } else {

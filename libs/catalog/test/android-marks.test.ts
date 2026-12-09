@@ -1,22 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CATALOG } from "../src";
-import { ANDROID_RES, androidMarkFiles, isAndroidMark } from "../scripts/android-marks.ts";
+import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "../scripts/android-marks.ts";
 
 // This is what makes `mise run check` fail on marks the script hasn't written yet.
 it("the Android boppin app holds the marks as the Catalog has them (mise run //libs/catalog:marks writes them)", () => {
-  const res = fileURLToPath(ANDROID_RES);
-  const written = new Map(
-    readdirSync(res, { withFileTypes: true })
-      .filter((folder) => folder.isDirectory() && folder.name.startsWith("drawable"))
-      .flatMap((folder) =>
-        readdirSync(join(res, folder.name))
-          .filter(isAndroidMark)
-          .map((name) => [`${folder.name}/${name}`, readFileSync(join(res, folder.name, name), "utf8")] as const),
-      ),
-  );
+  const written = new Map(androidMarksOnDisk().map((path) => [path, readFileSync(new URL(path, ANDROID_RES), "utf8")] as const));
   expect(written).toEqual(androidMarkFiles());
 });
 

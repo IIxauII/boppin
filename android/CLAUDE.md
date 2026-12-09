@@ -14,8 +14,6 @@
 - **Written by a script, changed at its source, never here:** `app/src/main/res/values*/strings.xml`
   (the texts files, "Texts" in `../docs/development.md`).
 - **Written by a script, changed at its source, never here:** the music apps' marks,
-  `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`). A mark
-  in the ink takes `@color/ink`, so it turns white at night as text does; one with shades has a
-  `drawable-night/` twin.
+  `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
   when asked: never pass `--scan`, and add no Develocity plugin.
