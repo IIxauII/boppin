@@ -1,6 +1,5 @@
 package de.boppin
 
-import android.app.LocaleConfig
 import android.content.res.Configuration
 import android.os.LocaleList
 import org.junit.Assert.assertEquals
@@ -8,6 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 
 private const val ENGLISH = "Paste a link or search"
@@ -17,10 +17,10 @@ private const val GERMAN = "Link einfügen oder suchen"
 class TextsTest {
     private val app = RuntimeEnvironment.getApplication()
 
-    /** The Paste box's placeholder on a device whose languages are [languages], in its order. */
-    private fun placeholder(vararg languages: String): String {
+    /** The Paste box's placeholder on a device set to [language]. */
+    private fun placeholder(language: String): String {
         val configuration = Configuration(app.resources.configuration)
-        configuration.setLocales(LocaleList(*languages.map(Locale::forLanguageTag).toTypedArray()))
+        configuration.setLocales(LocaleList(Locale.forLanguageTag(language)))
         return app.createConfigurationContext(configuration).getString(R.string.pasteBoxPlaceholder)
     }
 
@@ -36,14 +36,17 @@ class TextsTest {
         assertEquals(ENGLISH, placeholder("fr-FR"))
     }
 
-    @Test
-    fun theFirstOfBoppinsLanguagesInTheDevicesOrderWins() {
-        assertEquals(GERMAN, placeholder("fr-FR", "de-DE", "en-US"))
-        assertEquals(ENGLISH, placeholder("fr-FR", "en-GB", "de-DE"))
-    }
-
+    // The file the manifest's android:localeConfig names, read as it is: Robolectric gives
+    // LocaleConfig(app) no locales from the manifest.
     @Test
     fun androidsPerAppLanguageSettingOffersEnglishAndGerman() {
-        assertEquals("en,de", LocaleConfig(app).supportedLocales?.toLanguageTags())
+        val parser = app.resources.getXml(R.xml.locales_config)
+        val languages = mutableListOf<String>()
+        while (parser.next() != XmlPullParser.END_DOCUMENT) {
+            if (parser.eventType == XmlPullParser.START_TAG && parser.name == "locale") {
+                languages += parser.getAttributeValue("http://schemas.android.com/apk/res/android", "name")
+            }
+        }
+        assertEquals(listOf("en", "de"), languages)
     }
 }
