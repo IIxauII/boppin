@@ -227,7 +227,12 @@ jobs:
       # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
       - name: The emulator reaches the stand-in and nothing on the internet
         run: |
-          answer="$(adb shell "printf 'GET /api/v1/music-apps HTTP/1.0\r\n\r\n' | nc -w 5 10.0.2.2 8787 | head -n 1" | tr -d '\r')"
+          # The emulator's network comes up some seconds after it has booted.
+          for _ in $(seq 30); do
+            answer="$(adb shell "printf 'GET /api/v1/music-apps HTTP/1.0\r\n\r\n' | nc -w 5 10.0.2.2 8787 | head -n 1" | tr -d '\r')"
+            [ -z "$answer" ] || break
+            sleep 2
+          done
           echo "The stand-in answered: $answer"
           [[ "$answer" == "HTTP/1.1 200"* ]] || { echo "::error::The emulator didn't reach the stand-in at $STAND_IN"; exit 1; }
           if adb shell "echo | nc -w 5 boppin.de 443" > /dev/null 2>&1; then
