@@ -32,6 +32,10 @@ const cut = (row) => {
   return { clip, tap, shown, ends };
 };
 
+// simctl keeps a frame only when the screen changes: `fps` from the clip's start fills the still stretches, so a
+// time in the clip is the same time on the simulator. Seeking the file instead would start at the next change.
+const steady = (from) => `fps=30:start_time=0,trim=start=${from.toFixed(3)},setpts=PTS-STARTPTS`;
+
 for (const row of rows) {
   const its = cut(row);
   if (!its) {
@@ -39,18 +43,21 @@ for (const row of rows) {
     continue;
   }
   // Twelve frames, in two rows, from half a second before the tap to a second after the share sheet opened.
-  const from = Math.max(0, its.tap - 0.5);
   const length = (its.shown ?? 6) + 1.5;
   ffmpeg([
-    "-ss", from.toFixed(3), "-t", length.toFixed(3), "-i", its.clip,
-    "-vf", `fps=${(12 / length).toFixed(4)},scale=-2:800,tile=6x2`,
-    "-frames:v", "1", "-q:v", "4", `${to}/strips/${row.run}.jpg`,
+    "-i", its.clip,
+    "-vf", `${steady(Math.max(0, its.tap - 0.5))},trim=duration=${length.toFixed(3)},fps=${(12 / length).toFixed(4)}:start_time=0,scale=-2:800,tile=6x2`,
+    "-frames:v", "1", "-c:v", "libwebp", "-q:v", "72", `${to}/strips/${row.run}.webp`,
   ]);
 }
 
-const side = (input, label) =>
-  `[${input}:v]fps=30,scale=-2:1080,tpad=stop_mode=clone:stop_duration=120,pad=iw+24:ih+84:12:84:white,` +
-  `drawtext=fontfile=${FONT}:text='${label}':fontcolor=black:fontsize=28:x=(w-text_w)/2:y=28`;
+const TOP = 120;
+const text = (said, size, y) => `drawtext=fontfile=${FONT}:text='${said}':fontcolor=black:fontsize=${size}:x=(w-text_w)/2:y=${y}`;
+const side = (input, its, title, under) =>
+  `[${input}:v]${steady(Math.max(0, its.tap - LEAD))},scale=-2:1080,tpad=stop_mode=clone:stop_duration=120,` +
+  `pad=iw+24:ih+${TOP}:12:${TOP}:white,${text(title, 26, 14)},${text(under, 19, 50)}`;
+// Seconds since the tap, counted over both.
+const clock = `drawtext=fontfile=${FONT}:text='%{eif\\:max(trunc(t-${LEAD})\\,0)\\:d}.%{eif\\:mod(max(trunc((t-${LEAD})*10)\\,0)\\,10)\\:d} s after the tap':fontcolor=0x6e6e6e:fontsize=20:x=(w-text_w)/2:y=86`;
 
 const kinds = [...new Set(rows.map((row) => row.run.replace(/^(card|app)-/, "")))];
 for (const kind of kinds) {
@@ -63,17 +70,13 @@ for (const kind of kinds) {
   }
   const seconds = (its) => (its.shown === undefined ? "no share sheet" : `share sheet after ${its.shown.toFixed(1)} s`);
   const length = LEAD + Math.max(left.ends, right.ends) + 0.5;
-  ffmpeg([
-    "-ss", Math.max(0, left.tap - LEAD).toFixed(3), "-i", left.clip,
-    "-ss", Math.max(0, right.tap - LEAD).toFixed(3), "-i", right.clip,
+  const pair = (counted) => ffmpeg([
+    "-i", left.clip, "-i", right.clip,
     "-filter_complex",
-    `${side(0, `In the card   ${seconds(left)}`)}[a];${side(1, `Through the app   ${seconds(right)}`)}[b];` +
-      `[a][b]hstack=inputs=2,trim=duration=${length.toFixed(3)},format=yuv420p[v]`,
+    `${side(0, left, "In the card", seconds(left))}[a];${side(1, right, "Through the boppin app", seconds(right))}[b];` +
+      `[a][b]hstack=inputs=2,trim=duration=${length.toFixed(3)}${counted ? `,${clock}` : ""},format=yuv420p[v]`,
     "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "27", "-movflags", "+faststart", `${to}/pairs/${kind}.mp4`,
   ]);
-  // The same, small and silent, as a picture that moves: for the screenshots branch.
-  ffmpeg([
-    "-i", `${to}/pairs/${kind}.mp4`, "-vf", "fps=12,scale=-2:540", "-loop", "0", "-c:v", "libwebp", "-q:v", "55", "-compression_level", "5",
-    `${to}/pairs/${kind}.webp`,
-  ]);
+  // Without the clock if its text is refused: the pair matters more.
+  if (!pair(true)) pair(false);
 }
