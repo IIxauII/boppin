@@ -9,9 +9,9 @@
   imports it as `@boppin/website` and serves it in the same deploy; the website imports only
   the libraries, never the Worker.
 - `libs/catalog/`: a library the Worker and the pages import as `@boppin/catalog`: the Catalog,
-  the Worker's order of its music apps by country, and their marks. `scripts/write-ios-marks.ts`
-  (`mise run //libs/catalog:ios-marks`) writes the marks into the iOS boppin app; `mise run check`
-  fails until it has run after a change to them.
+  the Worker's order of its music apps by country, and their marks. `scripts/write-marks.ts`
+  (`mise run //libs/catalog:marks`) writes the marks into the iOS and Android boppin apps;
+  `mise run check` fails until it has run after a change to them.
   `answers/` holds what `GET /api/v<N>/music-apps` answers (see "Saved answers" in the root
   `CLAUDE.md`).
 - `libs/bop/`: a library the Worker and the pages import as `@boppin/bop`: a bop and its links,
