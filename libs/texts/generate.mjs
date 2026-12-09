@@ -24,7 +24,7 @@ const STORES = {
       appStoreSubtitle: { file: "subtitle", limit: 30 },
       appStorePromotionalText: { file: "promotional_text", limit: 170 },
       storeDescription: { file: "description", limit: 4000 },
-      appStoreReleaseNote: { file: "release_notes", limit: 4000 },
+      storeReleaseNote: { file: "release_notes", limit: 4000 },
       appStoreKeywords: { file: "keywords", limit: 100, inBytes: true },
       privacyUrl: { file: "privacy_url" },
       supportUrl: { file: "support_url" },
@@ -37,7 +37,7 @@ const STORES = {
       googlePlayShortDescription: { file: "short_description", limit: 80 },
       storeDescription: { file: "full_description", limit: 4000 },
       // supply sends default.txt as the change notes of any version code with no file of its own.
-      googlePlayReleaseNote: { file: "changelogs/default", limit: 500 },
+      storeReleaseNote: { file: "changelogs/default", limit: 500 },
     },
   },
 };

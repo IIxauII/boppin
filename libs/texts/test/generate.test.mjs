@@ -105,16 +105,17 @@ describe("generate", () => {
       "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
     );
 
-    await expect(generate(await both("googlePlayReleaseNote", ["googlePlay"], "Fixes.", "ö".repeat(501)))).rejects.toThrow(
-      "googlePlayReleaseNote: 501 characters in de.json, over Google Play's 500 for changelogs/default",
+    // One note for both stores keeps to the smaller limit, Play's.
+    await expect(generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(501)))).rejects.toThrow(
+      "storeReleaseNote: 501 characters in de.json, over Google Play's 500 for changelogs/default",
     );
-    await expect(generate(await both("googlePlayReleaseNote", ["googlePlay"], "Fixes.", "ö".repeat(500)))).resolves.toBeDefined();
+    await expect(generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(500)))).resolves.toBeDefined();
   });
 
   it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
     const same = (key, builds, text) => files({ [key]: { builds, text } }, { [key]: { builds, text } });
     await expect(generate(await same("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
-      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription, googlePlayReleaseNote",
+      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription, storeReleaseNote",
     );
     await expect(generate(await same("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
       "appStoreSubtitle: a value in en.json, which the App Store would show as it is",

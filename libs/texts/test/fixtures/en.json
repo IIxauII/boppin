@@ -6,8 +6,7 @@
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Every song, one link" },
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,listen,hear" },
   "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "One link.\n\nEVERY APP\nIt opens where you listen." },
-  "appStoreReleaseNote": { "builds": ["appStore"], "text": "Fixes and improvements." },
+  "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fixes and improvements." },
   "shareHeadline": { "builds": ["listing"], "text": "Share a bop." },
-  "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
-  "googlePlayReleaseNote": { "builds": ["googlePlay"], "text": "Fixes and improvements." }
+  "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" }
 }

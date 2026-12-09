@@ -127,12 +127,13 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
   description. A listing text holds no value, and the check fails on one over its limit in either
   language, characters counted, keywords in bytes. Its file in `fastlane/metadata/` has no newline at its
   end, since Google Play's upload sends a file as it is. Apple's keywords name no other app.
-- `appStoreReleaseNote` and `googlePlayReleaseNote` each hold one generic note for every release:
-  nobody writes one per release. Play's is its change notes, `changelogs/default.txt`, which fastlane
-  sends for every version code with no file of its own. If Apple rejects a feature release for it
-  (App Review Guideline 2.3.12), the `feat:` PR replaces `appStoreReleaseNote` in both languages with
-  a line naming the feature, and the first PR after that release is public puts the generic note
-  back. Play's note has an entry of its own so that it can stay as it is meanwhile.
+- `storeReleaseNote` is one generic note for every release, in both stores: nobody writes one per
+  release. Play gets it as its change notes, `changelogs/default.txt`, which fastlane sends for
+  every version code with no file of its own, so the note keeps to Play's 500 characters. If Apple
+  rejects a feature release for it (App Review Guideline 2.3.12), the `feat:` PR replaces it in
+  both languages with a line naming the feature, and the first PR after that release is public puts
+  the generic note back. The line goes to Play too: if Play's note should stay, that PR gives each
+  store a note of its own in `STORES`.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
   brace is refused, and so is a `%` in a text for `ios`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
