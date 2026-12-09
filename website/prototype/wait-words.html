@@ -289,6 +289,7 @@ h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
 
   <h2>Recommendation</h2>
   <section class="why-card card">
+    <p><b>Picked by the owner on 2026-12-09: A · No words; with Reduce Motion the record only stands still; no shortest time; every wait gives up at 15 s.</b> The page now opens on A, drawn as picked. The first two differ from the recommendation, which stood as follows before the pick:</p>
     <p><b>C · Words from the start, in the title's place; with Reduce Motion the record also fades in and out; no shortest time; every wait gives up at 15 s.</b></p>
     <ol>
       <li><b>One wait on every screen.</b> The Share card already waits this way, built: a turning record, “bopping” beside it, “Your music app is taking a while.” after 2 s. A Claimed link has “Opening in Spotify” in the title's place since
@@ -401,9 +402,9 @@ function seg(t, s, d) { return ease(lin(t, s, d)); }
 function mixPos(a, b, p) { return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), d: mix(a.d, b.d, p) }; }
 
 var opts = { scene: "paste", wait: 2000, rm: "off", rmsign: "none", place: "title", hold: 0, saved: "spotify", build: "app", lang: "en", speed: 1 };
-var cur = "c";
+var cur = "a";
 // What each way adds with Reduce Motion, where the record stands still. Change it beside the phone to mix.
-var WAY_DEFAULTS = { today: { rmsign: "none" }, a: { rmsign: "breathe" }, b: { rmsign: "none" }, c: { rmsign: "breathe" } };
+var WAY_DEFAULTS = { today: { rmsign: "none" }, a: { rmsign: "none" }, b: { rmsign: "none" }, c: { rmsign: "breathe" } };
 
 var FWD = 650, SLOWLINE = 2000, GIVEUP = 15000, BOUNCE = 650, BREATH = 2400;
 // Degrees per second: 30 s a turn at rest, 2.4 s a turn while waiting (today's speeds).
@@ -757,13 +758,13 @@ var VARIANTS = {
     con: ["The map took “bopping” out of the Paste box.", "In the iOS boppin app a screen reader hears nothing during a paste's wait.", "A slow music app and a broken connection look the same for up to a minute."]
   },
   a: {
-    name: "A · No words",
-    lede: "The record turning in the sleeve's place is the whole sign, however long it takes. With Reduce Motion, where the record stands still, it fades in and out instead. A Claimed link keeps “Opening in Spotify”, which says what will happen, not that boppin is working.",
-    moves: ["While it waits: the record turns fast. Nothing else, at 2 s or at 8 s.", "With Reduce Motion: the record stands still and fades to 60% and back once every 2.4 s. Without that fade nothing tells the wait.", "The Share card: loses its “bopping” and its 2 s line, or keeps them and differs.", "A screen reader: hears “bopping” and the 2 s line, which no one sees."],
+    name: "A · No words", picked: true,
+    lede: "The record turning in the sleeve's place is the whole sign, however long it takes. With Reduce Motion the record stands still there, as picked; the fade drawn for it at first is still an option beside the phone. A Claimed link keeps “Opening in Spotify”, which says what will happen, not that boppin is working.",
+    moves: ["While it waits: the record turns fast. Nothing else, at 2 s or at 8 s.", "With Reduce Motion: the record fades out where it rests and in at the sleeve's place, and stands still. Nothing else tells the wait.", "The Share card: loses its “bopping” and its 2 s line, as drawn.", "A screen reader: hears “bopping” and the 2 s line, which no one sees."],
     builds: [
-      ["ok", "iOS boppin app", "an announcement at the start and at 2 s; the fade for Reduce Motion."],
+      ["ok", "iOS boppin app", "an announcement at the start and at 2 s."],
       ["warn", "Android boppin app", "words spoken with no element on the screen are the route Android 16 deprecates; it asks for a live region on a visible element."],
-      ["warn", "boppin.de", "a status line no one sees; and an exception to the rule that turns every animation off under Reduce Motion."]
+      ["warn", "boppin.de", "a status line no one sees."]
     ],
     pro: ["The calmest screen: one thing tells the wait.", "It is what the map asked for, taken all the way: the record as the wait."],
     con: ["At 8 s nothing has changed since the first half second: slow and stuck look the same.", "With Reduce Motion it needs a sign of its own, and without one the screen is frozen.", "Everything a screen reader hears is written nowhere on the screen.", "The Share card, which is built, waits differently or has to change."]
@@ -838,7 +839,7 @@ var cells = [];
 ORDER.forEach(function (v) {
   var V = VARIANTS[v], row = document.createElement("section");
   row.className = "vrow card"; row.dataset.v = v;
-  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="strip"></div>';
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + (V.picked ? '<span class="rec-badge">picked</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="strip"></div>';
   FRAMES.forEach(function (f, i) {
     var cell = document.createElement("button");
     cell.type = "button"; cell.className = "cell";
@@ -912,7 +913,7 @@ function drawAll() {
   var list = function (items) { return "<ul>" + items.map(function (i) { return "<li>" + i + "</li>"; }).join("") + "</ul>"; };
   document.getElementById("vname").textContent = V.name;
   var lines = script(cur, opts);
-  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + (V.picked ? '<span class="rec-badge">picked</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
     "<h4>What tells the wait</h4>" + list(V.moves) +
     "<h4>What a screen reader hears: " + label("scene") + ", answer " + label("wait") + '</h4><table class="said"><tr><th>When</th><th>VoiceOver and TalkBack say</th></tr>' +
     lines.map(function (l, i) {
