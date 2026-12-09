@@ -29,7 +29,8 @@ const cut = (row) => {
   if (!row.recorded || !existsSync(clip)) return null;
   const tap = row.tap - row.recorded;
   // When the share sheet starts to open, the short link in hand. Not when it has opened: in a boppin app just
-  // started, that was told ten seconds after the clip shows it open, while XCTest was attaching to the app.
+  // started, that was told up to twenty seconds later, sometimes long after the clip shows it open and sometimes
+  // because the screen stood still that long. The clock on the pair and the `opens` filmstrip show which.
   const shown = row.steps["sheet-presenting"];
   const ends = (row.stopped ?? row.tap + (shown ?? 10) + 6) - row.tap;
   return { clip, tap, shown, ends };
@@ -65,9 +66,9 @@ for (const row of rows) {
 
 const TOP = 120;
 const text = (said, size, y) => `drawtext=fontfile=${FONT}:text='${said}':fontcolor=black:fontsize=${size}:x=(w-text_w)/2:y=${y}`;
-const side = (input, its, title, under) =>
+const side = (input, its, title) =>
   `[${input}:v]${steady(Math.max(0, its.tap - LEAD))},scale=-2:1080,tpad=stop_mode=clone:stop_duration=120,` +
-  `pad=iw+24:ih+${TOP}:12:${TOP}:white,${text(title, 26, 14)},${text(under, 19, 50)}`;
+  `pad=iw+24:ih+${TOP}:12:${TOP}:white,${text(title, 28, 26)}`;
 // Seconds since the tap, counted over both.
 const clock = `drawtext=fontfile=${FONT}:text='%{eif\\:max(trunc(t-${LEAD})\\,0)\\:d}.%{eif\\:mod(max(trunc((t-${LEAD})*10)\\,0)\\,10)\\:d} s after the tap':fontcolor=0x6e6e6e:fontsize=20:x=(w-text_w)/2:y=86`;
 
@@ -80,12 +81,11 @@ for (const kind of kinds) {
     console.log(`no pair for ${kind}`);
     continue;
   }
-  const seconds = (its) => (its.shown === undefined ? "no share sheet" : `share sheet opens at ${its.shown.toFixed(1)} s`);
   const length = LEAD + Math.max(left.ends, right.ends) + 0.5;
   const pair = (counted) => ffmpeg([
     "-i", left.clip, "-i", right.clip,
     "-filter_complex",
-    `${side(0, left, "In the card", seconds(left))}[a];${side(1, right, "Through the boppin app", seconds(right))}[b];` +
+    `${side(0, left, "In the card")}[a];${side(1, right, "Through the boppin app")}[b];` +
       `[a][b]hstack=inputs=2,trim=duration=${length.toFixed(3)}${counted ? `,${clock}` : ""},format=yuv420p[v]`,
     "-map", "[v]", "-c:v", "libx264", "-preset", "medium", "-crf", "27", "-movflags", "+faststart", `${to}/pairs/${kind}.mp4`,
   ]);
