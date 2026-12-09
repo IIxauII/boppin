@@ -12,6 +12,7 @@ const here = dirname(new URL(import.meta.url).pathname);
 const { rows } = JSON.parse(execFileSync("node", [join(here, "times.mjs"), out, "--json"], { encoding: "utf8" }));
 mkdirSync(`${to}/strips`, { recursive: true });
 mkdirSync(`${to}/pairs`, { recursive: true });
+mkdirSync(`${to}/opens`, { recursive: true });
 writeFileSync(`${to}/times.json`, JSON.stringify(rows, null, 2));
 
 const LEAD = 1;
@@ -50,6 +51,15 @@ for (const row of rows) {
     "-i", its.clip,
     "-vf", `${steady(Math.max(0, its.tap - 0.5))},trim=duration=${length.toFixed(3)},fps=${(12 / length).toFixed(4)}:start_time=0,scale=-2:800,tile=6x2`,
     "-frames:v", "1", "-c:v", "libwebp", "-q:v", "72", `${to}/strips/${row.run}.webp`,
+  ]);
+  // And how the share sheet opens: a frame each half second from just before it starts, with the seconds since the tap.
+  if (its.shown === undefined) continue;
+  const from = its.shown - 0.5;
+  const since = `drawtext=fontfile=${FONT}:text='%{eif\\:trunc(t+${from.toFixed(2)})\\:d}.%{eif\\:mod(trunc((t+${from.toFixed(2)})*10)\\,10)\\:d} s':fontcolor=white:box=1:boxcolor=black:boxborderw=6:fontsize=54:x=(w-text_w)/2:y=h-150`;
+  ffmpeg([
+    "-i", its.clip,
+    "-vf", `${steady(its.tap + from)},trim=duration=12,${since},fps=2:start_time=0,scale=-2:520,tile=12x2`,
+    "-frames:v", "1", "-c:v", "libwebp", "-q:v", "70", `${to}/opens/${row.run}.webp`,
   ]);
 }
 
