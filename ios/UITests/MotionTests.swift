@@ -23,8 +23,16 @@ final class MotionTests: XCTestCase {
     private let crossFadePush = ["PROTOTYPE_PUSH": "crossFade"]
     private let movesAnyway = ["PROTOTYPE_IGNORE_REDUCE_MOTION": "YES"]
 
+    /// `SCENES=09-12`: the workflow films a few scenes a step, and saves what it has after each.
+    private static let scenes: ClosedRange<Int> = {
+        let ends = (environment["SCENES"] ?? "").split(separator: "-").compactMap { Int($0) }
+        return ends.count == 2 && ends[0] <= ends[1] ? ends[0]...ends[1] : 0...99
+    }()
+
     override func setUpWithError() throws {
         try XCTSkipIf(Self.phase.isEmpty, "the iOS Motion workflow alone films these")
+        let number = Int(name.drop(while: { !$0.isNumber }).prefix(2)) ?? 0
+        try XCTSkipIf(!Self.scenes.contains(number), "scene \(number) is not among \(Self.scenes), which this step films")
         continueAfterFailure = true
     }
 

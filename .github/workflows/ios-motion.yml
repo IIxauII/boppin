@@ -5,6 +5,7 @@
 # on, then with Prefer Cross-Fade Transitions on as well.
 # Runs on every push to the prototype's PR, so the `screens` label, which would start a Screens run of screens that
 # all differ, is never put on it.
+# The scenes are filmed a few a step, and what is filmed is saved to the run after each step.
 # The agent can't play a video where it works, so a Linux job lays each video's frames out side by side with ffmpeg
 # (tools/prototype-262/sheets.sh). A commit that changes only tools/prototype-262/close-ups.txt films nothing and
 # makes its sheets from the videos of the run that file names.
@@ -59,7 +60,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.film == 'true'
     runs-on: xcode-27
-    timeout-minutes: 80
+    timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
@@ -81,6 +82,7 @@ jobs:
           mkdir -p "$OUT/videos"
           echo "$SHA" > "$OUT/commit.txt"
           PROTOTYPE_VIDEOS="$OUT/videos" node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          bash tools/prototype-262/watch-host.sh > "$OUT/host.log" 2>&1 &
           curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
       # Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record turns and moves.
@@ -108,49 +110,87 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           which ffmpeg || echo "no ffmpeg on this runner"
 
-      # Each phase is one run of MotionTests, which films its scenes itself. A phase that fails doesn't stop the
-      # next. The simulator restarts after a setting changes, so every process reads it.
-      - name: Film the scenes
-        id: film
-        timeout-minutes: 60
-        run: |
-          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
-          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          failed=""
-          phase() {
-            xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
-              --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
-            TEST_RUNNER_PHASE="$1" TEST_RUNNER_STAND_IN="$STAND_IN" \
-              xcodebuild test-without-building \
-              -xctestrun "$xctestrun" \
-              -destination "id=$UDID" \
-              -only-testing:UITests/MotionTests \
-              -test-timeouts-enabled YES \
-              -default-test-execution-time-allowance 240 2>&1 | tee "$OUT/xcodebuild-$1.log" || failed="$failed $1"
-            curl --silent --max-time 20 "$STAND_IN/prototype?stop=1" || true
-            xcrun simctl spawn "$UDID" log show --last 30m --style compact --predicate 'subsystem == "boppin.prototype"' > "$OUT/app-$1.log" 2>&1 || true
-          }
-          restart() {
-            xcrun simctl shutdown "$UDID"
-            xcrun simctl boot "$UDID"
-            xcrun simctl bootstatus "$UDID" -b
-          }
-          phase motion
-          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
-          restart
-          phase reduce-motion
-          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionReduceSlideTransitionsPreference -bool YES
-          restart
-          phase reduce-motion-cross-fade
-          ls -l "$OUT/videos"
-          grep -h "MOTION" "$OUT"/xcodebuild-*.log | sort -u | tee -a "$GITHUB_STEP_SUMMARY" || true
-          [ -z "$failed" ] || { echo "::error::Failed phases:$failed"; exit 1; }
+      # Each step is one run of MotionTests, which films its scenes itself (tools/prototype-262/film.sh), and what
+      # is filmed is saved after each: a step that fails, or a runner that is lost, keeps the steps before it. The
+      # simulator restarts after a setting changes, so every process reads it. The scenes new in the second round
+      # come last, back without Reduce Motion.
+      - name: Film the paste and the refusal
+        timeout-minutes: 25
+        run: bash tools/prototype-262/film.sh motion 01-08
 
-      - name: Save the videos and logs to the run
-        if: always()
+      - name: Save what is filmed so far (1)
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ios-motion
+          name: ios-motion-part-1
+          path: out/
+          if-no-files-found: error
+
+      - name: Film the Claimed link
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: bash tools/prototype-262/film.sh motion 09-12
+
+      - name: Save what is filmed so far (2)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion-part-2
+          path: out/
+          if-no-files-found: error
+
+      - name: Film with Reduce Motion
+        if: ${{ !cancelled() }}
+        timeout-minutes: 18
+        run: |
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          bash tools/prototype-262/film.sh reduce-motion 01-17
+
+      - name: Save what is filmed so far (3)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion-part-3
+          path: out/
+          if-no-files-found: error
+
+      - name: Film with Prefer Cross-Fade Transitions as well
+        if: ${{ !cancelled() }}
+        timeout-minutes: 22
+        run: |
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionReduceSlideTransitionsPreference -bool YES
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          bash tools/prototype-262/film.sh reduce-motion-cross-fade 01-17
+
+      - name: Save what is filmed so far (4)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion-part-4
+          path: out/
+          if-no-files-found: error
+
+      - name: Film the cold start and the cross-fade push
+        if: ${{ !cancelled() }}
+        timeout-minutes: 15
+        run: |
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool NO
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionReduceSlideTransitionsPreference -bool NO
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          bash tools/prototype-262/film.sh motion 13-15
+
+      - name: Save what is filmed so far (5)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion-part-5
           path: out/
           if-no-files-found: error
 
@@ -165,16 +205,19 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
+      # Every part holds all that was filmed before it was saved: merged, the newest of each file is kept.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.plan.outputs.film == 'true'
         with:
-          name: ios-motion
+          pattern: ios-motion-part-*
+          merge-multiple: true
           path: out
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.plan.outputs.film == 'false'
         with:
-          name: ios-motion
+          pattern: ios-motion-part-*
+          merge-multiple: true
           path: out
           run-id: ${{ needs.plan.outputs.run }}
           github-token: ${{ github.token }}
