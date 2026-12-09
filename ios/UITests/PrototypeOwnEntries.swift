@@ -29,6 +29,7 @@ final class PrototypeOwnEntries: XCTestCase {
     @MainActor func test4Declared() async { await theSecondShareSheet(way: "declared") }
     @MainActor func test5Provider() async { await theSecondShareSheet(way: "provider") }
     @MainActor func test6Second() async { await theSecondShareSheet(way: "second") }
+    @MainActor func test8Item() async { await theSecondShareSheet(way: "item") }
 
     /// What a music app shares, from the Tele stand-in's app: a link, a text with a link in it, a link and a text.
     @MainActor func test7TheFirstShareSheet() async {
@@ -75,7 +76,7 @@ final class PrototypeOwnEntries: XCTestCase {
         _ = await ask("run?name=\(run)")
         if let page = URL(string: "\(helper)/song?run=\(run)") {
             openTheSheetInSafari(on: page, in: safari)
-            _ = await reach("Copy", in: safari, drags: 0)
+            try? await Task.sleep(for: .seconds(2))
             _ = await sweep(safari, run: run)
         }
         safari.terminate()
@@ -122,7 +123,9 @@ final class PrototypeOwnEntries: XCTestCase {
                 snap(run, "3-pasted")
                 await mark("pasted", ["value": pasted])
             case "Messages", "Reminders":
-                try? await Task.sleep(for: .seconds(6))
+                let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'New Reminder' OR label == 'New Message'")).firstMatch
+                await mark(opened.waitForExistence(timeout: 40) ? "pick-opened" : "pick-never-opened", ["label": pick])
+                try? await Task.sleep(for: .seconds(2))
                 snap(run, "2-\(slug(pick))")
                 await tell([:], snapshot: snapshot(of: safari), moment: slug(pick))
             default:
@@ -183,7 +186,7 @@ final class PrototypeOwnEntries: XCTestCase {
     }
 
     @MainActor private func theStandInShows(in app: XCUIApplication) async -> Bool {
-        if await ask("wait?step=stand-in-shown&seconds=15") == "seen" { return true }
+        if await ask("wait?step=stand-in-shown&seconds=45") == "seen" { return true }
         return app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'stand-in-done'")).firstMatch.exists
     }
 
@@ -230,7 +233,8 @@ final class PrototypeOwnEntries: XCTestCase {
     @MainActor private func places(of label: String, in app: XCUIApplication) -> [CGRect] {
         let found = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex
         var all: [CGRect] = []
-        for one in found {
+        // One that went between the two questions ends the test when asked for its place.
+        for one in found where one.exists {
             let place = one.frame
             if !place.isEmpty { all.append(place) }
         }
@@ -328,8 +332,8 @@ final class PrototypeOwnEntries: XCTestCase {
             return false
         }
         share.tap()
-        _ = await reach("Copy", in: host, drags: 0)
-        try? await Task.sleep(for: .seconds(1.5))
+        _ = host.staticTexts["Copy"].waitForExistence(timeout: 20)
+        try? await Task.sleep(for: .seconds(2))
         return true
     }
 
@@ -356,6 +360,7 @@ final class PrototypeOwnEntries: XCTestCase {
         }
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
         share.tap()
+        _ = safari.staticTexts["Copy"].waitForExistence(timeout: 20)
     }
 
     /// As the live test's: pastes the clipboard into Safari's address field with the edit menu's Paste, which goes

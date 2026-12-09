@@ -46,6 +46,22 @@ final class ReceivedViewController: UIViewController {
         var loaded: [String: String] = [:]
         for (at, item) in items.enumerated() {
             for (attachmentAt, provider) in (item.attachments ?? []).enumerated() {
+                // As an entry that asks for a URL object, not for a type's item.
+                if provider.canLoadObject(ofClass: NSURL.self) {
+                    group.enter()
+                    _ = provider.loadObject(ofClass: NSURL.self) { value, error in
+                        let read: String
+                        if let url = value as? URL {
+                            read = "URL \(url.absoluteString)"
+                        } else {
+                            read = "nothing: \(error?.localizedDescription ?? "no error")"
+                        }
+                        lock.lock()
+                        loaded["\(at).\(attachmentAt).object"] = read
+                        lock.unlock()
+                        group.leave()
+                    }
+                }
                 for identifier in provider.registeredTypeIdentifiers {
                     group.enter()
                     provider.loadItem(forTypeIdentifier: identifier, options: nil) { value, error in
@@ -72,9 +88,10 @@ final class ReceivedViewController: UIViewController {
         group.notify(queue: .main) {
             let said: [[String: Any]] = items.enumerated().map { at, item in
                 let attachments: [[[String: String]]] = (item.attachments ?? []).enumerated().map { attachmentAt, provider in
-                    provider.registeredTypeIdentifiers.map { identifier in
+                    let byType: [[String: String]] = provider.registeredTypeIdentifiers.map { identifier in
                         ["type": identifier, "loads": loaded["\(at).\(attachmentAt).\(identifier)"] ?? "never answered"]
                     }
+                    return byType + [["type": "loadObject(ofClass: NSURL)", "loads": loaded["\(at).\(attachmentAt).object"] ?? "can't load one"]]
                 }
                 return [
                     "text": item.attributedContentText?.string ?? "",

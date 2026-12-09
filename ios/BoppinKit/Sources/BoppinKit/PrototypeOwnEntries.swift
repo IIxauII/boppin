@@ -39,8 +39,11 @@ public enum OwnEntries {
 
     @MainActor public static func secondShareSheet(for link: URL, way: String, named: String?) -> UIActivityViewController {
         switch way {
-        case "marker", "declared":
-            let configuration = UIActivityItemsConfiguration(itemProviders: [provider(for: link, marker: way == "declared" ? declaredMarker : marker)])
+        case "marker", "declared", "item":
+            // "item" holds the link as an item, as the sheet itself does for a URL among its activity items: an
+            // entry's loadItem then gets a URL, where the object's own data is a property list.
+            let one = way == "item" ? itemProvider(for: link) : provider(for: link, marker: way == "declared" ? declaredMarker : marker)
+            let configuration = UIActivityItemsConfiguration(itemProviders: [one])
             configuration.metadataProvider = { key in
                 key == .linkPresentationMetadata ? metadata(for: link, named: named) : nil
             }
@@ -65,6 +68,15 @@ public enum OwnEntries {
     static func provider(for link: URL, marker: String) -> NSItemProvider {
         let provider = NSItemProvider(object: link as NSURL)
         provider.registerDataRepresentation(forTypeIdentifier: marker, visibility: .all) { done in
+            done(Data(link.absoluteString.utf8), nil)
+            return nil
+        }
+        return provider
+    }
+
+    static func itemProvider(for link: URL) -> NSItemProvider {
+        let provider = NSItemProvider(item: link as NSURL, typeIdentifier: "public.url")
+        provider.registerDataRepresentation(forTypeIdentifier: declaredMarker, visibility: .all) { done in
             done(Data(link.absoluteString.utf8), nil)
             return nil
         }
