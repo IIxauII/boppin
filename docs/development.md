@@ -23,14 +23,15 @@
   in the root `CLAUDE.md`).
 - `libs/texts/`: every translated text, in `en.json` and `de.json`, and the script that writes
   each build's texts from them into `generated/`, the iOS boppin app's String Catalog into
-  `ios/BoppinKit/`, and the store listings into `ios/fastlane/metadata/` and
+  `ios/BoppinKit/`, the Android boppin app's string resources into `android/app/src/main/res/`,
+  and the store listings into `ios/fastlane/metadata/` and
   `android/fastlane/metadata/android/`. The Worker imports its texts as `@boppin/texts/worker`, the website its own as
   `@boppin/texts/website`, so a text change counts as a change of all three. The tools read the
   store listing images' texts as `@boppin/texts/listing`.
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
-- `android/`: the Android boppin app (Jetpack Compose), Google Play's listing, which the texts
-  script writes, and `package.json` and `release.config.mjs`, which the Android release workflow
+- `android/`: the Android boppin app (Jetpack Compose), its string resources and Google Play's
+  listing, which the texts script writes, and `package.json` and `release.config.mjs`, which the Android release workflow
   reads. It builds only on GitHub's runners: see `android/CLAUDE.md`.
 - `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
@@ -137,8 +138,8 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
   the generic note back. The line goes to Play too: if Play's note should stay, that PR gives each
   store a note of its own in `STORES`.
 - A value goes in braces, as `{musicApp}`, and is named the same in both languages. Any other
-  brace is refused, and so is a `%` in a text for `ios` or `android`, and a Java keyword as the name
-  of a text for `android`.
+  brace is refused, and so is a `%` in a text for `ios` or `android`, and a word Java reserves (`new`,
+  `null`) as the name of a text for `android`.
 - German says "du". Song details, music app names, "boppin" and "Bop" stay as they are.
 
 After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:

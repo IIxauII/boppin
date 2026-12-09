@@ -169,7 +169,7 @@ function problemsWith(key, entries) {
     if (builds.includes("android") && text.includes("%")) problems.push(`a % in ${language}.json, which Android would read as a value`);
   }
   // R.string.<name> is a Java field.
-  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key)) problems.push("a Java keyword, which can't name a string resource");
+  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key)) problems.push("a word Java reserves, which can't name a string resource");
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
   if (new Set(builds).size > 1) problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
 
@@ -248,8 +248,8 @@ function androidString(text, number) {
     .split(VALUE)
     .map((part, index) => (index % 2 === 1 ? number(part) : escapeAndroid(part)))
     .join("");
-  const literal = /^[@?]/.test(escaped) ? `\\${escaped}` : escaped;
-  return /^\s|\s$|\s\s|[^\S ]/.test(text) ? `"${literal}"` : literal;
+  const notAReference = /^[@?]/.test(escaped) ? `\\${escaped}` : escaped;
+  return /^\s|\s$|\s\s|[^\S ]/.test(text) ? `"${notAReference}"` : notAReference;
 }
 
 function escapeAndroid(text) {

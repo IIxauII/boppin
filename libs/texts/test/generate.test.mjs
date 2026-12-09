@@ -124,9 +124,10 @@ describe("generate", () => {
     await expect(generate(await files(off, off))).rejects.toThrow("off: a % in en.json, which Android would read as a value");
   });
 
-  it("fails on a text for Android named by a Java keyword, which can't name a string resource", async () => {
-    const texts = (text) => ({ new: { builds: ["android"], text } });
-    await expect(generate(await files(texts("New"), texts("Neu")))).rejects.toThrow("new: a Java keyword, which can't name a string resource");
+  it("fails on a text for Android named by a word Java reserves, which can't name a string resource", async () => {
+    const named = (key, text) => ({ [key]: { builds: ["android"], text } });
+    await expect(generate(await files(named("new", "New"), named("new", "Neu")))).rejects.toThrow("new: a word Java reserves, which can't name a string resource");
+    await expect(generate(await files(named("null", "None"), named("null", "Keiner")))).rejects.toThrow("null: a word Java reserves, which can't name a string resource");
     await expect(generate(await files({ new: { builds: ["website"], text: "New" } }, { new: { builds: ["website"], text: "Neu" } }))).resolves.toBeDefined();
   });
 
