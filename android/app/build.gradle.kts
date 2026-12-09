@@ -21,15 +21,27 @@ android {
         targetSdk = 37
         versionName = providers.gradleProperty("boppin.versionName").get()
         versionCode = providers.gradleProperty("boppin.versionCode").get().toInt()
+        buildConfigField("String", "API_BASE", "\"${providers.gradleProperty("boppin.apiBase").get()}\"")
+        buildConfigField("boolean", "SCREENS_RUN", providers.gradleProperty("boppin.screensRun").get())
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Each test starts the boppin app as if newly installed: the orchestrator clears its data
+        // before every test. The test storage service carries the pictures to
+        // app/build/outputs/connected_android_test_additional_output/.
+        testInstrumentationRunnerArguments["clearPackageData"] = "true"
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
-    // Robolectric reads the app's resources as the device would, so a unit test sees which language a
-    // text comes in.
     testOptions {
+        execution = "ANDROIDX_TEST_ORCHESTRATOR"
+        animationsDisabled = true
+        // Robolectric reads the app's resources as the device would, so a unit test sees which language a
+        // text comes in.
         unitTests {
             isIncludeAndroidResources = true
         }
@@ -51,4 +63,13 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.services.storage)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    androidTestUtil(libs.androidx.test.orchestrator)
+    androidTestUtil(libs.androidx.test.services)
 }

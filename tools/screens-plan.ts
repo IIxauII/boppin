@@ -1,4 +1,5 @@
-// Whether an iOS Screens run takes its own pictures or compares another run's: the head of .github/workflows/ios-screens.yml.
+// Whether a boppin app's Screens run takes its own pictures or compares another run's: the heads of
+// .github/workflows/ios-screens.yml and android-screens.yml.
 
 /** A job and an artifact of a Screens run, as GitHub's API names them. */
 export interface Job {
@@ -28,32 +29,34 @@ export interface Lookups {
   runsOn(commit: string): Run[];
 }
 
+/** A boppin app, as its folder, its Screens workflow and its pictures are named. */
+export type App = "ios" | "android";
+
 export type Plan =
   /** `run` took the pictures, of `commit`. */
   | { path: "reuse"; run: number; commit: string; why: string }
   | { path: "full"; why: string };
 
-const REFERENCES_FILE = "ios/references.txt";
-// The workflow's jobs that take no pictures: every other job of a run is one of its passes.
-const NOT_A_PASS = ["plan", "compare"];
-// The compare job's step that fails on a screen that differs, as ios-screens.yml names it.
+// The workflows' jobs that take no pictures: every other job of a run is one of its passes.
+const NOT_A_PASS = ["affected", "plan", "compare"];
+// The compare job's step that fails on a screen that differs, as both Screens workflows name it.
 const COMPARISON_STEP = "Compare with the references";
-const picturesOf = (pass: string) => `ios-screens-pictures-${pass}`;
 
 /**
- * `head` is the PR branch's commit and `references` the line of its ios/references.txt, the commit the
+ * `head` is the PR branch's commit and `references` the line of its `<app>/references.txt`, the commit the
  * references were recorded from. When the two differ in that file alone, head's screens are that commit's,
- * so the pictures a run took of it are compared in place of the simulators taking them again. Anything
+ * so the pictures a run took of it are compared in place of the simulators or emulators taking them again. Anything
  * short of that is a full run, never a failure.
  */
-export function planScreens(head: string, references: string, look: Lookups): Plan {
-  if (references === "") return full(`${REFERENCES_FILE} names no references yet`);
+export function planScreens(app: App, head: string, references: string, look: Lookups): Plan {
+  const referencesFile = `${app}/references.txt`;
+  if (references === "") return full(`${referencesFile} names no references yet`);
   // Before it reaches git or GitHub: the line is the PR's to write.
-  if (!/^[0-9a-f]{40}$/.test(references)) return full(`${REFERENCES_FILE} names no commit by its full sha`);
+  if (!/^[0-9a-f]{40}$/.test(references)) return full(`${referencesFile} names no commit by its full sha`);
   try {
-    const others = look.changed(references, head).filter((file) => file !== REFERENCES_FILE);
+    const others = look.changed(references, head).filter((file) => file !== referencesFile);
     if (others.length > 0) {
-      return full(`this commit differs from ${references}, the references' commit, in more than ${REFERENCES_FILE}: ${listed(others)}`);
+      return full(`this commit differs from ${references}, the references' commit, in more than ${referencesFile}: ${listed(others)}`);
     }
     // The way out when a run's pictures differ from the references recorded from another run of that commit.
     const differed = look.runsOn(head).find(comparedAnotherRunsAndFailed);
@@ -62,13 +65,13 @@ export function planScreens(head: string, references: string, look: Lookups): Pl
     }
     const whyNot: string[] = [];
     for (const run of look.runsOn(references)) {
-      const why = whyNotReused(run);
+      const why = whyNotReused(run, app);
       if (why === undefined) {
         return {
           path: "reuse",
           run: run.id,
           commit: references,
-          why: `this commit differs from ${references}, the references' commit, only in ${REFERENCES_FILE}, so its screens are the ones run ${run.id} took of that commit`,
+          why: `this commit differs from ${references}, the references' commit, only in ${referencesFile}, so its screens are the ones run ${run.id} took of that commit`,
         };
       }
       whyNot.push(why);
@@ -84,8 +87,9 @@ function full(why: string): Plan {
   return { path: "full", why };
 }
 
-/** A run whose tests or accessibility audits failed proves nothing of its pictures, and an expired artifact has none. */
-function whyNotReused(run: Run): string | undefined {
+/** A run whose tests failed, or on iOS its accessibility audits, proves nothing of its pictures, and an expired artifact has none. */
+function whyNotReused(run: Run, app: App): string | undefined {
+  const picturesOf = (pass: string) => `${app}-screens-pictures-${pass}`;
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));
   if (passes.length === 0) return `run ${run.id} has no pass`;
   const failed = passes.find((job) => job.conclusion !== "success");
