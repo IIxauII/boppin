@@ -85,7 +85,7 @@ final class PrototypeOwnEntries: XCTestCase {
         let run = "first-safari-list"
         _ = await ask("run?name=\(run)")
         if let page = URL(string: "\(helper)/song?run=\(run)") {
-            openSafarisShareSheet(on: page, in: safari)
+            openTheSheetInSafari(on: page, in: safari)
             try? await Task.sleep(for: .seconds(2.5))
             await sweep(safari, run: run)
         }
@@ -144,7 +144,7 @@ final class PrototypeOwnEntries: XCTestCase {
     @MainActor private func openTheSecondShareSheet(run: String, way: String, in safari: XCUIApplication) async -> Bool {
         _ = await ask("run?name=\(run)")
         guard let page = URL(string: "\(helper)/song?run=\(run)&way=\(way)") else { return false }
-        openSafarisShareSheet(on: page, in: safari)
+        openTheSheetInSafari(on: page, in: safari)
         guard let tile = await reach("boppin", in: safari) else {
             snap(run, "0-no-boppin")
             XCTFail("boppin isn't in Safari's share sheet for \(run)")
@@ -275,7 +275,7 @@ final class PrototypeOwnEntries: XCTestCase {
         return true
     }
 
-    @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) {
+    @MainActor private func openTheSheetInSafari(on page: URL, in safari: XCUIApplication) {
         safari.launch()
         safari.open(page)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "Safari didn't open the page")
