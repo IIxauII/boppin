@@ -6,7 +6,7 @@ import { CATALOG } from "../src";
 import { IOS_ASSETS, iosMarkFiles, MARKS_FOLDER } from "../scripts/ios-marks.ts";
 
 // This is what makes `mise run check` fail on marks the script hasn't written yet.
-it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/catalog:ios-marks writes them)", () => {
+it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/catalog:marks writes them)", () => {
   const assets = fileURLToPath(IOS_ASSETS);
   const written = new Map(
     readdirSync(join(assets, MARKS_FOLDER), { recursive: true, withFileTypes: true })

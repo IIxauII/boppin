@@ -3,8 +3,8 @@ import type { MusicAppId } from "./catalog";
 // The brand marks and their colours are from Simple Icons (https://simpleicons.org, v16.38.0), with the
 // paths rounded to one decimal. Simple Icons' code is CC0 1.0; the marks stay their owners' trademarks. Simple Icons has no Amazon Music, Qobuz or QQ Music mark, so each
 // gets a plain record: Amazon Music and QQ Music in their colours, Qobuz in the page's ink.
-// boppin.de draws them from here; the iOS boppin app has them as files, which a change here must
-// rewrite: `mise run //libs/catalog:ios-marks`.
+// boppin.de draws them from here; the iOS and Android boppin apps have them as files, which a change
+// here must rewrite: `mise run //libs/catalog:marks`.
 
 // The circles alternate direction, so the default fill rule leaves the label gap and spindle hole open.
 const RECORD =

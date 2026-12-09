@@ -22,6 +22,6 @@ description = "Run the tests and print how much of each file they ran; line by l
 run = "pnpm run coverage"
 
 # The check fails until this has run after a change to the Catalog or its marks.
-[tasks.ios-marks]
-description = "Write the music apps' marks into the iOS boppin app's asset catalog"
-run = "node scripts/write-ios-marks.ts"
+[tasks.marks]
+description = "Write the music apps' marks into the iOS boppin app's asset catalog and the Android boppin app's drawables"
+run = "node scripts/write-marks.ts"

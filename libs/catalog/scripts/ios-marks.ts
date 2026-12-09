@@ -1,5 +1,5 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs
-// write-ios-marks.ts with nothing built.
+// write-marks.ts with nothing built.
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
