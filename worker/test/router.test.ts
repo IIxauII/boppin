@@ -1060,17 +1060,18 @@ describe("GET /privacy", () => {
   it("says a pasted link is kept without its sharing code, that typed words go to Deezer and into a trace, and that searches are limited by IP address", async () => {
     const { request } = setup();
     const page = await (await request("/privacy")).text();
-    expect(page).toContain("It is kept without its sharing code and with nothing that says who it came from.");
+    expect(page).toContain("It is kept without anything after its address, such as a sharing code, and with nothing that says who it came from.");
     expect(page).toContain("Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above.");
     expect(page).toContain("One request in ten also gets a trace of how long each step took, which can hold the words of a song search.");
-    expect(page).toContain("boppin uses this only to find faults and stop abuse, for example by limiting how often one IP address can search.");
+    expect(page).toContain("boppin uses this only to find faults and stop abuse, for example by limiting how many song searches one IP address can make.");
+    expect(page).toContain("receive song details and song links only, and Deezer the words of a song search, never anything about you.");
   });
 
   it("says nothing of how boppin works that is not about its reader", async () => {
     const { request } = setup();
     for (const language of ["en", "de"]) {
       const main = /<main[\s\S]*<\/main>/.exec(await (await request("/privacy", { headers: { "Accept-Language": language } })).text())?.[0] ?? "";
-      for (const detail of ["ISRC", "album", "Album", "log line", "Logzeile"]) expect(main).not.toContain(detail);
+      for (const detail of ["ISRC", "album", "Album", "log line", "Logzeile", "analytics", "Analyse", "one minute", "eine Minute"]) expect(main).not.toContain(detail);
       for (const section of ['id="bops"', 'id="song-search"', 'id="apps"', 'id="youtube"', 'id="changes"']) expect(main).not.toContain(section);
     }
   });
@@ -1114,10 +1115,10 @@ describe("the privacy page's language", () => {
     '<h3 id="saved-music-app">Deine gespeicherte Musik-App</h3>',
     "im Browser als Cookie namens <code>saved-music-app</code>, ein Jahr lang, und in einer boppin-App als Einstellung.",
     "so eine Aufzeichnung kann die Wörter einer Songsuche enthalten.",
-    "etwa indem es begrenzt, wie oft eine IP-Adresse suchen kann.",
+    "etwa indem es begrenzt, wie viele Songsuchen eine IP-Adresse machen kann.",
     "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
     '<h3 id="pasted">Was du einfügst, teilst oder tippst</h3>',
-    "Er wird ohne seinen Teilen-Code gespeichert und ohne etwas, das sagt, von wem er kommt.",
+    "Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt.",
     "Die boppin-Apps speichern dort noch ein paar weitere Einstellungen, etwa ob du die Folien beim ersten Öffnen gesehen hast.",
     "Cover werden direkt von der Musik-App geladen, von der sie kommen",
     "boppin nutzt die YouTube API Services, um Songs in YouTube Music zu finden.",
