@@ -117,7 +117,7 @@ final class PrototypeSeeThrough: XCTestCase {
     @MainActor private func once(_ run: Run, safari: XCUIApplication) async {
         _ = await ask("run?name=\(run.name)")
         guard let page = URL(string: "\(helper)/song?run=\(run.name)&\(run.asks)") else { return }
-        let entry = openSafarisShareSheet(on: page, in: safari)
+        let entry = shareSheetWithTheEntry(on: page, in: safari)
         if run.name.hasSuffix("-plain") { keepTree(of: safari, as: "\(run.name)-first-sheet") }
         guard entry.exists, entry.isHittable else {
             snap(run, "0-no-entry")
@@ -228,7 +228,7 @@ final class PrototypeSeeThrough: XCTestCase {
     /// Opens `page` in Safari and its share sheet, and brings the variant's entry into reach: a share entry in the
     /// row of apps, the action by opening the list of actions and scrolling to its end. Gives the entry back,
     /// waited for but not asserted.
-    @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) -> XCUIElement {
+    @MainActor private func shareSheetWithTheEntry(on page: URL, in safari: XCUIApplication) -> XCUIElement {
         let first = Self.needsLaunch
         Self.needsLaunch = false
         if first {
