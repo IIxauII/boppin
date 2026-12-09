@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.Build
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -14,6 +15,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,6 +39,23 @@ class ScreensTest {
 
     /** How long a pasted link waits for its answer: the first request from an emulator just booted can be slow. */
     private val answerTimeoutMillis = 30_000L
+
+    // Cleared with the app's data before each test. Without it Android 17 lets no connection reach the stand-in, and
+    // a paste ends in "No connection" (app/src/debug/AndroidManifest.xml). Older Android has no such permission.
+    @Before
+    fun reachTheStandIn() {
+        if (Build.VERSION.SDK_INT < 37) return
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
+    }
+
+    /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
+    @Test
+    fun theStandInServesTheSavedAnswers() {
+        if (picturesOnly) return
+        val request = Request.Builder().url("${BuildConfig.API_BASE}/api/v1/music-apps").build()
+        OkHttpClient().newCall(request).execute().use { assertEquals(200, it.code) }
+    }
 
     @Test
     fun thePasteBoxEmpty() {

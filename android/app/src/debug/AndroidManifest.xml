@@ -2,5 +2,9 @@
 <!-- The debug build alone, which the Android Screens workflow runs: release builds never allow plain http. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- The stand-in is on the emulator's local network, which Android 17 closes to an app targeting it unless this
+         runtime permission is granted: the UI tests grant it (ScreensTest.kt). The boppin app asks only boppin.de. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+
     <application android:networkSecurityConfig="@xml/stand_in" />
 </manifest>
