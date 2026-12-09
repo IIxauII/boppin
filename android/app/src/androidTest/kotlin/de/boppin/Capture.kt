@@ -29,7 +29,8 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
     activity.waitForAFrameOnScreen()
-    val picture = steadyPicture(screen)
+    // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
+    val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
     TestStorage().openOutputFile("android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
@@ -50,15 +51,27 @@ private fun ComponentActivity.waitForAFrameOnScreen() {
     check(committed.await(30, TimeUnit.SECONDS)) { "no frame reached the screen in 30 s" }
 }
 
-/** The window's picture once two taken a moment apart are the same, the screen having caught up. */
+/**
+ * The window's picture once three taken half a second apart are the same, the screen having caught
+ * up: a stalled frame has stood on the emulator's screen for most of a second.
+ */
 private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap {
-    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    var last = checkNotNull(automation.takeScreenshot(activity.window)) { "no picture of $screen" }
-    repeat(20) {
+    var last = picture(screen)
+    var same = 1
+    repeat(30) {
         Thread.sleep(500)
-        val next = checkNotNull(automation.takeScreenshot(activity.window)) { "no picture of $screen" }
-        if (next.sameAs(last)) return next
-        last = next
+        val next = picture(screen)
+        if (next.sameAs(last)) {
+            next.recycle()
+            if (++same == 3) return last
+        } else {
+            last.recycle()
+            last = next
+            same = 1
+        }
     }
-    error("$screen kept changing for 10 s")
+    error("$screen kept changing for 15 s")
 }
+
+private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =
+    checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }

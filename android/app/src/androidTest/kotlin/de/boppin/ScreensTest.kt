@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -134,9 +135,12 @@ class ScreensTest {
             instrumentation.runOnMainSync {
                 shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
             }
-            if (shown) break
+            if (shown) {
+                compose.waitForIdle()
+                return
+            }
             Thread.sleep(100)
         }
-        compose.waitForIdle()
+        Log.w("ScreensTest", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
     }
 }
