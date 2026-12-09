@@ -54,15 +54,26 @@ tasks.withType<Test>().configureEach {
     testLogging {
         exceptionFormat = TestExceptionFormat.FULL
     }
+    // The unit tests read the Worker's saved answers and the rule cases where they live, in the repo's libs/
+    // (root CLAUDE.md, "Saved answers"): a changed one runs them again.
+    val repoLibs = rootProject.layout.projectDirectory.dir("../libs")
+    inputs.files(fileTree(repoLibs) { include("*/answers/**", "*/cases/**") }).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
 }
 
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -1,0 +1,165 @@
+package de.boppin
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
+
+class PasteBoxTest {
+    /** What each paste sent, in order. */
+    private val pasted = mutableListOf<String>()
+
+    /** A Paste box whose pastes all end in the saved answer at `path`. */
+    private fun TestScope.pasteBox(path: String): PasteBox =
+        PasteBox(this) { text ->
+            pasted += text
+            Answers.paste(path, text)
+        }
+
+    private fun made(path: String) = PasteBox.State.Made(Answers.bop(path), looking = true)
+
+    @Test
+    fun aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            box.changed("", LINK)
+            advanceUntilIdle()
+            assertEquals(made(NEW_SONG), box.state.value)
+            assertEquals(listOf(LINK), pasted)
+        }
+
+    @Test
+    fun aLinkPastedOverAnotherBopsAtOnce() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            box.changed("https://music.apple.com/de/album/x/1559885420?i=1559885421", LINK)
+            advanceUntilIdle()
+            assertEquals(made(NEW_SONG), box.state.value)
+        }
+
+    @Test
+    fun aLinkTypedALetterAtATimeWaitsForReturn() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            for (end in 1..LINK.length) box.changed(LINK.take(end - 1), LINK.take(end))
+            advanceUntilIdle()
+            assertEquals(PasteBox.State.Ready, box.state.value)
+            box.submit(LINK)
+            advanceUntilIdle()
+            assertEquals(made(NEW_SONG), box.state.value)
+            assertEquals(listOf(LINK), pasted)
+        }
+
+    @Test
+    fun returnOnWordsOrAnEmptyBoxSendsNothing() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            box.submit("   ")
+            box.submit("never gonna give you up")
+            advanceUntilIdle()
+            assertEquals(PasteBox.State.Ready, box.state.value)
+            assertTrue(pasted.isEmpty())
+        }
+
+    @Test
+    fun aRefusalShowsUnderTheBoxWithTryAgainOnlyWhereItCanHelp() =
+        runTest {
+            val box = pasteBox("paste/answers/saved/v1/bops/not-a-source-music-app.json")
+            box.changed("", "https://tidal.com/track/1")
+            advanceUntilIdle()
+            assertEquals("notASourceMusicApp", (box.state.value as PasteBox.State.Refused).refusal.code)
+            assertFalse(box.canTryAgain)
+            box.tryAgain()
+            advanceUntilIdle()
+            assertEquals(listOf("https://tidal.com/track/1"), pasted)
+        }
+
+    @Test
+    fun tryAgainSendsTheSamePasteOnceMore() =
+        runTest {
+            val box = pasteBox("paste/answers/saved/v1/bops/music-app-not-answering.json")
+            box.changed("", LINK)
+            advanceUntilIdle()
+            assertTrue(box.canTryAgain)
+            box.tryAgain()
+            advanceUntilIdle()
+            assertEquals(listOf(LINK, LINK), pasted)
+            assertTrue(box.state.value is PasteBox.State.Refused)
+        }
+
+    @Test
+    fun aRefusalGoesOnceTheBoxChanges() =
+        runTest {
+            val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
+            box.changed("", LINK)
+            advanceUntilIdle()
+            box.changed(LINK, LINK.dropLast(1))
+            assertEquals(PasteBox.State.Ready, box.state.value)
+        }
+
+    @Test
+    fun aSecondPasteWhileBoppingIsNotSent() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            box.changed("", LINK)
+            box.changed(LINK, "")
+            box.changed("", LINK)
+            box.submit(LINK)
+            advanceUntilIdle()
+            assertEquals(listOf(LINK), pasted)
+        }
+
+    @Test
+    fun backFromTheBopPageTheBoxIsReady() =
+        runTest {
+            val box = pasteBox(NEW_SONG)
+            box.changed("", LINK)
+            advanceUntilIdle()
+            box.leftBopPage()
+            assertEquals(PasteBox.State.Ready, box.state.value)
+        }
+
+    /**
+     * The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
+     * anything else gets none.
+     */
+    @Test
+    fun whatArrivingTextDoesFollowsTheLinkRowRuleCases() {
+        val cases = Answers.file("paste/cases/link-row.json").getValue("cases").jsonArray
+        assertTrue(cases.size > 10)
+        val then = mapOf(
+            "bop" to PasteBoxRules.OnArrival.Bop,
+            "link row" to PasteBoxRules.OnArrival.LinkRow,
+            "isrc row" to PasteBoxRules.OnArrival.IsrcRow,
+            "no row" to PasteBoxRules.OnArrival.NoRow,
+        )
+        for (case in cases.map { it.jsonObject }) {
+            val text = case.getValue("text").jsonPrimitive.content
+            val arrived = case.getValue("arrived").jsonPrimitive.content
+            assertEquals("$text, $arrived", then.getValue(case.getValue("then").jsonPrimitive.content), PasteBoxRules.onArrival(text, pasted = arrived == "pasted"))
+        }
+    }
+
+    @Test
+    fun aPasteIsAnEditThatPutsInMoreThanOneCharacter() {
+        val edits = listOf(
+            Triple("", LINK, true),
+            Triple("https://tidal.com/track/1", LINK, true),
+            Triple("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQD", LINK, false),
+            Triple("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ", LINK, false),
+            Triple("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC/", LINK, false),
+            Triple("never", "never gonna", true),
+            Triple("", "x", false),
+        )
+        for ((old, new, pasted) in edits) assertEquals("$old → $new", pasted, PasteBoxRules.arrivedPasted(old, new))
+    }
+}
