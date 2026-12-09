@@ -8,7 +8,7 @@ html.proto{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0
    so nothing is in the page's flow and nothing moves unless a rule below moves it.
    --rest is the box's bottom edge above the screen's (over the footer's links), --bt its top edge. */
 html.stage{--H:100dvh;--rest:calc(82px + var(--sab));--bt:calc(var(--H) - var(--rest) - 66px)}
-html.stage,html.stage body{height:100%;overflow:hidden}
+html.stage,html.stage body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.stage body{min-height:0;display:block;
   --d:max(280px,min(480px,calc(var(--bt) + 24px - var(--H)*.36)));--x:calc(100vw - var(--d)*.7);--y:calc(var(--bt) + 24px - var(--d))}
 html.stage body.landing .wrap{position:fixed;left:0;top:0;width:100%;max-width:none;height:var(--H);margin:0;padding:0;display:block}
@@ -25,8 +25,11 @@ html.stage.kb .foot{opacity:0;visibility:hidden}
 /* script: proto.js sets --kbo, how much of --H the keyboard covers, and --pan, how far the browser
    has pushed the page up to show the box, which every part is moved back down by. */
 html.f-script body.landing .wrap,html.f-script .foot,html.f-script .deck,html.f-script .px,html.f-script .px-panel{translate:0 var(--pan,0px)}
+html.f-script.gliding body.landing .wrap,html.f-script.gliding .px,html.f-script.gliding .px-panel{transition:translate .25s ease-in-out}
+html.f-script.gliding .foot{transition:translate .25s ease-in-out,opacity .2s ease}
+html.f-script.gliding .deck{transition:translate .25s ease-in-out,transform .6s cubic-bezier(.2,.8,.2,1)}
 html.f-script .convert{position:absolute;bottom:var(--rest);transition:bottom .28s cubic-bezier(.2,.8,.2,1)}
-html.f-script.kb .convert{bottom:calc(var(--kbo,0px) + 8px)}
+html.f-script.kb .convert{bottom:calc(var(--kbo,0px) + var(--gap,8px))}
 
 /* meta: the keyboard shrinks the layout, so a box fixed to its bottom edge is above the keyboard
    with no script. proto.js only says when (.kb) and keeps --H at the height without a keyboard. */
@@ -36,6 +39,13 @@ html.f-meta.kb .convert{bottom:8px}
 /* top: no keyboard geometry. The box goes under the top row once it is used. */
 html.f-top .convert{position:absolute;top:var(--bt);transition:top .28s cubic-bezier(.2,.8,.2,1)}
 html.f-top.kb .convert{top:calc(var(--sat) + 56px)}
+/* A tap puts the box at the top at once (.snap), so it is there when it takes focus: a copy fades
+   where it rested and the box settles in from just below its place. */
+html.snap .convert{transition:none}
+html.f-top.pop .field{animation:px-pop .24s cubic-bezier(.2,.8,.2,1)}
+.px-ghost{position:fixed;z-index:20;margin:0;pointer-events:none;animation:px-fade .24s ease-out forwards}
+@keyframes px-pop{from{transform:translateY(18px)}}
+@keyframes px-fade{to{opacity:0;transform:translateY(-22px)}}
 
 /* scroll: the page as it flows, the box at its foot, and the browser brings it into view. */
 html.f-scroll body{--bt:calc(100dvh - 148px - var(--sab));

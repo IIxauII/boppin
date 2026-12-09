@@ -11,6 +11,7 @@
 //   top     fallback: the box goes to the top once it is used, Suggestions below it
 //   scroll  fallback: the box rests low and the browser scrolls it into view
 //   today   the page as it is on main
+//   lab     not a design: one way of bringing the box up per tap, to learn what the browser does
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderLanding, renderSuggestions, SUGGESTED_ROWS } from "../../checks/render";
@@ -29,12 +30,14 @@ const rows = (await renderSuggestions("blinding lights", SUGGESTED_ROWS)).body;
 
 const HEAD = `<script>
 (function () {
-  var forms = ["script", "meta", "top", "scroll", "today"];
+  var forms = ["script", "meta", "top", "scroll", "today", "lab"];
   var form = new URLSearchParams(location.search).get("form");
   if (forms.indexOf(form) < 0) form = "script";
   window.PROTO_FORM = form;
-  var stage = form === "script" || form === "meta" || form === "top", up = form === "script" || form === "meta" || form === "scroll";
-  document.documentElement.className = "proto f-" + form + (stage ? " stage" : "") + (up ? " up" : "");
+  // The lab is the script form's page, with one way of bringing the box up per tap.
+  var look = form === "lab" ? "script" : form;
+  var stage = look === "script" || look === "meta" || look === "top", up = look === "script" || look === "meta" || look === "scroll";
+  document.documentElement.className = "proto f-" + look + (form === "lab" ? " f-lab" : "") + (stage ? " stage" : "") + (up ? " up" : "");
   // Written while the head is parsed, so the browser reads it as it reads a page's own viewport setting.
   document.write('<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover' + (form === "meta" ? ", interactive-widget=resizes-content" : "") + '">');
 })();
