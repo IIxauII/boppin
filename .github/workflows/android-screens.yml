@@ -135,6 +135,8 @@ jobs:
       # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
+      # Named, so avdmanager writes the device where the emulator looks for it.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,6 +196,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd screens -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
             > "$OUT/emulator.log" 2>&1 &
+          echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
       - name: Build the boppin app and its UI tests
@@ -207,8 +210,12 @@ jobs:
       - name: Ready the emulator
         timeout-minutes: 10
         run: |
-          adb wait-for-device
-          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
+            sleep 2
+          done
+          echo "Booted after $SECONDS seconds of this step."
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
