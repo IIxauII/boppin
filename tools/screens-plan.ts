@@ -1,5 +1,5 @@
-// Whether a boppin app's Screens run takes its own pictures or compares another run's: the head of
-// .github/workflows/ios-screens.yml.
+// Whether a boppin app's Screens run takes its own pictures or compares another run's: the heads of
+// .github/workflows/ios-screens.yml and android-screens.yml.
 
 /** A job and an artifact of a Screens run, as GitHub's API names them. */
 export interface Job {
@@ -45,7 +45,7 @@ const COMPARISON_STEP = "Compare with the references";
 /**
  * `head` is the PR branch's commit and `references` the line of its `<app>/references.txt`, the commit the
  * references were recorded from. When the two differ in that file alone, head's screens are that commit's,
- * so the pictures a run took of it are compared in place of the simulators taking them again. Anything
+ * so the pictures a run took of it are compared in place of the simulators or emulators taking them again. Anything
  * short of that is a full run, never a failure.
  */
 export function planScreens(app: App, head: string, references: string, look: Lookups): Plan {
@@ -87,7 +87,7 @@ function full(why: string): Plan {
   return { path: "full", why };
 }
 
-/** A run whose tests or accessibility audits failed proves nothing of its pictures, and an expired artifact has none. */
+/** A run whose tests failed, or on iOS its accessibility audits, proves nothing of its pictures, and an expired artifact has none. */
 function whyNotReused(run: Run, app: App): string | undefined {
   const picturesOf = (pass: string) => `${app}-screens-pictures-${pass}`;
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));

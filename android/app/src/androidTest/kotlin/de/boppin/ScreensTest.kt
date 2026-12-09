@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
  *
  * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
- * `if (picturesOnly) return`. Each test starts the app as if newly installed (`build.gradle.kts`).
+ * `if (picturesOnly) return`. Each test starts the app as if newly installed (`app/build.gradle.kts`).
  */
 @RunWith(AndroidJUnit4::class)
 class ScreensTest {

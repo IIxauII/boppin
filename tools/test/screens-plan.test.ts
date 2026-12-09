@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Job, type Lookups, planScreens, type Run } from "../screens-plan.ts";
+import { type App, type Job, type Lookups, planScreens, type Run } from "../screens-plan.ts";
 
 const HEAD = "b".repeat(40);
 const REFERENCES = "a".repeat(40);
 const PASSES = ["light", "dark"];
 
 /** A run as GitHub lists it: it found the app affected, its passes all succeeded and saved their pictures, its comparison failed. */
-function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}, app = "ios"): Run {
+function run(id: number, change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {}, app: App = "ios"): Run {
   const jobs: Job[] = [
     { name: "affected", conclusion: "success", failedSteps: [] },
     ...PASSES.map((name) => ({ name, conclusion: "success", failedSteps: [] })),
