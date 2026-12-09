@@ -1,0 +1,125 @@
+# PROTOTYPE for #262, "Does the picked motion hold up in the iOS boppin app?". Throwaway: never merged.
+# Films the picked motion in the boppin app on a simulator, one video a scene (ios/UITests/MotionTests.swift).
+# The app is built to move, unlike a Screens run's, and talks to the stand-in, which the UI test also asks to hold
+# an answer and to start and stop each video. Three phases on one simulator: as it boots, then with Reduce Motion
+# on, then with Prefer Cross-Fade Transitions on as well.
+# Runs on every push to the prototype's PR, so the `screens` label, which would start a Screens run of screens that
+# all differ, is never put on it.
+name: iOS Motion (prototype)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-motion-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  motion:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVICE: iPhone 17
+      RUNTIME: iOS 27.2
+      STAND_IN: http://localhost:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+        with:
+          install_args: node
+
+      - name: Start the stand-in server
+        run: |
+          mkdir -p "$OUT/videos"
+          echo "$SHA" > "$OUT/commit.txt"
+          PROTOTYPE_VIDEOS="$OUT/videos" node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      # Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record turns and moves.
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
+          udid="$(xcrun simctl create boppin-motion "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance light
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+          which ffmpeg || echo "no ffmpeg on this runner"
+
+      # Each phase is one run of MotionTests, which films its scenes itself. A phase that fails doesn't stop the
+      # next. The simulator restarts after a setting changes, so every process reads it.
+      - name: Film the scenes
+        id: film
+        timeout-minutes: 40
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
+          failed=""
+          phase() {
+            xcrun simctl status_bar "$UDID" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+              --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+            TEST_RUNNER_PHASE="$1" TEST_RUNNER_STAND_IN="$STAND_IN" \
+              xcodebuild test-without-building \
+              -xctestrun "$xctestrun" \
+              -destination "id=$UDID" \
+              -only-testing:UITests/MotionTests \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 240 2>&1 | tee "$OUT/xcodebuild-$1.log" || failed="$failed $1"
+            curl --silent --max-time 20 "$STAND_IN/prototype?stop=1" || true
+            xcrun simctl spawn "$UDID" log show --last 20m --style compact --predicate 'subsystem == "boppin.prototype"' > "$OUT/app-$1.log" 2>&1 || true
+          }
+          restart() {
+            xcrun simctl shutdown "$UDID"
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+          }
+          phase motion
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
+          restart
+          phase reduce-motion
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionReduceSlideTransitionsPreference -bool YES
+          restart
+          phase reduce-motion-cross-fade
+          ls -l "$OUT/videos"
+          grep -h "MOTION" "$OUT"/xcodebuild-*.log | sort -u | tee -a "$GITHUB_STEP_SUMMARY" || true
+          [ -z "$failed" ] || { echo "::error::Failed phases:$failed"; exit 1; }
+
+      - name: Save the videos and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion
+          path: out/
+          if-no-files-found: error

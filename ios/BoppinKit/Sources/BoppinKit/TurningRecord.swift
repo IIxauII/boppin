@@ -8,18 +8,23 @@ import SwiftUI
 public struct TurningRecord: View {
     let playing: Bool
     var label: Image?
-    @State private var turntable = Turntable()
+    // PROTOTYPE #262: a turntable from outside, so the record that takes over from another starts at its angle.
+    let shared: Turntable?
+    @State private var own = Turntable()
     @State private var tapped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(playing: Bool, label: Image? = nil) {
+    public init(playing: Bool, label: Image? = nil, turntable: Turntable? = nil) {
         self.playing = playing
         self.label = label
+        shared = turntable
     }
+
+    private var turntable: Turntable { shared ?? own }
 
     public var body: some View {
         Group {
-            if BuildSettings.main.screensRun || reduceMotion {
+            if BuildSettings.main.screensRun || reduceMotion || PrototypeMotion.reduced {
                 RecordFace(degrees: 0, label: label)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
@@ -117,6 +122,7 @@ private struct RecordFace: View {
 }
 
 extension Color {
+    // PROTOTYPE #262: `PrototypeMotion` is in Record.swift.
     /// boppin.de's `--vinyl`.
     public static let vinyl = Color(red: 11 / 255, green: 11 / 255, blue: 11 / 255)
 }

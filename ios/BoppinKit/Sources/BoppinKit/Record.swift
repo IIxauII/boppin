@@ -49,6 +49,11 @@ public struct Dust: Equatable, Sendable {
     }
 }
 
+/// PROTOTYPE #262: Reduce Motion as a UI test asks for it, where the simulator's own setting can't be switched.
+public enum PrototypeMotion {
+    public static let reduced = ProcessInfo.processInfo.environment["PROTOTYPE_REDUCE_MOTION"] == "YES"
+}
+
 /// How fast boppin.de's record turns (`RECORD` in ../website/src/scripts.ts): slowly while idle, fast while a
 /// paste converts or after a tap, easing between the two. Ask it for the angle once a frame.
 public final class Turntable {
@@ -61,6 +66,13 @@ public final class Turntable {
     private var last: Date?
 
     public init() {}
+
+    /// PROTOTYPE #262: carries on where `other` is, for the record that takes over from another's.
+    public func take(from other: Turntable) {
+        speed = other.speed
+        degrees = other.degrees
+        last = other.last
+    }
 
     /// The angle at `now` in degrees, the speed eased towards `goal` since the frame before.
     public func angle(at now: Date, goal: Double) -> Double {

@@ -9,17 +9,33 @@ struct BopPage: View {
     @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
+    let arrival: Arrival
+    /// PROTOTYPE #262: false until a Claimed link's page has grown around the record that waited for it.
+    @State private var grown: Bool
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
 
-    init(bop: Bop, looking: Bool, maker: Bool) {
-        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker)
+    /// PROTOTYPE #262: how the page's record gets to where it rests.
+    enum Arrival {
+        /// As today: it slides out from behind the sleeve.
+        case plain
+        /// A paste's bop: the record above the navigation lands, and this page's record takes over from it, half out.
+        case afterFlight
+        /// A Claimed link's bop, read in the screen that showed the record waiting: the page grows around that
+        /// record, which then lands as a paste's does.
+        case grows
+    }
+
+    init(bop: Bop, looking: Bool, maker: Bool, arrival: Arrival = .plain) {
+        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker, arrival: arrival)
     }
 
     /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.
-    init(liveBop: LiveBop, maker: Bool) {
+    init(liveBop: LiveBop, maker: Bool, arrival: Arrival = .plain) {
         _liveBop = State(initialValue: liveBop)
         self.maker = maker
+        self.arrival = arrival
+        _grown = State(initialValue: arrival != .grows)
     }
 
     var body: some View {
@@ -32,7 +48,7 @@ struct BopPage: View {
             : AnyLayout(HStackLayout(spacing: 14))
         ScrollView {
             VStack(spacing: 0) {
-                CoverAndRecord(bop: bop, passOn: passOn)
+                CoverAndRecord(bop: bop, passOn: passOn, arrival: arrival, grown: grown)
                     .padding(.bottom, 28)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bop.title)
@@ -65,8 +81,10 @@ struct BopPage: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(Text(Texts.listenOn))
                 }
+                .opacity(grown ? 1 : 0)
                 BopPageFooter()
                     .padding(.top, 28)
+                    .opacity(grown ? 1 : 0)
             }
             .padding(.horizontal, 20)
             .padding(.top, 28)
@@ -78,6 +96,9 @@ struct BopPage: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await liveBop.listen() }
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.35 * Prototype.slow)) { grown = true }
+        }
     }
 }
 
@@ -92,24 +113,55 @@ struct BopPage: View {
 private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
+    let arrival: BopPage.Arrival
+    let grown: Bool
     @State private var spinning = false
     @State private var copies = 0
-    // Slides out from behind the sleeve as on boppin.de, except in a Screens run.
-    @State private var recordOut = BuildSettings.main.screensRun
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // Slides out from behind the sleeve as on boppin.de, except in a Screens run. PROTOTYPE #262: after a flight it
+    // is half out from the start, where the record above the navigation lands.
+    @State private var recordOut: Bool
+    /// PROTOTYPE #262: when a Claimed link's record started to land, while it does.
+    @State private var settling: Date?
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(RecordFlight.self) private var flight
+    @Environment(CoverArt.self) private var covers
+
+    private var reduceMotion: Bool { systemReduceMotion || PrototypeMotion.reduced }
+    /// The record above the navigation is this page's record for now.
+    private var recordIsAbove: Bool {
+        switch arrival {
+        case .plain: false
+        case .afterFlight: flight.kind == .landing
+        case .grows: flight.kind == .claimed
+        }
+    }
+
+    init(bop: Bop, passOn: PassOn, arrival: BopPage.Arrival, grown: Bool) {
+        self.bop = bop
+        self.passOn = passOn
+        self.arrival = arrival
+        self.grown = grown
+        _recordOut = State(initialValue: BuildSettings.main.screensRun || arrival == .afterFlight)
+    }
 
     var body: some View {
-        RetryingCover(url: bop.cover) { art in
+        RetryingCover(url: bop.cover) { loaded in
+            // The cover the flying record already shows, so the label doesn't change at the hand-over.
+            let art = loaded ?? (arrival == .plain ? nil : covers.image(bop.cover))
             GeometryReader { geometry in
                 let side = geometry.size.width
                 let record = side * 0.94
                 ZStack(alignment: .topLeading) {
-                    TurningRecord(playing: spinning, label: art)
-                        .frame(width: record, height: record)
-                        .offset(x: side * 0.03 + record * (spinning ? 0.42 : recordOut ? 0.26 : 0), y: side * 0.03)
-                        .allowsHitTesting(false)
+                    if !recordIsAbove {
+                        ownRecord(art, side: side, record: record)
+                    }
                     Sleeve(art: art)
                         .frame(width: side, height: side)
+                        .background {
+                            if arrival != .plain { SleeveProbe(flight: flight) }
+                        }
+                        .scaleEffect(grown ? 1 : 0.92)
+                        .opacity(grown ? 1 : 0)
                 }
                 .copiedFlash(after: copies, alignment: .bottom, y: -14)
                 .contentShape(Rectangle())
@@ -126,7 +178,49 @@ private struct CoverAndRecord: View {
         // boppin.de's `min(76%, 300px)` of the page's column.
         .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
         .onAppear {
-            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
+            switch arrival {
+            case .plain:
+                withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
+            case .afterFlight:
+                covers.load(bop.cover)
+            case .grows:
+                covers.load(bop.cover)
+                if reduceMotion {
+                    recordOut = true
+                } else if !recordIsAbove {
+                    settling = Date()
+                }
+            }
+        }
+        // The bop was read while the record was still rising over the push: it lands once this page has it.
+        .onChange(of: recordIsAbove) { _, above in
+            if arrival == .grows, !above, !recordOut, settling == nil, !reduceMotion { settling = Date() }
+        }
+        .task(id: settling) {
+            guard settling != nil else { return }
+            try? await Task.sleep(for: .seconds((Landing.lasts + 0.05) * Prototype.slow))
+            guard !Task.isCancelled else { return }
+            recordOut = true
+            settling = nil
+        }
+    }
+
+    /// PROTOTYPE #262: the record of the flight's turntable, so it carries on at the angle it was handed over at.
+    @ViewBuilder private func ownRecord(_ art: Image?, side: Double, record: Double) -> some View {
+        let table = arrival == .plain ? nil : flight.turntable
+        if let settling {
+            TimelineView(.animation) { timeline in
+                let out = Landing.out(at: timeline.date.timeIntervalSince(settling) / Prototype.slow)
+                TurningRecord(playing: false, label: art, turntable: table)
+                    .frame(width: record, height: record)
+                    .offset(x: side * 0.03 + record * out, y: side * 0.03)
+            }
+            .allowsHitTesting(false)
+        } else {
+            TurningRecord(playing: spinning, label: art, turntable: table)
+                .frame(width: record, height: record)
+                .offset(x: side * 0.03 + record * (spinning ? 0.42 : recordOut ? 0.26 : 0), y: side * 0.03)
+                .allowsHitTesting(false)
         }
     }
 

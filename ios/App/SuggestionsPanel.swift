@@ -7,10 +7,9 @@ import UIKit
 /// puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
-    let pick: (String) -> Void
-    private let keyboard = Keyboard.shared
+    /// PROTOTYPE #262: the link, and for a Suggestion its song, which the box and the record's label show.
+    let pick: (String, Suggestion?) -> Void
     @State private var rowsHeight = 0.0
-    @State private var top = 0.0
 
     var body: some View {
         Group {
@@ -19,8 +18,9 @@ struct SuggestionsPanel: View {
                 EmptyView()
             case .songs(let songs):
                 rows {
-                    ForEach(songs, id: \.self) { song in
-                        RowButton(action: { pick(song.link) }) {
+                    // PROTOTYPE #262: above the box, the best match next to it.
+                    ForEach(songs.reversed(), id: \.self) { song in
+                        RowButton(action: { pick(song.link, song) }) {
                             Cover(url: song.cover)
                             RowText(title: song.title, artist: song.artist, album: song.album)
                         }
@@ -28,7 +28,7 @@ struct SuggestionsPanel: View {
                 }
             case .linkRow(let link, let isrc):
                 rows {
-                    RowButton(action: { pick(link) }) {
+                    RowButton(action: { pick(link, nil) }) {
                         Image(systemName: "link")
                             .scaledFont(size: 18, weight: .semibold, relativeTo: .body)
                             .frame(width: 44, height: 44)
@@ -44,18 +44,17 @@ struct SuggestionsPanel: View {
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
-        .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
     }
 
-    /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de. The
-    /// screen doesn't scroll, so with the keyboard away the rows stop above the home indicator.
+    /// PROTOTYPE #262: as tall as its rows, or as the room between the top row and the box when that is less; the
+    /// rows then scroll, starting at the best match.
     private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let room = max(120, keyboard.visibleBottom - top - 6 - 6 - 8)
-        return ScrollView {
+        ScrollView {
             VStack(spacing: 0, content: content)
                 .onGeometryChange(for: Double.self) { $0.size.height } action: { rowsHeight = $0 }
         }
-        .frame(height: min(rowsHeight, room))
+        .frame(maxHeight: max(rowsHeight, 56))
+        .defaultScrollAnchor(.bottom)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.immediately)
         .accessibilityElement(children: .contain)

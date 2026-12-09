@@ -7,8 +7,12 @@ struct BoppinApp: App {
     @State private var claimed: ClaimedLinkOpening?
     @State private var savedMusicApp: SavedMusicApp
     @State private var firstOpen: FirstOpen
+    // PROTOTYPE #262: the record drawn above the NavigationStack, and the covers it shares with the screens.
+    @State private var flight = RecordFlight()
+    @State private var covers = CoverArt()
 
     init() {
+        _ = Prototype.launched
         let saved = Self.savedMusicAppAtLaunch()
         _savedMusicApp = State(initialValue: saved)
         _firstOpen = State(initialValue: Self.firstOpenAtLaunch(saved: saved))
@@ -22,6 +26,9 @@ struct BoppinApp: App {
                     ShareEntryForScreens(shared: shared)
                 } else {
                     PasteScreen(box: pasteBox, claimed: $claimed)
+                        .overlay { FlightOverlay() }
+                        .environment(flight)
+                        .environment(covers)
                         .firstOpenSlides()
                         .watchesComingBack()
                         .environment(savedMusicApp)
@@ -42,7 +49,11 @@ struct BoppinApp: App {
     /// the boppin app relaunches it.
     private static func savedMusicAppAtLaunch() -> SavedMusicApp {
         let saved = SavedMusicApp()
-        if BuildSettings.main.screensRun, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
+        if let musicApp = Prototype.savedMusicApp {
+            saved.save(musicApp)
+            return saved
+        }
+        if BuildSettings.main.screensRun || Prototype.on, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
             saved.clear()
         }
         return saved
@@ -52,7 +63,7 @@ struct BoppinApp: App {
     /// another test's screen; the slides' own test launches with `BOPPIN_FIRST_OPEN=YES` to start as a new person.
     private static func firstOpenAtLaunch(saved: SavedMusicApp) -> FirstOpen {
         let firstOpen = FirstOpen(saved: saved)
-        if BuildSettings.main.screensRun {
+        if BuildSettings.main.screensRun || Prototype.on {
             firstOpen.reset(asNew: ProcessInfo.processInfo.environment["BOPPIN_FIRST_OPEN"] == "YES")
         }
         return firstOpen

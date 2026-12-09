@@ -1,3 +1,4 @@
+import { type ChildProcess, spawn } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -27,6 +28,56 @@ interface DropsConnection {
 interface NamedAnswer {
   name: string;
   answer: SavedAnswer;
+}
+
+// PROTOTYPE for #262, never merged: what a UI test of the motion sets through `GET /prototype?…`, so one test
+// run films each scene with its own wait. `hold` is the seconds every bop answer without a hold of its own is held,
+// `answer` the answer a paste that names none gets, `record` the name of a video of the booted simulator to start
+// in the folder PROTOTYPE_VIDEOS names, and `stop` ends that video.
+const prototype: { hold: number; answer: string | null; recording: ChildProcess | null } = { hold: 0, answer: null, recording: null };
+
+async function prototypeControl(query: URLSearchParams): Promise<string> {
+  const hold = query.get("hold");
+  if (hold !== null) prototype.hold = Number(hold) || 0;
+  if (query.has("answer")) prototype.answer = query.get("answer") || null;
+  if (query.has("stop") || query.has("record")) await stopRecording();
+  const name = query.get("record");
+  if (name !== null && /^[a-z0-9-]+$/.test(name)) await startRecording(name);
+  return `hold ${prototype.hold}, answer ${prototype.answer}, recording ${prototype.recording !== null}`;
+}
+
+/** Answers once simctl says it records, or after 8 s. */
+function startRecording(name: string): Promise<void> {
+  const file = join(process.env.PROTOTYPE_VIDEOS ?? ".", `${name}.mp4`);
+  const recording = spawn("xcrun", ["simctl", "io", "booted", "recordVideo", "--codec=h264", "--force", file], { stdio: ["ignore", "ignore", "pipe"] });
+  prototype.recording = recording;
+  return new Promise((done) => {
+    const timer = setTimeout(done, 8000);
+    const started = () => {
+      clearTimeout(timer);
+      done();
+    };
+    recording.stderr.on("data", (said: Buffer) => {
+      if (said.toString().includes("Recording started")) started();
+    });
+    recording.once("error", started);
+    recording.once("exit", started);
+  });
+}
+
+/** SIGINT, so simctl finishes the file instead of leaving it unplayable. */
+function stopRecording(): Promise<void> {
+  const recording = prototype.recording;
+  prototype.recording = null;
+  if (recording === null || recording.exitCode !== null) return Promise.resolve();
+  return new Promise((done) => {
+    const timer = setTimeout(done, 15000);
+    recording.once("exit", () => {
+      clearTimeout(timer);
+      done();
+    });
+    recording.kill("SIGINT");
+  });
 }
 
 /** The host of a pasted link that names an answer, for a request several answers share. */
@@ -70,8 +121,15 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   const log = (line: string) => options.log?.(`${new Date().toISOString().slice(11, 23)} ${line}`);
   const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const asked = `${request.method} ${request.url}`;
+    if (request.url?.startsWith("/prototype?")) {
+      const said = await prototypeControl(new URL(request.url, "http://stand-in.test").searchParams);
+      log(`prototype: ${said}`);
+      response.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" });
+      response.end(said);
+      return;
+    }
     const text = textIn(await bodyOf(request));
-    const named = namedIn(text);
+    const named = namedIn(text) ?? (asked === "POST /api/v1/bops" ? prototype.answer : null);
     const words = wordsIn(text);
     const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
     const matching = answers.filter(fits);
@@ -91,7 +149,7 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     const status = found?.status ?? 404;
     const body = found ? found.body : { standIn: `No saved answer for ${asked} in ${country}` };
     log(`${status} ${asked}`);
-    const hold = found?.holdSeconds ?? 0;
+    const hold = found?.holdSeconds ?? (request.url?.startsWith("/api/v1/bops") ? prototype.hold : 0);
     if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold * 1000));
     // The boppin app may have given up and closed the request meanwhile.
     if (response.destroyed) return;
