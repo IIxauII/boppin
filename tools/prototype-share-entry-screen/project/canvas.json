@@ -1,0 +1,114 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T08:31:22Z"
+ },
+ "title": "Share entry: what it shows when tapped",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2250,
+   "h": 1120,
+   "title": "A · Today's card"
+  },
+  "ReworkedCard.dc.html": {
+   "x": 0,
+   "y": 1240,
+   "w": 2250,
+   "h": 1120,
+   "title": "B · Reworked card"
+  },
+  "SmallCard.dc.html": {
+   "x": 0,
+   "y": 2480,
+   "w": 2250,
+   "h": 1120,
+   "title": "C · Small card of boppin's own"
+  },
+  "Nothing.dc.html": {
+   "x": 0,
+   "y": 3720,
+   "w": 2250,
+   "h": 1120,
+   "title": "D · Nothing of boppin's"
+  },
+  "SheetAtOnce.dc.html": {
+   "x": 0,
+   "y": 4960,
+   "w": 2250,
+   "h": 1120,
+   "title": "E · Second share sheet at once"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "ReworkedCard.dc.html",
+  "SmallCard.dc.html",
+  "Nothing.dc.html",
+  "SheetAtOnce.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -420,
+   "text": "Share entry: what it shows when tapped",
+   "kind": "title1",
+   "maxW": 2250
+  },
+  "how": {
+   "x": -560,
+   "y": -760,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "A row per option, a column per state the share entry has today. Each row's Tweaks switch its texts to German.\n\nIn C and D the Second share sheet's header names the song: the app can hand the sheet a title and a picture for the link (documented, iOS 13 and up). A and B could do the same.\n\nNot drawn: a see-through “glass” card (S3). It rests on changing UIKit's own views, and a full-height sheet is the opaque kind anyway. Dark mode isn't drawn either."
+  },
+  "about-0": {
+   "x": -560,
+   "y": 0,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "What ships today (option S1 of the research). The sheet is the system's and full height only; all inside it is boppin's.\n\nStanding: documented.\n\nRough edges: the second line comes at 2 s and goes at the hand-over; the card says “bopping” under a finished share; Close ends up under the Second share sheet."
+  },
+  "about-1": {
+   "x": -560,
+   "y": 1240,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The same system sheet, redrawn inside (S2): one layout for every state, kept in the top half so the Second share sheet covers none of it; the ✕ replaces Close; the song shows once it is made.\n\nStanding: documented. Nothing to confirm on a phone first.\n\nCost: still a full white card for a wait that is mostly about a second."
+  },
+  "about-2": {
+   "x": -560,
+   "y": 2480,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The share entry goes full screen and see-through; boppin draws a small card of its own (S4). Firefox's share entry works like this.\n\nStanding: the full-screen key is documented for actions only; for a share entry an Apple engineer calls it possible, not recommended.\n\nRisk: other developers report iOS 26 turns a see-through share sheet white. No system swipe-down. Needs a throwaway build before the spec can rest on it."
+  },
+  "about-3": {
+   "x": -560,
+   "y": 3720,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The base of C with nothing drawn (S5): the share sheet closes, then the Second share sheet opens. Refusals are system alerts.\n\nStanding and risk: as C.\n\nThe wait has no sign and no way out for up to 15 s. On the simulator a warm bop was answered 0.2 to 0.7 s after it was asked; from a phone it is unmeasured."
+  },
+  "about-4": {
+   "x": -560,
+   "y": 4960,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The Second share sheet opens at the tap with a placeholder; the short link is made after a chat is picked (S6, UIActivityItemProvider: documented, untried here).\n\nRisk: the system shows no progress while the chat waits; a refusal can only come after the pick; what the header and the chat apps show meanwhile is unknown. Needs a throwaway build."
+  }
+ },
+ "designSystems": []
+}
