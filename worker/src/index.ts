@@ -95,4 +95,3 @@ const router = createRouter(routerOptions(looksFor));
 export default {
   fetch: (request, env, ctx) => router.fetch(request, env, ctx),
 } satisfies ExportedHandler<Env>;
-// Throwaway probe for #197.
