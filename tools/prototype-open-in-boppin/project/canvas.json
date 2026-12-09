@@ -1,0 +1,114 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T19:40:00Z"
+ },
+ "title": "Open in boppin: on the way to the boppin app, and when it doesn't open",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1808,
+   "h": 1140,
+   "title": "A · Nothing of boppin's on the way"
+  },
+  "Card.dc.html": {
+   "x": 0,
+   "y": 1260,
+   "w": 1808,
+   "h": 1140,
+   "title": "B · The Share card says boppin is opening"
+  },
+  "BopFirst.dc.html": {
+   "x": 0,
+   "y": 2520,
+   "w": 1808,
+   "h": 1140,
+   "title": "C · The Share card makes the bop, then boppin opens on the Bop page"
+  },
+  "DidNotOpen.dc.html": {
+   "x": 0,
+   "y": 3780,
+   "w": 1366,
+   "h": 1140,
+   "title": "When the boppin app doesn't open"
+  },
+  "NoSongLink.dc.html": {
+   "x": 0,
+   "y": 5040,
+   "w": 924,
+   "h": 1140,
+   "title": "When what was shared is no song link"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Card.dc.html",
+  "BopFirst.dc.html",
+  "DidNotOpen.dc.html",
+  "NoSongLink.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -420,
+   "text": "Open in boppin: on the way to the boppin app, and when it doesn't open",
+   "kind": "title1",
+   "maxW": 2200
+  },
+  "how": {
+   "x": -560,
+   "y": -760,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Three ways from the tap to the Bop page (A, B, C), then two questions that go with them: what a failed open shows, and where a link that is no song link is refused. Each row's Tweaks switch its texts to German.\n\nDrawn from the end of the action list, where a new app's action sits. Pinned up front, the same things happen over the half-height sheet.\n\nNew texts are drafts: “Opening boppin” and “boppin didn't open…”. Dark mode isn't drawn."
+  },
+  "about-0": {
+   "x": -560,
+   "y": 0,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Built and run (iOS 27.2 simulator): the action shows nothing, asks iOS to open boppin and ends when iOS answers.\n\nMeasured: not measured yet.\n\nWhat a person sees is the share sheet standing still, then the app switch. On a cold start the simulator showed boppin's blank launch screen for seconds; a phone is unmeasured."
+  },
+  "about-1": {
+   "x": -560,
+   "y": 1260,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Built and run as a rough card. The card is the same one the tile and Share boppin link show, so all three entries answer a tap alike.\n\nMeasured: not measured yet.\n\nCost: a card that leaves almost as it arrives."
+  },
+  "about-2": {
+   "x": -560,
+   "y": 2520,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Not built. It reopens what is settled (the boppin app takes the link like a paste): the card would make the bop, as Share boppin link does, and hand boppin the finished bop.\n\nGain: every refusal shows in the music app, and boppin opens on a finished Bop page.\n\nCost: the wait is spent in the music app, two processes still start, and Open in boppin differs from a paste."
+  },
+  "about-3": {
+   "x": -560,
+   "y": 3780,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "The open call is Apple's own, reached by a way Apple doesn't document (as Firefox does).\n\nMeasured: not measured yet.\n\nSo the action can tell a refused open and show a card. It cannot tell an open that iOS accepts and then drops.\n\nTry again can only help if the failure passes by itself; a call iOS has closed for good fails every time."
+  },
+  "about-4": {
+   "x": -560,
+   "y": 5040,
+   "w": 460,
+   "size": "m",
+   "fill": "gray",
+   "text": "Only the Worker knows whether a link is a song link, so nothing sooner than a request can tell.\n\nWith A or B the boppin app asks, and refuses in its Paste box. With C the card asks, and refuses in the music app.\n\nShared words with no link in them: the Paste box (A, B) can take them as a Song search and show Suggestions. The card has no Suggestions, so C would refuse them."
+  }
+ },
+ "designSystems": []
+}

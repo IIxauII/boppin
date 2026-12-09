@@ -7,26 +7,35 @@ import XCTest
 final class PrototypeShareFlows: XCTestCase {
     private struct Run {
         let name: String
-        /// What the action shows: `nothing`, `card` on the way, or `late`, a card only once the open call failed.
-        let way: String
-        /// Whether the action opens an address no app takes, so the open call fails.
-        let nowhere: Bool
+        /// What the page's address asks of the action: `way=nothing`, `way=card` (a card on the way) or `way=late`
+        /// (a card only once the open call failed); `open=nowhere` for an address no app takes, so the open call
+        /// fails; `end=atonce` to end right after the call, without waiting for its answer.
+        let asks: String
         /// Whether the boppin app and its actions are ended first, so nothing of boppin is running at the tap.
-        let cold: Bool
+        var cold = false
+
+        var fails: Bool { asks.contains("open=nowhere") }
     }
 
-    private let runs = [
-        Run(name: "nothing-cold", way: "nothing", nowhere: false, cold: true),
-        Run(name: "nothing-warm-1", way: "nothing", nowhere: false, cold: false),
-        Run(name: "nothing-warm-2", way: "nothing", nowhere: false, cold: false),
-        Run(name: "card-warm-1", way: "card", nowhere: false, cold: false),
-        Run(name: "card-warm-2", way: "card", nowhere: false, cold: false),
-        Run(name: "card-cold", way: "card", nowhere: false, cold: true),
-        Run(name: "nothing-fails", way: "nothing", nowhere: true, cold: false),
-        Run(name: "late-fails-1", way: "late", nowhere: true, cold: false),
-        Run(name: "late-fails-2", way: "late", nowhere: true, cold: false),
-        Run(name: "late-fails-cold", way: "late", nowhere: true, cold: true),
-        Run(name: "card-fails", way: "card", nowhere: true, cold: false),
+    private let opens = [
+        Run(name: "warm-up", asks: "way=nothing"),
+        Run(name: "nothing-cold", asks: "way=nothing", cold: true),
+        Run(name: "nothing-warm-1", asks: "way=nothing"),
+        Run(name: "nothing-warm-2", asks: "way=nothing"),
+        Run(name: "atonce-warm-1", asks: "way=nothing&end=atonce"),
+        Run(name: "atonce-warm-2", asks: "way=nothing&end=atonce"),
+        Run(name: "card-warm-1", asks: "way=card"),
+        Run(name: "card-warm-2", asks: "way=card"),
+        Run(name: "card-cold", asks: "way=card", cold: true),
+    ]
+
+    private let failures = [
+        Run(name: "warm-up-2", asks: "way=nothing"),
+        Run(name: "nothing-fails", asks: "way=nothing&open=nowhere"),
+        Run(name: "late-fails-1", asks: "way=late&open=nowhere"),
+        Run(name: "late-fails-2", asks: "way=late&open=nowhere"),
+        Run(name: "late-fails-cold", asks: "way=late&open=nowhere", cold: true),
+        Run(name: "card-fails", asks: "way=card&open=nowhere"),
     ]
 
     private let title = "Share boppin link (app)"
@@ -37,7 +46,15 @@ final class PrototypeShareFlows: XCTestCase {
         continueAfterFailure = true
     }
 
-    @MainActor func testOpenInBoppin() async throws {
+    @MainActor func test1Opens() async throws {
+        try await go(through: opens)
+    }
+
+    @MainActor func test2Fails() async throws {
+        try await go(through: failures)
+    }
+
+    @MainActor private func go(through runs: [Run]) async throws {
         let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
         let app = XCUIApplication()
         // Opened once, so the share sheet lists boppin's entries.
@@ -45,8 +62,7 @@ final class PrototypeShareFlows: XCTestCase {
         let safari = XCUIApplication.safari
         var first = true
         for run in runs {
-            let asks = "way=\(run.way)\(run.nowhere ? "&open=nowhere" : "")"
-            let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps?\(asks)"))
+            let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps?\(run.asks)"))
             await once(run, page: page, first: first, app: app, safari: safari)
             first = false
         }
@@ -78,7 +94,7 @@ final class PrototypeShareFlows: XCTestCase {
         action.tap()
         mark("tap-after")
 
-        if run.nowhere {
+        if run.fails {
             await afterAFailedOpen(run, safari: safari)
             return
         }
@@ -92,7 +108,12 @@ final class PrototypeShareFlows: XCTestCase {
         // Back at the Paste box, so the next run's Bop page is its own.
         if seen { app.navigationBars.buttons.element(boundBy: 0).tap() }
         try? await Task.sleep(for: .seconds(1))
-        // What the music app is left showing.
+        // What the music app is left showing, if it still runs.
+        mark("safari-state-\(safari.state.rawValue)")
+        guard safari.state != .notRunning else {
+            mark("safari-not-running")
+            return
+        }
         safari.activate()
         _ = safari.wait(for: .runningForeground, timeout: 15)
         try? await Task.sleep(for: .seconds(2))
@@ -102,7 +123,7 @@ final class PrototypeShareFlows: XCTestCase {
     @MainActor private func afterAFailedOpen(_ run: Run, safari: XCUIApplication) async {
         let name = run.name
         let tryAgain = safari.buttons["Try again"]
-        if run.way == "nothing" {
+        if run.asks.contains("way=nothing") {
             try? await Task.sleep(for: .seconds(5))
             lookAt("\(name)-2-after")
             XCTAssertFalse(tryAgain.exists, "a card where nothing was to show")
@@ -128,7 +149,7 @@ final class PrototypeShareFlows: XCTestCase {
     /// Opens `page` in Safari and its share sheet, expands the sheet to its list of actions and scrolls to `title`.
     /// Gives the action back, waited for but not asserted.
     @MainActor private func openSafarisShareSheet(on page: URL, in safari: XCUIApplication, first: Bool, showing title: String) -> XCUIElement {
-        if first {
+        if first || safari.state == .notRunning {
             safari.launch()
         } else {
             safari.activate()

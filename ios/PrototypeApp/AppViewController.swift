@@ -93,6 +93,12 @@ final class AppViewController: UIViewController {
             Task { @MainActor in self.answered(opened) }
         }
         unsafeBitCast(method, to: Open.self)(application, selector, link as NSURL, NSDictionary(), heard)
+        if shared.contains("end=atonce") {
+            // As the throwaway build for #235 did, and Firefox does: ended without waiting for the answer.
+            waiting = false
+            extensionContext?.completeRequest(returningItems: nil)
+            return
+        }
         Task {
             try? await Task.sleep(for: .seconds(5))
             if self.waiting, self.asked == ask {

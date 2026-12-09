@@ -8,6 +8,7 @@ on:
     branches: [prototype/open-in-boppin]
     # What only cuts a finished run's clips starts no new run on a Mac.
     paths-ignore:
+      - tools/prototype-open-in-boppin/**
       - tools/prototype-share-flows/clips-of.txt
       - tools/prototype-share-flows/clips.mjs
       - tools/prototype-share-flows/times.mjs
@@ -31,7 +32,7 @@ env:
 jobs:
   flows:
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 75
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
@@ -108,7 +109,7 @@ jobs:
       # No recording of the whole session: simctl keeps one recording at a time, and each run has its own clip.
       - name: Share both ways
         id: tests
-        timeout-minutes: 30
+        timeout-minutes: 55
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
@@ -118,8 +119,8 @@ jobs:
             -destination "id=$UDID" \
             -only-testing:UITests/PrototypeShareFlows \
             -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 840 \
-            -maximum-test-execution-time-allowance 840 \
+            -default-test-execution-time-allowance 1500 \
+            -maximum-test-execution-time-allowance 1500 \
             -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" 2>&1 | tee "$OUT/xcodebuild.log"
 
       - name: Stop the last clip
@@ -127,6 +128,9 @@ jobs:
         run: |
           curl --silent --max-time 20 "http://localhost:8788/record/stop" || true
           ls -la "$OUT" "$OUT/clips" || true
+          mkdir -p "$OUT/crashes"
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$OUT/crashes/" 2>/dev/null || true
+          ls -la "$OUT/crashes" || true
 
       - name: Save the clips, times, pictures and logs to the run
         if: always()

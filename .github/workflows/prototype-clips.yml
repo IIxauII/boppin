@@ -5,10 +5,11 @@ name: Prototype clips
 
 on:
   push:
-    branches: [prototype/share-boppin-link-flows]
+    branches: [prototype/open-in-boppin]
     paths:
-      - tools/prototype-share-flows/clips-of.txt
-      - tools/prototype-share-flows/clips.mjs
+      - tools/prototype-open-in-boppin/clips-of.txt
+      - tools/prototype-open-in-boppin/cut.mjs
+      - tools/prototype-open-in-boppin/times.mjs
       - .github/workflows/prototype-clips.yml
 
 permissions:
@@ -46,15 +47,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run="$(tr -d '[:space:]' < tools/prototype-share-flows/clips-of.txt)"
+          run="$(tr -d '[:space:]' < tools/prototype-open-in-boppin/clips-of.txt)"
           gh run download "$run" --repo "$GITHUB_REPOSITORY" -n prototype-share-flows -D run
           ls -la run run/clips
 
       - name: Cut the clips
         run: |
-          node tools/prototype-share-flows/clips.mjs run cut
-          node tools/prototype-share-flows/times.mjs run | tee cut/times.txt
-          ls -la cut cut/strips cut/pairs
+          node tools/prototype-open-in-boppin/cut.mjs run cut
+          node tools/prototype-open-in-boppin/times.mjs run | tee cut/times.txt
+          ls -la cut cut/strips cut/slow
 
       - name: Save the cut clips to the run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
