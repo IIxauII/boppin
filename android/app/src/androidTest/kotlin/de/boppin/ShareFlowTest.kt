@@ -71,7 +71,10 @@ class ShareFlowTest {
         device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
         repeat(6) {
             if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 3_000)) return heldStill(By.text(Boppin.NAME))
-            device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+            val list = device.findObject(By.scrollable(true)) ?: return null
+            // Clear of the bottom edge, where a swipe up is the system's Home and closed the sheet.
+            list.setGestureMargins(0, 0, 0, device.displayHeight / 5)
+            list.scroll(Direction.DOWN, 0.5f)
         }
         return null
     }
