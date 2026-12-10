@@ -231,7 +231,8 @@ jobs:
           -Pandroid.testInstrumentationRunnerArguments.theme=light
 
       # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # the test reports and the emulator's log beside them.
+      # the test reports and the emulator's log beside them. Nothing here is compared, so the screens Screens only
+      # looks at (looked-at-android-*) go to screens/ with the rest.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |

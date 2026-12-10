@@ -23,6 +23,9 @@ class ShareEntryTest {
     /** What a music app hands over: a line of its own with the song's link in it. */
     private val shared = "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
 
+    private fun share(answer: String = "bop/answers/saved/v1/bops/new-song.json"): ShareEntry.Outcome =
+        Answers.serving(Answers.response(answer)) { api, _ -> ShareEntry(api, ownEntry).share(shared) }
+
     @Test
     fun sendsTheSharedTextAsItCameAndHandsOverTheShortLinkAlone() {
         val (outcome, request) =
@@ -51,8 +54,7 @@ class ShareEntryTest {
 
     @Test
     fun leavesBoppinOutOfTheSecondShareSheet() {
-        val outcome = Answers.serving(Answers.response("bop/answers/saved/v1/bops/new-song.json")) { api, _ -> ShareEntry(api, ownEntry).share(shared) }
-        val chooser = (outcome as ShareEntry.Outcome.HandOver).secondShareSheet
+        val chooser = (share() as ShareEntry.Outcome.HandOver).secondShareSheet
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
         assertArrayEquals(arrayOf(ownEntry), excluded)
@@ -60,15 +62,14 @@ class ShareEntryTest {
 
     @Test
     fun aRefusedShareHandsNothingOver() {
-        val outcome =
-            Answers.serving(Answers.response("paste/answers/saved/v1/bops/not-a-song.json")) { api, _ -> ShareEntry(api, ownEntry).share(shared) }
+        val outcome = share("paste/answers/saved/v1/bops/not-a-song.json")
         assertEquals("notASong", (outcome as? ShareEntry.Outcome.Refused ?: error("handed over: $outcome")).refusal.code)
     }
 
     @Test
     fun neverLogsTheSharedText() {
         ShadowLog.clear()
-        Answers.serving(Answers.response("bop/answers/saved/v1/bops/new-song.json")) { api, _ -> ShareEntry(api, ownEntry).share(shared) }
+        share()
         assertTrue(ShadowLog.getLogs().none { it.msg.contains("open.spotify.com") || it.msg.contains("Rick Astley") })
     }
 

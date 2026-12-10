@@ -21,7 +21,7 @@ class ShareEntryActivity : ComponentActivity() {
             finish()
             return
         }
-        val sharing = ViewModelProvider(this)[ShareEntryModel::class.java].share(text)
+        val sharing = ViewModelProvider(this)[ShareEntryModel::class.java].shareOnce(text)
         lifecycleScope.launch {
             val outcome = sharing.await()
             // Android starts no activity for an app the person has left: the sheet waits for them to come back.

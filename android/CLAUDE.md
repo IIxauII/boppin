@@ -25,7 +25,7 @@
   `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still. A screen whose layout
   changes in a window over 880 dp wide marks its test `@WideWindow`, for Screens's `wide` pass on a tablet.
   A screen that isn't the boppin app's own, such as the system's share sheet, is taken with `lookAt` and never
-  compared. The system's sheets are reached through UiAutomator (`ShareFlowTest.kt`).
+  compared.
 
 ### Screens
 

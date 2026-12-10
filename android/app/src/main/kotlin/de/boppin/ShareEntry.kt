@@ -34,5 +34,6 @@ class ShareEntryModel(app: Application) : AndroidViewModel(app) {
     private val entry = ShareEntry(BoppinApi(BuildConfig.API_BASE), ComponentName(app, ShareEntryActivity::class.java))
     private var sharing: Deferred<ShareEntry.Outcome>? = null
 
-    fun share(text: String): Deferred<ShareEntry.Outcome> = sharing ?: viewModelScope.async { entry.share(text) }.also { sharing = it }
+    /** The share of the first text it is given: a later call, from the activity made again, waits on the same one. */
+    fun shareOnce(text: String): Deferred<ShareEntry.Outcome> = sharing ?: viewModelScope.async { entry.share(text) }.also { sharing = it }
 }

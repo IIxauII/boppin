@@ -63,7 +63,7 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
     val name = listOfNotNull("android", screen, "wide".takeIf { wideWindow }, "largest-text".takeIf { largestText }, theme)
         .joinToString("-")
-    TestStorage().openOutputFile("$name.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    save(picture, "$name.png")
     if (accessibilityChecks) checkAccessibility(name)
 }
 
@@ -74,7 +74,11 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
  */
 fun lookAt(screen: String) {
     val picture = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "no picture of $screen" }
-    TestStorage().openOutputFile("looked-at-android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    save(picture, "looked-at-android-$screen-$theme.png")
+}
+
+private fun save(picture: Bitmap, name: String) {
+    TestStorage().openOutputFile(name).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
 /**

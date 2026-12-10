@@ -5,11 +5,14 @@ import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,15 +28,8 @@ class ShareFlowTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device = UiDevice.getInstance(instrumentation)
 
-    /** As in `ScreensTest`: the first request from an emulator just booted can be slow. */
-    private val answerTimeoutMillis = 30_000L
-
-    // As in ScreensTest: without it Android 17 lets no connection reach the stand-in.
     @Before
-    fun reachTheStandIn() {
-        if (Build.VERSION.SDK_INT < 37) return
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
-    }
+    fun reachTheStandIn() = letTheAppReachTheStandIn()
 
     @After
     fun leaveTheSheets() {
@@ -43,28 +39,39 @@ class ShareFlowTest {
 
     /**
      * The link names the stand-in's saved answer (`../tools/stand-in/`), whose bop is Never Gonna Give You Up at
-     * `../libs/bop/answers/saved/v1/bops/new-song.json`'s short link. Shared from the test's own package, as a music
-     * app other than boppin shares.
+     * `../libs/bop/answers/saved/v1/bops/new-song.json`'s short link. The test runs in the boppin app's process, so the
+     * system's share sheet is asked by boppin, and lists boppin as it does for a music app.
      */
     @Test
     fun sharingASongLinkOpensTheSecondShareSheetWithTheShortLink() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://stand-in.test/bop/v1/bops/new-song")
         instrumentation.context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-        val boppin = checkNotNull(device.wait(Until.findObject(By.text(Boppin.NAME)), answerTimeoutMillis)) { "boppin isn't in the share sheet" }
-        boppin.click()
-        device.wait(Until.gone(By.text(Boppin.NAME)), 10_000)
+        checkNotNull(boppinInTheSheet()) { "boppin isn't in the share sheet" }.click()
+        assertTrue("the share sheet stayed after the tap on boppin", device.wait(Until.gone(By.text(Boppin.NAME)), 10_000))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val shortLink = device.wait(Until.findObject(By.textContains("boppin.de/s/Ab3dE9xZ")), answerTimeoutMillis)
+            val shortLink = device.wait(Until.findObject(By.textContains("boppin.de/s/Ab3dE9xZ")), ANSWER_TIMEOUT_MILLIS)
             assertNotNull("no Second share sheet with the short link", shortLink)
         } else {
             // Android 10 brought the share sheet's preview of what it shares: Android 8's shows the sheet alone, and
             // the unit test ShareEntryTest checks the link it is handed.
-            assertNotNull("no Second share sheet", device.wait(Until.findObject(By.pkg("android")), answerTimeoutMillis))
+            assertNotNull("no Second share sheet", device.wait(Until.findObject(By.pkg("android")), ANSWER_TIMEOUT_MILLIS))
         }
-        // The sheet lists its apps a moment after it opens: boppin must not come in that time.
-        assertFalse("boppin is offered in the Second share sheet", device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000))
         lookAt("share-second-sheet")
+        assertNull("boppin is offered in the Second share sheet", boppinInTheSheet())
+    }
+
+    /**
+     * boppin in the share sheet, scrolled to: the sheet puts an app it hasn't seen chosen last, below its first rows,
+     * twelfth of twelve on the Screens emulator.
+     */
+    private fun boppinInTheSheet(): UiObject2? {
+        device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
+        repeat(6) {
+            device.wait(Until.findObject(By.text(Boppin.NAME)), 3_000)?.let { return it }
+            device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+        }
+        return null
     }
 }
