@@ -89,7 +89,9 @@ class ScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
+        diagnose("bop-page-maker")
         compose.capture("bop-page-maker")
+        diagnose("bop-page-maker-after")
     }
 
     /**
@@ -107,6 +109,23 @@ class ScreensTest {
         // To the very end, so the picture is the same however far a scroll carries.
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         compose.capture("bop-page-more-apps")
+    }
+
+    private fun diagnose(screen: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        compose.waitForIdle()
+        instrumentation.runOnMainSync {
+            val window = compose.activity.window
+            val decor = window.decorView
+            val insets = ViewCompat.getRootWindowInsets(decor)
+            Log.i("Diag", "$screen imeVisible=${insets?.isVisible(WindowInsetsCompat.Type.ime())} ime=${insets?.getInsets(WindowInsetsCompat.Type.ime())} bars=${insets?.getInsets(WindowInsetsCompat.Type.systemBars())} raw=${decor.rootWindowInsets} softInputMode=${window.attributes.softInputMode} decor=${decor.width}x${decor.height} focus=${window.currentFocus}")
+        }
+        val dump = instrumentation.uiAutomation.executeShellCommand("dumpsys input_method")
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(dump).bufferedReader().readLines()
+            .filter { listOf("Shown", "ShowRequested", "mServedView", "mCurFocusedWindow", "SoftInput", "mCurClient", "mInputShown").any { k -> k in it } }
+            .forEach { Log.i("Diag", "$screen ${it.trim()}") }
+        val display = instrumentation.uiAutomation.takeScreenshot()
+        androidx.test.services.storage.TestStorage().openOutputFile("android-diag-$screen-display-$theme.png").use { display.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /**

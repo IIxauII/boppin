@@ -86,7 +86,7 @@ fun PasteScreen(box: PasteBox) {
     if (made != null) {
         // Android 8 keeps the keyboard up after the Paste box leaves, over the Bop page's lower half.
         val view = LocalView.current
-        LaunchedEffect(Unit) { view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0) }
+        LaunchedEffect(Unit) { android.util.Log.i("Diag", "hide=" + view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0) + " token=" + view.windowToken + " focus=" + view.hasWindowFocus()) }
         BackHandler {
             text = ""
             box.leftBopPage()
