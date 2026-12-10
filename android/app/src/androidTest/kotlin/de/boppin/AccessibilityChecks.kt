@@ -11,6 +11,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityHierarchyCheck
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
+import com.google.android.apps.common.testing.accessibility.framework.checks.ImageContrastCheck
+import com.google.android.apps.common.testing.accessibility.framework.checks.TextContrastCheck
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import com.google.android.apps.common.testing.accessibility.framework.uielement.ViewHierarchyElement
 import java.util.Locale
@@ -34,9 +36,24 @@ annotation class LargestText
 
 /**
  * Google's Accessibility Test Framework, the checks Android's Accessibility Scanner runs, failing on what it calls
- * an error: a missing label, failing contrast, a touch target under 48 dp, and the rest of its newest checks.
+ * an error, a missing label or a touch target under 48 dp among its newest checks, and on contrast it calls too low.
  */
 object AccessibilityChecks {
+    /**
+     * A Compose text or icon has no colour the framework can read, so it judges contrast from a screenshot and calls
+     * every shortfall a warning: as an error alone, a placeholder at 1.14:1 passed.
+     */
+    private val contrastChecks = setOf(TextContrastCheck::class.java, ImageContrastCheck::class.java)
+
+    fun isFault(result: AccessibilityViewCheckResult): Boolean {
+        val severe = when (result.type) {
+            AccessibilityCheckResultType.ERROR -> true
+            AccessibilityCheckResultType.WARNING -> result.accessibilityHierarchyCheck in contrastChecks
+            else -> false
+        }
+        return severe && falseAlarms.none { it.matches(result) }
+    }
+
     /**
      * Known false alarms. One goes in only with the run that showed it, and its reason says why a person using large
      * text or TalkBack is not let down.
@@ -74,7 +91,7 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: 
         .setThrowExceptionFor(null)
         .addCheckListener(
             AccessibilityValidator.AccessibilityCheckListener { _, results ->
-                faults += results.filter { it.type == AccessibilityCheckResultType.ERROR && AccessibilityChecks.falseAlarms.none { alarm -> alarm.matches(it) } }
+                faults += results.filter(AccessibilityChecks::isFault)
             },
         )
     enableAccessibilityChecks(validator)

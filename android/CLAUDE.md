@@ -40,7 +40,8 @@ want to see something, and once on the PR's last commit before it is ready. The 
   (`app/src/androidTest/kotlin/de/boppin/AccessibilityChecks.kt`). A failure reads `<picture's name> fails <n>
   accessibility check(s):`, then one line per fault: the check (`TextContrastCheck`,
   `SpeakableTextPresentCheck`, ...), the element in quotes (its test tag, else its content description, else
-  its text) and where it is on screen, and the framework's own message. Fix the screen. A fault that isn't one
+  its text) and where it is on screen, and the framework's own message, which for contrast names the colours and
+  the ratio. Fix the screen. A fault that isn't one
   goes in `falseAlarms` there, with the run that showed it: the check's class, the element as quoted, and why
   a person using large text or TalkBack is not let down. A test of the Paste box, the Bop page or the Share
   entry is marked `@LargestText`, so the pass at the largest text size takes and checks it too.
