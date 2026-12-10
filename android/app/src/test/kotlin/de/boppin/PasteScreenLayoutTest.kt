@@ -16,6 +16,9 @@ private val smallPhone = PasteScreenLayout.Screen(width = 360.dp, height = 568.d
 /** The phone on its side: the camera's 52 dp at the left, the status bar's 24 dp at the top. */
 private val phoneOnItsSide = PasteScreenLayout.Screen(width = 863.dp, height = 388.dp)
 
+/** A 1280 × 800 dp tablet on its side: a 24 dp status bar and a 24 dp gesture bar. */
+private val tabletOnItsSide = PasteScreenLayout.Screen(width = 1280.dp, height = 752.dp)
+
 /** Five Suggestions of two lines each: 56 dp a row, and the panel's 6 dp padding and 1 dp border above and below. */
 private val fiveSuggestions = 56.dp * 5 + 14.dp
 
@@ -39,6 +42,7 @@ class PasteScreenLayoutTest {
         val boxTop = layout.boxBottom - PasteScreenLayout.BOX_HEIGHT
         assertTrue("the box's top crosses the record", layout.record.y < boxTop && boxTop < layout.record.y + layout.record.diameter)
         assertTrue("the record ends above the box's bottom", layout.record.y + layout.record.diameter < layout.boxBottom)
+        assertEquals(203.dp, layout.wordmarkCenter)
         assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
     }
 
@@ -86,7 +90,7 @@ class PasteScreenLayoutTest {
         val layout = PasteScreenLayout(phone, keyboard = 48.dp)
         assertFalse(layout.keyboardUp)
         assertEquals(PasteScreenLayout.Wordmark.Rest, layout.wordmark)
-        assertEquals(142.dp, layout.wordmarkCenter)
+        assertEquals(203.dp, layout.wordmarkCenter)
         assertEquals(56.dp, layout.boxPadding)
         assertEquals(PasteScreenLayout(phone, keyboard = 0.dp).record, layout.record)
     }
@@ -104,7 +108,9 @@ class PasteScreenLayoutTest {
 
     @Test
     fun onTheSmallPhoneTheRecordShrinksToStayUnderTheWordmark() {
-        assertRecord(x = 166.8.dp, y = 240.dp, diameter = 276.dp, PasteScreenLayout(smallPhone, keyboard = 0.dp).record)
+        val layout = PasteScreenLayout(smallPhone, keyboard = 0.dp)
+        assertRecord(x = 166.8.dp, y = 240.dp, diameter = 276.dp, layout.record)
+        assertEquals(136.dp, layout.wordmarkCenter)
     }
 
     @Test
@@ -118,6 +124,19 @@ class PasteScreenLayoutTest {
         val resting = PasteScreenLayout(phoneOnItsSide, keyboard = 0.dp)
         assertTrue(resting.topRowShown)
         assertEquals(PasteScreenLayout.Wordmark.Rest, resting.wordmark)
+    }
+
+    @Test
+    fun onItsSideAtRestTheWordmarkStaysClearOfTheTop() {
+        assertEquals(48.dp, PasteScreenLayout(phoneOnItsSide, keyboard = 0.dp).wordmarkCenter)
+    }
+
+    @Test
+    fun aTabletOnItsSideKeepsItsTopRowWhileTheKeyboardIsUp() {
+        val typing = PasteScreenLayout(tabletOnItsSide, keyboard = 350.dp)
+        assertTrue(typing.keyboardUp)
+        assertEquals(PasteScreenLayout.Wordmark.TopRow, typing.wordmark)
+        assertEquals(56.dp, typing.suggestionsTop)
     }
 
     @Test

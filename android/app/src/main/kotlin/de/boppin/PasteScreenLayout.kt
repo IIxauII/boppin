@@ -33,17 +33,20 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
     /** The keyboard counts as up only where it covers the box at rest: a hardware keyboard's bar, lower, doesn't. */
     val keyboardUp: Boolean = keyboard > REST_GAP + BOX_HEIGHT
 
-    // Landscape keeps the box and a Suggestion in what the keyboard leaves.
+    // A phone on its side keeps the box and a Suggestion in what the keyboard leaves; a tablet on its side has room.
     val wordmark: Wordmark =
         when {
             !keyboardUp -> Wordmark.Rest
-            screen.width > screen.height -> Wordmark.Hidden
+            screen.width > screen.height && screen.height < COMPACT_HEIGHT -> Wordmark.Hidden
             else -> Wordmark.TopRow
         }
 
     val topRowShown: Boolean get() = wordmark != Wordmark.Hidden
 
-    val wordmarkCenter: Dp = if (wordmark == Wordmark.Rest) WORDMARK_AT_REST else GEAR / 2
+    val record: Record = record(screen)
+
+    /** At rest a set distance above the record, as on the spec's iPhone, so a tall screen doesn't part them. */
+    val wordmarkCenter: Dp = if (wordmark == Wordmark.Rest) maxOf(WORDMARK_HIGHEST, record.y - WORDMARK_ABOVE_RECORD) else GEAR / 2
 
     /**
      * From the safe area's bottom to the box's. It follows the keyboard as it rises and falls, and a bar too low to
@@ -61,8 +64,6 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
 
     val room: Dp get() = suggestionsBottom - suggestionsTop
 
-    val record: Record = record(screen)
-
     companion object {
         /** The box at the default text size: its 52 dp field, padded by 6 dp. */
         val BOX_HEIGHT = 64.dp
@@ -74,8 +75,14 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
         val KEYBOARD_GAP = 8.dp
         val SUGGESTIONS_GAP = 8.dp
 
-        /** Where the wordmark sits over the record on the spec's iPhone, below its safe area's top. */
-        val WORDMARK_AT_REST = 142.dp
+        /** From the wordmark's middle at rest to the record's top, on the spec's iPhone (142 pt and 246 pt down). */
+        private val WORDMARK_ABOVE_RECORD = 104.dp
+
+        /** The wordmark's middle at rest at its highest: its 72 dp clear of the safe area's top. */
+        private val WORDMARK_HIGHEST = 48.dp
+
+        /** Android's compact height, a phone's on its side. */
+        private val COMPACT_HEIGHT = 480.dp
 
         /** The record's widest and narrowest, and how much of the safe area above it stays clear for the wordmark. */
         private val RECORD_AT_MOST = 480.dp
@@ -96,7 +103,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
         fun <T> drawnUpward(bestFirst: List<T>): List<T> = bestFirst.asReversed()
 
         /**
-         * TalkBack's traversal index for the row drawn at [index] of [count] in [drawnUpward]'s order, lower read
+         * TalkBack's traversal index for the row drawn at [drawnAt] of [count] in [drawnUpward]'s order, lower read
          * first: the best match first, going up from the box, against the order they are drawn in.
          */
         fun readingIndex(drawnAt: Int, count: Int): Float = (count - 1 - drawnAt).toFloat()

@@ -224,25 +224,12 @@ class ScreensTest {
         box.performSemanticsAction(SemanticsActions.PasteText)
     }
 
-    /** Puts the keyboard away, as a person does with Back, and waits until it has gone. */
+    /** Puts the keyboard away, as a person does with Back. A pass where it stays captures it up. */
     private fun putTheKeyboardAway() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.runOnMainSync {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
             WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
         }
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        while (SystemClock.uptimeMillis() < deadline) {
-            var shown = true
-            instrumentation.runOnMainSync {
-                shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-            }
-            if (!shown) {
-                compose.waitForIdle()
-                return
-            }
-            Thread.sleep(100)
-        }
-        Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
+        if (!waitForTheKeyboardTo(show = false)) Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
     }
 
     /**
@@ -251,19 +238,24 @@ class ScreensTest {
      * never comes up goes on after 10 s.
      */
     private fun waitForTheKeyboard() {
+        if (!waitForTheKeyboardTo(show = true)) Log.w("ScreensTest", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
+    }
+
+    /** Whether the keyboard came up or went, as [show] says, within 10 s. */
+    private fun waitForTheKeyboardTo(show: Boolean): Boolean {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (SystemClock.uptimeMillis() < deadline) {
-            var shown = false
+            var shown = !show
             instrumentation.runOnMainSync {
                 shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
             }
-            if (shown) {
+            if (shown == show) {
                 compose.waitForIdle()
-                return
+                return true
             }
             Thread.sleep(100)
         }
-        Log.w("ScreensTest", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
+        return false
     }
 }

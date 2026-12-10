@@ -2,7 +2,6 @@ package de.boppin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -126,7 +125,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = 1000, delayMillis = 100, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) }
+    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = 1000, delayMillis = 100, easing = slideEasing)) }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
@@ -197,7 +196,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
 /** The wordmark, at its rest above the record or small in the top row beside the gear while the keyboard is up. */
 @Composable
 private fun BoxWithConstraintsScope.Wordmark(layout: PasteScreenLayout) {
-    val motion = tween<Dp>(durationMillis = 450, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))
+    val motion = tween<Dp>(durationMillis = 450, easing = slideEasing)
     val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
     val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")
     Image(
