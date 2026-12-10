@@ -1,7 +1,9 @@
 # The screens Screens doesn't see (#53): the UI tests on the newest iOS on the smallest iPhone and on an iPad, where
 # the iPhone-only boppin app runs in compatibility mode. Its screens are saved to the run to be looked at, never
-# compared: references are Screens's iPhone 17's only. No test runs on iOS 26, the oldest iOS the boppin app takes:
-# owner's decision, 8 Dec 2026.
+# compared: references are Screens's iPhone 17's only, and a set per device would have every PR that changes a
+# screen run these jobs to record it. Each screen's accessibility is audited instead, as in Screens: clipped text
+# is what a small screen brings, and before the audit a run failed only when a tap did. No test runs on iOS 26,
+# the oldest iOS the boppin app takes: owner's decision, 8 Dec 2026.
 # From the iOS release before every upload (#121), every night on main, by the `devices` label on a PR that affects
 # the iOS boppin app (Android Devices answers the same label for its own), and by hand.
 # Not on every PR: what breaks only on a small screen or an iPad is rare. To run it again on a later commit of a PR,
@@ -172,8 +174,8 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "Screens of $SHA on the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # TEST_RUNNER_ variables reach the UI tests without the prefix. Nothing is compared here, so the screens
-      # Screens only looks at go with the others.
+      # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
+      # audited. Nothing is compared here, so the screens Screens only looks at go with the others.
       # A test that fails is run once more, and the step passes when it passes then: on the iPad's simulator a tap
       # has missed its button for a whole launch of the boppin app, and a slow first launch has outlasted a
       # test's wait. A test that passed only then is named in a warning, also when another test failed twice.
@@ -181,7 +183,8 @@ jobs:
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          TEST_RUNNER_THEME=light TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
+          TEST_RUNNER_THEME=light TEST_RUNNER_AUDIT=YES \
+            TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
             TEST_RUNNER_STAND_IN="$STAND_IN" \
             xcodebuild test-without-building \
             -xctestrun "$xctestrun" \

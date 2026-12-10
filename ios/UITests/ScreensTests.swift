@@ -620,8 +620,8 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
     }
 
-    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
-    /// Screens does; iOS Devices doesn't.
+    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`, as iOS
+    /// Screens and iOS Devices do.
     @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
         let name = take(screen, into: "SCREENS_DIR")
         if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
