@@ -295,8 +295,10 @@ private fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier 
     Box(modifier.size(size).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f), CircleShape), contentAlignment = Alignment.Center) {
         Text(
             remember(name) { MusicAppMarks.initial(name) },
-            // Sized by the mark, not the person's text size, as the drawn marks are.
+            // Sized by the mark, not the person's text size, as the drawn marks are: the line too, which at the largest
+            // text size pushed the letter out through the mark's foot.
             fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() },
+            lineHeight = with(LocalDensity.current) { size.toSp() },
             fontWeight = FontWeight.Medium,
             modifier = Modifier.clearAndSetSemantics {},
         )
