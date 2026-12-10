@@ -39,8 +39,9 @@ import org.junit.runner.RunWith
  * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
+ * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
  *
- * A third pass, light at the largest text size, runs only the tests marked `@LargestText`: those of the Paste box,
+ * A fourth, light at the largest text size, runs only the tests marked `@LargestText`: those of the Paste box,
  * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
  * accessibility as it is taken (`AccessibilityChecks.kt`).
  *
@@ -87,6 +88,7 @@ class ScreensTest {
 
     @Test
     @LargestText
+    @WideWindow
     fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
         compose.capture("paste-box")
@@ -102,6 +104,7 @@ class ScreensTest {
 
     @Test
     @LargestText
+    @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)

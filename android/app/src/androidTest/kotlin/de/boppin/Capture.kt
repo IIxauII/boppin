@@ -21,11 +21,19 @@ val theme: String
 val picturesOnly: Boolean
     get() = InstrumentationRegistry.getArguments().getString("picturesOnly") == "YES"
 
+/** The workflow's `wide` pass, on a tablet, which passes the instrumentation argument `window`. */
+val wideWindow: Boolean
+    get() = InstrumentationRegistry.getArguments().getString("window") == "wide"
+
+/** A test the `wide` pass runs, in a window over 880 dp wide (#210); that pass runs no other. */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.FUNCTION)
+annotation class WideWindow
+
 /**
  * Takes the boppin app's own window once Compose is idle and the screen shows what it drew, named
- * `android-<screen>-<theme>.png` as the screenshots branch names an app's pictures, for the workflow
- * to collect from the test storage service, and `android-<screen>-largest-text-<theme>.png` in the
- * pass at the largest text size. The window, not the display: the status bar's clock and
+ * `android-<screen>[-wide][-largest-text]-<theme>.png` as the screenshots branch names an app's pictures, for
+ * the workflow to collect from the test storage service. The window, not the display: the status bar's clock and
  * icons change by themselves, its height has differed between runs, and a system dialog has covered
  * a screen. The emulator offers nothing as sure as the simulator's status bar override.
  * Then checks the screen's accessibility, when the run asks: a screen that fails is still taken.
@@ -35,9 +43,13 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
     activity.waitForAFrameOnScreen()
+    // In a window narrower than the two columns, the wide pictures would be the phone's again.
+    val windowWidth = activity.resources.configuration.screenWidthDp
+    check(!wideWindow || windowWidth >= TWO_COLUMNS_FROM.value) { "the wide pass's window is $windowWidth dp wide, under $TWO_COLUMNS_FROM" }
     // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
-    val name = listOfNotNull("android", screen, "largest-text".takeIf { largestText }, theme).joinToString("-")
+    val name = listOfNotNull("android", screen, "wide".takeIf { wideWindow }, "largest-text".takeIf { largestText }, theme)
+        .joinToString("-")
     TestStorage().openOutputFile("$name.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     if (accessibilityChecks) checkAccessibility(name)
 }

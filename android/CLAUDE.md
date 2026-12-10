@@ -22,7 +22,8 @@
   `ScreensTest.kt`, whose head says what a test must do. No test may count on what another left on
   the emulator: the orchestrator clears the app's data before each one. A screen that reads the API,
   or draws something that moves on its own, reads `BuildConfig.API_BASE` and
-  `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still.
+  `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still. A screen whose layout
+  changes in a window over 880 dp wide marks its test `@WideWindow`, for Screens's `wide` pass on a tablet.
 
 ### Screens
 
@@ -34,8 +35,9 @@ want to see something, and once on the PR's last commit before it is ready. The 
 
 - Its files: `gh run download <run-id> -n android-screens -D <folder>` holds the screens, the diffs,
   the largest text size's pictures in `looked-at/` and `commit.txt`; `-n android-screens-light` (or `-dark`,
-  `-largest-text`) adds the recording, the test report, logcat and the emulator's log. Look at them, and
-  link the ones the PR should show from the `screenshots` branch, whose `CLAUDE.md` says how (`git show origin/screenshots:CLAUDE.md`).
+  `-wide`, `-largest-text`) adds the recording, the test report, logcat and the emulator's log. Look at them,
+  and link the ones the PR should show from the `screenshots` branch, whose `CLAUDE.md` says how
+  (`git show origin/screenshots:CLAUDE.md`).
 - Every pass checks each screen's accessibility as it is taken
   (`app/src/androidTest/kotlin/de/boppin/AccessibilityChecks.kt`). A failure reads `<picture's name> fails <n>
   accessibility check(s):`, then one line per fault: the check (`TextContrastCheck`,

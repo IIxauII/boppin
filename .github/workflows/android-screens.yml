@@ -1,14 +1,16 @@
 # Started by the `screens` label on a PR, as iOS Screens is: one label serves both boppin apps, and each app's
 # workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
 # commit, take the label off and put it back.
-# Three jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
+# Four jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
 # the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
-# in dark what it does in light, and `largest-text`, light at the largest text size (#53), takes the Paste box
-# and the Bop page. Each records a video and checks each screen's accessibility (labels, contrast), failing on
-# what isn't a known false alarm. `compare` compares the light and dark pictures with the
-# references android/references.txt names, with the iOS Screens workflow's tools: the plan
-# (tools/screens-plan.ts), the stand-in server and the comparison. The largest text size's pictures are only
-# looked at, as iOS's are. The files go to the run; the agent puts them on the screenshots branch.
+# in dark what it does in light, `wide`, light on a tablet, runs the tests marked @WideWindow, for the Bop
+# page's two columns and the Paste box's capped width (#210), and `largest-text`, light at the largest text size
+# (#53), runs those marked @LargestText: the Paste box and the Bop page. Each records a video and checks each
+# screen's accessibility (labels, contrast), failing on what isn't a known false alarm. `compare` compares the
+# light, dark and wide pictures with the references android/references.txt names, with the iOS Screens
+# workflow's tools: the plan (tools/screens-plan.ts), the stand-in server and the comparison. The largest text
+# size's pictures are only looked at, as iOS's are. The files go to the run; the agent puts them on the
+# screenshots branch.
 # A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
 # its run boots no emulator and compares the pictures the run on that commit took (the plan job).
 # The emulator reaches the stand-in on the runner and nothing on the internet: it is given a DNS server
@@ -57,7 +59,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
@@ -100,7 +102,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the plan imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 
@@ -116,7 +118,7 @@ jobs:
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the other, so its screens are still compared.
+      # A failing job doesn't stop the others, so their screens are still compared.
       fail-fast: false
       matrix:
         include:
@@ -125,6 +127,11 @@ jobs:
           - name: dark
             theme: dark
             pictures: only
+          # Lies landscape, 1280 dp wide.
+          - name: wide
+            theme: light
+            device: pixel_tablet
+            window: wide
           - name: largest-text
             theme: light
             text: largest
@@ -135,10 +142,12 @@ jobs:
     env:
       THEME: ${{ matrix.theme }}
       PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
+      WINDOW: ${{ matrix.window || 'phone' }}
       TEXT: ${{ matrix.text || 'default' }}
-      # The newest Android (#53), on one phone. Google APIs, so a later test can open a link in Chrome.
+      # The newest Android (#53), on one phone, or the wide pass's tablet. Google APIs, so a later test can open a
+      # link in Chrome.
       IMAGE: system-images;android-37.0;google_apis;x86_64
-      DEVICE: pixel_9
+      DEVICE: ${{ matrix.device || 'pixel_9' }}
       # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
@@ -151,7 +160,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the stand-in imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 
@@ -273,12 +282,14 @@ jobs:
         working-directory: android
         run: |
           only=()
+          [ "$WINDOW" != wide ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
           [ "$TEXT" != largest ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText)
           ./gradlew connectedDebugAndroidTest \
             -Pboppin.apiBase="$STAND_IN" \
             -Pboppin.screensRun=true \
             -Pandroid.testInstrumentationRunnerArguments.theme="$THEME" \
             -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY" \
+            -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" \
             -Pandroid.testInstrumentationRunnerArguments.textSize="$TEXT" \
             -Pandroid.testInstrumentationRunnerArguments.accessibilityChecks=YES \
             "${only[@]}"
@@ -349,7 +360,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the comparison imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 

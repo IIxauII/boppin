@@ -28,6 +28,18 @@
 	<string>boppin</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<!-- Open in boppin's address, `boppin://paste?text=…`: `PasteAddress` in BoppinKit. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER).paste</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>boppin</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
