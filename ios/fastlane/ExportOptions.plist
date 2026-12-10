@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The iOS release workflow's upload job signs the archive with this (`xcodebuild -exportArchive`), with the
+<!-- The iOS Release workflow's upload job signs the archive with this (`xcodebuild -exportArchive`), with the
      distribution certificate and the App Store profiles it installs. It adds provisioningProfiles, the profile of
      each bundle ID, to a copy, since the profiles are secrets. -->
 <plist version="1.0">

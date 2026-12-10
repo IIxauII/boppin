@@ -1,6 +1,6 @@
 # Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
 # Nothing is built or uploaded yet: a run only says whether the merge releases Android.
-name: Android release
+name: Android Release
 
 on:
   push:

@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="back">Zurück</string>
     <string name="privacyLink">Datenschutz und Nutzungsbedingungen</string>
+    <string name="changeMenuLabel">Links öffnen in</string>
+    <string name="askEachTime">Jedes Mal fragen</string>
     <string name="emptyPasteBox">Noch nichts zum Umwandeln.</string>
     <string name="pasteTooLong">Das ist zu lang für einen Songlink.</string>
     <string name="notALink">Das sieht nicht nach einem Link aus.</string>
@@ -37,6 +40,16 @@
     <string name="musicAppsOr">%2$s oder %1$s</string>
     <string name="pasteBoxPlaceholder">Link einfügen oder suchen</string>
     <string name="pasteBoxBopping">bopping</string>
+    <string name="songSearchListLabel">Songs</string>
+    <string name="songSearchFinding">Songs werden gesucht</string>
+    <string name="songSearchNone">Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein.</string>
+    <!-- %1$s is {letters}. -->
+    <string name="songSearchShort">Schreib weiter: Eine Songsuche braucht mindestens %1$s Buchstaben.</string>
+    <string name="songSearchEmpty">Füg einen Songlink ein oder such nach einem Song.</string>
+    <string name="songSearchLimit">Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein.</string>
+    <string name="songSearchDown">Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.</string>
+    <string name="songSearchLinkRow">Diesen Link boppen</string>
+    <string name="songSearchIsrcRow">Diesen ISRC boppen</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openIn">In %1$s öffnen</string>
     <!-- %1$s is {musicApp}. -->
@@ -44,6 +57,10 @@
     <string name="moreMusicApps">Weitere Apps</string>
     <string name="expanded">Ausgeklappt</string>
     <string name="collapsed">Eingeklappt</string>
+    <string name="settings">Einstellungen</string>
+    <string name="savedMusicAppKept">Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl.</string>
+    <string name="sourceCode">Quellcode</string>
+    <string name="version">Version</string>
     <!-- %1$s is {song}. -->
     <string name="coverArtFor">Cover von %1$s</string>
     <!-- %1$s is {album}. -->

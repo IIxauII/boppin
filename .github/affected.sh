@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage: .github/affected.sh <base> <head>
-# What the commits between two revisions affect, for the workflows' `affected` steps: mise's answer as
+# What the commits between two revisions affect, for the Checks and deploy workflows' `affected` steps: mise's answer as
 # `--affected-json` prints it. mise's reasons go to stderr, into the run's log. Markdown selects nothing
 # by `[monorepo].affected_ignore` in the root mise.toml.
 #

@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
@@ -114,6 +115,27 @@ class ScreensTest {
     }
 
     /**
+     * Words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page. The
+     * words go in as one edit, which the box reads as a paste: words are asked for either way. They name the stand-in's
+     * saved answer for
+     * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
+     * words a person would type.
+     */
+    @Test
+    fun thePasteBoxWithSuggestions() {
+        val box = compose.onNodeWithTag("paste-box")
+        box.performClick()
+        waitForTheKeyboard()
+        box.performTextInput("vangelis blade")
+        compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), answerTimeoutMillis)
+        compose.capture("paste-box-suggestions")
+        if (picturesOnly) return
+
+        compose.onNodeWithText("Love Theme").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), answerTimeoutMillis)
+    }
+
+    /**
      * A music app no boppin app has a mark for shows in its place with the neutral mark and its name, and More apps
      * opens in place to show the rest, the footer under them.
      */
@@ -129,6 +151,73 @@ class ScreensTest {
         // To the very end, so the picture is the same however far a scroll carries.
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         compose.capture("bop-page-more-apps")
+    }
+
+    /**
+     * Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music apps
+     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth
+     * behind More apps.
+     */
+    @Test
+    fun settingsSetsAndClearsTheSavedMusicApp() {
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNode(hasText("Open links in")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNode(hasText("Privacy and terms")).assertIsDisplayed()
+        compose.capture("settings")
+
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.capture("settings-open-links-in")
+        if (picturesOnly) return
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Tidal")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), 5_000)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Ask each time").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
+    }
+
+    /**
+     * The gear opens Settings before any paste, back returns to the Paste box, and the Saved music app set there leads
+     * the next bop's music apps. Its screens are those of the test above.
+     */
+    @Test
+    fun settingsFromThePasteScreen() {
+        if (picturesOnly) return
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
     }
 
     /**

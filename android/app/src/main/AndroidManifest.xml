@@ -3,15 +3,21 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The Saved music app is kept on this device only (#53): no backup to the person's Google account, and nothing
+         carried to a new phone. allowBackup="false" is enough up to Android 11; from 12 some makers' phones still
+         move an app's data to a new one unless its data extraction rules leave it all out. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Boppin">
 
-        <!-- adjustResize hands Compose the keyboard's height, and 0 once it goes: under adjustPan, Android 8 sends no new
-             insets when the keyboard goes, and the Bop page keeps its height as padding. Drawn edge to edge, the window
-             itself keeps its size, so the record never moves. -->
+        <!-- adjustResize hands Compose the keyboard's height on every Android version, for the Suggestions to stop
+             above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
+             the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
+             record never moves. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

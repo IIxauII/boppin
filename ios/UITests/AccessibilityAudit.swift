@@ -10,6 +10,13 @@ import XCTest
         (.textClipped, ".textClipped"),
     ]
 
+    /// The one check whose answer the device decides, which iOS Devices runs alone (`AUDIT=CLIPPED_TEXT`). Colours
+    /// and fonts are every device's the same, and Screens checks them. With all four checks, the small iPhone and
+    /// the iPad raised false alarms only (run 48630024567): on the iPad the contrast check failed black text on
+    /// white on most screens, in the compatibility mode's window, and on both the Dynamic Type check flagged the
+    /// texts lowest on a screen, such as the Bop page's footer, and none above them in the same font.
+    static let clippedText: XCUIAccessibilityAuditType = .textClipped
+
     /// Known false alarms. One goes in only with the run that showed it, and its reason says why a person using
     /// large text or VoiceOver is not let down.
     static let falseAlarms: [FalseAlarm] = [
@@ -103,9 +110,9 @@ struct FalseAlarm {
 
 extension XCTestCase {
     /// Audits the screen `app` shows, failing the test once per issue that isn't a known false alarm, naming the
-    /// check and the element `falseAlarms` would list it by.
-    @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool) {
-        let checks = XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
+    /// check and the element `falseAlarms` would list it by. Every check, or `only` the ones named.
+    @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil) {
+        let checks = only ?? XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
         // Tried twice: on a simulator just booted the audit now and then "failed to complete in time", and every
         // job of a Screens run starts on one.
         for attempt in 1...2 {

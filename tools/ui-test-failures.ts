@@ -23,8 +23,8 @@ const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/;
 const named = (moduleAndClass = "", method = "") => `${moduleAndClass.split(".").at(-1)}.${method}`;
 
 /**
- * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as the Screens
- * job did while its passes ran one after the other, so a test passing in a later pass is a run of its own:
+ * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as iOS Screens's
+ * `light-and-dark` job's does, light and then dark, so a test passing in a later pass is a run of its own:
  * only a start that xcodebuild numbers as a second try continues the run before it.
  */
 export function testRuns(log: string): TestRun[] {

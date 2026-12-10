@@ -33,9 +33,14 @@ class BoppinApi(
      * text goes in the body, never the address, and is never logged: shared text often names the sharer.
      */
     suspend fun makeBop(text: String): PasteOutcome {
-        val body = JsonObject(mapOf("text" to JsonPrimitive(text))).toString().toRequestBody(JSON)
-        val answered = answer(request("api/v1/bops").post(body).build()) ?: return PasteOutcome.Refused(Refusal.noConnection)
+        val answered = post("api/v1/bops", text) ?: return PasteOutcome.Refused(Refusal.noConnection)
         return pasteOutcome(answered)
+    }
+
+    /** The music apps a person picks their Saved music app from, in the Worker's order for their country. */
+    suspend fun musicApps(): MusicAppsOutcome {
+        val answered = answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)
+        return musicAppsOutcome(answered)
     }
 
     /**
@@ -64,6 +69,17 @@ class BoppinApi(
                 )
             awaitClose { socket.close(GOING_AWAY, null) }
         }.buffer(Channel.UNLIMITED)
+
+    /** The songs the Song search finds for `words`. As a paste's text, the words go in the body and are never logged. */
+    suspend fun suggestions(words: String): SuggestionsOutcome {
+        val answered = post("api/v1/suggestions", words) ?: return SuggestionsOutcome.Refused(Refusal.noConnection)
+        return suggestionsOutcome(answered)
+    }
+
+    private suspend fun post(path: String, text: String): String? {
+        val body = JsonObject(mapOf("text" to JsonPrimitive(text))).toString().toRequestBody(JSON)
+        return answer(request(path).post(body).build())
+    }
 
     private fun request(path: String): Request.Builder =
         Request.Builder()

@@ -20,16 +20,14 @@ lockfile = true
 [monorepo.projects."node:boppin"]
 remove = true
 
-# No package manager describes the iOS boppin app, so mise learns it here.
+# No package manager describes the boppin apps, so mise learns their folders here: a file in one selects
+# no other project. Whether an app's own workflows start is .github/app-affected.sh's to say, by path, so
+# neither names the libraries it reads: by mise's graph an Android text started the iOS jobs.
 [monorepo.projects."custom:ios"]
 root = "ios"
-depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste", "node:@boppin/texts"]
 
-# Nor the Android one: mise reads no Gradle build. The libraries are the ones its tests and generated
-# files will read, as the iOS boppin app's do.
 [monorepo.projects."custom:android"]
 root = "android"
-depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste", "node:@boppin/texts"]
 
 [tools]
 node = "26"

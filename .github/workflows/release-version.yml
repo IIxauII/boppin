@@ -1,7 +1,7 @@
 # The version job of both boppin apps' release workflows (ios-release.yml, android-release.yml): whether the
 # newest main releases the app, and as which version and build number. It reads only and holds no key.
 # A called run's github context is its caller's, so the build number counts the calling workflow's runs.
-name: Release version
+name: Release Version
 
 on:
   workflow_call:
