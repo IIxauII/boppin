@@ -42,9 +42,9 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
     activity.waitForAFrameOnScreen()
-    // Two columns start at 880 dp: in a narrower window the wide pictures would be the phone's again.
+    // In a window narrower than the two columns, the wide pictures would be the phone's again.
     val windowWidth = activity.resources.configuration.screenWidthDp
-    check(!wideWindow || windowWidth > 880) { "the wide pass's window is $windowWidth dp wide, not over 880" }
+    check(!wideWindow || windowWidth >= TWO_COLUMNS_FROM.value) { "the wide pass's window is $windowWidth dp wide, under $TWO_COLUMNS_FROM" }
     // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
     val name = "android-$screen${if (wideWindow) "-wide" else ""}-$theme.png"

@@ -115,7 +115,7 @@ jobs:
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the other, so its screens are still compared.
+      # A failing job doesn't stop the others, so their screens are still compared.
       fail-fast: false
       matrix:
         include:
@@ -271,15 +271,15 @@ jobs:
         timeout-minutes: 20
         working-directory: android
         run: |
-          only=()
-          [ "$WINDOW" != wide ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
+          wideTestsOnly=()
+          [ "$WINDOW" != wide ] || wideTestsOnly=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
           ./gradlew connectedDebugAndroidTest \
             -Pboppin.apiBase="$STAND_IN" \
             -Pboppin.screensRun=true \
             -Pandroid.testInstrumentationRunnerArguments.theme="$THEME" \
             -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY" \
             -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" \
-            "${only[@]}"
+            "${wideTestsOnly[@]}"
 
       - name: Stop the recording
         if: always() && env.RECORDING != ''

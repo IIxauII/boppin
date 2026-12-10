@@ -105,6 +105,7 @@ fun BopPage(bop: Bop, maker: Boolean) {
     val passOn = remember(bop) { PassOn(bop) }
     val order = remember(bop) { MusicAppOrder(bop) }
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
         val twoColumns = maxWidth >= TWO_COLUMNS_FROM
         BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
             CoverAndRecord(bop, passOn, twoColumns)
