@@ -2,15 +2,12 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// boppin.de's `.suggest` under the Paste box: up to five Suggestions, the "Bop this link" row, or a note.
-/// Rows the keyboard, or with it away the screen's bottom, would cover scroll inside the panel, and dragging them
-/// puts the keyboard away.
+/// boppin.de's `.suggest`, above the Paste box: up to five Suggestions, the "Bop this link" row, or a note. The best
+/// match is drawn next to the box and read first. Rows the room above the box can't hold scroll inside the panel, and
+/// dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
     let pick: (String) -> Void
-    private let keyboard = Keyboard.shared
-    @State private var rowsHeight = 0.0
-    @State private var top = 0.0
 
     var body: some View {
         Group {
@@ -19,11 +16,13 @@ struct SuggestionsPanel: View {
                 EmptyView()
             case .songs(let songs):
                 rows {
-                    ForEach(songs, id: \.self) { song in
+                    ForEach(Array(PasteScreenLayout.drawnUpward(songs).enumerated()), id: \.element) { drawn in
+                        let song = drawn.element
                         RowButton(action: { pick(song.link) }) {
                             Cover(url: song.cover)
                             RowText(title: song.title, artist: song.artist, album: song.album)
                         }
+                        .accessibilitySortPriority(PasteScreenLayout.readingPriority(drawnAt: drawn.offset))
                     }
                 }
             case .linkRow(let link, let isrc):
@@ -44,20 +43,12 @@ struct SuggestionsPanel: View {
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
-        .onGeometryChange(for: Double.self) { $0.frame(in: .global).minY } action: { top = $0 }
     }
 
-    /// The panel's padding and a gap above the keyboard come off the room the rows have, as on boppin.de. The
-    /// screen doesn't scroll, so with the keyboard away the rows stop above the home indicator.
-    private func rows<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let room = max(120, keyboard.visibleBottom - top - 6 - 6 - 8)
-        return ScrollView {
+    private func rows<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
+        TallScrolls {
             VStack(spacing: 0, content: content)
-                .onGeometryChange(for: Double.self) { $0.size.height } action: { rowsHeight = $0 }
         }
-        .frame(height: min(rowsHeight, room))
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.immediately)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(Texts.songSearchListLabel))
     }
