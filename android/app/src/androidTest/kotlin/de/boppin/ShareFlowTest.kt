@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -70,13 +69,22 @@ class ShareFlowTest {
      * twelfth of twelve on the Screens emulator.
      */
     private fun boppinInTheSheet(): UiObject2? {
-        repeat(8) {
-            if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 3_000)) return heldStill(By.text(Boppin.NAME))
-            // The sheet lists its apps a moment after it opens, and its list can be rebuilt meanwhile. The swipe starts
-            // on the apps' row, which drags the sheet open: started higher, on its header, it moved nothing.
-            device.wait(Until.findObject(By.scrollable(true)), 5_000)?.scroll(Direction.DOWN, 1f)
+        repeat(4) {
+            if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)) return heldStill(By.text(Boppin.NAME))
+            dragTheSheetUp()
         }
         return null
+    }
+
+    /**
+     * Drags the sheet up slowly, as a finger does, from its row of apps near the bottom to near the top: it opens to
+     * its full height, then shows the apps below. UiAutomator's own scroll of the sheet moved nothing on Android 17.
+     * Started above the bottom edge, where a swipe up is the system's Home.
+     */
+    private fun dragTheSheetUp() {
+        val x = device.displayWidth / 2
+        device.swipe(x, device.displayHeight * 88 / 100, x, device.displayHeight * 20 / 100, 100)
+        device.waitForIdle()
     }
 
     /**
