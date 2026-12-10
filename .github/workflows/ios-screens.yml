@@ -1,11 +1,15 @@
 # Started by the `screens` label on a PR: the agents' token gets 403 on workflow_dispatch (#17). To run it
 # again on a later commit, take the label off and put it back. One label serves both boppin apps: a PR that
 # doesn't affect the iOS boppin app boots no simulator (the affected job), and Android Screens does the same.
-# On a PR, two jobs side by side, each with its own simulator on the newest iOS, then the comparison:
-# `light` runs the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since
-# a tap does in dark what it does in light. Each records a video and audits each screen's accessibility, and
-# `compare` compares the pictures with the references ios/references.txt names. The files go to the run; the
-# agent puts them on the screenshots branch.
+# On a PR, one job on a simulator on the newest iOS, then the comparison: `light-and-dark` runs the UI tests
+# whole, light, and takes every screen, then runs them dark, where each takes its screens again and stops there,
+# since a tap does in dark what it does in light. One after the other on one runner, not side by side on two
+# (owner's decision, 10 Dec 2026): the account runs five macOS jobs at once, every PR's iOS Build waits for one,
+# and a second job built the app and booted a simulator again. Taking both in one pass, the simulator turned dark
+# and back around each picture, was tried in #325: `simctl ui appearance` stalled for up to two minutes in both
+# runs, each time with the Share entry on screen. The job records a video and audits each screen's accessibility in
+# both themes, and `compare` compares the pictures with the references ios/references.txt names. The files go to
+# the run; the agent puts them on the screenshots branch.
 # Every night on main, and on a PR by the `screens-nightly` label, two other jobs: `largest-text`, light at the
 # largest text size, and `safari`, the tests that leave the boppin app for Safari, which failed most often and
 # seldom for a reason in the PR. Their screens are audited and saved to the run, never compared: references
@@ -62,19 +66,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install: false
-
-      # As the iOS Build workflow asks it (.github/affected.sh).
-      - name: Ask mise whether the iOS boppin app is affected
+      # As the iOS Build workflow asks it (.github/app-affected.sh).
+      - name: Whether the PR affects the iOS boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
-          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the screens.
-          ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
+          # An assignment, not `if`, so a script that fails fails the step instead of skipping the screens.
+          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
             echo "Taking the screens: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -129,24 +126,24 @@ jobs:
       && (github.event_name == 'schedule' || github.event.label.name == 'screens' || github.event.label.name == 'screens-nightly') }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the other, so its screens are still compared.
+      # Of the nightly two, a failing job doesn't stop the other.
       fail-fast: false
       matrix:
-        # The `screens` label's two jobs, or the nightly two. `pictures: only` has each test stop after its last
-        # screen; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
+        # The `screens` label's job, or the nightly two. `dark: too` adds the dark pass, in which each test stops
+        # after its last screen; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
         # text size pass is light (#53), and its tests of any screen but the Paste box, the Bop page and the Share
         # entry skip themselves.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"light","theme":"light"},{"name":"dark","theme":"dark","pictures":"only"}]'
+          && '[{"name":"light-and-dark","theme":"light","dark":"too"}]'
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       THEME: ${{ matrix.theme }}
       TEXT: ${{ matrix.text || 'default' }}
-      PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
+      DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       # The tests that leave the boppin app for Safari, to share from it or because a music app's link opens
       # there: Safari's first launch on a simulator just booted has taken over a minute, and these three failed
@@ -249,22 +246,24 @@ jobs:
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
       # The simulator's appearance and text size are set before the app launches: the appearance set from
-      # inside a test left the app light on iOS 27.2.
+      # inside a test left the app light on iOS 27.2. A failing pass doesn't skip the next, so its screens are
+      # still compared.
       # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen's accessibility
       # audited, on this newest iOS only. Screens that aren't boppin's own, such as the system's share sheet, go
       # to looked-at/, never compared.
       # A test that hangs is stopped after 4 minutes and the others still run; the longest has taken under 3. The
-      # step itself is stopped after 20, so a simulator that hangs leaves the job time to save what it has: one
-      # that ran into the job's own limit saved nothing and held the run for 30 minutes. The light job's fourteen
-      # tests take 7 to 8 minutes, and on a slow runner xcodebuild took 6 more before the first one started.
+      # step itself is stopped after 35, so a simulator that hangs leaves the job time to save what it has: one
+      # that ran into the job's own limit saved nothing and held the run for its whole length. At the median the
+      # light pass took 14 minutes and the dark one 9, and on a slow runner xcodebuild took 6 more before the first
+      # test started.
       # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
       # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
       # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning, also
-      # when another test failed twice. The step's 20 minutes stay: a test that hangs twice, or many failing
+      # when another test failed twice. The step's 35 minutes stay: a test that hangs twice, or many failing
       # twice, can run into them, in a job that was failing anyway.
       - name: UI tests
         id: tests
-        timeout-minutes: 20
+        timeout-minutes: 35
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
@@ -280,25 +279,36 @@ jobs:
           done
           size=large
           [ "$TEXT" != largest ] || size=accessibility-extra-extra-extra-large
-          xcrun simctl ui "$UDID" appearance "$THEME"
           xcrun simctl ui "$UDID" content_size "$size"
-          TEST_RUNNER_THEME="$THEME" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_PICTURES_ONLY="$PICTURES_ONLY" TEST_RUNNER_AUDIT=YES \
-            TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
-            TEST_RUNNER_STAND_IN="$STAND_IN" \
-            xcodebuild test-without-building \
-            -xctestrun "$xctestrun" \
-            -destination "id=$UDID" \
-            "${chosen[@]}" \
-            -test-timeouts-enabled YES \
-            -default-test-execution-time-allowance 240 \
-            -retry-tests-on-failure \
-            -test-iterations 2 \
-            -resultBundlePath "$OUT/Screens.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?
           # The second pattern is for a test stopped at its time allowance or whose runner died, in case it has no
           # "failed" line of its own.
-          ended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
-          again="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"
-          [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more: $again"
+          ended() { grep -o -E "$2" "$1" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }
+          # The job's own theme, whole; then in the job that takes both, dark for the pictures alone. A log and a
+          # result bundle each: xcodebuild refuses a bundle that is there, and a test that failed light and passed
+          # dark didn't pass when run once more.
+          passes=("$THEME")
+          [ "$DARK" != too ] || passes+=(dark)
+          for theme in "${passes[@]}"; do
+            pass=""
+            pictures_only=NO
+            if [ "$DARK" = too ] && [ "$theme" = dark ]; then pass="-dark"; pictures_only=YES; fi
+            log="$OUT/xcodebuild$pass.log"
+            xcrun simctl ui "$UDID" appearance "$theme"
+            TEST_RUNNER_THEME="$theme" TEST_RUNNER_TEXT_SIZE="$TEXT" TEST_RUNNER_PICTURES_ONLY="$pictures_only" TEST_RUNNER_AUDIT=YES \
+              TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/looked-at" \
+              TEST_RUNNER_STAND_IN="$STAND_IN" \
+              xcodebuild test-without-building \
+              -xctestrun "$xctestrun" \
+              -destination "id=$UDID" \
+              "${chosen[@]}" \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 240 \
+              -retry-tests-on-failure \
+              -test-iterations 2 \
+              -resultBundlePath "$OUT/Screens$pass.xcresult" 2>&1 | tee "$log" || status=$?
+            again="$(comm -12 <(ended "$log" "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "$log" "Test Case '[^']+' passed") | xargs)"
+            [ -z "$again" ] || echo "::warning title=Screens::Failed, then passed when run once more ($theme): $again"
+          done
           exit "${status:-0}"
 
       # SIGINT, so simctl finishes the file instead of leaving it unplayable.

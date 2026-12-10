@@ -1,6 +1,6 @@
 # Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
-# Starts on every PR, so the check always reports; the work itself runs only when mise finds the iOS
-# boppin app affected.
+# Starts on every PR, so the check always reports; the work itself runs only when the PR affects the iOS
+# boppin app (.github/app-affected.sh).
 name: iOS Build
 
 on:
@@ -38,21 +38,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install: false
-
-      # The iOS boppin app's folder and the libraries in `depends_add` of the root mise.toml's custom:ios, and
-      # any file in no project (this workflow, the root mise.toml), make it affected.
-      # Markdown affects nothing (affected_ignore in the root mise.toml).
-      - name: Ask mise whether the iOS boppin app is affected
+      # By path: the iOS boppin app's folder, the saved answers and rule cases its tests read, and its
+      # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
+      # From the merge's first parent, the base as GitHub merged it: the event's own base.sha can be older
+      # (#320's was), and main's commits since then would count as the PR's.
+      - name: Whether the PR affects the iOS boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
-          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the build.
-          ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
+          # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
+          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
             echo "Building: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -164,7 +158,7 @@ jobs:
           BUILD: ${{ needs.build.result }}
           TEXTS: ${{ needs.texts.result }}
         run: |
-          [ "$AFFECTED" = success ] || { echo "::error::Asking mise whether the iOS boppin app is affected ended in $AFFECTED"; exit 1; }
+          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the PR affects the iOS boppin app ended in $AFFECTED"; exit 1; }
           if [ "$IOS" = true ]; then
             [ "$BUILD" = success ] || { echo "::error::Building the iOS boppin app ended in $BUILD"; exit 1; }
             [ "$TEXTS" = success ] || { echo "::error::Checking the String Catalog against the texts files ended in $TEXTS"; exit 1; }

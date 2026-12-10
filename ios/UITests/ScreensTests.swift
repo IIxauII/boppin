@@ -620,12 +620,14 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
     }
 
-    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
-    /// Screens does; iOS Devices doesn't.
+    /// Takes the screen for the workflow to compare, then audits it as the run asks for in `AUDIT`: iOS Screens
+    /// with every check, iOS Devices for clipped text alone.
     @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
         let name = take(screen, into: "SCREENS_DIR")
-        if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
-            audit(app, screen: name, largestText: largestText)
+        switch ProcessInfo.processInfo.environment["AUDIT"] {
+        case "YES": audit(app, screen: name, largestText: largestText)
+        case "CLIPPED_TEXT": audit(app, screen: name, largestText: largestText, only: AccessibilityAudit.clippedText)
+        default: break
         }
     }
 

@@ -31,9 +31,9 @@
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `android/`: the Android boppin app (Jetpack Compose), its string resources and Google Play's
-  listing, which the texts script writes, and `package.json` and `release.config.mjs`, which the Android release workflow
+  listing, which the texts script writes, and `package.json` and `release.config.mjs`, which the Android Release workflow
   reads. It builds only on GitHub's runners: see `android/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
+- `tools/`: scripts that are no build of their own: the Site checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
   `website/public/favicon.svg`, the store listing images' tool (`listing/`), and for the boppin apps'
   Screens workflows the picture comparison and the stand-in server.
@@ -197,19 +197,26 @@ affected, and beside it `mise run page-checks` when it finds the website affecte
 that work skipped when not.
 
 The required check "iOS Build" runs on every PR: it compiles the iOS boppin app and runs its unit
-tests on GitHub's Mac runners when `mise run --affected` finds it affected, and passes with that
-work skipped when not.
+tests on GitHub's Mac runners when the PR affects it, and passes with that work skipped when not.
 
 The required check "Android Build" runs on every PR: it runs the Android boppin app's unit tests and
-compiles it and its UI tests on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
+compiles it and its UI tests on GitHub's Linux runner, with no emulator, when the PR affects it,
 and passes with that work skipped when not.
+
+Whether a PR affects a boppin app is `.github/app-affected.sh`'s to say, by path, for that app's Build,
+Screens and Devices workflows alike: the app's folder, the saved answers and rule cases its tests read,
+what its Screens run runs from `tools/`, and its own workflow files. A text or a mark reaches an app as
+a file a script writes into the app's folder, so a change to the texts files that the app doesn't show
+starts nothing of the app's. The account runs five Mac jobs at once and every PR's iOS Build waits for
+one of them: asked by mise's graph, an Android text or an edit to an Android workflow started the iOS
+jobs too, and PRs that changed no iOS file took a third of the Mac minutes.
 
 A Markdown file affects nothing, even beside code: a PR that changes only Markdown passes these
 checks with no work done, and one that also changes code runs what that code affects. The rule is
 `[monorepo].affected_ignore` in the root `mise.toml`, so it needs mise 2026.12.1 or newer (`min_version`
 there; `mise self-update`). Markdown in `website/public/` and in the folders of `ios/` and `android/`
-still selects its project, since every file there ships. Every workflow's `affected` step asks mise
-through `.github/affected.sh`.
+still selects its project, since every file there ships. The Checks and deploy workflows' `affected`
+steps ask mise through `.github/affected.sh`.
 
 The `screens` label on a PR starts the Screens workflow of each boppin app the PR affects, and boots
 no simulator or emulator for an app it doesn't. The Android Screens workflow takes the Android boppin
@@ -222,8 +229,8 @@ boppin app's UI tests on Android 8, the oldest Android it takes, every night on 
 screenshots to look at and nothing compared; the Android release's gate (#52) can call it with the
 commit to test. See "Devices" in `android/CLAUDE.md`.
 
-The iOS Screens workflow takes the iOS boppin app's screens light and dark on the simulator, with a
-recording and an accessibility audit of each screen, and compares them with the references
+The iOS Screens workflow takes the iOS boppin app's screens light, then dark, in one job on one
+simulator, with a recording and an accessibility audit of each screen, and compares them with the references
 `ios/references.txt` names on the `screenshots` branch. A screen that differs, or an
 audit issue that isn't a listed false alarm, fails it. On a commit that only names its parent's
 pictures as the new references in `ios/references.txt`, it boots no simulator and compares the
@@ -232,33 +239,33 @@ pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 Every night on `main`, the iOS Screens workflow runs what no PR waits for: the screens at the largest
 text size, and the UI tests that leave the boppin app for Safari, audited and saved to the run with
 nothing compared. The iOS Devices workflow follows it: the UI tests on the newest iOS on a small
-iPhone and an iPad, with screenshots to look at and nothing compared. The `screens-nightly` and
+iPhone and an iPad, each screen audited for clipped text, with screenshots to look at and nothing compared. The `screens-nightly` and
 `devices` labels start them on a PR. No test runs on iOS 26, the oldest iOS the boppin app takes. See
 "Screens" and "Devices" in `ios/CLAUDE.md`.
 
-A PR that changes the iOS live test starts the iOS live test workflow: on the simulator, Safari shares
-"Blade Runner Blues" to the Share entry, boppin.de makes the short link, and the boppin app opens it
-and shows the Bop page. It talks to boppin.de itself and needs no secret. See "Live test" in
-`ios/CLAUDE.md`.
+The iOS Live Test workflow follows them, and a PR that changes the live test starts it too: on the
+simulator, Safari shares "Blade Runner Blues" to the Share entry, boppin.de makes the short link, and
+the boppin app opens it and shows the Bop page. It talks to boppin.de itself and needs no secret. See
+"Live test" in `ios/CLAUDE.md`.
+
+None of these nightly runs stands before a merge or a release: a failed one is fixed in a PR of its own.
 
 ## Release the iOS app
 
-Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
+Every merge to `main` runs the iOS Release workflow (`ios-release.yml`). Runs queue as in the
 deploy. Its first job, `version`, asks semantic-release, in a dry run over the newest `main`, whether a
 `feat:`, `fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
 run's summary shows the answer, the build number and semantic-release's log. The job is
-`release-version.yml`, which the Android release calls too. With a version, `app-review` reads the
+`release-version.yml`, which Android Release calls too. With a version, `app-review` reads the
 submission switch and writes the notes for Apple's reviewer (both below), and the run then goes on to
 TestFlight, where the owner is the only internal tester:
 
-1. The checks, side by side, with no key in reach. A failure in any of them ends the run before
-   anything is signed:
-   - `build`: BoppinKit's unit tests, then `xcodebuild archive` with the version and build number
-     on the command line, signed ad hoc for no team so the entitlements stay.
-   - The gate (#121): two workflows the release calls on the same commit, iOS Devices
-     (`devices`: a small iPhone and an iPad) and the iOS live test (`live`). See "Devices" and
-     "Live test" in `ios/CLAUDE.md`. With `build` they take four of the five macOS runners the
-     account runs at once, so a release beside a Screens run waits for runners.
+1. `build`, with no key in reach: BoppinKit's unit tests, then `xcodebuild archive` with the version
+   and build number on the command line, signed ad hoc for no team so the entitlements stay. A failure
+   ends the run before anything is signed. Nothing else stands before the upload (owner's decision,
+   10 Dec 2026): iOS Devices and iOS Live Test, which #121 ran before every upload, run every
+   night on `main` instead. A TestFlight build can so hold a fault only a small iPhone, an iPad or the
+   live site shows, until the night's run finds it.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
    certificate and the App Store profiles (`xcodebuild -exportArchive`, `ios/fastlane/ExportOptions.plist`;
    see "Sign the iOS app"), then fastlane (`ios/fastlane/Fastfile`, locked in `ios/Gemfile.lock`) sends
@@ -379,7 +386,7 @@ certificate or has expired. It removes the certificate and the profiles right af
 
 ## Release the Android app
 
-Every merge to `main` runs the Android release workflow (`android-release.yml`), in a queue of its own
+Every merge to `main` runs the Android Release workflow (`android-release.yml`), in a queue of its own
 beside iOS's. Nothing is built or uploaded yet: its one job is the `version` job iOS's release calls
 (`release-version.yml`), over `android/` and the `android-v` tags, and the run's summary says whether the
 merge releases Android, and as which version and build number.
@@ -427,10 +434,10 @@ python3 tools/live-checks.py https://boppin.de '<spotify link>' '<apple music li
 mise run //tools:browser-checks https://boppin.de '<song link>' out/screenshots
 ```
 
-The first is the deploy's smoke check: GETs only. The other two are the Live checks: they paste, so
+The first is the deploy's smoke check: GETs only. The other two are the Site checks: they paste, so
 they start looks and ask music apps. A link pasted again reuses its bop.
 
-The Live checks workflow runs both from a GitHub runner once a day, with the song the Worker's tests
+The Site Checks workflow (`live-checks.yml`, its file's name kept for its runs) runs both from a GitHub runner once a day, with the song the Worker's tests
 paste. To start it by hand, with those links or your own:
 
 ```sh

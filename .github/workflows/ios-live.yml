@@ -1,21 +1,15 @@
 # The live test (#53): app → boppin.de → app, for real. On a simulator, Safari shares "Blade Runner Blues" to the Share
 # entry, boppin.de makes the short link, and the boppin app opens it as a Claimed link and shows the Bop page
 # (ios/UITests/LiveTests.swift). It needs no secret: boppin.de's API is public.
-# From the iOS release before every upload (#121), where its failure stops the release; on a PR that changes it; and
-# by hand.
-name: iOS live test
+# Every night on main; on a PR that changes it; and by hand. Not before an upload, as #121 had it: owner's decision,
+# 10 Dec 2026 (iOS Release's `build` job says why).
+name: iOS Live Test
 
 on:
-  workflow_call:
-    inputs:
-      sha:
-        description: "The commit to test; the calling run's commit when left out"
-        required: false
-        type: string
-      base:
-        description: "The site the boppin app talks to, boppin.de when left out; another address makes the test fail on purpose"
-        required: false
-        type: string
+  # Off the full hour, when GitHub starts scheduled runs late, and after iOS Screens's and iOS Devices's nightly
+  # runs: with theirs, its Mac job is the account's fifth at once.
+  schedule:
+    - cron: "7 3 * * *"
   workflow_dispatch:
     inputs:
       base:
@@ -32,10 +26,9 @@ on:
 permissions:
   contents: read
 
-# A push replaces a PR's run; any other run has its own group. A called run's github context is its caller's, so a
-# caller started by a PR would share that PR's group without the sha it passes.
+# A push replaces a PR's run; any other run has its own group.
 concurrency:
-  group: ios-live-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
+  group: ios-live-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -50,7 +43,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The PR branch's commit, not the merge with main a pull_request event checks out.
-      SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ inputs.base || 'https://boppin.de' }}
       # The newest iOS on this image, on the iPhone Screens takes.
       DEVICE: iPhone 17
@@ -107,7 +100,7 @@ jobs:
             -only-testing:UITests/LiveTests \
             -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
 
-      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the gate would pass having tested nothing.
+      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the run would pass having tested nothing.
       - name: The live test ran and passed
         run: |
           xcrun xcresulttool get test-results summary --path "$OUT/Live.xcresult" > "$OUT/summary.json"

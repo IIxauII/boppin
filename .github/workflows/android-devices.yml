@@ -68,19 +68,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install: false
-
-      # As the Android Build workflow asks it (.github/affected.sh).
-      - name: Ask mise whether the Android boppin app is affected
+      # As the Android Build workflow asks it (.github/app-affected.sh).
+      - name: Whether the PR affects the Android boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
-          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the run.
-          android="$(jq 'any(.projects[].id; . == "custom:android")' "$RUNNER_TEMP/affected.json")"
+          # An assignment, not `if`, so a script that fails fails the step instead of skipping the run.
+          android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
             echo "Running the UI tests: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
