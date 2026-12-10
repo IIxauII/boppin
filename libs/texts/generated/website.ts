@@ -5,11 +5,10 @@ export type Language = "en" | "de";
 export interface Texts {
   readonly sitePitch: string;
   readonly homeLink: string;
+  readonly back: string;
   readonly convertSongLink: string;
   readonly landingDescription: (values: { musicApps: string }) => string;
   readonly orList: (values: { last: string; list: string }) => string;
-  readonly linksOpenIn: (values: { musicApp: string }) => string;
-  readonly changeMusicApp: string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
   readonly pasteBoxLabel: string;
@@ -31,6 +30,8 @@ export interface Texts {
   readonly searchIn: (values: { musicApp: string }) => string;
   readonly listenOn: string;
   readonly moreMusicApps: string;
+  readonly settings: string;
+  readonly sourceCode: string;
   readonly savedTag: string;
   readonly coverArtFor: (values: { song: string }) => string;
   readonly coverOf: (values: { album: string }) => string;
@@ -48,7 +49,6 @@ export interface Texts {
   readonly undo: string;
   readonly noticeOpensHere: (values: { musicApp: string }) => string;
   readonly noticeStopped: (values: { musicApp: string }) => string;
-  readonly noticeSwitched: (values: { musicApp: string }) => string;
   readonly privacyTitle: string;
   readonly privacyDescription: string;
   readonly privacyUpdated: (values: { date: string }) => string;
@@ -99,11 +99,10 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
   en: {
     sitePitch: "Paste a song link or search for a song, get one short link that opens in every music app.",
     homeLink: "boppin, home",
+    back: "Back",
     convertSongLink: "Convert a song link",
     landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or search for a song, and get one short link that opens in every music app.",
     orList: (values) => values.list + " or " + values.last,
-    linksOpenIn: (values) => "Links open in " + values.musicApp,
-    changeMusicApp: "Change",
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
     pasteBoxLabel: "Song link or name",
@@ -125,6 +124,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     searchIn: (values) => values.musicApp + " search",
     listenOn: "Listen on",
     moreMusicApps: "More apps",
+    settings: "Settings",
+    sourceCode: "Source code",
     savedTag: "Saved",
     coverArtFor: (values) => "Cover art for " + values.song,
     coverOf: (values) => "Cover of " + values.album,
@@ -142,7 +143,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     undo: "Undo",
     noticeOpensHere: (values) => "Links open in " + values.musicApp + " for you.",
     noticeStopped: (values) => "Links won't open in " + values.musicApp + " automatically any more.",
-    noticeSwitched: (values) => "Links now open in " + values.musicApp + ".",
     privacyTitle: "Privacy policy and terms",
     privacyDescription: "What boppin knows about you, who else receives it, and the terms of using boppin.",
     privacyUpdated: (values) => "Last updated " + values.date,
@@ -183,7 +183,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     supportWrongSongHeading: "A link opens the wrong song, or none",
     supportWrongSongWhat: "When boppin hasn't found a song in a music app, it looks again the next time the bop's page is opened, a day or more after it last looked. If a link opens the wrong song, write to boppin with the bop's short link and the music app it's wrong in.",
     supportWrongMusicAppHeading: "Links open in the wrong music app",
-    supportWrongMusicAppWhat: "In the boppin app, go to Settings, then “Open links in”. In a browser, choose “Change” beside “Links open in” on boppin.de, or “Stop auto-opening” at the foot of a bop's page.",
+    supportWrongMusicAppWhat: "In the boppin app, go to Settings, then “Open links in”. In a browser, go to Settings on boppin.de, then “Open links in”, or choose “Stop auto-opening” at the foot of a bop's page.",
     supportContactHeading: "Get in touch",
     supportContactWhat: (values) => "Write to " + values.email + " with any question about boppin. Bugs and ideas can also go to " + values.tracker + ", where everyone can read them.",
     supportTrackerLink: "boppin's public tracker on GitHub",
@@ -191,11 +191,10 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
   de: {
     sitePitch: "Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     homeLink: "boppin, Startseite",
+    back: "Zurück",
     convertSongLink: "Songlink umwandeln",
     landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     orList: (values) => values.list + " oder " + values.last,
-    linksOpenIn: (values) => "Links öffnen sich in " + values.musicApp,
-    changeMusicApp: "Ändern",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
     pasteBoxLabel: "Songlink oder -name",
@@ -217,6 +216,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     searchIn: (values) => "In " + values.musicApp + " suchen",
     listenOn: "Hören auf",
     moreMusicApps: "Weitere Apps",
+    settings: "Einstellungen",
+    sourceCode: "Quellcode",
     savedTag: "Gespeichert",
     coverArtFor: (values) => "Cover von " + values.song,
     coverOf: (values) => "Cover von " + values.album,
@@ -234,7 +235,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     undo: "Rückgängig",
     noticeOpensHere: (values) => "Links öffnen sich für dich in " + values.musicApp + ".",
     noticeStopped: (values) => "Links öffnen sich nicht mehr automatisch in " + values.musicApp + ".",
-    noticeSwitched: (values) => "Links öffnen sich jetzt in " + values.musicApp + ".",
     privacyTitle: "Datenschutzerklärung und Nutzungsbedingungen",
     privacyDescription: "Was boppin über dich weiß, wer es außerdem bekommt, und die Bedingungen für die Nutzung von boppin.",
     privacyUpdated: (values) => "Zuletzt aktualisiert am " + values.date,
@@ -275,7 +275,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     supportWrongSongHeading: "Ein Link öffnet den falschen Song oder gar keinen",
     supportWrongSongWhat: "Hat boppin einen Song in einer Musik-App nicht gefunden, sucht es erneut, wenn die Seite des Bops das nächste Mal geöffnet wird, frühestens einen Tag nach der letzten Suche. Öffnet ein Link den falschen Song, schreib boppin den kurzen Link des Bops und die Musik-App, in der er falsch ist.",
     supportWrongMusicAppHeading: "Links öffnen sich in der falschen Musik-App",
-    supportWrongMusicAppWhat: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser wähl auf boppin.de „Ändern“ neben „Links öffnen sich in“, oder unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“.",
+    supportWrongMusicAppWhat: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser geh auf boppin.de zu Einstellungen, dann „Links öffnen in“, oder wähl unten auf der Seite eines Bops „… nicht mehr automatisch öffnen“.",
     supportContactHeading: "Kontakt",
     supportContactWhat: (values) => "Schreib an " + values.email + ", wenn du eine Frage zu boppin hast. Fehler und Ideen kannst du auch in " + values.tracker + " melden, wo alle sie lesen können.",
     supportTrackerLink: "boppins öffentlichem Tracker auf GitHub",

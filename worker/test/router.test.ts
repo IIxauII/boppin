@@ -904,81 +904,210 @@ describe("GET /change", () => {
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
   });
 
-  it("says which music app stopped auto-opening, on the bop page and the landing page", async () => {
+  it("says which music app stopped auto-opening on the bop page, and nothing on the landing page", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
     const message = "Links won&#39;t open in Tidal automatically any more.";
     expect(await (await request(`/s/${id}?stopped=tidal`)).text()).toContain(message);
-    expect(await (await request("/?stopped=tidal")).text()).toContain(message);
+    expect(await (await request("/?stopped=tidal")).text()).not.toContain(message);
   });
 });
 
-describe("switching the Saved music app on the landing page", () => {
-  function changeMenuEntries(page: string): Array<[string, string]> {
-    const menu = /<details class="switch">([\s\S]*?)<\/details>/.exec(page)?.[1];
-    if (menu === undefined) return [];
-    return [...menu.matchAll(/<a href="([^"]+)" rel="nofollow">([^<]+)<\/a>/g)].map((match) => [match[2] as string, match[1] as string]);
-  }
+/** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
+function openLinksIn(page: string): Array<{ name: string; href: string; ticked: boolean }> {
+  const list = /<details class="open-links">([\s\S]*?)<\/details>/.exec(page)?.[1] ?? "";
+  return [...list.matchAll(/<a class="row[^"]*" href="([^"]+)" rel="nofollow"( aria-current="true")?>[\s\S]*?<span class="name">([^<]+)<\/span>([\s\S]*?)<\/a>/g)].map((match) => ({
+    name: match[3] as string,
+    href: match[1] as string,
+    ticked: match[2] !== undefined && (match[4] as string).includes('class="tick"'),
+  }));
+}
 
-  it("offers every other music app in Catalog order, then Ask each time, instead of a Stop auto-opening link", async () => {
+/** What the folded "Open links in" row names at its right. */
+function openLinksInNames(page: string): string | undefined {
+  return /<summary class="row"><span class="name">[^<]+<\/span><span class="value">([^<]+)<\/span>/.exec(page)?.[1];
+}
+
+describe("GET /settings", () => {
+  it("shows Settings without a record or a script, kept out of search results", async () => {
     const { request } = setup();
-    const page = await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text();
-    expect(page).toContain("<span>Links open in Spotify</span>");
-    expect(page).toContain("<summary>Change</summary>");
-    expect(changeMenuEntries(page).map(([label]) => label)).toEqual([
-      "Apple Music",
-      "Deezer",
-      "YouTube Music",
-      "Tidal",
-      "Amazon Music",
-      "SoundCloud",
-      "Qobuz",
-      "Audiomack",
-      "QQ Music",
-      "Bandcamp",
-      "Ask each time",
+    const response = await request("/settings");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/html; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    const page = await response.text();
+    expect(page).toContain("<title>Settings · boppin</title>");
+    expect(page).toContain("<h1>Settings</h1>");
+    expect(page).toContain('<meta name="robots" content="noindex">');
+    expect(page).not.toContain('class="deck"');
+    expect(page).not.toContain("<script");
+    expect(page).not.toContain("<footer");
+    expect((await request("/settings", { method: "HEAD" })).status).toBe(200);
+  });
+
+  it("has three rows: Open links in, Privacy policy and terms, and Source code, which leaves for GitHub", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings")).text();
+    const rows = [...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/g)].map((match) => [match[2], match[1] ?? null]);
+    expect(rows).toEqual([
+      ["Open links in", null],
+      ["Privacy policy and terms", "/privacy"],
+      ["Source code", "https://github.com/IIxauII/boppin"],
     ]);
-    expect(page).not.toContain("Stop auto-opening");
+    expect(page).toMatch(/<a class="row" href="https:\/\/github\.com\/IIxauII\/boppin"><span class="name">Source code<\/span><svg class="end leaves"/);
   });
 
-  it("choosing a music app saves it for a year and the landing page confirms the new music app", async () => {
+  it("leads back to the landing page with a ‹ named Back, also when opened by its address", async () => {
     const { request } = setup();
-    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
-    const apple = menu.find(([label]) => label === "Apple Music")?.[1];
-    expect(apple).toBeDefined();
-    const response = await request(apple!, { headers: { Cookie: "saved-music-app=spotify" } });
+    const page = await (await request("/settings")).text();
+    expect(page).toContain('<a class="back round" href="/" aria-label="Back" title="Back">');
+  });
+
+  it("without a Saved music app, names Ask each time and ticks it, then lists every music app in the Worker's order", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings")).text();
+    expect(openLinksInNames(page)).toBe("Ask each time");
+    expect(openLinksIn(page)).toEqual([
+      { name: "Ask each time", href: "/change", ticked: true },
+      ...["Spotify", "YouTube Music", "Apple Music", "Amazon Music", "Deezer", "Tidal", "SoundCloud", "Qobuz", "Audiomack", "Bandcamp", "QQ Music"].map((name) => ({
+        name,
+        href: `/change?music-app=${CATALOG.find((musicApp) => musicApp.name === name)?.id}`,
+        ticked: false,
+      })),
+    ]);
+  });
+
+  it("with a Saved music app, names it on the first row and ticks it where it falls in the list", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings", { headers: { Cookie: "saved-music-app=deezer" } })).text();
+    expect(openLinksInNames(page)).toBe("Deezer");
+    expect(openLinksIn(page).filter((entry) => entry.ticked).map((entry) => entry.name)).toEqual(["Deezer"]);
+    expect(openLinksIn(page).map((entry) => entry.name).indexOf("Deezer")).toBe(5);
+  });
+
+  it("gives each music app its mark, and Ask each time none", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings")).text();
+    const list = /<details class="open-links">([\s\S]*?)<\/details>/.exec(page)?.[1] ?? "";
+    expect(list).toContain('<a class="row" href="/change" rel="nofollow" aria-current="true"><span class="name">Ask each time</span>');
+    expect(list).toContain('<a class="row music-app-spotify" href="/change?music-app=spotify" rel="nofollow"><svg class="ic"');
+  });
+
+  it("orders the music apps for the reader's country", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings", { cf: { country: "CN" } } as RequestInit)).text();
+    expect(openLinksIn(page).map((entry) => entry.name).slice(0, 3)).toEqual(["Ask each time", "QQ Music", "Apple Music"]);
+  });
+
+  it("is a folded list in a <details>, which opens without a script", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings", { headers: { Cookie: "saved-music-app=deezer" } })).text();
+    expect(page).toContain('<details class="open-links"><summary class="row">');
+    expect(page).not.toContain("<details open");
+    expect(page).toContain('<ul aria-label="Open links in">');
+  });
+
+  it.each([
+    ["de", "Einstellungen", ["<h1>Einstellungen</h1>", 'aria-label="Zurück" title="Zurück"', '<span class="name">Links öffnen in</span><span class="value">Jedes Mal fragen</span>', "Datenschutzerklärung und Nutzungsbedingungen", "Quellcode", '<html lang="de">']],
+    ["en", "Settings", ["<h1>Settings</h1>", 'aria-label="Back" title="Back"', '<span class="name">Open links in</span><span class="value">Ask each time</span>', "Privacy policy and terms", "Source code", '<html lang="en">']],
+  ] as const)("answers Accept-Language %s in its language", async (language, title, says) => {
+    const { request } = setup();
+    const response = await request("/settings", asking(language));
+    expect(response.headers.get("Vary")).toBe("Accept, Accept-Language");
+    const page = await response.text();
+    expect(page).toContain(`<title>${title} · boppin</title>`);
+    for (const text of says) expect(page).toContain(text);
+  });
+
+  it("names the Saved music app in German too", async () => {
+    const { request } = setup();
+    const page = await (await request("/settings", asking("de", { Cookie: "saved-music-app=apple" }))).text();
+    expect(openLinksInNames(page)).toBe("Apple Music");
+  });
+
+  it("gives an agent its rows in English markdown", async () => {
+    const { request } = setup();
+    const asked = await (await request("/settings", { headers: { Accept: "text/markdown", "Accept-Language": "de", Cookie: "saved-music-app=apple" } })).text();
+    expect(asked).toContain("# Settings\n\nOpen links in: Apple Music");
+    expect(asked).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
+    expect(asked).toContain("[Source code](https://github.com/IIxauII/boppin)");
+  });
+});
+
+describe("picking on the Settings page", () => {
+  const SAVED_FOR_A_YEAR = (musicApp: string) => `saved-music-app=${musicApp}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`;
+
+  it("saves a music app for a year and goes back to Settings, which names it, folded and with no notice", async () => {
+    const { request } = setup();
+    const pick = openLinksIn(await (await request("/settings", { headers: { Cookie: "saved-music-app=spotify" } })).text()).find((entry) => entry.name === "Apple Music");
+    const response = await request(pick!.href, { headers: { Cookie: "saved-music-app=spotify" } });
     expect(response.status).toBe(302);
-    expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=apple; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax");
-    expect(response.headers.get("Location")).toBe("/?switched=apple");
+    expect(response.headers.get("Set-Cookie")).toBe(SAVED_FOR_A_YEAR("apple"));
+    expect(response.headers.get("Location")).toBe("/settings");
 
-    const page = await (await request(response.headers.get("Location")!, { headers: { Cookie: "saved-music-app=apple" } })).text();
-    expect(page).toContain('<p class="notice" role="status">Links now open in Apple Music.</p>');
-    expect(page).toContain("<span>Links open in Apple Music</span>");
-    expect(changeMenuEntries(page).map(([label]) => label)).toContain("Spotify");
+    const page = await (await request("/settings", { headers: { Cookie: "saved-music-app=apple" } })).text();
+    expect(openLinksInNames(page)).toBe("Apple Music");
+    expect(page).not.toContain("<details open");
+    expect(page).not.toContain('class="notice"');
   });
 
-  it("Ask each time clears the Saved music app and says it won't open automatically any more", async () => {
+  it("saves a first music app for a browser that has none", async () => {
     const { request } = setup();
-    const menu = changeMenuEntries(await (await request("/", { headers: { Cookie: "saved-music-app=spotify" } })).text());
-    const ask = menu.find(([label]) => label === "Ask each time")?.[1];
-    expect(ask).toBeDefined();
-    const response = await request(ask!, { headers: { Cookie: "saved-music-app=spotify" } });
+    const pick = openLinksIn(await (await request("/settings")).text()).find((entry) => entry.name === "Tidal");
+    const response = await request(pick!.href);
+    expect(response.headers.get("Set-Cookie")).toBe(SAVED_FOR_A_YEAR("tidal"));
+    expect(response.headers.get("Location")).toBe("/settings");
+  });
+
+  it("Ask each time clears the Saved music app and goes back to Settings, which names Ask each time", async () => {
+    const { request } = setup();
+    const ask = openLinksIn(await (await request("/settings", { headers: { Cookie: "saved-music-app=spotify" } })).text()).find((entry) => entry.name === "Ask each time");
+    const response = await request(ask!.href, { headers: { Cookie: "saved-music-app=spotify" } });
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
+    expect(response.headers.get("Location")).toBe("/settings");
     const page = await (await request(response.headers.get("Location")!)).text();
-    expect(page).toContain("Links won&#39;t open in Spotify automatically any more.");
-    expect(page).not.toContain("<summary>Change</summary>");
+    expect(openLinksInNames(page)).toBe("Ask each time");
+    expect(page).not.toContain('class="notice"');
   });
 
-  it("shows no Change menu without a Saved music app, and leaves the bop page's own footer link", async () => {
+  it("leaves a bop page's Stop auto-opening going back to that bop page with its notice", async () => {
     const { request } = setup();
-    const landing = await (await request("/")).text();
-    expect(landing).not.toContain("<summary>Change</summary>");
-    expect(landing).not.toContain("/change");
-
     const id = await paste(request, SPOTIFY_LINK);
     const bopPage = await (await request(`/s/${id}?show=1`, { headers: { Cookie: "saved-music-app=deezer" } })).text();
     expect(bopPage).toContain(`<a href="/change?id=${id}" rel="nofollow">Stop auto-opening Deezer</a>`);
-    expect(bopPage).not.toContain("<summary>Change</summary>");
+    const response = await request(`/change?id=${id}`, { headers: { Cookie: "saved-music-app=deezer" } });
+    expect(response.headers.get("Location")).toBe(`/s/${id}?stopped=deezer`);
+    expect(await (await request(response.headers.get("Location")!)).text()).toContain("Links won&#39;t open in Deezer automatically any more.");
+  });
+});
+
+describe("the landing page's gear and no footer", () => {
+  it("has the gear, a link to Settings named Settings, in every state", async () => {
+    const { request } = setup();
+    const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
+    for (const response of pages) {
+      const page = await response.text();
+      expect(page).toContain('<a class="gear round" href="/settings" aria-label="Settings" title="Settings">');
+    }
+  });
+
+  it("has no footer, no Saved music app and no notice, whatever the address says", async () => {
+    const { request } = setup();
+    for (const path of ["/", "/?stopped=tidal", "/?switched=apple"]) {
+      const page = await (await request(path, { headers: { Cookie: "saved-music-app=apple" } })).text();
+      expect(page, path).not.toContain("<footer");
+      expect(page, path).not.toContain("Apple Music</span>");
+      expect(page, path).not.toContain('class="notice"');
+      expect(page, path).not.toContain("/change");
+    }
+  });
+
+  it("leaves the footer on every other page", async () => {
+    const { request } = setup();
+    const id = await paste(request, SPOTIFY_LINK);
+    for (const path of [`/s/${id}`, "/privacy", "/support", "/nothing-here"]) {
+      expect(await (await request(path)).text(), path).toContain('<footer class="foot">');
+    }
   });
 });
 
@@ -1188,12 +1317,13 @@ describe("the privacy page's language", () => {
 describe("the Privacy policy and terms link", () => {
   const LINK = '<a href="/privacy">Privacy policy and terms</a>';
 
-  it("is on the landing page, a bop page and the not-found page", async () => {
+  it("is on a bop page, the not-found page, the support page and as a row of Settings", async () => {
     const { request } = setup();
     const id = await paste(request, SPOTIFY_LINK);
-    for (const path of ["/", `/s/${id}`, "/s/AAAAAAAA", "/nothing-here"]) {
+    for (const path of [`/s/${id}`, "/s/AAAAAAAA", "/nothing-here", "/support"]) {
       expect(await (await request(path)).text(), path).toContain(LINK);
     }
+    expect(await (await request("/settings")).text()).toContain('<a class="row" href="/privacy"><span class="name">Privacy policy and terms</span>');
   });
 
   it("is on the page for an error boppin didn't expect", async () => {
@@ -1210,15 +1340,11 @@ describe("the Privacy policy and terms link", () => {
     expect(await response.text()).toContain(LINK);
   });
 
-  it("is the landing page's first footer link in every state, and the only mention of it there", async () => {
+  it("is not on the landing page in any state: its gear leads to Settings, which has it", async () => {
     const { request } = setup();
     await paste(request, SPOTIFY_LINK);
     const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
-    for (const response of pages) {
-      const page = await response.text();
-      expect(/<footer class="foot">\s*<a href="\/privacy">/.test(page)).toBe(true);
-      expect(page.split(LINK)).toHaveLength(2);
-    }
+    for (const response of pages) expect(await response.text()).not.toContain('href="/privacy"');
   });
 });
 
@@ -1294,17 +1420,12 @@ describe("the landing page's language", () => {
       '<html lang="de">',
       '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
-      '<a href="/privacy">Datenschutzerklärung und Nutzungsbedingungen</a>',
+      '<a class="gear round" href="/settings" aria-label="Einstellungen" title="Einstellungen">',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
       '<meta property="og:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       '<meta name="twitter:description" content="Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
-    ],
-    footer: [
-      "<span>Links öffnen sich in Apple Music</span>",
-      '<summary>Ändern</summary><ul aria-label="Links öffnen in">',
-      '<li><a href="/change" rel="nofollow">Jedes Mal fragen</a></li>',
     ],
   };
   const ENGLISH = {
@@ -1312,17 +1433,12 @@ describe("the landing page's language", () => {
       '<html lang="en">',
       '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
-      '<a href="/privacy">Privacy policy and terms</a>',
+      '<a class="gear round" href="/settings" aria-label="Settings" title="Settings">',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
       '<meta property="og:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
       '<meta name="twitter:description" content="Paste a song link or search for a song, get one short link that opens in every music app.">',
-    ],
-    footer: [
-      "<span>Links open in Apple Music</span>",
-      '<summary>Change</summary><ul aria-label="Open links in">',
-      '<li><a href="/change" rel="nofollow">Ask each time</a></li>',
     ],
   };
   const ASKED = [
@@ -1332,16 +1448,13 @@ describe("the landing page's language", () => {
     [null, ENGLISH],
   ] as const;
 
-  it.each(ASKED)("answers Accept-Language %s with the landing page and its footer in its language", async (language, expected) => {
+  it.each(ASKED)("answers Accept-Language %s with the landing page and its gear in its language", async (language, expected) => {
     const { request } = setup();
     const landing = await request("/", asking(language));
     expect(landing.status).toBe(200);
     expect(landing.headers.get("Vary")).toBe("Accept, Accept-Language");
     const page = await landing.text();
     for (const text of [...expected.page, ...expected.preview]) expect(page).toContain(text);
-
-    const saved = await (await request("/", asking(language, { Cookie: "saved-music-app=apple" }))).text();
-    for (const text of expected.footer) expect(saved).toContain(text);
   });
 
   it.each(ASKED)("gives a Preview bot asking for %s the landing page's link preview in its language", async (language, expected) => {
@@ -1483,7 +1596,6 @@ describe("the bop page's language", () => {
     ],
     opensHere: ['<p class="notice" role="status">Links öffnen sich für dich in Deezer.</p>'],
     stopped: ['<p class="notice" role="status">Links öffnen sich nicht mehr automatisch in Deezer.</p>'],
-    switched: ['<p class="notice" role="status">Links öffnen sich jetzt in Deezer.</p>'],
     preview: '<meta property="og:description" content="Hör den Song in deiner Musik-App.">',
   };
   const ENGLISH = {
@@ -1513,7 +1625,6 @@ describe("the bop page's language", () => {
     ],
     opensHere: ['<p class="notice" role="status">Links open in Deezer for you.</p>'],
     stopped: ['<p class="notice" role="status">Links won&#39;t open in Deezer automatically any more.</p>'],
-    switched: ['<p class="notice" role="status">Links now open in Deezer.</p>'],
     preview: '<meta property="og:description" content="Listen on the music app you use.">',
   };
   const ASKED = [
@@ -1544,12 +1655,6 @@ describe("the bop page's language", () => {
     await says(await request(`/s/${id}?show=1`, asking(language, SAVED)), expected.opensHere, id);
     const undone = await request(`/change?id=${id}`, asking(language, SAVED));
     await says(await request(undone.headers.get("Location")!, asking(language)), expected.stopped, id);
-  });
-
-  it.each(ASKED)("answers Accept-Language %s with the landing page's stopped and switched notices in its language", async (language, expected) => {
-    const { request } = setup();
-    await says(await request("/?stopped=deezer", asking(language)), expected.stopped, "");
-    await says(await request("/?switched=deezer", asking(language, SAVED)), expected.switched, "");
   });
 
   it.each(ASKED)("answers a Preview bot asking with Accept-Language %s with the link preview in its language", async (language, expected) => {
@@ -1766,6 +1871,7 @@ describe("the support page's language", () => {
     "<h1>Hilfe</h1>",
     '<h2 id="share-sheet">boppin fehlt im Teilen-Menü</h2>',
     "dann „Links öffnen in“",
+    "Im Browser geh auf boppin.de zu Einstellungen, dann „Links öffnen in“",
     '<h2 id="contact">Kontakt</h2>',
     'Schreib an <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>',
     'in <a href="https://github.com/IIxauII/boppin/issues">boppins öffentlichem Tracker auf GitHub</a> melden',
@@ -1778,6 +1884,7 @@ describe("the support page's language", () => {
     "<h1>Support</h1>",
     '<h2 id="share-sheet">boppin isn&#39;t in the share sheet</h2>',
     "then “Open links in”",
+    "In a browser, go to Settings on boppin.de, then “Open links in”",
     '<h2 id="contact">Get in touch</h2>',
     'Write to <a href="mailto:boppin@boppin.de">boppin@boppin.de</a>',
     'go to <a href="https://github.com/IIxauII/boppin/issues">boppin&#39;s public tracker on GitHub</a>',
