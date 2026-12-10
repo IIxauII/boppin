@@ -41,13 +41,12 @@ jobs:
 
       # By path: the Android boppin app's folder, the saved answers and rule cases its tests read, and its
       # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
+      # From the merge's first parent, as the iOS Build workflow asks it and says why.
       - name: Whether the PR affects the Android boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
-          android="$(bash .github/app-affected.sh android "$BASE" HEAD)"
+          android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
             echo "Building: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"

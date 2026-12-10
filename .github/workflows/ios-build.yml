@@ -40,13 +40,13 @@ jobs:
 
       # By path: the iOS boppin app's folder, the saved answers and rule cases its tests read, and its
       # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
+      # From the merge's first parent, the base as GitHub merged it: the event's own base.sha can be older
+      # (#320's was), and main's commits since then would count as the PR's.
       - name: Whether the PR affects the iOS boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
-          ios="$(bash .github/app-affected.sh ios "$BASE" HEAD)"
+          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
             echo "Building: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"

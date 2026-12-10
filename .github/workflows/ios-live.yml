@@ -100,7 +100,7 @@ jobs:
             -only-testing:UITests/LiveTests \
             -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
 
-      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the gate would pass having tested nothing.
+      # A skipped test passes xcodebuild: were LIVE ever lost on the way, the run would pass having tested nothing.
       - name: The live test ran and passed
         run: |
           xcrun xcresulttool get test-results summary --path "$OUT/Live.xcresult" > "$OUT/summary.json"

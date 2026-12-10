@@ -59,11 +59,9 @@ jobs:
       # As the Android Build workflow asks it (.github/app-affected.sh).
       - name: Whether the PR affects the Android boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the screens.
-          android="$(bash .github/app-affected.sh android "$BASE" HEAD)"
+          android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
             echo "Taking the screens: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"

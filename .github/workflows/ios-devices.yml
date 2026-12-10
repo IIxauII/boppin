@@ -65,11 +65,9 @@ jobs:
       # As the iOS Build workflow asks it (.github/app-affected.sh).
       - name: Whether the PR affects the iOS boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the run.
-          ios="$(bash .github/app-affected.sh ios "$BASE" HEAD)"
+          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
             echo "Running the UI tests: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"

@@ -26,7 +26,6 @@ head="$3"
 
 # What starts the app's jobs. A file its workflows start reading goes here.
 reads=(
-  # The app.
   "^$app/"
   # The saved answers and rule cases its unit tests read, and its UI tests through the stand-in.
   "^libs/[^/]+/(answers|cases)/"
@@ -38,8 +37,12 @@ reads=(
   "^\.github/app-affected\.sh$"
   "^mise\.(toml|lock)$"
 )
+# boppin.de's claim file for the iOS boppin app: a unit test holds the Claimed links rule against it.
+[ "$app" != ios ] || reads+=("^website/public/\.well-known/apple-app-site-association$")
 
-every="$(git diff --name-only "$base" "$head")"
+# Without rename detection, which lists a moved file under its new path alone: one moved out of the app's
+# folder would decide nothing.
+every="$(git diff --no-renames --name-only "$base" "$head")"
 # Markdown starts nothing, as for mise (`[monorepo].affected_ignore` in the root mise.toml), but in a folder of
 # the app, where it ships.
 changed="$(grep -v -E '\.md$' <<< "$every" || true)
