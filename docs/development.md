@@ -239,7 +239,7 @@ pictures the parent's run took. See "Screens" in `ios/CLAUDE.md`.
 Every night on `main`, the iOS Screens workflow runs what no PR waits for: the screens at the largest
 text size, and the UI tests that leave the boppin app for Safari, audited and saved to the run with
 nothing compared. The iOS Devices workflow follows it: the UI tests on the newest iOS on a small
-iPhone and an iPad, each screen audited, with screenshots to look at and nothing compared. The `screens-nightly` and
+iPhone and an iPad, each screen audited for clipped text, with screenshots to look at and nothing compared. The `screens-nightly` and
 `devices` labels start them on a PR. No test runs on iOS 26, the oldest iOS the boppin app takes. See
 "Screens" and "Devices" in `ios/CLAUDE.md`.
 
