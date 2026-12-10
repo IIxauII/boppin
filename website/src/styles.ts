@@ -64,15 +64,6 @@ button,input{font:inherit;color:inherit}
 .foot .wordmark{font-size:20px;color:var(--fg)}
 .foot a{text-underline-offset:3px}
 .foot a:hover{color:var(--fg)}
-.switch{position:relative}
-.switch summary{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:3px}
-.switch summary::-webkit-details-marker{display:none}
-.switch summary:hover,.switch[open] summary{color:var(--fg)}
-.switch ul{position:absolute;bottom:calc(100% + 6px);right:0;z-index:5;min-width:200px;margin:0;padding:6px;list-style:none;
-  background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;text-align:left;font-size:15px}
-.switch li a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;color:var(--fg);white-space:nowrap}
-.switch li a:hover{background:var(--fill-strong)}
-.switch li:last-child{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
 
 /* The still light is blended so it barely lifts the black vinyl but makes each speck of dust glint as
    it passes: that is what shows the vinyl turning, not just the label. Without the script the platter
@@ -110,9 +101,11 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter 1s .1s cubic-bezier(.2,.8,.2,1) backwards;
   transform:perspective(1600px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 @keyframes enter{from{transform:translateX(100vw)}}
-.landing .foot>a,.landing .foot>span,.landing .switch summary,.plain .foot>a{border-radius:999px;background:var(--paper)}
-.landing .foot,.plain .foot{justify-content:flex-start}
-.landing .notice{background:var(--fill-solid)}
+.plain .foot>a{border-radius:999px;background:var(--paper)}
+.plain .foot{justify-content:flex-start}
+/* The landing page's way to Settings, where the boppin apps have theirs. Solid, as the record passes under that corner. */
+.gear{position:absolute;z-index:1;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto}
+@media (min-width:880px){.gear{top:24px;right:24px}}
 @media (max-width:879px) and (orientation:portrait){
   /* Lift the paste box (or the message) so it sits on the record's top edge. */
   .landing .wrap{justify-content:flex-start;padding-top:max(24px,calc(var(--y) - 170px))}
@@ -123,6 +116,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 }
 
 .wrap{flex:1;width:100%;max-width:600px;margin:0 auto;padding:40px 20px 16px;display:flex;flex-direction:column;justify-content:center}
+/* The room the landing page's footer took before Settings held its links, so the box stays where it was. */
+.landing .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .hero{text-align:center}
 .hero .wordmark{font-size:clamp(64px,19vw,112px)}
 .convert{margin-top:32px}
@@ -200,6 +195,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .round.filled{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .round.filled:hover{background:var(--fg);opacity:.85}
 .round:focus-visible{border-radius:50%}
+.gear.round,.back.round{width:44px;height:44px;background:var(--paper)}
+.gear.round:hover,.back.round:hover{background:linear-gradient(var(--fill-strong),var(--fill-strong)),var(--paper)}
 .pass-on .copy{position:relative;display:flex}
 .pass-on .said{position:absolute;right:0;bottom:calc(100% + 8px);padding:7px 14px;border-radius:999px;background:var(--fg);color:var(--bg);
   font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;animation:pop .2s ease-out}
@@ -257,6 +254,30 @@ ${SHADES}
 .message h1{font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .message p{color:var(--muted);max-width:34ch}
 .message .btn{margin-top:12px}
+
+/* Settings is the boppin apps' grouped list: rows start at 52 px with 17 px type. "Open links in" unfolds in place. */
+.settings{flex:1;width:100%;max-width:600px;margin:0 auto;padding:16px 20px 32px}
+.settings .back{margin-left:-4px}
+.settings h1{margin-top:16px;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.group{margin-top:20px;border:1px solid var(--line-strong);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;font-size:17px;line-height:1.25;color:var(--fg);text-decoration:none;cursor:pointer;
+  transition:background-color .15s ease}
+.row:hover{background:var(--fill-strong)}
+.row:focus-visible{outline-offset:-2px;border-radius:14px}
+.group>.row+.row{border-top:1px solid var(--line)}
+.row .name{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .value{flex:none;color:var(--muted)}
+.row .end{flex:none;width:18px;height:18px;margin-left:-6px;color:var(--muted);transition:transform .2s ease}
+.row .ic{flex:none;color:var(--fg)}
+.row .tick{flex:none;width:20px;height:20px}
+.row[aria-current] .name{font-weight:600}
+.open-links summary{list-style:none}
+.open-links summary::-webkit-details-marker{display:none}
+.open-links[open] summary{background:var(--fill)}
+.open-links[open] .folds{transform:rotate(180deg)}
+.open-links ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.open-links li+li{border-top:1px solid var(--line)}
+@media (min-width:880px){.settings{padding-top:40px}}
 
 .doc-wrap{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 24px}
 .doc-wrap .wordmark{font-size:40px;margin-bottom:28px}

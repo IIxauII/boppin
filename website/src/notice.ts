@@ -14,7 +14,5 @@ export function noticeText(notice: Notice | null, language: Language): SafeHtml 
       return html`<p class="notice" role="status">${texts.noticeOpensHere(values)}</p>`;
     case "stopped":
       return html`<p class="notice" role="status">${texts.noticeStopped(values)}</p>`;
-    case "switched":
-      return html`<p class="notice" role="status">${texts.noticeSwitched(values)}</p>`;
   }
 }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { isPreviewBot } from "../src/bots";
-import { landingDecision } from "../src/saved-music-app";
+import { settingsDecision } from "../src/saved-music-app";
 
 function savedMusicApp(cookie: string | null): string | null {
-  const request = new Request("https://boppin.test/", { headers: cookie === null ? {} : { Cookie: cookie } });
-  return landingDecision(request, new URL(request.url), "paste-box").savedMusicApp;
+  const request = new Request("https://boppin.test/settings", { headers: cookie === null ? {} : { Cookie: cookie } });
+  return settingsDecision(request, null).savedMusicApp;
 }
 
 describe("the Saved music app cookie", () => {
