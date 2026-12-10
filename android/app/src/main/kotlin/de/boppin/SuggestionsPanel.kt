@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** A row's cover, 44 dp, at a phone's densest screens. */
@@ -138,10 +139,11 @@ private fun SuggestionRow(onClick: () -> Unit, content: @Composable RowScope.() 
 /** Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read. */
 @Composable
 private fun RowScope.RowText(title: String, artist: String, album: String?) {
+    // boppin.de's line heights: Material's own would make each row taller, and fewer of them fit above the keyboard.
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.16).sp)
-        Text(artist, fontSize = 14.sp, color = BoppinColors.muted)
-        if (album != null) Text(album, fontSize = 13.sp, fontStyle = FontStyle.Italic, color = BoppinColors.muted)
+        Text(title, fontSize = 16.sp, lineHeight = 1.3.em, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.16).sp)
+        Text(artist, fontSize = 14.sp, lineHeight = 1.35.em, color = BoppinColors.muted)
+        if (album != null) Text(album, fontSize = 13.sp, lineHeight = 1.35.em, fontStyle = FontStyle.Italic, color = BoppinColors.muted)
     }
 }
 
@@ -158,6 +160,7 @@ private fun NoteText(note: PasteBox.Note) {
             Texts.says(note, LocalResources.current),
             color = muted,
             fontSize = 15.sp,
+            lineHeight = 1.4.em,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
         )
