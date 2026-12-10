@@ -303,6 +303,7 @@ h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
 
   <h2>Recommendation</h2>
   <section class="why-card card">
+    <p><b>Picked by the owner on 2026-12-10: B · Back to the first screen.</b> The page now opens on B. It differs from the recommendation, which stood as follows before the pick:</p>
     <p><b>A · In the title's place: the record stays in the sleeve's place and slows to its rest turning, and the reason with Try again takes the title's place.</b></p>
     <ol>
       <li><b>One screen, one place that speaks.</b> Since <a href="https://github.com/IIxauII/boppin/issues/252">Which other waits end the way a paste's does?</a> the wait and the Bop page are one screen, and the title's place says what is going on: “Opening in Spotify”, then the song's title. With A the same place says why there is no song. The eye is already there.</li>
@@ -417,7 +418,7 @@ function seg(t, s, d) { return ease(lin(t, s, d)); }
 function mixPos(a, b, p) { return { x: mix(a.x, b.x, p), y: mix(a.y, b.y, p), d: mix(a.d, b.d, p) }; }
 
 var opts = { kind: "help", at: 2000, next: "none", start: "warm", rm: "off", after: "turn", saved: "spotify", lang: "en", speed: 1 };
-var cur = "a";
+var cur = "b";
 
 var FWD = 650, PUSH = 350, SLOWLINE = 2000, GIVEUP = 15000, BOUNCE = 650, FLY = 700;
 // Degrees per second: 30 s a turn at rest, 2.4 s a turn while waiting (the earlier prototypes' speeds).
@@ -703,7 +704,7 @@ var VARIANTS = {
     con: ["Try again is in the middle of the screen, not in the thumb's reach.", "A refusal that can't be helped leaves nothing to tap but back, at the top left.", "A third look for a refusal, beside the note above the Paste box and the Share card's.", "The lower half of the screen stays empty."]
   },
   b: {
-    name: "B · Back to the first screen",
+    name: "B · Back to the first screen", picked: true,
     lede: "As after a paste: the pushed screen slides back out, the record goes back to its rest, and the reason shows in the note above the Paste box, with Try again in it. A refusal looks the same wherever it came from. On the first screen the reason gets its hint back, which the Claimed link's screen leaves out for want of a Paste box.",
     moves: ["The pushed screen: closes by itself, sliding out as it came. With Reduce Motion it fades.", "The record: flies back to its rest and slows, the rise run backwards. With Reduce Motion it fades out there and in here.", "The reason: the note above the Paste box, as picked for a paste. The box is empty.", "Try again: in the note. A tap takes the note away, pushes the screen in again and the record rises again.", "The note goes at the first change to the box, as after a paste, and Try again with it."],
     builds: [["warn", "iOS boppin app", "the pushed screen is closed from code and the refusal handed to the Paste screen's note; the record's hand-over runs a second time, backwards. A screen closed while it is still sliding in (a refusal at 0.3 s) was in none of the simulator videos. Try again in the note has to open the Claimed link again."], ["warn", "Android boppin app", "the destination is popped from code and the note takes a refusal that didn't come from the Paste box; not built."], ["na", "boppin.de", "has no Claimed-link wait."]],
