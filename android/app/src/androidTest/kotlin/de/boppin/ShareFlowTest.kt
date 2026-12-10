@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.Intent
 import android.os.Build
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 
 /**
  * The Share entry from end to end, as a person uses it: the test shares a song link as a music app does, taps boppin
@@ -48,7 +50,7 @@ class ShareFlowTest {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://stand-in.test/bop/v1/bops/new-song")
         instrumentation.context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-        checkNotNull(boppinInTheSheet()) { "boppin isn't in the share sheet" }.click()
+        (boppinInTheSheet() ?: failShowingTheSheet("boppin isn't in the share sheet")).click()
         assertTrue("the share sheet stayed after the tap on boppin", device.wait(Until.gone(By.text(Boppin.NAME)), 10_000))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -68,15 +70,31 @@ class ShareFlowTest {
      * twelfth of twelve on the Screens emulator.
      */
     private fun boppinInTheSheet(): UiObject2? {
-        device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
-        repeat(6) {
+        repeat(8) {
             if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 3_000)) return heldStill(By.text(Boppin.NAME))
-            val list = device.findObject(By.scrollable(true)) ?: return null
-            // Clear of the bottom edge, where a swipe up is the system's Home and closed the sheet.
+            // The sheet lists its apps a moment after it opens, and its list can be rebuilt meanwhile.
+            val list = device.wait(Until.findObject(By.scrollable(true)), 5_000) ?: return@repeat
+            // Clear of the bottom edge, where a swipe up is the system's Home.
             list.setGestureMargins(0, 0, 0, device.displayHeight / 5)
             list.scroll(Direction.DOWN, 0.5f)
         }
         return null
+    }
+
+    /**
+     * Fails with the sheet as it stands, as the recording can't show what UiAutomator found: its picture goes to
+     * looked-at/, and the windows' elements to logcat.
+     */
+    private fun failShowingTheSheet(message: String): Nothing {
+        lookAt("share-sheet-failed")
+        val seen = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        Log.e(TAG, "$message. What UiAutomator found on screen:")
+        seen.chunked(3_000).forEach { Log.e(TAG, it) }
+        throw AssertionError(message)
+    }
+
+    private companion object {
+        const val TAG = "ShareFlowTest"
     }
 
     /**
