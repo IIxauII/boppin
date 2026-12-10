@@ -4,12 +4,11 @@ import XCTest
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
 /// references `references.txt` names. A screen added to the app gets a `capture` here.
 ///
-/// On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does in dark what it
-/// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
-/// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
-/// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
-/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
-/// Share entry only: a test of any other screen, or of a system screen, starts with
+/// On a PR the workflow runs every test once, light, and `capture` takes each screen dark as well, the simulator
+/// turned dark and back around the picture: a tap does in dark what it does in light, so no test runs twice. A test
+/// that leaves the boppin app for Safari starts with `warmUpSafariOnce()` and is named in the workflow's
+/// `LEAVE_FOR_SAFARI`: those run every night, not on a PR. So does the pass light at the largest text size, which is
+/// for the Paste box, the Bop page and the Share entry only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -61,7 +60,6 @@ final class ScreensTests: XCTestCase {
         let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
         capture("paste-box-suggestions", of: app)
-        if picturesOnly { return }
 
         // Dragged by a row in view: `app.scrollViews` also finds the keyboard's, and the first of them is one.
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blinding Lights'"))
@@ -113,7 +111,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
         capture("share-entry-not-answering", of: app)
-        if picturesOnly { return }
 
         tryAgain.tap()
         XCTAssertTrue(app.staticTexts["bopping"].waitForExistence(timeout: 5), "Try again didn't bop again")
@@ -189,7 +186,6 @@ final class ScreensTests: XCTestCase {
         let deezer = app.buttons["Deezer"]
         XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("settings-open-links-in", of: app)
-        if picturesOnly { return }
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
@@ -228,7 +224,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(slide2.exists, "no slide 2")
         XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
         capture("first-open-where-links-open", of: app)
-        if picturesOnly { return }
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
@@ -349,7 +344,6 @@ final class ScreensTests: XCTestCase {
     /// (`../libs/bop/answers/saved/v1/bops/new-song.json`).
     @MainActor func testAPasteAddressOverThePasteScreen() throws {
         try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
@@ -369,7 +363,6 @@ final class ScreensTests: XCTestCase {
     /// Paste screen.
     @MainActor func testAPasteAddressOverSettingsAndHowToShare() throws {
         try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
         let app = XCUIApplication()
         app.launch()
         openSettings(in: app)
@@ -387,7 +380,6 @@ final class ScreensTests: XCTestCase {
     /// Over a Maker's Bop page, the address's Bop page takes its place; back leads to the Paste screen.
     @MainActor func testAPasteAddressOverABopPage() throws {
         try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
 
@@ -401,7 +393,6 @@ final class ScreensTests: XCTestCase {
     /// when they close.
     @MainActor func testAPasteAddressOnTheFirstOpen() throws {
         try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
         app.launch()
@@ -455,7 +446,7 @@ final class ScreensTests: XCTestCase {
             _ = search.keyboards.firstMatch.waitForNonExistence(timeout: 5)
         }
         XCTAssertFalse(search.keyboards.firstMatch.exists, "dragging the Suggestions left the keyboard up")
-        capture("listing-song-search-\(language.code)", of: search)
+        capture("listing-song-search-\(language.code)", of: search, darkToo: false)
         search.terminate()
 
         let bopPage = listingApp(in: language)
@@ -466,7 +457,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(more.waitForExistence(timeout: 5), "no More apps")
         dragIntoView(more, in: bopPage)
         XCTAssertFalse(link(language.tidalSearch, in: bopPage).exists, "More apps isn't closed")
-        capture("listing-bop-page-\(language.code)", of: bopPage)
+        capture("listing-bop-page-\(language.code)", of: bopPage, darkToo: false)
     }
 
     /// The boppin app in the language the store listing shows, with no status bar (`BoppinApp`).
@@ -504,7 +495,6 @@ final class ScreensTests: XCTestCase {
     /// How to share in the Bop page's footer and in Settings opens slide 1 alone, closed with Done.
     @MainActor func testHowToShareOpensSlide1() throws {
         try XCTSkipIf(largestText, "How to share is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "How to share takes no picture")
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         let howToShare = app.buttons["How to share"]
@@ -615,31 +605,58 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["THEME"] ?? "light"
     }
 
-    /// The pass that takes each screen and stops, which the workflow names in `PICTURES_ONLY`: the dark one.
-    private var picturesOnly: Bool {
-        ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
+    /// The address of the workflow's helper that turns the simulator dark and light (`../tools/appearance/`), named
+    /// in `APPEARANCE` by the run that takes every screen in both, a PR's, and left empty by any other.
+    private var appearanceHelper: String? {
+        ProcessInfo.processInfo.environment["APPEARANCE"].flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
-    /// Screens does; iOS Devices doesn't.
-    @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
+    /// Screens does; iOS Devices doesn't. In a run with the appearance helper the screen is taken and audited
+    /// dark as well, unless it is one the references hold light only. Both pictures come before the light audit:
+    /// a screen that shows for seconds only, such as the Share entry waiting, is gone after two audits.
+    @MainActor private func capture(_ screen: String, of app: XCUIApplication, darkToo: Bool = true) {
+        let audited = ProcessInfo.processInfo.environment["AUDIT"] == "YES"
+        // A test that failed between its two pictures left the simulator dark for the next one.
+        if appearanceHelper != nil, screenIsDark() {
+            turnSimulator("light")
+        }
         let name = take(screen, into: "SCREENS_DIR")
-        if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
+        if darkToo, appearanceHelper != nil {
+            turnSimulator("dark")
+            let dark = take(screen, into: "SCREENS_DIR", theme: "dark")
+            if audited {
+                audit(app, screen: dark, largestText: largestText)
+            }
+            turnSimulator("light")
+        }
+        if audited {
             audit(app, screen: name, largestText: largestText)
         }
     }
 
+    /// Has the Mac turn the simulator `light` or `dark`, and waits for the screen to follow. Through the helper,
+    /// which runs `simctl` there: XCTest's own switch left the app light on iOS 27.2.
+    @MainActor private func turnSimulator(_ theme: String) {
+        let answer = appearanceHelper
+            .flatMap { URL(string: "\($0)/appearance/\(theme)") }
+            .flatMap { try? Data(contentsOf: $0) }
+            .flatMap { String(data: $0, encoding: .utf8) }
+        XCTAssertEqual(answer, theme, "the Mac didn't turn the simulator \(theme)")
+        XCTAssertTrue(screenTurns(dark: theme == "dark"), "the screen didn't turn \(theme)")
+    }
+
     /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
-    /// nor audited.
+    /// nor audited, and in the run's own theme only.
     @MainActor private func lookAt(_ screen: String) {
         take(screen, into: "LOOKED_AT_DIR")
     }
 
     /// Takes the screen, named `ios-<screen>-<theme>.png` as the screenshots branch names an app's
-    /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. The workflow names the
-    /// theme in `THEME`.
-    @MainActor @discardableResult private func take(_ screen: String, into folder: String) -> String {
-        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(theme)"
+    /// pictures, `ios-<screen>-largest-text-<theme>.png` in the largest text size pass. `theme` is the run's own,
+    /// which the workflow names in `THEME`, unless `capture` has turned the simulator.
+    @MainActor @discardableResult private func take(_ screen: String, into folder: String, theme: String? = nil) -> String {
+        let name = "ios-\(screen)\(largestText ? "-largest-text" : "")-\(theme ?? self.theme)"
         keepScreen(name, in: folder)
         return name
     }

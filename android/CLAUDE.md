@@ -2,7 +2,7 @@
 
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
   (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
-  `mise run --affected` finds the Android boppin app affected; its last job, "Android Build", is a
+  the PR affects the Android boppin app (`../.github/app-affected.sh`); its last job, "Android Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and

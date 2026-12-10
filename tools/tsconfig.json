@@ -14,5 +14,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["*.ts", "compare", "listing", "stand-in", "test"]
+  "include": ["*.ts", "appearance", "compare", "listing", "stand-in", "test"]
 }

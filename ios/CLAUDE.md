@@ -2,7 +2,7 @@
 
 - **Built and checked on GitHub's runners, on every PR.** The iOS Build workflow
   (`../.github/workflows/ios-build.yml`) runs `swift test` in `BoppinKit/` and builds the boppin app for the
-  simulator when `mise run --affected` finds the iOS boppin app affected; its last job, "iOS Build", is a
+  simulator when the PR affects the iOS boppin app (`../.github/app-affected.sh`); its last job, "iOS Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **No third-party dependency.**
@@ -30,9 +30,13 @@
 
 To see what the boppin app looks like, put the `screens` label on the PR (`gh pr edit <n> --add-label
 screens`); to run it again on a later commit, take it off and put it back. The same label starts Android
-Screens, and each workflow takes its app's screens only when the PR affects that app. Run it when you want to see
-something, and once on the PR's last commit before it is ready. The head of
+Screens, and each workflow takes its app's screens only when the PR affects that app. The head of
 `../.github/workflows/ios-screens.yml` says what the run does and compares.
+
+A run holds one of the account's five Mac runners for some 25 minutes, and every PR's iOS Build waits for the
+same five. So not after each push: put the label on when the required checks are green and there is something
+to see, and once on the PR's last commit before it is ready. Let a run end before putting the label back, which
+cancels it: of 121 Screens jobs in two days, 81 were cancelled for a later commit's.
 
 - Its files: `gh run download <run-id> -n ios-screens -D <folder>`. Look at them, and link the ones the PR
   should show from the `screenshots` branch, whose `CLAUDE.md` says how
@@ -67,6 +71,20 @@ To see a PR on the smallest iPhone and on an iPad before it merges, put the `dev
 
 The iOS live test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real, with
 `UITests/LiveTests.swift`: its head says what it does and when it runs. Its files:
-`gh run download <run-id> -n ios-live -D <folder>`.
+`gh run download <run-id> -n ios-live -D <folder>`. A failed nightly run
+(`gh run list --workflow ios-live.yml --event schedule`) is fixed in a PR of its own.
+
+### A prototype's workflow
+
+A prototype that needs a Mac brings a workflow of its own, on its branch only. It shares the five Mac runners
+with every PR's iOS Build, and in two days prototypes took 1,023 of 3,376 Mac minutes, 645 of them in runs that
+failed. So:
+
+- Its file is named `prototype-<what it tries>.yml`, and it starts on a push to its own branch alone.
+- One job, on the newest iOS. A second iOS only when the question is about that iOS.
+- `timeout-minutes: 20`, and a `concurrency` group for the branch with `cancel-in-progress: true`, so a push
+  replaces the run before it.
+- The commit that ends the prototype deletes the file from the branch. Its runs stay listed under Actions
+  until the owner switches the workflow off there: the agents' token may not.
 
 Paths in this folder's code, comments and docs are relative to `ios/`.
