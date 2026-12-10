@@ -119,6 +119,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         BackHandler {
             text = ""
             box.leftBopPage()
+            // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
+            settings.firstOpen.answer(yes = false)
         }
         val saved by settings.saved.musicApp.collectAsState()
         bopPageState.SaveableStateProvider(made.bop.id) {

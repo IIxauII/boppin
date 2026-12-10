@@ -1,13 +1,18 @@
 package de.boppin
 
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -95,5 +100,41 @@ class FirstOpenSlidesTest {
         compose.onNodeWithText("Yes, skip it").performClick()
         compose.onNodeWithText("Go straight to Deezer next time?").assertDoesNotExist()
         assertEquals(MusicApp("deezer", "Deezer"), saved.musicApp.value)
+    }
+}
+
+/** "next time?" under the Maker's Bop page, past the slides. */
+@RunWith(RobolectricTestRunner::class)
+class NextTimeOnTheBopPageTest {
+    @get:Rule(order = 0)
+    val animationsOff = AnimationsOff()
+
+    @get:Rule(order = 1)
+    val pastTheSlides = PastTheSlides()
+
+    @get:Rule(order = 2)
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val question = "Go straight to Deezer next time?"
+
+    /** Back from the Bop page with the question up dismisses it: the next bop isn't asked about the last one's music app. */
+    @Test
+    fun leavingTheBopPageDismissesNextTime() {
+        val settings = SettingsModel(RuntimeEnvironment.getApplication())
+        val bop = Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Made(bop, looking = false) }, liveBop = { emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(box, settings) } }
+        compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        settings.firstOpen.opened(MusicApp("deezer", "Deezer"))
+        settings.firstOpen.wentAway()
+        settings.firstOpen.cameBack()
+        compose.onNodeWithText(question).assertIsDisplayed()
+
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+
+        compose.onNodeWithText("Never Gonna Give You Up").assertExists()
+        compose.onNodeWithText(question).assertDoesNotExist()
+        assertNull(settings.saved.musicApp.value)
     }
 }
