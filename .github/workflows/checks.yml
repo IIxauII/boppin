@@ -38,14 +38,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
       # Any affected project starts the checks, a boppin app too: a Node folder's check reads
       # outside its own project, such as the marks, the app icon and the String Catalog in ios/,
       # and Google Play's listing in android/.
-      # Only Markdown affects nothing (.github/affected.sh).
+      # Markdown affects nothing (affected_ignore in the root mise.toml).
       - name: Ask mise what the PR affects
         id: affected
         env:
@@ -55,15 +55,12 @@ jobs:
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the checks.
           check="$(jq '.projects | length > 0' "$RUNNER_TEMP/affected.json")"
           page_checks="$(jq 'any(.projects[].id; . == "node:@boppin/website")' "$RUNNER_TEMP/affected.json")"
-          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           echo "check=$check" >> "$GITHUB_OUTPUT"
           echo "page_checks=$page_checks" >> "$GITHUB_OUTPUT"
           if [ "$page_checks" = true ]; then
             echo "Running the checks and the page checks: this PR affects the website."
           elif [ "$check" = true ]; then
             echo "Running the checks without the page checks: nothing in this PR reaches the website."
-          elif [ "$only_markdown" = true ]; then
-            echo "Nothing to run: this PR changes only Markdown."
           else
             echo "Nothing to run: this PR affects no project."
           fi | tee -a "$GITHUB_STEP_SUMMARY"
@@ -79,7 +76,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - run: mise run install
 
@@ -97,7 +94,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       - run: mise run install
 

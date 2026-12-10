@@ -5,7 +5,8 @@ import { pageResponse } from "../src/layout";
 import { landingContext, landingPage } from "../src/landing";
 import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
-import { arrivalUrl } from "../src/saved-music-app";
+import { arrivalUrl, changeDecision } from "../src/saved-music-app";
+import { settingsPage } from "../src/settings";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
@@ -79,6 +80,16 @@ export async function render(
 
 export function renderLanding(url: string): Promise<Fulfilment> {
   return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })));
+}
+
+/** The Settings page for the browser's Saved music app cookie. */
+export function renderSettings(url: string, cookie: string | null): Promise<Fulfilment> {
+  return fulfilment(settingsPage(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } })));
+}
+
+/** A pick on Settings or a bop page's Stop auto-opening: the redirect, and the cookie it sets. */
+export function renderChange(url: string, cookie: string | null): Promise<Fulfilment> {
+  return fulfilment(changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)));
 }
 
 /** The landing page after a paste that failed, the paste back in the box under its error. */

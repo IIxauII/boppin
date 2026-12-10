@@ -1,8 +1,14 @@
 package de.boppin
 
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -16,12 +22,23 @@ private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 
 class PasteBoxTest {
     private val pasted = mutableListOf<String>()
+    private val listenedFor = mutableListOf<Bop>()
+
+    /** What the Live links socket sends the Bop page: by default, nothing. */
+    private var live: (Bop) -> Flow<Bop> = { emptyFlow() }
 
     private fun TestScope.pasteBox(path: String): PasteBox =
-        PasteBox(this) { text ->
-            pasted += text
-            Answers.paste(path, text)
-        }
+        PasteBox(
+            this,
+            makeBop = { text ->
+                pasted += text
+                Answers.paste(path, text)
+            },
+            liveBop = { bop ->
+                listenedFor += bop
+                live(bop)
+            },
+        )
 
     private fun made(path: String) = PasteBox.State.Made(Answers.bop(path), looking = true)
 
@@ -126,6 +143,53 @@ class PasteBoxTest {
             assertEquals(PasteBox.State.Ready, box.state.value)
         }
 
+    @Test
+    fun whileTheLookRunsEachRealLinkReplacesItsSearchLinkOnTheBopPage() =
+        runTest {
+            val messages = listOf("snapshot", "link", "done").map { Answers.message("bop/answers/saved/v1/bops/live/$it.json") }
+            live = { bop -> liveBop(bop, messages.asFlow(), testScheduler.timeSource) }
+            val box = pasteBox(NEW_SONG)
+            box.changed("", LINK)
+            advanceUntilIdle()
+            val made = box.state.value as PasteBox.State.Made
+            assertEquals(listOf(Answers.bop(NEW_SONG)), listenedFor)
+            assertEquals("https://tidal.com/track/490851477", made.bop.musicApps.first { it.id == "tidal" }.url)
+            assertTrue(made.bop.musicApps.first { it.id == "youtube" }.real)
+        }
+
+    @Test
+    fun aBopWithNoLookRunningIsNotListenedFor() =
+        runTest {
+            val box = pasteBox("bop/answers/saved/v1/bops/known-song.json")
+            box.changed("", LINK)
+            advanceUntilIdle()
+            assertEquals(false, (box.state.value as PasteBox.State.Made).looking)
+            assertTrue(listenedFor.isEmpty())
+        }
+
+    @Test
+    fun leavingTheBopPageStopsListening() =
+        runTest {
+            var closed = false
+            live = {
+                flow {
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        closed = true
+                    }
+                }
+            }
+            val box = pasteBox(NEW_SONG)
+            box.changed("", LINK)
+            advanceUntilIdle()
+            assertFalse(closed)
+            box.leftBopPage()
+            advanceUntilIdle()
+            assertTrue(closed)
+            assertEquals(PasteBox.State.Ready, box.state.value)
+        }
+
     /**
      * The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
      * anything else gets none.
@@ -144,6 +208,17 @@ class PasteBoxTest {
             val text = case.getValue("text").jsonPrimitive.content
             val arrived = case.getValue("arrived").jsonPrimitive.content
             assertEquals("$text, $arrived", then.getValue(case.getValue("then").jsonPrimitive.content), PasteBoxRules.onArrival(text, pasted = arrived == "pasted"))
+        }
+    }
+
+    /** The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link. */
+    @Test
+    fun suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() {
+        val cases = Answers.file("paste/cases/song-search-letters.json").getValue("cases").jsonArray
+        assertTrue(cases.size > 5)
+        for (case in cases.map { it.jsonObject }) {
+            val text = case.getValue("text").jsonPrimitive.content
+            assertEquals("\"$text\"", case.getValue("asks").jsonPrimitive.contentOrNull, PasteBoxRules.songsAskedFor(text))
         }
     }
 

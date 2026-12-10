@@ -1,11 +1,9 @@
 package de.boppin
 
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /** A bop as `POST /api/v1/bops` answers it: everything its Bop page shows (`../libs/bop/answers/README.md`). */
@@ -80,13 +78,6 @@ internal fun pasteOutcome(body: String): PasteOutcome {
     return PasteOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
 }
 
-internal fun jsonObject(body: String): JsonObject? =
-    try {
-        Json.parseToJsonElement(body) as? JsonObject
-    } catch (_: IllegalArgumentException) {
-        null
-    }
-
 private fun bop(json: JsonObject): Bop? {
     val musicApps = (json["musicApps"] as? JsonArray)?.map { (it as? JsonObject)?.let(::musicAppLink) ?: return null } ?: return null
     return Bop(
@@ -135,17 +126,3 @@ private fun pasteInstead(json: JsonObject): Refusal.PasteInstead? {
     } ?: return null
     return Refusal.PasteInstead(kind = json.text("kind") ?: return null, musicApps = musicApps)
 }
-
-internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
-
-private class NullableText(val text: String?)
-
-/** The text at `key`, null inside when it is null or left out; null itself when it is anything else, not boppin's. */
-private fun JsonObject.nullableText(key: String): NullableText? =
-    when (val value = this[key]) {
-        null, JsonNull -> NullableText(null)
-        is JsonPrimitive -> if (value.isString) NullableText(value.content) else null
-        else -> null
-    }

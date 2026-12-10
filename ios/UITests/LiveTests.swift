@@ -1,6 +1,6 @@
 import XCTest
 
-/// The live test (#53): app → boppin.de → app, for real, before a store release. The iOS live test workflow builds the
+/// The live test (#53): app → boppin.de → app, for real. The iOS Live Test workflow builds the
 /// boppin app against boppin.de and runs only this class; every other run skips it, its app talking to the stand-in.
 /// "Blade Runner Blues" by Vangelis, the song of the store listing, so after its first run boppin.de knows it and the
 /// test proves the way there and back, not the music apps' answers.
@@ -11,7 +11,7 @@ final class LiveTests: XCTestCase {
     private let answered: TimeInterval = 60
 
     override func setUpWithError() throws {
-        try XCTSkipUnless(ProcessInfo.processInfo.environment["LIVE"] == "YES", "the iOS live test workflow alone runs the live test")
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["LIVE"] == "YES", "the iOS Live Test workflow alone runs the live test")
         continueAfterFailure = false
     }
 

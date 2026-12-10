@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="back">Back</string>
     <string name="privacyLink">Privacy and terms</string>
     <string name="changeMenuLabel">Open links in</string>
     <string name="askEachTime">Ask each time</string>
@@ -39,6 +40,16 @@
     <string name="musicAppsOr">%2$s or %1$s</string>
     <string name="pasteBoxPlaceholder">Paste a link or search</string>
     <string name="pasteBoxBopping">bopping</string>
+    <string name="songSearchListLabel">Songs</string>
+    <string name="songSearchFinding">Finding songs</string>
+    <string name="songSearchNone">No song found. Try other words, or paste a link.</string>
+    <!-- %1$s is {letters}. -->
+    <string name="songSearchShort">Keep typing: a song search needs %1$s letters.</string>
+    <string name="songSearchEmpty">Paste a song link, or search for a song.</string>
+    <string name="songSearchLimit">Hold your horses. Try again in a minute, or paste a link.</string>
+    <string name="songSearchDown">Song search isn\'t working right now. Try again in a minute, or paste a link.</string>
+    <string name="songSearchLinkRow">Bop this link</string>
+    <string name="songSearchIsrcRow">Bop this ISRC</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openIn">Open in %1$s</string>
     <!-- %1$s is {musicApp}. -->
@@ -50,7 +61,6 @@
     <string name="savedMusicAppKept">Kept on this device only. Your browser keeps its own choice.</string>
     <string name="sourceCode">Source code</string>
     <string name="version">Version</string>
-    <string name="back">Back</string>
     <!-- %1$s is {song}. -->
     <string name="coverArtFor">Cover art for %1$s</string>
     <!-- %1$s is {album}. -->

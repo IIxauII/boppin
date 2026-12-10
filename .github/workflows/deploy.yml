@@ -51,7 +51,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
@@ -68,18 +68,12 @@ jobs:
           [ -n "$base" ] || deploy "Deploying: no earlier successful run to compare with."
           git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
 
-          # Only Markdown since the base affects nothing (.github/affected.sh).
           bash .github/affected.sh "$base" HEAD > "$RUNNER_TEMP/affected.json"
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
           affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
-          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
           echo "deploy=false" >> "$GITHUB_OUTPUT"
-          if [ "$only_markdown" = true ]; then
-            echo "Not deployed: only Markdown changed since $base." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: affected
@@ -116,7 +110,7 @@ jobs:
           started="$(gh api "repos/$GITHUB_REPOSITORY/contents/.github/workflows/deploy.yml?ref=$GITHUB_SHA" --jq .sha)"
           [ "$started" = "$(git rev-parse HEAD:.github/workflows/deploy.yml)" ] || { echo "::error::deploy.yml changed on main since $GITHUB_SHA started this run. Start a new run: gh workflow run deploy.yml"; exit 1; }
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       # The credentials stay out of these three steps' env. That is not isolation: code these steps
       # run shares the runner with the two steps below.

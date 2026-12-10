@@ -2,9 +2,17 @@
 # Kept to plain settings, [tools] and [tasks] so it loads without `mise trust`.
 
 monorepo_root = true
+# [monorepo].affected_ignore came in 2026.12.1: an older mise skips it and selects every project for a docs line.
+min_version = "2026.12.1"
 
 [monorepo]
 config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/paste", "libs/texts"]
+# A Markdown file selects no project for `--affected`, even beside code: no build, test or script reads one.
+# Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
+# of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
+affected_ignore = ["*.md", "!website/public/**", "!ios/*/**", "!android/*/**"]
+# A folder's own tools are locked in the root mise.lock too, the default from mise 2027.6.0.
+lockfile = true
 
 # The root package.json would make the root a project that owns every file outside the others,
 # such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,
@@ -12,20 +20,18 @@ config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/
 [monorepo.projects."node:boppin"]
 remove = true
 
-# No package manager describes the iOS boppin app, so mise learns it here.
+# No package manager describes the boppin apps, so mise learns their folders here: a file in one selects
+# no other project. Whether an app's own workflows start is .github/app-affected.sh's to say, by path, so
+# neither names the libraries it reads: by mise's graph an Android text started the iOS jobs.
 [monorepo.projects."custom:ios"]
 root = "ios"
-depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste", "node:@boppin/texts"]
 
-# Nor the Android one: mise reads no Gradle build. The libraries are the ones its tests and generated
-# files will read, as the iOS boppin app's do.
 [monorepo.projects."custom:android"]
 root = "android"
-depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste", "node:@boppin/texts"]
 
 [tools]
 node = "26"
-pnpm = "12.25.1"
+pnpm = "12.28.0"
 
 [tasks.install]
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"

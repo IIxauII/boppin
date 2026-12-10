@@ -1,5 +1,5 @@
 # Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
-name: iOS release
+name: iOS Release
 
 on:
   push:
@@ -146,8 +146,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in any
-  # of them stops the run before anything is signed.
+  # The check first, with no key in reach: a failure here stops the run before anything is signed. Nothing else
+  # stands before the upload (owner's decision, 10 Dec 2026): the small iPhone, the iPad and the live test run
+  # every night on main instead (iOS Devices, iOS Live Test). Before each upload, as #121 had them, they and
+  # this job held four of the five macOS runners every PR's iOS Build waits for.
   build:
     needs: [version, app-review]
     if: needs.version.outputs.release == 'true'
@@ -216,28 +218,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The gate (#121): iOS Devices and the iOS live test, on the commit the archive is built from, with no secret
-  # passed. With build they take four of the five macOS runners the account runs at once.
-  devices:
-    needs: [version, app-review]
-    if: needs.version.outputs.release == 'true'
-    uses: ./.github/workflows/ios-devices.yml
-    with:
-      sha: ${{ needs.version.outputs.sha }}
-
-  live:
-    needs: [version, app-review]
-    if: needs.version.outputs.release == 'true'
-    uses: ./.github/workflows/ios-live.yml
-    with:
-      sha: ${{ needs.version.outputs.sha }}
-
   # The only job with the store secrets, on a fresh runner: it signs the archive with the distribution certificate
   # and the App Store profiles, sends it to TestFlight's internal testers with the App Manager key and, once the
   # owner has switched submission on, submits it to App Review. They are in the app-store environment, which only
   # main reaches (#85).
   upload:
-    needs: [version, app-review, build, devices, live]
+    needs: [version, app-review, build]
     if: needs.version.outputs.release == 'true'
     runs-on: xcode-27
     # The upload waits for Apple's processing of the build, whose length Apple doesn't promise, and a submission for

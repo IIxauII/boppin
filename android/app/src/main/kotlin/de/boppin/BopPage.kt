@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
@@ -66,8 +65,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -83,6 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -98,40 +100,99 @@ import kotlin.math.roundToInt
 /**
  * A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album beside
  * Copy and Share, then the music apps with the Saved music app first, cut at `shown`, the rest behind More apps, and
- * the footer. `saved` is the Saved music app's id, null for Ask each time.
+ * the footer. `saved` is the Saved music app's id, null for Ask each time. From [TWO_COLUMNS_FROM] wide the cover and
+ * the rest stand side by side.
  */
 @Composable
 fun BopPage(bop: Bop, maker: Boolean, saved: String?, openSettings: () -> Unit) {
     val passOn = remember(bop) { PassOn(bop) }
     val order = remember(bop, saved) { MusicAppOrder(bop, saved) }
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 468.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 28.dp)) {
-            CoverAndRecord(bop, passOn)
-            Text(
-                bop.title,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1.2).sp,
-                lineHeight = 38.sp,
-                modifier = Modifier.padding(top = 28.dp).semantics { heading() },
-            )
-            Row(
-                modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (bop.artist.isNotEmpty()) Text(bop.artist, fontSize = 19.sp)
-                    bop.album?.let { Text(it, fontSize = 15.sp, color = BoppinColors.muted) }
-                }
-                PassOnButtons(passOn, copyFilled = maker)
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
+        val twoColumns = maxWidth >= TWO_COLUMNS_FROM
+        BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+            CoverAndRecord(bop, passOn, twoColumns)
+            BopPageInfo(bop, passOn, order, maker, twoColumns)
+            BopPageFooter(openSettings)
+        }
+    }
+}
+
+/** boppin.de's `@media (min-width:880px)`: the width from which its Bop page is in two columns. */
+val TWO_COLUMNS_FROM = 880.dp
+
+/**
+ * boppin.de's `.bop-page-wrap`, with the cover, the rest and the footer in this order: in one column 468 dp wide at most,
+ * from the top; or in two columns 400 dp wide at most, 150 dp apart, centred above the footer. One layout for both, not
+ * a composable each, so what the page remembers, such as More apps open, stays when a turn of the window switches them.
+ */
+@Composable
+private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    Layout(content, modifier) { measurables, constraints ->
+        val (cover, info, footer) = measurables
+        val width = constraints.maxWidth
+        if (!twoColumns) {
+            val column = minOf(width, 468.dp.roundToPx()) - 2 * 20.dp.roundToPx()
+            val left = (width - column) / 2
+            val gap = 28.dp.roundToPx()
+            val coverPlaced = cover.measure(Constraints.fixedWidth(column))
+            val infoPlaced = info.measure(Constraints.fixedWidth(column))
+            val footerPlaced = footer.measure(Constraints.fixedWidth(column))
+            val infoTop = gap + coverPlaced.height + gap
+            val footerTop = infoTop + infoPlaced.height + gap
+            val height = maxOf(constraints.minHeight, footerTop + footerPlaced.height)
+            return@Layout layout(width, height) {
+                coverPlaced.place(left, gap)
+                infoPlaced.place(left, infoTop)
+                footerPlaced.place(left, footerTop)
             }
-            HorizontalDivider(thickness = 1.dp, color = BoppinColors.line)
-            Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (link in order.shown) MusicAppRow(link)
-                if (order.more.isNotEmpty()) MoreMusicApps(order.more)
+        }
+        val gap = 150.dp.roundToPx()
+        val column = minOf(400.dp.roundToPx(), (minOf(width, 1040.dp.roundToPx()) - 2 * 32.dp.roundToPx() - gap) / 2)
+        val left = (width - 2 * column - gap) / 2
+        val coverPlaced = cover.measure(Constraints.fixedWidth(column))
+        val infoPlaced = info.measure(Constraints.fixedWidth(column))
+        val footerPlaced = footer.measure(Constraints.fixedWidth(width))
+        val row = maxOf(coverPlaced.height, infoPlaced.height)
+        val top = 48.dp.roundToPx()
+        val bottom = 16.dp.roundToPx()
+        val height = maxOf(constraints.minHeight, top + row + bottom + footerPlaced.height)
+        val rowTop = top + (height - footerPlaced.height - top - bottom - row) / 2
+        layout(width, height) {
+            coverPlaced.place(left, rowTop + (row - coverPlaced.height) / 2)
+            infoPlaced.place(left + column + gap, rowTop + (row - infoPlaced.height) / 2)
+            footerPlaced.place(0, height - footerPlaced.height)
+        }
+    }
+}
+
+/** The title, the artist and the album beside Copy and Share, and the music apps. */
+@Composable
+private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: Boolean, twoColumns: Boolean) {
+    Column {
+        Text(
+            bop.title,
+            fontSize = if (twoColumns) 42.sp else 34.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = if (twoColumns) (-1.5).sp else (-1.2).sp,
+            lineHeight = if (twoColumns) 45.sp else 38.sp,
+            modifier = Modifier.semantics { heading() },
+        )
+        Row(
+            modifier = Modifier.padding(top = 8.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (bop.artist.isNotEmpty()) Text(bop.artist, fontSize = 19.sp)
+                bop.album?.let { Text(it, fontSize = 15.sp, color = BoppinColors.muted) }
             }
-            BopPageFooter(openSettings, Modifier.padding(top = 28.dp))
+            PassOnButtons(passOn, copyFilled = maker)
+        }
+        HorizontalDivider(thickness = 1.dp, color = BoppinColors.line)
+        Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (link in order.shown) MusicAppRow(link)
+            if (order.more.isNotEmpty()) MoreMusicApps(order.more)
         }
     }
 }
@@ -141,7 +202,7 @@ fun BopPage(bop: Bop, maker: Boolean, saved: String?, openSettings: () -> Unit) 
  * and slides the record further out, turning fast, or back.
  */
 @Composable
-private fun CoverAndRecord(bop: Bop, passOn: PassOn) {
+private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cover = loadedCover(bop.cover)
@@ -155,10 +216,11 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn) {
         bop.album?.let { stringResource(R.string.coverOf, it) } ?: stringResource(R.string.coverArtFor, bop.title)
     val copyLink = stringResource(R.string.copyLink)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // boppin.de's `min(76%, 300px)` of the page's column, moved left by a tenth so the record has room.
-        val side = minOf(maxWidth * 0.76f, 300.dp)
+        // boppin.de's `min(76%, 300px)` of the page's column, moved left by a tenth so the record has room; in two
+        // columns the whole column, the record out in the gap.
+        val side = if (twoColumns) minOf(maxWidth, 400.dp) else minOf(maxWidth * 0.76f, 300.dp)
         val record = side * 0.94f
-        Box(Modifier.align(Alignment.TopCenter).offset(x = -side * 0.1f).size(side)) {
+        Box(Modifier.align(Alignment.TopCenter).offset(x = if (twoColumns) 0.dp else -side * 0.1f).size(side)) {
             TurningRecord(
                 playing = spinning,
                 label = cover,
@@ -207,7 +269,7 @@ private val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
  * again. A Screens run shows the drawn record alone: covers come from the music apps' servers, not the stand-in.
  */
 @Composable
-private fun loadedCover(url: String?): Painter? {
+internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? {
     if (BuildConfig.SCREENS_RUN || url == null) return null
     val platform = LocalPlatformContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
@@ -215,7 +277,7 @@ private fun loadedCover(url: String?): Painter? {
     val painter =
         key(url, attempt) {
             // A size of its own, as the painter is drawn only once loaded: left to the draw size, it would never load.
-            rememberAsyncImagePainter(ImageRequest.Builder(platform).data(url).size(COVER_PIXELS).build())
+            rememberAsyncImagePainter(ImageRequest.Builder(platform).data(url).size(pixels).build())
         }
     val state by painter.state.collectAsState()
     val failed = state is AsyncImagePainter.State.Error
@@ -235,7 +297,7 @@ private const val COVER_PIXELS = 1200
 
 /** boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded. */
 @Composable
-private fun Sleeve(cover: Painter?, modifier: Modifier) {
+internal fun Sleeve(cover: Painter?, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
     val sleeve = BoppinColors.sleeve
     Box(modifier.clip(shape).background(sleeve, shape)) {
@@ -279,8 +341,31 @@ private fun MusicAppRow(link: MusicAppLink) {
             // The row says "Open in Spotify"; the name alone would be read after it again.
             modifier = Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics {},
         )
-        Icon(painterResource(if (link.real) R.drawable.ic_open else R.drawable.ic_search), contentDescription = null, tint = BoppinColors.muted, modifier = Modifier.size(18.dp))
+        // Both marks in one box, as boppin.de's `.end`, so a real link found while the page is open swaps in without
+        // anything moving.
+        Box(Modifier.size(18.dp)) {
+            EndMark(R.drawable.ic_open, shown = link.real)
+            EndMark(R.drawable.ic_search, shown = !link.real)
+        }
     }
+}
+
+@Composable
+private fun EndMark(icon: Int, shown: Boolean) {
+    val spec = tween<Float>(durationMillis = 300, easing = slideEasing)
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, spec, label = "alpha")
+    val scale by animateFloatAsState(if (shown) 1f else 0.6f, spec, label = "scale")
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = BoppinColors.muted,
+        modifier =
+            Modifier.fillMaxSize().graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            },
+    )
 }
 
 /**
@@ -376,7 +461,7 @@ private val MARK_STEP = 16.dp
 /** boppin.de's `.foot`, with Settings. A link out opens in the browser, never inside the boppin app. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BopPageFooter(openSettings: () -> Unit, modifier: Modifier) {
+private fun BopPageFooter(openSettings: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     FlowRow(modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
         FooterLink(stringResource(R.string.settings), openSettings)

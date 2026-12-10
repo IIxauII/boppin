@@ -343,6 +343,88 @@ final class ScreensTests: XCTestCase {
         capture("claimed-link-missing-bop", of: app)
     }
 
+    /// Open in boppin's address over the Paste screen: an address the boppin app doesn't know changes nothing; the
+    /// address bops what it carries as a paste, and the Maker lands on its Bop page with Copy, never Auto-opened,
+    /// though Deezer is saved and the bop has Deezer's real link
+    /// (`../libs/bop/answers/saved/v1/bops/new-song.json`).
+    @MainActor func testAPasteAddressOverThePasteScreen() throws {
+        try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
+        app.launch()
+        saveDeezer(in: app)
+
+        handAddress(try XCTUnwrap(URL(string: "boppin://elsewhere?text=https%3A%2F%2Fstand-in.test%2Fbop%2Fv1%2Fbops%2Fnew-song")), to: app)
+        XCTAssertFalse(app.buttons["Copy link"].waitForExistence(timeout: 5), "an address the boppin app doesn't know made a bop")
+        XCTAssertTrue(app.textFields.firstMatch.isHittable, "an address the boppin app doesn't know left the Paste screen")
+
+        handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "the address didn't land on the Maker's Bop page")
+        XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Maker's Bop page")
+        XCTAssertFalse(XCUIApplication.safari.wait(for: .runningForeground, timeout: 12), "the Maker arriving through the address was Auto-opened")
+    }
+
+    /// Over Settings with How to share open, the address closes both and lands on its Bop page; back leads to the
+    /// Paste screen.
+    @MainActor func testAPasteAddressOverSettingsAndHowToShare() throws {
+        try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
+        let app = XCUIApplication()
+        app.launch()
+        openSettings(in: app)
+        let howToShare = app.buttons["How to share"]
+        XCTAssertTrue(howToShare.waitForExistence(timeout: 10), "no How to share in Settings")
+        tap(howToShare, until: app.buttons["Done"])
+        XCTAssertTrue(app.buttons["Done"].exists, "How to share didn't open")
+
+        handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "the address didn't land on the Bop page")
+        XCTAssertFalse(app.buttons["Done"].exists, "How to share stayed open over the address's Bop page")
+        backToThePasteScreen(in: app)
+    }
+
+    /// Over a Maker's Bop page, the address's Bop page takes its place; back leads to the Paste screen.
+    @MainActor func testAPasteAddressOverABopPage() throws {
+        try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
+        let app = paste("bop/v1/bops/new-song")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+
+        handPasteAddress("https://stand-in.test/bop/v1/bops/store-listing-song", to: app)
+        XCTAssertTrue(app.staticTexts["Blade Runner Blues"].waitForExistence(timeout: answered), "the address didn't land on its Bop page")
+        XCTAssertFalse(app.staticTexts["Never Gonna Give You Up"].exists, "the earlier Bop page is still showing")
+        backToThePasteScreen(in: app)
+    }
+
+    /// On the very first open the slides stay over the address, the bop is made underneath, and its Bop page is there
+    /// when they close.
+    @MainActor func testAPasteAddressOnTheFirstOpen() throws {
+        try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "A paste address takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
+
+        handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
+        let next = app.buttons["Next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "the slides didn't stay over the address")
+        let slide2 = app.staticTexts["Where should boppin links open?"]
+        tap(next, until: slide2)
+        XCTAssertTrue(slide2.exists, "no slide 2")
+        app.buttons["Not now"].tap()
+        XCTAssertTrue(slide2.waitForNonExistence(timeout: 5), "Not now didn't close the slides")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page when the slides closed")
+        XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Maker's Bop page")
+    }
+
+    @MainActor private func backToThePasteScreen(in app: XCUIApplication) {
+        goBack(in: app)
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "back from the address's Bop page didn't lead to the Paste screen")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch.exists, "back led to Settings")
+    }
+
     /// The store listing's two screens of the boppin app, for `../tools/listing/` to lay out (spec #54). Light, with
     /// no status bar: the listing's images show none. The stand-in answers the words with the answer named for them
     /// (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the Paste box shows what a person types.
@@ -538,12 +620,14 @@ final class ScreensTests: XCTestCase {
         ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
     }
 
-    /// Takes the screen for the workflow to compare, then audits it when the run asks for it in `AUDIT`: iOS
-    /// Screens does; iOS Devices doesn't.
+    /// Takes the screen for the workflow to compare, then audits it as the run asks for in `AUDIT`: iOS Screens
+    /// with every check, iOS Devices for clipped text alone.
     @MainActor private func capture(_ screen: String, of app: XCUIApplication) {
         let name = take(screen, into: "SCREENS_DIR")
-        if ProcessInfo.processInfo.environment["AUDIT"] == "YES" {
-            audit(app, screen: name, largestText: largestText)
+        switch ProcessInfo.processInfo.environment["AUDIT"] {
+        case "YES": audit(app, screen: name, largestText: largestText)
+        case "CLIPPED_TEXT": audit(app, screen: name, largestText: largestText, only: AccessibilityAudit.clippedText)
+        default: break
         }
     }
 

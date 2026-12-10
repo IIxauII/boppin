@@ -3,10 +3,17 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Takes a Claimed link, through Associated Domains (`App/Boppin.entitlements`) or handed over by a UI test, and
-    /// shows it over whatever the navigation stack shows; back leads to the Paste screen.
-    func opensClaimedLinks(_ claimed: Binding<ClaimedLinkOpening?>, saved: SavedMusicApp) -> some View {
+    /// The addresses the boppin app is opened with. A Claimed link, through Associated Domains
+    /// (`App/Boppin.entitlements`) or handed over by a UI test, shows over whatever the navigation stack shows; back
+    /// leads to the Paste screen. Open in boppin's `PasteAddress` goes to the Paste box as a paste, and the Paste screen
+    /// starts afresh on it. Any other address just opens the boppin app.
+    func opensAddresses(claimed: Binding<ClaimedLinkOpening?>, pasteBox: PasteBox, saved: SavedMusicApp) -> some View {
         onOpenURL { url in
+            if let address = PasteAddress(url) {
+                claimed.wrappedValue = nil
+                Task { await pasteBox.arrived(address.text) }
+                return
+            }
             guard let link = ClaimedLink(url) else { return }
             claimed.wrappedValue = ClaimedLinkOpening(link, savedMusicApp: saved.musicApp, api: BoppinAPI(base: BuildSettings.main.apiBase)) { realLink in
                 // Its music app when that claims the address, else the browser: no check for the music app first.

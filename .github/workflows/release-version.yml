@@ -1,7 +1,7 @@
 # The version job of both boppin apps' release workflows (ios-release.yml, android-release.yml): whether the
 # newest main releases the app, and as which version and build number. It reads only and holds no key.
 # A called run's github context is its caller's, so the build number counts the calling workflow's runs.
-name: Release version
+name: Release Version
 
 on:
   workflow_call:
@@ -69,7 +69,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       # semantic-release and its two plugins only, the root package's devDependencies.
       - run: pnpm install --frozen-lockfile --filter boppin
