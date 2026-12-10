@@ -226,9 +226,8 @@ jobs:
           build
 
       # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
-      # dark, the job's theme, and its text size: 200 %, the largest Settings offers.
-      # The pictures are of the boppin app's window alone, without the status bar
-      # (android/app/src/androidTest/kotlin/de/boppin/Capture.kt).
+      # dark, the job's theme, and its text size: 200 %, the largest Settings offers. The pictures are of the
+      # boppin app's window alone, without the status bar (android/app/src/androidTest/kotlin/de/boppin/Capture.kt).
       - name: Ready the emulator
         timeout-minutes: 10
         run: |

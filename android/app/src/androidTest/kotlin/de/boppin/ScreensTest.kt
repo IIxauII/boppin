@@ -42,7 +42,7 @@ import org.junit.runner.RunWith
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
  * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
  *
- * A fourth, light at the largest text size, runs only the tests marked `@LargestText`: those of the Paste box,
+ * A fourth, light at the largest text size, runs only the tests marked [LargestText]: those of the Paste box,
  * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
  * accessibility as it is taken (`AccessibilityChecks.kt`).
  *
@@ -122,6 +122,7 @@ class ScreensTest {
      * words a person would type.
      */
     @Test
+    @LargestText
     fun thePasteBoxWithSuggestions() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()

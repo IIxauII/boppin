@@ -101,6 +101,6 @@ dependencies {
         // The UI tests' classpath is held to the app's versions, and androidx.test holds concurrent-futures to 1.2.0
         // in its atomic group, where the app's libraries ask for 1.1.0. Once the accessibility checks joined the UI
         // tests, Gradle no longer settled the two by itself: the app takes 1.2.0 too.
-        implementation("androidx.concurrent:concurrent-futures:1.2.0")
+        implementation(libs.androidx.concurrent.futures)
     }
 }

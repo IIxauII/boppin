@@ -30,13 +30,26 @@ val wideWindow: Boolean
 @Target(AnnotationTarget.FUNCTION)
 annotation class WideWindow
 
+/** The pass at the largest text size, which the workflow passes as `textSize`. */
+val largestText: Boolean
+    get() = InstrumentationRegistry.getArguments().getString("textSize") == "largest"
+
+/**
+ * A test the pass at the largest text size runs, which runs no other (`annotation` in the workflow): the Paste box,
+ * the Bop page and the Share entry, as #53 asks.
+ */
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.RUNTIME)
+annotation class LargestText
+
 /**
  * Takes the boppin app's own window once Compose is idle and the screen shows what it drew, named
  * `android-<screen>[-wide][-largest-text]-<theme>.png` as the screenshots branch names an app's pictures, for
  * the workflow to collect from the test storage service. The window, not the display: the status bar's clock and
  * icons change by themselves, its height has differed between runs, and a system dialog has covered
  * a screen. The emulator offers nothing as sure as the simulator's status bar override.
- * Then checks the screen's accessibility, when the run asks: a screen that fails is still taken.
+ * Then checks the screen's accessibility, when the run asks: a screen that fails is still taken, but its test ends
+ * there, so a later `capture` in the same test is neither taken nor checked until the first screen passes.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     waitForIdle()

@@ -22,18 +22,6 @@ import kotlin.reflect.KClass
 val accessibilityChecks: Boolean
     get() = InstrumentationRegistry.getArguments().getString("accessibilityChecks") == "YES"
 
-/** The pass at the largest text size, which the workflow passes as `textSize`. */
-val largestText: Boolean
-    get() = InstrumentationRegistry.getArguments().getString("textSize") == "largest"
-
-/**
- * A test the pass at the largest text size runs, which runs no other (`annotation` in the workflow): the Paste box,
- * the Bop page and the Share entry, as #53 asks.
- */
-@Target(AnnotationTarget.FUNCTION)
-@Retention(AnnotationRetention.RUNTIME)
-annotation class LargestText
-
 /**
  * Google's Accessibility Test Framework, the checks Android's Accessibility Scanner runs, failing on what it calls
  * an error, a missing label or a touch target under 48 dp among its newest checks, and on contrast it calls too low.
