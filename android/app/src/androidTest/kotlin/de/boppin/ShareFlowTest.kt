@@ -3,6 +3,7 @@ package de.boppin
 import android.content.Intent
 import android.os.Build
 import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -71,21 +72,23 @@ class ShareFlowTest {
     private fun boppinInTheSheet(): UiObject2? {
         repeat(4) {
             if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)) return heldStill(By.text(Boppin.NAME))
-            dragTheSheetUp()
+            showMoreOfTheSheet()
         }
         return null
     }
 
     /**
-     * Drags the sheet up slowly, as a finger does, from its row of apps near the bottom to near the top: it opens to
-     * its full height, then shows the apps below. UiAutomator's own scroll of the sheet moved nothing on Android 17.
-     * Started above the bottom edge, where a swipe up is the system's Home.
+     * Opens the sheet to its full height, and on to the apps below, with its own scroll action, as TalkBack does: a
+     * swipe of UiAutomator's, its scroll and a slow drag alike, moved nothing on the Screens emulator.
      */
-    private fun dragTheSheetUp() {
-        val x = device.displayWidth / 2
-        device.swipe(x, device.displayHeight * 88 / 100, x, device.displayHeight * 20 / 100, 100)
+    private fun showMoreOfTheSheet() {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return
+        scrollablesIn(root).forEach { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
         device.waitForIdle()
     }
+
+    private fun scrollablesIn(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
+        listOfNotNull(node.takeIf { it.isScrollable }) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::scrollablesIn)
 
     /**
      * Fails with the sheet as it stands, as the recording can't show what UiAutomator found: its picture goes to
