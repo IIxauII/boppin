@@ -378,7 +378,6 @@ private val MARK_STEP = 16.dp
 @Composable
 private fun BopPageFooter(openSettings: () -> Unit, modifier: Modifier) {
     val context = LocalContext.current
-    // Side by side, or one under the other when the text is too large for both on a line.
     FlowRow(modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
         FooterLink(stringResource(R.string.settings), openSettings)
         FooterLink(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }

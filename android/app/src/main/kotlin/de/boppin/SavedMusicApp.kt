@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The music app boppin links open in, set and cleared by the person. Kept in the boppin app's own file on the device,
- * apart from the browser's Saved music app cookie, never backed up or moved to another device (`AndroidManifest.xml`),
+ * apart from the browser's Saved music app cookie, never backed up or moved to another device (`app/src/main/AndroidManifest.xml`),
  * and never sent to the Worker: the Bop page moves it to the front itself (`MusicAppOrder`).
  */
 class SavedMusicApp(context: Context) {

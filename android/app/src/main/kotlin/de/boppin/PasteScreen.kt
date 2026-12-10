@@ -90,13 +90,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         var inSettings by rememberSaveable { mutableStateOf(false) }
         // Settings takes the Bop page's place, and back returns to it as it was left: scrolled to the footer, More apps
         // open or not.
-        val kept = rememberSaveableStateHolder()
+        val bopPageState = rememberSaveableStateHolder()
         if (inSettings) {
             SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
             return
         }
         val saved by settings.saved.musicApp.collectAsState()
-        kept.SaveableStateProvider(made.bop.id) {
+        bopPageState.SaveableStateProvider(made.bop.id) {
             BopPage(made.bop, maker = true, saved = saved?.id, openSettings = { inSettings = true })
         }
         return
