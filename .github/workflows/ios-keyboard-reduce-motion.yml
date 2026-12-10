@@ -1,0 +1,98 @@
+# THROWAWAY for #311, taken out before its PR merges: whether the keyboard's safe area stays stuck with Reduce Motion
+# and Prefer Cross-Fade Transitions, reported on iOS 26 and not run (spec #305). Turns both on in a fresh simulator and
+# runs UITests/KeyboardReduceMotionTests.swift, which prints what the system reports of both settings and where the
+# Paste box is as the keyboard opens and closes three times.
+name: iOS keyboard with Reduce Motion
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/ios-keyboard-reduce-motion.yml
+      - ios/UITests/KeyboardReduceMotionTests.swift
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ["iOS 27.2", "iOS 26.4"]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVICE: iPhone 17
+      RUNTIME: ${{ matrix.runtime }}
+      STAND_IN: http://localhost:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: node
+
+      - name: Start the stand-in server
+        run: |
+          mkdir -p "$OUT/screens"
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          BOPPIN_SCREENS_RUN=YES
+
+      # The settings are written while the simulator is shut down and read when it boots. Prefer Cross-Fade
+      # Transitions' key isn't documented: each name it has gone by is written, and the test prints what the system
+      # reports.
+      - name: Boot the simulator with Reduce Motion and Prefer Cross-Fade Transitions
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::warning::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; echo "SKIP=yes" >> "$GITHUB_ENV"; exit 0; }
+          udid="$(xcrun simctl create boppin-reduce-motion "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          for key in ReduceMotionEnabled ReduceMotionReduceSlideTransitionsPreference ReduceMotionReduceSlideTransitionsEnabled ReduceMotionCrossFadeTransitionsEnabled; do
+            xcrun simctl spawn "$udid" defaults write com.apple.Accessibility "$key" -bool true
+          done
+          xcrun simctl shutdown "$udid"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" defaults read com.apple.Accessibility | tee "$OUT/accessibility-defaults.txt" | grep -i -E 'motion|fade|slide' || true
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: UI test
+        if: env.SKIP != 'yes'
+        timeout-minutes: 15
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          TEST_RUNNER_REDUCE_MOTION_CHECK=YES TEST_RUNNER_SCREENS_DIR="$OUT/screens" \
+            xcodebuild test-without-building \
+            -xctestrun "$xctestrun" \
+            -destination "id=$UDID" \
+            -only-testing:UITests/KeyboardReduceMotionTests \
+            -resultBundlePath "$OUT/Check.xcresult" 2>&1 | tee "$OUT/xcodebuild.log" || status=$?
+          grep 'CHECK' "$OUT/xcodebuild.log" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          exit "${status:-0}"
+
+      - name: Save the pictures and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-keyboard-reduce-motion-${{ matrix.runtime }}
+          path: out/
+          if-no-files-found: warn
