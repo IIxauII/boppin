@@ -15,7 +15,7 @@ public struct PasteAddress: Equatable, Sendable {
 
     public let text: String
 
-    /// Nil for an empty text or one over `longestText`, which the boppin app would discard.
+    /// Nil for an empty text or one over `longestText`: the boppin app discards an address that carries either.
     public init?(text: String) {
         guard Self.takes(text) else { return nil }
         self.text = text

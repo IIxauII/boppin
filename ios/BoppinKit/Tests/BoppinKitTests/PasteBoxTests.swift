@@ -328,6 +328,26 @@ private actor Held {
     #expect(await pasted.texts == ["https://tidal.com/track/1"])
 }
 
+@MainActor @Test func leavingABopPageWhileAnArrivalBopsKeepsTheArrival() async throws {
+    let held = Held()
+    let answer = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
+    let box = PasteBox(
+        makeBop: { text in
+            await held.hold()
+            return await answer.makeBop(from: text)
+        },
+        pause: .zero
+    )
+    let arrival = Task { await box.arrived(link) }
+    await held.holding()
+    box.leftBopPage()
+    #expect(box.state == .bopping)
+    #expect(box.text == link)
+    await held.release()
+    await arrival.value
+    #expect(box.state.made != nil)
+}
+
 @MainActor @Test func eachArrivalIsCountedSoThePasteScreenStartsAfresh() async throws {
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
     #expect(box.arrivals == 0)
