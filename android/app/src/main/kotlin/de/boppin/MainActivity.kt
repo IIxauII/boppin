@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoppinTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    PasteScreen(viewModel<PasteBoxModel>().box)
+                    PasteScreen(viewModel<PasteBoxModel>().box, viewModel<SettingsModel>())
                 }
             }
         }

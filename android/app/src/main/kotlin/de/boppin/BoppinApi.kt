@@ -37,6 +37,12 @@ class BoppinApi(
         return pasteOutcome(answered)
     }
 
+    /** The music apps a person picks their Saved music app from, in the Worker's order for their country. */
+    suspend fun musicApps(): MusicAppsOutcome {
+        val answered = answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)
+        return musicAppsOutcome(answered)
+    }
+
     /**
      * The messages on the bop's Live links socket, as they come, until the Worker closes it; a socket that can't open
      * or drops ends in its error. OkHttp asks for a `wss` socket at boppin.de's `https`, and `ws` at the stand-in's.
