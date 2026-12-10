@@ -143,11 +143,15 @@ boppin's own app on an iPhone or an Android phone. "The boppin apps" means both.
 _Avoid_: The app (alone), App, native app, mobile app, client
 
 **Share entry**:
-boppin in a music app's share sheet: the part of the boppin app that turns a shared song link into a bop's short link and hands it on, without opening the rest of the boppin app.
+The boppin tile in the app row of a music app's share sheet, and nothing else there: it makes the bop for what was shared and hands its short link on, without opening the rest of the boppin app.
 _Avoid_: Share extension, share target, action extension
 
+**Share card**:
+The small card of boppin's own that the Share entry shows at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be.
+_Avoid_: Share screen, share sheet (for boppin's own card), popup
+
 **Second share sheet**:
-The system share sheet the share entry opens by itself, holding the short link alone.
+The system share sheet that takes the Share card's place once the bop is made, holding the short link alone, its header naming the song.
 _Avoid_: Re-share sheet, hand-off sheet
 
 **First-open slides**:

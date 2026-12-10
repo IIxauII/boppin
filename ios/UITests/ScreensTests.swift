@@ -9,7 +9,7 @@ import XCTest
 /// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
 /// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
 /// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
-/// Share entry only: a test of any other screen, or of a system screen, starts with
+/// Share card only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -79,9 +79,10 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
     }
 
-    /// The Share entry from end to end, as a person uses it: share a page from Safari, tap boppin,
-    /// and the Second share sheet opens by itself with the short link. Safari shares the stand-in's own address,
-    /// which names no saved answer, so the stand-in answers with its first bop's (`../tools/stand-in/`).
+    /// The Share entry from end to end, as a person uses it: share a page from Safari, tap boppin, the Share card
+    /// shows over Safari's share sheet, and the Second share sheet rises in its place with the short link, its header
+    /// naming the song. Safari shares the stand-in's own address, which names no saved answer, so the stand-in answers
+    /// with its first bop's (`../tools/stand-in/`), Never Gonna Give You Up.
     @MainActor func testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink() throws {
         try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
         warmUpSafariOnce()
@@ -92,27 +93,32 @@ final class ScreensTests: XCTestCase {
             lookAt("share-first-sheet")
             XCTAssertTrue(entry.exists, "boppin isn't in Safari's share sheet")
             tapTheShareEntry(entry, in: safari)
+            // The stand-in answers at once, so the card may already have made way.
+            lookAt("share-card")
 
             XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
+            let named = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Never Gonna Give You Up · Rick Astley'")).firstMatch
+            XCTAssertTrue(named.waitForExistence(timeout: 5), "the Second share sheet's header doesn't name the song")
+            XCTAssertFalse(safari.staticTexts["bopping"].exists, "\"bopping\" stands under the Second share sheet")
             lookAt("share-second-sheet")
         }
     }
 
-    /// The Share entry waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
-    @MainActor func testTheShareEntryTakingAWhileThenGivingUp() {
-        let app = shareEntry("bop/v1/bops/answers-after-20-s")
+    /// The Share card waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
+    @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
+        let app = shareCard("bop/v1/bops/answers-after-20-s")
         // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
         XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
-        capture("share-entry-waiting", of: app)
+        capture("share-card-waiting", of: app)
 
         let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
         XCTAssertTrue(notAnswering.waitForExistence(timeout: 20), "didn't give up at 15 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
-        capture("share-entry-not-answering", of: app)
+        capture("share-card-not-answering", of: app)
         if picturesOnly { return }
 
         tryAgain.tap()
@@ -120,10 +126,10 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A refused share: its own text without "Paste a … song link", and Close alone.
-    @MainActor func testARefusalInTheShareEntry() {
-        let app = shareEntry("paste/v1/bops/not-a-source-music-app")
+    @MainActor func testARefusalOnTheShareCard() {
+        let app = shareCard("paste/v1/bops/not-a-source-music-app")
         let refusal = app.staticTexts["Tidal links can't be converted yet."]
-        // The first request from a simulator just booted can take longer than the Share entry waits, which then gives
+        // The first request from a simulator just booted can take longer than the Share card waits, which then gives
         // up with Try again: a person would tap it.
         let tryAgain = app.buttons["Try again"]
         for _ in 1...2 where !refusal.waitForExistence(timeout: answered) && tryAgain.exists {
@@ -132,14 +138,38 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal, or one with its hint")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
-        capture("share-entry-refusal", of: app)
+        capture("share-card-refusal", of: app)
     }
 
-    /// The boppin app showing the Share entry's screens for a share of a link that names the stand-in's answer
-    /// (`App/ShareEntryForScreens.swift`), with no share sheet.
-    @MainActor private func shareEntry(_ answer: String) -> XCUIApplication {
+    /// The Share card in German, taking a while and refused with Close alone: looked at, never compared.
+    @MainActor func testTheShareCardInGerman() throws {
+        try XCTSkipIf(largestText, "The Share card in German is left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
+
+        let waiting = shareCard("bop/v1/bops/answers-after-20-s", in: .german)
+        XCTAssertTrue(waiting.staticTexts["Deine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
+        XCTAssertTrue(waiting.buttons["Schließen"].exists, "the ✕ isn't read as Schließen")
+        lookAt("share-card-waiting-de")
+        waiting.terminate()
+
+        let refused = shareCard("paste/v1/bops/not-a-source-music-app", in: .german)
+        let refusal = refused.staticTexts["Links von Tidal lassen sich noch nicht umwandeln."]
+        let tryAgain = refused.buttons["Noch mal versuchen"]
+        for _ in 1...2 where !refusal.waitForExistence(timeout: answered) && tryAgain.exists {
+            tryAgain.tap()
+        }
+        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal in German, or one with its hint")
+        lookAt("share-card-refusal-de")
+    }
+
+    /// The boppin app showing the Share card for a share of a link that names the stand-in's answer
+    /// (`App/ShareCardForScreens.swift`), with no share sheet.
+    @MainActor private func shareCard(_ answer: String, in language: ListingLanguage? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ShareEntry", "https://stand-in.test/\(answer)"]
+        app.launchArguments = ["-ShareCard", "https://stand-in.test/\(answer)"]
+        if let language {
+            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        }
         app.launch()
         return app
     }
