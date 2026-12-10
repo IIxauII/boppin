@@ -42,6 +42,10 @@ import org.junit.runner.RunWith
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
  * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
  *
+ * A fourth, light at the largest text size, runs only the tests marked [LargestText]: those of the Paste box,
+ * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
+ * accessibility as it is taken (`AccessibilityChecks.kt`).
+ *
  * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes. A step
  * Android 8 can't take is left out by its API level with the reason beside it, as `waitForAFrameOnScreen` in
  * `Capture.kt` does: never silently.
@@ -64,6 +68,17 @@ class ScreensTest {
         instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
     }
 
+    /**
+     * The workflow sets the largest text size on the emulator before the tests: without it, the pass would take and
+     * check the screens at the default size and pass.
+     */
+    @Before
+    fun theEmulatorIsAtTheLargestText() {
+        if (!largestText) return
+        val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
+        check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
+    }
+
     /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
     @Test
     fun theStandInServesTheSavedAnswers() {
@@ -73,6 +88,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     @WideWindow
     fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
@@ -80,6 +96,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     fun aRefusalUnderThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
@@ -87,6 +104,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
@@ -104,6 +122,7 @@ class ScreensTest {
      * words a person would type.
      */
     @Test
+    @LargestText
     fun thePasteBoxWithSuggestions() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
@@ -122,6 +141,7 @@ class ScreensTest {
      * opens in place to show the rest, the footer under them.
      */
     @Test
+    @LargestText
     fun theBopPageWithMoreAppsOpen() {
         paste("bop/v1/bops/unknown-music-app")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)
