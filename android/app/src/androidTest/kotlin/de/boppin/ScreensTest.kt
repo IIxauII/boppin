@@ -289,17 +289,25 @@ class ScreensTest {
     }
 
     private fun leaveAndComeBack() {
+        val activity = compose.activity
         shell("input keyevent KEYCODE_HOME")
-        waitForTheActivity(Lifecycle.State.CREATED)
+        waitFor(activity, Lifecycle.State.CREATED)
         val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
         shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $app/de.boppin.MainActivity")
-        waitForTheActivity(Lifecycle.State.RESUMED)
+        waitFor(activity, Lifecycle.State.RESUMED)
     }
 
-    private fun waitForTheActivity(state: Lifecycle.State) {
+    /** The activity's own state, not `ActivityScenario`'s: that one throws while a stop or a start is under way. */
+    private fun waitFor(activity: MainActivity, state: Lifecycle.State) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var current = Lifecycle.State.INITIALIZED
         val deadline = SystemClock.uptimeMillis() + 30_000
-        while (compose.activityRule.scenario.state != state && SystemClock.uptimeMillis() < deadline) Thread.sleep(100)
-        assertTrue("the activity is ${compose.activityRule.scenario.state}, not $state", compose.activityRule.scenario.state == state)
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync { current = activity.lifecycle.currentState }
+            if (current == state) return
+            Thread.sleep(100)
+        }
+        assertTrue("the activity is $current, not $state", current == state)
     }
 
     private fun shell(command: String) {
