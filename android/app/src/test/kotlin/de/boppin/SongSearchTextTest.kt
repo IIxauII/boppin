@@ -38,13 +38,13 @@ class SongSearchTextTest {
 
     @Test
     fun aRefusedSongSearchSaysItsRefusal() {
-        val down = (Answers.serving(Answers.response("paste/answers/saved/v1/suggestions/song-search-down.json")) { api, _ -> api.suggestions("blinding") } as SuggestionsOutcome.Refused).refusal
+        val down = Answers.suggestionsRefusal("song-search-down.json")
         assertSays(
             PasteBox.Note.Refused(down),
             "Song search isn't working right now. Try again in a minute, or paste a link.",
             "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein.",
         )
-        val limit = (Answers.serving(Answers.response("paste/answers/saved/v1/suggestions/visitor-limit.json")) { api, _ -> api.suggestions("blinding") } as SuggestionsOutcome.Refused).refusal
+        val limit = Answers.suggestionsRefusal("visitor-limit.json")
         assertSays(
             PasteBox.Note.Refused(limit),
             "Hold your horses. Try again in a minute, or paste a link.",
@@ -54,7 +54,7 @@ class SongSearchTextTest {
 
     @Test
     fun aSongSearchTheWorkerRefusedForTooFewLettersSaysKeepTyping() {
-        val short = (Answers.serving(Answers.response("paste/answers/saved/v1/suggestions/too-few-letters.json")) { api, _ -> api.suggestions("bl") } as SuggestionsOutcome.Refused).refusal
+        val short = Answers.suggestionsRefusal("too-few-letters.json")
         assertEquals("Keep typing: a song search needs 3 letters.", Texts.says(PasteBox.Note.Refused(short), english))
     }
 

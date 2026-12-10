@@ -24,9 +24,12 @@ class PasteBox(
     private val makeBop: suspend (String) -> PasteOutcome,
     private val liveBop: (Bop) -> Flow<Bop>,
     private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
-    /** After the last letter typed, before the words are asked for: boppin.de's. */
-    private val pause: Duration = 300.milliseconds,
 ) {
+    companion object {
+        /** After the last letter typed, before the words are asked for: boppin.de's. */
+        val PAUSE: Duration = 300.milliseconds
+    }
+
     sealed interface State {
         data object Ready : State
 
@@ -107,9 +110,18 @@ class PasteBox(
                 if (words == answeredWords) return stopAsking()
                 // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
                 // answer. Songs for other words stay until new ones come.
-                val stays = shown.value.let { it is Panel.Songs || it is Panel.None || (it as? Panel.Note)?.note is Note.Refused }
+                val stays =
+                    when (val now = shown.value) {
+                        Panel.None, is Panel.Songs -> true
+                        is Panel.LinkRow -> false
+                        is Panel.Note ->
+                            when (now.note) {
+                                is Note.Refused -> true
+                                Note.Finding, Note.NoneFound, Note.KeepTyping, Note.EmptyBox -> false
+                            }
+                    }
                 if (!stays) show(Panel.None)
-                ask(words, pause)
+                ask(words, PAUSE)
             }
         }
     }
@@ -137,7 +149,6 @@ class PasteBox(
         if (canTryAgain) bop(paste)
     }
 
-    /** Back from the Bop page: the box is ready for the next paste. */
     fun leftBopPage() {
         listening?.cancel()
         listening = null

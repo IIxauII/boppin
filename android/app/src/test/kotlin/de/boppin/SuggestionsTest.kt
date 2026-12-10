@@ -11,8 +11,7 @@ import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-private fun suggestions(path: String): SuggestionsOutcome =
-    Answers.serving(Answers.response("paste/answers/saved/v1/suggestions/$path")) { api, _ -> api.suggestions("blinding lights") }
+private fun suggestions(file: String): SuggestionsOutcome = Answers.suggestions(file)
 
 class SuggestionsTest {
     @Test

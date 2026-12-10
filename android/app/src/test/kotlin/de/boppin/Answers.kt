@@ -53,5 +53,11 @@ object Answers {
 
     fun bop(path: String): Bop = (paste(path) as? PasteOutcome.Made ?: error("$path refused")).bop
 
+    /** The saved answer `paste/answers/saved/v1/suggestions/<file>`, as the boppin app reads it. */
+    fun suggestions(file: String): SuggestionsOutcome =
+        serving(response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("blinding lights") }
+
+    fun suggestionsRefusal(file: String): Refusal = (suggestions(file) as? SuggestionsOutcome.Refused ?: error("$file found songs")).refusal
+
     fun refusal(path: String): Refusal = (paste(path, "https://tidal.com/track/1") as? PasteOutcome.Refused ?: error("$path made a bop")).refusal
 }

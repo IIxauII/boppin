@@ -97,9 +97,11 @@ class ScreensTest {
     }
 
     /**
-     * Typed words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page.
-     * The words name the stand-in's saved answer for `POST /api/v1/suggestions`
-     * (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows what a person types.
+     * Words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page. The
+     * words go in as one edit, which the box reads as a paste: words are asked for either way. They name the stand-in's
+     * saved answer for
+     * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
+     * words a person would type.
      */
     @Test
     fun thePasteBoxWithSuggestions() {

@@ -16,11 +16,9 @@ import kotlin.time.Duration.Companion.seconds
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
-/** boppin.de's pause after the last letter typed, before the words are asked for. */
-private val PAUSE = 300.milliseconds
+private val PAUSE = PasteBox.PAUSE
 
-private fun suggestions(file: String): SuggestionsOutcome =
-    Answers.serving(Answers.response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("words") }
+private fun suggestions(file: String): SuggestionsOutcome = Answers.suggestions(file)
 
 class SongSearchTest {
     private val asked = mutableListOf<String>()
