@@ -26,8 +26,7 @@ struct ShareCardForScreens: View {
     }
 }
 
-/// Rows of grey, standing in for a music app's share sheet: still, so the pictures compare, and hidden from VoiceOver,
-/// as what is under the card is.
+/// Rows of grey in a music app's share sheet's place, still so the pictures compare.
 private struct Backdrop: View {
     var body: some View {
         VStack(spacing: 12) {

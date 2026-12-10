@@ -17,9 +17,7 @@ public final class ShareCardStage {
     public nonisolated static let leaving = Duration.milliseconds(300)
 }
 
-/// The Share card over a quarter black, at the bottom of the screen; the music app's share sheet stays readable
-/// under it. It leaves by its ✕ or Close, a tap beside it or a drag down, each calling `leave`. Here, not in the Share
-/// entry, so the boppin app can show it in a Screens run, with no share sheet.
+/// Here, not in the Share entry, so the boppin app can show it in a Screens run, with no share sheet.
 public struct ShareCardView: View {
     let card: ShareCard
     let stage: ShareCardStage
@@ -27,7 +25,6 @@ public struct ShareCardView: View {
     let leave: () -> Void
     @State private var dragged: CGFloat = 0
 
-    /// How far a drag down takes the card before letting go leaves it.
     private static let dragToLeave: CGFloat = 60
 
     public init(card: ShareCard, stage: ShareCardStage, tryAgain: @escaping () -> Void, leave: @escaping () -> Void) {
@@ -49,18 +46,6 @@ public struct ShareCardView: View {
                     .frame(maxWidth: 520)
                     .padding(.horizontal, 10)
                     .padding(.bottom, 10)
-                    .offset(y: max(0, dragged))
-                    .gesture(
-                        DragGesture()
-                            .onChanged { dragged = $0.translation.height }
-                            .onEnded { drag in
-                                if drag.translation.height > Self.dragToLeave {
-                                    leave()
-                                } else {
-                                    withAnimation(.easeOut(duration: 0.2)) { dragged = 0 }
-                                }
-                            }
-                    )
                     .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))
                     .accessibilityAddTraits(.isModal)
@@ -69,10 +54,23 @@ public struct ShareCardView: View {
         .animation(.easeOut(duration: 0.25), value: stage.up)
     }
 
-    /// The card as tall as its text, scrolling only when the largest text sizes make it taller than the screen.
+    /// Only the card that fits is dragged down to leave: on the one that scrolls, at the largest text sizes, a finger
+    /// moving down scrolls back up, and would close it.
     private var fitted: some View {
         ViewThatFits(in: .vertical) {
             Card(card: card, tryAgain: tryAgain, close: leave)
+                .offset(y: max(0, dragged))
+                .gesture(
+                    DragGesture()
+                        .onChanged { dragged = $0.translation.height }
+                        .onEnded { drag in
+                            if drag.translation.height > Self.dragToLeave {
+                                leave()
+                            } else {
+                                withAnimation(.easeOut(duration: 0.2)) { dragged = 0 }
+                            }
+                        }
+                )
             ScrollView {
                 Card(card: card, tryAgain: tryAgain, close: leave)
             }
@@ -114,39 +112,65 @@ private struct Card: View {
 private struct Waiting: View {
     let takingAWhile: Bool
     let close: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        HStack(spacing: 16) {
-            TurningRecord(playing: true)
-                .frame(width: 56, height: 56)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(Texts.pasteBoxBopping)
-                    .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(.muted)
-                    .accessibilityAddTraits(.updatesFrequently)
-                if takingAWhile {
-                    Text(Texts.takingAWhile)
-                        .scaledFont(size: 15, relativeTo: .subheadline)
-                        .foregroundStyle(.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .onAppear { AccessibilityNotification.Announcement(String(localized: Texts.takingAWhile)).post() }
+        // At the accessibility text sizes the words take the card's width under the record and the ✕: beside them,
+        // "bopping" was left too little to be whole.
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    record
+                    Spacer(minLength: 0)
+                    closeButton
                 }
+                words
             }
-            Spacer(minLength: 0)
-            Button(action: close) {
-                Image(systemName: "xmark")
-                    .scaledFont(size: 14, weight: .bold, relativeTo: .body)
-                    .foregroundStyle(.primary)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .background(Color.primary.opacity(0.08), in: Circle())
+            .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
+        } else {
+            HStack(spacing: 16) {
+                record
+                words
+                Spacer(minLength: 0)
+                closeButton
             }
-            .accessibilityLabel(Text(Texts.close))
+            .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
         }
-        .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
+    }
+
+    private var record: some View {
+        TurningRecord(playing: true)
+            .frame(width: 56, height: 56)
+    }
+
+    private var words: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(Texts.pasteBoxBopping)
+                .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+                .foregroundStyle(.muted)
+                .accessibilityAddTraits(.updatesFrequently)
+            if takingAWhile {
+                Text(Texts.takingAWhile)
+                    .scaledFont(size: 15, relativeTo: .subheadline)
+                    .foregroundStyle(.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onAppear { AccessibilityNotification.Announcement(String(localized: Texts.takingAWhile)).post() }
+            }
+        }
+    }
+
+    private var closeButton: some View {
+        Button(action: close) {
+            Image(systemName: "xmark")
+                .scaledFont(size: 14, weight: .bold, relativeTo: .body)
+                .foregroundStyle(.primary)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(Color.primary.opacity(0.08), in: Circle())
+        }
+        .accessibilityLabel(Text(Texts.close))
     }
 }
 
-/// A refusal's own text without its hint, no record; Try again beside Close where trying again can help.
 private struct RefusedOnTheCard: View {
     let said: String
     let canTryAgain: Bool

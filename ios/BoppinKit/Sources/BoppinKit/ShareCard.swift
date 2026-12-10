@@ -17,9 +17,12 @@ public final class ShareCard {
         public var refusal: Refusal? {
             if case .refused(let refusal) = self { refusal } else { nil }
         }
+
+        public var handOver: HandOver? {
+            if case .handingOver(let handOver) = self { handOver } else { nil }
+        }
     }
 
-    /// What the Second share sheet is opened with: the short link, and the song its header names.
     public struct HandOver: Equatable, Sendable {
         /// What the Second share sheet shares, with nothing beside it: never the website's `?made=1`.
         public let link: URL

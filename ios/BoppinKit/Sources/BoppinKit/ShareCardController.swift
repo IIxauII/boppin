@@ -3,11 +3,9 @@ import LinkPresentation
 import SwiftUI
 import UIKit
 
-/// What the Share entry's own view controller does, as iOS asks of an extension: it shows the Share card, makes the bop
-/// for what was shared, and hands over to the Second share sheet. Whatever ends that sheet, sent, copied or closed,
-/// or the card, ends the extension and leaves the person in their music app, its share sheet closed with it.
-/// Open for an extension's principal class to subclass; in BoppinKit, not the extension, so every entry that shows the
-/// card does the same.
+/// Ending the Share entry, whether from the card or the Second share sheet, leaves the person in their music app with
+/// its share sheet closed too. Open for an extension's principal class to subclass, and in BoppinKit, so every entry
+/// that shows the Share card does the same.
 @MainActor
 open class ShareCardController: UIViewController {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
@@ -18,7 +16,7 @@ open class ShareCardController: UIViewController {
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        // Clear, so the music app's share sheet shows under the dimming where iOS presents the extension full screen
+        // Clear, so the music app's share sheet shows under the dimming where iOS presents the Share entry full screen
         // (`NSExtensionShareWantsFullScreenPresentation`). No superview's background is touched: where iOS ignores the
         // key, the card sits at the foot of the system's own sheet.
         view.backgroundColor = .clear
@@ -29,7 +27,6 @@ open class ShareCardController: UIViewController {
             leave: { [weak self] in self?.leave() }
         ))
         screen.view.backgroundColor = .clear
-        screen.view.accessibilityViewIsModal = true
         addChild(screen)
         screen.view.frame = view.bounds
         screen.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -46,7 +43,7 @@ open class ShareCardController: UIViewController {
     open override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         appeared = true
-        if case .handingOver = card.state {} else {
+        if card.state.handOver == nil {
             stage.up = true
         }
         handOverOnceMade()
@@ -64,9 +61,8 @@ open class ShareCardController: UIViewController {
         }
     }
 
-    /// The card slides away and the dimming goes, then the Second share sheet rises, with nothing left under it.
     private func handOverOnceMade() {
-        guard appeared, !leaving, !handingOver, case .handingOver(let handOver) = card.state else { return }
+        guard appeared, !leaving, !handingOver, let handOver = card.state.handOver else { return }
         handingOver = true
         let wasUp = stage.up
         stage.up = false
@@ -79,17 +75,16 @@ open class ShareCardController: UIViewController {
 
     private func secondShareSheet(for handOver: ShareCard.HandOver) -> UIActivityViewController {
         let sheet = UIActivityViewController(activityItems: [SecondShareSheetItem(handOver)], applicationActivities: nil)
-        // On an iPad the sheet is a popover, which needs somewhere to point.
+        // On an iPad the sheet is a popover, which needs somewhere to point: where the card was.
         sheet.popoverPresentationController?.sourceView = view
-        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
         sheet.completionWithItemsHandler = { [weak self] _, _, _, _ in
             MainActor.assumeIsolated { self?.end() }
         }
         return sheet
     }
 
-    /// By the ✕ or Close, a tap beside the card or a drag down: the card slides away and the dimming fades, and only
-    /// then the extension ends. A bop being made goes on being made by the Worker, as a paste left does.
+    /// A bop being made goes on being made by the Worker, as a paste left does.
     private func leave() {
         guard !leaving, !handingOver else { return }
         leaving = true
@@ -115,7 +110,8 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
     @MainActor init(_ handOver: ShareCard.HandOver) {
         link = handOver.link
         header = handOver.header
-        let renderer = ImageRenderer(content: StillRecord().frame(width: 180, height: 180))
+        // On white, as the app icon has it: on its own the black disc goes under in a dark sheet.
+        let renderer = ImageRenderer(content: StillRecord().padding(14).frame(width: 180, height: 180).background(Color.white))
         renderer.scale = 3
         record = renderer.uiImage
     }
@@ -124,7 +120,6 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
         link
     }
 
-    /// What a picked entry receives: the short link as a URL, as before the header named the song.
     func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
         link
     }
