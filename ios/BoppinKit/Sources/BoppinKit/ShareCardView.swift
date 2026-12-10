@@ -172,6 +172,7 @@ private struct Waiting: View {
                 .frame(minWidth: 44, minHeight: 44)
                 .background(Color.primary.opacity(0.08), in: Circle())
         }
+        .buttonStyle(.plain)
         .accessibilityLabel(Text(Texts.close))
     }
 }
