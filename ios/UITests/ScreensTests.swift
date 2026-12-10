@@ -216,6 +216,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
 
         goBack(in: app)
+        // SwiftUI gave the box its focus back here, and the box stayed at its rest behind the keyboard.
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
@@ -234,7 +235,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
         goBack(in: app)
-        // SwiftUI gave the box its focus back here, and the box stayed at its rest behind the keyboard.
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
         pasteLink("bop/v1/bops/new-song", in: app)
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
@@ -242,6 +242,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
 
         goBack(in: app)
+        // Opened while typing, Settings must take the keyboard with it as the Bop page does.
+        app.textFields.firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard with the Paste box tapped")
         openSettings(in: app)
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
         openOpenLinksIn(openLinksIn, in: app)
@@ -249,6 +252,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
         askEachTime.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
+        goBack(in: app)
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
