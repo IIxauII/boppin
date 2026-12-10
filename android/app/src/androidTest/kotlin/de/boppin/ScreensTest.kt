@@ -45,9 +45,9 @@ import org.junit.runner.RunWith
  * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
  * accessibility as it is taken (`AccessibilityChecks.kt`).
  *
- * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes, and on a
- * small phone with the newest Android. A step Android 8 can't take is left out by its API level with the reason
- * beside it, as `waitForAFrameOnScreen` in `Capture.kt` does: never silently.
+ * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes. A step
+ * Android 8 can't take is left out by its API level with the reason beside it, as `waitForAFrameOnScreen` in
+ * `Capture.kt` does: never silently.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)

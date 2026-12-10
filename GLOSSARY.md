@@ -109,7 +109,7 @@ A call in a line that a paste waits for: an ISRC source's, when the source share
 _Avoid_: Priority call, front-of-line call, synchronous call
 
 **Bop page**:
-What a bop's short link opens, showing the song with a link to it in each music app: a page on boppin.de, or the same view in the boppin app. A paste or a picked Suggestion lands on it.
+What a bop's short link opens, showing the song with a link to it in each music app: a page on boppin.de, or the same view in the boppin app. A paste or a picked Suggestion lands on it. On boppin.de it offers to save the music app a link was opened in, and "Stop auto-opening" at its foot clears the Saved music app and comes back to it.
 _Avoid_: Share page, song page, result page, bop screen
 
 **Maker**:
@@ -125,7 +125,7 @@ A bop's real links as sent to a bop page that is already open, while a look for 
 _Avoid_: Live updates, push, stream
 
 **Saved music app**:
-The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's.
+The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's. Each chooses it, or "Ask each time" for none, under "Open links in" on its Settings page; a browser can also save it from a bop page.
 _Avoid_: Saved app, remembered service, preferred app, default app
 
 **Auto-open**:

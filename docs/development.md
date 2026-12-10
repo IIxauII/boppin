@@ -217,9 +217,9 @@ them with the references `android/references.txt` names, as iOS Screens does bel
 `android/CLAUDE.md`.
 
 The `devices` label works the same way for the Devices workflows. Android Devices runs the Android
-boppin app's UI tests on Android 8, the oldest Android it takes, and on a small phone with the newest
-Android, every night on `main` too, with screenshots to look at and nothing compared; the Android release's
-gate (#52) can call it with the commit to test. See "Devices" in `android/CLAUDE.md`.
+boppin app's UI tests on Android 8, the oldest Android it takes, every night on `main` too, with
+screenshots to look at and nothing compared; the Android release's gate (#52) can call it with the
+commit to test. See "Devices" in `android/CLAUDE.md`.
 
 The iOS Screens workflow takes the iOS boppin app's screens light and dark on the simulator, with a
 recording and an accessibility audit of each screen, and compares them with the references
