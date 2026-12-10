@@ -104,10 +104,10 @@ private struct Card: View {
         .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
     }
 
-    /// In dark mode the system's raised background, as the sheets around it have, so the card stands off the dimmed
-    /// share sheet under it rather than being a black hole in it.
+    /// In dark mode the grey a raised sheet has, so the card stands off the dimmed share sheet under it rather than
+    /// being a black hole in it.
     private static let background = Color(uiColor: UIColor { traits in
-        UIColor.systemBackground.resolvedColor(with: traits.modifyingTraits { $0.userInterfaceLevel = .elevated })
+        (traits.userInterfaceStyle == .dark ? UIColor.secondarySystemBackground : UIColor.systemBackground).resolvedColor(with: traits)
     })
 }
 

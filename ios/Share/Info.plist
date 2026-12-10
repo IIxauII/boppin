@@ -39,6 +39,8 @@
 			<!-- Full screen and see-through, so the Share card sits over the music app's share sheet. Not documented by
 			     Apple; Firefox's share extension ships it, here, and iOS 26 and 27 held to it (#242). Where iOS
 			     ignores it the card shows at the foot of the system's opaque sheet. -->
+			<key>NSExtensionShareWantsFullScreenPresentation</key>
+			<true/>
 			<key>NSExtensionActivationRule</key>
 			<dict>
 				<key>NSExtensionActivationSupportsText</key>
@@ -47,8 +49,6 @@
 				<integer>1</integer>
 			</dict>
 		</dict>
-		<key>NSExtensionShareWantsFullScreenPresentation</key>
-		<true/>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>
 		<key>NSExtensionPrincipalClass</key>
