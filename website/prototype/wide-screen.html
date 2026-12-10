@@ -182,8 +182,9 @@ h2{margin:40px 0 6px;font-size:21px;letter-spacing:-.01em}
       (<a href="https://github.com/IIxauII/boppin/issues/300">How fast does the record turn while it waits?</a> asks about that). The cover art is a made-up gradient.</p>
   </header>
 
-  <h2>What I recommend</h2>
+  <h2>The pick, and what was recommended</h2>
   <section class="rec-card card">
+    <p><b>Picked by the owner on 2026-12-10 ("1A 2A 3B"):</b> layout A at a desktop, the record waiting where it rests; a touch screen follows the phone's pick at any width; and where the Bop page has two columns and the record flies up to wait, it waits in the middle of the window. The first two are the recommendation. The third is not: point 4 below recommended the sleeve's place. The recommendation, as it stood before the pick:</p>
     <ol>
       <li><b>boppin.de from 880 px wide keeps the Paste box in the middle, as today: layout A.</b> No thumb reaches for it and no keyboard covers anything. The middle of a wide window is where the eyes and the pointer already are, and a box on the bottom edge of a large window sits a long way from the wordmark that says what it is for.
         One rule still holds on every build: the best match is the Suggestion next to the box, and the list grows away from the box. Upward on a phone, downward here.</li>
@@ -243,7 +244,7 @@ var V = {
        lede: "The Paste box in the middle of the window, the Suggestions under it, the record beside it. The record waits where it rests.",
        how: ["Just opened and typing: today's page, unchanged.", "A paste or a pick: the box holds it, greyed, where it is. No \"bopping\". The record turns fast where it rests.", "The bop lands: the Bop page arrives and the record flies into the sleeve, settling half out.", "A refusal: the note shows under the box, where the Suggestions were."],
        cost: ["The wait looks different than on a phone: the record doesn't fly up first.", "On a tablet the keyboard covers the Suggestions, so touch screens need the phone's layout (B)."] },
-  b: { name: "B · As on a phone", wait: "sleeve",
+  b: { name: "B · As on a phone", wait: "mid",
        lede: "The phone's pick in its 600 px column: the box at the bottom, the Suggestions above it, the wordmark shrinking into the top row.",
        how: ["Just opened: the box at the bottom edge of the window, the wordmark above, the record where a phone has it.", "Typing: the Suggestions open upward, best match next to the box. With a keyboard on the screen the box rides it.", "A paste or a pick: the record flies to the sleeve's place and turns fast. The bop lands around it.", "A refusal: the note shows above the box."],
        cost: ["At a desktop the box is on the bottom edge, far from the wordmark and from where the eyes rest.", "The middle of a wide window is empty until someone types."] },
@@ -342,11 +343,11 @@ function draw() {
   if (ph === "type" && g.kbUp && g.above) flags.push(["ok", "Box and five Suggestions clear of the keyboard"]);
   if (ph === "wait" && s.wp !== "rest" && !(s.v === "b" || s.v === "c")) flags.push(["no", "The record waits over the wordmark and the box"]);
   if (ph === "wait" && s.wp === "mid") flags.push(["warn", "The record waits between the Bop page's two columns"]);
-  if ((ph === "wait" || ph === "bop") && s.wp === "mid") flags.push(["warn", "It lands leftwards, into the sleeve backwards"]);
-  if (ph === "wait" && s.wp === V[s.v].wait) flags.push(["ok", "Where this layout's record waits by default"]);
+  if ((ph === "wait" || ph === "bop") && s.wp === "mid") flags.push(["warn", "It lands " + Math.abs(g.slide) + " px leftwards"]);
+  if (ph === "wait" && s.wp === V[s.v].wait) flags.push(["ok", s.v === "c" ? "Where this layout's record waits by default" : "Where the record waits, as picked"]);
   if (s.v === "b" && s.fr === "desk" && ph === "rest") flags.push(["warn", "The box is " + n(g.box.y - (g.wm.y + 111)) + " px under the wordmark"]);
   $("flags").innerHTML = flags.map(function (f) { return "<span class=\"chip " + f[0] + "\">" + f[1] + "</span>"; }).join("");
-  $("vtitle").innerHTML = V[s.v].name + (V[s.v].rec ? "<span class=\"badge\">Recommended at a desktop</span>" : s.v === "b" ? "<span class=\"badge\">Recommended on a touch screen</span>" : "");
+  $("vtitle").innerHTML = V[s.v].name + (V[s.v].rec ? "<span class=\"badge\">Picked at a desktop</span>" : s.v === "b" ? "<span class=\"badge\">Picked on a touch screen</span>" : "");
   $("vlede").textContent = V[s.v].lede;
   $("vname").textContent = V[s.v].name;
   press("phases", s.ph); press("frames", s.fr); press("waits", s.wp);
