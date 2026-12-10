@@ -118,7 +118,7 @@ fun BopPage(bop: Bop, maker: Boolean) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (bop.artist.isNotEmpty()) Text(bop.artist, fontSize = 19.sp)
+                    if (bop.artist.isNotEmpty()) Text(bop.artist, fontSize = 19.sp, color = androidx.compose.ui.graphics.Color(0xFFEEEEEE))
                     bop.album?.let { Text(it, fontSize = 15.sp, color = BoppinColors.muted) }
                 }
                 PassOnButtons(passOn, copyFilled = maker)
