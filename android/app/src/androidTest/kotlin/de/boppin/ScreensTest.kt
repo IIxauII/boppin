@@ -3,16 +3,25 @@ package de.boppin
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.OkHttpClient
@@ -80,6 +89,23 @@ class ScreensTest {
     }
 
     /**
+     * A music app no boppin app has a mark for shows in its place with the neutral mark and its name, and More apps
+     * opens in place to show the rest, the footer under them.
+     */
+    @Test
+    fun theBopPageWithMoreAppsOpen() {
+        paste("bop/v1/bops/unknown-music-app")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
+        compose.onNodeWithText("More apps").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNodeWithText("Privacy and terms").performScrollTo()
+        // To the very end, so the picture is the same however far a scroll carries.
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.capture("bop-page-more-apps")
+    }
+
+    /**
      * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
      * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
      * would arrive a character at a time and wait for Return.
@@ -92,6 +118,29 @@ class ScreensTest {
         }
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
+        waitForTheKeyboard()
         box.performSemanticsAction(SemanticsActions.PasteText)
+    }
+
+    /**
+     * A person pastes once the keyboard is up. Pasted while it was still starting on the box, the
+     * link was taken back by its start: the box stood empty while the paste bopped. A pass where it
+     * never comes up goes on after 10 s.
+     */
+    private fun waitForTheKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            var shown = false
+            instrumentation.runOnMainSync {
+                shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            if (shown) {
+                compose.waitForIdle()
+                return
+            }
+            Thread.sleep(100)
+        }
+        Log.w("ScreensTest", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
     }
 }

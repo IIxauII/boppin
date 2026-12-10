@@ -1,10 +1,13 @@
 package de.boppin
 
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.services.storage.TestStorage
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** `light` or `dark`, which the workflow passes as the instrumentation argument `theme`. */
 val theme: String
@@ -15,16 +18,60 @@ val picturesOnly: Boolean
     get() = InstrumentationRegistry.getArguments().getString("picturesOnly") == "YES"
 
 /**
- * Takes the boppin app's own window once Compose is idle, named `android-<screen>-<theme>.png` as the
- * screenshots branch names an app's pictures, for the workflow to collect from the test storage
- * service. The window, not the display: the status bar's clock and icons change by themselves, its
- * height has differed between runs, and a system dialog has covered a screen. The emulator offers
- * nothing as sure as the simulator's status bar override.
+ * Takes the boppin app's own window once Compose is idle and the screen shows what it drew, named
+ * `android-<screen>-<theme>.png` as the screenshots branch names an app's pictures, for the workflow
+ * to collect from the test storage service. The window, not the display: the status bar's clock and
+ * icons change by themselves, its height has differed between runs, and a system dialog has covered
+ * a screen. The emulator offers nothing as sure as the simulator's status bar override.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     waitForIdle()
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.waitForIdleSync()
-    val picture = checkNotNull(instrumentation.uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }
+    activity.waitForAFrameOnScreen()
+    // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
+    val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
     TestStorage().openOutputFile("android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
+
+/**
+ * Compose is idle once it has drawn, but the emulator's software GPU has taken seconds to put a frame
+ * on screen, and the window's picture is what is on screen: the Bop page was taken as the Paste box
+ * still bopping. A frame drawn now is committed after every frame before it.
+ */
+private fun ComponentActivity.waitForAFrameOnScreen() {
+    // Android 10 brought the callback; before it, the steady picture alone waits.
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+    val committed = CountDownLatch(1)
+    runOnUiThread {
+        val view = window.decorView
+        view.viewTreeObserver.registerFrameCommitCallback { committed.countDown() }
+        view.invalidate()
+    }
+    check(committed.await(30, TimeUnit.SECONDS)) { "no frame reached the screen in 30 s" }
+}
+
+/**
+ * The window's picture once three taken half a second apart are the same, the screen having caught
+ * up: a stalled frame has stood on the emulator's screen for most of a second.
+ */
+private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap {
+    var last = picture(screen)
+    var same = 1
+    repeat(30) {
+        Thread.sleep(500)
+        val next = picture(screen)
+        if (next.sameAs(last)) {
+            next.recycle()
+            if (++same == 3) return last
+        } else {
+            last.recycle()
+            last = next
+            same = 1
+        }
+    }
+    error("$screen kept changing for 15 s")
+}
+
+private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =
+    checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }

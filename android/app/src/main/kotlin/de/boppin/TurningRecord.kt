@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,9 +31,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.cos
@@ -41,10 +45,11 @@ import kotlin.math.sin
 /**
  * boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
  * glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast or
- * back. It stands still in a Screens run, so its pictures compare, and when the person has turned animations off.
+ * back. It stands still in a Screens run, so its pictures compare, and when the person has turned animations off. On
+ * a Bop page its `label` is the cover, and the cover's own tap turns it, not the record's (`tappable`).
  */
 @Composable
-fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
+fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier, label: Painter? = null, tappable: Boolean = true) {
     val context = LocalContext.current
     val still = remember { BuildConfig.SCREENS_RUN || Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var tapped by remember { mutableStateOf(false) }
@@ -62,7 +67,7 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
     Spacer(
         modifier
             .clip(CircleShape)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped }
+            .then(if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped } else Modifier)
             .clearAndSetSemantics {}
             // The sheen dodges the vinyl it is drawn over, not the screen behind the record.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -93,6 +98,15 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
                 val sheenBrush = Brush.sweepGradient(*sheen, center = middle)
                 // The label, drawn in its own 200-unit square as boppin.de's SVG is.
                 val unit = diameter * 0.36f / 200
+                val labelEdge = Path().apply { addOval(Rect(Offset.Zero, 100 * unit)) }
+                // Filling the label, cropped as the sleeve crops the cover, never squashed.
+                val cover =
+                    label?.let {
+                        val intrinsic = it.intrinsicSize
+                        val known = intrinsic.isSpecified && intrinsic.width > 0 && intrinsic.height > 0
+                        val scale = if (known) 200 * unit / min(intrinsic.width, intrinsic.height) else 1f
+                        if (known) Size(intrinsic.width * scale, intrinsic.height * scale) else Size(200 * unit, 200 * unit)
+                    }
                 onDrawBehind {
                     drawCircle(BoppinColors.vinyl, r, center)
                     for (radius in grooves) drawCircle(groove, radius + dp / 2, center, style = Stroke(dp))
@@ -103,8 +117,14 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier) {
                                 drawCircle(Color.White.copy(alpha = speck.opacity.toFloat()), speck.radius.toFloat() * dp, Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp))
                             }
                             drawCircle(Color.White, 100 * unit, Offset.Zero)
-                            drawCircle(BoppinColors.vinyl.copy(alpha = 0.25f), 84 * unit, Offset.Zero, style = Stroke(unit))
-                            drawLine(BoppinColors.vinyl, Offset(0f, -70 * unit), Offset(0f, -36 * unit), strokeWidth = 2 * unit, cap = StrokeCap.Round)
+                            if (label != null && cover != null) {
+                                clipPath(labelEdge) {
+                                    translate(-cover.width / 2, -cover.height / 2) { with(label) { draw(cover) } }
+                                }
+                            } else {
+                                drawCircle(BoppinColors.vinyl.copy(alpha = 0.25f), 84 * unit, Offset.Zero, style = Stroke(unit))
+                                drawLine(BoppinColors.vinyl, Offset(0f, -70 * unit), Offset(0f, -36 * unit), strokeWidth = 2 * unit, cap = StrokeCap.Round)
+                            }
                         }
                     }
                     // Colour dodge needs Android 10; drawn plainly before it, the sheen would be grey bands.

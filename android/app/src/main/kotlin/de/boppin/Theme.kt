@@ -29,7 +29,7 @@ object BoppinColors {
         @Composable
         get() = if (isSystemInDarkTheme()) Color(0xFF9A9A9A) else Color(0xFF6E6E6E)
 
-    /** `--line`, the Paste box's edge. */
+    /** `--line`, the Paste box's edge and the rule above a Bop page's music apps. */
     val line: Color
         @Composable
         get() = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.12f)
@@ -39,7 +39,12 @@ object BoppinColors {
         @Composable
         get() = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f)
 
-    /** `--line-strong`, a round button's ring. */
+    /** `--sleeve`, behind a cover and around the drawn record when there is none. */
+    val sleeve: Color
+        @Composable
+        get() = if (isSystemInDarkTheme()) Color(0xFF161616) else Color(0xFFF2F2F2)
+
+    /** `--line-strong`, a round button's ring, a music app's row. */
     val lineStrong: Color
         @Composable
         get() = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.28f)
