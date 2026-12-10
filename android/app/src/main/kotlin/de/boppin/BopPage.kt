@@ -63,6 +63,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
@@ -276,8 +277,31 @@ private fun MusicAppRow(link: MusicAppLink) {
             // The row says "Open in Spotify"; the name alone would be read after it again.
             modifier = Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics {},
         )
-        Icon(painterResource(if (link.real) R.drawable.ic_open else R.drawable.ic_search), contentDescription = null, tint = BoppinColors.muted, modifier = Modifier.size(18.dp))
+        // Both marks in one box, as boppin.de's `.end`, so a real link found while the page is open swaps in without
+        // anything moving.
+        Box(Modifier.size(18.dp)) {
+            EndMark(R.drawable.ic_open, shown = link.real)
+            EndMark(R.drawable.ic_search, shown = !link.real)
+        }
     }
+}
+
+@Composable
+private fun EndMark(icon: Int, shown: Boolean) {
+    val spec = tween<Float>(durationMillis = 300, easing = slideEasing)
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, spec, label = "alpha")
+    val scale by animateFloatAsState(if (shown) 1f else 0.6f, spec, label = "scale")
+    Icon(
+        painterResource(icon),
+        contentDescription = null,
+        tint = BoppinColors.muted,
+        modifier =
+            Modifier.fillMaxSize().graphicsLayer {
+                this.alpha = alpha
+                scaleX = scale
+                scaleY = scale
+            },
+    )
 }
 
 /**

@@ -80,7 +80,7 @@ internal fun pasteOutcome(body: String): PasteOutcome {
     return PasteOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
 }
 
-private fun jsonObject(body: String): JsonObject? =
+internal fun jsonObject(body: String): JsonObject? =
     try {
         Json.parseToJsonElement(body) as? JsonObject
     } catch (_: IllegalArgumentException) {

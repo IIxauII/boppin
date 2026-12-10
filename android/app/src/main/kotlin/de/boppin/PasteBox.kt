@@ -1,6 +1,8 @@
 package de.boppin
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -8,11 +10,13 @@ import kotlinx.coroutines.launch
 
 /**
  * The Paste box on the boppin app's first screen: where a paste has got to. The text field keeps its own text and
- * tells the box each change, as a person makes it. A paste lands the Maker on the bop's Bop page, never Auto-opened.
+ * tells the box each change, as a person makes it. A paste lands the Maker on the bop's Bop page, never Auto-opened,
+ * and while its look runs, `liveBop` fills it with each real link as it is found, until the Maker leaves it.
  */
 class PasteBox(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
+    private val liveBop: (Bop) -> Flow<Bop>,
 ) {
     sealed interface State {
         data object Ready : State
@@ -30,6 +34,9 @@ class PasteBox(
 
     /** The text of the paste a refusal answered, for Try again; never logged. */
     private var refusedPaste: String? = null
+
+    /** Held here, not by the Bop page, so turning the phone neither loses a found link nor listens again. */
+    private var listening: Job? = null
 
     /** Only where trying again can help: a music app that didn't answer, or no connection. */
     val canTryAgain: Boolean
@@ -53,6 +60,8 @@ class PasteBox(
     }
 
     fun leftBopPage() {
+        listening?.cancel()
+        listening = null
         current.value = State.Ready
     }
 
@@ -60,18 +69,27 @@ class PasteBox(
         if (current.value == State.Bopping) return
         current.value = State.Bopping
         scope.launch {
-            current.value =
-                when (val outcome = makeBop(paste)) {
-                    is PasteOutcome.Made -> {
-                        refusedPaste = null
-                        State.Made(outcome.bop, outcome.looking)
-                    }
-                    is PasteOutcome.Refused -> {
-                        refusedPaste = paste
-                        State.Refused(outcome.refusal)
-                    }
+            when (val outcome = makeBop(paste)) {
+                is PasteOutcome.Made -> {
+                    refusedPaste = null
+                    current.value = State.Made(outcome.bop, outcome.looking)
+                    if (outcome.looking) listen(outcome.bop)
                 }
+                is PasteOutcome.Refused -> {
+                    refusedPaste = paste
+                    current.value = State.Refused(outcome.refusal)
+                }
+            }
         }
+    }
+
+    private fun listen(bop: Bop) {
+        listening =
+            scope.launch {
+                liveBop(bop).collect { found ->
+                    (current.value as? State.Made)?.let { current.value = it.copy(bop = found) }
+                }
+            }
     }
 }
 
