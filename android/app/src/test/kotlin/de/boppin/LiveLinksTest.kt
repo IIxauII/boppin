@@ -47,21 +47,16 @@ private fun bop(musicApp: String, shows: String): Bop {
 
 private fun JsonObject.time(key: String): Duration? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
 
-/**
- * A socket that sends each message at its time since it opened, then closes, fails or holds open, and records whether
- * it was opened and closed.
- */
+/** A socket that sends each message at its time since it opened, then closes, fails or holds open, and records whether it was closed. */
 private class FakeSocket(
     private val sends: List<Pair<Duration, String>>,
     private val holdsOpen: Boolean = false,
     private val fails: Boolean = false,
 ) {
-    var opened = 0
     var closed = false
 
     val messages: Flow<String> =
         flow {
-            opened++
             try {
                 var sent = Duration.ZERO
                 for ((at, text) in sends) {
@@ -81,27 +76,31 @@ private class FakeSocket(
 private suspend fun TestScope.shown(before: Bop, socket: FakeSocket): List<Bop> = liveBop(before, socket.messages, testScheduler.timeSource).toList()
 
 class LiveLinksTest {
+    /** Each case on the page's own clock: the socket sends what the case says, then holds open. */
     @Test
-    fun liveLinksFillTheBopPageAsTheRuleCasesSay() {
-        val cases = Answers.file("bop/cases/live-links.json").getValue("cases").jsonArray.map { it.jsonObject }
-        assertTrue(cases.size >= 10)
-        for (rule in cases) {
-            val musicApp = rule.getValue("musicApp").jsonPrimitive.content
-            val url = rule.getValue("url").jsonPrimitive.content
-            val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
-            val events = mutableListOf<Pair<Duration, LiveMessage>>()
-            rule.time("sentAtS")?.let { events += it to LiveMessage.Links(listOf(LiveLink(musicApp, url))) }
-            rule.time("doneAtS")?.let { events += it to LiveMessage.Done }
-            val live = LiveLinks(before)
-            for ((at, message) in events.sortedBy { it.first }) live.receive(message, at)
-            val name = rule.toString()
-            assertEquals(name, rule.time("stopsListeningAtS"), live.stopsListeningAt)
-            when (rule.getValue("then").jsonPrimitive.content) {
-                "real link" -> assertEquals(name, MusicAppLink(musicApp, musicApp, url, real = true), live.bop.musicApps.first { it.id == musicApp })
-                else -> assertEquals(name, before, live.bop)
+    fun liveLinksFillTheBopPageAsTheRuleCasesSay() =
+        runTest {
+            val cases = Answers.file("bop/cases/live-links.json").getValue("cases").jsonArray.map { it.jsonObject }
+            assertTrue(cases.size >= 10)
+            for (rule in cases) {
+                val musicApp = rule.getValue("musicApp").jsonPrimitive.content
+                val url = rule.getValue("url").jsonPrimitive.content
+                val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
+                val sends = mutableListOf<Pair<Duration, String>>()
+                rule.time("sentAtS")?.let { sends += it to """{"type":"link","links":[{"id":"$musicApp","url":"$url"}]}""" }
+                rule.time("doneAtS")?.let { sends += it to """{"type":"done"}""" }
+                val socket = FakeSocket(sends.sortedBy { it.first }, holdsOpen = true)
+                val started = currentTime
+                val shown = shown(before, socket).lastOrNull() ?: before
+                val name = rule.toString()
+                assertEquals(name, rule.time("stopsListeningAtS"), (currentTime - started).milliseconds)
+                assertTrue(name, socket.closed)
+                when (rule.getValue("then").jsonPrimitive.content) {
+                    "real link" -> assertEquals(name, MusicAppLink(musicApp, musicApp, url, real = true), shown.musicApps.first { it.id == musicApp })
+                    else -> assertEquals(name, before, shown)
+                }
             }
         }
-    }
 
     @Test
     fun everySavedLiveMessageIsRead() {

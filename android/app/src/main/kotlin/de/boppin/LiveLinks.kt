@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -34,7 +33,7 @@ sealed interface LiveMessage {
         /** Null for a message the boppin app doesn't know, such as a type a newer Worker sends: it is passed by. */
         fun read(text: String): LiveMessage? {
             val json = jsonObject(text) ?: return null
-            return when ((json["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content) {
+            return when (json.text("type")) {
                 "snapshot", "link" -> {
                     val links = json["links"] as? JsonArray ?: return null
                     // One link that doesn't read is dropped rather than the message, as boppin.de passes it by.
@@ -45,11 +44,7 @@ sealed interface LiveMessage {
             }
         }
 
-        private fun liveLink(json: JsonObject): LiveLink? {
-            val id = (json["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-            val url = (json["url"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-            return LiveLink(id, url)
-        }
+        private fun liveLink(json: JsonObject): LiveLink? = LiveLink(id = json.text("id") ?: return null, url = json.text("url") ?: return null)
     }
 }
 

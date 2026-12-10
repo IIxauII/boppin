@@ -84,6 +84,7 @@ class PasteBox(
     }
 
     private fun listen(bop: Bop) {
+        listening?.cancel()
         listening =
             scope.launch {
                 liveBop(bop).collect { found ->
