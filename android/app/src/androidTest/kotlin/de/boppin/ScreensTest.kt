@@ -268,6 +268,7 @@ class ScreensTest {
      * off the screen either way, and the launcher's intent brings it back as a person's tap on its icon would.
      */
     @Test
+    @LargestText
     fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), answerTimeoutMillis)
