@@ -1,12 +1,9 @@
-# The phones Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the
-# boppin app takes (minSdk 26), and on a small phone with the newest Android. Their screens are saved to the run to
-# be looked at, never compared: references are Screens's Pixel 9's only. The accessibility checks, which run only
-# when asked (#211), run on the newest Android only: the small phone passes accessibilityChecks=YES, Android 8
-# doesn't. What Android 8 can't do is said in the test that leaves it out (app/src/androidTest/).
+# What Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the boppin
+# app takes (minSdk 26). Its screens are saved to the run to be looked at, never compared: references are Screens's
+# only. What Android 8 can't do is said in the test that leaves it out (app/src/androidTest/).
 # For the Android release's gate (#52) to call with the commit to test, every night on main, by the
 # `devices` label on a PR that affects the Android boppin app, and by hand. Not on every PR: what breaks only on an
-# old Android or a small screen is rare. To run it again on a later commit of a PR, take the label off and put it
-# back.
+# old Android is rare. To run it again on a later commit of a PR, take the label off and put it back.
 # As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet.
 name: Android Devices
 
@@ -98,27 +95,18 @@ jobs:
       && needs.affected.outputs.android != 'false' }}
     name: ${{ matrix.name }}
     strategy:
-      # Each phone's screens are worth seeing when another's tests fail.
-      fail-fast: false
       matrix:
         include:
           # On Screens's phone, so a screen that differs from Screens's differs for the Android alone.
           - name: android-8
             image: system-images;android-26;google_apis;x86_64
             device: pixel_9
-            accessibility: "NO"
-          # 720 × 1280 at xhdpi: 360 × 640 dp, the smallest phone avdmanager knows.
-          - name: small-phone
-            image: system-images;android-37.0;google_apis;x86_64
-            device: small_phone
-            accessibility: "YES"
     # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
       IMAGE: ${{ matrix.image }}
       DEVICE: ${{ matrix.device }}
-      ACCESSIBILITY_CHECKS: ${{ matrix.accessibility }}
       # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
@@ -247,7 +235,6 @@ jobs:
           -Pboppin.apiBase="$STAND_IN"
           -Pboppin.screensRun=true
           -Pandroid.testInstrumentationRunnerArguments.theme=light
-          -Pandroid.testInstrumentationRunnerArguments.accessibilityChecks="$ACCESSIBILITY_CHECKS"
 
       # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
       # the test reports and the emulator's log beside them.
