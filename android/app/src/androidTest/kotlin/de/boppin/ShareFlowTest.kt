@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -69,8 +70,23 @@ class ShareFlowTest {
     private fun boppinInTheSheet(): UiObject2? {
         device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
         repeat(6) {
-            device.wait(Until.findObject(By.text(Boppin.NAME)), 3_000)?.let { return it }
+            if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 3_000)) return heldStill(By.text(Boppin.NAME))
             device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+        }
+        return null
+    }
+
+    /**
+     * What `selector` finds once it stays put: the sheet slides as it grows after a scroll, and a tap where boppin was a
+     * moment before landed above the sheet and closed it.
+     */
+    private fun heldStill(selector: BySelector): UiObject2? {
+        var last = device.findObject(selector)?.visibleBounds ?: return null
+        repeat(20) {
+            Thread.sleep(250)
+            val found = device.findObject(selector) ?: return null
+            if (found.visibleBounds == last) return found
+            last = found.visibleBounds
         }
         return null
     }
