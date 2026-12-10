@@ -39,6 +39,10 @@ import org.junit.runner.RunWith
  * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
+ *
+ * A third pass, light at the largest text size, runs only the tests marked `@LargestText`: those of the Paste box,
+ * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
+ * accessibility as it is taken (`AccessibilityChecks.kt`).
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -58,6 +62,17 @@ class ScreensTest {
         instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
     }
 
+    /**
+     * The workflow sets the largest text size on the emulator before the tests: without it, the pass would take and
+     * check the screens at the default size and pass.
+     */
+    @Before
+    fun atTheLargestText() {
+        if (!largestText) return
+        val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
+        check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
+    }
+
     /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
     @Test
     fun theStandInServesTheSavedAnswers() {
@@ -67,12 +82,14 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
         compose.capture("paste-box")
     }
 
     @Test
+    @LargestText
     fun aRefusalUnderThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
@@ -80,6 +97,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
@@ -93,6 +111,7 @@ class ScreensTest {
      * opens in place to show the rest, the footer under them.
      */
     @Test
+    @LargestText
     fun theBopPageWithMoreAppsOpen() {
         paste("bop/v1/bops/unknown-music-app")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)

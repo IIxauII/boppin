@@ -20,9 +20,11 @@ val picturesOnly: Boolean
 /**
  * Takes the boppin app's own window once Compose is idle and the screen shows what it drew, named
  * `android-<screen>-<theme>.png` as the screenshots branch names an app's pictures, for the workflow
- * to collect from the test storage service. The window, not the display: the status bar's clock and
+ * to collect from the test storage service, and `android-<screen>-largest-text-<theme>.png` in the
+ * pass at the largest text size. The window, not the display: the status bar's clock and
  * icons change by themselves, its height has differed between runs, and a system dialog has covered
  * a screen. The emulator offers nothing as sure as the simulator's status bar override.
+ * Then checks the screen's accessibility, when the run asks: a screen that fails is still taken.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     waitForIdle()
@@ -31,7 +33,9 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     activity.waitForAFrameOnScreen()
     // Outside a Screens run the record turns and the cursor blinks: no two pictures would match.
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
-    TestStorage().openOutputFile("android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    val name = listOfNotNull("android", screen, "largest-text".takeIf { largestText }, theme).joinToString("-")
+    TestStorage().openOutputFile("$name.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    if (accessibilityChecks) checkAccessibility(name)
 }
 
 /**

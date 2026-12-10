@@ -1,12 +1,14 @@
 # Started by the `screens` label on a PR, as iOS Screens is: one label serves both boppin apps, and each app's
 # workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
 # commit, take the label off and put it back.
-# Two jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
+# Three jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
 # the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
-# in dark what it does in light. Each records a video, and `compare` compares the pictures with the
+# in dark what it does in light, and `largest-text`, light at the largest text size (#53), takes the Paste box
+# and the Bop page. Each records a video and checks each screen's accessibility (labels, contrast), failing on
+# what isn't a known false alarm. `compare` compares the light and dark pictures with the
 # references android/references.txt names, with the iOS Screens workflow's tools: the plan
-# (tools/screens-plan.ts), the stand-in server and the comparison. The files go to the run; the agent puts
-# them on the screenshots branch.
+# (tools/screens-plan.ts), the stand-in server and the comparison. The largest text size's pictures are only
+# looked at, as iOS's are. The files go to the run; the agent puts them on the screenshots branch.
 # A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
 # its run boots no emulator and compares the pictures the run on that commit took (the plan job).
 # The emulator reaches the stand-in on the runner and nothing on the internet: it is given a DNS server
@@ -123,6 +125,10 @@ jobs:
           - name: dark
             theme: dark
             pictures: only
+          # Runs only the tests marked @LargestText, and its pictures go to looked-at/, never compared.
+          - name: largest-text
+            theme: light
+            text: largest
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
@@ -130,6 +136,7 @@ jobs:
     env:
       THEME: ${{ matrix.theme }}
       PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
+      TEXT: ${{ matrix.text || 'default' }}
       # The newest Android (#53), on one phone. Google APIs, so a later test can open a link in Chrome.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: pixel_9
@@ -218,7 +225,7 @@ jobs:
           build
 
       # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
-      # dark, and the job's theme. The pictures are of the boppin app's window alone, without the status bar
+      # dark, the job's theme, and its text size: 200 %, the largest Settings offers. The pictures are of the boppin app's window alone, without the status bar
       # (android/app/src/androidTest/kotlin/de/boppin/Capture.kt).
       - name: Ready the emulator
         timeout-minutes: 10
@@ -234,6 +241,7 @@ jobs:
           adb shell settings put global animator_duration_scale 0
           adb shell settings put global hide_error_dialogs 1
           adb shell cmd uimode night "$([ "$THEME" = dark ] && echo yes || echo no)"
+          adb shell settings put system font_scale "$([ "$TEXT" = largest ] && echo 2.0 || echo 1.0)"
 
       # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
       - name: The emulator reaches the stand-in and nothing on the internet
@@ -258,16 +266,22 @@ jobs:
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
       # The step is stopped after 20 minutes, so an emulator that hangs leaves the job time to save what it has.
+      # The accessibility checks run on every pass: on this newest Android alone (#53).
       - name: UI tests
         id: tests
         timeout-minutes: 20
         working-directory: android
-        run: >-
-          ./gradlew connectedDebugAndroidTest
-          -Pboppin.apiBase="$STAND_IN"
-          -Pboppin.screensRun=true
-          -Pandroid.testInstrumentationRunnerArguments.theme="$THEME"
-          -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY"
+        run: |
+          only=()
+          [ "$TEXT" != largest ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText)
+          ./gradlew connectedDebugAndroidTest \
+            -Pboppin.apiBase="$STAND_IN" \
+            -Pboppin.screensRun=true \
+            -Pandroid.testInstrumentationRunnerArguments.theme="$THEME" \
+            -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY" \
+            -Pandroid.testInstrumentationRunnerArguments.textSize="$TEXT" \
+            -Pandroid.testInstrumentationRunnerArguments.accessibilityChecks=YES \
+            "${only[@]}"
 
       - name: Stop the recording
         if: always() && env.RECORDING != ''
@@ -278,22 +292,29 @@ jobs:
           cat "$RUNNER_TEMP/record.log"
 
       # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # the test reports and the emulator's log beside them.
+      # or at the largest text size to looked-at/, the test reports and the emulator's log beside them.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |
-          find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$OUT/screens/" \; || true
+          pictures="$OUT/screens"
+          [ "$TEXT" != largest ] || pictures="$OUT/looked-at"
+          mkdir -p "$pictures"
+          find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$pictures/" \; || true
           cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
           adb logcat -d > "$OUT/logcat.txt" || true
-          ls "$OUT/screens"
+          ls "$pictures"
 
-      # The pictures alone, for the compare job.
+      # The pictures alone, for the compare job. Two folders, so the artifact holds them by name and compare compares
+      # screens/ alone. The largest text size's are saved here too: tools/screens-plan.ts takes every job that isn't
+      # plan or compare for one that saves them.
       - name: Hand the pictures to the comparison
         if: always() && steps.tests.outcome != 'skipped'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-screens-pictures-${{ matrix.name }}
-          path: out/screens/
+          path: |
+            out/screens/
+            out/looked-at/
           if-no-files-found: warn
 
       - name: Save the pictures, recording, reports and logs to the run
@@ -332,26 +353,26 @@ jobs:
         with:
           install_args: node
 
-      # Both jobs' screens into one folder: a picture's name says its pass.
+      # Every job's screens/ and looked-at/ into one of each: a picture's name says its pass.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.REUSED_RUN == ''
         with:
           pattern: android-screens-pictures-*
-          path: out/screens
+          path: out
           merge-multiple: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: env.REUSED_RUN != ''
         with:
           pattern: android-screens-pictures-*
-          path: out/screens
+          path: out
           merge-multiple: true
           run-id: ${{ env.REUSED_RUN }}
           github-token: ${{ github.token }}
 
       - name: Name the commit the pictures are of
         run: |
-          mkdir -p "$OUT/screens" "$OUT/diffs"
+          mkdir -p "$OUT/screens" "$OUT/looked-at" "$OUT/diffs"
           echo "$PICTURES_OF" > "$OUT/commit.txt"
           [ -z "$REUSED_RUN" ] || echo "The pictures are [run $REUSED_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED_RUN)'s, of $PICTURES_OF: $SHA differs from it only in android/references.txt." | tee -a "$GITHUB_STEP_SUMMARY"
 
