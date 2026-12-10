@@ -95,13 +95,34 @@ final class ScreensTests: XCTestCase {
             tapTheShareEntry(entry, in: safari)
             // The stand-in answers at once, so the card may already have made way.
             lookAt("share-card")
-
-            XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
-            let named = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Never Gonna Give You Up · Rick Astley'")).firstMatch
-            XCTAssertTrue(named.waitForExistence(timeout: 5), "the Second share sheet's header doesn't name the song")
-            XCTAssertFalse(safari.staticTexts["bopping"].exists, "\"bopping\" stands under the Second share sheet")
+            expectTheSecondShareSheetNamingTheSong(in: safari)
             lookAt("share-second-sheet")
         }
+    }
+
+    /// Share boppin link from end to end: found at the end of Safari's action list, it does what the boppin tile does,
+    /// the same Share card and the same Second share sheet naming the song. The stand-in answers as for the tile.
+    @MainActor func testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
+        let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        withSafari { safari in
+            let action = openSafarisActionList(on: page, in: safari, showing: "Share boppin link")
+            lookAt("share-link-action-list")
+            XCTAssertTrue(action.exists, "Share boppin link isn't in Safari's action list")
+            tapTheAction(action, in: safari)
+            lookAt("share-link-card")
+            expectTheSecondShareSheetNamingTheSong(in: safari)
+            lookAt("share-link-second-sheet")
+        }
+    }
+
+    @MainActor private func expectTheSecondShareSheetNamingTheSong(in safari: XCUIApplication) {
+        XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
+        let named = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Never Gonna Give You Up · Rick Astley'")).firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 5), "the Second share sheet's header doesn't name the song")
+        XCTAssertFalse(safari.staticTexts["bopping"].exists, "\"bopping\" stands under the Second share sheet")
     }
 
     /// The Share card waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.

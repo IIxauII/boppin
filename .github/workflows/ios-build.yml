@@ -129,6 +129,31 @@ jobs:
             || { echo "::error::The Share entry has no BoppinKit texts"; find "$share" -maxdepth 3; exit 1; }
           echo "The Share entry: $name, a $point extension, full screen, with BoppinKit's texts"
 
+      # An action is listed by its title, the CFBundleDisplayName of each language's InfoPlist.strings, which the texts
+      # script writes, so it is compared with the texts files. Its full-screen key is Apple's for an action, read only as
+      # a direct child of NSExtension: inside NSExtensionAttributes, where the Share entry's goes, iOS ignores it (#242).
+      - name: Share boppin link is in the boppin app, an action with its title, symbol, full screen and texts
+        run: |
+          action="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns/ShareLink.appex"
+          [ -f "$action/Info.plist" ] || { echo "::error::The boppin app has no PlugIns/ShareLink.appex"; exit 1; }
+          point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$action/Info.plist")"
+          [ "$point" = com.apple.ui-services ] || { echo "::error::Share boppin link is a $point extension, not an action"; exit 1; }
+          for language in en de; do
+            meant="$(plutil -extract shareBoppinLinkTitle.text raw "libs/texts/$language.json")"
+            title="$(plutil -extract CFBundleDisplayName raw "$action/$language.lproj/InfoPlist.strings" || echo missing)"
+            [ "$title" = "$meant" ] \
+              || { echo "::error::Share boppin link's $language.lproj title is \"$title\", not \"$meant\""; find "$action" -maxdepth 2; exit 1; }
+          done
+          symbol="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleSymbolName raw "$action/Info.plist" || echo missing)"
+          [ "$symbol" = square.and.arrow.up ] \
+            || { echo "::error::Share boppin link's CFBundleIcons › CFBundlePrimaryIcon › CFBundleSymbolName is $symbol, not square.and.arrow.up"; exit 1; }
+          full="$(plutil -extract NSExtension.NSExtensionActionWantsFullScreenPresentation raw "$action/Info.plist" || echo missing)"
+          [ "$full" = true ] \
+            || { echo "::error::Share boppin link's NSExtension › NSExtensionActionWantsFullScreenPresentation is $full, not true"; exit 1; }
+          find "$action" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
+            || { echo "::error::Share boppin link has no BoppinKit texts"; find "$action" -maxdepth 3; exit 1; }
+          echo "Share boppin link: a $point extension, titled in English and German, $symbol, full screen, with BoppinKit's texts"
+
   # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
   # Catalog affects only the iOS boppin app, so this is where that edit fails.
   texts:
@@ -144,7 +169,7 @@ jobs:
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
       # The script needs Node alone, no install.
-      - name: The String Catalog is what the texts files write
+      - name: The String Catalog and the actions' titles are what the texts files write
         run: node libs/texts/generate.mjs --check
 
   # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
@@ -166,7 +191,7 @@ jobs:
           [ "$AFFECTED" = success ] || { echo "::error::Asking whether the PR affects the iOS boppin app ended in $AFFECTED"; exit 1; }
           if [ "$IOS" = true ]; then
             [ "$BUILD" = success ] || { echo "::error::Building the iOS boppin app ended in $BUILD"; exit 1; }
-            [ "$TEXTS" = success ] || { echo "::error::Checking the String Catalog against the texts files ended in $TEXTS"; exit 1; }
+            [ "$TEXTS" = success ] || { echo "::error::Checking the String Catalog and the actions' titles against the texts files ended in $TEXTS"; exit 1; }
           else
             [ "$BUILD" = skipped ] || { echo "::error::Building the iOS boppin app should have been skipped, but ended in $BUILD"; exit 1; }
             [ "$TEXTS" = skipped ] || { echo "::error::Checking the String Catalog should have been skipped, but ended in $TEXTS"; exit 1; }

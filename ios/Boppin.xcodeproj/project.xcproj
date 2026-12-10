@@ -58,6 +58,20 @@
       ],
     }, {
       "kind": "folder",
+      "path": "ShareLink",
+      "target-membership": [
+        "ShareLink",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ShareLink",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -68,6 +82,7 @@
       "children": [
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -80,6 +95,7 @@
       "product-type": "application",
       "dependencies": [
         "Share",
+        "ShareLink",
       ],
       "build-phases": [
         "compile-sources",
@@ -124,6 +140,29 @@
         "INFOPLIST_FILE": "Share/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share",
         "PRODUCT_NAME": "Share",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "ShareLink",
+      "id": "B0BB1E000000000000000004",
+      "product": "Products/ShareLink.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "ShareLink/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share-link",
+        "PRODUCT_NAME": "ShareLink",
         "SKIP_INSTALL": "YES",
       },
     }, {

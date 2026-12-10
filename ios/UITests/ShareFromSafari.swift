@@ -20,8 +20,8 @@ extension XCUIApplication {
     }
 }
 
-/// Sharing a page from Safari to the Share entry, as a person does: the Screens test shares the stand-in's address, the
-/// live test a real song's page.
+/// Sharing a page from Safari to the Share entry or Share boppin link, as a person does: the Screens tests share the
+/// stand-in's address, the live test a real song's page.
 extension XCTestCase {
     /// Runs `steps` with Safari, after opening the boppin app once so the share sheet lists its Share entry; then
     /// terminates the boppin app and Safari and goes home, even when a step failed halfway: launched from Safari, the
@@ -41,6 +41,32 @@ extension XCTestCase {
     /// Opens `page` in Safari, then Safari's share sheet, and gives back boppin's Share entry in it, waited for but not
     /// asserted, so the caller can take the sheet before it fails.
     @MainActor func openSafarisShareSheet(on page: URL, in safari: XCUIApplication) -> XCUIElement {
+        showSafarisShareSheet(on: page, in: safari)
+        let entry = safari.descendants(matching: .any).matching(Self.boppinInTheSheet).firstMatch
+        _ = entry.waitForExistence(timeout: 15)
+        return entry
+    }
+
+    /// Opens `page` in Safari, then Safari's share sheet and its whole list of actions, and gives back the action titled
+    /// `title` scrolled to, waited for but not asserted. An action of a new app goes at the end of the list, behind View
+    /// More, switched on from the install (#235).
+    @MainActor func openSafarisActionList(on page: URL, in safari: XCUIApplication, showing title: String) -> XCUIElement {
+        showSafarisShareSheet(on: page, in: safari)
+        let action = safari.descendants(matching: .any).matching(NSPredicate(format: "label == %@", title)).firstMatch
+        // The half-height sheet shows three actions and View More; the rest are in the list behind it.
+        let viewMore = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'View More'")).firstMatch
+        if viewMore.waitForExistence(timeout: 15) {
+            viewMore.tap()
+        }
+        for _ in 1...8 where !(action.waitForExistence(timeout: 2) && action.isHittable) {
+            let from = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let to = safari.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        return action
+    }
+
+    @MainActor private func showSafarisShareSheet(on page: URL, in safari: XCUIApplication) {
         safari.launch()
         safari.open(page)
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 30), "Safari didn't open the page")
@@ -63,10 +89,6 @@ extension XCTestCase {
         }
         XCTAssertTrue(share.waitForExistence(timeout: 10), "no Share in Safari")
         share.tap()
-
-        let entry = safari.descendants(matching: .any).matching(Self.boppinInTheSheet).firstMatch
-        _ = entry.waitForExistence(timeout: 15)
-        return entry
     }
 
     /// Taps boppin's Share entry in Safari's share sheet. A new Share entry goes at the end of the row of apps, off a
@@ -76,11 +98,20 @@ extension XCTestCase {
         for _ in 1...4 where !entry.isHittable && row.exists {
             row.swipeLeft()
         }
+        tapUntilTheCardShows(entry, in: safari)
+    }
+
+    /// Taps an action found by `openSafarisActionList`, which shows the Share card as the Share entry does.
+    @MainActor func tapTheAction(_ action: XCUIElement, in safari: XCUIApplication) {
+        tapUntilTheCardShows(action, in: safari)
+    }
+
+    /// On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again when
+    /// the entry shows neither "bopping" nor the Second share sheet, and the entry is still uncovered. On the iPad the
+    /// Share entry, open over the entry, didn't show either within 10 s, and a tap on the covered entry fails the test.
+    /// Its hittability isn't waited for: asked as the sheet goes, it fails the test too.
+    @MainActor private func tapUntilTheCardShows(_ entry: XCUIElement, in safari: XCUIApplication) {
         entry.tap()
-        // On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again
-        // when the Share entry shows neither "bopping" nor the Second share sheet, and the entry is still uncovered. On
-        // the iPad the Share entry, open over the entry, didn't show either within 10 s, and a tap on the covered entry
-        // fails the test. Its hittability isn't waited for: asked as the sheet goes, it fails the test too.
         let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'bopping' OR label CONTAINS 'boppin.de'")).firstMatch
         if !opened.waitForExistence(timeout: 10) && entry.exists && entry.isHittable {
             entry.tap()
