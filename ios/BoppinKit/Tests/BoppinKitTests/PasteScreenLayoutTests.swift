@@ -38,8 +38,8 @@ private let fiveSuggestions = 5 * 56.0 + 12
     #expect(PasteScreenLayout(screen: iPhone, bottomInset: 336).record == PasteScreenLayout(screen: iPhone, bottomInset: 34).record)
 }
 
-/// A hardware keyboard shows no keyboard, or only its bar: the box stays at its rest, clear of the bar, the wordmark
-/// keeps its size, and the Suggestions open above the resting box.
+/// A hardware keyboard shows no keyboard, or only its bar: nothing moves, the wordmark keeps its size, and the
+/// Suggestions open above the resting box.
 @Test func aHardwareKeyboardMovesNothingAndTheSuggestionsOpenAboveTheRestingBox() {
     let rest = PasteScreenLayout(screen: iPhone, bottomInset: 34)
     #expect(rest.suggestionsBottom == rest.boxBottom - 64 - 8)
@@ -47,8 +47,11 @@ private let fiveSuggestions = 5 * 56.0 + 12
     let bar = PasteScreenLayout(screen: iPhone, bottomInset: 55)
     #expect(!bar.keyboardUp)
     #expect(bar.wordmark == .rest)
+    #expect(bar.wordmarkCenter == rest.wordmarkCenter)
     #expect(bar.record == rest.record)
-    #expect(bar.boxBottom == 874 - 55 - 8, "the box stays whole above the bar")
+    #expect(bar.boxBottom == rest.boxBottom)
+    #expect(bar.suggestionsTop == rest.suggestionsTop && bar.suggestionsBottom == rest.suggestionsBottom)
+    #expect(bar.boxPadding == 874 - 55 - rest.boxBottom, "the box is padded from the bar's top down to its rest")
 }
 
 @Test func whereFiveDontFitTheBoxStaysWholeAndTheSuggestionsGetTheRoomUnderTheTopRow() {

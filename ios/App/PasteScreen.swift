@@ -11,15 +11,15 @@ struct PasteScreen: View {
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
     /// The screen with no keyboard, measured by the record's layer, which the keyboard never moves.
-    @State private var screen: PasteScreenLayout.Screen?
+    @State private var measuredScreen: PasteScreenLayout.Screen?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
             ZStack {
                 GeometryReader { geometry in
-                    let screen = Self.screen(geometry)
-                    let record = PasteScreenLayout(screen: screen, bottomInset: screen.bottom).record
+                    let screen = Self.wholeScreen(geometry)
+                    let record = PasteScreenLayout.record(on: screen)
                     // An overlay, so the record, wider than the screen, never widens the column.
                     Color.clear.overlay(alignment: .topLeading) {
                         TurningRecord(playing: box.state == .bopping)
@@ -27,14 +27,14 @@ struct PasteScreen: View {
                             .offset(x: (recordIn ? record.x : screen.width) - geometry.safeAreaInsets.leading, y: record.y - screen.top)
                     }
                 }
-                .onGeometryChange(for: PasteScreenLayout.Screen.self, of: Self.screen) { screen = $0 }
+                .onGeometryChange(for: PasteScreenLayout.Screen.self, of: Self.wholeScreen) { measuredScreen = $0 }
                 // The keyboard covers the record rather than moving it: the record shows blurred through its glass.
                 .ignoresSafeArea(.keyboard)
 
                 // Not ignoring the keyboard: its safe area carries the box. Read here, in the keyboard's own
                 // animation, so the box moves with it.
                 GeometryReader { geometry in
-                    if let screen {
+                    if let screen = measuredScreen {
                         let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom)
                         // Behind: Suggestions open above a resting box, with a hardware keyboard, cover the wordmark.
                         column(layout, screen: screen)
@@ -95,7 +95,7 @@ struct PasteScreen: View {
             Image("Wordmark")
                 .resizable()
                 .scaledToFit()
-                .frame(width: layout.wordmark == .rest ? 220 : 110)
+                .frame(width: layout.wordmark.width)
                 .foregroundStyle(.primary)
                 .accessibilityLabel(Boppin.name)
                 .accessibilityAddTraits(.isHeader)
@@ -126,7 +126,7 @@ struct PasteScreen: View {
     }
 
     /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.
-    nonisolated private static func screen(_ geometry: GeometryProxy) -> PasteScreenLayout.Screen {
+    nonisolated private static func wholeScreen(_ geometry: GeometryProxy) -> PasteScreenLayout.Screen {
         let insets = geometry.safeAreaInsets
         return PasteScreenLayout.Screen(
             width: geometry.size.width + insets.leading + insets.trailing,
@@ -141,25 +141,6 @@ struct PasteScreen: View {
             get: { box.state.made != nil },
             set: { if !$0 { box.leftBopPage() } }
         )
-    }
-}
-
-/// As tall as what it holds, or as the room it is given when that is less: then it scrolls, starting at its bottom,
-/// next to the box, and dragging it puts the keyboard away.
-struct TallScrolls<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-    @State private var height = 0.0
-
-    var body: some View {
-        ScrollView {
-            content()
-                .onGeometryChange(for: Double.self) { $0.size.height } action: { height = $0 }
-        }
-        .frame(maxHeight: height)
-        .defaultScrollAnchor(.bottom)
-        // It bounces even when all of it fits: a scroll view that can't move takes no drag, and the drag is what puts
-        // the keyboard away.
-        .scrollDismissesKeyboard(.immediately)
     }
 }
 

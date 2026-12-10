@@ -25,11 +25,13 @@ public struct PasteScreenLayout: Equatable, Sendable {
     }
 
     public enum Wordmark: Equatable, Sendable {
-        /// 220 pt wide above the record.
+        /// Above the record.
         case rest
-        /// 110 pt wide beside the gear.
+        /// Beside the gear.
         case topRow
         case hidden
+
+        public var width: Double { self == .rest ? 220 : 110 }
     }
 
     public struct Record: Equatable, Sendable {
@@ -46,26 +48,31 @@ public struct PasteScreenLayout: Equatable, Sendable {
 
     /// The box at the default text size; it grows with the text.
     public static let boxHeight = 64.0
-    /// The Settings gear's side.
     public static let gear = 44.0
-    /// The gear and the gap under it.
+    /// The gear and a gap under it.
     public static let topRowHeight = 56.0
     static let restGap = 12.0
     static let keyboardGap = 8.0
     static let suggestionsGap = 8.0
+    /// Below the safe area's top: where the wordmark sat over the record before the box moved down, on the spec's
+    /// iPhone.
+    static let wordmarkAtRest = 142.0
+    /// The record's widest and narrowest, and how much of the screen above it stays clear for the wordmark.
+    static let recordAtMost = 480.0
+    static let recordAtLeast = 240.0
+    static let clearAboveRecord = 300.0
+    /// How far the record runs under the box at rest.
+    static let recordUnderBox = 24.0
 
     public let keyboardUp: Bool
     public let wordmark: Wordmark
-    /// The middle of the wordmark, wherever it is.
     public let wordmarkCenter: Double
-    /// The box's lower edge.
     public let boxBottom: Double
-    /// From the safe area's bottom, the keyboard's top while it is up, to the box: what the box is padded by when the
-    /// keyboard's safe area carries it.
+    /// From the safe area's bottom to the box's, what the box is padded by while the keyboard's safe area carries it.
+    /// Less than nothing under a hardware keyboard's bar that reaches over the box's rest: the box stays there.
     public let boxPadding: Double
-    /// Where the room for the Suggestions starts: under the top row, or under the screen's top where it hides.
+    /// Under the top row, or under the screen's top where it hides.
     public let suggestionsTop: Double
-    /// Where it ends, a gap above the box.
     public let suggestionsBottom: Double
     public let record: Record
 
@@ -78,22 +85,26 @@ public struct PasteScreenLayout: Equatable, Sendable {
         let keyboard = bottomInset > screen.bottom ? bottomInset : 0
         let restingBox = screen.bottom + Self.restGap
         // Only a keyboard that would cover the box at rest counts as up: a hardware keyboard's bar is lower, and moves
-        // the box no more than to keep it whole.
+        // nothing.
         keyboardUp = keyboard > restingBox + Self.boxHeight
-        let fromBottom = max(restingBox, keyboard > 0 ? keyboard + Self.keyboardGap : 0)
+        let fromBottom = keyboardUp ? keyboard + Self.keyboardGap : restingBox
         boxBottom = screen.height - fromBottom
         boxPadding = fromBottom - bottomInset
 
         // Landscape keeps the box and a Suggestion in what the keyboard leaves.
         wordmark = keyboardUp ? (screen.width > screen.height ? .hidden : .topRow) : .rest
-        wordmarkCenter = screen.top + (wordmark == .rest ? 142 : Self.gear / 2)
+        wordmarkCenter = screen.top + (wordmark == .rest ? Self.wordmarkAtRest : Self.gear / 2)
         suggestionsTop = screen.top + (wordmark == .hidden ? Self.suggestionsGap : Self.topRowHeight)
         suggestionsBottom = boxBottom - Self.boxHeight - Self.suggestionsGap
+        record = Self.record(on: screen)
+    }
 
-        // The box across the record's lower edge, a third of the record past the right edge.
-        let boxRestTop = screen.height - restingBox - Self.boxHeight
-        let diameter = max(240, min(480, boxRestTop + 24 - 300))
-        record = Record(x: screen.width - diameter * 0.7, y: boxRestTop + 24 - diameter, diameter: diameter)
+    /// The record at rest, which no keyboard moves: the box across its lower edge, a third of it past the right edge.
+    public static func record(on screen: Screen) -> Record {
+        let boxRestTop = screen.height - screen.bottom - restGap - boxHeight
+        let bottom = boxRestTop + recordUnderBox
+        let diameter = max(recordAtLeast, min(recordAtMost, bottom - clearAboveRecord))
+        return Record(x: screen.width - diameter * 0.7, y: bottom - diameter, diameter: diameter)
     }
 
     /// The Suggestions as they are drawn, top to bottom: the best match last, next to the box.

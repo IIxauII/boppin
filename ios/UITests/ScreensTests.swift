@@ -77,6 +77,8 @@ final class ScreensTests: XCTestCase {
 
         // Dragged by a row in view: `app.scrollViews` also finds the keyboard's, and the first of them is one.
         let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd' OR label CONTAINS 'Emily Dawn' OR label CONTAINS 'Tebey'"))
+        rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeDown()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "dragging the Suggestions left the keyboard up")
         let last = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Loi'")).firstMatch
         for _ in 1...5 where !last.isHittable {
             rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeDown()

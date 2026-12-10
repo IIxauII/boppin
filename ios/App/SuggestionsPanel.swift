@@ -36,7 +36,7 @@ struct SuggestionsPanel: View {
                     }
                 }
             case .note(let note):
-                NoteText(note: note)
+                TallScrolls { NoteText(note: note) }
             }
         }
         .padding(6)
