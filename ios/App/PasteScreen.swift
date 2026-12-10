@@ -12,6 +12,10 @@ struct PasteScreen: View {
     @State private var recordIn = BuildSettings.main.screensRun
     /// The screen with no keyboard, measured by the record's layer, which the keyboard never moves.
     @State private var measuredScreen: PasteScreenLayout.Screen?
+    /// The arrival Settings was opened in: outside the stack that `.id(box.arrivals)` rebuilds, so a plain flag would
+    /// open Settings again over the new stack.
+    @State private var settingsOpenIn: Int?
+    @FocusState private var boxFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -45,6 +49,13 @@ struct PasteScreen: View {
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
             }
+            // SwiftUI gives the box its focus back on Back, the keyboard rising during the slide, and the
+            // keyboard's safe area that came with it never reached the column: the box stayed behind the keyboard.
+            // Dropped, it isn't given back, and the screen comes back at rest as it opened.
+            .onChange(of: covered) { _, covered in
+                if covered { boxFocused = false }
+            }
+            .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
                     BopPage(bop: bop, looking: looking, maker: true)
@@ -72,7 +83,7 @@ struct PasteScreen: View {
                     Task { await box.pick(link) }
                 }
             }
-            PasteField(box: box)
+            PasteField(box: box, focused: $boxFocused)
                 // Never squeezed: what is above it scrolls instead.
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
@@ -104,8 +115,8 @@ struct PasteScreen: View {
                 .accessibilityHidden(!layout.topRowShown)
                 .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.45), value: layout.wordmark)
             if layout.topRowShown {
-                NavigationLink {
-                    SettingsScreen()
+                Button {
+                    settingsOpen.wrappedValue = true
                 } label: {
                     // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
                     Image(systemName: "gearshape")
@@ -136,6 +147,18 @@ struct PasteScreen: View {
         )
     }
 
+    /// Settings, the Maker's Bop page or a Claimed link's screen is over the Paste screen.
+    private var covered: Bool {
+        settingsOpen.wrappedValue || box.state.made != nil || claimed != nil
+    }
+
+    private var settingsOpen: Binding<Bool> {
+        Binding(
+            get: { settingsOpenIn == box.arrivals },
+            set: { settingsOpenIn = $0 ? box.arrivals : nil }
+        )
+    }
+
     private var makerLanded: Binding<Bool> {
         Binding(
             get: { box.state.made != nil },
@@ -147,10 +170,12 @@ struct PasteScreen: View {
 /// boppin.de's `.field`: the box, with "bopping" in it while a paste converts.
 private struct PasteField: View {
     @Bindable var box: PasteBox
+    var focused: FocusState<Bool>.Binding
 
     var body: some View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
+                .focused(focused)
                 .scaledFont(size: 17, relativeTo: .body)
                 .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
