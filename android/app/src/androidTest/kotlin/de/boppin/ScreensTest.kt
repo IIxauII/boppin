@@ -41,8 +41,8 @@ import org.junit.runner.RunWith
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
  *
  * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes, and on a
- * small phone with the newest Android. A step Android 8 can't take is left out by its API level, with the reason
- * beside it, never skipped silently, as `reachTheStandIn` does.
+ * small phone with the newest Android. A step Android 8 can't take is left out by its API level with the reason
+ * beside it, as `waitForAFrameOnScreen` in `Capture.kt` does: never silently.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)

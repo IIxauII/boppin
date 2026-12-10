@@ -1,9 +1,9 @@
 # The phones Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the
 # boppin app takes (minSdk 26), and on a small phone with the newest Android. Their screens are saved to the run to
-# be looked at, never compared: references are Screens's Pixel 9's only. The accessibility checks run on the newest
-# Android only: the small phone passes accessibilityChecks=YES, Android 8 doesn't. What Android 8 can't do is said
-# in the test that leaves it out (app/src/androidTest/).
-# From the Android release's gate before an upload (#52) with the commit to test, every night on main, by the
+# be looked at, never compared: references are Screens's Pixel 9's only. The accessibility checks, which run only
+# when asked (#211), run on the newest Android only: the small phone passes accessibilityChecks=YES, Android 8
+# doesn't. What Android 8 can't do is said in the test that leaves it out (app/src/androidTest/).
+# For the Android release's gate (#52) to call with the commit to test, every night on main, by the
 # `devices` label on a PR that affects the Android boppin app, and by hand. Not on every PR: what breaks only on an
 # old Android or a small screen is rare. To run it again on a later commit of a PR, take the label off and put it
 # back.
@@ -135,7 +135,7 @@ jobs:
         with:
           install_args: node
 
-      # The cache list as in Android Build and Android Screens: change one, change all three.
+      # Reads the cache Android Build saved, as Android Screens does: a change to one cache list goes in the others.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -216,11 +216,12 @@ jobs:
           size="$(adb shell wm size | tr -d '\r')"
           echo "Screens of $SHA on Android $release, $DEVICE ($size)." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # As in Android Screens. Android 8 may have no nc: then the first UI test, which asks the stand-in, proves it.
+      # As in Android Screens. Android 8 may have no nc: then the first UI test, which asks the stand-in, proves half
+      # of it, and the run says the other half went unchecked.
       - name: The emulator reaches the stand-in and nothing on the internet
         run: |
           if ! adb shell 'command -v nc' > /dev/null; then
-            echo "This Android has no nc: theStandInServesTheSavedAnswers proves the stand-in answers."
+            echo "::notice title=Devices::This Android has no nc: theStandInServesTheSavedAnswers proves the stand-in answers; that no name on the internet resolves goes unchecked."
             exit 0
           fi
           # The emulator's network comes up some seconds after it has booted.
