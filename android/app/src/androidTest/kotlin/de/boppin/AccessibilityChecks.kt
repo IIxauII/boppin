@@ -9,10 +9,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType
+import com.google.android.apps.common.testing.accessibility.framework.AccessibilityHierarchyCheck
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityViewCheckResult
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import com.google.android.apps.common.testing.accessibility.framework.uielement.ViewHierarchyElement
 import java.util.Locale
+import kotlin.reflect.KClass
 
 /** Whether each screen's accessibility is checked, which a workflow passes as `accessibilityChecks` on the newest Android alone (#53). */
 val accessibilityChecks: Boolean
@@ -43,28 +45,24 @@ object AccessibilityChecks {
 }
 
 /**
- * A result the checks report that isn't a fault: the check by its class's simple name, as a failure names it, the
- * element, and why. Matched by check and element, so the same check on another element still fails.
+ * A result the checks report that isn't a fault: the check, the element as a failure names it, and why. Matched by
+ * check and element, so the same check on another element still fails.
  */
 class FalseAlarm(
-    val check: String,
-    /** The element's test tag, its content description or its text, as a failure names them. */
+    val check: KClass<out AccessibilityHierarchyCheck>,
     val element: String,
     val why: String,
     /** For an alarm the largest text size causes: at the default size the check still holds. */
     val onlyAtLargestText: Boolean = false,
 ) {
-    fun matches(result: AccessibilityViewCheckResult): Boolean {
-        if (result.checkName != check || (onlyAtLargestText && !largestText)) return false
-        val found = result.element ?: return false
-        return element in listOfNotNull(found.testTag?.toString(), found.contentDescription?.toString(), found.text?.toString())
-    }
+    fun matches(result: AccessibilityViewCheckResult): Boolean =
+        result.accessibilityHierarchyCheck == check.java && result.element?.name == element && (largestText || !onlyAtLargestText)
 }
 
 /**
- * Checks the screen the boppin app shows, every window of it, and fails naming each check and element that isn't a
- * known false alarm. Run as each screen is taken, not before every tap as Compose would by itself: the screens are
- * what a run shows, and what the list of false alarms names.
+ * Checks the screen the boppin app shows, each of its Compose windows, and fails naming each check and element that
+ * isn't a known false alarm. Run as each screen is taken, not before every tap as Compose would by itself: the
+ * screens are what a run shows, and what the list of false alarms names.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: String) {
     // Compose's checks need Android 14: below it, a run that asks for them fails rather than passes unchecked.
@@ -76,8 +74,7 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: 
         .setThrowExceptionFor(null)
         .addCheckListener(
             AccessibilityValidator.AccessibilityCheckListener { _, results ->
-                faults += results.filterIsInstance<AccessibilityViewCheckResult>()
-                    .filter { it.type == AccessibilityCheckResultType.ERROR && AccessibilityChecks.falseAlarms.none { alarm -> alarm.matches(it) } }
+                faults += results.filter { it.type == AccessibilityCheckResultType.ERROR && AccessibilityChecks.falseAlarms.none { alarm -> alarm.matches(it) } }
             },
         )
     enableAccessibilityChecks(validator)
@@ -86,21 +83,21 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: 
     } finally {
         disableAccessibilityChecks()
     }
-    if (faults.isNotEmpty()) {
-        throw AssertionError(faults.joinToString("\n", "$screen fails ${faults.size} accessibility check(s):\n") { "${it.checkName} on ${it.element.described}: ${it.getMessage(Locale.ENGLISH)}" })
-    }
+    if (faults.isEmpty()) return
+    throw AssertionError(
+        faults.joinToString("\n", "$screen fails ${faults.size} accessibility check(s):\n") {
+            "${it.accessibilityHierarchyCheck.simpleName} on ${it.element.described}: ${it.getMessage(Locale.ENGLISH)}"
+        },
+    )
 }
 
-private val AccessibilityViewCheckResult.checkName: String
-    get() = accessibilityHierarchyCheck.simpleName
+/** What a false alarm names an element by: its test tag, else its content description, else its text. */
+private val ViewHierarchyElement.name: String?
+    get() = listOf(testTag, contentDescription, text).firstNotNullOfOrNull { it?.toString()?.takeIf(String::isNotEmpty) }
 
 private val ViewHierarchyElement?.described: String
     get() {
-        if (this == null) return "no element"
-        val parts = listOfNotNull(
-            testTag?.let { "test tag \"$it\"" },
-            contentDescription?.let { "content description \"$it\"" },
-            text?.let { "text \"$it\"" },
-        )
-        return (parts.ifEmpty { listOf("class ${className ?: "unknown"}") } + "at $boundsInScreen").joinToString(", ")
+        val element = this ?: return "no element"
+        val name = element.name ?: return "an element of class ${element.className} with no test tag, content description or text, at ${element.boundsInScreen}"
+        return "\"$name\" at ${element.boundsInScreen}"
     }

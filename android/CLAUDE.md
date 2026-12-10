@@ -36,13 +36,14 @@ want to see something, and once on the PR's last commit before it is ready. The 
   the largest text size's pictures in `looked-at/` and `commit.txt`; `-n android-screens-light` (or `-dark`,
   `-largest-text`) adds the recording, the test report, logcat and the emulator's log. Look at them, and
   link the ones the PR should show from the `screenshots` branch, whose `CLAUDE.md` says how (`git show origin/screenshots:CLAUDE.md`).
-- Every pass checks each screen's accessibility as it is taken (`app/src/androidTest/kotlin/de/boppin/AccessibilityChecks.kt`).
-  A failure reads `android-<screen>-<theme> fails <n> accessibility check(s):`, then one line per fault: the
-  check (`TextContrastCheck`, `SpeakableTextPresentCheck`, ...), the element by test tag, content description or
-  text and where it is on screen, and the framework's own message. Fix the screen. A fault that isn't one goes in
-  `falseAlarms` there, with the run that showed it: the check, the element as the failure names it, and why a
-  person using large text or TalkBack is not let down. A test of the Paste box, the Bop page or the Share entry
-  is marked `@LargestText`, so the pass at the largest text size takes and checks it too.
+- Every pass checks each screen's accessibility as it is taken
+  (`app/src/androidTest/kotlin/de/boppin/AccessibilityChecks.kt`). A failure reads `<picture's name> fails <n>
+  accessibility check(s):`, then one line per fault: the check (`TextContrastCheck`,
+  `SpeakableTextPresentCheck`, ...), the element in quotes (its test tag, else its content description, else
+  its text) and where it is on screen, and the framework's own message. Fix the screen. A fault that isn't one
+  goes in `falseAlarms` there, with the run that showed it: the check's class, the element as quoted, and why
+  a person using large text or TalkBack is not let down. A test of the Paste box, the Bop page or the Share
+  entry is marked `@LargestText`, so the pass at the largest text size takes and checks it too.
 - References are recorded from a run's own pictures, on the runner Screens uses: the `screenshots`
   branch's `CLAUDE.md` says how. They go under `references/android/<commit sha>/`, and
   `references.txt` names that sha in the same PR. Push the new line as a commit of its own on top of

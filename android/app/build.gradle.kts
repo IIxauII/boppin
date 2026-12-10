@@ -61,6 +61,13 @@ tasks.withType<Test>().configureEach {
     systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
 }
 
+// The accessibility checks bring Guava, which carries ListenableFuture itself and asks for the empty
+// listenablefuture 9999.0 in place of the separate one. The UI tests' classpath is held to the app's versions,
+// listenablefuture 1.0, and the two can't both be had: the UI tests take ListenableFuture from Guava alone.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    exclude(group = "com.google.guava", module = "listenablefuture")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)

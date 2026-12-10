@@ -67,7 +67,7 @@ class ScreensTest {
      * check the screens at the default size and pass.
      */
     @Before
-    fun atTheLargestText() {
+    fun theEmulatorIsAtTheLargestText() {
         if (!largestText) return
         val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
         check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
