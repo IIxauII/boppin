@@ -199,7 +199,7 @@ code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding
       This page draws three structures for it. <b>Click through the frame below as a reader would:</b> the gear, a row, a music app, the way back.
       The bar switches the structure and the open choices: what confirms a change, the way back, where the gear sits at desktop width, the reader's language and whether they have a Saved music app.</p>
     <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. The phone is 402 × 874 pt with Safari's bar drawn by eye (84 pt); the window is 1280 × 760 px.
-      The texts are boppin.de's and the boppin apps' own, so the German wraps as it would; two are new and marked in the recommendation. The music apps are the Worker's eleven, in its order for Germany.
+      The texts are boppin.de's and the boppin apps' own, so the German wraps as it would; one is new and marked in the recommendation. The music apps are the Worker's eleven, in its order for Germany.
       Rows are 52 px high with 17 px type, a guess from the Bop page's music app rows. A pick is a plain link, so the page loads again: the blank moment stands for that load, 0.26 s by guess.
       The Settings page has no record, as the privacy page has none.</p>
   </header>
@@ -229,6 +229,7 @@ code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding
 
   <h2>Recommendation</h2>
   <section class="rec card">
+    <p><b>Picked by the owner so far (2026-12-10):</b> structure C, and no line under the first row (it was drawn as “Kept in this browser only. The boppin app keeps its own choice.”). What confirms a change, the way back and the gear's corner are still open. The recommendation as it stands:</p>
     <p><b>C · A row that unfolds in place</b>, confirmed by <b>the row alone</b>, with a <b>‹</b> back to the landing page, the gear <b>top right</b> at every width, and three rows.</p>
     <ol>
       <li><b>Structure: C.</b> At rest it is the boppin apps' Settings page: the same three rows, the Saved music app named on the first. It fits one screen on a phone and at a desktop, with “Privacy policy and terms” in view.
@@ -240,7 +241,7 @@ code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding
         The landing page's two notices go with its Change menu; “Links won't open in … automatically any more” stays on a Bop page, where “Stop auto-opening” still shows it.
         Only A needs the line as well: its page loads again at the top, and a tick low in the list is then out of sight.</li>
       <li><b>Rows: three.</b> “Open links in” for every browser, “Privacy policy and terms” under boppin.de's full name for it (the boppin apps' row says “Privacy and terms”), and “Source code”, which leaves for GitHub and is marked so.
-        “How to share” and “Version” stay the boppin apps' own. Under the first row a line says where the choice is kept, as the boppin apps' picker does: “Kept in this browser only. The boppin app keeps its own choice.” That text is new.</li>
+        “How to share” and “Version” stay the boppin apps' own. No line under the first row says where the choice is kept, as the boppin apps' picker has: the owner dropped it.</li>
       <li><b>Way back: a ‹ in the top row</b>, top left, a link to the landing page and not the browser's Back, so it also works when Settings was opened by its address. Its name for a screen reader is “Back”, a new text.
         The wordmark, as on the privacy page, is boppin.de's older way home, but it doesn't read as the way back from a page the gear opened.</li>
       <li><b>The gear at desktop width: top right</b>, the corner it has on a phone and in the boppin apps, 24 px in. The record passes under that corner at common window sizes
@@ -270,12 +271,12 @@ const MARKS = {"spotify":{"fill":"#1ed760","body":"<circle cx=\"12\" cy=\"12\" r
 // libs/catalog: countryOrder("DE"), all eleven.
 const APPS = ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
 const NAMES = { spotify: "Spotify", youtube: "YouTube Music", amazon: "Amazon Music", apple: "Apple Music", deezer: "Deezer", tidal: "Tidal", soundcloud: "SoundCloud", qobuz: "Qobuz", audiomack: "Audiomack", bandcamp: "Bandcamp", qqmusic: "QQ Music" };
-// libs/texts/en.json and de.json. `kept` and `back` are new for boppin.de.
+// libs/texts/en.json and de.json. `back` is new for boppin.de.
 const TX = {
   en: { settings: "Settings", menu: "Open links in", ask: "Ask each time", privacy: "Privacy policy and terms", source: "Source code", ph: "Paste a link or search", back: "Back", home: "boppin, home",
-        switched: (a) => "Links now open in " + a + ".", stopped: (a) => "Links won't open in " + a + " automatically any more.", kept: "Kept in this browser only. The boppin app keeps its own choice." },
+        switched: (a) => "Links now open in " + a + ".", stopped: (a) => "Links won't open in " + a + " automatically any more." },
   de: { settings: "Einstellungen", menu: "Links öffnen in", ask: "Jedes Mal fragen", privacy: "Datenschutzerklärung und Nutzungsbedingungen", source: "Quellcode", ph: "Link einfügen oder suchen", back: "Zurück", home: "boppin, Startseite",
-        switched: (a) => "Links öffnen sich jetzt in " + a + ".", stopped: (a) => "Links öffnen sich nicht mehr automatisch in " + a + ".", kept: "Bleibt nur in diesem Browser. Die boppin-App merkt sich ihre eigene Wahl." }
+        switched: (a) => "Links öffnen sich jetzt in " + a + ".", stopped: (a) => "Links öffnen sich nicht mehr automatisch in " + a + "." }
 };
 const svg = (d, w) => '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const I = {
@@ -322,7 +323,7 @@ function topHtml(st, T, wordmarkAllowed) {
 function settingsHtml(st, T) {
   const val = st.saved ? NAMES[st.saved] : T.ask;
   const note = st.notice ? '<p class="notice" role="status">' + noticeText(st, T) + "</p>" : "";
-  const cap = '<p class="cap">' + T.kept + "</p>";
+  const cap = "";
   let first;
   if (st.v === "a") first = '<h2 class="lab">' + T.menu + '</h2><div class="group">' + listHtml(st, T) + "</div>" + cap;
   else if (st.v === "b") first = '<div class="group"><a class="row" data-act="picker"><span class="nm">' + T.menu + '</span><span class="val">' + val + '</span><span class="end">' + I.right + "</span></a></div>";
@@ -331,7 +332,7 @@ function settingsHtml(st, T) {
     '<div class="group"><a class="row" data-act="out:privacy"><span class="nm">' + T.privacy + '</span><span class="end">' + I.right + '</span></a><a class="row" data-act="out:source"><span class="nm">' + T.source + '</span><span class="end">' + I.ext + "</span></a></div></div>";
 }
 function pickerHtml(st, T) {
-  return '<div class="set">' + topHtml(st, T, false) + "<h1>" + T.menu + '</h1><div class="group">' + listHtml(st, T) + '</div><p class="cap">' + T.kept + "</p></div>";
+  return '<div class="set">' + topHtml(st, T, false) + "<h1>" + T.menu + '</h1><div class="group">' + listHtml(st, T) + "</div></div>";
 }
 const ADDRESS = { landing: "boppin.de", settings: "boppin.de/settings", picker: "boppin.de/settings/open-links-in" };
 
@@ -374,7 +375,7 @@ const VARIANTS = {
   b: {
     name: "B · A row that opens a second page", short: "B · A second page",
     lede: "The boppin apps' Settings, page for page. “Open links in” is one row naming the saved music app. It opens a second page with the list; a pick saves and goes back to Settings.",
-    moves: ["Settings: three rows, as in the boppin apps without “How to share” and “Version”.", "The second page: the list, and under it the line that says where the choice is kept.", "A pick is a plain link, answered with a redirect back to Settings."],
+    moves: ["Settings: three rows, as in the boppin apps without “How to share” and “Version”.", "The second page: the list, with a ‹ back to Settings.", "A pick is a plain link, answered with a redirect back to Settings."],
     pro: ["Alike with the boppin apps down to the second screen.", "Settings fits one screen at every width, the privacy link in view.", "The saved music app is named on the first row, at the top."],
     con: ["Three page loads to change the music app: Settings, the list, Settings again. In an app that is a slide; on boppin.de each is a request.", "Each pick leaves two pages in the browser's history: Back from Settings then shows the list, not the landing page (inferred, not run).", "A second address to build, check and keep, drawn as /settings/open-links-in."],
     taps: 3, loads: 3, picking: "The second page"
@@ -382,7 +383,7 @@ const VARIANTS = {
   c: {
     name: "C · A row that unfolds in place", short: "C · Unfolds in place", rec: true,
     lede: "The boppin apps' Settings at rest: one row naming the saved music app. A tap unfolds the list under it, in place. A pick saves, and the page loads again with the list folded and the row naming the new music app.",
-    moves: ["The row is a <code>&lt;details&gt;</code>, as boppin.de's Change menu and “More apps” are today: it opens without script.", "Unfolded, the list pushes the other rows down. A second tap on the row folds it.", "The line under the row says where the choice is kept."],
+    moves: ["The row is a <code>&lt;details&gt;</code>, as boppin.de's Change menu and “More apps” are today: it opens without script.", "Unfolded, the list pushes the other rows down. A second tap on the row folds it.", "A pick is a plain link: the page loads again with the list folded."],
     pro: ["At rest it is the boppin apps' Settings page, and fits one screen at every width with the privacy link in view.", "No second page: one load to open Settings, one for the pick.", "The saved music app is named at the top, where the tap was, so the row itself confirms a change."],
     con: ["It differs from the boppin apps in one thing: the list unfolds in place where theirs slides in.", "While it is unfolded, “Privacy policy and terms” is pushed below the fold.", "The page jumps shut on a pick, where an app's list slides away."],
     taps: 3, loads: 2, picking: "Unfolded"
