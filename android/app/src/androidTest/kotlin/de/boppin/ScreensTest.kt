@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -79,10 +80,15 @@ class ScreensTest {
         compose.capture("paste-box")
     }
 
+    /**
+     * The note just above the box at its rest, the wordmark at its rest. The keyboard is put away first, as the wait
+     * does once it starts (#317); until then a paste leaves the keyboard up.
+     */
     @Test
-    fun aRefusalUnderThePasteBox() {
+    fun aRefusalAboveThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
+        putTheKeyboardAway()
         compose.capture("paste-box-refusal")
     }
 
@@ -97,9 +103,9 @@ class ScreensTest {
     }
 
     /**
-     * Words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page. The
-     * words go in as one edit, which the box reads as a paste: words are asked for either way. They name the stand-in's
-     * saved answer for
+     * Words get five Suggestions above the box riding the keyboard, and picking the last, at the top, lands on the
+     * Maker's Bop page. The words go in as one edit, which the box reads as a paste: words are asked for either way. They
+     * name the stand-in's saved answer for
      * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
      * words a person would type.
      */
@@ -216,6 +222,27 @@ class ScreensTest {
         box.performClick()
         waitForTheKeyboard()
         box.performSemanticsAction(SemanticsActions.PasteText)
+    }
+
+    /** Puts the keyboard away, as a person does with Back, and waits until it has gone. */
+    private fun putTheKeyboardAway() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
+        }
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            var shown = true
+            instrumentation.runOnMainSync {
+                shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            }
+            if (!shown) {
+                compose.waitForIdle()
+                return
+            }
+            Thread.sleep(100)
+        }
+        Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
     }
 
     /**
