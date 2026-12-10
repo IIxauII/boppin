@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
@@ -93,6 +94,27 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
         compose.capture("bop-page-maker")
+    }
+
+    /**
+     * Words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page. The
+     * words go in as one edit, which the box reads as a paste: words are asked for either way. They name the stand-in's
+     * saved answer for
+     * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
+     * words a person would type.
+     */
+    @Test
+    fun thePasteBoxWithSuggestions() {
+        val box = compose.onNodeWithTag("paste-box")
+        box.performClick()
+        waitForTheKeyboard()
+        box.performTextInput("vangelis blade")
+        compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), answerTimeoutMillis)
+        compose.capture("paste-box-suggestions")
+        if (picturesOnly) return
+
+        compose.onNodeWithText("Love Theme").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), answerTimeoutMillis)
     }
 
     /**
