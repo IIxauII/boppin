@@ -2,7 +2,7 @@
 
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
   (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
-  `mise run --affected` finds the Android boppin app affected; its last job, "Android Build", is a
+  the PR affects the Android boppin app (`../.github/app-affected.sh`); its last job, "Android Build", is a
   required check on `main`. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
@@ -46,22 +46,22 @@ want to see something, and once on the PR's last commit before it is ready. The 
 
 ### Devices
 
-To see a PR on Android 8, the oldest Android the boppin app takes, and on a small phone (360 × 640 dp) with
-the newest Android, put the `devices` label on it, as with `screens`; the same label starts iOS Devices, and
-each boots its emulator or simulator only when the PR affects its app. Run it on a PR that changes a screen's
-layout or calls an Android API newer than 26. The head of `../.github/workflows/android-devices.yml` says what
-the run does and when else it runs.
+To see a PR on Android 8, the oldest Android the boppin app takes, put the `devices` label on it, as with
+`screens`; the same label starts iOS Devices, and each boots its emulator or simulator only when the PR
+affects its app. Run it on a PR that changes a screen's layout or calls an Android API newer than 26. The head
+of `../.github/workflows/android-devices.yml` says what the run does and when else it runs.
 
-- Its files: `gh run download <run-id> -p 'android-devices-screens-*' -D <folder>`, a folder per phone with
-  the screens, the test report, logcat and the emulator's log. Nothing is compared: look at every screen for
-  what is cut off, overlaps, doesn't fit or scrolls out of reach on the small phone, and for what Android 8
+- Its files: `gh run download <run-id> -n android-devices-screens-android-8 -D <folder>` holds the screens,
+  the test report, logcat and the emulator's log. Nothing is compared: look at every screen for what Android 8
   draws differently from the Screens run (a missing mark, a font, a colour); link the ones the PR should show,
   as for Screens.
 - What Android 8 can't do, for the tests still to come (`ScreensTest.kt`'s head says how a test leaves it
   out): the claim on boppin.de leaves no query out before Android 15, so there a link with `?music-app`,
   `?made` or `?show` opens in the boppin app too; `pm set-app-links`, which approves boppin.de for a UI test,
   exists from Android 12, so on Android 8 a test uses what that Android has or hands the link to the boppin app
-  directly and says so. The accessibility checks run on the newest Android only.
+  directly and says so.
+- How a small Android phone draws a screen is untested: owner's decision, 10 Dec 2026. Devices runs no
+  accessibility checks; Android Screens is to run them (#211).
 - A failed nightly run (`gh run list --workflow android-devices.yml --event schedule`) is fixed in a PR of
   its own.
 

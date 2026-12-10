@@ -40,7 +40,20 @@ object Texts {
             "noSuchEndpoint" to (R.string.noSuchEndpoint to emptyList()),
             "appTooOld" to (R.string.appTooOld to emptyList()),
             "noConnection" to (R.string.noConnection to emptyList()),
+            "songSearchShort" to (R.string.songSearchShort to listOf("letters")),
+            "songSearchLimit" to (R.string.songSearchLimit to emptyList()),
+            "songSearchDown" to (R.string.songSearchDown to emptyList()),
         )
+
+    /** A note under the Paste box, as boppin.de's says it. */
+    fun says(note: PasteBox.Note, resources: Resources): String =
+        when (note) {
+            PasteBox.Note.Finding -> resources.getString(R.string.songSearchFinding)
+            PasteBox.Note.NoneFound -> resources.getString(R.string.songSearchNone)
+            PasteBox.Note.KeepTyping -> resources.getString(R.string.songSearchShort, PasteBoxRules.MIN_LETTERS.toString())
+            PasteBox.Note.EmptyBox -> resources.getString(R.string.songSearchEmpty)
+            is PasteBox.Note.Refused -> says(note.refusal, resources)
+        }
 
     /** A newer Worker's code: updating boppin is what gives it a text. */
     private fun generic(resources: Resources): String = resources.getString(R.string.noSuchEndpoint)

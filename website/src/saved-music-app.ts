@@ -4,7 +4,7 @@
 
 import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
-import { isMusicAppId, CATALOG, type MusicAppId } from "@boppin/catalog";
+import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type MusicAppLink, type Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
@@ -15,12 +15,11 @@ const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 export type Notice =
   | { kind: "saved"; musicApp: MusicAppId; undoUrl: string }
   | { kind: "opens-here"; musicApp: MusicAppId }
-  | { kind: "stopped"; musicApp: MusicAppId }
-  | { kind: "switched"; musicApp: MusicAppId };
+  | { kind: "stopped"; musicApp: MusicAppId };
 
 export interface BopPageView {
   savedMusicApp: MusicAppId | null;
-  notice: Extract<Notice, { kind: "saved" | "opens-here" | "stopped" }> | null;
+  notice: Notice | null;
   stopUrl: string | null;
   /**
    * The Saved music app the page Auto-opens by script if its real link arrives while a look runs, within
@@ -32,15 +31,11 @@ export interface BopPageView {
   saveUrl(musicApp: MusicAppId): string;
 }
 
-export type LandingShows = "paste-box" | "paste-failed";
-
-export interface LandingView {
+export interface SettingsView {
   savedMusicApp: MusicAppId | null;
-  notice: Extract<Notice, { kind: "stopped" | "switched" }> | null;
-  changeMenu: { switchTo: Array<{ musicApp: MusicAppId; url: string }>; askEachTimeUrl: string } | null;
+  /** `musicApp` is null for Ask each time. */
+  choices: Array<{ musicApp: MusicAppId | null; url: string; saved: boolean }>;
 }
-
-export type QuietLandingView = LandingView & { notice: null };
 
 interface Reader {
   savedMusicApp: MusicAppId | null;
@@ -72,7 +67,7 @@ function clearedCookie(): string {
   return `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
 }
 
-function musicAppParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopped" | "switched"): MusicAppId | null {
+function musicAppParam(url: URL, name: typeof MUSIC_APP_PARAM | "saved" | "stopped"): MusicAppId | null {
   const value = url.searchParams.get(name);
   return value !== null && isMusicAppId(value) ? value : null;
 }
@@ -81,7 +76,8 @@ function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
   return who.bot ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
-const STOP_URL = "/change";
+const CHANGE_PATH = "/change";
+export const SETTINGS_PATH = "/settings";
 
 /** Marks the Maker's arrival. It holds back Auto-open, as `show` does, and changes nothing else. */
 const MADE = "made";
@@ -101,7 +97,7 @@ export function shownUrl(shareId: string): string {
 }
 
 function stopUrl(shareId: string): string {
-  return `${STOP_URL}?id=${shareId}`;
+  return `${CHANGE_PATH}?id=${shareId}`;
 }
 
 /** The stored link the bop page Auto-opens as it is asked for, if any. */
@@ -147,42 +143,28 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
   return autoOpenLink(bop, { savedMusicApp, maker: false }) === null ? null : { kind: "opens-here", musicApp: savedMusicApp };
 }
 
-/** A browser with no Saved music app can't switch: a first music app is saved only from a bop page. */
+/**
+ * A pick on the Settings page, or a bop page's Stop auto-opening (`?id=`). Settings confirms a pick by
+ * the row that names it, so it gets no notice; the bop page says what stopped.
+ */
 export function changeDecision(request: Request, url: URL): Response {
   const who = reader(request);
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);
-    if (chosen === null || who.savedMusicApp === null) return redirect("/", 302);
-    return redirect(`/?switched=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
+    return chosen === null ? redirect(SETTINGS_PATH, 302) : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });
   }
   const id = url.searchParams.get("id");
   const query = who.savedMusicApp === null ? "" : `?stopped=${who.savedMusicApp}`;
-  const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : `/${query}`;
+  const back = id !== null && SHARE_ID_PATTERN.test(id) ? `${bopPagePath(id)}${query}` : SETTINGS_PATH;
   return redirect(back, 302, { "Set-Cookie": clearedCookie() });
 }
 
-/** Only the bare paste box shows the notice after stopping or switching, even with `?stopped=` or `?switched=` in the address. */
-export function landingDecision(request: Request, url: URL, shows: "paste-box"): LandingView;
-export function landingDecision(request: Request, url: URL, shows: Exclude<LandingShows, "paste-box">): QuietLandingView;
-export function landingDecision(request: Request, url: URL, shows: LandingShows): LandingView {
+/** The saved music app keeps its place in the order, as in the boppin apps' picker, and nothing saved ticks Ask each time. */
+export function settingsDecision(request: Request, country: Country | null): SettingsView {
   const { savedMusicApp } = reader(request);
-  const notice = shows === "paste-box" ? landingNotice(url, savedMusicApp) : null;
-  const changeMenu =
-    savedMusicApp === null
-      ? null
-      : {
-          switchTo: CATALOG.map(({ id }) => id)
-            .filter((musicApp) => musicApp !== savedMusicApp)
-            .map((musicApp) => ({ musicApp, url: `/change?${MUSIC_APP_PARAM}=${musicApp}` })),
-          askEachTimeUrl: STOP_URL,
-        };
-  return { savedMusicApp, notice, changeMenu };
-}
-
-function landingNotice(url: URL, savedMusicApp: MusicAppId | null): LandingView["notice"] {
-  const stopped = musicAppParam(url, "stopped");
-  if (stopped !== null) return { kind: "stopped", musicApp: stopped };
-  // `?switched=` confirms only the music app the browser actually has saved.
-  const switched = musicAppParam(url, "switched");
-  return switched !== null && switched === savedMusicApp ? { kind: "switched", musicApp: switched } : null;
+  const choices = [
+    { musicApp: null, url: CHANGE_PATH, saved: savedMusicApp === null },
+    ...countryOrder(country).map((musicApp) => ({ musicApp, url: `${CHANGE_PATH}?${MUSIC_APP_PARAM}=${musicApp}`, saved: musicApp === savedMusicApp })),
+  ];
+  return { savedMusicApp, choices };
 }

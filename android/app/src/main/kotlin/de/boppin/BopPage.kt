@@ -266,7 +266,7 @@ private val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
  * again. A Screens run shows the drawn record alone: covers come from the music apps' servers, not the stand-in.
  */
 @Composable
-private fun loadedCover(url: String?): Painter? {
+internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? {
     if (BuildConfig.SCREENS_RUN || url == null) return null
     val platform = LocalPlatformContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
@@ -274,7 +274,7 @@ private fun loadedCover(url: String?): Painter? {
     val painter =
         key(url, attempt) {
             // A size of its own, as the painter is drawn only once loaded: left to the draw size, it would never load.
-            rememberAsyncImagePainter(ImageRequest.Builder(platform).data(url).size(COVER_PIXELS).build())
+            rememberAsyncImagePainter(ImageRequest.Builder(platform).data(url).size(pixels).build())
         }
     val state by painter.state.collectAsState()
     val failed = state is AsyncImagePainter.State.Error
@@ -294,7 +294,7 @@ private const val COVER_PIXELS = 1200
 
 /** boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded. */
 @Composable
-private fun Sleeve(cover: Painter?, modifier: Modifier) {
+internal fun Sleeve(cover: Painter?, modifier: Modifier) {
     val shape = RoundedCornerShape(4.dp)
     val sleeve = BoppinColors.sleeve
     Box(modifier.clip(shape).background(sleeve, shape)) {

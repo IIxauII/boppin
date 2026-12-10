@@ -9,9 +9,10 @@
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Boppin">
 
-        <!-- adjustResize hands Compose the keyboard's height, and 0 once it goes: under adjustPan, Android 8 sends no new
-             insets when the keyboard goes, and the Bop page keeps its height as padding. Drawn edge to edge, the window
-             itself keeps its size, so the record never moves. -->
+        <!-- adjustResize hands Compose the keyboard's height on every Android version, for the Suggestions to stop
+             above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
+             the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
+             record never moves. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

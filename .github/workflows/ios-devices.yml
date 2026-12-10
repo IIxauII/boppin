@@ -1,11 +1,14 @@
 # The screens Screens doesn't see (#53): the UI tests on the newest iOS on the smallest iPhone and on an iPad, where
 # the iPhone-only boppin app runs in compatibility mode. Its screens are saved to the run to be looked at, never
-# compared: references are Screens's iPhone 17's only. No test runs on iOS 26, the oldest iOS the boppin app takes:
+# compared: references are Screens's iPhone 17's only, and a set per device would have every PR that changes a
+# screen run these jobs to record it. Each screen is audited for clipped text instead: that is what a small
+# screen brings, and before the audit a run failed only when a tap did. The audit's other checks stay Screens's
+# (ios/UITests/AccessibilityAudit.swift says why). No test runs on iOS 26, the oldest iOS the boppin app takes:
 # owner's decision, 8 Dec 2026.
-# From the iOS release before every upload (#121), every night on main, by the `devices` label on a PR that affects
-# the iOS boppin app (Android Devices answers the same label for its own), and by hand.
-# Not on every PR: what breaks only on a small screen or an iPad is rare. To run it again on a later commit of a PR,
-# take the label off and put it back.
+# Every night on main, by the `devices` label on a PR that affects the iOS boppin app (Android Devices answers the
+# same label for its own), and by hand. Not on every PR: what breaks only on a small screen or an iPad is rare. Nor
+# before an upload, as #121 had it: owner's decision, 10 Dec 2026 (iOS Release's `build` job says why). To run it
+# again on a later commit of a PR, take the label off and put it back.
 name: iOS Devices
 
 on:
@@ -13,19 +16,6 @@ on:
   # the account runs 5 macOS jobs at once.
   schedule:
     - cron: "47 2 * * *"
-  workflow_call:
-    inputs:
-      sha:
-        description: "The commit to test; the calling run's commit when left out"
-        required: false
-        type: string
-      # Never passed: its default tells a called run from one a PR started. A called run's github context is its
-      # caller's, so a caller started by a PR would otherwise be skipped for want of the label.
-      called:
-        description: "Leave out: true in every called run"
-        required: false
-        type: boolean
-        default: true
   workflow_dispatch:
   pull_request:
     types: [labeled]
@@ -34,10 +24,9 @@ permissions:
   contents: read
 
 # A label put back replaces a PR's run; any other run has its own group. The label in the group: any other
-# label starts a run too, and must not cancel this one. A called run's github context is its caller's, so a
-# caller started by a PR would share that PR's group without the sha it passes.
+# label starts a run too, and must not cancel this one.
 concurrency:
-  group: ios-devices-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
+  group: ios-devices-${{ (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -52,7 +41,7 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
   # named for it.
-  SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+  SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   # localhost, not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address
   # unless Info.plist allows it, and lets an unqualified name like localhost through.
   STAND_IN: http://localhost:8787
@@ -61,7 +50,7 @@ jobs:
   # On a PR's label only, as Android Devices asks it: the label serves both boppin apps. A failed one costs the
   # simulators, never hides them: the job after it runs unless it says "false".
   affected:
-    if: ${{ !inputs.called && github.event_name == 'pull_request' && github.event.label.name == 'devices' }}
+    if: github.event_name == 'pull_request' && github.event.label.name == 'devices'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -73,19 +62,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install: false
-
-      # As the iOS Build workflow asks it (.github/affected.sh).
-      - name: Ask mise whether the iOS boppin app is affected
+      # As the iOS Build workflow asks it (.github/app-affected.sh).
+      - name: Whether the PR affects the iOS boppin app
         id: affected
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
-          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the run.
-          ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
+          # An assignment, not `if`, so a script that fails fails the step instead of skipping the run.
+          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           if [ "$ios" = true ]; then
             echo "Running the UI tests: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -97,8 +79,9 @@ jobs:
     needs: affected
     # On a PR only its own label starts the work, and only when the PR affects the iOS boppin app.
     if: >-
-      ${{ !cancelled() && (inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices')
+      ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.label.name == 'devices')
       && needs.affected.outputs.ios != 'false' }}
+    name: ${{ matrix.name }}
     strategy:
       # Each device's screens are worth seeing when another's tests fail.
       fail-fast: false
@@ -172,8 +155,8 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           echo "Screens of $SHA on the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # TEST_RUNNER_ variables reach the UI tests without the prefix. Nothing is compared here, so the screens
-      # Screens only looks at go with the others.
+      # TEST_RUNNER_ variables reach the UI tests without the prefix; AUDIT has each screen audited for clipped
+      # text. Nothing is compared here, so the screens Screens only looks at go with the others.
       # A test that fails is run once more, and the step passes when it passes then: on the iPad's simulator a tap
       # has missed its button for a whole launch of the boppin app, and a slow first launch has outlasted a
       # test's wait. A test that passed only then is named in a warning, also when another test failed twice.
@@ -181,7 +164,8 @@ jobs:
         run: |
           xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
           [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
-          TEST_RUNNER_THEME=light TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
+          TEST_RUNNER_THEME=light TEST_RUNNER_AUDIT=CLIPPED_TEXT \
+            TEST_RUNNER_SCREENS_DIR="$OUT/screens" TEST_RUNNER_LOOKED_AT_DIR="$OUT/screens" \
             TEST_RUNNER_STAND_IN="$STAND_IN" \
             xcodebuild test-without-building \
             -xctestrun "$xctestrun" \

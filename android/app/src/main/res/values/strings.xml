@@ -41,6 +41,16 @@
     <string name="musicAppsOr">%2$s or %1$s</string>
     <string name="pasteBoxPlaceholder">Paste a link or search</string>
     <string name="pasteBoxBopping">bopping</string>
+    <string name="songSearchListLabel">Songs</string>
+    <string name="songSearchFinding">Finding songs</string>
+    <string name="songSearchNone">No song found. Try other words, or paste a link.</string>
+    <!-- %1$s is {letters}. -->
+    <string name="songSearchShort">Keep typing: a song search needs %1$s letters.</string>
+    <string name="songSearchEmpty">Paste a song link, or search for a song.</string>
+    <string name="songSearchLimit">Hold your horses. Try again in a minute, or paste a link.</string>
+    <string name="songSearchDown">Song search isn\'t working right now. Try again in a minute, or paste a link.</string>
+    <string name="songSearchLinkRow">Bop this link</string>
+    <string name="songSearchIsrcRow">Bop this ISRC</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openIn">Open in %1$s</string>
     <!-- %1$s is {musicApp}. -->

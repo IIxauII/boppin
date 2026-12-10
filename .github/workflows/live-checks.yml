@@ -1,5 +1,6 @@
-# Checks the live site from GitHub's network: once a day, and when started by hand.
-name: Live checks
+# Checks the live site from GitHub's network: once a day, and when started by hand. Its file keeps the name
+# it had as "Live checks": a renamed file is a new workflow, and the old one stays listed with its runs.
+name: Site Checks
 
 on:
   # Off the full hour, when GitHub starts scheduled runs late.

@@ -112,7 +112,12 @@ class LargeWindowsTest {
     fun theBopPageStaysWhenTheWindowWidens() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(NEW_SONG)
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), { PasteOutcome.Made(bop, looking = false) }) { emptyFlow() }
+        val box =
+            PasteBox(
+                CoroutineScope(Dispatchers.Unconfined),
+                makeBop = { PasteOutcome.Made(bop, looking = false) },
+                liveBop = { emptyFlow() },
+            )
         restoration.setContent(inWindow { PasteScreen(box) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed()

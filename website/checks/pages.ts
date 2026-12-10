@@ -2,6 +2,8 @@
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // the links endpoint, the paste and suggest endpoints, and every address outside the site.
 import { mkdtempSync, rmSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -135,12 +137,30 @@ interface Landing {
 }
 
 export const LANDING = "https://boppin.test/";
+
+interface SiteOptions {
+  /** The Saved music app the browser has before the first page. */
+  savedMusicApp?: string | null;
+  script?: boolean;
+  viewport?: Viewport;
+  /** The path of the first page opened. */
+  at?: string;
+}
+
+interface SitePages {
+  page: Page;
+  context: BrowserContext;
+  origin: string;
+  /** The browser's Saved music app now, from its cookie: null when it has none. */
+  savedMusicApp: () => Promise<string | null>;
+}
 export const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
 
 type Fixtures = {
   newContext: (options: BrowserContextOptions) => Promise<BrowserContext>;
   openBopPage: (options?: BopPageOptions) => Promise<BopPage>;
   openLanding: (options?: LandingOptions) => Promise<Landing>;
+  openSite: (options?: SiteOptions) => Promise<SitePages>;
 };
 
 export const test = base.extend<Fixtures, { site: Site }>({
@@ -204,6 +224,39 @@ export const test = base.extend<Fixtures, { site: Site }>({
       await page.goto(site.PAGE);
       return { page, context, problems, seen, live };
     });
+  },
+
+  // The landing page, Settings and /change, served as the Worker answers them by a server of the check's own on
+  // localhost: Chromium fails a navigation that a route answers with a redirect, and a pick is one. Chromium keeps a
+  // Secure cookie from http://localhost, so the browser's own cookie jar holds the Saved music app.
+  openSite: async ({ newContext, site }, use) => {
+    const servers: Server[] = [];
+    await use(async ({ savedMusicApp = null, script = true, viewport = PHONE, at = "/settings" } = {}) => {
+      const pages: Record<string, (url: string, cookie: string | null) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>> = {
+        "/": (url) => site.renderLanding(url),
+        "/settings": site.renderSettings,
+        "/change": site.renderChange,
+      };
+      const serve = async (request: IncomingMessage, response: ServerResponse) => {
+        const url = `http://${request.headers.host}${request.url}`;
+        const answer = await pages[new URL(url).pathname]?.(url, request.headers.cookie ?? null);
+        if (answer === undefined) return void response.writeHead(404).end();
+        response.writeHead(answer.status, answer.headers).end(answer.body);
+      };
+      const server = createServer((request, response) => void serve(request, response));
+      servers.push(server);
+      await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
+      const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+
+      const context = await newContext({ javaScriptEnabled: script, viewport });
+      await context.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Elsewhere</title>" }));
+      if (savedMusicApp !== null) await context.addCookies([{ name: "saved-music-app", value: savedMusicApp, url: origin, secure: true, httpOnly: true, sameSite: "Lax" }]);
+      const page = await context.newPage();
+      await page.goto(`${origin}${at}`);
+      const saved = async () => (await context.cookies(origin)).find((cookie) => cookie.name === "saved-music-app")?.value ?? null;
+      return { page, context, origin, savedMusicApp: saved };
+    });
+    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
   },
 
   openLanding: async ({ newContext, site }, use) => {
