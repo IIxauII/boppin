@@ -86,7 +86,7 @@ class PasteBoxModel : ViewModel() {
 /**
  * The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top edge. A
  * paste lands the Maker on the bop's Bop page, never Auto-opened, and back returns to an empty box. The gear top-right
- * opens Settings, as the Bop page's footer does.
+ * opens Settings, as the Bop page's footer does. On the first open the slides come first.
  */
 @Composable
 fun PasteScreen(box: PasteBox, settings: SettingsModel) {
@@ -94,11 +94,24 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val panel by box.panel.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    var howToShare by rememberSaveable { mutableStateOf(false) }
+    var slides by rememberSaveable { mutableStateOf(!settings.firstOpen.slidesShown) }
     // Settings takes the place of the screen it was opened from, and back returns to it as it was left: the Bop page
     // scrolled to the footer, More apps open or not.
     val bopPageState = rememberSaveableStateHolder()
+    if (slides) {
+        LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
+        FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
+        return
+    }
+    // Slide 1 alone, over Settings or the Bop page, which back and Done return to.
+    if (howToShare) {
+        BackHandler { howToShare = false }
+        HowToShareSlide(stringResource(R.string.done)) { howToShare = false }
+        return
+    }
     if (inSettings) {
-        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
+        SettingsScreen(settings.saved, settings.musicApps, openHowToShare = { howToShare = true }, onBack = { inSettings = false })
         return
     }
     val made = state as? PasteBox.State.Made
@@ -109,7 +122,15 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         }
         val saved by settings.saved.musicApp.collectAsState()
         bopPageState.SaveableStateProvider(made.bop.id) {
-            BopPage(made.bop, maker = true, saved = saved?.id, openSettings = { inSettings = true })
+            BopPage(
+                made.bop,
+                maker = true,
+                saved = saved?.id,
+                openSettings = { inSettings = true },
+                openHowToShare = { howToShare = true },
+                opened = settings.firstOpen::opened,
+                bottom = { NextTimeCard(settings.firstOpen) },
+            )
         }
         return
     }

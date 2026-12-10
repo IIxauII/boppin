@@ -52,6 +52,14 @@ class AnimationsOff : ExternalResource() {
     }
 }
 
+/** A person past the first-open slides, as on every open but the first. A rule, so it comes before the boppin app starts. */
+class PastTheSlides : ExternalResource() {
+    override fun before() {
+        val app = RuntimeEnvironment.getApplication()
+        FirstOpen(app, SavedMusicApp(app)).slidesOpened()
+    }
+}
+
 /** The boppin app's screens in a window of any size, as on a tablet, a foldable or a desktop window (#210). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1280dp-h800dp")
@@ -60,6 +68,9 @@ class LargeWindowsTest {
     val animationsOff = AnimationsOff()
 
     @get:Rule(order = 1)
+    val pastTheSlides = PastTheSlides()
+
+    @get:Rule(order = 2)
     val compose = createComposeRule()
 
     private var width by mutableStateOf(400.dp)
@@ -76,7 +87,7 @@ class LargeWindowsTest {
     private fun bopPageAt(width: Dp) {
         this.width = width
         val bop = Answers.bop(NEW_SONG)
-        compose.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}) })
+        compose.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}, openHowToShare = {}, opened = {}, bottom = {}) })
     }
 
     private val cover get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").getUnclippedBoundsInRoot()
@@ -99,7 +110,7 @@ class LargeWindowsTest {
     fun moreAppsStaysOpenWhenTheWindowWidensIntoTwoColumns() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(UNKNOWN_MUSIC_APP)
-        restoration.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}) })
+        restoration.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}, openHowToShare = {}, opened = {}, bottom = {}) })
         compose.onNodeWithText("More apps").performScrollTo().performClick()
         compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().assertIsDisplayed()
 
@@ -136,6 +147,9 @@ class TurningTheWindowTest {
     val animationsOff = AnimationsOff()
 
     @get:Rule(order = 1)
+    val pastTheSlides = PastTheSlides()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
