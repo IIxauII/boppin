@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
@@ -111,7 +112,7 @@ class LargeWindowsTest {
     fun theBopPageStaysWhenTheWindowWidens() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(NEW_SONG)
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined)) { PasteOutcome.Made(bop, looking = false) }
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), { PasteOutcome.Made(bop, looking = false) }) { emptyFlow() }
         restoration.setContent(inWindow { PasteScreen(box) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed()
