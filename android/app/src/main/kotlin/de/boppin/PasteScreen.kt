@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,7 +78,7 @@ class PasteBoxModel : ViewModel() {
  * paste lands the Maker on the bop's Bop page, never Auto-opened, and back returns to an empty box.
  */
 @Composable
-fun PasteScreen(box: PasteBox) {
+fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val state by box.state.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     val made = state as? PasteBox.State.Made
@@ -86,7 +87,18 @@ fun PasteScreen(box: PasteBox) {
             text = ""
             box.leftBopPage()
         }
-        BopPage(made.bop, maker = true)
+        var inSettings by rememberSaveable { mutableStateOf(false) }
+        // Settings takes the Bop page's place, and back returns to it as it was left: scrolled to the footer, More apps
+        // open or not.
+        val kept = rememberSaveableStateHolder()
+        if (inSettings) {
+            SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
+            return
+        }
+        val saved by settings.saved.musicApp.collectAsState()
+        kept.SaveableStateProvider(made.bop.id) {
+            BopPage(made.bop, maker = true, saved = saved?.id, openSettings = { inSettings = true })
+        }
         return
     }
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,

@@ -106,6 +106,51 @@ class ScreensTest {
     }
 
     /**
+     * Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music apps
+     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal sixth, behind More apps.
+     */
+    @Test
+    fun settingsSetsAndClearsTheSavedMusicApp() {
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
+        compose.onNode(hasContentDescription("Open in Tidal")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNode(hasText("Open links in")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNode(hasText("Privacy and terms")).assertIsDisplayed()
+        compose.capture("settings")
+
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.capture("settings-open-links-in")
+        if (picturesOnly) return
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Tidal")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Tidal"), 5_000)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Ask each time").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNode(hasContentDescription("Open in Tidal")).assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+    }
+
+    /**
      * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
      * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
      * would arrive a character at a time and wait for Return.

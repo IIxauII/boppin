@@ -31,6 +31,12 @@ class BoppinApi(
         return pasteOutcome(answered)
     }
 
+    /** The music apps a person picks their Saved music app from, in the Worker's order for their country. */
+    suspend fun musicApps(): MusicAppsOutcome {
+        val answered = answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)
+        return musicAppsOutcome(answered)
+    }
+
     private fun request(path: String): Request.Builder =
         Request.Builder()
             .url("$base/$path")
