@@ -68,18 +68,12 @@ jobs:
           [ -n "$base" ] || deploy "Deploying: no earlier successful run to compare with."
           git cat-file -e "$base^{commit}" 2>/dev/null || deploy "Deploying: $base, the last successful run's commit, is not in this clone."
 
-          # Only Markdown since the base affects nothing (.github/affected.sh).
           bash .github/affected.sh "$base" HEAD > "$RUNNER_TEMP/affected.json"
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the deploy.
           affected="$(jq '(env.DEPLOYED_PROJECTS | split(" ")) as $deployed | any(.projects[].id; IN($deployed[]))' "$RUNNER_TEMP/affected.json")"
-          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           [ "$affected" != true ] || deploy "Deploying: a change since $base reaches boppin.de."
           echo "deploy=false" >> "$GITHUB_OUTPUT"
-          if [ "$only_markdown" = true ]; then
-            echo "Not deployed: only Markdown changed since $base." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+          echo "Not deployed: nothing since $base reaches boppin.de." | tee -a "$GITHUB_STEP_SUMMARY"
 
   deploy:
     needs: affected

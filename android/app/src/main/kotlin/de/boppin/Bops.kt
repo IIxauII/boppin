@@ -80,7 +80,7 @@ internal fun pasteOutcome(body: String): PasteOutcome {
     return PasteOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
 }
 
-private fun jsonObject(body: String): JsonObject? =
+internal fun jsonObject(body: String): JsonObject? =
     try {
         Json.parseToJsonElement(body) as? JsonObject
     } catch (_: IllegalArgumentException) {
@@ -136,7 +136,7 @@ private fun pasteInstead(json: JsonObject): Refusal.PasteInstead? {
     return Refusal.PasteInstead(kind = json.text("kind") ?: return null, musicApps = musicApps)
 }
 
-private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
 private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 

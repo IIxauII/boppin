@@ -1,5 +1,10 @@
 package de.boppin
 
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,6 +15,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -30,6 +37,33 @@ class BoppinApi(
         val answered = answer(request("api/v1/bops").post(body).build()) ?: return PasteOutcome.Refused(Refusal.noConnection)
         return pasteOutcome(answered)
     }
+
+    /**
+     * The messages on the bop's Live links socket, as they come, until the Worker closes it; a socket that can't open
+     * or drops ends in its error. OkHttp asks for a `wss` socket at boppin.de's `https`, and `ws` at the stand-in's.
+     */
+    fun liveLinks(id: String): Flow<String> =
+        callbackFlow {
+            val socket =
+                client.newWebSocket(
+                    request("api/v1/bops/$id/live").build(),
+                    object : WebSocketListener() {
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            trySend(text)
+                        }
+
+                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                            webSocket.close(NORMAL_CLOSURE, null)
+                            channel.close()
+                        }
+
+                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                            channel.close(t)
+                        }
+                    },
+                )
+            awaitClose { socket.close(GOING_AWAY, null) }
+        }.buffer(Channel.UNLIMITED)
 
     private fun request(path: String): Request.Builder =
         Request.Builder()
@@ -64,6 +98,8 @@ class BoppinApi(
 
     private companion object {
         val JSON = "application/json".toMediaType()
+        const val NORMAL_CLOSURE = 1000
+        const val GOING_AWAY = 1001
 
         // A paste can wait on a music app that is slow to answer, as the Worker waits on it: OkHttp's 10 s would end
         // it early. 60 s, as iOS's URLSession waits.

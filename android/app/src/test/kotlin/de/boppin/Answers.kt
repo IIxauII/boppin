@@ -26,6 +26,9 @@ object Answers {
             .map { "$folder/${it.name}" }
             .sorted()
 
+    /** One message on a socket, `{ request, message }`, as the Worker sent it. */
+    fun message(path: String): String = file(path).getValue("message").toString()
+
     fun response(path: String): MockResponse {
         val file = file(path)
         return response(file.getValue("status").jsonPrimitive.int, file.getValue("body").toString())

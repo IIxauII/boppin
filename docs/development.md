@@ -47,7 +47,8 @@ build's tests read every case of the rules it follows: the website's (`website/t
 and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows the pasted cases of
 `libs/paste/cases/link-row.json`, the cut at `shown` in `libs/catalog/cases/saved-music-app-first.json`, and
 `libs/bop/cases/live-links.json` and `libs/bop/cases/auto-open.json`, and the Android boppin app's
-(`android/app/src/test/kotlin/de/boppin/`), which follows `libs/paste/cases/link-row.json`, so far.
+(`android/app/src/test/kotlin/de/boppin/`), which follows `libs/paste/cases/link-row.json`, the cut at
+`shown` in `libs/catalog/cases/saved-music-app-first.json` and `libs/bop/cases/live-links.json`, so far.
 
 ## Develop
 
@@ -202,15 +203,23 @@ The required check "Android Build" runs on every PR: it runs the Android boppin 
 compiles it and its UI tests on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
 and passes with that work skipped when not.
 
-A PR that changes only Markdown affects nothing, so these checks pass with no work done. The rule is
-in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
-`website/public/` and in the folders of `ios/` and `android/` to mise, since every file there ships.
+A Markdown file affects nothing, even beside code: a PR that changes only Markdown passes these
+checks with no work done, and one that also changes code runs what that code affects. The rule is
+`[monorepo].affected_ignore` in the root `mise.toml`, so it needs mise 2026.12.1 or newer (`min_version`
+there; `mise self-update`). Markdown in `website/public/` and in the folders of `ios/` and `android/`
+still selects its project, since every file there ships. Every workflow's `affected` step asks mise
+through `.github/affected.sh`.
 
 The `screens` label on a PR starts the Screens workflow of each boppin app the PR affects, and boots
 no simulator or emulator for an app it doesn't. The Android Screens workflow takes the Android boppin
 app's screens light and dark on an emulator on GitHub's Linux runner, with a recording, and compares
 them with the references `android/references.txt` names, as iOS Screens does below. See "Screens" in
 `android/CLAUDE.md`.
+
+The `devices` label works the same way for the Devices workflows. Android Devices runs the Android
+boppin app's UI tests on Android 8, the oldest Android it takes, and on a small phone with the newest
+Android, every night on `main` too, with screenshots to look at and nothing compared; the Android release's
+gate (#52) can call it with the commit to test. See "Devices" in `android/CLAUDE.md`.
 
 The iOS Screens workflow takes the iOS boppin app's screens light and dark on the simulator, with a
 recording and an accessibility audit of each screen, and compares them with the references
@@ -387,7 +396,7 @@ merge releases Android, and as which version and build number.
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
 website, a library they use, or a file in no folder of its own, such as the root's mise and Node
-files or the deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`,
+files or the deploy workflow. Markdown deploys nothing, unless it is in `website/public/`,
 where every file ships. The workflow compares the newest `main` with the commit of its last
 successful run, so a merge that waited behind a running deploy is never skipped, and its log shows
 mise's reasons
