@@ -26,7 +26,7 @@ struct BoppinApp: App {
                         .watchesComingBack()
                         .environment(savedMusicApp)
                         .environment(firstOpen)
-                        .opensClaimedLinks($claimed, saved: savedMusicApp)
+                        .opensAddresses(claimed: $claimed, pasteBox: pasteBox, saved: savedMusicApp)
                 }
             }
             .statusBarHidden(Self.statusBarHidden)

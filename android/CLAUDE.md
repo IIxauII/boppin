@@ -21,7 +21,8 @@
   `ScreensTest.kt`, whose head says what a test must do. No test may count on what another left on
   the emulator: the orchestrator clears the app's data before each one. A screen that reads the API,
   or draws something that moves on its own, reads `BuildConfig.API_BASE` and
-  `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still.
+  `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still. A screen whose layout
+  changes in a window over 880 dp wide marks its test `@WideWindow`, for Screens's `wide` pass on a tablet.
 
 ### Screens
 
@@ -32,7 +33,7 @@ want to see something, and once on the PR's last commit before it is ready. The 
 `../.github/workflows/android-screens.yml` says what the run does and compares.
 
 - Its files: `gh run download <run-id> -n android-screens -D <folder>` holds the screens, the diffs
-  and `commit.txt`; `-n android-screens-light` (or `-dark`) adds the recording, the test report,
+  and `commit.txt`; `-n android-screens-light` (or `-dark`, `-wide`) adds the recording, the test report,
   logcat and the emulator's log. Look at them, and link the ones the PR should show from the
   `screenshots` branch, whose `CLAUDE.md` says how (`git show origin/screenshots:CLAUDE.md`).
 - References are recorded from a run's own pictures, on the runner Screens uses: the `screenshots`
@@ -42,5 +43,26 @@ want to see something, and once on the PR's last commit before it is ready. The 
   pictures.
 - When GitHub changes the runner's image or the emulator and every screen differs by a little, record
   a fresh set in a PR that changes nothing else.
+
+### Devices
+
+To see a PR on Android 8, the oldest Android the boppin app takes, put the `devices` label on it, as with
+`screens`; the same label starts iOS Devices, and each boots its emulator or simulator only when the PR
+affects its app. Run it on a PR that changes a screen's layout or calls an Android API newer than 26. The head
+of `../.github/workflows/android-devices.yml` says what the run does and when else it runs.
+
+- Its files: `gh run download <run-id> -n android-devices-screens-android-8 -D <folder>` holds the screens,
+  the test report, logcat and the emulator's log. Nothing is compared: look at every screen for what Android 8
+  draws differently from the Screens run (a missing mark, a font, a colour); link the ones the PR should show,
+  as for Screens.
+- What Android 8 can't do, for the tests still to come (`ScreensTest.kt`'s head says how a test leaves it
+  out): the claim on boppin.de leaves no query out before Android 15, so there a link with `?music-app`,
+  `?made` or `?show` opens in the boppin app too; `pm set-app-links`, which approves boppin.de for a UI test,
+  exists from Android 12, so on Android 8 a test uses what that Android has or hands the link to the boppin app
+  directly and says so.
+- How a small Android phone draws a screen is untested: owner's decision, 10 Dec 2026. Devices runs no
+  accessibility checks; Android Screens is to run them (#211).
+- A failed nightly run (`gh run list --workflow android-devices.yml --event schedule`) is fixed in a PR of
+  its own.
 
 Paths in this folder's code, comments and docs are relative to `android/`.

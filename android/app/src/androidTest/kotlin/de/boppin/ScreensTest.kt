@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
@@ -39,6 +40,11 @@ import org.junit.runner.RunWith
  * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
+ * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
+ *
+ * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes. A step
+ * Android 8 can't take is left out by its API level with the reason beside it, as `waitForAFrameOnScreen` in
+ * `Capture.kt` does: never silently.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -67,6 +73,7 @@ class ScreensTest {
     }
 
     @Test
+    @WideWindow
     fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
         compose.capture("paste-box")
@@ -80,12 +87,34 @@ class ScreensTest {
     }
 
     @Test
+    @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
         compose.capture("bop-page-maker")
+    }
+
+    /**
+     * Words get Suggestions, and picking the last, scrolled to past the keyboard, lands on the Maker's Bop page. The
+     * words go in as one edit, which the box reads as a paste: words are asked for either way. They name the stand-in's
+     * saved answer for
+     * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
+     * words a person would type.
+     */
+    @Test
+    fun thePasteBoxWithSuggestions() {
+        val box = compose.onNodeWithTag("paste-box")
+        box.performClick()
+        waitForTheKeyboard()
+        box.performTextInput("vangelis blade")
+        compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), answerTimeoutMillis)
+        compose.capture("paste-box-suggestions")
+        if (picturesOnly) return
+
+        compose.onNodeWithText("Love Theme").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), answerTimeoutMillis)
     }
 
     /**

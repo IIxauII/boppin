@@ -9,6 +9,7 @@ export { CONTENT_SIGNAL } from "./markdown";
 export { PASTE_ENDPOINT, SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
 export type { PasteAnswer } from "./paste-box";
 export { privacyPage } from "./privacy";
+export { settingsPage } from "./settings";
 export { supportPage } from "./support";
 export { inReaderOrder } from "./music-app-order";
 export { readerCountry } from "./reader-country";

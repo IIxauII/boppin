@@ -39,13 +39,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
       # The Android boppin app's folder and the libraries in `depends_add` of the root mise.toml's
       # custom:android, and any file in no project (this workflow, the root mise.toml), make it affected.
-      # Only Markdown affects nothing (.github/affected.sh).
+      # Markdown affects nothing (affected_ignore in the root mise.toml).
       - name: Ask mise whether the Android boppin app is affected
         id: affected
         env:
@@ -54,12 +54,9 @@ jobs:
           bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
           # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the build.
           android="$(jq 'any(.projects[].id; . == "custom:android")' "$RUNNER_TEMP/affected.json")"
-          only_markdown="$(jq .onlyMarkdown "$RUNNER_TEMP/affected.json")"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
             echo "Building: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
-          elif [ "$only_markdown" = true ]; then
-            echo "Not built: this PR changes only Markdown." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "Not built: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           fi

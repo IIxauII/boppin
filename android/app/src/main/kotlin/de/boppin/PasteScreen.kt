@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +70,14 @@ import androidx.lifecycle.viewModelScope
 
 /** The Paste box outlives the activity, so a paste under way survives turning the phone or switching to dark. */
 class PasteBoxModel : ViewModel() {
-    val box = PasteBox(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop)
+    private val api = BoppinApi(BuildConfig.API_BASE)
+    val box =
+        PasteBox(
+            viewModelScope,
+            makeBop = api::makeBop,
+            liveBop = { bop -> liveBop(bop, api.liveLinks(bop.id)) },
+            suggest = api::suggestions,
+        )
 }
 
 /**
@@ -79,6 +87,7 @@ class PasteBoxModel : ViewModel() {
 @Composable
 fun PasteScreen(box: PasteBox) {
     val state by box.state.collectAsState()
+    val panel by box.panel.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     val made = state as? PasteBox.State.Made
     if (made != null) {
@@ -113,7 +122,9 @@ fun PasteScreen(box: PasteBox) {
                     .align(Alignment.TopCenter)
                     .widthIn(max = 600.dp)
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = deck.contentTop),
+                    // The Suggestions stop above the keyboard, with a gap, as on boppin.de; the column stays put.
+                    .windowInsetsPadding(WindowInsets.ime)
+                    .padding(start = 20.dp, end = 20.dp, top = deck.contentTop, bottom = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(32.dp),
         ) {
@@ -123,7 +134,7 @@ fun PasteScreen(box: PasteBox) {
                 modifier = Modifier.widthIn(max = 220.dp).semantics { heading() },
                 colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 PasteField(
                     text = text,
                     bopping = state == PasteBox.State.Bopping,
@@ -134,6 +145,7 @@ fun PasteScreen(box: PasteBox) {
                     },
                     onGo = { box.submit(text) },
                 )
+                SuggestionsPanel(panel, pick = box::pick, modifier = Modifier.weight(1f, fill = false))
                 (state as? PasteBox.State.Refused)?.let { RefusalNote(it.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain) }
             }
         }

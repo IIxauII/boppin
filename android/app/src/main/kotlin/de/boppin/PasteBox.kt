@@ -1,19 +1,35 @@
 package de.boppin
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The Paste box on the boppin app's first screen: where a paste has got to. The text field keeps its own text and
- * tells the box each change, as a person makes it. A paste lands the Maker on the bop's Bop page, never Auto-opened.
+ * The Paste box on the boppin app's first screen: where a paste has got to, and what shows under it while a person
+ * types. The text field keeps its own text and tells the box each change, as a person makes it. A paste lands the Maker
+ * on the bop's Bop page, never Auto-opened, and while its look runs, `liveBop` fills it with each real link as it is
+ * found, until the Maker leaves it. Typed words are never logged.
  */
 class PasteBox(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
+    private val liveBop: (Bop) -> Flow<Bop>,
+    private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
 ) {
+    companion object {
+        /** After the last letter typed, before the words are asked for: boppin.de's. */
+        val PAUSE: Duration = 300.milliseconds
+    }
+
     sealed interface State {
         data object Ready : State
 
@@ -25,26 +41,107 @@ class PasteBox(
         data class Made(val bop: Bop, val looking: Boolean) : State
     }
 
+    /** What shows under the box while a person types: the Suggestions, a link's own row, or a note saying why no song shows. */
+    sealed interface Panel {
+        data object None : Panel
+
+        data class Songs(val songs: List<Suggestion>) : Panel
+
+        /** "Bop this link", or "Bop this ISRC", for a link or an ISRC that didn't bop on paste. */
+        data class LinkRow(val link: String, val isrc: Boolean) : Panel
+
+        data class Note(val note: PasteBox.Note) : Panel
+    }
+
+    /** boppin.de's notes under its Paste box, which mean the same here. */
+    sealed interface Note {
+        data object Finding : Note
+
+        data object NoneFound : Note
+
+        /** Return with fewer letters than a song search needs. */
+        data object KeepTyping : Note
+
+        /** Return with nothing in the box. */
+        data object EmptyBox : Note
+
+        /** The Worker refused the song search, such as past the Visitor limit, or had no answer. */
+        data class Refused(val refusal: Refusal) : Note
+    }
+
+    private class Asking(val words: String, val job: Job)
+
     private val current = MutableStateFlow<State>(State.Ready)
     val state: StateFlow<State> = current.asStateFlow()
 
+    private val shown = MutableStateFlow<Panel>(Panel.None)
+    val panel: StateFlow<Panel> = shown.asStateFlow()
+
     /** The text of the paste a refusal answered, for Try again; never logged. */
     private var refusedPaste: String? = null
+
+    /** Held here, not by the Bop page, so turning the phone neither loses a found link nor listens again. */
+    private var listening: Job? = null
+
+    /** The words `panel`'s songs or none-found note are for. */
+    private var answeredWords: String? = null
+
+    private var asking: Asking? = null
 
     /** Only where trying again can help: a music app that didn't answer, or no connection. */
     val canTryAgain: Boolean
         get() = (current.value as? State.Refused)?.refusal?.canRetry == true
 
-    /** A refusal goes once the box changes; a link that arrives pasted bops at once. */
+    /**
+     * A refusal goes once the box changes. A link that arrives pasted bops at once, a typed one gets its row
+     * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3 letters
+     * (`../libs/paste/cases/song-search-letters.json`).
+     */
     fun changed(old: String, new: String) {
         if (current.value == State.Bopping || old == new) return
         if (current.value is State.Refused) current.value = State.Ready
-        if (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new)) == PasteBoxRules.OnArrival.Bop) bop(new)
+        val trimmed = new.trim()
+        when (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new))) {
+            PasteBoxRules.OnArrival.Bop -> bop(new)
+            PasteBoxRules.OnArrival.LinkRow -> show(Panel.LinkRow(trimmed, isrc = false))
+            PasteBoxRules.OnArrival.IsrcRow -> show(Panel.LinkRow(trimmed, isrc = true))
+            PasteBoxRules.OnArrival.NoRow -> {
+                val words = PasteBoxRules.songsAskedFor(new) ?: return show(Panel.None)
+                if (words == answeredWords) return stopAsking()
+                // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
+                // answer. Songs for other words stay until new ones come.
+                val stays =
+                    when (val now = shown.value) {
+                        Panel.None, is Panel.Songs -> true
+                        is Panel.LinkRow -> false
+                        is Panel.Note ->
+                            when (now.note) {
+                                is Note.Refused -> true
+                                Note.Finding, Note.NoneFound, Note.KeepTyping, Note.EmptyBox -> false
+                            }
+                    }
+                if (!stays) show(Panel.None)
+                ask(words, PAUSE)
+            }
+        }
     }
 
-    /** Return on the keyboard: a link bops. Words wait for Song search (#205). */
+    /** Return on the keyboard. A link bops; words are never pasted, only a Suggestion picked from them, so Return asks for them at once, or says what the box needs. */
     fun submit(text: String) {
-        if (PasteBoxRules.isLink(text.trim())) bop(text)
+        if (current.value == State.Bopping) return
+        val trimmed = text.trim()
+        if (PasteBoxRules.isLink(trimmed)) return bop(text)
+        val row = shown.value as? Panel.LinkRow
+        if (row != null && row.link == trimmed) return bop(row.link)
+        val words = PasteBoxRules.songsAskedFor(text) ?: return show(Panel.Note(if (trimmed.isEmpty()) Note.EmptyBox else Note.KeepTyping))
+        if (words == answeredWords) return
+        show(Panel.Note(Note.Finding), keepAsking = words)
+        if (asking?.words != words) ask(words, Duration.ZERO)
+    }
+
+    /** A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page. */
+    fun pick(link: String) {
+        bop(link)
     }
 
     fun tryAgain() {
@@ -53,30 +150,80 @@ class PasteBox(
     }
 
     fun leftBopPage() {
+        listening?.cancel()
+        listening = null
         current.value = State.Ready
+        show(Panel.None)
+    }
+
+    /** Shows `panel`, which holds the songs for `answering`, or none found for it. Asking for any other words than `keepAsking` stops. */
+    private fun show(panel: Panel, answering: String? = null, keepAsking: String? = null) {
+        if (asking?.words != keepAsking) stopAsking()
+        shown.value = panel
+        answeredWords = answering
+    }
+
+    private fun stopAsking() {
+        asking?.job?.cancel()
+        asking = null
+    }
+
+    private fun ask(words: String, after: Duration) {
+        asking?.job?.cancel()
+        // Started once `asking` holds it: on the main thread's immediate dispatcher a quick answer would otherwise be
+        // shown before `asking` is set, and leave it pointing at a finished job.
+        val job =
+            scope.launch(start = CoroutineStart.LAZY) {
+                if (after > Duration.ZERO) delay(after)
+                val outcome = suggest(words)
+                if (!isActive) return@launch
+                asking = null
+                when (outcome) {
+                    is SuggestionsOutcome.Songs -> show(if (outcome.songs.isEmpty()) Panel.Note(Note.NoneFound) else Panel.Songs(outcome.songs), answering = words)
+                    SuggestionsOutcome.Link -> show(Panel.LinkRow(words, isrc = false))
+                    SuggestionsOutcome.Isrc -> show(Panel.LinkRow(words, isrc = true))
+                    is SuggestionsOutcome.Refused -> show(Panel.Note(Note.Refused(outcome.refusal)))
+                }
+            }
+        asking = Asking(words, job)
+        job.start()
     }
 
     private fun bop(paste: String) {
         if (current.value == State.Bopping) return
+        show(Panel.None)
         current.value = State.Bopping
         scope.launch {
-            current.value =
-                when (val outcome = makeBop(paste)) {
-                    is PasteOutcome.Made -> {
-                        refusedPaste = null
-                        State.Made(outcome.bop, outcome.looking)
-                    }
-                    is PasteOutcome.Refused -> {
-                        refusedPaste = paste
-                        State.Refused(outcome.refusal)
-                    }
+            when (val outcome = makeBop(paste)) {
+                is PasteOutcome.Made -> {
+                    refusedPaste = null
+                    current.value = State.Made(outcome.bop, outcome.looking)
+                    if (outcome.looking) listen(outcome.bop)
                 }
+                is PasteOutcome.Refused -> {
+                    refusedPaste = paste
+                    current.value = State.Refused(outcome.refusal)
+                }
+            }
         }
+    }
+
+    private fun listen(bop: Bop) {
+        listening?.cancel()
+        listening =
+            scope.launch {
+                liveBop(bop).collect { found ->
+                    (current.value as? State.Made)?.let { current.value = it.copy(bop = found) }
+                }
+            }
     }
 }
 
 /** The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`). */
 object PasteBoxRules {
+    /** `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts. */
+    const val MIN_LETTERS = 3
+
     enum class OnArrival { Bop, LinkRow, IsrcRow, NoRow }
 
     // `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
@@ -95,6 +242,12 @@ object PasteBoxRules {
             isIsrc(trimmed) -> OnArrival.IsrcRow
             else -> OnArrival.LinkRow
         }
+    }
+
+    /** The words Suggestions are asked for, or null: too few letters, counted as boppin.de counts them (code points, not UTF-16 units), or a link. */
+    fun songsAskedFor(text: String): String? {
+        val words = text.trim()
+        return if (words.codePointCount(0, words.length) < MIN_LETTERS || isLink(words)) null else words
     }
 
     /**

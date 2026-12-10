@@ -26,6 +26,9 @@ object Answers {
             .map { "$folder/${it.name}" }
             .sorted()
 
+    /** One message on a socket, `{ request, message }`, as the Worker sent it. */
+    fun message(path: String): String = file(path).getValue("message").toString()
+
     fun response(path: String): MockResponse {
         val file = file(path)
         return response(file.getValue("status").jsonPrimitive.int, file.getValue("body").toString())
@@ -49,6 +52,12 @@ object Answers {
         serving(response(path)) { api, _ -> api.makeBop(text) }
 
     fun bop(path: String): Bop = (paste(path) as? PasteOutcome.Made ?: error("$path refused")).bop
+
+    /** The saved answer `paste/answers/saved/v1/suggestions/<file>`, as the boppin app reads it. */
+    fun suggestions(file: String): SuggestionsOutcome =
+        serving(response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("blinding lights") }
+
+    fun suggestionsRefusal(file: String): Refusal = (suggestions(file) as? SuggestionsOutcome.Refused ?: error("$file found songs")).refusal
 
     fun refusal(path: String): Refusal = (paste(path, "https://tidal.com/track/1") as? PasteOutcome.Refused ?: error("$path made a bop")).refusal
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { arrivalUrl, changeDecision, landingDecision, bopPageDecision, shownUrl, type BopPageView } from "../src/saved-music-app";
+import { arrivalUrl, changeDecision, bopPageDecision, settingsDecision, shownUrl, type BopPageView } from "../src/saved-music-app";
+import type { Country } from "@boppin/catalog";
 import type { Bop } from "@boppin/bop";
 
 const ORIGIN = "https://boppin.test";
@@ -180,18 +181,18 @@ describe("shownUrl: the bop page held back from Auto-open", () => {
 
 describe("changeDecision: /change", () => {
   it.each<[string, string | null, Who, string, Outcome]>([
-    ["Spotify saved, switch to Apple Music: saved and the landing page confirms", "saved-music-app=spotify", "person", "?music-app=apple", go("/?switched=apple", SAVE_COOKIE("apple"))],
-    ["Spotify saved, switch to an unknown music app: nothing changes", "saved-music-app=spotify", "person", "?music-app=napster", go("/")],
-    ["Spotify saved, a Preview bot switching: nothing changes", "saved-music-app=spotify", "bot", "?music-app=apple", go("/")],
-    ["no music app, switch to Apple Music: nothing saved, a first music app is saved only from a bop page", null, "person", "?music-app=apple", go("/")],
-    ["unknown music app saved, switch to Apple Music: nothing saved", "saved-music-app=napster", "person", "?music-app=apple", go("/")],
-    ["the old svc cookie, switch to Apple Music: nothing saved", "svc=spotify", "person", "?music-app=apple", go("/")],
+    ["Spotify saved, pick Apple Music: saved and back to Settings", "saved-music-app=spotify", "person", "?music-app=apple", go("/settings", SAVE_COOKIE("apple"))],
+    ["no music app, pick Apple Music: a first music app saved, back to Settings", null, "person", "?music-app=apple", go("/settings", SAVE_COOKIE("apple"))],
+    ["unknown music app saved, pick Apple Music: saved", "saved-music-app=napster", "person", "?music-app=apple", go("/settings", SAVE_COOKIE("apple"))],
+    ["the old svc cookie, pick Apple Music: saved", "svc=spotify", "person", "?music-app=apple", go("/settings", SAVE_COOKIE("apple"))],
+    ["Spotify saved, pick an unknown music app: nothing changes, back to Settings", "saved-music-app=spotify", "person", "?music-app=napster", go("/settings")],
+    ["Spotify saved, a Preview bot picking: nothing changes", "saved-music-app=spotify", "bot", "?music-app=apple", go("/settings")],
 
     ["Deezer saved, stop from a bop page: cleared, back to it naming Deezer", "saved-music-app=deezer", "person", `?id=${ID}`, go(`/s/${ID}?stopped=deezer`, CLEARED_COOKIE)],
     ["no music app, stop from a bop page: cleared, back to it naming nothing", null, "person", `?id=${ID}`, go(`/s/${ID}`, CLEARED_COOKIE)],
-    ["Tidal saved, Ask each time: cleared, landing page naming Tidal", "saved-music-app=tidal", "person", "", go("/?stopped=tidal", CLEARED_COOKIE)],
-    ["no music app, Ask each time: cleared, landing page", null, "person", "", go("/", CLEARED_COOKIE)],
-    ["Deezer saved, a malformed id: cleared, landing page", "saved-music-app=deezer", "person", "?id=//evil.example", go("/?stopped=deezer", CLEARED_COOKIE)],
+    ["Tidal saved, Ask each time: cleared, back to Settings with no notice", "saved-music-app=tidal", "person", "", go("/settings", CLEARED_COOKIE)],
+    ["no music app, Ask each time: cleared, back to Settings", null, "person", "", go("/settings", CLEARED_COOKIE)],
+    ["Deezer saved, a malformed id: cleared, back to Settings", "saved-music-app=deezer", "person", "?id=//evil.example", go("/settings", CLEARED_COOKIE)],
     ["unknown music app saved, stop: cleared, naming nothing", "saved-music-app=napster", "person", `?id=${ID}`, go(`/s/${ID}`, CLEARED_COOKIE)],
     ["the old svc cookie, stop: names nothing", "svc=deezer", "person", `?id=${ID}`, go(`/s/${ID}`, CLEARED_COOKIE)],
   ])("%s", (_name, cookie, who, query, expected) => {
@@ -200,58 +201,39 @@ describe("changeDecision: /change", () => {
   });
 });
 
-describe("landingDecision: /", () => {
-  it.each<[string, string | null, Who, string, Outcome]>([
-    ["no music app: nothing to show", null, "person", "", show(null)],
-    ["Spotify saved: shown in the footer", "saved-music-app=spotify", "person", "", show("spotify")],
-    ["Spotify saved, a Preview bot: the landing page never auto-opens, so it shows it too", "saved-music-app=spotify", "bot", "", show("spotify")],
-    ["unknown music app saved: nothing", "saved-music-app=napster", "person", "", show(null)],
-    ["the old svc cookie: nothing", "svc=spotify", "person", "", show(null)],
-    ["just stopped Tidal: says so", null, "person", "?stopped=tidal", show(null, "stopped tidal")],
-    ["an unknown stopped music app: no notice", null, "person", "?stopped=evil", show(null)],
-    ["just switched to Apple Music: confirms it", "saved-music-app=apple", "person", "?switched=apple", show("apple", "switched apple")],
-    ["?switched= names another music app than the Saved music app: no confirmation", "saved-music-app=spotify", "person", "?switched=apple", show("spotify")],
-    ["?switched= without a Saved music app: no confirmation", null, "person", "?switched=apple", show(null)],
-  ])("%s", (_name, cookie, who, query, expected) => {
-    const { request: req, url } = request(`/${query}`, cookie, who);
-    expect(outcome(landingDecision(req, url, "paste-box"))).toEqual(expected);
+describe("settingsDecision: /settings", () => {
+  const view = (cookie: string | null, country: Country | null = null, who: Who = "person") => settingsDecision(request("/settings", cookie, who).request, country);
+  const ticked = (cookie: string | null) => view(cookie).choices.filter((choice) => choice.saved).map((choice) => choice.musicApp);
+
+  it("lists Ask each time, then every music app in the Worker's order for the reader's country, each a /change link", () => {
+    expect(view(null, "DE").choices.map(({ musicApp, url }) => [musicApp, url])).toEqual([
+      [null, "/change"],
+      ["spotify", "/change?music-app=spotify"],
+      ["youtube", "/change?music-app=youtube"],
+      ["amazon", "/change?music-app=amazon"],
+      ["apple", "/change?music-app=apple"],
+      ["deezer", "/change?music-app=deezer"],
+      ["tidal", "/change?music-app=tidal"],
+      ["soundcloud", "/change?music-app=soundcloud"],
+      ["qobuz", "/change?music-app=qobuz"],
+      ["audiomack", "/change?music-app=audiomack"],
+      ["bandcamp", "/change?music-app=bandcamp"],
+      ["qqmusic", "/change?music-app=qqmusic"],
+    ]);
+    expect(view(null, "CN").choices.map(({ musicApp }) => musicApp).slice(0, 3)).toEqual([null, "qqmusic", "apple"]);
   });
 
-  it("offers switching to every other music app in catalog order, then asking each time", () => {
-    const { request: req, url } = request("/", "saved-music-app=spotify", "person");
-    expect(landingDecision(req, url, "paste-box").changeMenu).toEqual({
-      switchTo: [
-        { musicApp: "apple", url: "/change?music-app=apple" },
-        { musicApp: "deezer", url: "/change?music-app=deezer" },
-        { musicApp: "youtube", url: "/change?music-app=youtube" },
-        { musicApp: "tidal", url: "/change?music-app=tidal" },
-        { musicApp: "amazon", url: "/change?music-app=amazon" },
-        { musicApp: "soundcloud", url: "/change?music-app=soundcloud" },
-        { musicApp: "qobuz", url: "/change?music-app=qobuz" },
-        { musicApp: "audiomack", url: "/change?music-app=audiomack" },
-        { musicApp: "qqmusic", url: "/change?music-app=qqmusic" },
-        { musicApp: "bandcamp", url: "/change?music-app=bandcamp" },
-      ],
-      askEachTimeUrl: "/change",
-    });
+  it("keeps the saved music app in its place in the order, not first", () => {
+    expect(view("saved-music-app=qqmusic").choices.at(-1)?.musicApp).toBe("qqmusic");
   });
 
-  it.each<[string, string | null, Who, string, Outcome]>([
-    ["just stopped Tidal: no notice", null, "person", "?stopped=tidal", show(null)],
-    ["just switched to Apple Music: no notice, the footer still shows it", "saved-music-app=apple", "person", "?switched=apple", show("apple")],
-    ["Spotify saved: shown in the footer", "saved-music-app=spotify", "person", "", show("spotify")],
-  ])("while it shows a failed paste, %s", (_name, cookie, who, query, expected) => {
-    const { request: req, url } = request(`/${query}`, cookie, who);
-    expect(outcome(landingDecision(req, url, "paste-failed"))).toEqual(expected);
-  });
-
-  it("keeps the Change menu while it shows a failed paste", () => {
-    const { request: req, url } = request("/?stopped=tidal", "saved-music-app=spotify", "person");
-    expect(landingDecision(req, url, "paste-failed").changeMenu).toEqual(landingDecision(req, url, "paste-box").changeMenu);
-  });
-
-  it("has no Change menu without a Saved music app", () => {
-    const { request: req, url } = request("/", null, "person");
-    expect(landingDecision(req, url, "paste-box").changeMenu).toBeNull();
+  it.each<[string, string | null, string | null, Array<string | null>]>([
+    ["Spotify saved: names it and ticks it", "saved-music-app=spotify", "spotify", ["spotify"]],
+    ["no music app: names none and ticks Ask each time", null, null, [null]],
+    ["unknown music app saved: as if none were", "saved-music-app=napster", null, [null]],
+    ["the old svc cookie: as if none were", "svc=spotify", null, [null]],
+  ])("%s", (_name, cookie, savedMusicApp, tick) => {
+    expect(view(cookie).savedMusicApp).toBe(savedMusicApp);
+    expect(ticked(cookie)).toEqual(tick);
   });
 });

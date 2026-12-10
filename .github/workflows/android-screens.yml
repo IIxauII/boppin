@@ -1,10 +1,11 @@
 # Started by the `screens` label on a PR, as iOS Screens is: one label serves both boppin apps, and each app's
 # workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
 # commit, take the label off and put it back.
-# Two jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
+# Three jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
 # the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
-# in dark what it does in light. Each records a video, and `compare` compares the pictures with the
-# references android/references.txt names, with the iOS Screens workflow's tools: the plan
+# in dark what it does in light, and `wide`, light on a tablet, runs the tests marked @WideWindow, for the Bop
+# page's two columns and the Paste box's capped width (#210). Each records a video, and `compare` compares the
+# pictures with the references android/references.txt names, with the iOS Screens workflow's tools: the plan
 # (tools/screens-plan.ts), the stand-in server and the comparison. The files go to the run; the agent puts
 # them on the screenshots branch.
 # A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
@@ -55,7 +56,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install: false
 
@@ -98,7 +99,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the plan imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 
@@ -114,7 +115,7 @@ jobs:
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the other, so its screens are still compared.
+      # A failing job doesn't stop the others, so their screens are still compared.
       fail-fast: false
       matrix:
         include:
@@ -123,6 +124,11 @@ jobs:
           - name: dark
             theme: dark
             pictures: only
+          # Lies landscape, 1280 dp wide.
+          - name: wide
+            theme: light
+            device: pixel_tablet
+            window: wide
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest
@@ -130,9 +136,11 @@ jobs:
     env:
       THEME: ${{ matrix.theme }}
       PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
-      # The newest Android (#53), on one phone. Google APIs, so a later test can open a link in Chrome.
+      WINDOW: ${{ matrix.window || 'phone' }}
+      # The newest Android (#53), on one phone, or the wide pass's tablet. Google APIs, so a later test can open a
+      # link in Chrome.
       IMAGE: system-images;android-37.0;google_apis;x86_64
-      DEVICE: pixel_9
+      DEVICE: ${{ matrix.device || 'pixel_9' }}
       # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
@@ -145,12 +153,12 @@ jobs:
           persist-credentials: false
 
       # Node only: the stand-in imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 
       # Reads the cache Android Build saved: the same key only while both list the same
-      # cache-dependency-path, so a change to one list goes in the other.
+      # cache-dependency-path, so a change to one list goes in the others (Android Build, Android Devices).
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -262,12 +270,16 @@ jobs:
         id: tests
         timeout-minutes: 20
         working-directory: android
-        run: >-
-          ./gradlew connectedDebugAndroidTest
-          -Pboppin.apiBase="$STAND_IN"
-          -Pboppin.screensRun=true
-          -Pandroid.testInstrumentationRunnerArguments.theme="$THEME"
-          -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY"
+        run: |
+          wideTestsOnly=()
+          [ "$WINDOW" != wide ] || wideTestsOnly=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
+          ./gradlew connectedDebugAndroidTest \
+            -Pboppin.apiBase="$STAND_IN" \
+            -Pboppin.screensRun=true \
+            -Pandroid.testInstrumentationRunnerArguments.theme="$THEME" \
+            -Pandroid.testInstrumentationRunnerArguments.picturesOnly="$PICTURES_ONLY" \
+            -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" \
+            "${wideTestsOnly[@]}"
 
       - name: Stop the recording
         if: always() && env.RECORDING != ''
@@ -328,7 +340,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the comparison imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 

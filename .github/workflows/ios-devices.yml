@@ -2,7 +2,8 @@
 # the iPhone-only boppin app runs in compatibility mode. Its screens are saved to the run to be looked at, never
 # compared: references are Screens's iPhone 17's only. No test runs on iOS 26, the oldest iOS the boppin app takes:
 # owner's decision, 8 Dec 2026.
-# From the iOS release before every upload (#121), every night on main, by the `devices` label on a PR, and by hand.
+# From the iOS release before every upload (#121), every night on main, by the `devices` label on a PR that affects
+# the iOS boppin app (Android Devices answers the same label for its own), and by hand.
 # Not on every PR: what breaks only on a small screen or an iPad is rare. To run it again on a later commit of a PR,
 # take the label off and put it back.
 name: iOS Devices
@@ -57,9 +58,47 @@ env:
   STAND_IN: http://localhost:8787
 
 jobs:
+  # On a PR's label only, as Android Devices asks it: the label serves both boppin apps. A failed one costs the
+  # simulators, never hides them: the job after it runs unless it says "false".
+  affected:
+    if: ${{ !inputs.called && github.event_name == 'pull_request' && github.event.label.name == 'devices' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.affected.outputs.ios }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+
+      # As the iOS Build workflow asks it (.github/affected.sh).
+      - name: Ask mise whether the iOS boppin app is affected
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the run.
+          ios="$(jq 'any(.projects[].id; . == "custom:ios")' "$RUNNER_TEMP/affected.json")"
+          echo "ios=$ios" >> "$GITHUB_OUTPUT"
+          if [ "$ios" = true ]; then
+            echo "Running the UI tests: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No simulator booted: nothing in this PR reaches the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   screens:
-    # On a PR only its own label starts the work.
-    if: inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices'
+    needs: affected
+    # On a PR only its own label starts the work, and only when the PR affects the iOS boppin app.
+    if: >-
+      ${{ !cancelled() && (inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices')
+      && needs.affected.outputs.ios != 'false' }}
     strategy:
       # Each device's screens are worth seeing when another's tests fail.
       fail-fast: false
@@ -85,7 +124,7 @@ jobs:
           persist-credentials: false
 
       # Node only: the stand-in imports nothing installed.
-      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           install_args: node
 

@@ -1,0 +1,256 @@
+# What Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the boppin
+# app takes (minSdk 26). Its screens are saved to the run to be looked at, never compared: references are Screens's
+# only. No test runs on a small Android phone: owner's decision, 10 Dec 2026. What Android 8 can't do is said in the
+# test that leaves it out (app/src/androidTest/).
+# For the Android release's gate (#52) to call with the commit to test, every night on main, by the
+# `devices` label on a PR that affects the Android boppin app, and by hand. Not on every PR: what breaks only on an
+# old Android is rare. To run it again on a later commit of a PR, take the label off and put it back.
+# As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet.
+name: Android Devices
+
+on:
+  # Off the full hour, when GitHub starts scheduled runs late.
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_call:
+    inputs:
+      sha:
+        description: "The commit to test; the calling run's commit when left out"
+        required: false
+        type: string
+      # Never passed: its default tells a called run from one a PR started. A called run's github context is its
+      # caller's, so a caller started by a PR would otherwise be skipped for want of the label.
+      called:
+        description: "Leave out: true in every called run"
+        required: false
+        type: boolean
+        default: true
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# As in iOS Devices: a label put back replaces a PR's run; any other run has its own group.
+concurrency:
+  group: android-devices-${{ inputs.sha || (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
+# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
+  # named for it.
+  SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  # On a PR's label only. A failed one costs the emulators, never hides them: the jobs after it run unless it
+  # says "false".
+  affected:
+    if: ${{ !inputs.called && github.event_name == 'pull_request' && github.event.label.name == 'devices' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+
+      # As the Android Build workflow asks it (.github/affected.sh).
+      - name: Ask mise whether the Android boppin app is affected
+        id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          bash .github/affected.sh "$BASE" HEAD > "$RUNNER_TEMP/affected.json"
+          # Assignments, not `if jq`, so a jq that fails fails the step instead of skipping the run.
+          android="$(jq 'any(.projects[].id; . == "custom:android")' "$RUNNER_TEMP/affected.json")"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          if [ "$android" = true ]; then
+            echo "Running the UI tests: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No emulator booted: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  screens:
+    needs: affected
+    # On a PR only its own label starts the work, and only when the PR affects the Android boppin app.
+    if: >-
+      ${{ !cancelled() && (inputs.called || github.event_name != 'pull_request' || github.event.label.name == 'devices')
+      && needs.affected.outputs.android != 'false' }}
+    name: ${{ matrix.name }}
+    strategy:
+      matrix:
+        include:
+          # On Screens's phone, so a screen that differs from Screens's differs for the Android alone.
+          - name: android-8
+            image: system-images;android-26;google_apis;x86_64
+            device: pixel_9
+    # Its KVM runs the emulator at full speed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      IMAGE: ${{ matrix.image }}
+      DEVICE: ${{ matrix.device }}
+      # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
+      STAND_IN: http://10.0.2.2:8787
+      OUT: ${{ github.workspace }}/out
+      # Named, so avdmanager writes the device where the emulator looks for it.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the stand-in imports nothing installed.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: node
+
+      # Reads the cache Android Build saved, as Android Screens does: a change to one cache list goes in the others.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle.kts
+            android/app/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Name the commit the pictures are of
+        run: |
+          mkdir -p "$OUT/screens"
+          echo "$SHA" > "$OUT/commit.txt"
+
+      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      - name: The Gradle wrapper's jar is the one Gradle published
+        working-directory: android
+        run: |
+          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      # Background processes outlive their step and end with the job.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "http://127.0.0.1:8787/api/v1/music-apps"
+
+      # As in Android Screens. The emulator boots while Gradle builds.
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name devices --package "$IMAGE" --device "$DEVICE"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx devices || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd devices -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
+            > "$OUT/emulator.log" 2>&1 &
+          echo "EMULATOR=$!" >> "$GITHUB_ENV"
+
+      # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
+      # Up to three tries, 90 seconds apart, as in Android Screens: a run on main reads no PR's Gradle cache.
+      - name: Build the boppin app and its UI tests
+        working-directory: android
+        run: |
+          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true; }
+          for try in 1 2; do
+            build && exit 0
+            echo "::warning title=Devices::Build $try of 3 failed; trying again in 90 seconds"
+            sleep 90
+          done
+          build
+
+      # No animation and no "not responding" dialog, as in Android Screens. Light, the emulator's own.
+      - name: Ready the emulator
+        timeout-minutes: 10
+        run: |
+          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
+            sleep 2
+          done
+          echo "Booted after $SECONDS seconds of this step."
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell settings put global hide_error_dialogs 1
+          release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+          size="$(adb shell wm size | tr -d '\r')"
+          echo "Screens of $SHA on Android $release, $DEVICE ($size)." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # As in Android Screens. Android 8 may have no nc: then the first UI test, which asks the stand-in, proves half
+      # of it, and the run says the other half went unchecked.
+      - name: The emulator reaches the stand-in and nothing on the internet
+        run: |
+          if ! adb shell 'command -v nc' > /dev/null; then
+            echo "::notice title=Devices::This Android has no nc: theStandInServesTheSavedAnswers proves the stand-in answers; that no name on the internet resolves goes unchecked."
+            exit 0
+          fi
+          # The emulator's network comes up some seconds after it has booted.
+          for _ in $(seq 30); do
+            answer="$(adb shell "printf 'GET /api/v1/music-apps HTTP/1.0\r\n\r\n' | nc -w 5 10.0.2.2 8787 | head -n 1" | tr -d '\r')"
+            [ -z "$answer" ] || break
+            sleep 2
+          done
+          echo "The stand-in answered: $answer"
+          [[ "$answer" == "HTTP/1.1 200"* ]] || { echo "::error::The emulator didn't reach the stand-in at $STAND_IN"; exit 1; }
+          if adb shell "echo | nc -w 5 boppin.de 443" > /dev/null 2>&1; then
+            echo "::error::The emulator reached boppin.de: it is meant to resolve no name"
+            exit 1
+          fi
+
+      # The step is stopped after 25 minutes, so an emulator that hangs leaves the job time to save what it has.
+      - name: UI tests
+        id: tests
+        timeout-minutes: 25
+        working-directory: android
+        run: >-
+          ./gradlew connectedDebugAndroidTest
+          -Pboppin.apiBase="$STAND_IN"
+          -Pboppin.screensRun=true
+          -Pandroid.testInstrumentationRunnerArguments.theme=light
+
+      # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
+      # the test reports and the emulator's log beside them.
+      - name: Gather the pictures and reports
+        if: always() && steps.tests.outcome != 'skipped'
+        run: |
+          find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$OUT/screens/" \; || true
+          cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
+          adb logcat -d > "$OUT/logcat.txt" || true
+          ls "$OUT/screens"
+
+      - name: Save the screens, reports and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-devices-screens-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error
