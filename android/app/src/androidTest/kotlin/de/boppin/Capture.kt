@@ -2,6 +2,10 @@ package de.boppin
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
+import android.view.Window
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -74,4 +78,22 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(scree
 }
 
 private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =
-    checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot(activity.window)) { "no picture of $screen" }
+    } else {
+        activity.window.copied(screen)
+    }
+
+/**
+ * Android 14 brought UiAutomation's picture of one window; before it, as on the Android Devices workflow's
+ * Android 8, the window's own surface is copied, the same pixels without the status bar.
+ */
+private fun Window.copied(screen: String): Bitmap {
+    val picture = Bitmap.createBitmap(decorView.width, decorView.height, Bitmap.Config.ARGB_8888)
+    val copied = CountDownLatch(1)
+    var result = PixelCopy.ERROR_UNKNOWN
+    PixelCopy.request(this, picture, { result = it; copied.countDown() }, Handler(Looper.getMainLooper()))
+    check(copied.await(10, TimeUnit.SECONDS)) { "no picture of $screen in 10 s" }
+    check(result == PixelCopy.SUCCESS) { "no picture of $screen: PixelCopy ended in $result" }
+    return picture
+}
