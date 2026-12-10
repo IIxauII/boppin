@@ -15,8 +15,8 @@
 		<string>de</string>
 	</array>
 	<!-- The action's title in the share sheet is the one in en.lproj and de.lproj, which libs/texts/generate.mjs writes
-	     from shareBoppinLinkTitle: never a title here, so How to share and the share sheet can't name it differently.
-	     Shown, this one would be "ShareLink", which no language falls back to. -->
+	     from shareBoppinLinkTitle: never a title here, so it stays the texts library's, which How to share reads too
+	     (#288). Shown, this one would be "ShareLink", which no language falls back to. -->
 	<key>CFBundleDisplayName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<!-- The share sheet's own arrow, picked "for now" (#237). -->
@@ -49,8 +49,8 @@
 		     where the Share entry's key goes, iOS ignores it (#242). -->
 		<key>NSExtensionActionWantsFullScreenPresentation</key>
 		<true/>
-		<!-- What the Share entry is offered for: text as well as links, since most music apps share a text with one
-		     link in it (#53). -->
+		<!-- Offered for what the Share entry is offered for: text as well as links, since most music apps share a text
+		     with one link in it (#53). -->
 		<key>NSExtensionAttributes</key>
 		<dict>
 			<key>NSExtensionActivationRule</key>
