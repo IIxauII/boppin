@@ -12,10 +12,13 @@ if (port === undefined) {
 }
 
 const run = promisify(execFile);
+// It answers within a second, but once hung for two minutes while a screen that shows for 13 s waited for its
+// picture: stopped after 8 s and tried once more, so the test hears in time to fail and run again.
+const turn = (theme: string) => run("xcrun", ["simctl", "ui", "booted", "appearance", theme], { timeout: 8000 });
 const appearance = await startAppearance({
   port: Number(port),
   set: async (theme) => {
-    await run("xcrun", ["simctl", "ui", "booted", "appearance", theme]);
+    await turn(theme).catch(() => turn(theme));
   },
   log: (line) => console.log(line),
 });

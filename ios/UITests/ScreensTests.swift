@@ -158,6 +158,9 @@ final class ScreensTests: XCTestCase {
             app.swipeUp()
         }
         app.swipeUp()
+        // The scroll indicator stays a moment after the swipe: the light picture caught it and the dark one, taken
+        // seconds later, didn't.
+        Thread.sleep(forTimeInterval: 2)
         capture("bop-page-more-apps", of: app)
     }
 
@@ -635,15 +638,22 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// Has the Mac turn the simulator `light` or `dark`, and waits for the screen to follow. Through the helper,
-    /// which runs `simctl` there: XCTest's own switch left the app light on iOS 27.2.
+    /// Has the Mac turn the simulator `light` or `dark`, and waits for the screen to follow and its fade to end, so
+    /// no audit begins mid-fade. Through the helper, which runs `simctl` there: XCTest's own switch left the app light
+    /// on iOS 27.2. Waited for 20 s, past the helper's two tries.
     @MainActor private func turnSimulator(_ theme: String) {
-        let answer = appearanceHelper
-            .flatMap { URL(string: "\($0)/appearance/\(theme)") }
-            .flatMap { try? Data(contentsOf: $0) }
-            .flatMap { String(data: $0, encoding: .utf8) }
-        XCTAssertEqual(answer, theme, "the Mac didn't turn the simulator \(theme)")
+        let answer = HelperAnswer()
+        let answered = DispatchSemaphore(value: 0)
+        if let url = appearanceHelper.flatMap({ URL(string: "\($0)/appearance/\(theme)") }) {
+            URLSession.shared.dataTask(with: url) { data, _, _ in
+                answer.text = data.flatMap { String(data: $0, encoding: .utf8) }
+                answered.signal()
+            }.resume()
+            _ = answered.wait(timeout: .now() + 20)
+        }
+        XCTAssertEqual(answer.text, theme, "the Mac didn't turn the simulator \(theme)")
         XCTAssertTrue(screenTurns(dark: theme == "dark"), "the screen didn't turn \(theme)")
+        waitForScreenToSettle()
     }
 
     /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
@@ -660,6 +670,12 @@ final class ScreensTests: XCTestCase {
         keepScreen(name, in: folder)
         return name
     }
+}
+
+/// What the appearance helper answered, written by the request's completion handler on its own thread and read
+/// only after the handler has signalled, or after the wait for it has given up.
+private final class HelperAnswer: @unchecked Sendable {
+    var text: String?
 }
 
 /// A language of the store listing, with the words its tests find: the boppin app's from `../libs/texts`, the edit

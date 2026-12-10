@@ -33,6 +33,11 @@ extension XCTestCase {
         return screenIsDark() == dark
     }
 
+    /// Waits for the screen to stop changing, as before a picture of it.
+    @MainActor func waitForScreenToSettle() {
+        _ = settledScreen()
+    }
+
     /// The mean of the picture's red, green and blue, from 0 for black to 1 for white, read from a copy drawn 32
     /// pixels wide and high.
     @MainActor private func lightness(of shot: XCUIScreenshot) -> Double {
