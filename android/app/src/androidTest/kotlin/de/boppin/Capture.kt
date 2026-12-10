@@ -68,6 +68,16 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
 }
 
 /**
+ * Takes the whole display, for a screen that isn't the boppin app's own, such as the system's share sheet: looked at,
+ * never compared, since the system draws it and the status bar's clock changes by itself. Named
+ * `looked-at-android-<screen>-<theme>.png`, so the Screens workflow keeps it out of the comparison.
+ */
+fun lookAt(screen: String) {
+    val picture = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "no picture of $screen" }
+    TestStorage().openOutputFile("looked-at-android-$screen-$theme.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+}
+
+/**
  * Compose is idle once it has drawn, but the emulator's software GPU has taken seconds to put a frame
  * on screen, and the window's picture is what is on screen: the Bop page was taken as the Paste box
  * still bopping. A frame drawn now is committed after every frame before it.

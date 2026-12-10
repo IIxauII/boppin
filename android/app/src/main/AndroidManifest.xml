@@ -27,5 +27,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The Share entry, "boppin" with the app's icon in a music app's share sheet. Most music apps share text with
+             one https link in it. No affinity of its own: started in a new task, it would bring the full app's task to
+             the front. -->
+        <activity
+            android:name=".ShareEntryActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Boppin.ShareEntry">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
