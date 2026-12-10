@@ -2,9 +2,15 @@
 # Kept to plain settings, [tools] and [tasks] so it loads without `mise trust`.
 
 monorepo_root = true
+# [monorepo].affected_ignore came in 2026.12.1: an older mise skips it and selects every project for a docs line.
+min_version = "2026.12.1"
 
 [monorepo]
 config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/paste", "libs/texts"]
+# A Markdown file selects no project for `--affected`, even beside code: no build, test or script reads one.
+# Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
+# of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
+affected_ignore = ["*.md", "!website/public/**", "!ios/*/**", "!android/*/**"]
 
 # The root package.json would make the root a project that owns every file outside the others,
 # such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,

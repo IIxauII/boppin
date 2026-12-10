@@ -202,9 +202,12 @@ The required check "Android Build" runs on every PR: it runs the Android boppin 
 compiles it and its UI tests on GitHub's Linux runner, with no emulator, when `mise run --affected` finds it affected,
 and passes with that work skipped when not.
 
-A PR that changes only Markdown affects nothing, so these checks pass with no work done. The rule is
-in `.github/affected.sh`, which every workflow's `affected` step asks. It leaves Markdown in
-`website/public/` and in the folders of `ios/` and `android/` to mise, since every file there ships.
+A Markdown file affects nothing, even beside code: a PR that changes only Markdown passes these
+checks with no work done, and one that also changes an app runs only that app's. The rule is
+`[monorepo].affected_ignore` in the root `mise.toml`, so it needs mise 2026.12.1 or newer (`min_version`
+there; `mise self-update`). Markdown in `website/public/` and in the folders of `ios/` and `android/`
+still selects its project, since every file there ships. Every workflow's `affected` step asks mise
+through `.github/affected.sh`.
 
 The `screens` label on a PR starts the Screens workflow of each boppin app the PR affects, and boots
 no simulator or emulator for an app it doesn't. The Android Screens workflow takes the Android boppin
@@ -387,7 +390,7 @@ merge releases Android, and as which version and build number.
 
 A merge to `main` deploys when it changes something that reaches boppin.de: the Worker, the
 website, a library they use, or a file in no folder of its own, such as the root's mise and Node
-files or the deploy workflow. Markdown alone deploys nothing, unless it is in `website/public/`,
+files or the deploy workflow. Markdown deploys nothing, unless it is in `website/public/`,
 where every file ships. The workflow compares the newest `main` with the commit of its last
 successful run, so a merge that waited behind a running deploy is never skipped, and its log shows
 mise's reasons
