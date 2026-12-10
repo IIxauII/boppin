@@ -111,6 +111,15 @@ jobs:
           done
           echo "The boppin app's own bundle: en.lproj and de.lproj"
 
+      # Open in boppin hands what was shared over as boppin://paste?text=…; without the scheme iOS opens nothing.
+      - name: The boppin app declares the scheme boppin
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app"
+          schemes="$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes xml1 -o - "$app/Info.plist" 2>/dev/null || true)"
+          grep -q '<string>boppin</string>' <<<"$schemes" \
+            || { echo "::error::The boppin app doesn't declare the scheme boppin in CFBundleURLTypes"; exit 1; }
+          echo "The boppin app declares the scheme boppin"
+
       # The share sheet lists it by this name, with the boppin app's icon. Texts reads BoppinKit's bundle,
       # which a share extension that links the package must carry too, or the Share entry stops on its first word.
       - name: The Share entry is in the boppin app, named boppin, with its texts

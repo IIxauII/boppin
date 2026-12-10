@@ -45,6 +45,8 @@ public final class PasteBox {
     public var text = ""
     public private(set) var state = State.ready
     public private(set) var panel = Panel.none
+    /// Counts what arrived from outside the box (`arrived(_:)`), so the Paste screen starts afresh on each.
+    public private(set) var arrivals = 0
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
@@ -55,6 +57,10 @@ public final class PasteBox {
     /// The words `panel`'s songs or none-found note are for.
     private var answeredWords: String?
     private var asking: (words: String, task: Task<Void, Never>)?
+    /// Counts pastes sent: an answer to any but the last is dropped, since an arrival replaces a paste in flight.
+    private var pastes = 0
+    /// The text an arrival put in the box, whose change the box then hears as any other.
+    private var arrivedText: String?
 
     public convenience init(api: BoppinAPI) {
         self.init(
@@ -83,6 +89,10 @@ public final class PasteBox {
     /// letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
     /// newer ones replace them.
     public func changed(from old: String, to new: String) async {
+        if let arrived = arrivedText {
+            arrivedText = nil
+            if new == arrived { return }
+        }
         guard state != .bopping, old != new else { return }
         if state.refusal != nil { state = .ready }
         let arrived: PasteBoxRules.Arrived = PasteBoxRules.arrivedPasted(from: old, to: new) ? .pasted : .typed
@@ -144,6 +154,24 @@ public final class PasteBox {
         await bop(link)
     }
 
+    /// Text from outside the box, such as Open in boppin's `PasteAddress`, taken as a paste whatever the box was
+    /// doing: it replaces the text, a refusal and a paste in flight, whose answer is dropped. A link bops at once;
+    /// words get their Suggestions without the typing pause.
+    public func arrived(_ pasted: String) async {
+        arrivals += 1
+        arrivedText = pasted
+        text = pasted
+        state = .ready
+        refusedPaste = nil
+        pastes += 1
+        show(.none)
+        if PasteBoxRules.onArrival(pasted, arrived: .pasted) == .bop {
+            await bop(pasted)
+        } else if let words = PasteBoxRules.songsAskedFor(pasted) {
+            await ask(words, after: .zero)
+        }
+    }
+
     public func tryAgain() async {
         guard canTryAgain, let paste = refusedPaste else { return }
         await bop(paste)
@@ -194,7 +222,11 @@ public final class PasteBox {
         guard state != .bopping else { return }
         show(.none)
         state = .bopping
-        switch await makeBop(paste) {
+        pastes += 1
+        let this = pastes
+        let outcome = await makeBop(paste)
+        guard this == pastes else { return }
+        switch outcome {
         case .made(let bop, let looking):
             refusedPaste = nil
             state = .made(bop, looking: looking)

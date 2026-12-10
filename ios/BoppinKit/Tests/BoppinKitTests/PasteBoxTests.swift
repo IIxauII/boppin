@@ -173,3 +173,165 @@ func aPasteIsAnEditThatPutsInMoreThanOneCharacter(old: String, new: String, past
     #expect(box.text == "")
     #expect(box.state == .ready)
 }
+
+// MARK: Arriving from outside the box, as Open in boppin's address
+
+/// Holds a paste's answer until released, so a test can act while it is in flight.
+private actor Held {
+    private var held: CheckedContinuation<Void, Never>?
+    private var waiting: CheckedContinuation<Void, Never>?
+
+    func hold() async {
+        await withCheckedContinuation { continuation in
+            held = continuation
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
+    func holding() async {
+        guard held == nil else { return }
+        await withCheckedContinuation { waiting = $0 }
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+}
+
+@MainActor @Test func anArrivedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    await box.arrived(link)
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    #expect(box.state == .made(made, looking: true))
+    #expect(box.text == link)
+    #expect(await pasted.texts == [link])
+}
+
+@MainActor @Test func anArrivedTextWithALinkInItBopsWhole() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    let text = "Listen to this: \(link) 🎶"
+    await box.arrived(text)
+    #expect(box.state.made != nil)
+    #expect(await pasted.texts == [text])
+}
+
+@MainActor @Test func anArrivedShortLinkIsAPasteThatLandsOnTheMakersBopPage() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/known-song.json", pasted: pasted)
+    await box.arrived("https://boppin.de/s/Ab3dE9xZ")
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/known-song.json")
+    #expect(box.state.made == made)
+    #expect(await pasted.texts == ["https://boppin.de/s/Ab3dE9xZ"])
+}
+
+@MainActor @Test func anArrivedLinkThatIsNoSongLinkGetsThePasteBoxsRefusal() async throws {
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-song-link.json")
+    await box.arrived("https://example.com/about")
+    let refused = try await Answers.refusal("paste/answers/saved/v1/bops/not-a-song-link.json")
+    #expect(box.state == .refused(refused))
+}
+
+@MainActor @Test func arrivedWordsFrom3LettersGetSuggestionsAtOnceAndFewerGetNone() async throws {
+    let pasted = Pasted()
+    let api = try Answers.api(answering: "paste/answers/saved/v1/suggestions/words.json")
+    let box = PasteBox(
+        makeBop: { text in
+            await pasted.add(text)
+            return .refused(.noConnection)
+        },
+        suggest: { words in await api.suggestions(for: words) },
+        pause: .seconds(60)
+    )
+    await box.arrived("blinding lights")
+    guard case .songs(let songs) = box.panel else { Issue.record("no Suggestions: \(box.panel)"); return }
+    #expect(songs.count == 5)
+    #expect(box.text == "blinding lights")
+    #expect(box.state == .ready)
+
+    await box.arrived("ab")
+    #expect(box.panel == .none)
+    #expect(box.text == "ab")
+    #expect(await pasted.texts.isEmpty)
+}
+
+@MainActor @Test func theBoxsOwnChangeAfterAnArrivalAsksForNothingMore() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json", pasted: pasted)
+    await box.arrived(link)
+    // The text field hears the box's text change and passes it on.
+    await box.changed(from: "", to: link)
+    #expect(await pasted.texts == [link])
+    #expect(box.state.made != nil)
+}
+
+@MainActor @Test func anArrivalWhileBoppingReplacesThePasteAndTheEarlierAnswerNeverShows() async throws {
+    let held = Held()
+    let earlierAnswer = try Answers.api(answering: "paste/answers/saved/v1/bops/not-a-song.json")
+    let laterAnswer = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
+    let box = PasteBox(
+        makeBop: { text in
+            guard text == link else { return await laterAnswer.makeBop(from: text) }
+            await held.hold()
+            return await earlierAnswer.makeBop(from: text)
+        },
+        pause: .zero
+    )
+    box.text = link
+    let earlier = Task { await box.changed(from: "", to: link) }
+    await held.holding()
+    #expect(box.state == .bopping)
+
+    let later = "https://www.deezer.com/track/908604612"
+    await box.arrived(later)
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    #expect(box.state == .made(made, looking: true))
+
+    await held.release()
+    await earlier.value
+    #expect(box.state == .made(made, looking: true))
+    #expect(box.text == later)
+}
+
+@MainActor @Test func anArrivalWhileBoppingWordsDropsTheEarlierAnswerToo() async throws {
+    let held = Held()
+    let earlierAnswer = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
+    let box = PasteBox(
+        makeBop: { text in
+            await held.hold()
+            return await earlierAnswer.makeBop(from: text)
+        },
+        pause: .zero
+    )
+    box.text = link
+    let earlier = Task { await box.changed(from: "", to: link) }
+    await held.holding()
+    await box.arrived("ab")
+    await held.release()
+    await earlier.value
+    #expect(box.state == .ready)
+    #expect(box.text == "ab")
+}
+
+@MainActor @Test func anArrivalAfterARefusalClearsIt() async throws {
+    let pasted = Pasted()
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json", pasted: pasted)
+    box.text = "https://tidal.com/track/1"
+    await box.changed(from: "", to: box.text)
+    #expect(box.state.refusal != nil)
+    await box.arrived("ab")
+    #expect(box.state == .ready)
+    #expect(box.panel == .none)
+    #expect(await pasted.texts == ["https://tidal.com/track/1"])
+}
+
+@MainActor @Test func eachArrivalIsCountedSoThePasteScreenStartsAfresh() async throws {
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
+    #expect(box.arrivals == 0)
+    await box.arrived(link)
+    await box.arrived(link)
+    #expect(box.arrivals == 2)
+}
