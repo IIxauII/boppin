@@ -98,8 +98,13 @@ private struct Card: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.background, in: RoundedRectangle(cornerRadius: Self.corner))
-        .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
+        // The shadow on the shape alone: on the whole card SwiftUI casts it behind every word and button too,
+        // and that haze fails the audit's contrast check.
+        .background {
+            RoundedRectangle(cornerRadius: Self.corner)
+                .fill(Self.background)
+                .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
+        }
     }
 
     /// In dark mode the grey a raised sheet has, so the card stands off the dimmed share sheet under it rather than
