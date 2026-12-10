@@ -9,9 +9,13 @@
         android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.Boppin">
 
+        <!-- adjustResize hands the keyboard's height to Compose on every Android version, and its going: under adjustPan,
+             Android before 11 never says the keyboard has gone, and the Bop page kept its height as padding. Drawn edge to
+             edge, the window itself keeps its size, so the record never moves. -->
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
