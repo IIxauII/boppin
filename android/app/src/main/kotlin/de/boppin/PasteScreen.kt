@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,6 +84,9 @@ fun PasteScreen(box: PasteBox) {
     var text by rememberSaveable { mutableStateOf("") }
     val made = state as? PasteBox.State.Made
     if (made != null) {
+        // Android 8 keeps the keyboard up after the Paste box leaves, over the Bop page's lower half.
+        val view = LocalView.current
+        LaunchedEffect(Unit) { view.context.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(view.windowToken, 0) }
         BackHandler {
             text = ""
             box.leftBopPage()
