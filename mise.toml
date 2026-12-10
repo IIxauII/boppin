@@ -33,7 +33,7 @@ depends_add = ["node:@boppin/bop", "node:@boppin/catalog", "node:@boppin/paste",
 
 [tools]
 node = "26"
-pnpm = "12.25.1"
+pnpm = "12.28.0"
 
 [tasks.install]
 description = "Install every folder's dependencies exactly as pnpm-lock.yaml records them"
