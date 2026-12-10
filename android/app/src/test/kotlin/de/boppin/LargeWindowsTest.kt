@@ -14,7 +14,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -85,7 +85,7 @@ class LargeWindowsTest {
         val bop = Answers.bop(UNKNOWN_MUSIC_APP)
         restoration.setContent(inWindow { BopPage(bop, maker = true) })
         compose.onNodeWithText("More apps").performScrollTo().performClick()
-        compose.onNode(hasContentDescription("Open in Deezer")).assertIsDisplayed()
+        compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().assertIsDisplayed()
 
         width = 1000.dp
         restoration.emulateSavedInstanceStateRestore()
