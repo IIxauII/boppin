@@ -59,7 +59,9 @@ of `../.github/workflows/android-devices.yml` says what the run does and when el
   out): the claim on boppin.de leaves no query out before Android 15, so there a link with `?music-app`,
   `?made` or `?show` opens in the boppin app too; `pm set-app-links`, which approves boppin.de for a UI test,
   exists from Android 12, so on Android 8 a test uses what that Android has or hands the link to the boppin app
-  directly and says so. The accessibility checks run on the newest Android only.
+  directly and says so.
+- How a small Android phone draws a screen is untested: owner's decision, 10 Dec 2026. Devices runs no
+  accessibility checks; Android Screens is to run them (#211).
 - A failed nightly run (`gh run list --workflow android-devices.yml --event schedule`) is fixed in a PR of
   its own.
 
