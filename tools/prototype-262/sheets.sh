@@ -5,18 +5,21 @@
 # Closer sheets, 9 across and 4 down, come from the video's .marks file, written by the stand-in as the UI test
 # plays ("<start s> <seconds> <frames a second> <label>"), and from close-ups.txt, which asks for more:
 # "<video> <start s> <seconds> <frames a second> <across>x<down> <frame width>".
+# watch/ gets every video again at the screen's size in points, small enough to link from the screenshots branch.
 set -euo pipefail
 
 videos="$1"
 out="$2"
 spec="$3"
-mkdir -p "$out"
+mkdir -p "$out/watch"
 
 for video in "$videos"/*.mp4; do
   name="$(basename "$video" .mp4)"
   ffprobe -v error -select_streams v:0 -show_entries format=duration:stream=avg_frame_rate,nb_frames,width,height \
     -of default=noprint_wrappers=1 "$video" > "$out/$name.txt" || true
   ffmpeg -v error -y -i "$video" -vf "fps=4,scale=150:-1,tile=10x3" "$out/$name-overview-%02d.jpg" < /dev/null || echo "no overview of $name"
+  ffmpeg -v error -y -i "$video" -vf "scale=402:-2" -r 30 -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p \
+    -movflags +faststart -an "$out/watch/$name.mp4" < /dev/null || echo "no small copy of $name"
   [ -f "$videos/$name.marks" ] || continue
   cat "$videos/$name.marks" >> "$out/$name.txt"
   while read -r start seconds fps label; do
@@ -34,3 +37,4 @@ while read -r name start seconds fps grid width; do
 done < "$spec"
 
 ls -l "$out" | head -n 300
+ls -l "$out/watch"

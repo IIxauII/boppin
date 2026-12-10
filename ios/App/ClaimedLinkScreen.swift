@@ -19,7 +19,11 @@ extension View {
                 try? await Task.sleep(for: .seconds(Prototype.claimsAfter))
             }
             Prototype.note("opening \(url.absoluteString) as a Claimed link")
-            openClaimedLink(url, claimed, saved: saved)
+            var transaction = Transaction()
+            transaction.disablesAnimations = Prototype.claimsPlainly
+            withTransaction(transaction) {
+                openClaimedLink(url, claimed, saved: saved)
+            }
         }
     }
 

@@ -20,7 +20,6 @@ final class MotionTests: XCTestCase {
     private let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     private let shortLink = "https://boppin.de/s/Ab3dE9xZ"
     private let slow = ["PROTOTYPE_SLOW": "4"]
-    private let crossFadePush = ["PROTOTYPE_PUSH": "crossFade"]
     private let movesAnyway = ["PROTOTYPE_IGNORE_REDUCE_MOTION": "YES"]
 
     /// `SCENES=09-12`: the workflow films a few scenes a step, and saves what it has after each.
@@ -154,36 +153,34 @@ final class MotionTests: XCTestCase {
     /// The boppin app not running. The stand-in launches it on the simulator with the link to open at once: the
     /// test's own launch holds the app for seconds before its first frame, and the Paste screen's record is then in
     /// sight to rise from, as it never is on a real cold start.
+    /// The Paste screen shows for an instant, and its record rises from wherever its slide in has it.
     @MainActor func test13ClaimedLinkOnAColdStart() throws {
         try only("motion")
+        coldStart("13-claimed-link-cold-start", "cold=\(shortLink)")
+    }
+
+    /// The link's screen is there with no push, its record in place.
+    @MainActor func test18ClaimedLinkOnAColdStartWithNoPush() throws {
+        try only("motion")
+        coldStart("18-claimed-link-cold-start-no-push", "cold=\(shortLink)&plain=1")
+    }
+
+    @MainActor private func coldStart(_ name: String, _ launch: String) {
         standIn("hold=2&answer=")
         let app = XCUIApplication()
         app.terminate()
-        standIn("record=\(Self.phase)-13-claimed-link-cold-start")
+        standIn("record=\(Self.phase)-\(name)")
         pause(1)
-        standIn("cold=\(shortLink)")
-        mark("cold-start", in: -0.3, for: 6)
-        pause(9)
+        standIn(launch)
+        // On a runner the app's first frame comes up to 6 s after its launch.
+        mark("cold-start", in: 0, for: 14, fps: 6)
+        pause(16)
         standIn("stop=1")
         app.terminate()
     }
 
-    // MARK: iOS 27's cross-fade in place of the push's slide
-
-    @MainActor func test14CrossFadePush() throws {
-        try only("motion")
-        scene("14-cross-fade-push", hold: 2, answer: "bop/v1/bops/store-listing-song", environment: crossFadePush) { app in
-            pickedAndLanded(app, hold: 2)
-            back(app)
-        }
-    }
-
-    @MainActor func test15CrossFadePushAtAQuarterSpeed() throws {
-        try only("motion")
-        scene("15-cross-fade-push-quarter-speed", hold: 4, environment: slow.merging(crossFadePush) { _, new in new }) { app in
-            pastedAndLanded(app, hold: 4, slowed: true)
-        }
-    }
+    // iOS 27's `.navigationTransition(.crossFade)` on the pushed screen was filmed twice, inside an `if` and on a
+    // destination of its own (run 48433044442, scenes 14 and 15): the push slid both times, so no scene films it.
 
     // MARK: The record flying over the push the system dissolves for Prefer Cross-Fade Transitions
 

@@ -7,8 +7,9 @@
 # all differ, is never put on it.
 # The scenes are filmed a few a step, and what is filmed is saved to the run after each step.
 # The agent can't play a video where it works, so a Linux job lays each video's frames out side by side with ffmpeg
-# (tools/prototype-262/sheets.sh). A commit that changes only tools/prototype-262/close-ups.txt films nothing and
-# makes its sheets from the videos of the run that file names.
+# (tools/prototype-262/sheets.sh). A commit that changes nothing but tools/prototype-262/close-ups.txt, sheets.sh
+# and this file films nothing and makes its sheets from the videos of the run close-ups.txt names; `run 0` there
+# films again.
 name: iOS Motion (prototype)
 
 on:
@@ -51,7 +52,8 @@ jobs:
         run: |
           changed="$(git diff --name-only HEAD~1 HEAD)"
           run="$(awk '$1 == "run" { print $2 }' tools/prototype-262/close-ups.txt)"
-          if [ "$changed" = tools/prototype-262/close-ups.txt ] && [ "${run:-0}" != 0 ]; then film=false; else film=true; fi
+          others="$(echo "$changed" | grep -v -x -e tools/prototype-262/close-ups.txt -e tools/prototype-262/sheets.sh -e .github/workflows/ios-motion.yml || true)"
+          if [ -z "$others" ] && [ "${run:-0}" != 0 ]; then film=false; else film=true; fi
           echo "film=$film" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "Changed in the last commit: $changed. Filming: $film." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -85,7 +87,8 @@ jobs:
           bash tools/prototype-262/watch-host.sh > "$OUT/host.log" 2>&1 &
           curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
 
-      # Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record turns and moves.
+      # Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record turns and moves. Optimised as a release is: the
+      # app's main thread stood still for 0.6 to 1.2 s while it built the Bop page unoptimised.
       - name: Build the boppin app and its UI tests
         run: >-
           xcodebuild build-for-testing
@@ -95,6 +98,7 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/DerivedData"
           BOPPIN_API_BASE="$STAND_IN"
+          SWIFT_OPTIMIZATION_LEVEL=-O
 
       - name: Boot the simulator
         run: |
@@ -175,7 +179,7 @@ jobs:
           path: out/
           if-no-files-found: error
 
-      - name: Film the cold start and the cross-fade push
+      - name: Film the cold start
         if: ${{ !cancelled() }}
         timeout-minutes: 15
         run: |
@@ -184,7 +188,7 @@ jobs:
           xcrun simctl shutdown "$UDID"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          bash tools/prototype-262/film.sh motion 13-15
+          bash tools/prototype-262/film.sh motion 13-18
 
       - name: Save what is filmed so far (5)
         if: ${{ !cancelled() }}

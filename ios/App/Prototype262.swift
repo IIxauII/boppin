@@ -29,6 +29,8 @@ enum Prototype {
     /// It opens when the stand-in answers `GET /prototype?wait=claim`, which a UI test's `go=1` lets it do: the
     /// test then starts the scene without asking the app anything.
     static let claimsOnGo = environment["PROTOTYPE_CLAIM_AFTER"] == "go"
+    /// Its screen is there with no push to watch and its record in place, for a cold start filmed both ways.
+    static let claimsPlainly = environment["PROTOTYPE_CLAIM_PUSH"] == "plain"
     static let launched = Date()
 
     static let curve = UnitCurve.bezier(startControlPoint: UnitPoint(x: 0.2, y: 0.8), endControlPoint: UnitPoint(x: 0.2, y: 1))
@@ -170,6 +172,10 @@ struct Glide {
 /// The record drawn above the NavigationStack while a push runs under it, as #249 found: it takes over from the first
 /// screen's record where that is, and hands over to the pushed screen's own record once the push has ended and the
 /// move is done, or at once when the page starts back.
+///
+/// It moves from the first frame that has the pushed screen in the window, not from the moment the bop landed: on a
+/// runner the main thread stands still for 0.6 to 1.2 s between the two while the screen is built, and a move
+/// counted from the landing was over before the push showed.
 @MainActor @Observable
 final class RecordFlight {
     enum Kind {
@@ -191,7 +197,9 @@ final class RecordFlight {
     @ObservationIgnored weak var probe: UIView?
     @ObservationIgnored private var from = Place()
     @ObservationIgnored private var sleeve = CGRect.zero
-    @ObservationIgnored private var start = Date.distantPast
+    @ObservationIgnored private var began = Date.distantPast
+    /// When the pushed screen first showed; nil until then, and the record stays where it was taken over.
+    @ObservationIgnored private var start: Date?
     @ObservationIgnored private var link: CADisplayLink?
     private let ticker = Ticker()
     @ObservationIgnored private var leftmost = Double.infinity
@@ -210,6 +218,7 @@ final class RecordFlight {
     }
 
     func place(at now: Date) -> Place {
+        guard let start else { return from }
         let t = now.timeIntervalSince(start) / Prototype.slow
         if kind == .claimed {
             return from.mixed(with: ScreenLayout.fullyIn(sleeve), Prototype.curve.value(at: t / 0.65))
@@ -229,7 +238,8 @@ final class RecordFlight {
         from = place
         self.sleeve = sleeve
         self.cover = cover
-        start = Date()
+        began = Date()
+        start = nil
         leftmost = .infinity
         corrected = false
         ticks = 0
@@ -246,11 +256,17 @@ final class RecordFlight {
     private func tick() {
         guard let kind else { return }
         ticks += 1
-        let age = Date().timeIntervalSince(start) / Prototype.slow
+        let now = Date()
         guard let probe, let window = probe.window else {
-            if age > lasts + 2 { end("no screen took the record, at \(age)") }
+            let waited = now.timeIntervalSince(began)
+            if waited > 6 { end("no screen took the record, \(waited) s after it began") }
             return
         }
+        if start == nil {
+            start = now
+            Prototype.note(String(format: "the pushed screen shows %.3f s after the flight began", now.timeIntervalSince(began)))
+        }
+        let age = now.timeIntervalSince(start ?? now) / Prototype.slow
         // Where the page will rest, and where the push shows it now.
         let model = probe.convert(probe.bounds, to: nil)
         var shown = model
@@ -361,15 +377,25 @@ struct FlightOverlay: View {
 struct SleeveProbe: UIViewRepresentable {
     let flight: RecordFlight
 
-    func makeUIView(context: Context) -> UIView {
-        let view = UIView()
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
         view.isUserInteractionEnabled = false
-        flight.probe = view
+        view.flight = flight
         return view
     }
 
-    func updateUIView(_ view: UIView, context: Context) {
-        flight.probe = view
+    func updateUIView(_ view: ProbeView, context: Context) {}
+}
+
+/// The flight asks the one that came into the window last: a Claimed link's screen swaps its waiting sleeve for the
+/// Bop page's while the record still rises, and an update of the one going away took the flight's eyes off the new
+/// one.
+final class ProbeView: UIView {
+    weak var flight: RecordFlight?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { flight?.probe = self }
     }
 }
 

@@ -36,7 +36,8 @@ interface NamedAnswer {
 // in the folder PROTOTYPE_VIDEOS names, and `stop` ends that video.
 // `wait` is held until a later `go`: the boppin app asks it and opens its Claimed link at the answer. `cold=<link>`
 // launches the boppin app on the booted simulator with that Claimed link to open at once, as no UI test can: a
-// test's own launch holds the app for seconds before its first frame. `mark=<label>&in=<s>&for=<s>&fps=<n>` writes
+// test's own launch holds the app for seconds before its first frame; with `plain` the link's screen is there with
+// no push. `mark=<label>&in=<s>&for=<s>&fps=<n>` writes
 // a line into the video's `.marks` file: frames worth a closer look start `in` seconds from now.
 const prototype: {
   hold: number;
@@ -65,7 +66,13 @@ async function prototypeControl(query: URLSearchParams): Promise<string> {
   }
   const link = query.get("cold");
   if (link !== null) {
-    const environment = { ...process.env, SIMCTL_CHILD_PROTOTYPE: "YES", SIMCTL_CHILD_PROTOTYPE_CLAIM: link, SIMCTL_CHILD_PROTOTYPE_CLAIM_AFTER: "0" };
+    const environment = {
+      ...process.env,
+      SIMCTL_CHILD_PROTOTYPE: "YES",
+      SIMCTL_CHILD_PROTOTYPE_CLAIM: link,
+      SIMCTL_CHILD_PROTOTYPE_CLAIM_AFTER: "0",
+      SIMCTL_CHILD_PROTOTYPE_CLAIM_PUSH: query.has("plain") ? "plain" : "",
+    };
     spawn("xcrun", ["simctl", "launch", "--terminate-running-process", "booted", process.env.PROTOTYPE_BUNDLE_ID ?? "boppin"], { stdio: "ignore", env: environment }).once("error", () => {});
   }
   if (query.has("wait")) await new Promise<void>((answer) => prototype.waiting.push(answer));

@@ -105,7 +105,8 @@ struct PasteScreen: View {
             TurningRecord(playing: box.state == .bopping, label: box.state.made == nil ? covers.image(picked?.cover) : nil, turntable: turntable)
                 .frame(width: place.d, height: place.d)
                 .offset(x: place.x, y: place.y - layout.origin)
-                .opacity(placed ? glide.opacity(at: timeline.date) : 0)
+                // Out of sight while the record above the navigation flies: it is back at its rest by then.
+                .opacity(placed && flight.kind == nil ? glide.opacity(at: timeline.date) : 0)
         }
     }
 
@@ -151,14 +152,14 @@ struct PasteScreen: View {
         case .made(let bop, _):
             covers.load(bop.cover)
             if reduceMotion {
-                // It stays where it waited until the push has covered it, and is at its rest after.
-                glide = Glide(from: glide.place(at: now), to: layout.rest, start: now.addingTimeInterval(0.8), duration: 0)
+                // It stays where it waited until the push has covered it, and is at its rest after. On a runner the
+                // push shows up to 1.2 s after the bop landed.
+                glide = Glide(from: glide.place(at: now), to: layout.rest, start: now.addingTimeInterval(2), duration: 0)
             } else {
                 // The record above the navigation takes over where this one is; this one is back at its rest, out
-                // of sight until the Bop page covers it, for a back swipe to find.
+                // of sight while that one flies, for a back swipe to find.
                 flight.land(from: glide.place(at: now), taking: turntable, sleeve: layout.sleeve, cover: picked?.cover ?? bop.cover)
-                // Not before the push has covered the first screen.
-                glide = .still(layout.rest, appearing: now.addingTimeInterval(1.2 * Prototype.slow))
+                glide = .still(layout.rest)
             }
         case .ready:
             picked = nil
@@ -173,15 +174,15 @@ struct PasteScreen: View {
 
     private func claimedLinkOpened(_ layout: ScreenLayout) {
         let now = Date()
-        // On a cold start the record hasn't come to rest yet, and under a Bop page it isn't in sight: the Claimed
-        // link's screen then starts with its own record in place.
-        guard !reduceMotion, box.state.made == nil, now.timeIntervalSince(Prototype.launched) > 2 else {
+        // Under a Bop page the record isn't in sight, and a screen that is there with no push has its own in place.
+        // On a cold start it rises from wherever its slide in has it.
+        guard !reduceMotion, box.state.made == nil, placed, !Prototype.claimsPlainly else {
             Prototype.note("a Claimed link opened with no record to rise: \(now.timeIntervalSince(Prototype.launched)) s after launch")
             return
         }
         Prototype.slowTheWindow()
         flight.rise(from: glide.place(at: now), taking: turntable, sleeve: layout.sleeve)
-        glide = .still(layout.rest, appearing: now.addingTimeInterval(1.2 * Prototype.slow))
+        glide = .still(layout.rest)
     }
 }
 
