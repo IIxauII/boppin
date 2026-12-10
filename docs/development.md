@@ -31,9 +31,9 @@
 - `ios/`: the iOS boppin app (SwiftUI) and `BoppinKit`, the Swift package its parts share. It
   builds only on GitHub's runners: see `ios/CLAUDE.md`.
 - `android/`: the Android boppin app (Jetpack Compose), its string resources and Google Play's
-  listing, which the texts script writes, and `package.json` and `release.config.mjs`, which the Android release workflow
+  listing, which the texts script writes, and `package.json` and `release.config.mjs`, which the Android Release workflow
   reads. It builds only on GitHub's runners: see `android/CLAUDE.md`.
-- `tools/`: scripts that are no build of their own: the Live checks, the deploy's smoke check, the
+- `tools/`: scripts that are no build of their own: the Site checks, the deploy's smoke check, the
   PR title check, the icon script (`icons.ts`), which draws the boppin apps' icons from the record in
   `website/public/favicon.svg`, the store listing images' tool (`listing/`), and for the boppin apps'
   Screens workflows the picture comparison and the stand-in server.
@@ -244,7 +244,7 @@ iPhone and an iPad, with screenshots to look at and nothing compared. The `scree
 `devices` labels start them on a PR. No test runs on iOS 26, the oldest iOS the boppin app takes. See
 "Screens" and "Devices" in `ios/CLAUDE.md`.
 
-The iOS live test workflow follows them, and a PR that changes the live test starts it too: on the
+The iOS Live Test workflow follows them, and a PR that changes the live test starts it too: on the
 simulator, Safari shares "Blade Runner Blues" to the Share entry, boppin.de makes the short link, and
 the boppin app opens it and shows the Bop page. It talks to boppin.de itself and needs no secret. See
 "Live test" in `ios/CLAUDE.md`.
@@ -253,18 +253,18 @@ None of these nightly runs stands before a merge or a release: a failed one is f
 
 ## Release the iOS app
 
-Every merge to `main` runs the iOS release workflow (`ios-release.yml`). Runs queue as in the
+Every merge to `main` runs the iOS Release workflow (`ios-release.yml`). Runs queue as in the
 deploy. Its first job, `version`, asks semantic-release, in a dry run over the newest `main`, whether a
 `feat:`, `fix:` or `perf:` merge touched `ios/` since the last `ios-v` tag, and names the version; the
 run's summary shows the answer, the build number and semantic-release's log. The job is
-`release-version.yml`, which the Android release calls too. With a version, `app-review` reads the
+`release-version.yml`, which Android Release calls too. With a version, `app-review` reads the
 submission switch and writes the notes for Apple's reviewer (both below), and the run then goes on to
 TestFlight, where the owner is the only internal tester:
 
 1. `build`, with no key in reach: BoppinKit's unit tests, then `xcodebuild archive` with the version
    and build number on the command line, signed ad hoc for no team so the entitlements stay. A failure
    ends the run before anything is signed. Nothing else stands before the upload (owner's decision,
-   10 Dec 2026): iOS Devices and the iOS live test, which #121 ran before every upload, run every
+   10 Dec 2026): iOS Devices and iOS Live Test, which #121 ran before every upload, run every
    night on `main` instead. A TestFlight build can so hold a fault only a small iPhone, an iPad or the
    live site shows, until the night's run finds it.
 2. `upload`, the only job in the `app-store` environment, on a fresh runner: signs with the distribution
@@ -387,7 +387,7 @@ certificate or has expired. It removes the certificate and the profiles right af
 
 ## Release the Android app
 
-Every merge to `main` runs the Android release workflow (`android-release.yml`), in a queue of its own
+Every merge to `main` runs the Android Release workflow (`android-release.yml`), in a queue of its own
 beside iOS's. Nothing is built or uploaded yet: its one job is the `version` job iOS's release calls
 (`release-version.yml`), over `android/` and the `android-v` tags, and the run's summary says whether the
 merge releases Android, and as which version and build number.
@@ -435,10 +435,10 @@ python3 tools/live-checks.py https://boppin.de '<spotify link>' '<apple music li
 mise run //tools:browser-checks https://boppin.de '<song link>' out/screenshots
 ```
 
-The first is the deploy's smoke check: GETs only. The other two are the Live checks: they paste, so
+The first is the deploy's smoke check: GETs only. The other two are the Site checks: they paste, so
 they start looks and ask music apps. A link pasted again reuses its bop.
 
-The Live checks workflow runs both from a GitHub runner once a day, with the song the Worker's tests
+The Site Checks workflow (`live-checks.yml`, its file's name kept for its runs) runs both from a GitHub runner once a day, with the song the Worker's tests
 paste. To start it by hand, with those links or your own:
 
 ```sh

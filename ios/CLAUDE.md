@@ -69,7 +69,7 @@ To see a PR on the smallest iPhone and on an iPad before it merges, put the `dev
 
 ### Live test
 
-The iOS live test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real, with
+The iOS Live Test workflow (`../.github/workflows/ios-live.yml`) proves app → boppin.de → app for real, with
 `UITests/LiveTests.swift`: its head says what it does and when it runs. Its files:
 `gh run download <run-id> -n ios-live -D <folder>`. A failed nightly run
 (`gh run list --workflow ios-live.yml --event schedule`) is fixed in a PR of its own.

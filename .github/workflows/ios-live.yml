@@ -2,8 +2,8 @@
 # entry, boppin.de makes the short link, and the boppin app opens it as a Claimed link and shows the Bop page
 # (ios/UITests/LiveTests.swift). It needs no secret: boppin.de's API is public.
 # Every night on main; on a PR that changes it; and by hand. Not before an upload, as #121 had it: owner's decision,
-# 10 Dec 2026 (the iOS release's `build` job says why).
-name: iOS live test
+# 10 Dec 2026 (iOS Release's `build` job says why).
+name: iOS Live Test
 
 on:
   # Off the full hour, when GitHub starts scheduled runs late, and after iOS Screens's and iOS Devices's nightly

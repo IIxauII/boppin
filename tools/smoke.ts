@@ -1,5 +1,5 @@
 // What boppin.de must answer right after a deploy, read with GETs alone: a paste would start a look,
-// which asks music apps and stores a bop. The Live checks (live-checks.py, live-browser.mjs) paste.
+// which asks music apps and stores a bop. The Site checks (live-checks.py, live-browser.mjs) paste.
 
 export interface Answer {
   status: number;

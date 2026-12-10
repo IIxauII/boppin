@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Scripts that are no build of their own: the Live checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, and the Screens workflows' picture comparison, stand-in server and appearance helper.",
+  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, and the Screens workflows' picture comparison, stand-in server and appearance helper.",
   "scripts": {
     "test": "vitest run",
     "coverage": "vitest run --coverage",

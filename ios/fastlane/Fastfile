@@ -1,4 +1,4 @@
-# The iOS release workflow's upload job runs this (../../.github/workflows/ios-release.yml) with the App Store
+# The iOS Release workflow's upload job runs this (../../.github/workflows/ios-release.yml) with the App Store
 # Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
 # 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
 # only uploads and submits.
