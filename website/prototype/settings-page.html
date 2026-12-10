@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boppin.de's Settings page prototype</title>
+<meta name="claude:search" content="A throwaway UI prototype for a music link site's settings page: three ways to lay out the choice of which music app links open in (a full list, a row that opens a second page, a row that unfolds in place). A clickable phone and a desktop window drawn in the site's own black and white look, with options for what confirms a change, the way back and where the gear sits, a contact sheet of every state and a recommendation. Also called a settings screen variant study or mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Three structures for boppin.de's Settings page (A one page with every music app listed, B a row that opens a second
+  page as in the boppin apps, C a row that unfolds in place), switchable with the bar, the arrow keys or #a #b #c, in a
+  phone and in a desktop window that can be clicked through, with options for what confirms a change, the way back and
+  where the gear sits at desktop width. Drawn with boppin.de's own styles (website/src/styles.ts), texts (libs/texts)
+  and marks (libs/catalog/src/marks.ts), on the phone frame of the prototype of issue 294.
+  For https://github.com/IIxauII/boppin/issues/303. Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* VOICE: a working sheet for one owner's pick, plain and exact.
+   LAYOUT: the live frame and its notes first, the controls, the contact sheets, then the recommendation.
+   COLOUR and TYPE: the earlier prototypes of this map, so the sheets read as one set. */
+:root{color-scheme:light dark;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f}}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f}
+:root[data-theme="light"]{color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 60px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+a{color:inherit}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin-top:10px;max-width:84ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+.page>h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:84ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.stage{display:flex;flex-wrap:wrap;gap:24px 28px;margin-top:16px;padding:24px}
+.livecol{flex:none;max-width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.stage.desk .livecol{flex:1 1 100%;align-items:stretch}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+.stage.desk .stateline{max-width:none;text-align:left}
+.stateline b{color:var(--ink);font-weight:600}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut);max-width:70ch}
+.badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px;letter-spacing:0}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em;max-width:70ch}
+.info li+li{margin-top:4px}
+.stage.desk .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 28px}
+.stage.desk .info>.head{grid-column:1/-1}
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.strip{display:flex;flex-wrap:wrap;align-items:flex-start;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .screen{pointer-events:none}
+.cell .cap2{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap2 b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol{margin:10px 0 0;padding-left:1.3em;max-width:92ch}
+.rec li+li{margin-top:10px}
+.rec h3{margin-top:20px;font-size:15px}
+.rec p{margin-top:6px;max-width:92ch}
+.rec .muted{color:var(--mut)}
+
+.bar{margin:20px auto 0;width:max-content;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+@media (min-width:1000px) and (min-height:700px){
+  body{padding-bottom:150px}
+  .bar{position:fixed;left:50%;bottom:12px;z-index:50;transform:translateX(-50%);margin:0;max-width:calc(100vw - 16px)}
+}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:32px;padding:0 10px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:232px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---- The frames: a phone and a desktop window, drawn by eye. ---- */
+.fw{--s:.5;flex:none;overflow:hidden}
+.fw.phone{width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.fw.desk{width:calc(1282px*var(--s));height:calc(802px*var(--s))}
+.fw>div{transform:scale(var(--s));transform-origin:0 0}
+.phone-body{width:418px;height:890px;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.win{width:1282px;height:802px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#17171a}
+.win .chrome{height:40px;display:flex;align-items:center;gap:7px;padding:0 14px;background:color-mix(in srgb,var(--ink) 8%,var(--card));border-bottom:1px solid var(--ln)}
+.win .chrome i{width:11px;height:11px;border-radius:50%;background:var(--ln)}
+.win .chrome span{margin:0 auto;min-width:300px;padding:3px 20px;border-radius:8px;background:var(--card);color:var(--mut);font-size:13px;text-align:center}
+
+/* ---- Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;--amazon:#0aa5b0;--qqmusic:#27a567;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  position:relative;isolation:isolate;overflow:hidden;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);--amazon:#25d1da;--qqmusic:#31c27c;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}}
+:root[data-theme="dark"] .screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);--amazon:#25d1da;--qqmusic:#31c27c;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen.phone{width:402px;height:874px;border-radius:58px}
+.screen.desk{width:1280px;height:760px}
+.screen a{color:inherit;text-decoration:none}
+.screen h1,.screen h2,.screen p{margin:0}
+.screen [data-act]{cursor:pointer}
+.screen svg{display:block}
+.p{position:absolute}
+.land,.view{position:absolute;inset:0;transition:opacity .12s ease}
+.view{overflow-y:auto;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.phone .view{padding:62px 0 96px}
+.loading .land,.loading .view{opacity:0}
+
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.cell .platter{animation:none}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+.wm svg{width:100%;height:auto;fill:currentColor}
+.field{display:flex;align-items:center;gap:8px;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.lnotice{padding:12px 14px;border:1px solid var(--line-strong);border-radius:14px;background:var(--fill-solid);font-size:15px;line-height:1.4}
+
+/* New for the Settings page: the round button is the Bop page's .round at 44 px with a solid fill, the rows are the
+   Bop page's music app rows as a grouped list. Sizes are this prototype's guess. */
+.rbtn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid var(--line-strong);border-radius:50%;background:var(--paper);color:var(--fg)}
+.rbtn:hover{background:linear-gradient(var(--fill-strong),var(--fill-strong)),var(--paper)}
+.set{max-width:600px;margin:0 auto;padding:0 20px 24px}
+.desk .set{padding-top:40px}
+.set-top{display:flex;align-items:center;min-height:44px}
+.set-top .rbtn{margin-left:-4px}
+.set-top .wordmark{display:block;width:121px;margin-top:6px;fill:currentColor}
+.set h1{margin-top:16px;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.set .lab{margin:24px 4px -12px;font-size:14px;font-weight:400;line-height:1.4;color:var(--muted)}
+.group{margin-top:20px;border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;background:var(--paper)}
+.row{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;font-size:17px;line-height:1.25}
+.row+.row{border-top:1px solid var(--line)}
+.row:hover{background:var(--fill-strong)}
+.row .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .val{flex:none;color:var(--muted)}
+.row .end{flex:none;width:18px;height:18px;margin-left:-6px;color:var(--muted);transition:transform .2s ease}
+.row .ic{flex:none;width:24px;height:24px;color:var(--fg)}
+.row .ic-amazon{color:var(--amazon)}
+.row .ic-qqmusic{color:var(--qqmusic)}
+.row .tick{flex:none;width:20px;height:20px}
+.row.cur .nm{font-weight:600}
+.fold.open .sum .end{transform:rotate(180deg)}
+.fold.open .sum{background:var(--fill)}
+.set .cap{margin:8px 4px 0;font-size:13px;line-height:1.4;color:var(--muted)}
+.set .notice{margin-top:16px;padding:10px 14px;border-radius:12px;background:var(--fill);font-size:14px;line-height:1.5;color:var(--muted)}
+
+/* The phone's own parts: drawn by eye, not boppin's. */
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:flex;justify-content:center;padding-top:10px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.status{z-index:8;top:0;left:0;right:0;height:62px;pointer-events:none;background:linear-gradient(var(--bg) 70%,transparent)}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.platter{animation:none}.land,.view,.row .end{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>What does boppin.de's Settings page hold, and what confirms a change there?</h1>
+    <p>The gear in the landing page's top row opens a Settings page like the boppin apps', at every width
+      (<a href="https://github.com/IIxauII/boppin/issues/294">Where do boppin.de's footer links go with the Paste box at the bottom?</a>).
+      This page draws three structures for it. <b>Click through the frame below as a reader would:</b> the gear, a row, a music app, the way back.
+      The bar switches the structure and the open choices: what confirms a change, the way back, where the gear sits at desktop width, the reader's language and whether they have a Saved music app.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. The phone is 402 × 874 pt with Safari's bar drawn by eye (84 pt); the window is 1280 × 760 px.
+      The texts are boppin.de's and the boppin apps' own, so the German wraps as it would; two are new and marked in the recommendation. The music apps are the Worker's eleven, in its order for Germany.
+      Rows are 52 px high with 17 px type, a guess from the Bop page's music app rows. A pick is a plain link, so the page loads again: the blank moment stands for that load, 0.26 s by guess.
+      The Settings page has no record, as the privacy page has none.</p>
+  </header>
+
+  <nav class="bar" aria-label="Prototype controls">
+    <div class="grp"><button type="button" id="prev" aria-label="Previous structure">←</button><span class="vname" id="vname"></span><button type="button" id="next" aria-label="Next structure">→</button></div>
+    <div class="grp"><span class="lab">Frame</span><div class="seg" data-opt="frame"><button type="button" data-v="phone">Phone</button><button type="button" data-v="desk">Desktop</button></div></div>
+    <div class="grp"><span class="lab">Go to</span><div class="seg" id="steps"></div></div>
+    <div class="grp"><span class="lab">Confirmed by</span><div class="seg" data-opt="confirm"><button type="button" data-v="row">the row alone</button><button type="button" data-v="line">the row and a line</button><button type="button" data-v="landing">the landing page's notice</button></div></div>
+    <div class="grp"><span class="lab">Way back</span><div class="seg" data-opt="back"><button type="button" data-v="chev">‹</button><button type="button" data-v="wm">wordmark</button></div></div>
+    <div class="grp"><span class="lab">Gear at desktop</span><div class="seg" data-opt="gear"><button type="button" data-v="tr">top right</button><button type="button" data-v="tl">top left</button></div></div>
+    <div class="grp"><span class="lab">Language</span><div class="seg" data-opt="lang"><button type="button" data-v="en">English</button><button type="button" data-v="de">German</button></div></div>
+    <div class="grp"><span class="lab">Saved music app</span><div class="seg" data-opt="saved"><button type="button" data-v="none">none</button><button type="button" data-v="spotify">Spotify</button></div></div>
+  </nav>
+
+  <section class="stage card" id="stage" aria-label="The live frame">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every structure, every state</h2>
+  <p class="sub">Click a frame to load it above. The bar's options change all of them at once.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>C · A row that unfolds in place</b>, confirmed by <b>the row alone</b>, with a <b>‹</b> back to the landing page, the gear <b>top right</b> at every width, and three rows.</p>
+    <ol>
+      <li><b>Structure: C.</b> At rest it is the boppin apps' Settings page: the same three rows, the Saved music app named on the first. It fits one screen on a phone and at a desktop, with “Privacy policy and terms” in view.
+        The list opens where it was tapped, as a <code>&lt;details&gt;</code>, which boppin.de already uses for today's Change menu and for “More apps” on a Bop page, so it works without script.
+        B is the boppin apps' own way, but an app slides to its second screen where boppin.de loads a page: three loads to change the music app instead of two, a second address, and two more pages in the browser's history for every pick.
+        A is the fewest taps, but puts twelve rows before the privacy link, which then sits below the fold on a phone and in a 1280 × 760 window. The owner accepted that link at two taps behind an unnamed gear; A adds a scroll to that.</li>
+      <li><b>What confirms a change: the row alone.</b> After a pick the page loads again with the list folded and the first row naming the new music app, at the top of the page, where the tap was. The boppin apps confirm the same way.
+        “Ask each time” is confirmed the same: the row reads “Ask each time”. No line on the Settings page and no notice on the landing page: the pick stays on Settings, as it does in the boppin apps.
+        The landing page's two notices go with its Change menu; “Links won't open in … automatically any more” stays on a Bop page, where “Stop auto-opening” still shows it.
+        Only A needs the line as well: its page loads again at the top, and a tick low in the list is then out of sight.</li>
+      <li><b>Rows: three.</b> “Open links in” for every browser, “Privacy policy and terms” under boppin.de's full name for it (the boppin apps' row says “Privacy and terms”), and “Source code”, which leaves for GitHub and is marked so.
+        “How to share” and “Version” stay the boppin apps' own. Under the first row a line says where the choice is kept, as the boppin apps' picker does: “Kept in this browser only. The boppin app keeps its own choice.” That text is new.</li>
+      <li><b>Way back: a ‹ in the top row</b>, top left, a link to the landing page and not the browser's Back, so it also works when Settings was opened by its address. Its name for a screen reader is “Back”, a new text.
+        The wordmark, as on the privacy page, is boppin.de's older way home, but it doesn't read as the way back from a page the gear opened.</li>
+      <li><b>The gear at desktop width: top right</b>, the corner it has on a phone and in the boppin apps, 24 px in. The record passes under that corner at common window sizes
+        (at 1280 × 760 the gear's centre is inside the record's edge; at 1920 × 1080 it is clear of it), so the button has the page's solid fill, as everything the record passes under has.
+        Top left is clear of the record at every size, and is the corner nobody looks in for settings. Its name for a screen reader is “Settings”, as in the boppin apps, and a mouse sees the same word as its tooltip.</li>
+    </ol>
+    <h3>What C costs</h3>
+    <p><b>It differs from the boppin apps in one thing:</b> the list unfolds in place where theirs slides in as a second screen. The spec names it, with the reason above. While the list is unfolded, the privacy link is pushed below the fold.</p>
+    <p><b>The page jumps shut on a pick.</b> The load is a whole page, so nothing animates. A script could fold it softly and skip the load; this prototype draws the page without script.</p>
+    <h3>Decided along the way, for every structure</h3>
+    <p>The page's address is <code>/settings</code>. The list is the boppin apps' picker: “Ask each time” first, then every music app in the Worker's order for the reader's country, with its mark and a tick on the saved one.
+      A pick is today's <code>/change</code> link, answered with a redirect back to Settings. A browser with no Saved music app can save its first one here, as picked before.</p>
+    <p class="muted">Inferred, not run: that each pick adds a page to the browser's history (two in B), from how browsers keep history across a redirect; that a notice already on a page when it loads is not read out by most screen readers, from how live regions work. Nothing was heard through a screen reader.</p>
+  </section>
+</div>
+
+<template id="phone-chrome">
+  <div class="p safari"><span>boppin.de</span></div>
+  <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+  <div class="p home"></div>
+</template>
+
+<script>
+{
+const LOGO = "<svg viewBox=\"0 -838 3030 988\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z\"/><path fill-rule=\"evenodd\" d=\"M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z\"/></svg>";
+const MARKS = {"spotify":{"fill":"#1ed760","body":"<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z\"/>"},"apple":{"fill":"#fa243c","body":"<path d=\"M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1c0 0-.1 0-.1 0h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2 0 0 0 .1 0 .1v12.2c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2 0-3.8 0-7.6 0-11.4zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5a.9.9 0 00 0-.2c0-1.8 0-3.6 0-5.4a.7.7 0 00 0-.2c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1-.8.2-1.5.3-2.3.5l-2.3.5-1.4.3c-.3.1-.4.2-.4.5 0 0 0 .1 0 .1 0 2.6 0 5.2 0 7.8 0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3.3-.1.6-.1.9-.2.4-.1.6-.3.6-.7v-.1c0-3 0-5.9 0-8.9 0-.1 0-.2 0-.4.1-.3.3-.4.5-.5.3-.1.5-.1.8-.2.7-.2 1.5-.3 2.2-.4l2.3-.5c.7-.1 1.3-.3 2-.4.2 0 .4-.1.7-.1.3 0 .5.2.6.5 0 .1 0 .1 0 .2 0 1.9 0 3.8 0 5.7z\"/>"},"deezer":{"fill":"#a238ff","body":"<path d=\"M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z\"/>"},"youtube":{"fill":"#f00","body":"<path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z\"/>"},"tidal":{"fill":"currentColor","body":"<path d=\"M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z\"/>"},"amazon":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#0aa5b0","dark":"#25d1da"}},"soundcloud":{"fill":"#f50","body":"<path d=\"M24 14.2c-.1 1.8-1.6 3.2-3.4 3.2h-8.2a.7.7 0 01-.7-.7v-8.8a.7.7 0 01 .5-.7s.8-.5 2.3-.5a5.4 5.4 0 01 2.8.8 5.4 5.4 0 01 2.6 3.5c.3-.1.6-.1.9-.1.9 0 1.7.4 2.3 1s.9 1.5.9 2.4zm-13.3-5.8c.2 3 .4 5.7 0 8.7a.3.3 0 01-.5 0c-.4-2.9-.2-5.7 0-8.7a.3.3 0 01 .5 0zm-1.6 1c.3 2.7.4 5 0 7.7a.3.3 0 01-.6 0c-.3-2.6-.3-5 0-7.7a.3.3 0 01 .6 0zm-1.7-.3c.3 2.7.4 5.2 0 7.9a.3.3 0 01-.5 0c-.4-2.7-.3-5.2 0-7.9a.3.3 0 01 .5 0zm-1.6.8a26.1 26.1 0 01 0 7.1.3.3 0 01-.5 0 28 28 0 01 0-7.1.3.3 0 01 .6 0zm-1.7 1.8c.4 1.9.2 3.5 0 5.4a.3.3 0 01-.5 0c-.2-1.9-.4-3.5 0-5.4a.3.3 0 01 .5 0zm-1.7-.3c.4 1.9.3 3.5 0 5.4 0 .3-.5.3-.5 0-.2-1.9-.3-3.5 0-5.4a.3.3 0 01 .6 0zm-1.7.9c.4 1.3.3 2.3 0 3.6a.3.3 0 01-.5 0c-.2-1.3-.4-2.3 0-3.6a.3.3 0 01 .6 0z\"/>"},"qobuz":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>"},"qqmusic":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#27a567","dark":"#31c27c"}},"bandcamp":{"fill":"#408294","body":"<path d=\"M0 18.8l7.4-13.5H24l-7.4 13.5H0z\"/>"},"audiomack":{"fill":"#ffa200","body":"<path d=\"M.3 11.4s.6-.1 .8 .1c.2 .3 .1 .7-.2 .7-.3 .1-.6 .1-.8-.1-.2-.2-.1-.6 .2-.7m5.9 3.3c0 0-.1 0-.2-.1-.3-.5-.5-2.4-.7-2.5-.1-.1-.8 1-2.1 .9-.6 0-1.2-.4-1.5-.6 0-.5 0-1.5 .9-1.1 .5 .2 1.3 .7 2.1-.3 .8-1 1.3-.7 1.6-.5 .2 .2 .1 1.4 .5 1.1 .4-.3 2.1-2.4 2.1-2.4s1.2-1.3 1.4 .1c.2 1.3 1.1 2.9 1.3 2.8 .2 0 2.8-5.3 3.2-5.7 .4-.3 1.6-.3 1.6 .6-.1 .9-.2 6.3-.2 6.3s-.2 1.6 .1 .7c.1-.3 .2-.6 .3-1 .7-2 1.7-5.5 2.3-7.3 .1-.5 .2-.8 .3-1.1l0 0a3.6 3.6 0 0 1 .1-.3c0-.2 .1-.3 .1-.3 0-.1 .1-.2 .2-.2 .1 0 .2-.1 .3-.1 .3 0 .7 .1 1 .2 .1 0 .2 0 .4 .1v0s0 0 0 0c0 0 0 0 0 0 0 0 0 0 .1 .1 0 0 0 0 0 0 0 0 0 0 0 .1 .2 .3 .3 .8 .2 1.7-.3 2.4-.5 7.2-.5 7.2s-.1 .2 .4-.8c0-.1 .1-.1 .1-.1 0 0 0-.1 .1-.1 .3-.4 1.1-.6 1.6-.6 .3 .1 .5 .1 .6 .2 .2 .3 .1 1.6 .1 1.6-.5 0-1.4 .2-1.7 .3-.3 0-.8 2.1-1.4 1.9-.7-.3-2.2-1.2-2.2-1.3 0-.1 .2-1.5 .2-1.8 0 0 0 0 0-.1a.2 .2 0 0 1 0 0l0 0c0-.3 0-.4-.1-.1-.1 .2-.6 1.7-1.1 3.4-.1 .1-1.1 3.1-1.2 3.5-.2 .4-.3 .7-.4 .9-.1 .2-.3 .3-.6 .2-.6-.2-1.4-1.1-1.5-1.3 0-1.2 .1-7.9-.2-7.4-.3 .6-2.7 4.6-2.7 4.6-.1 0-.1 0-.1 0-.2 0-.5-.1-.5-.3 0 0 0 0-.1 0 0 0 0 0 0 0 0-.1 0-.2 0-.3-.2-.4-.3-.9-.5-1.5-.3-.9-.6-1.8-.6-1.9-.1-.2-.2-.1-.4 0-.5 .5-1.7 2.5-2.7 2.6\"/>"}};
+// libs/catalog: countryOrder("DE"), all eleven.
+const APPS = ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
+const NAMES = { spotify: "Spotify", youtube: "YouTube Music", amazon: "Amazon Music", apple: "Apple Music", deezer: "Deezer", tidal: "Tidal", soundcloud: "SoundCloud", qobuz: "Qobuz", audiomack: "Audiomack", bandcamp: "Bandcamp", qqmusic: "QQ Music" };
+// libs/texts/en.json and de.json. `kept` and `back` are new for boppin.de.
+const TX = {
+  en: { settings: "Settings", menu: "Open links in", ask: "Ask each time", privacy: "Privacy policy and terms", source: "Source code", ph: "Paste a link or search", back: "Back", home: "boppin, home",
+        switched: (a) => "Links now open in " + a + ".", stopped: (a) => "Links won't open in " + a + " automatically any more.", kept: "Kept in this browser only. The boppin app keeps its own choice." },
+  de: { settings: "Einstellungen", menu: "Links öffnen in", ask: "Jedes Mal fragen", privacy: "Datenschutzerklärung und Nutzungsbedingungen", source: "Quellcode", ph: "Link einfügen oder suchen", back: "Zurück", home: "boppin, Startseite",
+        switched: (a) => "Links öffnen sich jetzt in " + a + ".", stopped: (a) => "Links öffnen sich nicht mehr automatisch in " + a + ".", kept: "Bleibt nur in diesem Browser. Die boppin-App merkt sich ihre eigene Wahl." }
+};
+const svg = (d, w) => '<svg viewBox="0 0 24 24" width="' + w + '" height="' + w + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+const I = {
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>', 21).replace('stroke-width="2"', 'stroke-width="1.8"'),
+  left: svg('<path d="M15 5l-7 7 7 7"/>', 22), right: svg('<path d="M9 5l7 7-7 7"/>', 18), down: svg('<path d="M5 9l7 7 7-7"/>', 18),
+  ext: svg('<path d="M7 17L17 7M8 7h9v9"/>', 18), tick: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20).replace('stroke-width="2"', 'stroke-width="2.4"')
+};
+const DISC = '<div class="disc"><div class="platter"><svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg></div><div class="sheen"></div></div>';
+const mark = (id) => '<svg class="ic ic-' + id + '" viewBox="0 0 24 24" fill="' + MARKS[id].fill + '" aria-hidden="true">' + MARKS[id].body + "</svg>";
+const at = (o) => 'style="left:' + o.x + "px;top:" + o.y + "px" + (o.w ? ";width:" + o.w + "px" : "") + (o.h ? ";height:" + o.h + "px" : "") + '"';
+
+const FRAMES = { phone: { W: 402, H: 874, fold: 874 - 84, outer: 418 }, desk: { W: 1280, H: 760, fold: 760, outer: 1282 } };
+
+// Where the landing page's parts sit: the phone's as picked in issue 250, the desktop's as today (website/src/styles.ts), minus the footer.
+function landGeo(st) {
+  if (st.frame === "phone") {
+    const rest = 790 - 12 - 64, d = Math.min(480, rest + 24 - 300);
+    return { rec: { x: 402 - d * 0.7, y: rest + 24 - d, w: d, h: d }, wm: { x: 90, y: 168, w: 222 }, box: { x: 20, y: rest, w: 362, h: 64 }, gear: { x: 402 - 16 - 44, y: 62 } };
+  }
+  const W = 1280, H = 760, mid = 40 + ((H - 56) - (111 + 32 + 66)) / 2, d = Math.min(1.12 * H, 1080);
+  return { rec: { x: W / 2 + 190, y: 0.58 * H - d / 2, w: d, h: d }, wm: { x: (W - 339) / 2, y: mid, w: 339 }, box: { x: 360, y: mid + 143, w: 560, h: 66 }, gear: { x: st.gear === "tl" ? 24 : W - 24 - 44, y: 24 } };
+}
+function noticeText(st, T) { return st.notice ? T[st.notice.kind](NAMES[st.notice.app]) : ""; }
+function landingHtml(st, T) {
+  const g = landGeo(st), H = FRAMES[st.frame].H;
+  // The notice: above the box on a phone, in the refusal's place; under it at desktop width, as today.
+  const note = !st.notice ? "" : st.frame === "phone"
+    ? '<p class="p lnotice" role="status" style="left:' + g.box.x + "px;width:" + g.box.w + "px;bottom:" + (H - g.box.y + 8) + 'px">' + noticeText(st, T) + "</p>"
+    : '<p class="p lnotice" role="status" ' + at({ x: g.box.x, y: g.box.y + g.box.h + 16, w: g.box.w }) + ">" + noticeText(st, T) + "</p>";
+  return '<div class="land"><div class="p" ' + at(g.rec) + ">" + DISC + '</div><div class="p wm" ' + at(g.wm) + ">" + LOGO + "</div>" +
+    '<div class="p field" ' + at(g.box) + '><span class="in">' + T.ph + "</span></div>" + note +
+    '<a class="p rbtn" data-act="gear" title="' + T.settings + '" aria-label="' + T.settings + '" ' + at(g.gear) + ">" + I.gear + "</a></div>";
+}
+function listHtml(st, T) {
+  const row = (id, label, icon) => '<a class="row' + (st.saved === id ? " cur" : "") + '" data-act="pick:' + (id || "none") + '"' + (st.saved === id ? ' aria-current="true"' : "") + ">" + icon +
+    '<span class="nm">' + label + "</span>" + (st.saved === id ? '<span class="tick">' + I.tick + "</span>" : "") + "</a>";
+  return row(null, T.ask, "") + APPS.map((id) => row(id, NAMES[id], mark(id))).join("");
+}
+function topHtml(st, T, wordmarkAllowed) {
+  return '<div class="set-top">' + (st.back === "wm" && wordmarkAllowed
+    ? '<a class="wordmark" data-act="home" aria-label="' + T.home + '">' + LOGO + "</a>"
+    : '<a class="rbtn" data-act="back" title="' + T.back + '" aria-label="' + T.back + '">' + I.left + "</a>") + "</div>";
+}
+function settingsHtml(st, T) {
+  const val = st.saved ? NAMES[st.saved] : T.ask;
+  const note = st.notice ? '<p class="notice" role="status">' + noticeText(st, T) + "</p>" : "";
+  const cap = '<p class="cap">' + T.kept + "</p>";
+  let first;
+  if (st.v === "a") first = '<h2 class="lab">' + T.menu + '</h2><div class="group">' + listHtml(st, T) + "</div>" + cap;
+  else if (st.v === "b") first = '<div class="group"><a class="row" data-act="picker"><span class="nm">' + T.menu + '</span><span class="val">' + val + '</span><span class="end">' + I.right + "</span></a></div>";
+  else first = '<div class="group fold' + (st.open ? " open" : "") + '"><a class="row sum" data-act="toggle" aria-expanded="' + !!st.open + '"><span class="nm">' + T.menu + '</span><span class="val">' + val + '</span><span class="end">' + I.down + "</span></a>" + (st.open ? listHtml(st, T) : "") + "</div>" + cap;
+  return '<div class="set">' + topHtml(st, T, true) + "<h1>" + T.settings + "</h1>" + note + first +
+    '<div class="group"><a class="row" data-act="out:privacy"><span class="nm">' + T.privacy + '</span><span class="end">' + I.right + '</span></a><a class="row" data-act="out:source"><span class="nm">' + T.source + '</span><span class="end">' + I.ext + "</span></a></div></div>";
+}
+function pickerHtml(st, T) {
+  return '<div class="set">' + topHtml(st, T, false) + "<h1>" + T.menu + '</h1><div class="group">' + listHtml(st, T) + '</div><p class="cap">' + T.kept + "</p></div>";
+}
+const ADDRESS = { landing: "boppin.de", settings: "boppin.de/settings", picker: "boppin.de/settings/open-links-in" };
+
+function makeFrame(frame) {
+  const fw = document.createElement("div");
+  fw.className = "fw " + frame;
+  fw.innerHTML = frame === "phone" ? '<div class="phone-body"><div class="screen phone"></div></div>' : '<div class="win"><div class="chrome"><i></i><i></i><i></i><span></span></div><div class="screen desk"></div></div>';
+  return fw;
+}
+function paint(fw, st) {
+  const scr = fw.querySelector(".screen"), T = TX[st.lang];
+  scr.innerHTML = st.view === "landing" ? landingHtml(st, T) : '<div class="view">' + (st.view === "picker" ? pickerHtml(st, T) : settingsHtml(st, T)) + "</div>";
+  if (st.frame === "phone") scr.appendChild(document.getElementById("phone-chrome").content.cloneNode(true));
+  else fw.querySelector(".chrome span").textContent = ADDRESS[st.view];
+  const view = scr.querySelector(".view");
+  if (view && st.scrollEnd) view.scrollTop = view.scrollHeight;
+  return scr;
+}
+
+// What a pick does, by what confirms it.
+function after(st, id) {
+  const changed = st.saved !== id;
+  const notice = !changed ? null : id ? { kind: "switched", app: id } : { kind: "stopped", app: st.saved };
+  const next = Object.assign({}, st, { saved: id, open: false, scrollEnd: false, notice: null, view: "settings" });
+  if (opts.confirm === "landing") { next.view = "landing"; next.notice = notice; }
+  else if (opts.confirm === "line") next.notice = notice;
+  return next;
+}
+
+const ORDER = ["a", "b", "c"];
+const VARIANTS = {
+  a: {
+    name: "A · One page, every music app listed", short: "A · One page",
+    lede: "Settings is one page. Every music app is a row under “Open links in”, with a tick on the saved one. A tap on a row saves it, and the page loads again.",
+    moves: ["“Ask each time” first, then the music apps in the Worker's order for the reader's country, as in the boppin apps' picker.", "A row is a plain link: the page loads again at its top with the tick moved.", "“Privacy policy and terms” and “Source code” follow the list."],
+    pro: ["The fewest taps to change the music app: the gear, then the row.", "Every choice in sight without opening anything.", "One address, links only, no script."],
+    con: ["Twelve rows come before “Privacy policy and terms”: it sits below the fold on a phone and in a 1280 × 760 window.", "After a pick the page loads again at its top. A tick low in the list is then out of sight, so this structure needs the line as well.", "It is not the boppin apps' Settings page: theirs is three short groups."],
+    taps: 2, loads: 2, picking: "The end of the page"
+  },
+  b: {
+    name: "B · A row that opens a second page", short: "B · A second page",
+    lede: "The boppin apps' Settings, page for page. “Open links in” is one row naming the saved music app. It opens a second page with the list; a pick saves and goes back to Settings.",
+    moves: ["Settings: three rows, as in the boppin apps without “How to share” and “Version”.", "The second page: the list, and under it the line that says where the choice is kept.", "A pick is a plain link, answered with a redirect back to Settings."],
+    pro: ["Alike with the boppin apps down to the second screen.", "Settings fits one screen at every width, the privacy link in view.", "The saved music app is named on the first row, at the top."],
+    con: ["Three page loads to change the music app: Settings, the list, Settings again. In an app that is a slide; on boppin.de each is a request.", "Each pick leaves two pages in the browser's history: Back from Settings then shows the list, not the landing page (inferred, not run).", "A second address to build, check and keep, drawn as /settings/open-links-in."],
+    taps: 3, loads: 3, picking: "The second page"
+  },
+  c: {
+    name: "C · A row that unfolds in place", short: "C · Unfolds in place", rec: true,
+    lede: "The boppin apps' Settings at rest: one row naming the saved music app. A tap unfolds the list under it, in place. A pick saves, and the page loads again with the list folded and the row naming the new music app.",
+    moves: ["The row is a <code>&lt;details&gt;</code>, as boppin.de's Change menu and “More apps” are today: it opens without script.", "Unfolded, the list pushes the other rows down. A second tap on the row folds it.", "The line under the row says where the choice is kept."],
+    pro: ["At rest it is the boppin apps' Settings page, and fits one screen at every width with the privacy link in view.", "No second page: one load to open Settings, one for the pick.", "The saved music app is named at the top, where the tap was, so the row itself confirms a change."],
+    con: ["It differs from the boppin apps in one thing: the list unfolds in place where theirs slides in.", "While it is unfolded, “Privacy policy and terms” is pushed below the fold.", "The page jumps shut on a pick, where an app's list slides away."],
+    taps: 3, loads: 2, picking: "Unfolded"
+  }
+};
+const STEPS = [["Landing page", "landing"], ["Settings", "rest"], ["Picking", "picking"], ["After Apple Music", "apple"], ["After Ask each time", "ask"]];
+
+const opts = { frame: "phone", confirm: "row", back: "chev", gear: "tr", lang: "en", saved: "none" };
+const cur = { v: "c", view: "landing", open: false, saved: null, notice: null, scrollEnd: false };
+let said = "";
+const baseSaved = () => (opts.saved === "none" ? null : "spotify");
+const full = (st, frame) => Object.assign({}, st, { frame: frame || opts.frame, lang: opts.lang, back: opts.back, gear: opts.gear });
+// The states the sheets and "Go to" show, for a structure.
+function stateOf(v, step) {
+  const rest = { v: v, view: "settings", open: false, saved: baseSaved(), notice: null, scrollEnd: false };
+  if (step === "landing") return Object.assign({}, rest, { view: "landing" });
+  if (step === "picking") return v === "a" ? Object.assign({}, rest, { scrollEnd: true }) : v === "b" ? Object.assign({}, rest, { view: "picker" }) : Object.assign({}, rest, { open: true });
+  if (step === "apple") return after(rest, "apple");
+  if (step === "ask") return after(Object.assign({}, rest, { saved: "spotify" }), null);
+  return rest;
+}
+
+const liveHost = document.getElementById("live");
+let live = null;
+function fit() {
+  if (!live) return;
+  const stage = document.getElementById("stage");
+  const room = stage.clientWidth - 48;
+  const s = opts.frame === "phone" ? Math.max(0.5, Math.min(0.8, (window.innerHeight - 170) / 890, room / 418)) : Math.min(1, room / 1282);
+  live.style.setProperty("--s", s.toFixed(3));
+}
+window.addEventListener("resize", fit);
+
+const cells = [];
+function addRow(host, v, title, lede, items) {
+  const row = document.createElement("section");
+  row.className = "vrow card"; if (v) row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + title + "</h3><p>" + lede + '</p></div><div class="strip"></div>';
+  items.forEach((item) => {
+    const cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", title + ", " + item.cap + ": load in the live frame");
+    const fw = makeFrame(item.frame);
+    fw.style.setProperty("--s", item.frame === "phone" ? "0.5" : "0.3");
+    cell.appendChild(fw);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap2"' + (item.frame === "desk" ? ' style="max-width:385px"' : "") + "><b>" + item.cap + "</b>" + (item.sub || "") + "</p>");
+    cell.addEventListener("click", () => {
+      Object.assign(cur, item.state()); opts.frame = item.frame; said = "";
+      render(); document.getElementById("stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    row.querySelector(".strip").appendChild(cell);
+    cells.push({ fw: fw, frame: item.frame, state: item.state });
+  });
+  host.appendChild(row);
+}
+const sheets = document.getElementById("sheets");
+addRow(sheets, null, "The landing page with its gear", "The same for every structure. At desktop width the gear's corner follows the bar.", [
+  { frame: "phone", cap: "On a phone", state: () => stateOf(cur.v, "landing") },
+  { frame: "desk", cap: "At desktop width, with a mouse", state: () => stateOf(cur.v, "landing") }
+]);
+ORDER.forEach((v) => {
+  const V = VARIANTS[v];
+  addRow(sheets, v, V.name + (V.rec ? '<span class="badge">recommended</span>' : ""), V.lede, [
+    { frame: "phone", cap: "1 · Settings, just opened", state: () => stateOf(v, "rest") },
+    { frame: "phone", cap: "2 · " + V.picking, state: () => stateOf(v, "picking") },
+    { frame: "phone", cap: "3 · After picking Apple Music", state: () => stateOf(v, "apple") },
+    { frame: "phone", cap: "4 · After “Ask each time”", sub: "From Spotify.", state: () => stateOf(v, "ask") },
+    { frame: "desk", cap: "5 · At desktop width", state: () => stateOf(v, "rest") }
+  ]);
+});
+document.getElementById("steps").innerHTML = STEPS.map((step, i) => '<button type="button" data-step="' + step[1] + '" title="' + step[0] + '">' + (i + 1) + "</button>").join("");
+
+// What the live frame shows about itself: measured from what is drawn.
+function facts(scr, st) {
+  const F = FRAMES[st.frame], V = VARIANTS[st.v], out = [];
+  const k = scr.getBoundingClientRect().width / F.W || 1;
+  if (st.view === "landing") {
+    out.push("The gear's name for a screen reader, and its tooltip for a mouse: “" + TX[st.lang].settings + "”.");
+    if (st.frame === "desk") {
+      const g = landGeo(st), r = g.rec.w / 2, inside = r - Math.hypot(g.gear.x + 22 - (g.rec.x + r), g.gear.y + 22 - (g.rec.y + r));
+      out.push(inside > 0 ? "At 1280 × 760 its centre is " + Math.round(inside) + " px inside the record's edge, so it has a solid fill." : "At 1280 × 760 it is " + Math.round(-inside) + " px clear of the record.");
+    }
+  } else {
+    const privacy = scr.querySelector('[data-act="out:privacy"]');
+    if (privacy) {
+      const bottom = (privacy.getBoundingClientRect().bottom - scr.getBoundingClientRect().top) / k, view = scr.querySelector(".view");
+      const atRest = bottom + view.scrollTop, when = st.view === "settings" && st.v === "c" && st.open ? "while the list is unfolded" : "when the page opens";
+      out.push("“" + TX[st.lang].privacy + "”: " + (atRest <= F.fold ? "in view " + when : "its row ends " + Math.round(atRest - F.fold) + " " + (st.frame === "phone" ? "pt" : "px") + " below the fold " + when) + ".");
+    }
+    out.push("To change the music app from the landing page: " + V.taps + " taps, " + V.loads + " page loads.");
+  }
+  return out.join(" ");
+}
+
+function render() {
+  const V = VARIANTS[cur.v], st = full(cur);
+  if (!live || !live.classList.contains(opts.frame)) { live = makeFrame(opts.frame); liveHost.replaceChildren(live); }
+  document.getElementById("stage").classList.toggle("desk", opts.frame === "desk");
+  fit();
+  const scr = paint(live, st);
+  cells.forEach((c) => paint(c.fw, full(c.state(), c.frame)));
+  document.getElementById("vname").textContent = V.short;
+  const viewName = { landing: "the landing page", settings: "Settings", picker: "the second page" }[cur.view];
+  document.getElementById("stateline").innerHTML = "<b>" + V.short + "</b> · " + viewName + " · " + ADDRESS[cur.view] + "<br>" + (said ? "<b>" + said + "</b> " : "") + facts(scr, st);
+  const list = (items) => "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>";
+  document.getElementById("info").innerHTML = '<div class="head"><h3>' + V.name + (V.rec ? '<span class="badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p></div>" +
+    "<div><h4>How it works</h4>" + list(V.moves) + "</div><div><h4>For</h4>" + list(V.pro) + "</div><div><h4>Against</h4>" + list(V.con) + "</div>";
+  document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(opts[seg.dataset.opt] === b.dataset.v))));
+  document.querySelectorAll(".vrow[data-v]").forEach((r) => r.classList.toggle("cur", r.dataset.v === cur.v));
+}
+
+// A pick is a link: the page loads again. The blank moment stands for the load.
+let loading = null;
+function reload(next, what) {
+  clearTimeout(loading);
+  live.classList.add("loading");
+  loading = setTimeout(() => { Object.assign(cur, next); said = what; live.classList.remove("loading"); render(); }, 260);
+}
+liveHost.addEventListener("click", (e) => {
+  const el = e.target.closest("[data-act]");
+  if (!el) return;
+  const act = el.dataset.act, T = TX[opts.lang];
+  if (act === "gear") reload({ view: "settings", open: false, notice: null, scrollEnd: false }, "");
+  else if (act === "home") reload({ view: "landing", notice: null, open: false }, "");
+  else if (act === "back") reload(cur.view === "picker" ? { view: "settings", notice: null } : { view: "landing", notice: null, open: false }, "");
+  else if (act === "picker") reload({ view: "picker", notice: null }, "");
+  else if (act === "toggle") { cur.open = !cur.open; cur.notice = null; said = ""; render(); }
+  else if (act.startsWith("pick:")) {
+    const id = act.slice(5) === "none" ? null : act.slice(5);
+    reload(after(cur, id), cur.saved === id ? "Picked what was already saved: nothing changes." : "Picked " + (id ? NAMES[id] : "“" + T.ask + "”") + ": the page loaded again.");
+  } else if (act.startsWith("out:")) { said = act === "out:privacy" ? "That link opens boppin.de/privacy, which this prototype doesn't draw." : "That link leaves for GitHub."; render(); }
+});
+
+function setVariant(v) {
+  cur.v = v; cur.open = false; cur.scrollEnd = false; said = "";
+  if (cur.view === "picker" && v !== "b") cur.view = "settings";
+  try { if (location.hash !== "#" + v) location.hash = v; } catch (err) {}
+  render();
+}
+const step = (by) => setVariant(ORDER[(ORDER.indexOf(cur.v) + by + ORDER.length) % ORDER.length]);
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.getElementById("steps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { Object.assign(cur, stateOf(cur.v, b.dataset.step)); said = ""; render(); } });
+document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  opts[seg.dataset.opt] = b.dataset.v;
+  if (seg.dataset.opt === "saved") { cur.saved = baseSaved(); cur.notice = null; }
+  if (seg.dataset.opt === "confirm") cur.notice = null;
+  said = ""; render();
+}));
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key >= "1" && e.key <= "5") { Object.assign(cur, stateOf(cur.v, STEPS[+e.key - 1][1])); said = ""; render(); }
+});
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VARIANTS[v] && v !== cur.v) setVariant(v); });
+const first = location.hash.slice(1);
+if (VARIANTS[first]) cur.v = first;
+render();
+}
+</script>
+</body>
+</html>
