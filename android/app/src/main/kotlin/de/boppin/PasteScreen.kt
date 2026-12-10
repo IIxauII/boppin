@@ -69,7 +69,8 @@ import androidx.lifecycle.viewModelScope
 
 /** The Paste box outlives the activity, so a paste under way survives turning the phone or switching to dark. */
 class PasteBoxModel : ViewModel() {
-    val box = PasteBox(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop)
+    private val api = BoppinApi(BuildConfig.API_BASE)
+    val box = PasteBox(viewModelScope, api::makeBop) { bop -> liveBop(bop, api.liveLinks(bop.id)) }
 }
 
 /**

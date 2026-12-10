@@ -47,7 +47,8 @@ build's tests read every case of the rules it follows: the website's (`website/t
 and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows the pasted cases of
 `libs/paste/cases/link-row.json`, the cut at `shown` in `libs/catalog/cases/saved-music-app-first.json`, and
 `libs/bop/cases/live-links.json` and `libs/bop/cases/auto-open.json`, and the Android boppin app's
-(`android/app/src/test/kotlin/de/boppin/`), which follows `libs/paste/cases/link-row.json`, so far.
+(`android/app/src/test/kotlin/de/boppin/`), which follows `libs/paste/cases/link-row.json`, the cut at
+`shown` in `libs/catalog/cases/saved-music-app-first.json` and `libs/bop/cases/live-links.json`, so far.
 
 ## Develop
 
