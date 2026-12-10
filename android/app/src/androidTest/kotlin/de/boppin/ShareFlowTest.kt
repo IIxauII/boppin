@@ -72,11 +72,9 @@ class ShareFlowTest {
     private fun boppinInTheSheet(): UiObject2? {
         repeat(8) {
             if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 3_000)) return heldStill(By.text(Boppin.NAME))
-            // The sheet lists its apps a moment after it opens, and its list can be rebuilt meanwhile.
-            val list = device.wait(Until.findObject(By.scrollable(true)), 5_000) ?: return@repeat
-            // Clear of the bottom edge, where a swipe up is the system's Home.
-            list.setGestureMargins(0, 0, 0, device.displayHeight / 5)
-            list.scroll(Direction.DOWN, 0.5f)
+            // The sheet lists its apps a moment after it opens, and its list can be rebuilt meanwhile. The swipe starts
+            // on the apps' row, which drags the sheet open: started higher, on its header, it moved nothing.
+            device.wait(Until.findObject(By.scrollable(true)), 5_000)?.scroll(Direction.DOWN, 1f)
         }
         return null
     }
