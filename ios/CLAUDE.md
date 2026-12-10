@@ -33,7 +33,7 @@ screens`); to run it again on a later commit, take it off and put it back. The s
 Screens, and each workflow takes its app's screens only when the PR affects that app. The head of
 `../.github/workflows/ios-screens.yml` says what the run does and compares.
 
-A run holds one of the account's five Mac runners for some 25 minutes, and every PR's iOS Build waits for the
+A run holds one of the account's five Mac runners for some 30 minutes, and every PR's iOS Build waits for the
 same five. So not after each push: put the label on when the required checks are green and there is something
 to see, and once on the PR's last commit before it is ready. Let a run end before putting the label back, which
 cancels it: of 121 Screens jobs in two days, 81 were cancelled for a later commit's.

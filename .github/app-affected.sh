@@ -31,7 +31,7 @@ reads=(
   # The saved answers and rule cases its unit tests read, and its UI tests through the stand-in.
   "^libs/[^/]+/(answers|cases)/"
   # What its Screens and Devices runs run beside the app.
-  "^tools/(appearance|stand-in|compare)/"
+  "^tools/(stand-in|compare)/"
   "^tools/(plan-screens|screens-plan)\.ts$"
   # Its workflows, and what they all run with.
   "^\.github/workflows/$app-"

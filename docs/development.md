@@ -229,9 +229,8 @@ boppin app's UI tests on Android 8, the oldest Android it takes, every night on 
 screenshots to look at and nothing compared; the Android release's gate (#52) can call it with the
 commit to test. See "Devices" in `android/CLAUDE.md`.
 
-The iOS Screens workflow takes the iOS boppin app's screens light and dark on the simulator, in one job
-that turns the simulator dark and back around each picture, with a
-recording and an accessibility audit of each screen, and compares them with the references
+The iOS Screens workflow takes the iOS boppin app's screens light, then dark, in one job on one
+simulator, with a recording and an accessibility audit of each screen, and compares them with the references
 `ios/references.txt` names on the `screenshots` branch. A screen that differs, or an
 audit issue that isn't a listed false alarm, fails it. On a commit that only names its parent's
 pictures as the new references in `ios/references.txt`, it boots no simulator and compares the
