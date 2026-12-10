@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -29,14 +30,15 @@ class PasteBoxTest {
     private fun TestScope.pasteBox(path: String): PasteBox =
         PasteBox(
             this,
-            { text ->
+            makeBop = { text ->
                 pasted += text
                 Answers.paste(path, text)
             },
-        ) { bop ->
-            listenedFor += bop
-            live(bop)
-        }
+            liveBop = { bop ->
+                listenedFor += bop
+                live(bop)
+            },
+        )
 
     private fun made(path: String) = PasteBox.State.Made(Answers.bop(path), looking = true)
 
@@ -206,6 +208,17 @@ class PasteBoxTest {
             val text = case.getValue("text").jsonPrimitive.content
             val arrived = case.getValue("arrived").jsonPrimitive.content
             assertEquals("$text, $arrived", then.getValue(case.getValue("then").jsonPrimitive.content), PasteBoxRules.onArrival(text, pasted = arrived == "pasted"))
+        }
+    }
+
+    /** The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link. */
+    @Test
+    fun suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() {
+        val cases = Answers.file("paste/cases/song-search-letters.json").getValue("cases").jsonArray
+        assertTrue(cases.size > 5)
+        for (case in cases.map { it.jsonObject }) {
+            val text = case.getValue("text").jsonPrimitive.content
+            assertEquals("\"$text\"", case.getValue("asks").jsonPrimitive.contentOrNull, PasteBoxRules.songsAskedFor(text))
         }
     }
 

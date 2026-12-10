@@ -110,7 +110,7 @@ private fun musicAppLink(json: JsonObject): MusicAppLink? =
     )
 
 /** `{ "refusal": { "code", "values", "canRetry", "pasteInstead" } }` (`../libs/paste/answers/README.md`). */
-private fun refusalIn(answer: JsonObject): Refusal? {
+internal fun refusalIn(answer: JsonObject): Refusal? {
     val json = answer["refusal"] as? JsonObject ?: return null
     val values = json["values"] as? JsonObject ?: return null
     val pasteInstead = when (val hint = json["pasteInstead"]) {
@@ -140,10 +140,10 @@ internal fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitiv
 
 private fun JsonObject.boolean(key: String): Boolean? = (this[key] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull
 
-private class NullableText(val text: String?)
+internal class NullableText(val text: String?)
 
 /** The text at `key`, null inside when it is null or left out; null itself when it is anything else, not boppin's. */
-private fun JsonObject.nullableText(key: String): NullableText? =
+internal fun JsonObject.nullableText(key: String): NullableText? =
     when (val value = this[key]) {
         null, JsonNull -> NullableText(null)
         is JsonPrimitive -> if (value.isString) NullableText(value.content) else null
