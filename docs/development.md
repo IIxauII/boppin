@@ -203,7 +203,7 @@ compiles it and its UI tests on GitHub's Linux runner, with no emulator, when `m
 and passes with that work skipped when not.
 
 A Markdown file affects nothing, even beside code: a PR that changes only Markdown passes these
-checks with no work done, and one that also changes an app runs only that app's. The rule is
+checks with no work done, and one that also changes code runs what that code affects. The rule is
 `[monorepo].affected_ignore` in the root `mise.toml`, so it needs mise 2026.12.1 or newer (`min_version`
 there; `mise self-update`). Markdown in `website/public/` and in the folders of `ios/` and `android/`
 still selects its project, since every file there ships. Every workflow's `affected` step asks mise
