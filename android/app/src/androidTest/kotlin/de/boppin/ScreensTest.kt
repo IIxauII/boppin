@@ -146,6 +146,27 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
     }
 
+    /**
+     * The gear opens Settings before any paste, back returns to the Paste box, and the Saved music app set there leads
+     * the next bop's music apps. Its screens are those of the test above.
+     */
+    @Test
+    fun settingsFromThePasteScreen() {
+        if (picturesOnly) return
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+    }
+
     private fun openSettings() {
         compose.onNodeWithText("Settings").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
