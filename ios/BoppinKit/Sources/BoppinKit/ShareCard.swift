@@ -1,23 +1,49 @@
 import Foundation
 import Observation
 import Synchronization
-import UniformTypeIdentifiers
 
-/// The Share entry: "boppin" in a music app's share sheet. It makes the bop for what was shared and hands the
-/// Second share sheet the short link alone, so a chat shows boppin's link preview. The rest of the boppin app
-/// never opens.
+/// The Share card: the small card the Share entry shows over the music app while it makes the bop for what was
+/// shared, or says why it can't. Once the bop is made it hands over to the Second share sheet, which holds the short
+/// link alone, so a chat shows boppin's link preview. The rest of the boppin app never opens.
 @MainActor @Observable
-public final class ShareEntry {
+public final class ShareCard {
     public enum State: Equatable, Sendable {
         case bopping
         /// Still bopping after `takingAWhileAfter`: the music app is taking a while.
         case takingAWhile
         case refused(Refusal)
-        /// The Second share sheet opens with this link and nothing beside it: never the website's `?made=1`.
-        case handingOver(URL)
+        case handingOver(HandOver)
 
         public var refusal: Refusal? {
             if case .refused(let refusal) = self { refusal } else { nil }
+        }
+
+        public var handOver: HandOver? {
+            if case .handingOver(let handOver) = self { handOver } else { nil }
+        }
+    }
+
+    public struct HandOver: Equatable, Sendable {
+        /// What the Second share sheet shares, with nothing beside it: never the website's `?made=1`.
+        public let link: URL
+        public let title: String
+        public let artist: String
+
+        public init(_ bop: Bop) {
+            link = PassOn(bop).link
+            title = bop.title
+            artist = bop.artist
+        }
+
+        public init(link: URL, title: String, artist: String) {
+            self.link = link
+            self.title = title
+            self.artist = artist
+        }
+
+        /// The Second share sheet's header, over the link's host. The system cuts a long one off.
+        public var header: String {
+            "\(title) · \(artist)"
         }
     }
 
@@ -32,7 +58,7 @@ public final class ShareEntry {
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let sleep: Sleep
-    /// What was shared, for Try again; never logged, and gone with the Share entry.
+    /// What was shared, for Try again; never logged, and gone with the Share card.
     private var shared: String?
     private var asking = false
 
@@ -46,7 +72,7 @@ public final class ShareEntry {
         state.refusal?.canRetry ?? false
     }
 
-    /// What a refusal says in the Share entry: its own text alone. Its "Paste a … song link" would make no sense in
+    /// What a refusal says on the Share card: its own text alone. Its "Paste a … song link" would make no sense in
     /// a share sheet, which has nothing to paste into.
     public nonisolated static func says(_ refusal: Refusal, locale: Locale = .current) -> String {
         Texts.says(refusal, locale: locale, withHint: false)
@@ -61,7 +87,7 @@ public final class ShareEntry {
         state = .bopping
         switch await answerOrGiveUp(shared) {
         case .made(let bop, _):
-            state = .handingOver(PassOn(bop).link)
+            state = .handingOver(HandOver(bop))
         case .refused(let refusal):
             state = .refused(refusal)
         }
@@ -172,92 +198,6 @@ private final class Answer: Sendable {
                 return nil
             }
             waiting?.resume(returning: nil)
-        }
-    }
-}
-
-/// What a share sheet hands the Share entry, as the one text `POST /api/v1/bops` takes.
-public enum SharedText {
-    /// Most music apps share a text with one link in it, some the link alone, some a text and the link side by
-    /// side (#53). A text with a link goes as it came; else the link; else the text, for the Worker to answer.
-    public static func pick(texts: [String], links: [URL]) -> String {
-        if let text = texts.first(where: { PasteBoxRules.onArrival($0, arrived: .pasted) == .bop }) { return text }
-        if let link = links.first { return link.absoluteString }
-        return texts.first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? ""
-    }
-
-    /// Reads the share sheet's items and calls `done` once with `pick`'s text, on any queue.
-    // A callback, not async: NSItemProvider calls back on a queue of its own, and a closure made on the main actor
-    // would be taken for the main actor's and stop the extension there under Swift 6's checks.
-    public static func read(_ items: [NSExtensionItem], done: @escaping @Sendable (String) -> Void) {
-        let found = Found()
-        let group = DispatchGroup()
-        var order = 0
-        for item in items {
-            if let text = item.attributedContentText?.string {
-                found.add(.text(text), at: order)
-                order += 1
-            }
-            for provider in item.attachments ?? [] {
-                let at = order
-                order += 1
-                let load: (String, @escaping @Sendable ((any NSSecureCoding)?) -> Piece?) -> Void = { type, piece in
-                    group.enter()
-                    provider.loadItem(forTypeIdentifier: type, options: nil) { item, _ in
-                        if let piece = piece(item) { found.add(piece, at: at) }
-                        group.leave()
-                    }
-                }
-                if provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                    load(UTType.url.identifier) { link(in: $0).map(Piece.link) }
-                } else if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-                    load(UTType.plainText.identifier) { text(in: $0).map(Piece.text) }
-                }
-            }
-        }
-        group.notify(queue: .global()) {
-            let pieces = found.inOrder
-            done(pick(
-                texts: pieces.compactMap { if case .text(let text) = $0 { text } else { nil } },
-                links: pieces.compactMap { if case .link(let link) = $0 { link } else { nil } }
-            ))
-        }
-    }
-
-    private static func link(in item: (any NSSecureCoding)?) -> URL? {
-        let link: URL? = switch item {
-        case let url as URL: url
-        case let data as Data: URL(dataRepresentation: data, relativeTo: nil)
-        case let string as String: URL(string: string)
-        default: nil
-        }
-        // A file is no song link.
-        return link.flatMap { $0.isFileURL ? nil : $0 }
-    }
-
-    private static func text(in item: (any NSSecureCoding)?) -> String? {
-        switch item {
-        case let string as String: string
-        case let data as Data: String(data: data, encoding: .utf8)
-        case let url as URL: url.absoluteString
-        default: nil
-        }
-    }
-
-    fileprivate enum Piece: Sendable {
-        case text(String)
-        case link(URL)
-    }
-
-    fileprivate final class Found: Sendable {
-        private let pieces = Mutex<[Int: Piece]>([:])
-
-        func add(_ piece: Piece, at order: Int) {
-            pieces.withLock { $0[order] = piece }
-        }
-
-        var inOrder: [Piece] {
-            pieces.withLock { pieces in pieces.keys.sorted().compactMap { pieces[$0] } }
         }
     }
 }

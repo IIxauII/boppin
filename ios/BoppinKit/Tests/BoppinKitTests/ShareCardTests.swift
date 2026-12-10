@@ -6,7 +6,8 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 private let rickAstley = "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
-private let madeLink = URL(string: "https://boppin.de/s/Ab3dE9xZ")!
+/// What the saved answer `new-song.json` hands over.
+private let made = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley")
 private let notAnswering = Refusal(code: "musicAppNotAnswering", canRetry: true)
 
 private actor Sent {
@@ -19,7 +20,7 @@ private actor Sent {
     }
 }
 
-/// The Share entry's clock in a test: each wait holds until the test lets that much time pass, counted from the
+/// The Share card's clock in a test: each wait holds until the test lets that much time pass, counted from the
 /// first wait's start.
 private final class Moments: Sendable {
     private struct Waiting {
@@ -98,7 +99,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     try api(answering: [path], sent: sent, after: delay, on: moments)
 }
 
-/// Waits in real time, at most 5 s, for what the Share entry does on a task of its own.
+/// Waits in real time, at most 5 s, for what the Share card does on a task of its own.
 @MainActor private func eventually(_ done: @MainActor () -> Bool) async -> Bool {
     for _ in 0..<5000 where !done() {
         try? await Task.sleep(for: .milliseconds(1))
@@ -106,12 +107,12 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     return done()
 }
 
-@Test @MainActor func theShareEntrySendsWhatWasSharedAsItCameAndHandsOverTheShortLinkAlone() async throws {
+@Test @MainActor func theShareCardSendsWhatWasSharedAsItCameAndHandsOverTheShortLinkAlone() async throws {
     let sent = Sent()
-    let entry = ShareEntry(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json", sent: sent))
-    #expect(entry.state == .bopping)
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json", sent: sent))
+    #expect(card.state == .bopping)
 
-    await entry.bop(rickAstley)
+    await card.bop(rickAstley)
 
     let request = try #require(await sent.requests.first)
     #expect(await sent.requests.count == 1)
@@ -119,30 +120,54 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let sentBody = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: String]
     #expect(sentBody == ["text": rickAstley])
     #expect(!String(decoding: try #require(request.httpBody), as: UTF8.self).contains("made"))
-    #expect(entry.state == .handingOver(madeLink))
-    guard case .handingOver(let link) = entry.state else { return }
-    #expect(link.query == nil)
+    guard case .handingOver(let handOver) = card.state else {
+        Issue.record("no hand-over, but \(card.state)")
+        return
+    }
+    #expect(handOver.link == URL(string: "https://boppin.de/s/Ab3dE9xZ")!)
+    #expect(handOver.link.query == nil)
+}
+
+@Test @MainActor func handingOverCarriesTheSongsTitleAndArtistBesideTheShortLink() async throws {
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/known-song.json"))
+    await card.bop(rickAstley)
+    guard case .handingOver(let handOver) = card.state else {
+        Issue.record("no hand-over, but \(card.state)")
+        return
+    }
+    #expect(handOver.title == "Never Gonna Give You Up")
+    #expect(handOver.artist == "Rick Astley")
+}
+
+@Test(arguments: [
+    ("Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up · Rick Astley"),
+    ("Blade Runner Blues", "Vangelis", "Blade Runner Blues · Vangelis"),
+    ("99 Luftballons", "Nena", "99 Luftballons · Nena"),
+])
+func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist: String, header: String) {
+    let handOver = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: title, artist: artist)
+    #expect(handOver.header == header)
 }
 
 @Test @MainActor func aWaitSaysTheMusicAppIsTakingAWhileFrom2sAndGivesUpAt15sWithTryAgain() async throws {
     let moments = Moments()
     let api = try api(answering: "bop/answers/saved/v1/bops/new-song.json", after: .seconds(20), on: moments)
-    let entry = ShareEntry(api: api, sleep: moments.sleep)
-    let bopping = Task { await entry.bop(rickAstley) }
+    let card = ShareCard(api: api, sleep: moments.sleep)
+    let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting == [.seconds(2), .seconds(15), .seconds(20)] })
 
     moments.pass(to: .milliseconds(1999))
-    #expect(entry.state == .bopping)
+    #expect(card.state == .bopping)
     moments.pass(to: .seconds(2))
-    #expect(await eventually { entry.state == .takingAWhile })
+    #expect(await eventually { card.state == .takingAWhile })
     moments.pass(to: .milliseconds(14999))
-    #expect(entry.state == .takingAWhile)
+    #expect(card.state == .takingAWhile)
     moments.pass(to: .seconds(15))
     await bopping.value
 
-    #expect(entry.state == .refused(notAnswering))
-    #expect(entry.canTryAgain)
-    #expect(ShareEntry.says(notAnswering, locale: english) == "A music service isn't answering right now. Try again in a minute.")
+    #expect(card.state == .refused(notAnswering))
+    #expect(card.canTryAgain)
+    #expect(ShareCard.says(notAnswering, locale: english) == "A music service isn't answering right now. Try again in a minute.")
     // The request is given up with the wait, not left to answer later.
     #expect(await eventually { moments.waiting.isEmpty })
 }
@@ -155,109 +180,109 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
         try await Task.detached { try await moments.sleep(.seconds(20)) }.value
         return (body, HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
     }
-    let entry = ShareEntry(api: stubborn, sleep: moments.sleep)
-    let bopping = Task { await entry.bop(rickAstley) }
+    let card = ShareCard(api: stubborn, sleep: moments.sleep)
+    let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
     moments.pass(to: .seconds(15))
     await bopping.value
-    #expect(entry.state == .refused(notAnswering))
+    #expect(card.state == .refused(notAnswering))
     #expect(moments.waiting == [.seconds(20)])
 
     moments.pass(to: .seconds(20))
     #expect(await eventually { moments.waiting.isEmpty })
-    #expect(entry.state == .refused(notAnswering))
+    #expect(card.state == .refused(notAnswering))
 }
 
 @Test @MainActor func anAnswerAfterTakingAWhileStillHandsOver() async throws {
     let moments = Moments()
     let api = try api(answering: "bop/answers/saved/v1/bops/new-song.json", after: .seconds(3), on: moments)
-    let entry = ShareEntry(api: api, sleep: moments.sleep)
-    let bopping = Task { await entry.bop(rickAstley) }
+    let card = ShareCard(api: api, sleep: moments.sleep)
+    let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
     moments.pass(to: .seconds(2))
-    #expect(await eventually { entry.state == .takingAWhile })
+    #expect(await eventually { card.state == .takingAWhile })
     moments.pass(to: .seconds(3))
     await bopping.value
 
-    #expect(entry.state == .handingOver(madeLink))
+    #expect(card.state == .handingOver(made))
     #expect(moments.waiting.isEmpty)
 }
 
 @Test @MainActor func aQuickAnswerNeverSaysItIsTakingAWhileNorGivesUpLater() async throws {
     let moments = Moments()
-    let entry = ShareEntry(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep)
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep)
 
-    await entry.bop(rickAstley)
-    #expect(entry.state == .handingOver(madeLink))
+    await card.bop(rickAstley)
+    #expect(card.state == .handingOver(made))
     #expect(moments.waiting.isEmpty)
 
     moments.pass(to: .seconds(15))
-    #expect(entry.state == .handingOver(madeLink))
+    #expect(card.state == .handingOver(made))
 }
 
 @Test @MainActor func aRefusedShareHandsNothingOverAndOffersNoTryAgain() async throws {
-    let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json"))
-    await entry.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
-    let refusal = try #require(entry.state.refusal)
-    #expect(ShareEntry.says(refusal, locale: english) == "boppin converts single songs for now, not albums, playlists or artists.")
-    #expect(!entry.canTryAgain)
+    let card = ShareCard(api: try api(answering: "paste/answers/saved/v1/bops/not-a-song.json"))
+    await card.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
+    let refusal = try #require(card.state.refusal)
+    #expect(ShareCard.says(refusal, locale: english) == "boppin converts single songs for now, not albums, playlists or artists.")
+    #expect(!card.canTryAgain)
 }
 
-@MainActor @Test func theShareEntryOffersTryAgainExactlyForTheRefusalsThatCanRetry() async throws {
+@MainActor @Test func theShareCardOffersTryAgainExactlyForTheRefusalsThatCanRetry() async throws {
     var offered: [String] = []
     let files = try Answers.files(in: "paste/answers/saved/v1/bops") + ["paste/answers/by-hand/v1/unknown-code.json", "paste/answers/by-hand/v1/app-too-old.json"]
     for file in files {
-        let entry = ShareEntry(api: try api(answering: file))
-        await entry.bop(rickAstley)
-        guard case .refused(let refusal) = entry.state else { Issue.record("\(file) didn't refuse"); continue }
-        if entry.canTryAgain { offered.append(refusal.code) }
+        let card = ShareCard(api: try api(answering: file))
+        await card.bop(rickAstley)
+        guard case .refused(let refusal) = card.state else { Issue.record("\(file) didn't refuse"); continue }
+        if card.canTryAgain { offered.append(refusal.code) }
     }
     #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
 }
 
 @MainActor @Test func noConnectionOffersTryAgain() async {
-    let entry = ShareEntry(api: BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) })
-    await entry.bop(rickAstley)
-    #expect(entry.state == .refused(Refusal(code: "noConnection", canRetry: true)))
-    #expect(entry.canTryAgain)
+    let card = ShareCard(api: BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) })
+    await card.bop(rickAstley)
+    #expect(card.state == .refused(Refusal(code: "noConnection", canRetry: true)))
+    #expect(card.canTryAgain)
 }
 
 @MainActor @Test func anAnswerThatIsntBoppinsJSONIsNotAnsweringWithTryAgain() async {
     let challenge = "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>"
-    let entry = ShareEntry(api: Answers.api(status: 403, body: Data(challenge.utf8), contentType: "text/html"))
-    await entry.bop(rickAstley)
-    #expect(entry.state == .refused(notAnswering))
-    #expect(entry.canTryAgain)
+    let card = ShareCard(api: Answers.api(status: 403, body: Data(challenge.utf8), contentType: "text/html"))
+    await card.bop(rickAstley)
+    #expect(card.state == .refused(notAnswering))
+    #expect(card.canTryAgain)
 }
 
 @MainActor @Test func tryAgainSendsWhatWasSharedOnceMoreAndHandsOver() async throws {
     let sent = Sent()
-    let entry = ShareEntry(api: try api(answering: ["paste/answers/saved/v1/bops/music-app-not-answering.json", "bop/answers/saved/v1/bops/new-song.json"], sent: sent))
-    await entry.bop(rickAstley)
-    #expect(entry.state == .refused(notAnswering))
+    let card = ShareCard(api: try api(answering: ["paste/answers/saved/v1/bops/music-app-not-answering.json", "bop/answers/saved/v1/bops/new-song.json"], sent: sent))
+    await card.bop(rickAstley)
+    #expect(card.state == .refused(notAnswering))
 
-    await entry.tryAgain()
+    await card.tryAgain()
     #expect(await sent.texts == [rickAstley, rickAstley])
-    #expect(entry.state == .handingOver(madeLink))
+    #expect(card.state == .handingOver(made))
 }
 
-@MainActor @Test func theShareEntrysTryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
+@MainActor @Test func theShareCardsTryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
     let sent = Sent()
-    let entry = ShareEntry(api: try api(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json", sent: sent))
-    await entry.bop("https://tidal.com/browse/track/1")
-    await entry.tryAgain()
+    let card = ShareCard(api: try api(answering: "paste/answers/saved/v1/bops/not-a-source-music-app.json", sent: sent))
+    await card.bop("https://tidal.com/browse/track/1")
+    await card.tryAgain()
     #expect(await sent.texts == ["https://tidal.com/browse/track/1"])
 }
 
-@Test func noRefusalInTheShareEntrySaysToPasteSomething() async throws {
+@Test func noRefusalOnTheShareCardSaysToPasteSomething() async throws {
     var hinted = 0
     for file in try Answers.files(in: "paste/answers/saved/v1/bops") {
         let refusal = try await Answers.refusal(file)
         if refusal.pasteInstead != nil { hinted += 1 }
         for locale in [english, german] {
-            let said = ShareEntry.says(refusal, locale: locale)
+            let said = ShareCard.says(refusal, locale: locale)
             #expect(said == Texts.says(refusal, locale: locale, withHint: false), "\(file)")
             #expect(!said.contains("Paste") && !said.contains("Füg") && !said.contains("search for a song"), "\(file): \(said)")
         }
@@ -277,8 +302,8 @@ private func notASourceMusicApp(_ name: String) -> Refusal {
 ])
 func aMusicAppBoppinCantReadIsRefusedByNameAlone(musicApp: String, inEnglish: String, inGerman: String) async throws {
     let refusal = notASourceMusicApp(musicApp)
-    #expect(ShareEntry.says(refusal, locale: english) == inEnglish)
-    #expect(ShareEntry.says(refusal, locale: german) == inGerman)
+    #expect(ShareCard.says(refusal, locale: english) == inEnglish)
+    #expect(ShareCard.says(refusal, locale: german) == inGerman)
     #expect(Texts.says(refusal, locale: english).contains("Paste a Spotify, Apple Music or Deezer song link."))
 }
 

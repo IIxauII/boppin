@@ -132,7 +132,7 @@ jobs:
         # The `screens` label's job, or the nightly two. `dark: too` adds the dark pass, in which each test stops
         # after its last screen; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
         # text size pass is light (#53), and its tests of any screen but the Paste box, the Bop page and the Share
-        # entry skip themselves.
+        # card skip themselves.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
           && '[{"name":"light-and-dark","theme":"light","dark":"too"}]'
