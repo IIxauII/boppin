@@ -924,7 +924,7 @@ function openLinksIn(page: string): Array<{ name: string; href: string; ticked: 
 }
 
 /** What the folded "Open links in" row names at its right. */
-function openLinksInNames(page: string): string | undefined {
+function openLinksInSays(page: string): string | undefined {
   return /<summary class="row"><span class="name">[^<]+<\/span><span class="value">([^<]+)<\/span>/.exec(page)?.[1];
 }
 
@@ -966,7 +966,7 @@ describe("GET /settings", () => {
   it("without a Saved music app, names Ask each time and ticks it, then lists every music app in the Worker's order", async () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
-    expect(openLinksInNames(page)).toBe("Ask each time");
+    expect(openLinksInSays(page)).toBe("Ask each time");
     expect(openLinksIn(page)).toEqual([
       { name: "Ask each time", href: "/change", ticked: true },
       ...["Spotify", "YouTube Music", "Apple Music", "Amazon Music", "Deezer", "Tidal", "SoundCloud", "Qobuz", "Audiomack", "Bandcamp", "QQ Music"].map((name) => ({
@@ -980,7 +980,7 @@ describe("GET /settings", () => {
   it("with a Saved music app, names it on the first row and ticks it where it falls in the list", async () => {
     const { request } = setup();
     const page = await (await request("/settings", { headers: { Cookie: "saved-music-app=deezer" } })).text();
-    expect(openLinksInNames(page)).toBe("Deezer");
+    expect(openLinksInSays(page)).toBe("Deezer");
     expect(openLinksIn(page).filter((entry) => entry.ticked).map((entry) => entry.name)).toEqual(["Deezer"]);
     expect(openLinksIn(page).map((entry) => entry.name).indexOf("Deezer")).toBe(5);
   });
@@ -1022,7 +1022,7 @@ describe("GET /settings", () => {
   it("names the Saved music app in German too", async () => {
     const { request } = setup();
     const page = await (await request("/settings", asking("de", { Cookie: "saved-music-app=apple" }))).text();
-    expect(openLinksInNames(page)).toBe("Apple Music");
+    expect(openLinksInSays(page)).toBe("Apple Music");
   });
 
   it("gives an agent its rows in English markdown", async () => {
@@ -1046,7 +1046,7 @@ describe("picking on the Settings page", () => {
     expect(response.headers.get("Location")).toBe("/settings");
 
     const page = await (await request("/settings", { headers: { Cookie: "saved-music-app=apple" } })).text();
-    expect(openLinksInNames(page)).toBe("Apple Music");
+    expect(openLinksInSays(page)).toBe("Apple Music");
     expect(page).not.toContain("<details open");
     expect(page).not.toContain('class="notice"');
   });
@@ -1066,7 +1066,7 @@ describe("picking on the Settings page", () => {
     expect(response.headers.get("Set-Cookie")).toBe("saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
     expect(response.headers.get("Location")).toBe("/settings");
     const page = await (await request(response.headers.get("Location")!)).text();
-    expect(openLinksInNames(page)).toBe("Ask each time");
+    expect(openLinksInSays(page)).toBe("Ask each time");
     expect(page).not.toContain('class="notice"');
   });
 
@@ -1240,9 +1240,10 @@ describe("the privacy page's language", () => {
     '<html lang="de">',
     "<title>Datenschutzerklärung und Nutzungsbedingungen · boppin</title>",
     "<h1>Datenschutzerklärung und Nutzungsbedingungen</h1>",
-    '<p class="updated">Zuletzt aktualisiert am 9. Dezember 2026</p>',
+    '<p class="updated">Zuletzt aktualisiert am 10. Dezember 2026</p>',
     '<h3 id="saved-music-app">Deine gespeicherte Musik-App</h3>',
     "im Browser als Cookie namens <code>saved-music-app</code>, ein Jahr lang, und in einer boppin-App als Einstellung.",
+    "wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“",
     "so eine Aufzeichnung kann die Wörter einer Songsuche enthalten.",
     "etwa indem es begrenzt, wie viele Songsuchen eine IP-Adresse machen kann.",
     "Die Logs und Aufzeichnungen werden nach 7 Tagen gelöscht.",
@@ -1265,9 +1266,10 @@ describe("the privacy page's language", () => {
     '<html lang="en">',
     "<title>Privacy policy and terms · boppin</title>",
     "<h1>Privacy policy and terms</h1>",
-    '<p class="updated">Last updated 9 December 2026</p>',
+    '<p class="updated">Last updated 10 December 2026</p>',
     '<h3 id="saved-music-app">Your saved music app</h3>',
     "in a browser as a cookie named <code>saved-music-app</code>, kept for one year, and in a boppin app as a setting.",
+    "choose “Ask each time” under “Open links in” in boppin.de&#39;s Settings",
     "which can hold the words of a song search.",
     "The logs and traces are deleted after 7 days.",
     "This page covers boppin.de and the boppin apps.",
@@ -1310,7 +1312,7 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy", { headers: { Accept: "text/markdown" } })).text();
     const asked = await (await request("/privacy", { headers: { Accept: "text/markdown", "Accept-Language": "de" } })).text();
     expect(asked).toBe(english);
-    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 9 December 2026");
+    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 10 December 2026");
   });
 });
 

@@ -76,7 +76,7 @@ function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
   return who.bot ? null : musicAppParam(url, MUSIC_APP_PARAM);
 }
 
-const STOP_URL = "/change";
+const CHANGE_PATH = "/change";
 export const SETTINGS_PATH = "/settings";
 
 /** Marks the Maker's arrival. It holds back Auto-open, as `show` does, and changes nothing else. */
@@ -97,7 +97,7 @@ export function shownUrl(shareId: string): string {
 }
 
 function stopUrl(shareId: string): string {
-  return `${STOP_URL}?id=${shareId}`;
+  return `${CHANGE_PATH}?id=${shareId}`;
 }
 
 /** The stored link the bop page Auto-opens as it is asked for, if any. */
@@ -159,15 +159,12 @@ export function changeDecision(request: Request, url: URL): Response {
   return redirect(back, 302, { "Set-Cookie": clearedCookie() });
 }
 
-/**
- * What the Settings page lists under "Open links in": Ask each time, then every music app in the Worker's order for
- * the reader's country, the saved one ticked where it falls. Ask each time is ticked when nothing is saved.
- */
+/** The saved music app keeps its place in the order, as in the boppin apps' picker, and nothing saved ticks Ask each time. */
 export function settingsDecision(request: Request, country: Country | null): SettingsView {
   const { savedMusicApp } = reader(request);
   const choices = [
-    { musicApp: null, url: STOP_URL, saved: savedMusicApp === null },
-    ...countryOrder(country).map((musicApp) => ({ musicApp, url: `${STOP_URL}?${MUSIC_APP_PARAM}=${musicApp}`, saved: musicApp === savedMusicApp })),
+    { musicApp: null, url: CHANGE_PATH, saved: savedMusicApp === null },
+    ...countryOrder(country).map((musicApp) => ({ musicApp, url: `${CHANGE_PATH}?${MUSIC_APP_PARAM}=${musicApp}`, saved: musicApp === savedMusicApp })),
   ];
   return { savedMusicApp, choices };
 }

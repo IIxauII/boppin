@@ -2,7 +2,7 @@ import { DESKTOP, PHONE, expect, test } from "./pages";
 import type { Page } from "@playwright/test";
 
 const OPEN_LINKS_IN = ".open-links";
-const firstRowNames = (page: Page) => page.locator(`${OPEN_LINKS_IN} summary .value`);
+const firstRowSays = (page: Page) => page.locator(`${OPEN_LINKS_IN} summary .value`);
 const choice = (page: Page, name: string) => page.locator(`${OPEN_LINKS_IN} ul`).getByRole("link", { name, exact: true });
 const ticked = (page: Page) => page.locator(`${OPEN_LINKS_IN} a[aria-current="true"]:has(.tick) .name`);
 
@@ -29,7 +29,7 @@ for (const viewport of [PHONE, DESKTOP]) {
 
 test("without a script, Open links in unfolds in place, and a first Saved music app is saved there", async ({ openSite }) => {
   const { page, origin, savedMusicApp } = await openSite({ script: false });
-  await expect(firstRowNames(page)).toHaveText("Ask each time");
+  await expect(firstRowSays(page)).toHaveText("Ask each time");
   await expect(choice(page, "Deezer")).toBeHidden();
 
   await test.step("the row unfolds the list under it, Ask each time first and ticked, every music app with its mark", async () => {
@@ -46,7 +46,7 @@ test("without a script, Open links in unfolds in place, and a first Saved music 
   await test.step("a pick saves it and comes back to Settings, folded, the first row naming it", async () => {
     await choice(page, "Deezer").click();
     await expect(page).toHaveURL(`${origin}/settings`);
-    await expect(firstRowNames(page)).toHaveText("Deezer");
+    await expect(firstRowSays(page)).toHaveText("Deezer");
     await expect(choice(page, "Deezer")).toBeHidden();
     expect(await page.locator(".notice").count()).toBe(0);
     expect(await savedMusicApp()).toBe("deezer");
@@ -55,12 +55,12 @@ test("without a script, Open links in unfolds in place, and a first Saved music 
 
 test("a pick replaces the Saved music app, and the list ticks it", async ({ openSite }) => {
   const { page, origin, savedMusicApp } = await openSite({ script: false, savedMusicApp: "spotify" });
-  await expect(firstRowNames(page)).toHaveText("Spotify");
+  await expect(firstRowSays(page)).toHaveText("Spotify");
   await page.locator(`${OPEN_LINKS_IN} summary`).click();
   await expect(ticked(page)).toHaveText(["Spotify"]);
   await choice(page, "Apple Music").click();
   await expect(page).toHaveURL(`${origin}/settings`);
-  await expect(firstRowNames(page)).toHaveText("Apple Music");
+  await expect(firstRowSays(page)).toHaveText("Apple Music");
   expect(await savedMusicApp()).toBe("apple");
   await page.locator(`${OPEN_LINKS_IN} summary`).click();
   await expect(ticked(page)).toHaveText(["Apple Music"]);
@@ -71,7 +71,7 @@ test("Ask each time clears the Saved music app, and the first row says Ask each 
   await page.locator(`${OPEN_LINKS_IN} summary`).click();
   await choice(page, "Ask each time").click();
   await expect(page).toHaveURL(`${origin}/settings`);
-  await expect(firstRowNames(page)).toHaveText("Ask each time");
+  await expect(firstRowSays(page)).toHaveText("Ask each time");
   expect(await savedMusicApp()).toBeNull();
 });
 
