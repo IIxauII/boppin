@@ -78,6 +78,9 @@ struct PasteScreen: View {
             }
             .showsClaimedLinks($claimed)
         }
+        // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
+        // so the arrival's Bop page sits right over the Paste screen.
+        .id(box.arrivals)
     }
 
     private var makerLanded: Binding<Bool> {
