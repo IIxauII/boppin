@@ -107,14 +107,15 @@ class ScreensTest {
 
     /**
      * Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music apps
-     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal sixth, behind More apps.
+     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth
+     * behind More apps.
      */
     @Test
     fun settingsSetsAndClearsTheSavedMusicApp() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
         compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
-        compose.onNode(hasContentDescription("Open in Tidal")).assertDoesNotExist()
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
 
         openSettings()
         compose.onNode(hasText("Open links in")).assertIsDisplayed()
@@ -132,7 +133,7 @@ class ScreensTest {
         compose.onNode(hasText("Ask each time")).assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Tidal"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), 5_000)
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
 
         openSettings()
@@ -142,7 +143,7 @@ class ScreensTest {
         compose.onNode(hasText("Ask each time")).assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
-        compose.onNode(hasContentDescription("Open in Tidal")).assertDoesNotExist()
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
     }
 
     private fun openSettings() {
