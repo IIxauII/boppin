@@ -54,3 +54,10 @@ func nextTimeNamesTheMusicApp(locale: String, asked: String) {
 func openingAClaimedLinkNamesTheSavedMusicApp(locale: String, said: String) {
     #expect(Texts.openingIn("Deezer", locale: Locale(identifier: locale)) == said)
 }
+
+@Test(arguments: [("en_US", "boppin is taking a while."), ("de_DE", "boppin braucht gerade etwas länger.")])
+func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) {
+    var text = Texts.boppinTakingAWhile
+    text.locale = Locale(identifier: locale)
+    #expect(String(localized: text) == expected)
+}

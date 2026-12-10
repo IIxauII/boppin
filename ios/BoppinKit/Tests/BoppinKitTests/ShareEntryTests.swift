@@ -296,13 +296,6 @@ func takingAWhileIsInTheDevicesLanguage(locale: String, expected: String) {
     #expect(String(localized: text) == expected)
 }
 
-@Test(arguments: [("en_US", "boppin is taking a while."), ("de_DE", "boppin braucht gerade etwas länger.")])
-func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) {
-    var text = Texts.boppinTakingAWhile
-    text.locale = Locale(identifier: locale)
-    #expect(String(localized: text) == expected)
-}
-
 // What music apps hand a share sheet (#53): most a text with one link in it, some the link alone, some both.
 @Test(arguments: [
     (["Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"], [], "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"),

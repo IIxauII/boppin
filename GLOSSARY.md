@@ -53,7 +53,7 @@ The answer to a paste, a picked Suggestion or a link shared to the share entry t
 _Avoid_: Error, rejection, failure
 
 **Wait**:
-The time from a paste, a picked Suggestion, an opened Claimed link or a share until its bop page (or Second share sheet) or its refusal. It gives up at 15 s with a refusal that can be tried again.
+The time from a paste, a picked Suggestion, an opened Claimed link or a share until its bop page (or Second share sheet) or its refusal.
 _Avoid_: Loading, busy state, spinner
 
 **Visitor limit**:
@@ -97,7 +97,7 @@ What one isolate of the Worker keeps for all its invocations: the iTunes and Dee
 _Avoid_: Globals, singletons, app state
 
 **Re-check**:
-Looking again, after a wait, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page, opening it as a Claimed link in the boppin app, or pasting a link to its song; a bop nobody opens is never re-checked.
+Looking again, some time later, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page, opening it as a Claimed link in the boppin app, or pasting a link to its song; a bop nobody opens is never re-checked.
 _Avoid_: Refresh, re-resolve
 
 **Due**:
@@ -117,7 +117,7 @@ What a bop's short link opens, showing the song with a link to it in each music 
 _Avoid_: Share page, song page, result page, bop screen
 
 **Record**:
-boppin's vinyl record, on the first screen and half out of the sleeve on the bop page. It turns through a wait.
+boppin's vinyl record, on the first screen and half out of the sleeve on the bop page.
 _Avoid_: Vinyl, disc, spinner, logo
 
 **Sleeve**:
