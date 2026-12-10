@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Footer links with the Paste box at the bottom: prototype</title>
+<meta name="claude:search" content="A throwaway layout prototype for a music link site's first screen on a phone: where its footer links (privacy policy, which music app links open in) go once its one input box rests at the bottom of the screen. Four placements drawn in phone frames, each in four states, with a live phone and a recommendation. Also called a mobile footer placement study or UI variant comparison.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Four places for boppin.de's footer links on a phone (A under the box, B behind a gear in the top row, C at the end of a
+  page that scrolls, D under the wordmark), switchable with the bar at the bottom, the arrow keys or #a #b #c #d, each in
+  four states, in a phone frame drawn with boppin.de's own styles (website/src/styles.ts) and texts (libs/texts).
+  Built from the prototypes of issues 250 and 255. For https://github.com/IIxauII/boppin/issues/294.
+  Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* VOICE: a working sheet for one owner's pick, plain and exact.
+   IDEA: a contact sheet of phone screens, one row per placement.
+   PICTURE: the live phone, boppin.de's own look inside it.
+   COLOUR and TYPE: the earlier prototypes of this map, so the sheets read as one set.
+   LAYOUT: live phone and its notes first, the sheets, then the recommendation. */
+:root{color-scheme:light dark;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fdecc8;--no:#9b1c1c;--no-bg:#fbe0e0}
+@media (prefers-color-scheme:dark){:root{--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f3c46b;--warn-bg:#3a2a08;--no:#ff9c9c;--no-bg:#3b1414}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 150px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul,ol{margin:0}
+a{color:inherit}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1240px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin-top:10px;max-width:80ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:80ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.stage{display:flex;flex-wrap:wrap;gap:28px;margin-top:24px;padding:24px}
+.livecol{flex:none;display:flex;flex-direction:column;align-items:center;gap:12px}
+.stateline{max-width:340px;font-size:13px;color:var(--mut);text-align:center;font-variant-numeric:tabular-nums}
+.info{flex:1 1 380px;min-width:0}
+.info h3{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+.info .lede{margin-top:6px;color:var(--mut)}
+.rec-badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:4px}
+.info h4{margin:20px 0 6px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.info ul{padding-left:1.15em}
+.info li+li{margin-top:4px}
+.vrow{margin-top:16px;padding:18px 20px 20px}
+.vrow.picked{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.vhead h3{font-size:18px;letter-spacing:-.01em}
+.vhead p{color:var(--mut);font-size:14px;flex:1 1 320px}
+.strip{display:flex;gap:18px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.cell{flex:none;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.cell .cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:209px}
+.cell .cap b{display:block;color:var(--ink);font-weight:600}
+.cell:focus-visible{outline:2px solid var(--acc);outline-offset:4px;border-radius:12px}
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol{margin:10px 0 0;padding-left:1.3em;max-width:90ch}
+.rec li+li{margin-top:8px}
+.rec h3{margin-top:18px;font-size:15px}
+.rec p{margin-top:6px;max-width:90ch}
+.rec .muted{color:var(--mut)}
+table.m{margin-top:10px;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+table.m th,table.m td{padding:5px 14px 5px 0;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+table.m td.n{text-align:right}
+.tblwrap{overflow-x:auto}
+
+.bar{position:fixed;left:50%;bottom:14px;z-index:50;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 16px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:34px;padding:0 11px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:210px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---- The phone. Inside .screen everything is boppin.de's own look, copied from website/src/styles.ts by way of the prototype of issue 250. ---- */
+.phone-wrap{--s:.5;flex:none;width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.phone{width:418px;height:890px;transform:scale(var(--s));transform-origin:0 0;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.livecol .phone-wrap{--s:.8;cursor:pointer}
+.screen{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  --kb:#d2d4da;--key:#fff;--key2:#abb0ba;
+  position:relative;isolation:isolate;width:402px;height:874px;overflow:hidden;border-radius:58px;background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+@media (prefers-color-scheme:dark){.screen{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --kb:#29292c;--key:#6b6b6f;--key2:#47474a}}
+.p{position:absolute}
+.live .p{transition:top .5s cubic-bezier(.2,.8,.2,1),left .5s cubic-bezier(.2,.8,.2,1),width .5s cubic-bezier(.2,.8,.2,1),height .5s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+
+.deck{z-index:0}
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+
+.wm{z-index:1;color:var(--fg)}
+.wm svg{display:block;width:100%;height:auto;fill:currentColor}
+.gear{z-index:2;top:62px;right:16px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+
+.field{z-index:3;left:20px;width:362px;height:64px;display:flex;align-items:center;gap:8px;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px}
+.field.focus{border-color:var(--fg)}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .ph{color:var(--muted)}
+.caret{display:inline-block;width:2px;height:22px;margin:0 1px;vertical-align:-4px;border-radius:1px;background:#0a7aff;animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.field .clear{flex:none;display:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;border-radius:50%;color:var(--muted)}
+.field .clear.show{display:flex}
+.bopping{display:none;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted)}
+.bopping.show{display:inline-flex}
+.bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+
+.suggest{z-index:4;left:20px;width:362px;display:flex;flex-direction:column;padding:0 6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;opacity:0;pointer-events:none}
+.suggest.show{opacity:1}
+.suggest.above{justify-content:flex-end}
+.suggest ul{flex:none;display:flex;flex-direction:column;list-style:none;margin:0;padding:6px 0}
+.suggest.flip ul{flex-direction:column-reverse}
+.song{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:6px 8px;border-radius:10px}
+.song.on{background:var(--fill-strong)}
+.song-cover{flex:none;width:44px;height:44px;border-radius:4px;background:var(--sleeve)}
+.song-text{display:grid;min-width:0}
+.song-title,.song-artist{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.song-title{font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.song-artist{font-size:14px;line-height:1.35;color:var(--muted)}
+
+/* The phone's own parts: drawn by eye, not boppin's. */
+.callout{z-index:5;left:34px;padding:10px 16px;border-radius:12px;background:#2b2b2f;color:#fff;font:500 15px/1 inherit;opacity:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.callout.show{opacity:1}
+.kb{z-index:6;left:0;right:0;bottom:0;padding:52px 5px 0;background:var(--kb);border-radius:30px 30px 0 0;transform:translateY(102%)}
+.live .kb{transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.kb.up{transform:none}
+.kb .acc{display:none;position:absolute;top:8px;right:14px;gap:22px;font-size:22px;color:var(--fg);opacity:.75}
+.kb.web{padding-top:96px}
+.kb.web .acc{display:flex}
+.kb .row{display:flex;justify-content:center;gap:6px;margin-bottom:11px}
+.kb .k{flex:none;width:33.5px;height:43px;border-radius:6px;background:var(--key);display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.kb .k.w{width:44px;margin:0 8px;background:var(--key2);font-size:17px}
+.kb .k.n{width:90px;background:var(--key2);font-size:16px}
+.kb .k.sp{flex:1;width:auto}
+.kb .k.go{width:90px;background:#0a7aff;color:#fff}
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:none;justify-content:center;padding-top:10px;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.status{z-index:8;top:0;left:0;right:0;height:62px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85}
+.thumb{z-index:7;inset:0;pointer-events:none;display:none;
+  background:radial-gradient(circle 400px at 432px 704px,rgba(0,170,95,.22) 0 99.4%,rgba(0,170,95,0) 100%)}
+.thumb.show{display:block}
+@media (prefers-reduced-motion:reduce){.live .p,.live .kb{transition:none}.platter,.caret{animation:none}}
+
+/* The footer's links, the Change menu and the gear's menu: boppin.de's .foot and .switch (website/src/styles.ts). */
+.wfoot{z-index:2;left:16px;width:370px;display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:0 6px;font:400 13px/1.3 inherit;color:var(--muted)}
+.wfoot.mid{justify-content:center}
+.wfoot>span{display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:999px;background:var(--paper)}
+.wfoot .lnk{text-decoration:underline;text-underline-offset:3px}
+.wfoot .lnk.on{color:var(--fg);outline:2px solid var(--fg);outline-offset:-2px}
+.fade{opacity:0;pointer-events:none}
+.menu{z-index:7;width:236px;padding:6px;background:var(--bg);border:1px solid var(--line-strong);border-radius:12px;font-size:15px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:none}
+.menu.show{display:block}
+.menu .h{padding:6px 12px 2px;font-size:13px;color:var(--muted)}
+.menu .it{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border-radius:8px;white-space:nowrap}
+.menu .it.cur{font-weight:600}
+.menu .sep{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.gear.on{border-color:var(--fg);background:var(--fill-strong)}
+.notice{z-index:4;left:20px;width:362px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:14px;background:var(--fill-solid);font-size:15px;line-height:1.4;display:none}
+.notice.show{display:block}
+.shift{z-index:0;left:0;top:0;width:402px;height:874px}
+.live .shift{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.scrollhint{z-index:6;right:6px;width:3px;border-radius:2px;background:var(--fg);opacity:0}
+.scrollhint.show{opacity:.45}
+@media (prefers-reduced-motion:reduce){.live .shift{transition:none}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>Where do boppin.de's footer links go with the Paste box at the bottom?</h1>
+    <p>Four places for the links on a phone, each in four states: <b>just opened</b>, <b>typing with five Suggestions</b>, <b>reaching the links</b> (the Change menu or the end of the page) and <b>after a Change</b>, when boppin.de reloads with its notice.
+      The bar at the bottom switches the reader's language and whether they have a Saved music app: both change what the footer holds.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone. The screen is 402 × 874 pt with Safari's bar at the foot (drawn by eye, 84 pt) and a 371 pt keyboard with Safari's bar on it, as in the prototype of the Paste box's rest.
+      The links, the Change menu and the notice use boppin.de's own sizes and texts; the footer's height is measured from the drawn links, so the German and the Saved music app's lines wrap as they would.
+      Only where boppin.de draws the phone's pick: under 880 px wide, or any width on a touch screen. With a mouse from 880 px the page and its footer stay as today.</p>
+  </header>
+
+  <section class="stage card" aria-label="The live phone">
+    <div class="livecol">
+      <div id="live"></div>
+      <p class="stateline" id="stateline"></p>
+    </div>
+    <div class="info" id="info"></div>
+  </section>
+
+  <h2>Every place, every state</h2>
+  <p class="sub">Click a phone to load it on the live phone above. The bar's options change all of them at once.</p>
+  <div id="sheets"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>C · At the end of a page that scrolls</b>, with the notice after a Change shown in the refusal's place, just above the Paste box.</p>
+    <ol>
+      <li><b>The Paste box rests on the page's bottom line, as the boppin apps' does on theirs, for every reader.</b> In A it rests 70 pt higher than the page's bottom line, and how much higher depends on the reader: 114 pt with a Saved music app, as the footer wraps to two rows (in English and in German alike). The map is about the box in thumb's reach; A gives part of it back, and by an amount no one picks.</li>
+      <li><b>The footer stays as it is on every other page of boppin.de</b>: the same links, the same words, the Change menu still a <code>&lt;details&gt;</code> that works without script, and the privacy link one tap away and named in full. B puts it two taps away behind an unnamed gear.
+        German guidance on a privacy policy's link asks for one that is plainly named and reached in one or at most two clicks from every page (practice from advice sites and the Hamburg data protection authority's note for site owners, not a statute or a ruling on menus; see the sources below). C keeps today's footer, so nothing changes there.</li>
+      <li><b>The first screen is the boppin apps' screen, minus the gear</b>: the wordmark alone at rest, and alone in the top row while the keyboard is up. On boppin.de nothing else would go there.</li>
+      <li><b>It costs the script almost nothing.</b> The keyboard ride picked in <i>Does a Paste box that rides the keyboard hold up on boppin.de in phone browsers?</i> already scrolls the page back to the top once when the keyboard comes; here the page also scrolls at rest, by the footer's height.</li>
+    </ol>
+    <h3>What C costs</h3>
+    <p><b>Nothing on the first screen says there is more below.</b> Someone who wants "Change" or the privacy policy has to try scrolling. The privacy policy is still linked from every Bop page's footer, and a Saved music app also stops from a Bop page ("Stop auto-opening").</p>
+    <p><b>The page scrolls by under 120 pt.</b> In Safari on an iPhone a scroll can shrink Safari's bar, and the record and the box are placed from the screen's height today (<code>dvh</code>): the build places them from the height with the bar shown (<code>svh</code>), so they don't jump while scrolling. To check on the owner's iPhone before the build merges.</p>
+    <p><b>The record scrolls with the page</b> (drawn so), where today it is fixed to the screen: fixed, it would slide off the box's foot as the box scrolls up.</p>
+    <h3>Why not the others</h3>
+    <p><b>A · Under the box</b> keeps every link in sight, and costs the box 70 to 114 pt of reach, depending on whether the reader has a Saved music app. It is what the earlier prototype drew without asking.</p>
+    <p><b>B · Behind a gear in the top row</b> is the boppin apps' screen exactly, and so the strongest under "every build alike". But it puts the privacy policy two taps deep behind an unnamed icon, hides where links open, and has boppin.de offer a Saved music app from the first screen, which today only a Bop page does: three changes for one gear.</p>
+    <p><b>D · Under the wordmark</b> keeps everything in sight with the box low, but crowds the wordmark, lies over the record's top edge, and in German needs two rows there. It puts the least-used links in the first thing anyone reads.</p>
+    <h3>Decided along the way, for every place</h3>
+    <p>While the keyboard is up the links are under it, or gone with the wordmark: none of the four keeps them in sight then. The notice after a Change ("Links now open in Apple Music.") shows in the refusal's note's place, just above the box, and goes once the box is tapped; today it shows under the box.</p>
+    <p class="muted">Sources for point 2, from advice sites and an authority, not a statute or a ruling: <a href="https://datenschutz-hamburg.de/fileadmin/user_upload/HmbBfDI/Datenschutz/Informationen/2023-04-Information_Webseitenbetreiber_innen.pdf">the Hamburg data protection authority's note for site owners (2023)</a>, <a href="https://www.e-recht24.de/impressum/4911-impressum-2-klicks.html">eRecht24 on the two-click practice</a>, <a href="https://www.e-recht24.de/datenschutz/7679-vorsicht-abmahnung-versteckte-datenschutzerklaerungen-sind-abmahnfaehig.html">eRecht24 on hidden privacy policies</a>.</p>
+  </section>
+</div>
+
+<nav class="bar" aria-label="Prototype controls">
+  <div class="grp">
+    <button type="button" id="prev" aria-label="Previous place">←</button>
+    <span class="vname" id="vname"></span>
+    <button type="button" id="next" aria-label="Next place">→</button>
+  </div>
+  <div class="grp"><span class="lab">State</span><div class="seg" id="states"></div><button type="button" id="play">▶ Play</button></div>
+  <div class="grp"><span class="lab">Language</span><div class="seg" data-opt="lang"><button type="button" data-v="en">English</button><button type="button" data-v="de">German</button></div></div>
+  <div class="grp"><span class="lab">Saved music app</span><div class="seg" data-opt="saved"><button type="button" data-v="none">none</button><button type="button" data-v="spotify">Spotify</button></div></div>
+  <div class="grp"><div class="seg" data-opt="thumb"><button type="button" data-v="off">no reach</button><button type="button" data-v="on">show thumb's reach</button></div></div>
+</nav>
+
+<template id="phone-tpl">
+  <div class="phone-wrap"><div class="phone"><div class="screen">
+    <div class="p shift">
+      <div class="p deck"><div class="disc"><div class="platter"><svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg></div><div class="sheen"></div></div></div>
+      <div class="p wm"><svg viewBox="0 -838 3030 988" aria-hidden="true"><path d="M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z"/><path fill-rule="evenodd" d="M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z"/></svg></div>
+      <div class="p wfoot"></div>
+      <div class="p notice"></div>
+      <div class="p field"><span class="in"></span><span class="clear"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span></div>
+      <div class="p suggest"><ul></ul></div>
+      <div class="p menu"></div>
+    </div>
+    <div class="p gear"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+    <div class="p kb"><div class="acc"><span>‹</span><span>›</span><span>✓</span></div></div>
+    <div class="p safari"><span>boppin.de</span></div>
+    <div class="p scrollhint"></div>
+    <div class="p thumb"></div>
+    <div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>
+    <div class="p home"></div>
+  </div></div></div>
+</template>
+
+<script>
+{
+// Points. Screen, top safe area and the keyboard with Safari's bar on it: as in the prototype of issue 250.
+const W = 402, H = 874, TOP = 62, BOX = 64, PANEL = 292, WM_W = 222, WM_H = 72, SAFARI = 84, KB = 371;
+const PAGE = H - SAFARI, K = H - KB;
+
+// libs/texts/en.json and de.json; the music apps in the Catalog's order (libs/catalog/src/catalog.ts).
+const T = {
+  en: { privacy: "Privacy policy and terms", opens: (a) => "Links open in " + a, change: "Change", menu: "Open links in", ask: "Ask each time", switched: (a) => "Links now open in " + a + ".", settings: "Settings", ph: "Paste a link or search" },
+  de: { privacy: "Datenschutzerklärung und Nutzungsbedingungen", opens: (a) => "Links öffnen sich in " + a, change: "Ändern", menu: "Links öffnen in", ask: "Jedes Mal fragen", switched: (a) => "Links öffnen sich jetzt in " + a + ".", settings: "Einstellungen", ph: "Link einfügen oder suchen" }
+};
+const APPS = ["Spotify", "Apple Music", "Deezer", "YouTube Music", "Tidal", "Amazon Music", "SoundCloud", "Qobuz", "Audiomack", "QQ Music", "Bandcamp"];
+const SONGS = [["Blinding Lights", "The Weeknd"], ["Blinding Lights", "Emily Dawn"], ["Blinding Lights (Country Version)", "Tebey"], ["Blinding Lights (Acoustic Version)", "Victoria Voss"], ["Blinding Lights", "Loi"]];
+const STATES = [
+  { name: "Just opened", note: "No keyboard, nothing typed." },
+  { name: "Typing, five Suggestions", note: "“blinding li” typed; the box rides the keyboard, the best match next to it." },
+  { name: "Reaching the links", note: "Where the links are when someone goes for them: the Change menu open, or the page scrolled to its end." },
+  { name: "After a Change", note: "Apple Music was picked in the Change menu; boppin.de reloads the first page with its notice." }
+];
+const ORDER = ["a", "b", "c", "d"];
+const VARIANTS = {
+  a: {
+    name: "A · Under the box",
+    lede: "The footer's links stay on the screen's bottom line, under the box, as the earlier prototype drew them. The box rests above them.",
+    moves: ["At rest: the links on the bottom line, the box 12 pt above the footer.", "Keyboard up: the box rides it, the links stay under the keyboard.", "Change opens its menu upwards, over the box, as today."],
+    pro: ["Every link in sight on the first screen, named in full, one tap away.", "The footer is today's, unchanged: no new behaviour, no script."],
+    con: ["The box rests 70 pt above the page's bottom line, out of the reach the map is for.", "How much higher depends on the reader: 114 pt with a Saved music app, when the footer wraps to two rows.", "The record shrinks with the box's rest: less of it shows above the box."]
+  },
+  b: {
+    name: "B · Behind a gear in the top row",
+    lede: "A gear top right, where the boppin apps have Settings. It opens a menu with where links open and the privacy policy. The box rests on the page's bottom line, as the boppin apps' does on theirs.",
+    moves: ["At rest: wordmark and gear, the box on the bottom line.", "Keyboard up: the wordmark shrinks into the top row beside the gear, exactly as in the boppin apps.", "The gear opens a menu downwards: Open links in, the music apps, then the privacy policy."],
+    pro: ["The boppin apps' first screen, gear and all: the most alike.", "The box rests on the page's bottom line, as the boppin apps' does on theirs, for every reader.", "Answers the ticket's “what does the top row hold” with the boppin apps' answer."],
+    con: ["The privacy policy is two taps deep, behind an icon with no name on it.", "Where links open is no longer in sight.", "New behaviour: boppin.de would offer a Saved music app from its first page, which today only a Bop page does."]
+  },
+  c: {
+    name: "C · At the end of a page that scrolls", rec: true,
+    lede: "The first screen is the boppin apps' screen without the gear. The footer, as today, sits under it: a scroll of under 120 pt brings it up above Safari's bar.",
+    moves: ["At rest: the wordmark alone, the box on the bottom line, the footer under the fold.", "Keyboard up: the page is held at the top, as the keyboard ride already does; the wordmark alone in the top row.", "Scrolled: everything moves up by the footer's height, the record with it."],
+    pro: ["The box rests on the page's bottom line, as the boppin apps' does on theirs, for every reader.", "The footer is today's, the same as on every other page of boppin.de: named in full, one tap away, no script.", "The top row needs nothing new."],
+    con: ["Nothing on the first screen says there is more below.", "Safari's bar can shrink while the page scrolls: the build places the record and the box from the height with the bar shown, so nothing jumps.", "The record scrolls with the page, where it is fixed to the screen today."]
+  },
+  d: {
+    name: "D · Under the wordmark",
+    lede: "The links move to the top, centred under the big wordmark, in the empty upper part of the first screen. They leave with the wordmark when the keyboard comes.",
+    moves: ["At rest: the links under the wordmark, over the record's top edge.", "Keyboard up: they fade as the wordmark shrinks into the top row.", "Change opens its menu downwards."],
+    pro: ["Every link in sight and named, with the box on the page's bottom line.", "No scrolling and no menu to find them."],
+    con: ["The least-used links sit right under the wordmark, the first thing anyone reads.", "They lie over the record's top edge, and in German wrap to two rows there.", "Far from the thumb (rarely needed, but a stretch when they are), and the Change menu, opening downwards from there, runs under Safari's bar."]
+  }
+};
+
+const opts = { lang: "en", saved: "none", thumb: "off" };
+const cur = { v: "c", s: 0 };
+const $ = (n, c) => n.querySelector(c);
+function px(node, styles) { for (const k in styles) node.style[k] = styles[k] + "px"; }
+
+function makePhone() {
+  const node = document.getElementById("phone-tpl").content.firstElementChild.cloneNode(true);
+  $(node, ".suggest ul").innerHTML = SONGS.map((song, i) => '<li class="song' + (i === 0 ? " on" : "") + '"><span class="song-cover"></span><span class="song-text"><span class="song-title">' + song[0] + '</span><span class="song-artist">' + song[1] + "</span></span></li>").join("");
+  const key = (c, cls) => '<span class="k ' + (cls || "") + '">' + c + "</span>";
+  const row = (inner) => '<div class="row">' + inner + "</div>";
+  const keys = (s) => s.split("").map((c) => key(c)).join("");
+  $(node, ".kb").insertAdjacentHTML("beforeend", row(keys("qwertyuiop")) + row(keys("asdfghjkl")) + row(key("⇧", "w") + keys("zxcvbnm") + key("⌫", "w")) + row(key("123", "n") + key("", "sp") + key("→", "go")));
+  return node;
+}
+
+// What a footer or a menu holds, for this reader. After a Change the saved music app is Apple Music.
+function reader(s) {
+  const t = T[opts.lang];
+  const saved = s === 3 ? "Apple Music" : opts.saved === "none" ? null : "Spotify";
+  return { t, saved };
+}
+function footHtml(t, saved, open) {
+  return '<span class="lnk' + (open && !saved ? " on" : "") + '">' + t.privacy + "</span>" + (saved ? "<span>" + t.opens(saved) + '</span><span class="lnk' + (open ? " on" : "") + '">' + t.change + "</span>" : "");
+}
+function changeMenuHtml(t, saved) {
+  return APPS.filter((a) => a !== saved).map((a) => '<div class="it">' + a + "</div>").join("") + '<div class="it sep">' + t.ask + "</div>";
+}
+function gearMenuHtml(t, saved) {
+  return '<div class="h">' + t.menu + "</div>" + APPS.map((a) => '<div class="it' + (a === saved ? " cur" : "") + '">' + a + (a === saved ? " ✓" : "") + "</div>").join("") +
+    '<div class="it' + (saved ? "" : " cur") + '">' + t.ask + (saved ? "" : " ✓") + '</div><div class="it sep" style="text-decoration:underline;text-underline-offset:3px;white-space:normal;line-height:1.25">' + t.privacy + "</div>";
+}
+
+function apply(node, v, s) {
+  const { t, saved } = reader(s);
+  const foot = $(node, ".wfoot"), shift = $(node, ".shift"), menu = $(node, ".menu"), notice = $(node, ".notice");
+  const kb = s === 1, reach = s === 2, after = s === 3;
+  foot.innerHTML = footHtml(t, saved, reach && v !== "c" && v !== "b");
+  foot.classList.toggle("mid", v === "d");
+  const fh = foot.offsetHeight || 44;
+  // The box's rest: over the footer in A, on the page's bottom line (as in the boppin apps) in the others.
+  const rest = v === "a" ? PAGE - 14 - fh - 24 - BOX : PAGE - 12 - BOX;
+  const d = Math.min(480, rest + 24 - 300);
+  const rec = { x: W - d * 0.7, y: rest + 24 - d, d: d };
+  let box = kb ? K - 8 - BOX : rest;
+  const big = { l: (W - WM_W) / 2, t: 168, w: WM_W }, small = { l: (W - 110) / 2, t: TOP + 4, w: 110 };
+  const wm = kb ? small : big;
+  let footTop, scroll = 0;
+  if (v === "a") footTop = PAGE - 14 - fh;
+  else if (v === "c") footTop = PAGE + 12;
+  else if (v === "d") footTop = big.t + WM_H + 10;
+  if (v === "c" && reach) scroll = fh + 26;
+  px($(node, ".deck"), { left: rec.x, top: rec.y, width: rec.d, height: rec.d });
+  px($(node, ".wm"), { left: wm.l, top: wm.t, width: wm.w });
+  px($(node, ".field"), { top: box });
+  $(node, ".field").classList.toggle("focus", kb);
+  $(node, ".in").innerHTML = kb ? 'blinding li<span class="caret"></span>' : after ? '<span class="ph">' + t.ph + "</span>" : '<span class="ph">' + t.ph + "</span>";
+  $(node, ".clear").classList.toggle("show", kb);
+  const panel = $(node, ".suggest");
+  if (kb) { const top = Math.max(TOP + 52, box - 8 - PANEL); px(panel, { top: top, height: box - 8 - top }); }
+  panel.classList.toggle("show", kb);
+  panel.classList.add("above", "flip");
+  if (v === "b") { foot.style.display = "none"; }
+  else { foot.style.display = ""; px(foot, { top: footTop }); }
+  foot.classList.toggle("fade", kb && v === "d");
+  const gear = $(node, ".gear");
+  gear.style.display = v === "b" ? "" : "none";
+  gear.classList.toggle("on", reach && v === "b");
+  gear.setAttribute("title", t.settings);
+  // The menus: Change opens upward from the bottom line in A, downward from the top in D; the gear's downward.
+  menu.classList.toggle("show", reach && (v === "b" || ((v === "a" || v === "d") && !!saved)));
+  if (reach && v === "b") { menu.innerHTML = gearMenuHtml(t, saved); px(menu, { top: TOP + 52, left: W - 16 - 236 }); }
+  else if (reach && saved && (v === "a" || v === "d")) {
+    menu.innerHTML = changeMenuHtml(t, saved);
+    const mh = menu.offsetHeight;
+    const ch = foot.lastElementChild.getBoundingClientRect(), fr = foot.getBoundingClientRect(), scale = fr.width / foot.offsetWidth || 1;
+    const right = 16 + (ch.right - fr.left) / scale;
+    px(menu, { left: Math.max(8, right - 236), top: v === "a" ? footTop + (ch.top - fr.top) / scale - 6 - mh : footTop + (ch.bottom - fr.top) / scale + 6 });
+  }
+  notice.textContent = t.switched("Apple Music");
+  notice.classList.toggle("show", after);
+  if (after) px(notice, { top: box - 8 - notice.offsetHeight });
+  shift.style.transform = "translateY(" + -scroll + "px)";
+  const hint = $(node, ".scrollhint");
+  hint.classList.toggle("show", v === "c" && reach);
+  px(hint, { top: TOP + 10 + scroll * 0.9, height: Math.max(40, (H - TOP) * H / (H + fh + 26) - 20) });
+  const k = $(node, ".kb");
+  k.style.height = KB + "px";
+  k.classList.add("web");
+  k.classList.toggle("up", kb);
+  $(node, ".safari").style.display = kb ? "none" : "flex";
+  $(node, ".thumb").classList.toggle("show", opts.thumb === "on");
+  return { box, fh, rest, rec, scroll, footTop };
+}
+
+const live = makePhone();
+live.classList.add("live");
+document.getElementById("live").appendChild(live);
+function fitLive() { live.style.setProperty("--s", Math.max(0.5, Math.min(0.8, (window.innerHeight - 190) / 890)).toFixed(3)); }
+fitLive();
+window.addEventListener("resize", fitLive);
+
+const cells = [];
+ORDER.forEach((v) => {
+  const V = VARIANTS[v], row = document.createElement("section");
+  row.className = "vrow card"; row.dataset.v = v;
+  row.innerHTML = '<div class="vhead"><h3>' + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + "</h3><p>" + V.lede + '</p></div><div class="strip"></div>';
+  STATES.forEach((state, s) => {
+    const cell = document.createElement("button");
+    cell.type = "button"; cell.className = "cell";
+    cell.setAttribute("aria-label", V.name + ", " + state.name + ": load on the live phone");
+    const phone = makePhone();
+    cell.appendChild(phone);
+    cell.insertAdjacentHTML("beforeend", '<p class="cap"><b>' + (s + 1) + " · " + state.name + "</b></p>");
+    cell.addEventListener("click", () => { select(v, s); document.querySelector(".stage").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    $(row, ".strip").appendChild(cell);
+    cells.push({ node: phone, v: v, s: s });
+  });
+  document.getElementById("sheets").appendChild(row);
+});
+document.getElementById("states").innerHTML = STATES.map((state, s) => '<button type="button" data-s="' + s + '" title="' + state.name + '">' + (s + 1) + "</button>").join("");
+
+function render() {
+  const V = VARIANTS[cur.v], L = apply(live, cur.v, cur.s);
+  cells.forEach((c) => apply(c.node, c.v, c.s));
+  document.getElementById("vname").textContent = V.name;
+  const appRest = PAGE - 12 - BOX;
+  const what = cur.v === "b" ? "behind the gear" : cur.v === "c" ? "under the fold, " + Math.round(L.fh + 26) + " pt of scroll" : Math.round(L.fh / 44) + " row" + (L.fh > 50 ? "s" : "") + " of links";
+  document.getElementById("stateline").innerHTML = "<b>" + V.name + "</b> · state " + (cur.s + 1) + " of 4: " + STATES[cur.s].name + ". " + STATES[cur.s].note +
+    "<br>Box at rest " + Math.round(L.rest) + "–" + Math.round(L.rest + BOX) + " pt of " + H + (L.rest < appRest ? ", " + Math.round(appRest - L.rest) + " pt above the page's bottom line" : ", on the page's bottom line, 12 pt above Safari's bar") + " · links: " + what + ".";
+  const list = (items) => "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>";
+  document.getElementById("info").innerHTML = "<h3>" + V.name + (V.rec ? '<span class="rec-badge">recommended</span>' : "") + '</h3><p class="lede">' + V.lede + "</p>" +
+    "<h4>Where things go</h4>" + list(V.moves) + "<h4>For</h4>" + list(V.pro) + "<h4>Against</h4>" + list(V.con);
+  document.querySelectorAll("#states button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.s === cur.s)));
+  document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(opts[seg.dataset.opt] === b.dataset.v))));
+  document.querySelectorAll(".vrow").forEach((r) => r.classList.toggle("picked", r.dataset.v === cur.v));
+}
+
+let timer = null;
+function stop() { if (timer) { clearInterval(timer); timer = null; document.getElementById("play").textContent = "▶ Play"; } }
+function select(v, s) {
+  stop(); cur.v = v; if (s !== undefined) cur.s = s;
+  try { if (location.hash !== "#" + v) location.hash = v; } catch (e) {}
+  render();
+}
+function step(by) { select(ORDER[(ORDER.indexOf(cur.v) + by + ORDER.length) % ORDER.length]); }
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.getElementById("states").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(cur.v, +b.dataset.s); });
+document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) { opts[seg.dataset.opt] = b.dataset.v; render(); } }));
+live.addEventListener("click", () => select(cur.v, (cur.s + 1) % 4));
+document.getElementById("play").addEventListener("click", function () {
+  if (timer) { stop(); return; }
+  cur.s = 0; render();
+  this.textContent = "■ Stop";
+  timer = setInterval(() => { cur.s = (cur.s + 1) % 4; render(); }, 1800);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key >= "1" && e.key <= "4") select(cur.v, +e.key - 1);
+});
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VARIANTS[v] && v !== cur.v) { cur.v = v; render(); } });
+const first = location.hash.slice(1);
+if (VARIANTS[first]) cur.v = first;
+render();
+}
+</script>
+</body>
+</html>
