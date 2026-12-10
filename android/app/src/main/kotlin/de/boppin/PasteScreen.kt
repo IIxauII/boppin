@@ -185,7 +185,7 @@ private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Uni
             keyboardActions = KeyboardActions(onGo = { onGo() }),
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(stringResource(R.string.pasteBoxPlaceholder), color = Color(0xFFE6E6E6), fontSize = 17.sp)
+                    if (text.isEmpty()) Text(stringResource(R.string.pasteBoxPlaceholder), color = BoppinColors.muted, fontSize = 17.sp)
                     field()
                 }
             },
