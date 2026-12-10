@@ -102,7 +102,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheShareEntryTakingAWhileThenGivingUp() {
         let app = shareEntry("bop/v1/bops/answers-after-20-s")
         // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
-        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
+        XCTAssertTrue(app.staticTexts["A music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
         capture("share-entry-waiting", of: app)

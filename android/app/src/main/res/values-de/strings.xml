@@ -25,6 +25,10 @@
     <string name="appTooOld">Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen.</string>
     <string name="noConnection">Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal.</string>
     <string name="tryAgain">Noch mal versuchen</string>
+    <string name="takingAWhile">Eine Musik-App braucht gerade etwas länger.</string>
+    <string name="boppinTakingAWhile">boppin braucht gerade etwas länger.</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="openingIn">Wird in %1$s geöffnet</string>
     <!-- %1$s is {musicApps}. -->
     <string name="pasteInsteadSongLink">Füg einen Songlink von %1$s ein.</string>
     <!-- %1$s is {musicApps}. -->
