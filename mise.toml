@@ -11,6 +11,8 @@ config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/
 # Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
 # of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
 affected_ignore = ["*.md", "!website/public/**", "!ios/*/**", "!android/*/**"]
+# A folder's own tools are locked in the root mise.lock too, the default from mise 2027.6.0.
+lockfile = true
 
 # The root package.json would make the root a project that owns every file outside the others,
 # such as the deploy workflow or mise.lock. Out of the graph, such a file belongs to no project,
