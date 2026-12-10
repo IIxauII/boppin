@@ -17,7 +17,7 @@ private val smallPhone = PasteScreenLayout.Screen(width = 360.dp, height = 568.d
 private val phoneOnItsSide = PasteScreenLayout.Screen(width = 863.dp, height = 388.dp)
 
 /** Five Suggestions of two lines each: 56 dp a row, and the panel's 6 dp padding and 1 dp border above and below. */
-private val fiveSuggestions = 5 * 56.dp + 14.dp
+private val fiveSuggestions = 56.dp * 5 + 14.dp
 
 private fun assertRecord(x: Dp, y: Dp, diameter: Dp, record: PasteScreenLayout.Record) {
     assertEquals(x.value, record.x.value, 0.01f)
