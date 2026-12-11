@@ -1,0 +1,17 @@
+{
+  "byHand": "A Suggestion whose song takes 20 s to bop, for a picture of a pick's wait with the song's cover as the record's label: its link names the stand-in's held answer, which no music app's link can. A UI test types `stand-in.test/paste/v1/suggestions/a-song-that-takes-a-while` to reach it.",
+  "request": "POST /api/v1/suggestions",
+  "status": 200,
+  "body": {
+    "kind": "words",
+    "songs": [
+      {
+        "link": "https://stand-in.test/bop/v1/bops/answers-after-20-s",
+        "title": "Never Gonna Give You Up",
+        "artist": "Rick Astley",
+        "album": null,
+        "cover": "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"
+      }
+    ]
+  }
+}

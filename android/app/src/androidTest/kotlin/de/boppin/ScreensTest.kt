@@ -11,8 +11,10 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -97,12 +99,15 @@ class ScreensTest {
     }
 
     /**
-     * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, and no words on the screen; the record
-     * tells a screen reader "bopping". The stand-in holds the answer 20 s, so the picture is taken well before the
-     * give-up at 15 s. The system's Back then stops the wait and stays in boppin, the paste back in full ink.
+     * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, the wordmark small in the top row and
+     * no words on the screen; the record waits in the middle, at the sleeve's height, and tells a screen reader
+     * "bopping". In a large window it waits in the middle of the window. The stand-in holds the answer 20 s, so the
+     * picture is taken well before the give-up at 15 s. The system's Back then stops the wait and stays in boppin, the
+     * paste back in full ink.
      */
     @Test
     @LargestText
+    @WideWindow
     fun aWaitWithThePasteBoxHoldingThePaste() {
         paste("bop/v1/bops/answers-after-20-s")
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
@@ -117,7 +122,30 @@ class ScreensTest {
         assertTrue("boppin was left", !compose.activity.isFinishing)
     }
 
-    /** The note just above the box at its rest, the wordmark at its rest, and no Try again: trying again can't help. */
+    /**
+     * A picked Suggestion's wait: the song's cover is the record's label from the pick, and the box holds the typed
+     * words, greyed. They name the stand-in's hand-written Suggestion whose song is held 20 s
+     * (`../libs/paste/answers/by-hand/v1/suggestions/a-song-that-takes-a-while.json`).
+     */
+    @Test
+    @LargestText
+    fun aWaitWithAPickedSuggestionsCoverAsTheLabel() {
+        val box = compose.onNodeWithTag("paste-box")
+        box.performClick()
+        waitForTheKeyboard()
+        box.performTextInput("stand-in.test/paste/v1/suggestions/a-song-that-takes-a-while")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.onNodeWithText("Never Gonna Give You Up").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        waitForTheKeyboardToGo()
+        compose.capture("paste-box-wait-pick")
+        if (picturesOnly) return
+
+        shell("input keyevent KEYCODE_BACK")
+        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+    }
+
+    /** The note just above the box at its rest, the record and the wordmark back at their rest, and no Try again: trying again can't help. */
     @Test
     @LargestText
     fun aRefusalAboveThePasteBox() {
@@ -138,14 +166,20 @@ class ScreensTest {
         compose.capture("paste-box-refusal-try-again")
     }
 
+    /**
+     * The Maker's Bop page once the record has landed: one record, half out of the sleeve, the Paste box gone. In a large
+     * window, in the left column's sleeve.
+     */
     @Test
     @LargestText
     @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("paste-box"), 5_000)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
+        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
         compose.capture("bop-page-maker")
     }
 

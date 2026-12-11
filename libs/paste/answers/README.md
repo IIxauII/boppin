@@ -23,5 +23,6 @@ its code (`not-a-source-music-app.json` is `notASourceMusicApp`). `canRetry` is 
 `{ "error", "canRetry" }`, the message in the reader's language and whether the page draws Try again.
 
 `saved/` is written by the Worker's tests and never edited by hand; `by-hand/` holds hand-written
-answers, marked `"byHand"`: "Update boppin" and a code no boppin app knows. "Saved answers" in the
+answers, marked `"byHand"`: "Update boppin", a code no boppin app knows, and a Suggestion whose song
+takes 20 s to bop, for a UI test's picture of a pick's wait. "Saved answers" in the
 root `CLAUDE.md` says how both work and how to rewrite the saved ones on purpose.

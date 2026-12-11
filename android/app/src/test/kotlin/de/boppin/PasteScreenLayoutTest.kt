@@ -46,6 +46,16 @@ class PasteScreenLayoutTest {
         assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
     }
 
+    /** The keyboard has dropped and the box is at its rest; the record has risen to wait (`RecordFlight`). */
+    @Test
+    fun duringAWaitTheWordmarkIsSmallInTheTopRowAndTheBoxAtItsRest() {
+        val layout = PasteScreenLayout(phone, keyboard = 0.dp, waiting = true)
+        assertEquals(PasteScreenLayout.Wordmark.TopRow, layout.wordmark)
+        assertEquals(24.dp, layout.wordmarkCenter)
+        assertEquals(12.dp, layout.boxPadding)
+        assertEquals(PasteScreenLayout(phone, keyboard = 0.dp).record, layout.record)
+    }
+
     @Test
     fun withTheKeyboardUpTheBoxRidesItWholeAndTheWordmarkShrinksIntoTheTopRow() {
         val layout = PasteScreenLayout(phone, keyboard = 280.dp)

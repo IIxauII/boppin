@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A cover a Screens run shows wherever a music app's would load (`loadedCover` in BopPage.kt), so its pictures show
+     a cover as the record's label and in the sleeve, and compare from run to run. It is no music app's. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <path
+        android:fillColor="#FF234E5C"
+        android:pathData="M0,0h120v120h-120z" />
+    <path
+        android:fillColor="#FFF2A65A"
+        android:pathData="M44,60m-34,0a34,34 0,1 1,68 0a34,34 0,1 1,-68 0" />
+    <path
+        android:fillColor="#FFF4EAD5"
+        android:pathData="M0,92h120v10h-120z" />
+    <path
+        android:fillColor="#FFE05A47"
+        android:pathData="M86,18h20v20h-20z" />
+</vector>

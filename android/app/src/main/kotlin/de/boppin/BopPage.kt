@@ -69,6 +69,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -101,7 +103,8 @@ import kotlin.math.roundToInt
  * A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album beside
  * Copy and Share, then the music apps with the Saved music app first, cut at `shown`, the rest behind More apps, and
  * the footer. `saved` is the Saved music app's id, null for Ask each time. From [TWO_COLUMNS_FROM] wide the cover and
- * the rest stand side by side.
+ * the rest stand side by side. A record that flew in from the first screen is handed over (`handover`); without one the
+ * page's own record slides out of the sleeve.
  */
 @Composable
 fun BopPage(
@@ -111,16 +114,21 @@ fun BopPage(
     openSettings: () -> Unit,
     openHowToShare: () -> Unit,
     opened: (MusicApp) -> Unit,
+    handover: RecordHandover? = null,
     bottom: @Composable () -> Unit,
 ) {
     val passOn = remember(bop) { PassOn(bop) }
     val order = remember(bop, saved) { MusicAppOrder(bop, saved) }
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+    // Opaque, so the first screen the predictive back gesture shows under it never shows through.
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         BoxWithConstraints(Modifier.weight(1f)) {
             // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
             val twoColumns = maxWidth >= TWO_COLUMNS_FROM
             BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
-                CoverAndRecord(bop, passOn, twoColumns)
+                CoverAndRecord(bop, passOn, twoColumns, handover)
                 BopPageInfo(bop, passOn, order, maker, twoColumns, opened)
                 BopPageFooter(openSettings, openHowToShare)
             }
@@ -129,6 +137,13 @@ fun BopPage(
         bottom()
     }
 }
+
+/**
+ * The first screen's record, flying into this page's sleeve, handed to the page's own: until `shown` the page draws none
+ * and tells `sleeveAt` where its sleeve is, for the flying one to land half out of it and stay behind it. Then the page's
+ * record shows where the flying one ended, on the same `turntable`, so it goes on at the same angle.
+ */
+class RecordHandover(val turntable: Turntable, val shown: Boolean, val sleeveAt: (LayoutCoordinates) -> Unit)
 
 /** boppin.de's `@media (min-width:880px)`: the width from which its Bop page is in two columns. */
 val TWO_COLUMNS_FROM = 880.dp
@@ -144,9 +159,9 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
         val (cover, info, footer) = measurables
         val width = constraints.maxWidth
         if (!twoColumns) {
-            val column = minOf(width, 468.dp.roundToPx()) - 2 * 20.dp.roundToPx()
+            val column = SleeveSizes.oneColumn(width.toDp()).roundToPx()
             val left = (width - column) / 2
-            val gap = 28.dp.roundToPx()
+            val gap = SleeveSizes.ONE_COLUMN_TOP.roundToPx()
             val coverPlaced = cover.measure(Constraints.fixedWidth(column))
             val infoPlaced = info.measure(Constraints.fixedWidth(column))
             val footerPlaced = footer.measure(Constraints.fixedWidth(column))
@@ -159,15 +174,15 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
                 footerPlaced.place(left, footerTop)
             }
         }
-        val gap = 150.dp.roundToPx()
-        val column = minOf(400.dp.roundToPx(), (minOf(width, 1040.dp.roundToPx()) - 2 * 32.dp.roundToPx() - gap) / 2)
+        val gap = SleeveSizes.TWO_COLUMNS_GAP.roundToPx()
+        val column = SleeveSizes.twoColumns(width.toDp()).roundToPx()
         val left = (width - 2 * column - gap) / 2
         val coverPlaced = cover.measure(Constraints.fixedWidth(column))
         val infoPlaced = info.measure(Constraints.fixedWidth(column))
         val footerPlaced = footer.measure(Constraints.fixedWidth(width))
         val row = maxOf(coverPlaced.height, infoPlaced.height)
-        val top = 48.dp.roundToPx()
-        val bottom = 16.dp.roundToPx()
+        val top = SleeveSizes.TWO_COLUMNS_TOP.roundToPx()
+        val bottom = SleeveSizes.TWO_COLUMNS_BOTTOM.roundToPx()
         val height = maxOf(constraints.minHeight, top + row + bottom + footerPlaced.height)
         val rowTop = top + (height - footerPlaced.height - top - bottom - row) / 2
         layout(width, height) {
@@ -211,41 +226,46 @@ private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: B
 
 /**
  * boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the link
- * and slides the record further out, turning fast, or back.
+ * and slides the record further out, turning fast, or back. Its sizes are [SleeveSizes]'s.
  */
 @Composable
-private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean) {
+private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handover: RecordHandover?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cover = loadedCover(bop.cover)
     var spinning by remember { mutableStateOf(false) }
     var copies by remember { mutableIntStateOf(0) }
-    // Slides out from behind the sleeve as on boppin.de, except in a Screens run. The system's animator scale shortens
-    // it, to nothing when animations are off.
-    val out = remember { Animatable(if (BuildConfig.SCREENS_RUN) RECORD_OUT else 0f) }
-    LaunchedEffect(Unit) { out.animateTo(RECORD_OUT, tween(durationMillis = 900, delayMillis = 150, easing = slideEasing)) }
+    val ownTurntable = remember { Turntable() }
+    // Slides out from behind the sleeve as on boppin.de, except in a Screens run or where the record flew in. The
+    // system's animator scale shortens it, to nothing when animations are off.
+    val out = remember { Animatable(if (BuildConfig.SCREENS_RUN || handover != null) SleeveSizes.OUT else 0f) }
+    LaunchedEffect(Unit) { out.animateTo(SleeveSizes.OUT, tween(durationMillis = 900, delayMillis = 150, easing = slideEasing)) }
     val description =
         bop.album?.let { stringResource(R.string.coverOf, it) } ?: stringResource(R.string.coverArtFor, bop.title)
     val copyLink = stringResource(R.string.copyLink)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // boppin.de's `min(76%, 300px)` of the page's column, moved left by a tenth so the record has room; in two
-        // columns the whole column, the record out in the gap.
-        val side = if (twoColumns) minOf(maxWidth, 400.dp) else minOf(maxWidth * 0.76f, 300.dp)
-        val record = side * 0.94f
-        Box(Modifier.align(Alignment.TopCenter).offset(x = if (twoColumns) 0.dp else -side * 0.1f).size(side)) {
-            TurningRecord(
-                playing = spinning,
-                label = cover,
-                tappable = false,
-                modifier =
-                    Modifier
-                        .offset { IntOffset(((side * 0.03f + record * out.value).toPx()).roundToInt(), (side * 0.03f).toPx().roundToInt()) }
-                        .size(record),
-            )
+        // In two columns the record is out in the gap.
+        val side = SleeveSizes.side(maxWidth, twoColumns)
+        val record = SleeveSizes.record(side)
+        val inset = SleeveSizes.inset(side)
+        Box(Modifier.align(Alignment.TopCenter).offset(x = if (twoColumns) 0.dp else -side * SleeveSizes.LEFT_OF_MIDDLE).size(side)) {
+            if (handover?.shown != false) {
+                TurningRecord(
+                    playing = spinning,
+                    label = cover,
+                    tappable = false,
+                    turntable = handover?.turntable ?: ownTurntable,
+                    modifier =
+                        Modifier
+                            .offset { IntOffset(((inset + record * out.value).toPx()).roundToInt(), inset.toPx().roundToInt()) }
+                            .size(record),
+                )
+            }
             Sleeve(
                 cover,
                 Modifier
                     .size(side)
+                    .then(if (handover != null) Modifier.onGloballyPositioned(handover.sleeveAt) else Modifier)
                     // With no cover the drawn record says nothing to a screen reader, as on boppin.de.
                     .then(
                         if (bop.cover == null) {
@@ -261,7 +281,7 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean) {
                         passOn.copy(context)
                         copies++
                         spinning = !spinning
-                        scope.launch { out.animateTo(if (spinning) RECORD_SPINNING else RECORD_OUT, tween(durationMillis = 500, easing = slideEasing)) }
+                        scope.launch { out.animateTo(if (spinning) SleeveSizes.OUT_SPINNING else SleeveSizes.OUT, tween(durationMillis = 500, easing = slideEasing)) }
                     },
             )
             CopiedBubble(copies, Modifier.align(Alignment.BottomCenter).offset(y = (-14).dp).wrapContentSize(unbounded = true))
@@ -269,21 +289,19 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean) {
     }
 }
 
-/** How far the record is out from behind the sleeve, in record widths: at rest, and turning fast after a tap. */
-private const val RECORD_OUT = 0.26f
-private const val RECORD_SPINNING = 0.42f
-
 /** boppin.de's `cubic-bezier(.2,.8,.2,1)` (`../website/src/styles.ts`), for the first screen's moves and the Bop page's. */
 internal val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
  * The cover from the music app's server, null until it lands. A load that fails, as when the server breaks off the TLS
  * handshake, is asked again a few times, a little apart, rather than leave the cover missing until the page opens
- * again. A Screens run shows the drawn record alone: covers come from the music apps' servers, not the stand-in.
+ * again. Covers come from the music apps' servers, not the stand-in: a Screens run shows a drawn cover of its own in
+ * place of each, so its pictures compare.
  */
 @Composable
 internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? {
-    if (BuildConfig.SCREENS_RUN || url == null) return null
+    if (url == null) return null
+    if (BuildConfig.SCREENS_RUN) return painterResource(R.drawable.stand_in_cover)
     val platform = LocalPlatformContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
     // A new painter is a new request: Coil keeps no failed load to answer it from.

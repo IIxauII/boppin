@@ -1,7 +1,10 @@
 package de.boppin
 
+import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -10,8 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,18 +47,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -63,6 +79,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -74,14 +93,18 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
-import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.withContext
 
 /**
  * The Paste box outlives the activity, so a paste under way survives turning the phone or switching to dark. Its text
@@ -106,6 +129,11 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
  * above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
  * Auto-opened, and back returns to an empty box. The gear top-right opens Settings, as the Bop page's footer does. On
  * the first open the slides come first.
+ *
+ * The record is the wait and then the Bop page's record ([RecordFlight]): it rises to wait in the middle, and the Bop
+ * page arrives around it as it lands half out of the sleeve, where the page's own record takes over. It is drawn once,
+ * above the Bop page while the page arrives and under the Paste box, and the sleeve is cut out of it, so it ends behind
+ * the sleeve. The predictive back gesture from the Bop page shows the first screen at rest under it.
  */
 @Composable
 fun PasteScreen(box: PasteBox, settings: SettingsModel) {
@@ -117,6 +145,10 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Settings takes the place of the screen it was opened from, and back returns to it as it was left: the Bop page
     // scrolled to the footer, More apps open or not.
     val bopPageState = rememberSaveableStateHolder()
+    val goal = RecordGoal.of(state)
+    // One record from the first screen into the sleeve, at one angle throughout, kept while Settings is open.
+    val turntable = remember { Turntable() }
+    val flight = remember { FlyingRecord(goal.place) }
     if (slides) {
         LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
         FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
@@ -133,27 +165,26 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         return
     }
     val made = state as? PasteBox.State.Made
-    if (made != null) {
-        BackHandler {
-            box.leftBopPage()
-            // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
-            settings.firstOpen.answer(yes = false)
-        }
-        val saved by settings.saved.musicApp.collectAsState()
-        bopPageState.SaveableStateProvider(made.bop.id) {
-            BopPage(
-                made.bop,
-                maker = true,
-                saved = saved?.id,
-                openSettings = { inSettings = true },
-                openHowToShare = { howToShare = true },
-                opened = settings.firstOpen::opened,
-                bottom = { NextTimeCard(settings.firstOpen) },
-            )
-        }
-        return
-    }
     val waiting = state is PasteBox.State.Waiting
+    val context = LocalContext.current
+    val flownIn by remember { derivedStateOf { flight.goal == RecordGoal.Place.Sleeve && flight.arrived } }
+    // Not once the Bop page is left: the flight that takes the record back lives in the first screen.
+    val landed = made != null && flownIn
+    val recordStill by remember { derivedStateOf { flight.arrived } }
+    // While the predictive back gesture runs: how far, and from which edge.
+    var back by remember { mutableStateOf<BackEventCompat?>(null) }
+    if (made != null) {
+        PredictiveBackHandler { gesture ->
+            try {
+                gesture.collect { back = it }
+                box.leftBopPage()
+                // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
+                settings.firstOpen.answer(yes = false)
+            } finally {
+                back = null
+            }
+        }
+    }
     // A refusal or Back leaves the keyboard down: only a tap on the box brings it back.
     val focus = LocalFocusManager.current
     LaunchedEffect(waiting) { if (waiting) focus.clearFocus() }
@@ -168,24 +199,248 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
     // as it rises, and only the box moves with it: the record stays where it rests.
     val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
-        val layout = PasteScreenLayout(PasteScreenLayout.Screen(maxWidth, maxHeight), keyboard)
-        val record = layout.record
-        // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens the column.
-        TurningRecord(
-            waiting = waiting,
-            tellsTheWait = true,
-            says = (state as? PasteBox.State.Waiting)?.let { stringResource(it.says) },
-            modifier =
+    var safeArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // The Bop page's sleeve, in the safe area, once the page is laid out.
+    var sleeve by remember { mutableStateOf<SleeveSizes.Place?>(null) }
+    val previewingBack = back != null
+    Box(Modifier.fillMaxSize()) {
+        if (made != null) {
+            val saved by settings.saved.musicApp.collectAsState()
+            val handover =
+                RecordHandover(
+                    turntable,
+                    // With animations off the page comes over the still record with its own record half out.
+                    shown = landed || flight.still,
+                    sleeveAt = { placed ->
+                        val area = safeArea ?: return@RecordHandover
+                        if (!placed.isAttached || !area.isAttached) return@RecordHandover
+                        val bounds = area.localBoundingBoxOf(placed, clipBounds = false)
+                        sleeve = with(density) { SleeveSizes.Place(bounds.left.toDp(), bounds.top.toDp(), bounds.width.toDp()) }
+                    },
+                )
+            Box(
                 Modifier
-                    .offset(x = maxWidth + (record.x - maxWidth) * recordIn.value, y = record.y)
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .size(record.diameter),
+                    // Under the flying record while it lands, over the first screen once it has.
+                    .zIndex(if (landed) 2f else 0f)
+                    .graphicsLayer {
+                        alpha = flight.pageAlpha()
+                        back?.let { gesture ->
+                            // Android's own look for going back within an app: the page shrinks towards the finger.
+                            val shrunk = 1f - 0.1f * gesture.progress
+                            scaleX = shrunk
+                            scaleY = shrunk
+                            val edge = if (gesture.swipeEdge == BackEventCompat.EDGE_LEFT) 1f else -1f
+                            translationX = edge * gesture.progress * (size.width / 20 - 8.dp.toPx())
+                            shape = RoundedCornerShape(32.dp * gesture.progress)
+                            clip = true
+                        }
+                    },
+            ) {
+                bopPageState.SaveableStateProvider(made.bop.id) {
+                    BopPage(
+                        made.bop,
+                        maker = true,
+                        saved = saved?.id,
+                        openSettings = { inSettings = true },
+                        openHowToShare = { howToShare = true },
+                        opened = settings.firstOpen::opened,
+                        handover = handover,
+                        bottom = { NextTimeCard(settings.firstOpen) },
+                    )
+                }
+            }
+        }
+        if (!landed || previewingBack) {
+            BoxWithConstraints(
+                Modifier
+                    .zIndex(1f)
+                    .fillMaxSize()
+                    .windowInsetsPadding(safe)
+                    .onGloballyPositioned { safeArea = it }
+                    // Under the Bop page, shown only by the back gesture, it is no part of what a screen reader reads.
+                    .then(
+                        if (previewingBack) {
+                            Modifier.clearAndSetSemantics {
+                                testTag = "first-screen-behind"
+                                hideFromAccessibility()
+                            }
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                val screen = PasteScreenLayout.Screen(maxWidth, maxHeight)
+                // The back gesture shows the first screen as it leads there: at rest, with an empty box.
+                val layout = PasteScreenLayout(screen, if (previewingBack) 0.dp else keyboard, waiting = !previewingBack && (waiting || made != null))
+                val places = { place: RecordGoal.Place ->
+                    when (place) {
+                        RecordGoal.Place.Rest -> layout.record
+                        RecordGoal.Place.Waiting -> RecordFlight.waiting(screen)
+                        RecordGoal.Place.Sleeve -> RecordFlight.halfOut(sleeve ?: RecordFlight.sleeve(screen))
+                    }
+                }
+                val placesNow by rememberUpdatedState(places)
+                LaunchedEffect(goal.place) {
+                    if (goal.place != RecordGoal.Place.Sleeve) sleeve = null
+                    flight.fly(goal.place, placesNow, still = animationsOff(context))
+                }
+                val frame = { if (previewingBack) RecordFlight.Frame(layout.record, 1f) else flight.frame(placesNow) }
+                val wordsShown = waiting && recordStill && flight.goal == RecordGoal.Place.Waiting
+                FlyingRecordView(
+                    frame = frame,
+                    // A background, as boppin.de's fixed `.deck`: from the right on the first open.
+                    slidIn = { recordIn.value },
+                    width = maxWidth,
+                    sleeve = { sleeve?.takeIf { made != null && !landed } },
+                    cutOut = { flight.pageAlpha() },
+                ) { modifier ->
+                    TurningRecord(
+                        waiting = waiting,
+                        tellsTheWait = true,
+                        says = (state as? PasteBox.State.Waiting)?.takeIf { wordsShown }?.let { stringResource(it.says) },
+                        label = loadedCover(if (previewingBack) null else goal.label),
+                        turntable = turntable,
+                        turns = !previewingBack,
+                        modifier = modifier,
+                    )
+                }
+                FirstScreenForeground(
+                    box,
+                    state = if (previewingBack) PasteBox.State.Ready else state,
+                    panel = if (previewingBack) PasteBox.Panel.None else panel,
+                    text = if (previewingBack) "" else box.text,
+                    layout = layout,
+                    openSettings = { inSettings = true },
+                    modifier = Modifier.graphicsLayer { alpha = if (previewingBack) 1f else 1f - flight.pageAlpha() },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The first screen's record on its way, as [FlyingRecord] has it on each frame. Only its parent moves: the record itself
+ * keeps its place in what a screen reader reads, and carries the wait's words only once it has arrived. While the Bop
+ * page arrives, the sleeve is cut out of it as much as the page shows, so it goes in behind the sleeve.
+ */
+@Composable
+private fun FlyingRecordView(
+    frame: () -> RecordFlight.Frame,
+    slidIn: () -> Float,
+    width: Dp,
+    sleeve: () -> SleeveSizes.Place?,
+    cutOut: () -> Float,
+    record: @Composable (Modifier) -> Unit,
+) {
+    Box(
+        Modifier
+            .offset {
+                val place = frame().place
+                IntOffset((width + (place.x - width) * slidIn()).roundToPx(), place.y.roundToPx())
+            }
+            .graphicsLayer {
+                alpha = frame().alpha
+                // The cut-out needs a layer of its own to cut from; otherwise the record runs past the screen's edge.
+                if (sleeve() != null) compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .drawWithContent {
+                drawContent()
+                val behind = sleeve() ?: return@drawWithContent
+                val place = frame().place
+                drawRoundRect(
+                    Color.Black,
+                    topLeft = Offset((behind.left - place.x).toPx(), (behind.top - place.y).toPx()),
+                    size = Size(behind.side.toPx(), behind.side.toPx()),
+                    cornerRadius = CornerRadius(4.dp.toPx()),
+                    alpha = cutOut(),
+                    blendMode = BlendMode.DstOut,
+                )
+            }
+            .wrapContentSize(Alignment.TopStart, unbounded = true),
+    ) {
+        record(
+            Modifier.layout { measurable, _ ->
+                val diameter = frame().place.diameter.roundToPx()
+                val placeable = measurable.measure(Constraints.fixed(diameter, diameter))
+                layout(diameter, diameter) { placeable.place(0, 0) }
+            },
         )
+    }
+}
+
+/**
+ * Where the record is on its way from one [RecordGoal.Place] to the next, by a clock of its own: a flight with
+ * animations on, a fade out and in with them off, none in a Screens run or when Back leaves the Bop page.
+ */
+private class FlyingRecord(start: RecordGoal.Place) {
+    var goal by mutableStateOf(start)
+        private set
+
+    /** Where the flight started, null once at rest where it was first drawn. */
+    private var from by mutableStateOf<PasteScreenLayout.Record?>(null)
+    private var kind by mutableStateOf<RecordFlight.Flight>(RecordFlight.Move)
+
+    /** With animations off, a fade. */
+    var still by mutableStateOf(false)
+        private set
+    private val millis = Animatable(0f)
+
+    val arrived: Boolean get() = from == null || millis.value >= kind.millis(still)
+
+    fun frame(places: (RecordGoal.Place) -> PasteScreenLayout.Record): RecordFlight.Frame {
+        val to = places(goal)
+        return from?.let { kind.at(it, to, millis.value.toInt(), still) } ?: RecordFlight.Frame(to, 1f)
+    }
+
+    /** How much of the Bop page shows: it arrives at the start of the landing, and it stays. */
+    fun pageAlpha(): Float =
+        when {
+            goal != RecordGoal.Place.Sleeve -> 0f
+            from == null -> 1f
+            else -> (millis.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
+        }
+
+    suspend fun fly(to: RecordGoal.Place, places: (RecordGoal.Place) -> PasteScreenLayout.Record, still: Boolean) {
+        if (to == goal) return
+        val leavingTheBopPage = goal == RecordGoal.Place.Sleeve && arrived
+        from = frame(places).place
+        kind = if (to == RecordGoal.Place.Sleeve) RecordFlight.Land else RecordFlight.Move
+        this.still = still
+        goal = to
+        val total = kind.millis(still).toFloat()
+        if (BuildConfig.SCREENS_RUN || leavingTheBopPage) return millis.snapTo(total)
+        millis.snapTo(0f)
+        val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
+        // With animations off Compose would end the fade at once: it is a fade, not a motion, so it takes its time.
+        if (still) withContext(RealTime) { millis.animateTo(total, spec) } else millis.animateTo(total, spec)
+    }
+
+    private object RealTime : MotionDurationScale {
+        override val scaleFactor = 1f
+    }
+
+    private companion object {
+        const val PAGE_FADE = 250f
+        const val PAGE_FADE_STILL = 150f
+    }
+}
+
+/** The wordmark, the Settings gear, and the Paste box with what opens above it. */
+@Composable
+private fun FirstScreenForeground(
+    box: PasteBox,
+    state: PasteBox.State,
+    panel: PasteBox.Panel,
+    text: String,
+    layout: PasteScreenLayout,
+    openSettings: () -> Unit,
+    modifier: Modifier,
+) {
+    Box(modifier.fillMaxSize()) {
         if (layout.topRowShown) {
             Wordmark(layout)
             // Over the corner, as on iOS, so Settings is there before the first paste.
-            IconButton(onClick = { inSettings = true }, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.GEAR)) {
+            IconButton(onClick = openSettings, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.GEAR)) {
                 Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
             }
         }
@@ -210,11 +465,12 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                     RefusalNote(refused.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain)
                 }
             } else {
-                SuggestionsPanel(panel, pick = box::pick, modifier = Modifier.weight(1f, fill = false))
+                SuggestionsPanel(panel, pick = box::pick, pickLink = box::pick, modifier = Modifier.weight(1f, fill = false))
             }
             PasteField(
-                text = box.text,
-                held = waiting,
+                text = text,
+                // Greyed from the wait until the Bop page has come.
+                held = state is PasteBox.State.Waiting || state is PasteBox.State.Made,
                 onChange = box::changed,
                 onGo = box::submit,
                 // TalkBack reads the box, then the best match next to it, going up.
@@ -228,9 +484,9 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     }
 }
 
-/** The wordmark, at its rest above the record or small in the top row beside the gear while the keyboard is up. */
+/** The wordmark, at its rest above the record or small in the top row beside the gear while the keyboard is up or a wait runs. */
 @Composable
-private fun BoxWithConstraintsScope.Wordmark(layout: PasteScreenLayout) {
+private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
     val motion = tween<Dp>(durationMillis = 450, easing = slideEasing)
     val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
     val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")

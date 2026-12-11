@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.Context
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
@@ -59,6 +60,9 @@ import kotlin.math.sin
  * description, [says], comes and goes, which TalkBack speaks. While it says something it must not move, resize or
  * change its graphics layer: a live region that does is sent a change every 100 ms. Turning is drawing, which sends
  * nothing. Elsewhere it is hidden from a screen reader.
+ *
+ * Two records that are one to the eye, such as the first screen's flying into the Bop page's sleeve, share a
+ * `turntable`, so the one that takes over starts at the angle and the speed the other had. Only one of them `turns`.
  */
 @Composable
 fun TurningRecord(
@@ -69,16 +73,16 @@ fun TurningRecord(
     says: String? = null,
     label: Painter? = null,
     tappable: Boolean = true,
+    turntable: Turntable = remember { Turntable() },
+    turns: Boolean = true,
 ) {
     val context = LocalContext.current
-    val animationsOff = { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    var still by remember { mutableStateOf(BuildConfig.SCREENS_RUN || animationsOff()) }
+    var still by remember { mutableStateOf(BuildConfig.SCREENS_RUN || animationsOff(context)) }
     var tapped by remember { mutableStateOf(false) }
-    var degrees by remember { mutableFloatStateOf(0f) }
+    var degrees by remember { mutableFloatStateOf(turntable.degrees.toFloat()) }
     val goal by rememberUpdatedState(Turntable.turnsPerMinute(waiting = waiting, tapped = playing || tapped))
-    if (!still) {
-        LaunchedEffect(Unit) {
-            val turntable = Turntable()
+    if (!still && turns) {
+        LaunchedEffect(turntable) {
             var lastAsked = 0L
             while (true) {
                 withFrameNanos { now ->
@@ -87,7 +91,7 @@ fun TurningRecord(
                     // also when they are switched off while boppin stays open.
                     if (now - lastAsked > 1_000_000_000L) {
                         lastAsked = now
-                        if (animationsOff()) still = true
+                        if (animationsOff(context)) still = true
                     }
                 }
             }
@@ -178,6 +182,10 @@ fun TurningRecord(
             },
     )
 }
+
+/** Animations switched off in the system's settings, which the boppin app takes as Reduce Motion (#305). */
+internal fun animationsOff(context: Context): Boolean =
+    Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
 
 /** Where the grooves show, as fractions of the radius; the vinyl between them is plain. */
 private val grooveBands = listOf(0.424..0.61, 0.627..0.79, 0.804..0.955)
