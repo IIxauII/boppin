@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -144,6 +145,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         }
         return
     }
+    val waiting = state is PasteBox.State.Waiting
+    // The keyboard drops as a wait starts, and the box rides back to its rest. A refusal or Back leaves it down: only
+    // a tap on the box brings it back.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(waiting) { if (waiting) focus.clearFocus() }
+    // The system's Back stops a paste's wait and stays in boppin, where it would leave the app.
+    BackHandler(enabled = waiting) { box.back() }
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
@@ -158,7 +166,9 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         val record = layout.record
         // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens the column.
         TurningRecord(
-            playing = state == PasteBox.State.Bopping,
+            waiting = waiting,
+            tellsTheWait = true,
+            says = (state as? PasteBox.State.Waiting)?.let { stringResource(it.says) },
             modifier =
                 Modifier
                     .offset(x = maxWidth + (record.x - maxWidth) * recordIn.value, y = record.y)
@@ -197,7 +207,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             }
             PasteField(
                 text = box.text,
-                bopping = state == PasteBox.State.Bopping,
+                held = waiting,
                 onChange = box::changed,
                 onGo = box::submit,
                 // TalkBack reads the box, then the best match next to it, going up.
@@ -238,9 +248,9 @@ private fun Modifier.centredAt(y: Dp): Modifier =
         layout(placeable.width, placeable.height) { placeable.place(0, y.roundToPx() - placeable.height / 2) }
     }
 
-/** boppin.de's `.field`: the box, with "bopping" in it while a paste converts. */
+/** boppin.de's `.field`: the box. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no edit. */
 @Composable
-private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, modifier: Modifier = Modifier) {
+private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     val shape = RoundedCornerShape(16.dp)
     Row(
@@ -257,8 +267,9 @@ private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Uni
         BasicTextField(
             value = text,
             onValueChange = onChange,
+            readOnly = held,
             modifier = Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 14.dp).testTag("paste-box"),
-            textStyle = TextStyle(color = ink, fontSize = 17.sp),
+            textStyle = TextStyle(color = if (held) BoppinColors.muted else ink, fontSize = 17.sp),
             singleLine = true,
             // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
             cursorBrush = SolidColor(if (BuildConfig.SCREENS_RUN) Color.Transparent else ink),
@@ -277,15 +288,6 @@ private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Uni
                 }
             },
         )
-        if (bopping) {
-            Text(
-                stringResource(R.string.pasteBoxBopping),
-                color = BoppinColors.muted,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(start = 8.dp, end = 14.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
     }
 }
 

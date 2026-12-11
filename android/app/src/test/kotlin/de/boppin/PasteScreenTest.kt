@@ -2,9 +2,13 @@ package de.boppin
 
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -19,8 +23,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +38,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val NOT_A_SOURCE_MUSIC_APP = "paste/answers/saved/v1/bops/not-a-source-music-app.json"
@@ -162,5 +172,57 @@ class PasteScreenTest {
         assertTrue("the note, from ${note.left} to ${note.right}, is within the box's width", note.left >= box.left && note.right <= box.right)
         assertNear(220.dp, wordmark.right - wordmark.left, "the wordmark's width")
     }
-}
 
+    /**
+     * The record carries the wait's words for a screen reader (#297): it is always a polite live region, and only its
+     * description comes and goes. Its tap stays hidden, and it is no image.
+     */
+    @Test
+    fun theRecordTellsAScreenReaderAboutTheWait() {
+        val clock = TestScope()
+        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        val record = { compose.onNodeWithTag("record").fetchSemanticsNode().config }
+        fun says(): List<String>? = record().getOrNull(SemanticsProperties.ContentDescription)
+
+        assertEquals(LiveRegionMode.Polite, record().getOrNull(SemanticsProperties.LiveRegion))
+        assertEquals(null, says())
+        assertFalse("the record's tap is hidden", SemanticsActions.OnClick in record())
+        assertEquals(null, record().getOrNull(SemanticsProperties.Role))
+
+        compose.runOnIdle { box.changed(LINK) }
+        clock.runCurrent()
+        compose.waitForIdle()
+        assertEquals(listOf("bopping"), says())
+        assertEquals(LiveRegionMode.Polite, record().getOrNull(SemanticsProperties.LiveRegion))
+
+        clock.advanceTimeBy(2.seconds)
+        clock.runCurrent()
+        compose.waitForIdle()
+        assertEquals(listOf("A music app is taking a while."), says())
+
+        compose.runOnIdle { box.back() }
+        compose.waitForIdle()
+        assertEquals(null, says())
+        assertEquals(LiveRegionMode.Polite, record().getOrNull(SemanticsProperties.LiveRegion))
+    }
+
+    /** No words on the screen while it waits: the box holds the paste, read-only. The system's Back stops it in boppin. */
+    @Test
+    fun aWaitShowsNoWordsAndBackStopsItWithoutLeavingBoppin() {
+        val clock = TestScope()
+        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.runOnIdle { box.changed(LINK) }
+        clock.runCurrent()
+        compose.waitForIdle()
+        compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
+        compose.onNodeWithTag("paste-box").assert(SemanticsMatcher.expectValue(SemanticsProperties.IsEditable, false))
+
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertFalse("boppin was left", compose.activity.isFinishing)
+        assertEquals(PasteBox.State.Ready, box.state.value)
+        compose.onNodeWithTag("paste-box").assert(hasText(LINK))
+    }
+}

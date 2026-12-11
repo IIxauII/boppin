@@ -37,41 +37,78 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.testTag
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
  * boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
- * glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast or
- * back. It stands still in a Screens run, so its pictures compare, and when the person has turned animations off. On
- * a Bop page its `label` is the cover, and the cover's own tap turns it, not the record's (`tappable`).
+ * glints under a still sheen as it turns. It turns slowly, faster while `playing` or after a tap, which sets it turning
+ * or back, and fastest while a paste's wait runs (`waiting`). It stands still in a Screens run, so its pictures
+ * compare, and when the person has turned animations off. On a Bop page its `label` is the cover, and the cover's own
+ * tap turns it, not the record's (`tappable`).
+ *
+ * On the first screen it carries the wait's words for a screen reader (`tellsTheWait`, #297), since Android 16
+ * deprecates words spoken with no element on the screen: it is a polite live region all along, and only its
+ * description, [says], comes and goes, which TalkBack speaks. While it says something it must not move, resize or
+ * change its graphics layer: a live region that does is sent a change every 100 ms. Turning is drawing, which sends
+ * nothing. Elsewhere it is hidden from a screen reader.
  */
 @Composable
-fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier, label: Painter? = null, tappable: Boolean = true) {
+fun TurningRecord(
+    modifier: Modifier = Modifier,
+    waiting: Boolean = false,
+    playing: Boolean = false,
+    tellsTheWait: Boolean = false,
+    says: String? = null,
+    label: Painter? = null,
+    tappable: Boolean = true,
+) {
     val context = LocalContext.current
-    val still = remember { BuildConfig.SCREENS_RUN || Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val animationsOff = { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    var still by remember { mutableStateOf(BuildConfig.SCREENS_RUN || animationsOff()) }
     var tapped by remember { mutableStateOf(false) }
     var degrees by remember { mutableFloatStateOf(0f) }
-    val fast by rememberUpdatedState(playing || tapped)
+    val goal by rememberUpdatedState(Turntable.turnsPerMinute(waiting = waiting, tapped = playing || tapped))
     if (!still) {
         LaunchedEffect(Unit) {
             val turntable = Turntable()
+            var asked = 0L
             while (true) {
-                withFrameNanos { now -> degrees = turntable.angle(now / 1e9, if (fast) Turntable.PLAYING else Turntable.IDLE).toFloat() }
+                withFrameNanos { now ->
+                    degrees = turntable.angle(now / 1e9, goal).toFloat()
+                    // Animations switched off are Reduce Motion, and Compose ends only its own: this loop stops itself,
+                    // also when they are switched off while boppin stays open.
+                    if (now - asked > 1_000_000_000L) {
+                        asked = now
+                        if (animationsOff()) still = true
+                    }
+                }
             }
         }
     }
     val dark = isSystemInDarkTheme()
     Spacer(
         modifier
+            // Before the tap, so it clears the tap's semantics too: the tap that sets the record turning is play, and
+            // hidden, as on iOS. No image role either: the image contrast check would measure the black record.
+            .clearAndSetSemantics {
+                testTag = "record"
+                if (tellsTheWait) {
+                    liveRegion = LiveRegionMode.Polite
+                    if (says != null) contentDescription = says
+                } else {
+                    hideFromAccessibility()
+                }
+            }
             .clip(CircleShape)
             .then(if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped } else Modifier)
-            // Hidden, as on iOS: the tap that sets it turning is play, and cleared semantics alone still left TalkBack an
-            // unlabelled button.
-            .clearAndSetSemantics { hideFromAccessibility() }
             // The sheen dodges the vinyl it is drawn over, not the screen behind the record.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
