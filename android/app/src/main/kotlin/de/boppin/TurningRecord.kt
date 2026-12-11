@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -68,7 +69,9 @@ fun TurningRecord(playing: Boolean, modifier: Modifier = Modifier, label: Painte
         modifier
             .clip(CircleShape)
             .then(if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped } else Modifier)
-            .clearAndSetSemantics {}
+            // Hidden, as on iOS: the tap that sets it turning is play, and cleared semantics alone still left TalkBack an
+            // unlabelled button.
+            .clearAndSetSemantics { hideFromAccessibility() }
             // The sheen dodges the vinyl it is drawn over, not the screen behind the record.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {

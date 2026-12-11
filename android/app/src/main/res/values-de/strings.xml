@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="back">Zurück</string>
     <string name="privacyLink">Datenschutz und Nutzungsbedingungen</string>
+    <string name="changeMenuLabel">Links öffnen in</string>
+    <string name="askEachTime">Jedes Mal fragen</string>
     <string name="emptyPasteBox">Noch nichts zum Umwandeln.</string>
     <string name="pasteTooLong">Das ist zu lang für einen Songlink.</string>
     <string name="notALink">Das sieht nicht nach einem Link aus.</string>
@@ -58,6 +61,10 @@
     <string name="moreMusicApps">Weitere Apps</string>
     <string name="expanded">Ausgeklappt</string>
     <string name="collapsed">Eingeklappt</string>
+    <string name="settings">Einstellungen</string>
+    <string name="savedMusicAppKept">Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl.</string>
+    <string name="sourceCode">Quellcode</string>
+    <string name="version">Version</string>
     <!-- %1$s is {song}. -->
     <string name="coverArtFor">Cover von %1$s</string>
     <!-- %1$s is {album}. -->

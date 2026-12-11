@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->
 <resources>
+    <string name="back">Back</string>
     <string name="privacyLink">Privacy and terms</string>
+    <string name="changeMenuLabel">Open links in</string>
+    <string name="askEachTime">Ask each time</string>
     <string name="emptyPasteBox">Nothing to convert yet.</string>
     <string name="pasteTooLong">That\'s too long to be a song link.</string>
     <string name="notALink">That doesn\'t look like a link.</string>
@@ -58,6 +61,10 @@
     <string name="moreMusicApps">More apps</string>
     <string name="expanded">Expanded</string>
     <string name="collapsed">Collapsed</string>
+    <string name="settings">Settings</string>
+    <string name="savedMusicAppKept">Kept on this device only. Your browser keeps its own choice.</string>
+    <string name="sourceCode">Source code</string>
+    <string name="version">Version</string>
     <!-- %1$s is {song}. -->
     <string name="coverArtFor">Cover art for %1$s</string>
     <!-- %1$s is {album}. -->

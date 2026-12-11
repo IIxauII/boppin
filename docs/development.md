@@ -48,7 +48,7 @@ and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows 
 `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`, the cut at `shown` in
 `libs/catalog/cases/saved-music-app-first.json`, and `libs/bop/cases/live-links.json` and
 `libs/bop/cases/auto-open.json`, and the Android boppin app's (`android/app/src/test/kotlin/de/boppin/`), which
-follows `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`, the cut at `shown` in
+follows `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`,
 `libs/catalog/cases/saved-music-app-first.json` and `libs/bop/cases/live-links.json`, so far.
 
 ## Develop

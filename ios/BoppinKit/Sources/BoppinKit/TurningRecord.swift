@@ -4,7 +4,7 @@ import SwiftUI
 /// boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
 /// glints under a still sheen as it turns. It turns slowly, fast while `playing`, and a tap sets it turning fast
 /// or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion. On a Bop page its label
-/// is the cover. Here, not in the boppin app, because the Share entry shows it too.
+/// is the cover. Here, not in the boppin app, because the Share card shows it too.
 public struct TurningRecord: View {
     let playing: Bool
     var label: Image?
@@ -30,6 +30,13 @@ public struct TurningRecord: View {
         .contentShape(Circle())
         .onTapGesture { tapped.toggle() }
         .accessibilityHidden(true)
+    }
+}
+
+/// The record standing still with its own label: the Second share sheet's picture.
+struct StillRecord: View {
+    var body: some View {
+        RecordFace(degrees: 0, label: nil)
     }
 }
 

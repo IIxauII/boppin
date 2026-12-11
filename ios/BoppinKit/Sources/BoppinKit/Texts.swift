@@ -77,7 +77,7 @@ public enum Texts {
     }
 
     /// What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app
-    /// has no text for, or whose values don't fit its text, says the one generic text, with no hint. The Share entry
+    /// has no text for, or whose values don't fit its text, says the one generic text, with no hint. The Share card
     /// says the refusal's own text alone, `withHint: false`: it has no Paste box to paste into.
     public static func says(_ refusal: Refusal, locale: Locale = .current, withHint: Bool = true) -> String {
         guard let names = refusalValues[refusal.code] else { return generic(locale) }

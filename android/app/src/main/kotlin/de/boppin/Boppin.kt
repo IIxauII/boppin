@@ -8,4 +8,6 @@ object Boppin {
 
     // boppin.de's, even in a Screens run, whose API_BASE is the stand-in: a link out is never followed there.
     const val PRIVACY = "https://boppin.de/privacy"
+
+    const val SOURCE_CODE = "https://github.com/IIxauII/boppin"
 }

@@ -14,9 +14,10 @@
   `../website/public/favicon.svg`). `../docs/development.md` names each script.
 - The wordmark in the asset catalog is a copy of `LOGO` in `../website/src/layout.ts`: a change there is
   copied here.
-- **What the Share entry or a screen does lives in BoppinKit**, where unit tests reach it; `App/` and
-  `Share/` hold the views. The Share entry never writes the clipboard: copying is the Second share sheet's
-  own Copy.
+- **What the Share entry or a screen does lives in BoppinKit**, where unit tests reach it; `App/` holds the
+  boppin app's views, and `Share/` only the Share entry's entry point, a subclass of BoppinKit's
+  `ShareCardController`, which shows the Share card and hands over to the Second share sheet. The Share entry
+  never writes the clipboard: copying is the Second share sheet's own Copy.
 - No setting turns a Claimed link off: iOS's own long-press on a link does.
 - Text takes its font from BoppinKit's `scaledFont`, and text that steps back is `.muted`: the system's
   `.secondary` fails the audit's contrast check.
@@ -47,7 +48,7 @@ cancels it: of 121 Screens jobs in two days, 81 were cancelled for a later commi
   takes its own pictures after all, the run's summary says why.
 - When GitHub changes the runner's image and every screen differs by a little, record a fresh set in a PR
   that changes nothing else.
-- A PR that changes how text grows, the Share entry, "next time?" or Auto-open also gets the
+- A PR that changes how text grows, the Share entry or its Share card, "next time?" or Auto-open also gets the
   `screens-nightly` label: its screens are saved to the run and never compared, so look at them.
 - A test named in a run's warning passed only on its second try: it often needs a fix, not the second run.
   Run `mise run //tools:ui-test-failures` before changing a test's wait, the second run or which tests a

@@ -12,14 +12,13 @@ struct BoppinApp: App {
         let saved = Self.savedMusicAppAtLaunch()
         _savedMusicApp = State(initialValue: saved)
         _firstOpen = State(initialValue: Self.firstOpenAtLaunch(saved: saved))
-        _ = Keyboard.shared
     }
 
     var body: some Scene {
         WindowGroup {
             Group {
-                if let shared = ShareEntryForScreens.sharedText {
-                    ShareEntryForScreens(shared: shared)
+                if let shared = ShareCardForScreens.sharedText {
+                    ShareCardForScreens(shared: shared)
                 } else {
                     PasteScreen(box: pasteBox, claimed: $claimed)
                         .firstOpenSlides()

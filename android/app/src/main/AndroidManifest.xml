@@ -3,7 +3,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- The Saved music app is kept on this device only (#53): no backup to the person's Google account, and nothing
+         carried to a new phone. allowBackup="false" is enough up to Android 11; from 12 some makers' phones still
+         move an app's data to a new one unless its data extraction rules leave it all out. -->
     <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
         android:localeConfig="@xml/locales_config"

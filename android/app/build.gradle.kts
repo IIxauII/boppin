@@ -61,6 +61,13 @@ tasks.withType<Test>().configureEach {
     systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
 }
 
+// The accessibility checks bring Guava, which carries ListenableFuture itself and asks for the empty
+// listenablefuture 9999.0 in place of the separate one. The UI tests' classpath is held to the app's versions,
+// listenablefuture 1.0, and the two can't both be had: the UI tests take ListenableFuture from Guava alone.
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    exclude(group = "com.google.guava", module = "listenablefuture")
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
@@ -82,10 +89,18 @@ dependencies {
 
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.services.storage)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     androidTestUtil(libs.androidx.test.orchestrator)
     androidTestUtil(libs.androidx.test.services)
+
+    constraints {
+        // The UI tests' classpath is held to the app's versions, and androidx.test holds concurrent-futures to 1.2.0
+        // in its atomic group, where the app's libraries ask for 1.1.0. Once the accessibility checks joined the UI
+        // tests, Gradle no longer settled the two by itself: the app takes 1.2.0 too.
+        implementation(libs.androidx.concurrent.futures)
+    }
 }

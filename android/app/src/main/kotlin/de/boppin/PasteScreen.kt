@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -42,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,20 +85,32 @@ class PasteBoxModel : ViewModel() {
 
 /**
  * The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top edge. A
- * paste lands the Maker on the bop's Bop page, never Auto-opened, and back returns to an empty box.
+ * paste lands the Maker on the bop's Bop page, never Auto-opened, and back returns to an empty box. The gear top-right
+ * opens Settings, as the Bop page's footer does.
  */
 @Composable
-fun PasteScreen(box: PasteBox) {
+fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val state by box.state.collectAsState()
     val panel by box.panel.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
+    var inSettings by rememberSaveable { mutableStateOf(false) }
+    // Settings takes the place of the screen it was opened from, and back returns to it as it was left: the Bop page
+    // scrolled to the footer, More apps open or not.
+    val bopPageState = rememberSaveableStateHolder()
+    if (inSettings) {
+        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
+        return
+    }
     val made = state as? PasteBox.State.Made
     if (made != null) {
         BackHandler {
             text = ""
             box.leftBopPage()
         }
-        BopPage(made.bop, maker = true)
+        val saved by settings.saved.musicApp.collectAsState()
+        bopPageState.SaveableStateProvider(made.bop.id) {
+            BopPage(made.bop, maker = true, saved = saved?.id, openSettings = { inSettings = true })
+        }
         return
     }
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
@@ -148,6 +163,10 @@ fun PasteScreen(box: PasteBox) {
                 SuggestionsPanel(panel, pick = box::pick, modifier = Modifier.weight(1f, fill = false))
                 (state as? PasteBox.State.Refused)?.let { RefusalNote(it.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain) }
             }
+        }
+        // Over the corner, as on iOS, so Settings is there before the first paste.
+        IconButton(onClick = { inSettings = true }, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
         }
     }
 }

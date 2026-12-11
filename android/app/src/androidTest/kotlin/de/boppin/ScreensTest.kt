@@ -42,6 +42,10 @@ import org.junit.runner.RunWith
  * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
  * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
  *
+ * A fourth, light at the largest text size, runs only the tests marked [LargestText]: those of the Paste box,
+ * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
+ * accessibility as it is taken (`AccessibilityChecks.kt`).
+ *
  * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes. A step
  * Android 8 can't take is left out by its API level with the reason beside it, as `waitForAFrameOnScreen` in
  * `Capture.kt` does: never silently.
@@ -64,6 +68,17 @@ class ScreensTest {
         instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
     }
 
+    /**
+     * The workflow sets the largest text size on the emulator before the tests: without it, the pass would take and
+     * check the screens at the default size and pass.
+     */
+    @Before
+    fun theEmulatorIsAtTheLargestText() {
+        if (!largestText) return
+        val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
+        check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
+    }
+
     /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
     @Test
     fun theStandInServesTheSavedAnswers() {
@@ -73,6 +88,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     @WideWindow
     fun thePasteBoxEmpty() {
         compose.onNodeWithContentDescription(Boppin.NAME).assertIsDisplayed()
@@ -80,6 +96,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     fun aRefusalUnderThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
@@ -87,6 +104,7 @@ class ScreensTest {
     }
 
     @Test
+    @LargestText
     @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
@@ -104,6 +122,7 @@ class ScreensTest {
      * words a person would type.
      */
     @Test
+    @LargestText
     fun thePasteBoxWithSuggestions() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
@@ -122,6 +141,7 @@ class ScreensTest {
      * opens in place to show the rest, the footer under them.
      */
     @Test
+    @LargestText
     fun theBopPageWithMoreAppsOpen() {
         paste("bop/v1/bops/unknown-music-app")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)
@@ -132,6 +152,73 @@ class ScreensTest {
         // To the very end, so the picture is the same however far a scroll carries.
         compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         compose.capture("bop-page-more-apps")
+    }
+
+    /**
+     * Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music apps
+     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth
+     * behind More apps.
+     */
+    @Test
+    fun settingsSetsAndClearsTheSavedMusicApp() {
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNode(hasText("Open links in")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNode(hasText("Privacy and terms")).assertIsDisplayed()
+        compose.capture("settings")
+
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.capture("settings-open-links-in")
+        if (picturesOnly) return
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Tidal")).assertIsDisplayed()
+        compose.onNode(hasText("Ask each time")).assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), 5_000)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+
+        openSettings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Ask each time").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNode(hasText("Ask each time")).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
+    }
+
+    /**
+     * The gear opens Settings before any paste, back returns to the Paste box, and the Saved music app set there leads
+     * the next bop's music apps. Its screens are those of the test above.
+     */
+    @Test
+    fun settingsFromThePasteScreen() {
+        if (picturesOnly) return
+        compose.onNodeWithContentDescription("Settings").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithText("Open links in").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.onNodeWithText("Tidal").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), answerTimeoutMillis)
+        compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
+    }
+
+    private fun openSettings() {
+        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
     }
 
     /**

@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,20 +99,21 @@ import kotlin.math.roundToInt
 
 /**
  * A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album beside
- * Copy and Share, then the music apps in the Worker's order cut at `shown`, the rest behind More apps, and the footer.
- * From [TWO_COLUMNS_FROM] wide the cover and the rest stand side by side.
+ * Copy and Share, then the music apps with the Saved music app first, cut at `shown`, the rest behind More apps, and
+ * the footer. `saved` is the Saved music app's id, null for Ask each time. From [TWO_COLUMNS_FROM] wide the cover and
+ * the rest stand side by side.
  */
 @Composable
-fun BopPage(bop: Bop, maker: Boolean) {
+fun BopPage(bop: Bop, maker: Boolean, saved: String?, openSettings: () -> Unit) {
     val passOn = remember(bop) { PassOn(bop) }
-    val order = remember(bop) { MusicAppOrder(bop) }
+    val order = remember(bop, saved) { MusicAppOrder(bop, saved) }
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
         // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
         val twoColumns = maxWidth >= TWO_COLUMNS_FROM
         BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
             CoverAndRecord(bop, passOn, twoColumns)
             BopPageInfo(bop, passOn, order, maker, twoColumns)
-            BopPageFooter()
+            BopPageFooter(openSettings)
         }
     }
 }
@@ -370,7 +373,7 @@ private fun EndMark(icon: Int, shown: Boolean) {
  * one a newer Worker added, a neutral round mark with its initial: the music app shows with no app release.
  */
 @Composable
-private fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier = Modifier) {
+internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val mark = remember(id) { MusicAppMarks.drawable(context, id) }
     if (mark != null) {
@@ -380,8 +383,10 @@ private fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier 
     Box(modifier.size(size).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f), CircleShape), contentAlignment = Alignment.Center) {
         Text(
             remember(name) { MusicAppMarks.initial(name) },
-            // Sized by the mark, not the person's text size, as the drawn marks are.
+            // Sized by the mark, not the person's text size, as the drawn marks are: the line too, which at the largest
+            // text size pushed the letter out through the mark's foot.
             fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() },
+            lineHeight = with(LocalDensity.current) { size.toSp() },
             fontWeight = FontWeight.Medium,
             modifier = Modifier.clearAndSetSemantics {},
         )
@@ -455,24 +460,31 @@ private val neverStacked = setOf("tidal")
 private val MARK_RINGED = 26.dp
 private val MARK_STEP = 16.dp
 
-/** boppin.de's `.foot`. A link out opens in the browser, never inside the boppin app. */
+/** boppin.de's `.foot`, with Settings. A link out opens in the browser, never inside the boppin app. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BopPageFooter(modifier: Modifier = Modifier) {
+private fun BopPageFooter(openSettings: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    Box(modifier.fillMaxWidth().padding(bottom = 14.dp), contentAlignment = Alignment.Center) {
-        Text(
-            stringResource(R.string.privacyLink),
-            fontSize = 13.sp,
-            color = BoppinColors.muted,
-            textDecoration = TextDecoration.Underline,
-            modifier =
-                Modifier
-                    .clickable { LinkOut.open(context, Boppin.PRIVACY) }
-                    .heightIn(min = 44.dp)
-                    .wrapContentSize()
-                    .padding(horizontal = 8.dp),
-        )
+    FlowRow(modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
+        FooterLink(stringResource(R.string.settings), openSettings)
+        FooterLink(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
     }
+}
+
+@Composable
+private fun FooterLink(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        fontSize = 13.sp,
+        color = BoppinColors.muted,
+        textDecoration = TextDecoration.Underline,
+        modifier =
+            Modifier
+                .clickable(onClick = onClick)
+                .heightIn(min = 44.dp)
+                .wrapContentSize()
+                .padding(horizontal = 8.dp),
+    )
 }
 
 /** Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone. Copy is filled for the Maker, who came to copy the link. */
