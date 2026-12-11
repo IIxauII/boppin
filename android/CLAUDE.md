@@ -3,7 +3,8 @@
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
   (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
   the PR affects the Android boppin app (`../.github/app-affected.sh`); its last job, "Android Build", is a
-  required check on `main`. `mise run check` builds nothing here. Read a failure with
+  required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
+  every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
   the launcher icon in `app/src/main/res/mipmap-*/` (the record in `../website/public/favicon.svg`).
