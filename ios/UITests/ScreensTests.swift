@@ -172,6 +172,33 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    /// Open in boppin from end to end: found at the end of Safari's action list, it brings the boppin app to the front
+    /// with nothing of boppin's on the way, and the boppin app takes Safari's page as pasted: the stand-in answers as for
+    /// the tile, so the Maker's Bop page follows. Then back in Safari, whose share sheet is closed.
+    @MainActor func testSharingFromSafariThroughOpenInBoppinLandsOnTheBopPage() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
+        let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        withSafari { safari in
+            let action = openSafarisActionList(on: page, in: safari, showing: "Open in boppin")
+            lookAt("open-in-boppin-action-list")
+            XCTAssertTrue(action.exists, "Open in boppin isn't in Safari's action list")
+            XCTAssertTrue(action.isHittable, "Open in boppin wasn't scrolled to in Safari's action list")
+            let app = XCUIApplication()
+            tapTheOpeningAction(action, opening: app)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "Open in boppin didn't bring the boppin app to the front")
+            XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page in the boppin app")
+            XCTAssertTrue(app.buttons["Copy link"].exists, "not the Maker's Bop page")
+            lookAt("open-in-boppin-bop-page")
+            safari.activate()
+            XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 15), "Safari didn't come back")
+            XCTAssertFalse(safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'Open in boppin'")).firstMatch.exists,
+                           "Safari's share sheet is still open")
+            lookAt("open-in-boppin-back-in-safari")
+        }
+    }
+
     /// The Share card waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
     @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
@@ -209,7 +236,17 @@ final class ScreensTests: XCTestCase {
         capture("share-card-refusal", of: app)
     }
 
-    /// The Share card in German, taking a while and refused with Close alone: looked at, never compared.
+    /// Open in boppin's card when iOS didn't open the boppin app: "Something went wrong" with Close alone.
+    @MainActor func testTheShareCardWhenTheBoppinAppDidNotOpen() {
+        let app = shareCardDidNotOpen()
+        XCTAssertTrue(app.staticTexts["Something went wrong"].waitForExistence(timeout: 10), "no Something went wrong")
+        XCTAssertTrue(app.buttons["Close"].exists, "no Close")
+        XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
+        capture("share-card-did-not-open", of: app)
+    }
+
+    /// The Share card in German, taking a while, refused with Close alone, and saying the boppin app didn't open:
+    /// looked at, never compared.
     @MainActor func testTheShareCardInGerman() throws {
         try XCTSkipIf(largestText, "The Share card in German is left out of the largest text size pass")
         try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
@@ -228,13 +265,28 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal in German, or one with its hint")
         lookAt("share-card-refusal-de")
+        refused.terminate()
+
+        let didNotOpen = shareCardDidNotOpen(in: .german)
+        XCTAssertTrue(didNotOpen.staticTexts["Etwas ist schiefgelaufen"].waitForExistence(timeout: 10), "no Something went wrong in German")
+        XCTAssertTrue(didNotOpen.buttons["Schließen"].exists, "no Close in German")
+        lookAt("share-card-did-not-open-de")
     }
 
     /// The boppin app showing the Share card for a share of a link that names the stand-in's answer
     /// (`App/ShareCardForScreens.swift`), with no share sheet.
     @MainActor private func shareCard(_ answer: String, in language: ListingLanguage? = nil) -> XCUIApplication {
+        launchShareCard(["-ShareCard", "https://stand-in.test/\(answer)"], in: language)
+    }
+
+    /// The boppin app showing the Share card as Open in boppin does when iOS didn't open the boppin app.
+    @MainActor private func shareCardDidNotOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
+        launchShareCard(["-ShareCardDidNotOpen", "YES"], in: language)
+    }
+
+    @MainActor private func launchShareCard(_ arguments: [String], in language: ListingLanguage?) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-ShareCard", "https://stand-in.test/\(answer)"]
+        app.launchArguments = arguments
         if let language {
             app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
         }

@@ -191,10 +191,10 @@ jobs:
           AD_HOC_CODE_SIGNING_ALLOWED=YES
 
       # iOS Build checks the icon in a Debug build for the simulator; Apple refuses an upload whose app has none (#101).
-      - name: The boppin app, the Share entry and Share boppin link carry the version and build, and the app its icon and claim on boppin.de
+      - name: The boppin app and its three entries carry the version and build, and the app its icon and claim on boppin.de
         run: |
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
-          for bundle in "$app" "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex"; do
+          for bundle in "$app" "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex"; do
             version="$(plutil -extract CFBundleShortVersionString raw "$bundle/Info.plist")"
             build="$(plutil -extract CFBundleVersion raw "$bundle/Info.plist")"
             [ "$version ($build)" = "$VERSION ($BUILD)" ] \
@@ -289,8 +289,8 @@ jobs:
 
       # Not cloud signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key
       # controls the whole App Store Connect team, so the owner chose a certificate and a profile per bundle (#119, #283).
-      # Each profile is matched to the boppin app, the Share entry or Share boppin link by the app ID it names, so their
-      # names don't matter.
+      # Each profile is matched to the boppin app, the Share entry, Share boppin link or Open in boppin by the app ID it
+      # names, so their names don't matter.
       #
       # Renewing them: the certificate and its profiles last a year, and this step warns 30 days before they end.
       # The owner makes new ones on any machine with openssl and gh:
@@ -301,14 +301,14 @@ jobs:
       #    openssl x509 -inform DER -in distribution.cer -out distribution.pem
       #    openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
       #      -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
-      # 4. Identifiers: the App IDs boppin (Associated Domains on), boppin.share and boppin.share-link. Only then
-      #    Profiles › + › App Store Connect, once per App ID, with the new certificate: a profile keeps the App ID's
-      #    capabilities as they were when it was made. Download each.
+      # 4. Identifiers: the App IDs boppin (Associated Domains on), boppin.share, boppin.share-link and boppin.open.
+      #    Only then Profiles › + › App Store Connect, once per App ID, with the new certificate: a profile keeps the
+      #    App ID's capabilities as they were when it was made. Download each.
       # 5. Store each file as one line of base64 in the app-store environment (gh secret set asks for the password):
       #    openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store
       #    gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store
-      #    and each .mobileprovision the same way, as APP_STORE_PROFILE_APP, APP_STORE_PROFILE_SHARE and
-      #    APP_STORE_PROFILE_SHARE_LINK.
+      #    and each .mobileprovision the same way, as APP_STORE_PROFILE_APP, APP_STORE_PROFILE_SHARE,
+      #    APP_STORE_PROFILE_SHARE_LINK and APP_STORE_PROFILE_OPEN.
       # 6. Keep distribution.p12 and its password in the password manager, delete the other files, and revoke the old
       #    certificate once a release has signed with the new one.
       - name: Install the distribution certificate and the App Store profiles
@@ -319,9 +319,10 @@ jobs:
           APP_STORE_PROFILE_APP: ${{ secrets.APP_STORE_PROFILE_APP }}
           APP_STORE_PROFILE_SHARE: ${{ secrets.APP_STORE_PROFILE_SHARE }}
           APP_STORE_PROFILE_SHARE_LINK: ${{ secrets.APP_STORE_PROFILE_SHARE_LINK }}
+          APP_STORE_PROFILE_OPEN: ${{ secrets.APP_STORE_PROFILE_OPEN }}
         run: |
           for name in APPLE_DISTRIBUTION_CERTIFICATE APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD \
-            APP_STORE_PROFILE_APP APP_STORE_PROFILE_SHARE APP_STORE_PROFILE_SHARE_LINK; do
+            APP_STORE_PROFILE_APP APP_STORE_PROFILE_SHARE APP_STORE_PROFILE_SHARE_LINK APP_STORE_PROFILE_OPEN; do
             [ -n "${!name}" ] || { echo "::error::The app-store environment has no secret $name"; exit 1; }
           done
           team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
@@ -371,7 +372,7 @@ jobs:
           app="$RUNNER_TEMP/Boppin.xcarchive/Products/Applications/Boppin.app"
           now="$(date +%s)"
           for pair in "APP_STORE_PROFILE_APP:$app" "APP_STORE_PROFILE_SHARE:$app/PlugIns/Share.appex" \
-            "APP_STORE_PROFILE_SHARE_LINK:$app/PlugIns/ShareLink.appex"; do
+            "APP_STORE_PROFILE_SHARE_LINK:$app/PlugIns/ShareLink.appex" "APP_STORE_PROFILE_OPEN:$app/PlugIns/Open.appex"; do
             name="${pair%%:*}"
             id="$(plutil -extract CFBundleIdentifier raw "${pair#*:}/Info.plist")"
             printf '%s' "${!name}" | base64 --decode > "$secrets/$name.mobileprovision" \
@@ -452,7 +453,7 @@ jobs:
           [ ! -e "$keychain" ] || security delete-keychain "$keychain"
           [ ! -e "$keychain" ] || { echo "::error::The signing keychain is still there"; exit 1; }
 
-      - name: The boppin app, the Share entry and Share boppin link are signed for the team, and the app claims boppin.de
+      - name: The boppin app and its three entries are signed for the team, and the app claims boppin.de
         id: ipa
         run: |
           ipa="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
@@ -460,7 +461,7 @@ jobs:
           unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
           app="$RUNNER_TEMP/ipa/Payload/Boppin.app"
           team="$(plutil -extract teamID raw ios/fastlane/ExportOptions.plist)"
-          for bundle in "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app"; do
+          for bundle in "$app/PlugIns/Share.appex" "$app/PlugIns/ShareLink.appex" "$app/PlugIns/Open.appex" "$app"; do
             id="$(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist")"
             codesign -d --entitlements - --xml "$bundle" > "$RUNNER_TEMP/entitlements.plist"
             signed_as="$(plutil -extract application-identifier raw "$RUNNER_TEMP/entitlements.plist")"

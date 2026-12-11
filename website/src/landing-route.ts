@@ -26,7 +26,7 @@ export function landingRoute(request: Request, url: URL, sourceMusicApps: Source
   return landingPage(landingContext(request, url, sourceMusicApps, { shows: "paste-box" }));
 }
 
-/** The paste goes back in the box untrimmed, under it the message in the reader's language. */
+/** The paste goes back in the box untrimmed, and the message in the reader's language in the note by it. */
 export function pasteFailedPage(
   request: Request,
   url: URL,

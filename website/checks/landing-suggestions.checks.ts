@@ -1,4 +1,4 @@
-import { DESKTOP, FINDING, NO_SONG, PHONE, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
 const NO_OPTION = { options: 0, expanded: "false", active: null };
@@ -127,8 +127,9 @@ for (const typed of ["b", "bl"]) {
   });
 }
 
-test("the combobox and its arrow keys", async ({ openLanding, site }) => {
-  const { page, submits } = await openLanding();
+// The phone's pick, where the rows are drawn upward and the arrow keys follow them, is in landing-first-screen.checks.ts.
+test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({ openLanding, site }) => {
+  const { page, submits } = await openLanding({ viewport: DESKTOP_WITH_A_MOUSE.viewport });
   await typeUntilSuggested(page, "blinding lig");
   const box = page.getByRole("combobox", { name: "Song link" });
   const listbox = page.getByRole("listbox", { name: "Songs" });
@@ -254,32 +255,27 @@ for (const [refusal, note, why] of [
   });
 }
 
-for (const [name, viewport] of [
-  ["the record", PHONE],
-  ["the record on a wide screen", DESKTOP],
-] as const) {
-  test(`over ${name}, the suggestions float under the box and on top, and nothing on the page moves`, async ({ openLanding }) => {
-    const { page } = await openLanding({ viewport });
-    const where = () => page.locator(".field, .deck").evaluateAll((all) => all.map((element) => { const r = element.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" "));
+for (const screen of SCREENS) {
+  const wide = screen === DESKTOP_WITH_A_MOUSE;
+  test(`on ${screen.name}, over the record, the suggestions float ${wide ? "under" : "above"} the box and on top, and nothing on the page moves`, async ({ openLanding }) => {
+    const { page } = await openLanding({ screen });
+    const where = () => page.locator(".field, .deck, .hero .wordmark").evaluateAll((all) => all.map((element) => { const r = element.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" "));
     await page.focus("#url");
     const before = await where();
     await typeUntilSuggested(page, "blinding lig");
     // In real time, as the page's styles move things in it: anything the panel moves has moved within this.
     await page.waitForTimeout(700);
     const panel = await page.locator(".suggest").evaluate((element) => {
-      const r = element.getBoundingClientRect();
+      const r = element.getBoundingClientRect(), field = document.querySelector(".field")!.getBoundingClientRect();
       const middle = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return { top: Math.round(r.top), onTop: !!middle && element.contains(middle), fieldBottom: Math.round(document.querySelector(".field")!.getBoundingClientRect().bottom) };
+      return { gap: Math.round(r.top > field.bottom ? r.top - field.bottom : field.top - r.bottom), under: r.top > field.bottom, onTop: !!middle && element.contains(middle) };
     });
-    expect({ after: await where(), scrolled: await page.evaluate(() => window.scrollY), onTop: panel.onTop }).toEqual({ after: before, scrolled: 0, onTop: true });
-    expect(panel.top).toBeGreaterThan(panel.fieldBottom);
-    expect(panel.top - panel.fieldBottom).toBeLessThanOrEqual(10);
+    expect({ after: await where(), scrolled: await page.evaluate(() => window.scrollY), panel }).toEqual({ after: before, scrolled: 0, panel: { gap: 8, under: wide, onTop: true } });
   });
 }
 
-test("with little of the screen showing, the rows scroll into view, the box stays in sight, and the arrow keys reach the last row", async ({ openLanding }) => {
-  // A phone's keyboard leaves about half the screen: the rows must scroll into what still shows.
-  const { page } = await openLanding({ viewport: { width: 390, height: 420 } });
+test(`on ${DESKTOP_WITH_A_MOUSE.name}, in a window too short for the rows under the box, they scroll into view, the box stays in sight, and the arrow keys reach the last row`, async ({ openLanding }) => {
+  const { page } = await openLanding({ viewport: { width: DESKTOP_WITH_A_MOUSE.viewport.width, height: 420 } });
   await typeUntilSuggested(page, "blinding lig");
   const height = await page.evaluate(() => window.innerHeight);
   await expect(async () => {

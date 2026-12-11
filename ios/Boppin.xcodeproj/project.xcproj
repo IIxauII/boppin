@@ -72,6 +72,20 @@
       ],
     }, {
       "kind": "folder",
+      "path": "Open",
+      "target-membership": [
+        "Open",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "Open",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -83,6 +97,7 @@
         { "path": "<PRODUCTS>/Boppin.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/Open.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -96,6 +111,7 @@
       "dependencies": [
         "Share",
         "ShareLink",
+        "Open",
       ],
       "build-phases": [
         "compile-sources",
@@ -163,6 +179,29 @@
         "INFOPLIST_FILE": "ShareLink/Info.plist",
         "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).share-link",
         "PRODUCT_NAME": "ShareLink",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "Open",
+      "id": "B0BB1E000000000000000005",
+      "product": "Products/Open.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "package-product-members": [
+        {
+          "product-name": "BoppinKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "Open/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).open",
+        "PRODUCT_NAME": "Open",
         "SKIP_INSTALL": "YES",
       },
     }, {

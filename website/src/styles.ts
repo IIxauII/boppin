@@ -1,4 +1,5 @@
 import { MARKS } from "@boppin/catalog";
+import { PHONES_PICK, WIDE_PAGE } from "./first-screen";
 
 // The look is flat black and white (the system setting picks which way round), hairline borders, no
 // shadows and the device's own font; the only colour is album covers and the music apps' own marks.
@@ -90,9 +91,8 @@ button,input{font:inherit;color:inherit}
 .lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
 /* Where the big record can pass under something, that thing has a solid fill, so black type never
    lands on the black record. The page lets clicks through to it where nothing else is, so it can still
-   be set turning. --d is its size, --x and --y its top left corner. Phones and narrow windows: under
-   the paste box, a third of it off the right edge, its foot clear of the footer. Wide or landscape
-   screens: beside the box, just past the wordmark. */
+   be set turning. --d is its size, --x and --y its top left corner. A message page on a phone or a
+   narrow window: under the message, a third of it off the right edge. Wide or landscape: beside it. */
 body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7);--y:calc(100dvh - 64px - var(--d))}
 .landing,.plain,.hero{pointer-events:none}
 .wrap>*,.hero>*,.message>*,.foot>*{pointer-events:auto}
@@ -107,17 +107,52 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .gear{position:absolute;z-index:1;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto}
 @media (min-width:880px){.gear{top:24px;right:24px}}
 @media (max-width:879px) and (orientation:portrait){
-  /* Lift the paste box (or the message) so it sits on the record's top edge. */
-  .landing .wrap{justify-content:flex-start;padding-top:max(24px,calc(var(--y) - 170px))}
+  /* Lift the message so it sits on the record's top edge. */
   .plain .message{align-content:start;padding-top:max(24px,calc(var(--y) - 300px))}
 }
 @media (min-width:880px),(orientation:landscape){
-  body{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
+  .plain{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
+}
+
+/* The landing page's wide page: the box in the middle of the window, beside the record. */
+@media ${WIDE_PAGE}{
+  .landing{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
+  /* The room the landing page's footer took before Settings held its links, so the box stays where it was. */
+  .landing .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+/* The phone's pick, in the 600 px column: the box on the page's bottom line, across the record's lower
+   edge, running past the column's right edge; the Suggestions and a refusal's note above it, in the room
+   up to the top row, the best match next to the box. --rest-height is the window's height and
+   --rest-inset the bottom safe area, read at rest by the keyboard's script (first-screen.ts), as a
+   keyboard changes both; without it the page's own. While a keyboard is up (.keyboard-up, --keyboard its
+   height) the box rides 8 px above it and the wordmark shrinks into the top row; the record stays.
+   --pan is how far the browser panned the view over the page for the keyboard, which the page follows. */
+@media ${PHONES_PICK}{
+  .landing{--h:var(--rest-height,100dvh);--rest:calc(12px + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - 66px);
+    --top-row:calc(max(16px,env(safe-area-inset-top)) + 52px);--ride:.28s cubic-bezier(.2,.8,.2,1);--room:calc(var(--box-top) - 8px - var(--top-row));
+    --d:max(280px,min(480px,130vw,var(--box-top) + 24px - var(--h)*.36));--x:calc(50vw + min(300px,50vw) - var(--d)*.7);--y:calc(var(--box-top) + 24px - var(--d))}
+  .landing .wrap{justify-content:flex-start;min-height:var(--h);padding:0 20px var(--rest)}
+  .landing .hero{margin-top:max(24px,calc(var(--h)*.19));transition:margin-top var(--ride)}
+  .landing .hero .wordmark{transition:font-size var(--ride)}
+  .landing .convert{margin-top:auto;transition:transform var(--ride)}
+  .landing .suggest,.landing .convert>.error{position:absolute;z-index:10;left:0;right:0;top:auto;bottom:calc(100% + 8px);margin:0;max-height:var(--room);
+    overflow-y:auto;overscroll-behavior:contain}
+  /* Drawn upward, read downward: the best match stays first in the page. */
+  .landing .suggest,.landing .suggest ul{display:flex;flex-direction:column-reverse}
+  .keyboard-up{--room:calc(var(--box-top) + var(--rest) - var(--keyboard) - 16px - var(--top-row))}
+  .keyboard-up .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
+  .keyboard-up .hero .wordmark{font-size:36.3px}
+  .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - 8px))}
+  .keyboard-up .wrap,.keyboard-up .gear,.keyboard-up .deck{translate:0 var(--pan,0px)}
+}
+/* A phone held sideways: the top row hides while the keyboard is up, so the box and a Suggestion still fit.
+   Only the phone's pick has .keyboard-up, so the media query needs no pointer: "not all and" would negate this one whole. */
+@media (orientation:landscape) and (max-height:600px){
+  .keyboard-up{--top-row:calc(env(safe-area-inset-top) + 8px)}
+  .keyboard-up .gear,.keyboard-up .hero{visibility:hidden}
 }
 
 .wrap{flex:1;width:100%;max-width:600px;margin:0 auto;padding:40px 20px 16px;display:flex;flex-direction:column;justify-content:center}
-/* The room the landing page's footer took before Settings held its links, so the box stays where it was. */
-.landing .wrap{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .hero{text-align:center}
 .hero .wordmark{font-size:clamp(64px,19vw,112px)}
 .convert{margin-top:32px}
@@ -137,8 +172,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .error p{margin:0}
 .error .try-again{margin-top:12px;min-height:44px;font-size:15px}
 
-/* The Suggestions are a panel floating under the box, over whatever is below it, so nothing on the
-   page moves, and solid, as the record can pass under it. The highlighted row is what Enter picks,
+/* The Suggestions are a panel floating by the box (under it here, above it on the phone's pick), over
+   whatever is there, so nothing on the page moves, and solid, as the record can pass under it. The highlighted row is what Enter picks,
    and hovering moves it. */
 .convert{position:relative}
 .suggest{position:absolute;top:100%;left:0;right:0;z-index:10;margin-top:8px;padding:6px;background:var(--paper);border:1px solid var(--line-strong);border-radius:16px;

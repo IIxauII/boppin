@@ -132,27 +132,34 @@ jobs:
       # An action is listed by its title, the CFBundleDisplayName of each language's InfoPlist.strings, which the texts
       # script writes, so it is compared with the texts files. Its full-screen key is Apple's for an action, read only as
       # a direct child of NSExtension: inside NSExtensionAttributes, where the Share entry's goes, iOS ignores it (#242).
-      - name: Share boppin link is in the boppin app, an action with its title, symbol, full screen and texts
+      - name: Share boppin link and Open in boppin are in the boppin app, actions with their titles, symbols, full screen and texts
         run: |
-          action="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns/ShareLink.appex"
-          [ -f "$action/Info.plist" ] || { echo "::error::The boppin app has no PlugIns/ShareLink.appex"; exit 1; }
-          point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$action/Info.plist")"
-          [ "$point" = com.apple.ui-services ] || { echo "::error::Share boppin link is a $point extension, not an action"; exit 1; }
-          for language in en de; do
-            meant="$(plutil -extract shareBoppinLinkTitle.text raw "libs/texts/$language.json")"
-            title="$(plutil -extract CFBundleDisplayName raw "$action/$language.lproj/InfoPlist.strings" || echo missing)"
-            [ "$title" = "$meant" ] \
-              || { echo "::error::Share boppin link's $language.lproj title is \"$title\", not \"$meant\""; find "$action" -maxdepth 2; exit 1; }
-          done
-          symbol="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleSymbolName raw "$action/Info.plist" || echo missing)"
-          [ "$symbol" = square.and.arrow.up ] \
-            || { echo "::error::Share boppin link's CFBundleIcons › CFBundlePrimaryIcon › CFBundleSymbolName is $symbol, not square.and.arrow.up"; exit 1; }
-          full="$(plutil -extract NSExtension.NSExtensionActionWantsFullScreenPresentation raw "$action/Info.plist" || echo missing)"
-          [ "$full" = true ] \
-            || { echo "::error::Share boppin link's NSExtension › NSExtensionActionWantsFullScreenPresentation is $full, not true"; exit 1; }
-          find "$action" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
-            || { echo "::error::Share boppin link has no BoppinKit texts"; find "$action" -maxdepth 3; exit 1; }
-          echo "Share boppin link: a $point extension, titled in English and German, $symbol, full screen, with BoppinKit's texts"
+          plugins="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/Boppin.app/PlugIns"
+          # Each action as its bundle, the text of its title, its symbol and its name.
+          while IFS='|' read -r bundle text meant_symbol name; do
+            action="$plugins/$bundle.appex"
+            [ -f "$action/Info.plist" ] || { echo "::error::The boppin app has no PlugIns/$bundle.appex"; exit 1; }
+            point="$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$action/Info.plist")"
+            [ "$point" = com.apple.ui-services ] || { echo "::error::$name is a $point extension, not an action"; exit 1; }
+            for language in en de; do
+              meant="$(plutil -extract "$text.text" raw "libs/texts/$language.json")"
+              title="$(plutil -extract CFBundleDisplayName raw "$action/$language.lproj/InfoPlist.strings" || echo missing)"
+              [ "$title" = "$meant" ] \
+                || { echo "::error::$name's $language.lproj title is \"$title\", not \"$meant\""; find "$action" -maxdepth 2; exit 1; }
+            done
+            symbol="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleSymbolName raw "$action/Info.plist" || echo missing)"
+            [ "$symbol" = "$meant_symbol" ] \
+              || { echo "::error::$name's CFBundleIcons › CFBundlePrimaryIcon › CFBundleSymbolName is $symbol, not $meant_symbol"; exit 1; }
+            full="$(plutil -extract NSExtension.NSExtensionActionWantsFullScreenPresentation raw "$action/Info.plist" || echo missing)"
+            [ "$full" = true ] \
+              || { echo "::error::$name's NSExtension › NSExtensionActionWantsFullScreenPresentation is $full, not true"; exit 1; }
+            find "$action" -name 'Localizable.strings*' -path '*BoppinKit*' -print -quit | grep -q . \
+              || { echo "::error::$name has no BoppinKit texts"; find "$action" -maxdepth 3; exit 1; }
+            echo "$name: a $point extension, titled in English and German, $symbol, full screen, with BoppinKit's texts"
+          done <<'ACTIONS'
+          ShareLink|shareBoppinLinkTitle|square.and.arrow.up|Share boppin link
+          Open|openInBoppinTitle|arrow.up.forward.app|Open in boppin
+          ACTIONS
 
   # deploy.yml runs `mise run check` only when boppin.de is affected, and a hand edit to the String
   # Catalog affects only the iOS boppin app, so this is where that edit fails.

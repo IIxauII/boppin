@@ -1,0 +1,2 @@
+/* Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. */
+"CFBundleDisplayName" = "In boppin öffnen";

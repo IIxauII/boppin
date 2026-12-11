@@ -94,7 +94,7 @@ export function renderChange(url: string, cookie: string | null): Promise<Fulfil
   return fulfilment(changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)));
 }
 
-/** The landing page after a paste that failed, the paste back in the box under its error. */
+/** The landing page after a paste that failed, the paste back in the box and its error in the note. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
   return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error: "No song found.", englishError: "No song found." }), 404));
 }

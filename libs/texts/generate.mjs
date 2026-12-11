@@ -49,6 +49,7 @@ const STORES = {
  */
 const INFO_PLISTS = {
   iosShareLink: { name: "Share boppin link", keys: { shareBoppinLinkTitle: "CFBundleDisplayName" } },
+  iosOpen: { name: "Open in boppin", keys: { openInBoppinTitle: "CFBundleDisplayName" } },
 };
 
 /** App Store Connect and Google Play name the languages alike. */
@@ -75,7 +76,7 @@ const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
  * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`,
- * `androidResources`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink`. `to` and
+ * `androidResources`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink` and `iosOpen`. `to` and
  * the String Catalog are the script's alone, and so are each language's `strings.xml`, each store
  * field's file and each action's `InfoPlist.strings`: any other file of theirs is removed, so is the
  * file of a build no text names. Returns the paths it changed, added or
@@ -405,6 +406,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       appStore: join(root, "ios/fastlane/metadata"),
       googlePlay: join(root, "android/fastlane/metadata/android"),
       iosShareLink: join(root, "ios/ShareLink"),
+      iosOpen: join(root, "ios/Open"),
     });
     if (process.argv.includes("--check") && changed.length > 0) {
       const files = changed.map((path) => relative(root, path)).join(", ");
