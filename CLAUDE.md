@@ -21,7 +21,7 @@ says how to add files without checking it out, and how to link them:
 
 ### Rule cases
 
-`libs/<subject>/cases/` pins rules that boppin.de and the boppin apps share (see `docs/development.md`).
+`libs/<subject>/cases/` pins rules that boppin.de and the boppin apps share: each build's tests read the cases of the rules it follows.
 A PR that changes a case also changes every existing build that follows the rule, so that build's
 tests pass on the new case in the same PR, and drift never reaches `main`.
 

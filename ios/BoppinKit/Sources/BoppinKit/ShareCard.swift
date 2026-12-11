@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import Synchronization
 
 /// The Share card: the small card the Share entry shows over the music app while it makes the bop for what was
 /// shared, or says why it can't. Once the bop is made it hands over to the Second share sheet, which holds the short
@@ -8,9 +7,8 @@ import Synchronization
 @MainActor @Observable
 public final class ShareCard {
     public enum State: Equatable, Sendable {
+        /// Shows no words, so every wait looks alike.
         case bopping
-        /// Still bopping after `takingAWhileAfter`: the music app is taking a while.
-        case takingAWhile
         case refused(Refusal)
         case handingOver(HandOver)
 
@@ -49,12 +47,11 @@ public final class ShareCard {
 
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
-    /// When a wait starts saying the music app is taking a while, and when it gives up with the music app not
-    /// answering (#53), so a person is never stuck.
-    public nonisolated static let takingAWhileAfter = Duration.seconds(2)
-    public nonisolated static let givesUpAfter = Duration.seconds(15)
-
     public private(set) var state = State.bopping
+    /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start and that a music
+    /// app is taking a while 2 s in (`BopWait`). The card shows neither, so it announces each as it comes. A refusal
+    /// is told as it shows.
+    public private(set) var told: [PasteBox.Told] = []
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let sleep: Sleep
@@ -72,6 +69,11 @@ public final class ShareCard {
         state.refusal?.canRetry ?? false
     }
 
+    /// A refusal's words alone: the wait's are only told (`told`).
+    public func words(locale: Locale = .current) -> String? {
+        state.refusal.map { Self.says($0, locale: locale) }
+    }
+
     /// What a refusal says on the Share card: its own text alone. Its "Paste a … song link" would make no sense in
     /// a share sheet, which has nothing to paste into.
     public nonisolated static func says(_ refusal: Refusal, locale: Locale = .current) -> String {
@@ -85,7 +87,9 @@ public final class ShareCard {
         defer { asking = false }
         self.shared = shared
         state = .bopping
-        switch await answerOrGiveUp(shared) {
+        told.append(.bopping)
+        let outcome = await BopWait.answerOrGiveUp(shared, makeBop: makeBop, sleep: sleep) { told.append(.takingAWhile) }
+        switch outcome ?? BopWait.gaveUp {
         case .made(let bop, _):
             state = .handingOver(HandOver(bop))
         case .refused(let refusal):
@@ -96,108 +100,5 @@ public final class ShareCard {
     public func tryAgain() async {
         guard canTryAgain, let shared else { return }
         await bop(shared)
-    }
-
-    private enum Step: Sendable {
-        case answered(PasteOutcome)
-        case takingAWhile
-        case gaveUp
-        case cancelled
-    }
-
-    private func answerOrGiveUp(_ shared: String) async -> PasteOutcome {
-        let makeBop = makeBop, sleep = sleep
-        // The request runs outside the group, which waits for each of its tasks to end: a cancelled request can
-        // take its time to stop (iOS 26 did), and giving up at 15 s must not wait for it.
-        let answer = Answer()
-        let request = Task { answer.give(await makeBop(shared)) }
-        defer { request.cancel() }
-        return await withTaskGroup(of: Step.self) { group in
-            group.addTask { await answer.wait().map(Step.answered) ?? .cancelled }
-            group.addTask { await Self.step(.takingAWhile, after: Self.takingAWhileAfter, sleep: sleep) }
-            group.addTask { await Self.step(.gaveUp, after: Self.givesUpAfter, sleep: sleep) }
-            while let step = await group.next() {
-                switch step {
-                case .takingAWhile:
-                    state = .takingAWhile
-                case .answered(let outcome):
-                    group.cancelAll()
-                    return outcome
-                case .gaveUp:
-                    // The request is cancelled on the way out: an answer after giving up is never shown. Giving up
-                    // says what an answer that isn't boppin's says: the music app isn't answering.
-                    group.cancelAll()
-                    return .refused(.notBoppinsAnswer)
-                case .cancelled:
-                    continue
-                }
-            }
-            return .refused(.notBoppinsAnswer)
-        }
-    }
-
-    private nonisolated static func step(_ step: Step, after wait: Duration, sleep: Sleep) async -> Step {
-        do {
-            try await sleep(wait)
-            return step
-        } catch {
-            return .cancelled
-        }
-    }
-}
-
-/// The request's answer, handed from its own task to whoever waits: a wait cancelled before the answer ends at once,
-/// with nil.
-private final class Answer: Sendable {
-    private enum Held {
-        case nothing
-        case waiting(CheckedContinuation<PasteOutcome?, Never>)
-        case given(PasteOutcome)
-        case taken
-    }
-
-    private let held = Mutex(Held.nothing)
-
-    func give(_ outcome: PasteOutcome) {
-        let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome?, Never>? in
-            switch held {
-            case .nothing:
-                held = .given(outcome)
-                return nil
-            case .waiting(let waiting):
-                held = .taken
-                return waiting
-            case .given, .taken:
-                return nil
-            }
-        }
-        waiting?.resume(returning: outcome)
-    }
-
-    func wait() async -> PasteOutcome? {
-        await withTaskCancellationHandler {
-            await withCheckedContinuation { (waiting: CheckedContinuation<PasteOutcome?, Never>) in
-                let now = held.withLock { held -> PasteOutcome?? in
-                    switch held {
-                    case .nothing:
-                        held = .waiting(waiting)
-                        return .none
-                    case .given(let outcome):
-                        held = .taken
-                        return .some(outcome)
-                    case .waiting, .taken:
-                        return .some(nil)
-                    }
-                }
-                if let now { waiting.resume(returning: now) }
-            }
-        } onCancel: {
-            let waiting = held.withLock { held -> CheckedContinuation<PasteOutcome?, Never>? in
-                defer { held = .taken }
-                if case .waiting(let waiting) = held { return waiting }
-                return nil
-            }
-            waiting?.resume(returning: nil)
-        }
     }
 }

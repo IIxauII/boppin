@@ -270,8 +270,9 @@ function submitTyped(form) {
 function pick(row) {
   var form = document.querySelector("form.convert");
   var link = row.getAttribute("data-link");
+  var cover = row.querySelector("img.song-cover");
   clearSuggestions();
-  convert(form, link);
+  convert(form, link, cover && cover.getAttribute("src"));
 }
 
 document.addEventListener("click", function (event) {

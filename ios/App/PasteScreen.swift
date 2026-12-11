@@ -3,8 +3,10 @@ import SwiftUI
 
 /// The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the
 /// wordmark and the Settings gear. The keyboard's safe area carries the box, and the Suggestions, a Song search's note
-/// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste lands the Maker on the bop's Bop
-/// page, never Auto-opened. The gear top-right opens Settings: the one way there, so the Bop page stays boppin.de's.
+/// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste's wait shows no words: the
+/// keyboard drops, the box rests holding the paste greyed, the record turns fast, and VoiceOver alone is told. It lands
+/// the Maker on the bop's Bop page, never Auto-opened. The gear top-right opens Settings: the one way there, so the Bop
+/// page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
     @Binding var claimed: ClaimedLinkOpening?
@@ -26,7 +28,7 @@ struct PasteScreen: View {
                     let record = PasteScreenLayout.record(on: screen)
                     // An overlay, so the record, wider than the screen, never widens the column.
                     Color.clear.overlay(alignment: .topLeading) {
-                        TurningRecord(playing: box.state == .bopping)
+                        TurningRecord(playing: false, waiting: box.state == .bopping)
                             .frame(width: record.diameter, height: record.diameter)
                             .offset(x: (recordIn ? record.x : screen.width) - geometry.safeAreaInsets.leading, y: record.y - screen.top)
                     }
@@ -55,6 +57,11 @@ struct PasteScreen: View {
             .onChange(of: covered) { _, covered in
                 if covered { boxFocused = false }
             }
+            // The wait starts with the box back at its rest, and a refusal brings no keyboard: only a tap on the box
+            // does.
+            .onChange(of: box.state == .bopping) { _, waiting in
+                if waiting { boxFocused = false }
+            }
             .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
@@ -66,6 +73,12 @@ struct PasteScreen: View {
         // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
         // so the arrival's Bop page sits right over the Paste screen.
         .id(box.arrivals)
+        // Outside the stack an arrival rebuilds, which would miss the "bopping" its wait starts with.
+        .onChange(of: box.told) { old, new in
+            for told in new.dropFirst(old.count) {
+                AccessibilityNotification.Announcement(Texts.spoken(told)).post()
+            }
+        }
     }
 
     /// The box at the bottom and what opens above it, in the room under the top row, in a column as wide as a phone's.
@@ -167,15 +180,19 @@ struct PasteScreen: View {
     }
 }
 
-/// boppin.de's `.field`: the box, with "bopping" in it while a paste converts.
+/// boppin.de's `.field`: the box, holding a paste or a pick greyed while it waits.
 private struct PasteField: View {
     @Bindable var box: PasteBox
     var focused: FocusState<Bool>.Binding
 
     var body: some View {
+        let waiting = box.state == .bopping
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .focused(focused)
+                .disabled(waiting)
+                // `.muted`, not the system's greyed text, which fails the audit's contrast check.
+                .foregroundStyle(waiting ? Color.muted : Color.primary)
                 .scaledFont(size: 17, relativeTo: .body)
                 .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
@@ -189,13 +206,6 @@ private struct PasteField: View {
                 .onChange(of: box.text) { old, new in
                     Task { await box.changed(from: old, to: new) }
                 }
-            if box.state == .bopping {
-                Text(Texts.pasteBoxBopping)
-                    .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
-                    .foregroundStyle(.muted)
-                    .padding(.trailing, 14)
-                    .accessibilityAddTraits(.updatesFrequently)
-            }
         }
         .padding(6)
         // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
@@ -204,7 +214,8 @@ private struct PasteField: View {
     }
 }
 
-/// boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help.
+/// boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help. VoiceOver is
+/// told its reason through `PasteBox.told`, and finds Try again next after it.
 private struct RefusalNote: View {
     let refusal: Refusal
     let canTryAgain: Bool
@@ -234,6 +245,5 @@ private struct RefusalNote: View {
         .frame(maxWidth: .infinity)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary))
-        .onAppear { AccessibilityNotification.Announcement(said).post() }
     }
 }

@@ -15,10 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * The Paste box on the boppin app's first screen: what it holds, where a paste has got to, and what shows by it while a
@@ -37,12 +35,6 @@ class PasteBox(
     companion object {
         /** After the last letter typed, before the words are asked for: boppin.de's. */
         val PAUSE: Duration = 300.milliseconds
-
-        /** Into a wait, when the record tells a screen reader it is taking a while (`../libs/paste/cases/the-wait.json`). */
-        val TAKING_A_WHILE: Duration = 2.seconds
-
-        /** Into a wait, when it gives up: the boppin app's own clock, on top of the request's longer limit. */
-        val GIVE_UP: Duration = 15.seconds
     }
 
     sealed interface State {
@@ -53,9 +45,8 @@ class PasteBox(
          * Suggestion's `cover` is the record's label while it waits.
          */
         data class Waiting(val takingAWhile: Boolean, val cover: String? = null) : State {
-            /** What the record tells a screen reader (#297): "bopping" from the start, the second line from 2 s in. */
             @get:StringRes
-            val says: Int get() = if (takingAWhile) R.string.takingAWhile else R.string.pasteBoxBopping
+            val says: Int get() = Wait.says(takingAWhile)
         }
 
         data class Refused(val refusal: Refusal) : State
@@ -248,16 +239,7 @@ class PasteBox(
         show(Panel.None)
         current.value = State.Waiting(takingAWhile = false, cover)
         waiting = scope.launch {
-            val answered =
-                withTimeoutOrNull(GIVE_UP) {
-                    val clock =
-                        launch {
-                            delay(TAKING_A_WHILE)
-                            current.value = State.Waiting(takingAWhile = true, cover)
-                        }
-                    makeBop(paste).also { clock.cancel() }
-                }
-            when (val outcome = answered ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)) {
+            when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true, cover) }) { makeBop(paste) }) {
                 is PasteOutcome.Made -> {
                     refusedPaste = null
                     refusedCover = null

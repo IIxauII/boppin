@@ -1,5 +1,5 @@
 {
-  "byHand": "A music app that takes 20 s to answer: the Share entry says it's taking a while from 2 s, and gives up at 15 s with the \"isn't answering\" refusal and Try again. The stand-in holds it for holdSeconds; the bop is the saved new song's.",
+  "byHand": "A music app that takes 20 s to answer: the Share entry, and a paste in the iOS boppin app, tell it's taking a while from 2 s, and give up at 15 s with the \"isn't answering\" refusal and Try again. The stand-in holds it for holdSeconds; the bop is the saved new song's.",
   "request": "POST /api/v1/bops",
   "country": "DE",
   "status": 200,

@@ -1,4 +1,3 @@
-// What each type releases: docs/development.md, "Pull requests".
 const types = ["feat", "fix", "perf", "chore", "refactor", "docs", "test", "ci", "build", "style", "revert"];
 
 const typeAndScope = `^(${types.join("|")})(\\([^()\\s]+\\))?`;

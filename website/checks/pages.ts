@@ -36,7 +36,7 @@ export const PHONE_AND_DESKTOP = [PHONE, DESKTOP];
 /** A screen the landing page picks its layout for: the wide page needs a mouse (no touch) from 880 px wide. */
 export type Screen = { name: string; viewport: Viewport; touch: boolean };
 export const PHONE_WITH_TOUCH: Screen = { name: "a phone", viewport: PHONE, touch: true };
-const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
+export const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
 export const DESKTOP_WITH_A_MOUSE: Screen = { name: "a desktop with a mouse", viewport: DESKTOP, touch: false };
 const NARROW_DESKTOP_WINDOW: Screen = { name: "a desktop window under 880 px", viewport: { width: 800, height: 700 }, touch: false };
 /** Every screen but the desktop with a mouse gets the phone's pick. */
@@ -121,6 +121,15 @@ export const stopClock = (page: Page) => page.clock.pauseAt(Date.now() + 1000);
 export async function runClockTo(page: Page, ms: number) {
   await page.clock.runFor(ms - (await page.evaluate(() => performance.now())));
 }
+/**
+ * Until the landing page's record and wordmark stand still: their moves and the record's entry run in
+ * real time. The record's turning never ends, so it isn't waited for.
+ */
+export const whenStill = (page: Page) =>
+  page.evaluate(async () => {
+    const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+  });
 /** Longer than the record takes to reach any speed and straighten, and a nudge to fade. */
 export const RECORD_SETTLES = 12_000;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];

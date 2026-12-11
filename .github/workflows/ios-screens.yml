@@ -7,9 +7,10 @@
 # (owner's decision, 10 Dec 2026): the account runs five macOS jobs at once, every PR's iOS Build waits for one,
 # and a second job built the app and booted a simulator again. Taking both in one pass, the simulator turned dark
 # and back around each picture, was tried in #325: `simctl ui appearance` stalled for up to two minutes in both
-# runs, each time with the Share entry on screen. The job records a video and audits each screen's accessibility in
-# both themes, and `compare` compares the pictures with the references ios/references.txt names. The files go to
-# the run; the agent puts them on the screenshots branch.
+# runs, each time with the Share entry on screen. The job audits each screen's accessibility in both themes, and
+# `compare` compares the pictures with the references ios/references.txt names. The files go to the run; the
+# agent puts them on the screenshots branch. No job records a video of its own (owner's decision, 11 Dec 2026):
+# XCTest records each test and keeps the video of one that failed, in the result bundle.
 # Every night on main, and on a PR by the `screens-nightly` label, two other jobs: `largest-text`, light at the
 # largest text size, and `safari`, the tests that leave the boppin app for Safari, which failed most often and
 # seldom for a reason in the PR. Their screens are audited and saved to the run, never compared: references
@@ -130,12 +131,13 @@ jobs:
       fail-fast: false
       matrix:
         # The `screens` label's job, or the nightly two. `dark: too` adds the dark pass, in which each test stops
-        # after its last screen; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
+        # after its last screen; `services: off` boots the simulator without the background services
+        # ios/simulator-services-off.txt names, measured in this job alone; `safari: only` runs the tests in LEAVE_FOR_SAFARI alone, which every other job skips. The largest
         # text size pass is light (#53), and its tests of any screen but the Paste box, the Bop page and the Share
         # card skip themselves.
         include: >-
           ${{ fromJSON(github.event.label.name == 'screens'
-          && '[{"name":"light-and-dark","theme":"light","dark":"too"}]'
+          && '[{"name":"light-and-dark","theme":"light","dark":"too","services":"off"}]'
           || '[{"name":"largest-text","theme":"light","text":"largest"},{"name":"safari","theme":"light","safari":"only"}]') }}
     # The runner the references are recorded on: a new image, or another runner, records a new set first.
     runs-on: xcode-27
@@ -145,6 +147,7 @@ jobs:
       TEXT: ${{ matrix.text || 'default' }}
       DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
+      SERVICES: ${{ matrix.services || 'on' }}
       # The tests that leave the boppin app for Safari, to share from it or because a music app's link opens
       # there: Safari's first launch on a simulator just booted has taken over a minute, and the first three failed
       # more often than the thirteen others together. A new test that leaves for Safari is named here.
@@ -211,11 +214,41 @@ jobs:
           [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; xcrun simctl list runtimes; exit 1; }
           echo "Runtime: $runtime"
           udid="$(xcrun simctl create boppin-screens "$DEVICE" "$runtime")"
+          # A simulator just booted starts some 250 processes that index, sync and draw widgets, and on the
+          # runner's three cores they held the load near 370 for the whole of the tests. Its launchd reads this
+          # file when it starts and leaves the services it names off: the job took 22 minutes in place of 34,
+          # with every screen the same as its reference (11 Dec 2026). The file is on the Mac, outside the
+          # simulator's own folder. The names are from the MIT-licensed simslim's lists (MobAI-App/simslim),
+          # without its Safari and App Store ones; its licence is in ios/simulator-services-off.LICENSE.
+          if [ "$SERVICES" = off ]; then
+            store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
+            mkdir -p "$store"
+            chmod 700 "$store"
+            {
+              echo '<?xml version="1.0" encoding="UTF-8"?>'
+              echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+              echo '<plist version="1.0">'
+              echo '<dict>'
+              while read -r label; do
+                [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
+              done < ios/simulator-services-off.txt
+              echo '</dict>'
+              echo '</plist>'
+            } > "$store/disabled.plist"
+            plutil -lint "$store/disabled.plist"
+          fi
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
             --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
           echo "UDID=$udid" >> "$GITHUB_ENV"
+          # A new image whose launchd no longer reads the file would only make the job slow again: say so.
+          if [ "$SERVICES" = off ]; then
+            perl -e 'alarm 60; exec @ARGV' xcrun simctl spawn "$udid" launchctl print-disabled system > "$RUNNER_TEMP/disabled.txt" 2>&1 || true
+            off="$(grep -c '=> disabled' "$RUNNER_TEMP/disabled.txt" || true)"
+            echo "Services the simulator's launchd holds off: $off"
+            [ "$off" -ge 100 ] || echo "::warning title=Screens::The simulator's launchd holds $off services off, not the $(grep -c . ios/simulator-services-off.txt) ios/simulator-services-off.txt names: the job runs as slowly as without the file."
+          fi
 
       # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it:
       # in the job whose tests leave for it, it is opened here once, on the stand-in's own page, and closed again. The
@@ -242,11 +275,6 @@ jobs:
           [ "$(asked)" -ge 2 ] || echo "::warning title=Screens::Safari didn't load the stand-in's page before the tests (the simulator opened it: $opened), so its first launch is theirs to wait for."
           xcrun simctl terminate "$UDID" com.apple.mobilesafari || true
 
-      - name: Start the recording
-        run: |
-          xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/screens.mp4" > "$RUNNER_TEMP/record.log" 2>&1 &
-          echo "RECORDING=$!" >> "$GITHUB_ENV"
-
       # The simulator's appearance and text size are set before the app launches: the appearance set from
       # inside a test left the app light on iOS 27.2. A failing pass doesn't skip the next, so its screens are
       # still compared.
@@ -257,7 +285,7 @@ jobs:
       # step itself is stopped after 35, so a simulator that hangs leaves the job time to save what it has: one
       # that ran into the job's own limit saved nothing and held the run for its whole length. At the median the
       # light pass took 14 minutes and the dark one 9, and on a slow runner xcodebuild took 6 more before the first
-      # test started.
+      # test started; with the services off, 8 to 13 and 4 to 6.
       # A test that fails is run once more, and the step passes when it passes then: on a slow runner the
       # simulator's first launch of Safari or of the boppin app has outlasted a test's wait, and one such test
       # failed a run that took 20 minutes to repeat. A test that passed only then is named in a warning, also
@@ -313,14 +341,6 @@ jobs:
           done
           exit "${status:-0}"
 
-      # SIGINT, so simctl finishes the file instead of leaving it unplayable.
-      - name: Stop the recording
-        if: always() && env.RECORDING != ''
-        run: |
-          kill -INT "$RECORDING" || true
-          for _ in $(seq 30); do kill -0 "$RECORDING" 2>/dev/null || break; sleep 1; done
-          cat "$RUNNER_TEMP/record.log"
-
       # The pictures alone, for the compare job: a job's result bundle is 50 MB and more. Not from a nightly job:
       # tools/screens-plan.ts takes every job that isn't plan or compare for one that saves them.
       - name: Hand the pictures to the comparison
@@ -333,7 +353,7 @@ jobs:
             out/looked-at/
           if-no-files-found: warn
 
-      - name: Save the pictures, recording, result bundles and logs to the run
+      - name: Save the pictures, result bundles and logs to the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

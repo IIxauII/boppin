@@ -5,14 +5,12 @@ import Foundation
 /// setting puts it before English, English otherwise.
 public enum Texts {
     public static var pasteBoxPlaceholder: LocalizedStringResource { text("pasteBoxPlaceholder") }
-    public static var pasteBoxBopping: LocalizedStringResource { text("pasteBoxBopping") }
     public static var tryAgain: LocalizedStringResource { text("tryAgain") }
     public static var copyLink: LocalizedStringResource { text("copyLink") }
     public static var copied: LocalizedStringResource { text("copied") }
     public static var share: LocalizedStringResource { text("share") }
     public static var close: LocalizedStringResource { text("close") }
     public static var failedTitle: LocalizedStringResource { text("failedTitle") }
-    public static var takingAWhile: LocalizedStringResource { text("takingAWhile") }
     public static var boppinTakingAWhile: LocalizedStringResource { text("boppinTakingAWhile") }
     public static var songSearchListLabel: LocalizedStringResource { text("songSearchListLabel") }
     public static var songSearchLinkRow: LocalizedStringResource { text("songSearchLinkRow") }
@@ -25,6 +23,15 @@ public enum Texts {
         case .noneFound: string("songSearchNone", locale: locale)
         case .keepTyping: says(Refusal(code: "songSearchShort", values: ["letters": String(PasteBoxRules.minLetters)], canRetry: false), locale: locale)
         case .emptyBox: string("songSearchEmpty", locale: locale)
+        case .refused(let refusal): says(refusal, locale: locale)
+        }
+    }
+
+    /// What a screen reader is told of a paste's wait, which shows no words, and a refusal's reason as the note says it.
+    public static func spoken(_ told: PasteBox.Told, locale: Locale = .current) -> String {
+        switch told {
+        case .bopping: string("pasteBoxBopping", locale: locale)
+        case .takingAWhile: string("takingAWhile", locale: locale)
         case .refused(let refusal): says(refusal, locale: locale)
         }
     }
