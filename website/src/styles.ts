@@ -144,7 +144,25 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .keyboard-up .hero .wordmark{font-size:36.3px}
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - 8px))}
   .keyboard-up .wrap,.keyboard-up .gear,.keyboard-up .deck{translate:0 var(--pan,0px)}
+  /* The wait (.record-waits, set by the Paste box's script while it holds the box): the record rises to the
+     middle of the window, as big and as high as it is in the Bop page's sleeve (.bop-page-wrap, .cover and
+     .cover .disc below): 94% of the cover, 3% inside its top edge. In one column the cover is 76% of the
+     column, at most 300 px, under the page's 28 px padding, where the Bop page runs past the window as it
+     does on a phone; there the record waits just under the top row instead, clear of the shrunk wordmark.
+     A refusal takes the class off, and the record goes back from wherever it is. */
+  .landing{--cover:min((min(100vw,468px) - 40px)*.76,300px);--wait-d:calc(var(--cover)*.94);--wait-y:max(28px + var(--cover)*.03,var(--top-row) + 8px)}
+  /* Two columns: the cover is half of what the columns' gap and the page's padding leave, at most 400 px,
+     its middle halfway down what the footer leaves, or down a page 694 px high where the window is lower. */
+  @media (min-width:880px){
+    .landing{--cover:min(400px,(min(100vw,1040px) - 214px)/2);--wait-y:calc(48px + (max(100dvh,694px) - 134px)/2 - var(--wait-d)/2)}
+  }
+  .landing .deck{--rise:.65s cubic-bezier(.2,.8,.2,1);transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
+  .record-waits .deck{left:calc(50% - var(--wait-d)/2);top:var(--wait-y);width:var(--wait-d);height:var(--wait-d)}
+  .record-waits .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
+  .record-waits .hero .wordmark{font-size:36.3px}
 }
+/* A page the browser brings back shows at rest at once. */
+.at-once *{transition:none!important}
 /* A phone held sideways: the top row hides while the keyboard is up, so the box and a Suggestion still fit.
    Only the phone's pick has .keyboard-up, so the media query needs no pointer: "not all and" would negate this one whole. */
 @media (orientation:landscape) and (max-height:600px){
@@ -203,6 +221,16 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   transform:translateX(-10%) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 .cover .disc{position:absolute;z-index:-1;top:3%;left:3%;width:94%;transform:translateX(26%);
   transition:transform .5s cubic-bezier(.2,.8,.2,1);animation:slide .9s .15s cubic-bezier(.2,.8,.2,1) backwards}
+/* The landing (record-landing.ts): the landing page's waiting record and the Bop page's are one in the
+   view transition, which moves it into its place half out of the sleeve. The sleeve is named too: a name
+   only the new page has is painted on top, so the record ends behind it. Landed so, the record goes 6% of
+   its width further in and back out as it settles, and no second one slides out. */
+.landing.record-waits .deck .disc,.cover .disc{view-transition-name:record}
+.cover .art{view-transition-name:sleeve}
+::view-transition-group(record){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-old(record),::view-transition-new(record){animation-duration:.3s}
+.record-landed .cover .disc{animation:settle .65s .33s ease-in-out}
+@keyframes settle{50%{transform:translateX(20%)}}
 .info{position:relative}
 .cover.spinning .disc{transform:translateX(42%)}
 @media (hover:hover){.cover:hover .disc{transform:translateX(42%)}}

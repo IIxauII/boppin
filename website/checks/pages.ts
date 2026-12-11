@@ -36,7 +36,7 @@ export const PHONE_AND_DESKTOP = [PHONE, DESKTOP];
 /** A screen the landing page picks its layout for: the wide page needs a mouse (no touch) from 880 px wide. */
 export type Screen = { name: string; viewport: Viewport; touch: boolean };
 export const PHONE_WITH_TOUCH: Screen = { name: "a phone", viewport: PHONE, touch: true };
-const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
+export const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
 export const DESKTOP_WITH_A_MOUSE: Screen = { name: "a desktop with a mouse", viewport: DESKTOP, touch: false };
 const NARROW_DESKTOP_WINDOW: Screen = { name: "a desktop window under 880 px", viewport: { width: 800, height: 700 }, touch: false };
 /** Every screen but the desktop with a mouse gets the phone's pick. */

@@ -10,6 +10,7 @@ import { privacyLink, RECORD_LABEL, record, SITE_NAME, wordmark, type PageOption
 import { bopPageMarkdown } from "./markdown-pages";
 import { noticeText } from "./notice";
 import { pageScript } from "./scripts";
+import { BOP_PAGE_HEAD_SCRIPT } from "./record-landing";
 import { linksEndpoint, liveEndpoint } from "./endpoints";
 
 // Both marks are always there: a found real link cross-fades the magnifier into the arrow in place.
@@ -59,7 +60,7 @@ function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
     label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
-  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
+  return html`<div class="cover" data-spin data-copy="${shortLink}" data-copy-failed="${texts.copyFailed}" data-copied="${texts.copied}" title="${texts.copyLink}" id="sleeve"><div class="disc" aria-hidden="true">${record(label)}</div>${sleeve}${copied}</div>`;
 }
 
 const CHEVRON = trusted(
@@ -261,6 +262,8 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     },
     data: { "saved-music-app": savedMusicAppView.savedMusicApp ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
+    // The landing's first frame waits for the sleeve, so the transition finds the record and the sleeve in it.
+    viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">
   ${artwork(bop, shortLink, language)}

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { LANDING, NOT_ANSWERING, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested } from "./pages";
+import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
 // hand: what shows and what a screen reader is told at a given moment of it.
@@ -40,6 +40,13 @@ const boppingInSight = (page: Page) =>
 const now = (page: Page) => page.evaluate(() => performance.now());
 
 const rpm = (page: Page) => turning(page, ".deck .platter");
+
+/** Where the record is, once its moves, which run in real time, are over. */
+const recordPlace = (page: Page) =>
+  page.locator(".deck").evaluate(async (deck) => {
+    await Promise.all(deck.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity).map((animation) => animation.finished.catch(() => {})));
+    return { top: Math.round(deck.getBoundingClientRect().top) };
+  });
 
 /** Holds every post to the paste endpoint after the first until `release()`; `asked` is what each one asked for, held or not. */
 async function holdAfterFirst(page: Page) {
@@ -215,20 +222,26 @@ test("a page brought back from the browser's cache after it was left during a wa
 
 test("a page brought back from the browser's cache after its bop landed is at rest with an empty box", async ({ openLanding, site }) => {
   // A navigation answered with 204 commits nothing, so the landing page stays as it was when it left for the bop page.
-  const { page, problems } = await openLanding();
+  const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
   const left = held();
   await page.route(`${site.PAGE}*`, async (route) => {
     left.release();
     await route.fulfill({ status: 204 });
   });
+  const rest = await recordPlace(page);
   await paste(page, SPOTIFY_LINK);
   await left.until;
   const landed = await holds(page);
+  const up = await recordPlace(page);
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  // At once: the page shows at rest, not the record flying back.
+  const restoredRecord = await page.locator(".deck").evaluate((deck) => ({ moving: deck.getAnimations().length, top: Math.round(deck.getBoundingClientRect().top) }));
   await page.clock.runFor(RECORD_SETTLES);
-  expect({ landed: landed.ink, restored: await holds(page), rpm: await rpm(page), busy: await page.locator("form.convert.busy").count(), problems }).toEqual({
+  expect({ landed: landed.ink, up: up.top < rest.top, restored: await holds(page), restoredRecord, rpm: await rpm(page), busy: await page.locator("form.convert.busy").count(), problems }).toEqual({
     landed: "grey",
+    up: true,
     restored: { box: "", ink: "full", told: "", note: null, tryAgain: null, focused: false },
+    restoredRecord: { moving: 0, top: rest.top },
     rpm: [2],
     busy: 0,
     problems: [],

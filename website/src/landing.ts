@@ -10,6 +10,7 @@ import type { SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT, suggestionsData } from "./suggestions";
 import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
+import { LANDING_HEAD_SCRIPT } from "./record-landing";
 
 /** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
 export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
@@ -65,6 +66,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
       url: `${context.origin}/`,
     },
     script: SCRIPT,
+    viewTransition: { script: LANDING_HEAD_SCRIPT },
     data: { ...pasteBoxData(language), ...suggestionsData(language) },
     markdownMeta: {
       title: SITE_NAME,

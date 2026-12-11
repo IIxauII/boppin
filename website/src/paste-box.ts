@@ -63,6 +63,9 @@ function clearHooks() {
 var wait = waitRules.atRest("");
 var waitTimer = 0;
 var waitPost = null;
+// A picked Suggestion's cover, the record's label while its wait holds the box.
+var waitCover = null;
+var ownLabel = null;
 
 // The bop button is only for a page without this script. With it, Enter and the rows by the box
 // do all the button did. A screen reader is told the wait in its place, in words shown nowhere.
@@ -73,6 +76,19 @@ function scriptPasteBox(form) {
   told.setAttribute("role", "status");
   form.querySelector("button[type=submit]").replaceWith(told);
   wait = waitRules.atRest(form.elements.url.value);
+  ownLabel = document.querySelector(".deck .disc-label");
+}
+
+function labelRecord(cover) {
+  var label = document.querySelector(".deck .disc-label");
+  if (!label || !ownLabel || (label === ownLabel ? null : label.getAttribute("src")) === cover) return;
+  if (cover === null) return label.replaceWith(ownLabel);
+  var image = document.createElement("img");
+  image.className = "disc-label";
+  image.alt = "";
+  image.referrerPolicy = "no-referrer";
+  image.src = cover;
+  label.replaceWith(image);
 }
 
 var STATUS_LINE = { pasteBoxBopping: "bopping", takingAWhile: "taking-a-while" };
@@ -87,6 +103,10 @@ function drawWait(form) {
   form.classList.toggle("busy", shows.boxHeld);
   input.readOnly = shows.boxHeld;
   form.querySelector(".bopping").textContent = shows.statusLine === null ? "" : pageSays(STATUS_LINE[shows.statusLine]);
+  // The record waits up, by CSS, while the box is held, and stays up for the landing (record-landing.ts).
+  document.body.classList.toggle("record-waits", shows.boxHeld);
+  document.body.classList.toggle("record-lands", wait.is === "landed");
+  labelRecord(shows.boxHeld ? waitCover : null);
   turnRecords(shows.waiting);
   if (shows.note) showError(form, shows.note.message === null ? pageSays("give-up") : shows.note.message, shows.note.tryAgain);
   else clearError(input);
@@ -168,18 +188,24 @@ document.addEventListener("input", function (event) {
 
 // A page the bfcache brings back was left during its wait, or for its bop page. Back stops a wait
 // as a refusal does, without the note, and the box holds the paste; after the bop the box is empty.
+// It shows at rest at once, not the record flying back.
 window.addEventListener("pageshow", function (event) {
   var input = document.getElementById("url");
   if (!input || !event.persisted || (wait.is !== "waiting" && wait.is !== "landed")) return;
+  var body = document.body;
+  body.classList.add("at-once");
   moveWait(input.form, waitRules.back(wait));
+  getComputedStyle(body.querySelector(".deck") || body).left;
+  body.classList.remove("at-once");
   input.value = wait.box;
   clearHooks();
 });
 
-function convert(form, picked) {
+function convert(form, picked, cover) {
   var input = form.elements.url;
   if (boxHeld()) return;
   if (!picked && !input.value.trim()) { input.focus(); return; }
+  waitCover = cover || null;
   // The box keeps what was typed for a pick, so a refused pick leaves the typed words in it.
   wait = waitRules.changed(wait, input.value);
   moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value));

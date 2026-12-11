@@ -67,7 +67,7 @@ var turnRecords = function () {};
   if (!Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   ${turntableScript("turntable")}
   var LEAN = 6, NUDGE = 3, NUDGE_MAX = 14;
-  var kicks = [], waiting = false;
+  var kicks = [], carries = [], waiting = false;
   // turnRecords(true) turns every record at the wait's speed until turnRecords(false): the landing
   // page's paste box turns them so while a paste waits.
   turnRecords = function (fast) { waiting = fast; kicks.forEach(function (kick) { kick(); }); };
@@ -77,6 +77,7 @@ var turnRecords = function () {};
   function drawDust(canvas) {
     var size = canvas.parentNode.offsetWidth;
     if (!size) return;
+    canvas.drawnFor = size;
     var ratio = Math.min(2, window.devicePixelRatio || 1, 1200 / size);
     canvas.width = canvas.height = Math.round(size * ratio);
     var c = canvas.getContext("2d");
@@ -112,7 +113,12 @@ var turnRecords = function () {};
     canvas.className = "dust";
     platter.prepend(canvas);
     drawDust(canvas);
-    if (window.ResizeObserver) new ResizeObserver(function () { drawDust(canvas); }).observe(platter);
+    // Drawn again once a change of size is over, not on every frame of the record's rise.
+    var redraw = 0;
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      clearTimeout(redraw);
+      if (platter.offsetWidth !== canvas.drawnFor) redraw = setTimeout(function () { drawDust(canvas); }, 150);
+    }).observe(platter);
 
     platter.classList.add("live");
     var spin = platter.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 60000, iterations: Infinity });
@@ -173,7 +179,15 @@ var turnRecords = function () {};
     // The click also toggles "spinning" (in the click handler above); look at it on the next frame.
     holder.addEventListener("click", kick);
     kicks.push(kick);
+    carries.push(function (carried) {
+      if (typeof carried.at === "number") spin.currentTime = carried.at;
+      if (typeof carried.rpm === "number") { speed = carried.rpm; spin.playbackRate = speed; kick(); }
+    });
   });
+
+  // The Bop page's record takes over the landing page's angle and speed when it lands (record-landing.ts).
+  window.carryRecord = function (carried) { carries.forEach(function (carry) { carry(carried); }); };
+  if (window.carriedRecord) window.carryRecord(window.carriedRecord);
 })();
 `;
 

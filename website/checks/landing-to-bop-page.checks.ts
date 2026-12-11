@@ -81,8 +81,21 @@ test("without the script a submitted link ends on its bop page", async ({ openLa
   expect(posts).toEqual([{ by: "form", url: SPOTIFY_LINK }]);
 });
 
-test("back from the bop page shows the paste box empty and ready", async ({ openLanding, site }) => {
-  const { page, suggests, problems } = await openLanding();
+/** Where the record and the wordmark rest, once their moves are over, and the record's label: an image is a cover. */
+const atRest = (page: Page) =>
+  page.evaluate(async () => {
+    const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+    const box = (selector: string) => {
+      const r = document.querySelector(selector)!.getBoundingClientRect();
+      return [r.left, r.top, r.width].map(Math.round);
+    };
+    return { record: box(".deck"), wordmark: box(".hero .wordmark"), cover: document.querySelector(".deck .disc-label") instanceof HTMLImageElement };
+  });
+
+test("back from the bop page shows the landing page at rest: the paste box empty and ready, the record and the wordmark where they rest", async ({ openLanding, site }) => {
+  const { page, suggests, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
+  const rest = await atRest(page);
   await paste(page, SPOTIFY_LINK);
   await expect(page).toHaveURL(site.PAGE);
   await page.waitForLoadState();
@@ -93,8 +106,9 @@ test("back from the bop page shows the paste box empty and ready", async ({ open
     const input = document.getElementById("url") as HTMLInputElement;
     return { text: input.value, busy: input.form!.classList.contains("busy"), errors: document.querySelectorAll(".error").length };
   });
+  const record = await atRest(page);
   await typeUntilSuggested(page, "blinding lig");
-  expect({ now: page.url(), back, rows: (await shownRows(page)).length, suggests, problems }).toEqual({ now: LANDING, back: { text: "", busy: false, errors: 0 }, rows: 5, suggests: ["blinding lig"], problems: [] });
+  expect({ now: page.url(), back, record, rows: (await shownRows(page)).length, suggests, problems }).toEqual({ now: LANDING, back: { text: "", busy: false, errors: 0 }, record: rest, rows: 5, suggests: ["blinding lig"], problems: [] });
 });
 
 test("a paste whose post fails is submitted again as a plain form, and ends on the bop page", async ({ openLanding, site }) => {

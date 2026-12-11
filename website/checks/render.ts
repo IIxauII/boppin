@@ -4,7 +4,7 @@ import { bopPageOutcome } from "../src/bop-page-outcome";
 import { pageResponse } from "../src/layout";
 import { landingContext, landingPage } from "../src/landing";
 import { suggestAnswer } from "../src/suggestions";
-import { songSearchWords, type SuggestRefusal } from "@boppin/paste";
+import { songSearchWords, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { arrivalUrl, changeDecision } from "../src/saved-music-app";
 import { settingsPage } from "../src/settings";
 import { pasteFailedPage } from "../src/landing-route";
@@ -116,7 +116,7 @@ export function renderRefused(byScript: boolean, url: string, pasted: string, re
   return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message: () => body.error, status, sourceMusicApps: SOURCE_MUSIC_APPS }));
 }
 
-export const SUGGESTED_ROWS = [
+export const SUGGESTED_ROWS: SongRow[] = [
   { link: "https://www.deezer.com/track/908604612", title: "Blinding Lights", artist: "The Weeknd", album: null, cover: null },
   { link: "https://www.deezer.com/track/3638278102", title: "Blinding Lights", artist: "Emily Dawn", album: null, cover: null },
   { link: "https://www.deezer.com/track/2695430402", title: "Blinding Lights (Country Version)", artist: "Tebey", album: null, cover: null },
