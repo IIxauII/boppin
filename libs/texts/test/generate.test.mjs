@@ -24,6 +24,7 @@ async function files(en, de) {
     androidResources: join(from, "androidResources"),
     appStore: join(from, "appStore"),
     googlePlay: join(from, "googlePlay"),
+    iosShareLink: join(from, "iosShareLink"),
   };
 }
 
@@ -36,6 +37,7 @@ async function output() {
     androidResources: join(root, "androidResources"),
     appStore: join(root, "appStore"),
     googlePlay: join(root, "googlePlay"),
+    iosShareLink: join(root, "iosShareLink"),
   };
   return { root, paths };
 }
@@ -47,7 +49,7 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -64,6 +66,7 @@ describe("generate", () => {
     await writeFile(join(root, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
     await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
     await writeFile(join(root, "androidResources/values-de/strings.xml"), "<resources />\n");
+    await writeFile(join(root, "iosShareLink/de.lproj/InfoPlist.strings"), '"CFBundleDisplayName" = "Link teilen";\n');
     expect(await changed()).toEqual([
       "Localizable.xcstrings",
       "androidResources/values-de/strings.xml",
@@ -71,17 +74,20 @@ describe("generate", () => {
       "appStore/en-US/subtitle.txt",
       "generated/android.ts",
       "generated/worker.ts",
+      "iosShareLink/de.lproj/InfoPlist.strings",
     ]);
     expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
-  it("leaves the other files in the metadata and resource folders: fastlane's images, one version's change notes and the store's settings, and Android's other resources", async () => {
+  it("leaves the other files in the metadata, resource and action folders: fastlane's images, one version's change notes and the store's settings, Android's other resources, and the action's code and Info.plist", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     const others = ["appStore/copyright.txt", "appStore/review_information/notes.txt", "appStore/de-DE/marketing_url.txt", "googlePlay/en-US/changelogs/42.txt", "googlePlay/en-US/images/phoneScreenshots/1.png",
       "androidResources/values/themes.xml",
       "androidResources/values-de/plurals.xml",
       "androidResources/xml/locales_config.xml",
+      "iosShareLink/Info.plist",
+      "iosShareLink/ShareLinkViewController.swift",
     ];
     for (const file of others) {
       await mkdir(join(root, file, ".."), { recursive: true });
@@ -165,6 +171,16 @@ describe("generate", () => {
     );
     await expect(generate(await same("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
       "appStoreSubtitle: a value in en.json, which the App Store would show as it is",
+    );
+  });
+
+  it("fails on a text for an action that localizes no key of its Info.plist, or that holds a value", async () => {
+    const same = (key, text) => files({ [key]: { builds: ["iosShareLink"], text } }, { [key]: { builds: ["iosShareLink"], text } });
+    await expect(generate(await same("shareTitle", "Share"))).rejects.toThrow(
+      "shareTitle: no key of Share boppin link's Info.plist, named in en.json: those are shareBoppinLinkTitle",
+    );
+    await expect(generate(await same("shareBoppinLinkTitle", "Share {song}"))).rejects.toThrow(
+      "shareBoppinLinkTitle: a value in en.json, which Share boppin link's Info.plist would show as it is",
     );
   });
 

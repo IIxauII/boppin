@@ -37,6 +37,7 @@
   "close": { "builds": ["ios"], "text": "Schließen" },
   "takingAWhile": { "builds": ["website", "ios", "android"], "text": "Eine Musik-App braucht gerade etwas länger." },
   "boppinTakingAWhile": { "builds": ["ios", "android"], "text": "boppin braucht gerade etwas länger." },
+  "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "boppin-Link teilen" },
   "openingIn": { "builds": ["ios", "android"], "text": "Wird in {musicApp} geöffnet" },
   "pasteInsteadSongLink": { "builds": ["worker", "ios", "android"], "text": "Füg einen Songlink von {musicApps} ein." },
   "pasteInsteadSongLinkAn": { "builds": ["worker", "ios", "android"], "text": "Füg einen Songlink von {musicApps} ein." },

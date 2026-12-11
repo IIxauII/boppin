@@ -9,7 +9,7 @@ An app for listening to or buying music that a bop page links to, such as Spotif
 _Avoid_: App (alone), service, provider, platform
 
 **Source music app**:
-A music app a pasted link, or a link shared to the share entry, is taken from: boppin reads the song's details from it.
+A music app a pasted link, or a link shared to the Share entry or Share boppin link, is taken from: boppin reads the song's details from it.
 _Avoid_: Source app, input provider, origin
 
 **Catalog**:
@@ -49,7 +49,7 @@ One of up to five songs shown by the paste box for the words in it (above it whe
 _Avoid_: Autocomplete, typeahead, hint
 
 **Refusal**:
-The answer to a paste, a picked Suggestion or a link shared to the share entry that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters, past the Visitor limit or while the Song search is down. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
+The answer to a paste, a picked Suggestion or a link shared to the Share entry or Share boppin link that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters, past the Visitor limit or while the Song search is down. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
 _Avoid_: Error, rejection, failure
 
 **Wait**:
@@ -158,8 +158,12 @@ _Avoid_: The app (alone), App, native app, mobile app, client
 The boppin tile in the app row of a music app's share sheet, and nothing else there: it makes the bop for what was shared and hands its short link on, without opening the rest of the boppin app.
 _Avoid_: Share extension, share target, action extension
 
+**Share boppin link**:
+An action at the end of the action list of a music app's share sheet, named by its title: it does what the Share entry does, with the same Share card and the same Second share sheet.
+_Avoid_: Share action, link action, action extension
+
 **Share card**:
-The small card of boppin's own that the Share entry shows at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be.
+The small card of boppin's own that the Share entry and Share boppin link show at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be. Nothing on it says which was tapped.
 _Avoid_: Share screen, share sheet (for boppin's own card), popup
 
 **Second share sheet**:

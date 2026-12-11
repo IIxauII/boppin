@@ -10,5 +10,6 @@
   "shareHeadline": { "builds": ["listing"], "text": "Teilen." },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
   "mention": { "builds": ["android"], "text": "@{name}s Auswahl <3 & \\ mehr" },
-  "spaced": { "builds": ["android"], "text": "?Zwei  Leerzeichen\nund eine Zeile" }
+  "spaced": { "builds": ["android"], "text": "?Zwei  Leerzeichen\nund eine Zeile" },
+  "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "boppin-Link „teilen“" }
 }
