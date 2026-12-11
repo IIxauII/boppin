@@ -1,0 +1,114 @@
+package de.boppin
+
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** The Share card as it shows each state of the Share entry: what a person sees, and what a screen reader is told. */
+@RunWith(RobolectricTestRunner::class)
+class ShareCardTest {
+    @get:Rule(order = 0)
+    val animationsOff = AnimationsOff()
+
+    @get:Rule(order = 1)
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var closed = 0
+    private var triedAgain = 0
+    private var state by mutableStateOf<ShareEntry.State>(ShareEntry.State.Waiting(takingAWhile = false))
+
+    private val anyText = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
+
+    private fun show(shows: ShareEntry.State) {
+        state = shows
+        compose.setContent {
+            BoppinTheme {
+                ShareCard(
+                    state = state,
+                    canTryAgain = (state as? ShareEntry.State.Refused)?.refusal?.canRetry == true,
+                    tryAgain = { triedAgain++ },
+                    close = { closed++ },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun theWaitShowsTheRecordAndCloseAndNoWords() {
+        show(ShareEntry.State.Waiting(takingAWhile = false))
+        compose.onNodeWithTag("record").assert(hasContentDescription("bopping"))
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertEquals(1, closed)
+        compose.onAllNodes(anyText).assertCountEquals(0)
+    }
+
+    @Test
+    fun twoSecondsInTheRecordTellsAScreenReaderAMusicAppIsTakingAWhileAndStillNoWordsShow() {
+        show(ShareEntry.State.Waiting(takingAWhile = false))
+        state = ShareEntry.State.Waiting(takingAWhile = true)
+        compose.waitForIdle()
+        compose.onNodeWithTag("record")
+            .assert(hasContentDescription("A music app is taking a while."))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onAllNodes(anyText).assertCountEquals(0)
+    }
+
+    @Test
+    fun aRefusedShareSaysItsReasonWithoutThePasteBoxHintAndCloseAlone() {
+        show(ShareEntry.State.Refused(Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")))
+        compose.onNodeWithTag("refusal")
+            .assert(hasText("Tidal links can't be converted yet."))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onAllNodesWithText("Paste", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Try again").assertCountEquals(0)
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun aRefusalTryingAgainCanHelpWithOffersTryAgain() {
+        show(ShareEntry.State.Refused(Answers.refusal("paste/answers/saved/v1/bops/look-failed.json")))
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, triedAgain)
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun theGiveUpSaysAMusicAppIsNotAnsweringWithTryAgain() {
+        show(ShareEntry.State.Refused(Refusal.musicAppNotAnswering))
+        compose.onNodeWithTag("refusal").assert(hasText("A music service isn't answering right now. Try again in a minute."))
+        compose.onNodeWithText("Try again").performClick()
+        assertEquals(1, triedAgain)
+    }
+
+    /** Until the Second share sheet takes the card's place, the record stays, its words gone with the wait. */
+    @Test
+    fun aHandOverEndsTheWaitsWords() {
+        show(ShareEntry.State.Waiting(takingAWhile = true))
+        state = ShareEntry.State.HandOver(Intent())
+        compose.waitForIdle()
+        compose.onNodeWithTag("record").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onAllNodes(anyText).assertCountEquals(0)
+    }
+}

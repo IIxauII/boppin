@@ -5,7 +5,7 @@
 # the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
 # in dark what it does in light, `wide`, light on a tablet, runs the tests marked @WideWindow, for the Bop
 # page's two columns and the Paste box's capped width (#210), and `largest-text`, light at the largest text size
-# (#53), runs those marked @LargestText: the Paste box and the Bop page. Each records a video and checks each
+# (#53), runs those marked @LargestText: the Paste box, the Bop page and the Share entry. Each records a video and checks each
 # screen's accessibility (labels, contrast), failing on what isn't a known false alarm. `compare` compares the
 # light, dark and wide pictures with the references android/references.txt names, with the iOS Screens
 # workflow's tools: the plan (tools/screens-plan.ts), the stand-in server and the comparison. The largest text
