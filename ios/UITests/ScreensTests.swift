@@ -53,16 +53,15 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker", of: app)
     }
 
-    /// The Bop page's Share opens the system share sheet with the short link, its header naming the song as it
-    /// opens. "title · artist" stands nowhere on the page itself, so only the sheet's header can match it.
+    /// The Bop page's Share opens the system share sheet, its header naming the song with "·": boppin.de's page,
+    /// which iOS would fetch for a header, names it with "–".
     @MainActor func testTheBopPagesShareSheetNamesTheSong() throws {
         try XCTSkipIf(largestText, "The system's share sheet is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
         let share = app.buttons["Share"]
         XCTAssertTrue(share.waitForExistence(timeout: answered), "no Share on the Bop page")
         share.tap()
-        let header = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Never Gonna Give You Up · Rick Astley")).firstMatch
+        let header = shareSheetHeader(naming: "Never Gonna Give You Up · Rick Astley", in: app)
         XCTAssertTrue(header.waitForExistence(timeout: 10), "the share sheet's header doesn't name the song")
         lookAt("bop-page-share-sheet")
     }

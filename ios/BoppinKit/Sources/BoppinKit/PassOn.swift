@@ -4,7 +4,7 @@ import Foundation
 public struct PassOn: Equatable, Sendable {
     /// What Share hands the system share sheet, with nothing beside it.
     public let link: URL
-    /// The share sheet's header, over the link's host, shown at once rather than fetched from boppin.de's page.
+    /// The share sheet's header.
     public let header: String
 
     public init(_ bop: Bop) {

@@ -402,8 +402,8 @@ private struct PassOnButtons: View {
             }
             .accessibilityLabel(Text(Texts.copyLink))
             .copiedFlash(after: copies, alignment: .top, y: -40)
-            // Given a preview, the sheet names the song at once; without one it shows the bare host until it has
-            // fetched boppin.de's page, and nothing offline.
+            // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link
+            // for a header, which waits on the network.
             ShareLink(item: passOn.link, preview: preview) {
                 RoundFace(symbol: "square.and.arrow.up", filled: false)
             }
