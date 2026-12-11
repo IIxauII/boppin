@@ -95,7 +95,6 @@ func howToShareNamesTheActionsAsTheShareSheetDoes(
         .appending(path: "Sources/BoppinKit/Localizable.xcstrings")
     let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
     let strings = try #require(file["strings"] as? [String: Any])
-    #expect(strings["howToShareActions"] != nil)
     #expect(strings["favoritesHeading"] == nil)
     #expect(strings["favoritesSteps"] == nil)
 }

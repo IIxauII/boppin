@@ -58,12 +58,12 @@ public enum Texts {
 
     /// How to share's line for Share boppin link, its name in bold as the share sheet shows it.
     public static func howToShareShareBoppinLink(locale: Locale = .current) -> AttributedString {
-        naming(action: "shareBoppinLinkTitle", in: "howToShareShareBoppinLink", locale: locale)
+        line(naming: "shareBoppinLinkTitle", in: "howToShareShareBoppinLink", locale: locale)
     }
 
     /// How to share's line for Open in boppin, its name in bold as the share sheet shows it.
     public static func howToShareOpenInBoppin(locale: Locale = .current) -> AttributedString {
-        naming(action: "openInBoppinTitle", in: "howToShareOpenInBoppin", locale: locale)
+        line(naming: "openInBoppinTitle", in: "howToShareOpenInBoppin", locale: locale)
     }
 
     public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {
@@ -148,7 +148,7 @@ public enum Texts {
 
     // The action's title is the text the texts script writes into the action's Info.plist, so the line names it as
     // the share sheet does.
-    private static func naming(action title: String.LocalizationValue, in key: String.LocalizationValue, locale: Locale) -> AttributedString {
+    private static func line(naming title: String.LocalizationValue, in key: String.LocalizationValue, locale: Locale) -> AttributedString {
         let name = string(title, locale: locale)
         var line = AttributedString(string(key, locale: locale, [name]))
         if let range = line.range(of: name) { line[range].inlinePresentationIntent = .stronglyEmphasized }

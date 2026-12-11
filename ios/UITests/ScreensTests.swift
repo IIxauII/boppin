@@ -256,9 +256,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func launchShareCard(_ arguments: [String], in language: ListingLanguage?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments
-        if let language {
-            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
-        }
+        app.launchArguments += language?.launchArguments ?? []
         app.launch()
         return app
     }
@@ -375,9 +373,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func firstOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
-        if let language {
-            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
-        }
+        app.launchArguments += language?.launchArguments ?? []
         app.launch()
         return app
     }
@@ -620,7 +616,7 @@ final class ScreensTests: XCTestCase {
     /// The boppin app in the language the store listing shows, with no status bar (`BoppinApp`).
     @MainActor private func listingApp(in language: ListingLanguage) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        app.launchArguments = language.launchArguments
         app.launchEnvironment["BOPPIN_NO_STATUS_BAR"] = "YES"
         return app
     }
@@ -804,6 +800,9 @@ private struct ListingLanguage {
     let moreApps: String
     /// Tidal's row, the first behind More apps.
     let tidalSearch: String
+
+    /// Launches the boppin app in this language.
+    var launchArguments: [String] { ["-AppleLanguages", "(\(code))", "-AppleLocale", locale] }
 
     static let english = ListingLanguage(code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search")
     static let german = ListingLanguage(code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen")

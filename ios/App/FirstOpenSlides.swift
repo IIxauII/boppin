@@ -38,9 +38,9 @@ struct HowToShareSlide: View {
         Slide(title: Texts.howToShare) {
             VStack(alignment: .leading, spacing: 32) {
                 VStack(alignment: .leading, spacing: 20) {
-                    Step(Texts.howToShareTapShare) { StepSymbol(name: "square.and.arrow.up") }
-                    Step(Texts.howToShareTapMore) { StepSymbol(name: "ellipsis") }
-                    Step(Texts.howToShareTapBoppin) {
+                    Step(Text(Texts.howToShareTapShare)) { StepSymbol(name: "square.and.arrow.up") }
+                    Step(Text(Texts.howToShareTapMore)) { StepSymbol(name: "ellipsis") }
+                    Step(Text(Texts.howToShareTapBoppin)) {
                         TurningRecord(playing: false).frame(width: 44, height: 44)
                     }
                 }
@@ -50,8 +50,8 @@ struct HowToShareSlide: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     // Each action's symbol in its Info.plist (`ShareLink/`, `Open/`), as the action list shows it.
-                    Step(Texts.howToShareShareBoppinLink()) { StepSymbol(name: "square.and.arrow.up") }
-                    Step(Texts.howToShareOpenInBoppin()) { StepSymbol(name: "arrow.up.forward.app") }
+                    Step(Text(Texts.howToShareShareBoppinLink())) { StepSymbol(name: "square.and.arrow.up") }
+                    Step(Text(Texts.howToShareOpenInBoppin())) { StepSymbol(name: "arrow.up.forward.app") }
                 }
             }
         } bottom: {
@@ -137,13 +137,8 @@ private struct Step<Icon: View>: View {
     let text: Text
     let icon: Icon
 
-    init(_ text: LocalizedStringResource, @ViewBuilder icon: () -> Icon) {
-        self.text = Text(text)
-        self.icon = icon()
-    }
-
-    init(_ text: AttributedString, @ViewBuilder icon: () -> Icon) {
-        self.text = Text(text)
+    init(_ text: Text, @ViewBuilder icon: () -> Icon) {
+        self.text = text
         self.icon = icon()
     }
 
