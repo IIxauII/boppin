@@ -227,8 +227,9 @@ jobs:
           build
 
       # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
-      # dark, the job's theme, and its text size: 200 %, the largest Settings offers. The pictures are of the
-      # boppin app's window alone, without the status bar (android/app/src/androidTest/kotlin/de/boppin/Capture.kt).
+      # dark, the job's theme, its text size: 200 %, the largest Settings offers, and the phone's own cutout and
+      # status bar. The pictures are of the boppin app's window alone, without the status bar
+      # (android/app/src/androidTest/kotlin/de/boppin/Capture.kt), but the app lays itself out below it.
       - name: Ready the emulator
         timeout-minutes: 10
         run: |
@@ -244,6 +245,45 @@ jobs:
           adb shell settings put global hide_error_dialogs 1
           adb shell cmd uimode night "$([ "$THEME" = dark ] && echo yes || echo no)"
           adb shell settings put system font_scale "$([ "$TEXT" = largest ] && echo 2.0 || echo 1.0)"
+          # The emulator's own setup sets this too, on the boots it runs.
+          adb shell logcat -G 2M
+          # The phone's display cutout and its 142 px status bar are overlays the emulator turns on itself, over adb,
+          # seconds after boot, and on some boots never (#342): its log then lacks "Unable to connect to adb daemon",
+          # the status bar stays 63 px, and every screen sits 79 px higher than its reference. So they are turned on
+          # here, by the emulator's own commands, and the tests wait until the status bar keeps its height. The tablet
+          # has none.
+          status_bar() { adb shell dumpsys window | tr -d '\r' | grep -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | sed -n '1s/.*,\([0-9]*\)\]$/\1/p' || true; }
+          before="$(status_bar)"
+          overlays="$(adb shell cmd overlay list | tr -d '\r')"
+          turned_on=false
+          for overlay in "com.android.internal.emulation.$DEVICE" "com.android.systemui.emulation.$DEVICE"; do
+            if grep -Eq "^\s*\[ \] $overlay\s*$" <<< "$overlays"; then
+              adb shell cmd overlay enable-exclusive --user 0 --category "$overlay"
+              turned_on=true
+            fi
+          done
+          echo "Status bar before: ${before:-none} px; the device's overlays turned on here: $turned_on."
+          # A minute for the height to change, when this step turned an overlay on, then 20 s without a change: the
+          # height has taken 11 s to follow an overlay, in two steps.
+          for _ in $(seq 30); do
+            [ "$turned_on" = true ] && [ "$(status_bar)" = "$before" ] || break
+            sleep 2
+          done
+          last="$(status_bar)"
+          same=0
+          for _ in $(seq 60); do
+            sleep 2
+            now="$(status_bar)"
+            if [ -n "$now" ] && [ "$now" = "$last" ]; then same=$((same + 1)); else same=0; fi
+            last="$now"
+            [ "$same" -lt 10 ] || break
+          done
+          if [ "$same" -lt 10 ]; then
+            echo "::error::The status bar's height didn't hold still for 20 s, or dumpsys named none (last read: '${last}')"
+            adb shell dumpsys window | grep -i -m 20 'statusBars\|cutout' || true
+            exit 1
+          fi
+          echo "The status bar is $last px high." | tee -a "$GITHUB_STEP_SUMMARY"
 
       # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
       - name: The emulator reaches the stand-in and nothing on the internet
