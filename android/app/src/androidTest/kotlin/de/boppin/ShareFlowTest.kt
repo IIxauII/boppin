@@ -51,7 +51,9 @@ class ShareFlowTest {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "https://stand-in.test/bop/v1/bops/new-song")
         instrumentation.context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
-        (boppinInTheSheet() ?: failShowingTheSheet("boppin isn't in the share sheet")).click()
+        val boppin = boppinInTheSheet() ?: failShowingTheSheet("boppin isn't in the share sheet")
+        lookAt("share-sheet")
+        boppin.click()
         assertTrue("the share sheet stayed after the tap on boppin", device.wait(Until.gone(By.text(Boppin.NAME)), 10_000))
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
