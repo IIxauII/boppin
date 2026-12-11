@@ -132,7 +132,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
         // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
-        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
+        XCTAssertTrue(app.staticTexts["A music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
         capture("share-card-waiting", of: app)
@@ -171,7 +171,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
 
         let waiting = shareCard("bop/v1/bops/answers-after-20-s", in: .german)
-        XCTAssertTrue(waiting.staticTexts["Deine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
+        XCTAssertTrue(waiting.staticTexts["Eine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
         XCTAssertTrue(waiting.buttons["Schließen"].exists, "the ✕ isn't read as Schließen")
         lookAt("share-card-waiting-de")
         waiting.terminate()

@@ -52,6 +52,23 @@
         }
       }
     },
+    "boppinTakingAWhile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin braucht gerade etwas länger."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin is taking a while."
+          }
+        }
+      }
+    },
     "changeMenuLabel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1111,13 +1128,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Musik-App braucht gerade etwas länger."
+            "value" : "Eine Musik-App braucht gerade etwas länger."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your music app is taking a while."
+            "value" : "A music app is taking a while."
           }
         }
       }
