@@ -30,8 +30,15 @@ class PassOnTest {
         val send = checkNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("text/plain", send.type)
-        assertEquals(setOf(Intent.EXTRA_TEXT), send.extras?.keySet())
+        assertEquals(setOf(Intent.EXTRA_TEXT, Intent.EXTRA_TITLE), send.extras?.keySet())
         assertEquals("https://boppin.de/s/Ab3dE9xZ", send.getStringExtra(Intent.EXTRA_TEXT))
         assertFalse(chooser.hasExtra(Intent.EXTRA_TITLE))
+    }
+
+    @Test
+    fun theSecondShareSheetsHeaderNamesTheSongAndItsArtist() {
+        @Suppress("DEPRECATION")
+        val send = checkNotNull(passOn.shareIntent().getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
+        assertEquals("Never Gonna Give You Up · Rick Astley", send.getStringExtra(Intent.EXTRA_TITLE))
     }
 }
