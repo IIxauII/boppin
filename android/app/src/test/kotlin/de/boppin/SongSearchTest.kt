@@ -46,9 +46,8 @@ class SongSearchTest {
     private fun TestScope.typeSlowly(text: String, into: PasteBox, from: String = ""): String {
         var now = from
         for (letter in text) {
-            val old = now
             now += letter
-            into.changed(old, now)
+            into.changed(now)
             advanceTimeBy(PAUSE + 1.milliseconds)
             runCurrent()
         }
@@ -59,9 +58,8 @@ class SongSearchTest {
     private fun TestScope.typeQuickly(text: String, into: PasteBox): String {
         var now = ""
         for (letter in text) {
-            val old = now
             now += letter
-            into.changed(old, now)
+            into.changed(now)
             advanceTimeBy(PAUSE / 3)
         }
         advanceUntilIdle()
@@ -105,7 +103,7 @@ class SongSearchTest {
     fun pastedWordsAreAskedForAsTypedOnesAre() =
         runTest {
             val box = songSearch("words.json")
-            box.changed("", "blinding lights")
+            box.changed("blinding lights")
             advanceUntilIdle()
             assertEquals(listOf("blinding lights"), asked)
             assertEquals(PasteBox.State.Ready, box.state.value)
@@ -139,7 +137,7 @@ class SongSearchTest {
     fun aPastedLinkGetsNoRowAndBopsAtOnce() =
         runTest {
             val box = songSearch("words.json")
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             assertEquals(PasteBox.Panel.None, box.panel.value)
             assertTrue(box.state.value is PasteBox.State.Made)
@@ -170,8 +168,8 @@ class SongSearchTest {
     fun returnOnTheBopThisLinkRowsWordsBopsThem() =
         runTest {
             val box = songSearch("link.json")
-            val typed = typeQuickly("deezer.com/track/908604612", box)
-            box.submit(typed)
+            typeQuickly("deezer.com/track/908604612", box)
+            box.submit()
             advanceUntilIdle()
             assertEquals(listOf("deezer.com/track/908604612"), pasted)
             assertTrue(box.state.value is PasteBox.State.Made)
@@ -181,12 +179,13 @@ class SongSearchTest {
     fun returnOnAnEmptyBoxOrTooFewLettersSaysWhatTheBoxNeedsAndSendsNothing() =
         runTest {
             val box = songSearch("words.json")
-            box.submit("")
+            box.submit()
             assertEquals(PasteBox.Panel.Note(PasteBox.Note.EmptyBox), box.panel.value)
-            box.submit("   ")
+            box.changed("   ")
+            box.submit()
             assertEquals(PasteBox.Panel.Note(PasteBox.Note.EmptyBox), box.panel.value)
-            val typed = typeQuickly("bl", box)
-            box.submit(typed)
+            typeQuickly("bl", box)
+            box.submit()
             advanceUntilIdle()
             assertEquals(PasteBox.Panel.Note(PasteBox.Note.KeepTyping), box.panel.value)
             assertTrue(asked.isEmpty())
@@ -194,14 +193,15 @@ class SongSearchTest {
         }
 
     @Test
-    fun returnOnWordsAsksForThemAtOnceAndNeverPastesThem() =
+    fun returnOnWordsSaysTheyAreBeingFoundAndNeverPastesThem() =
         runTest {
             val box = songSearch("words.json")
-            box.submit("blinding")
+            box.changed("blinding")
+            box.submit()
             assertEquals(PasteBox.Panel.Note(PasteBox.Note.Finding), box.panel.value)
-            runCurrent()
+            advanceUntilIdle()
             assertEquals(5, box.songs().size)
-            box.submit("blinding")
+            box.submit()
             advanceUntilIdle()
             assertEquals(listOf("blinding"), asked)
             assertTrue(pasted.isEmpty())
@@ -211,8 +211,8 @@ class SongSearchTest {
     fun returnWhileTheWordsAreBeingAskedForWaitsForThatAnswer() =
         runTest {
             val box = songSearch("words.json")
-            box.changed("", "blinding")
-            box.submit("blinding")
+            box.changed("blinding")
+            box.submit()
             advanceUntilIdle()
             assertEquals(listOf("blinding"), asked)
             assertEquals(5, box.songs().size)
@@ -231,7 +231,7 @@ class SongSearchTest {
         runTest {
             val box = songSearch("words.json")
             typeSlowly("bli", box)
-            box.changed("bli", "bl")
+            box.changed("bl")
             assertEquals(PasteBox.Panel.None, box.panel.value)
         }
 
@@ -254,12 +254,12 @@ class SongSearchTest {
                         }
                     },
                 )
-            val typed = typeSlowly("blind", box)
-            box.changed(typed, "blindi")
+            typeSlowly("blind", box)
+            box.changed("blindi")
             advanceTimeBy(PAUSE + 1.milliseconds)
             runCurrent()
             assertEquals("blindi", asked.last())
-            box.changed("blindi", "blind")
+            box.changed("blind")
             advanceUntilIdle()
             assertEquals(5, box.songs().size)
         }

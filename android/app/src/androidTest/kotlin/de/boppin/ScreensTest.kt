@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollAction
@@ -22,7 +23,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -97,16 +97,45 @@ class ScreensTest {
     }
 
     /**
-     * The note just above the box at its rest, the wordmark at its rest. The keyboard is put away first, as the wait
-     * does once it starts (#317); until then a paste leaves the keyboard up.
+     * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, and no words on the screen; the record
+     * tells a screen reader "bopping". The stand-in holds the answer 20 s, so the picture is taken well before the
+     * give-up at 15 s. The system's Back then stops the wait and stays in boppin, the paste back in full ink.
      */
+    @Test
+    @LargestText
+    fun aWaitWithThePasteBoxHoldingThePaste() {
+        paste("bop/v1/bops/answers-after-20-s")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        waitForTheKeyboardToGo()
+        compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
+        compose.capture("paste-box-wait")
+        if (picturesOnly) return
+
+        shell("input keyevent KEYCODE_BACK")
+        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+        compose.onNodeWithTag("paste-box").assert(hasText("https://stand-in.test/bop/v1/bops/answers-after-20-s"))
+        assertTrue("boppin was left", !compose.activity.isFinishing)
+    }
+
+    /** The note just above the box at its rest, the wordmark at its rest, and no Try again: trying again can't help. */
     @Test
     @LargestText
     fun aRefusalAboveThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
-        putTheKeyboardAway()
+        waitForTheKeyboardToGo()
+        compose.onNode(hasText("Try again")).assertDoesNotExist()
         compose.capture("paste-box-refusal")
+    }
+
+    /** A refusal trying again can help with: Try again under the reason. */
+    @Test
+    @LargestText
+    fun aRefusalWithTryAgain() {
+        paste("paste/v1/bops/look-failed")
+        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
+        waitForTheKeyboardToGo()
+        compose.capture("paste-box-refusal-try-again")
     }
 
     @Test
@@ -334,11 +363,8 @@ class ScreensTest {
         box.performSemanticsAction(SemanticsActions.PasteText)
     }
 
-    /** Puts the keyboard away, as a person does with Back. A pass where it stays captures it up. */
-    private fun putTheKeyboardAway() {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.ime())
-        }
+    /** The wait drops the keyboard as it starts. A pass where it stays captures it up. */
+    private fun waitForTheKeyboardToGo() {
         if (!waitForTheKeyboardTo(show = false)) Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
     }
 

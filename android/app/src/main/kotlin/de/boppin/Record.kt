@@ -54,11 +54,11 @@ class Dust(diameter: Double) {
 }
 
 /**
- * How fast boppin.de's record turns (`RECORD` in ../website/src/scripts.ts): slowly while idle, fast while a paste
- * converts or after a tap, easing between the two. Ask it for the angle once a frame.
+ * How fast the record turns, as on boppin.de (`../website/src/turntable.ts`): slowly at rest, faster after a tap, fastest
+ * while a paste's wait runs (`../libs/paste/cases/the-wait.json`), easing between them. Ask it for the angle once a frame.
  */
 class Turntable {
-    private var speed = IDLE
+    private var speed = REST
     private var degrees = 0.0
     private var last: Double? = null
 
@@ -74,8 +74,20 @@ class Turntable {
     }
 
     companion object {
-        /** In turns a minute. */
-        const val IDLE = 2.0
-        const val PLAYING = 16.0
+        /** In turns a minute: at rest and on the Bop page. */
+        const val REST = 2.0
+
+        /** A tap means play. */
+        const val TAP = 16.0
+
+        const val WAIT = 25.0
+
+        /** The speed the record eases towards. A tap during a wait shows once the wait has ended. */
+        fun turnsPerMinute(waiting: Boolean, tapped: Boolean): Double =
+            when {
+                waiting -> WAIT
+                tapped -> TAP
+                else -> REST
+            }
     }
 }

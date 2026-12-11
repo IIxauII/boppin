@@ -79,7 +79,7 @@ fun HowToShareSlide(button: String, action: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
             Step(stringResource(R.string.howToShareTapMore)) { StepIcon(R.drawable.ic_more) }
-            Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(playing = false, tappable = false, modifier = Modifier.size(44.dp)) }
+            Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(tappable = false, modifier = Modifier.size(44.dp)) }
         }
     }
 }

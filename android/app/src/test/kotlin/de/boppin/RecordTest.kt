@@ -33,24 +33,31 @@ class RecordTest {
         return angle to now
     }
 
-    @Test
-    fun idleTheRecordTurnsTwiceAMinute() {
-        val (angle, _) = Turntable().turn(start = 0.0, seconds = 1.0, goal = Turntable.IDLE)
-        assertEquals(12.0, angle, 0.01)
+    /** Degrees a second once the record has eased to the speed it turns at. */
+    private fun degreesASecond(waiting: Boolean, tapped: Boolean): Double {
+        val turntable = Turntable()
+        val goal = Turntable.turnsPerMinute(waiting = waiting, tapped = tapped)
+        val (before, then) = turntable.turn(start = 0.0, seconds = 8.0, goal = goal)
+        val (after, _) = turntable.turn(start = then, seconds = 1.0, goal = goal)
+        return (after - before + 360) % 360
     }
 
     @Test
-    fun whilePlayingTheRecordSpeedsUpToSixteenTurnsAMinute() {
-        val turntable = Turntable()
-        val (before, then) = turntable.turn(start = 0.0, seconds = 4.0, goal = Turntable.PLAYING)
-        val (after, _) = turntable.turn(start = then, seconds = 1.0, goal = Turntable.PLAYING)
-        assertEquals(96.0, (after - before + 360) % 360, 1.0)
+    fun atRestTheRecordTurnsTwiceAMinute() = assertEquals(12.0, degreesASecond(waiting = false, tapped = false), 0.5)
+
+    @Test
+    fun afterATapTheRecordTurnsSixteenTimesAMinute() = assertEquals(96.0, degreesASecond(waiting = false, tapped = true), 0.5)
+
+    @Test
+    fun whileItWaitsTheRecordTurnsTwentyFiveTimesAMinuteTappedOrNot() {
+        assertEquals(150.0, degreesASecond(waiting = true, tapped = false), 0.5)
+        assertEquals(150.0, degreesASecond(waiting = true, tapped = true), 0.5)
     }
 
     @Test
     fun aLongPauseMovesTheRecordNoMoreThanOneFrame() {
         val turntable = Turntable()
-        turntable.angle(0.0, Turntable.IDLE)
-        assertEquals(0.6, turntable.angle(600.0, Turntable.IDLE), 0.001)
+        turntable.angle(0.0, Turntable.REST)
+        assertEquals(0.6, turntable.angle(600.0, Turntable.REST), 0.001)
     }
 }
