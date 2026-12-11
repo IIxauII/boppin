@@ -78,10 +78,13 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
         /** From the wordmark's middle at rest to the record's top, on the spec's iPhone (142 pt and 246 pt down). */
         private val WORDMARK_ABOVE_RECORD = 104.dp
 
-        /** The wordmark's middle at rest at its highest: its 72 dp clear of the safe area's top. */
+        /** The wordmark's middle at rest at its highest: its 72 dp height ends 12 dp below the safe area's top. */
         private val WORDMARK_HIGHEST = 48.dp
 
-        /** Android's compact height, a phone's on its side. */
+        /**
+         * Android's compact height, a phone's on its side. Measured on the safe area, not the window as Android's size
+         * classes are, so a window up to a system bar taller than 480 dp still counts.
+         */
         private val COMPACT_HEIGHT = 480.dp
 
         /** The record's widest and narrowest, and how much of the safe area above it stays clear for the wordmark. */
