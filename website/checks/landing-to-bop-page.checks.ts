@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { PHONE_WITH_TOUCH, LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested } from "./pages";
+import { PHONE_WITH_TOUCH, LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested, whenStill } from "./pages";
 
 /** Copy's look, against Share's ink: whether it is filled, as the Maker's is. */
 const copyLook = (page: Page) =>
@@ -82,16 +82,16 @@ test("without the script a submitted link ends on its bop page", async ({ openLa
 });
 
 /** Where the record and the wordmark rest, once their moves are over, and the record's label: an image is a cover. */
-const atRest = (page: Page) =>
-  page.evaluate(async () => {
-    const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
-    await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+async function atRest(page: Page) {
+  await whenStill(page);
+  return page.evaluate(() => {
     const box = (selector: string) => {
       const r = document.querySelector(selector)!.getBoundingClientRect();
       return [r.left, r.top, r.width].map(Math.round);
     };
     return { record: box(".deck"), wordmark: box(".hero .wordmark"), cover: document.querySelector(".deck .disc-label") instanceof HTMLImageElement };
   });
+}
 
 test("back from the bop page shows the landing page at rest: the paste box empty and ready, the record and the wordmark where they rest", async ({ openLanding, site }) => {
   const { page, suggests, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });

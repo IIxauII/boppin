@@ -262,7 +262,7 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     },
     data: { "saved-music-app": savedMusicAppView.savedMusicApp ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
     script: SCRIPT,
-    // The landing's first frame waits for the sleeve, so the transition finds the record and the sleeve in it.
+    // The Bop page's first frame waits for the sleeve, so a view transition finds the record and the sleeve in it.
     viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },
     markdown: () => bopPageMarkdown(bop, context),
     body: html`<main class="bop-page-wrap">

@@ -121,6 +121,15 @@ export const stopClock = (page: Page) => page.clock.pauseAt(Date.now() + 1000);
 export async function runClockTo(page: Page, ms: number) {
   await page.clock.runFor(ms - (await page.evaluate(() => performance.now())));
 }
+/**
+ * Until the landing page's record and wordmark stand still: their moves and the record's entry run in
+ * real time. The record's turning never ends, so it isn't waited for.
+ */
+export const whenStill = (page: Page) =>
+  page.evaluate(async () => {
+    const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+  });
 /** Longer than the record takes to reach any speed and straighten, and a nudge to fade. */
 export const RECORD_SETTLES = 12_000;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];

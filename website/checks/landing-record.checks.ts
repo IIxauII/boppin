@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type { Screen } from "./pages";
-import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, paste, runClockTo, test, turning, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, paste, runClockTo, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
 // lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
@@ -13,20 +13,17 @@ declare global {
   }
 }
 
-/**
- * Where the record, the wordmark and the gear are, once whatever moves them has finished: their
- * transitions and the record's entry run in real time. The record's turning never ends, so it isn't waited for.
- */
-const places = (page: Page) =>
-  page.evaluate(async () => {
-    const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
-    await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
+/** Where the record, the wordmark and the gear are, once they stand still. */
+async function places(page: Page) {
+  await whenStill(page);
+  return page.evaluate(() => {
     const box = (selector: string) => {
       const r = document.querySelector(selector)!.getBoundingClientRect();
       return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), middle: Math.round(r.left + r.width / 2), bottom: Math.round(r.bottom) };
     };
     return { record: box(".deck"), wordmark: box(".hero .wordmark"), gear: box(".gear"), window: innerWidth };
   });
+}
 
 /** Where the Bop page's record is, half out of the sleeve, once it has slid out, on the same screen. */
 async function recordInTheSleeve(openBopPage: (options: { viewport: Screen["viewport"] }) => Promise<{ page: Page }>, screen: Screen): Promise<Box> {
@@ -165,7 +162,7 @@ for (const screen of [PHONE_WITH_TOUCH, WIDE_TOUCH_SCREEN, DESKTOP_WITH_A_MOUSE]
   });
 }
 
-test("where the browser runs no view transition, the Bop page's own record slides out as today", async ({ openLanding, site }) => {
+test("where the browser runs no view transition, the Bop page's own record slides out of the sleeve", async ({ openLanding, site }) => {
   const { page, context, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
   await watchReveals(context);
   // As a browser without cross-document view transitions, or one whose Bop page took over 4 s.

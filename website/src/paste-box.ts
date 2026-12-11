@@ -81,7 +81,9 @@ function scriptPasteBox(form) {
 
 function labelRecord(cover) {
   var label = document.querySelector(".deck .disc-label");
-  if (!label || !ownLabel || (label === ownLabel ? null : label.getAttribute("src")) === cover) return;
+  if (!label || !ownLabel) return;
+  var shown = label === ownLabel ? null : label.getAttribute("src");
+  if (shown === cover) return;
   if (cover === null) return label.replaceWith(ownLabel);
   var image = document.createElement("img");
   image.className = "disc-label";
@@ -195,6 +197,7 @@ window.addEventListener("pageshow", function (event) {
   var body = document.body;
   body.classList.add("at-once");
   moveWait(input.form, waitRules.back(wait));
+  // Styles are worked out once now, with transitions off, so taking .at-once off starts none.
   getComputedStyle(body.querySelector(".deck") || body).left;
   body.classList.remove("at-once");
   input.value = wait.box;

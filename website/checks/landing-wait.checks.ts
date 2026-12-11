@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested } from "./pages";
+import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
 // hand: what shows and what a screen reader is told at a given moment of it.
@@ -41,12 +41,11 @@ const now = (page: Page) => page.evaluate(() => performance.now());
 
 const rpm = (page: Page) => turning(page, ".deck .platter");
 
-/** Where the record is, once its moves, which run in real time, are over. */
-const recordPlace = (page: Page) =>
-  page.locator(".deck").evaluate(async (deck) => {
-    await Promise.all(deck.getAnimations({ subtree: true }).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity).map((animation) => animation.finished.catch(() => {})));
-    return { top: Math.round(deck.getBoundingClientRect().top) };
-  });
+/** Where the record is, once it stands still. */
+async function recordPlace(page: Page) {
+  await whenStill(page);
+  return page.locator(".deck").evaluate((deck) => ({ top: Math.round(deck.getBoundingClientRect().top) }));
+}
 
 /** Holds every post to the paste endpoint after the first until `release()`; `asked` is what each one asked for, held or not. */
 async function holdAfterFirst(page: Page) {
