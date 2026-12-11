@@ -45,10 +45,12 @@ struct PasteScreen: View {
                         }
                     }
                 }
+                // An arrival rebuilds this view, which measures the same screen again while its wait's rise runs.
                 .onGeometryChange(for: PasteScreenLayout.Screen.self, of: Self.wholeScreen) { screen in
+                    guard screen != measuredScreen else { return }
                     let first = measuredScreen == nil
                     measuredScreen = screen
-                    placeRecord(on: screen, slidingIn: first)
+                    placeRecord(on: screen, first: first)
                 }
                 // The keyboard covers the record rather than moving it: the record shows blurred through its glass.
                 .ignoresSafeArea(.keyboard)
@@ -196,31 +198,39 @@ struct PasteScreen: View {
     }
 
     /// A Screens run holds whatever moves: the record is at each place at once, and nothing flies.
-    private var still: Bool {
+    private var screensRunHoldsStill: Bool {
         BuildSettings.main.screensRun
     }
 
-    /// Where the first screen's record is for `state`: in the middle while it waits, else at its rest. Landed, it
-    /// stays where it waited until the Bop page has covered it, with Reduce Motion in sight.
+    /// Where this screen's own record goes for `state`. Landed, the record in sight is the one above the navigation,
+    /// then the Bop page's: this one goes back to its rest under the page, for Back.
     private func firstScreenRecord(for state: PasteBox.State, on screen: PasteScreenLayout.Screen) -> PasteScreenLayout.Record {
         switch FirstScreenRecord(state, tapped: false, reduceMotion: reduceMotion).place {
         case .waiting: PasteScreenLayout.record(.waiting, on: screen)
-        case .rest, .sleeve: PasteScreenLayout.record(on: screen)
+        case .rest, .sleeve: PasteScreenLayout.record(.rest, on: screen)
         }
     }
 
-    /// At launch the record slides in from the right, as on boppin.de; on a new size, such as the phone turned on its
-    /// side, it is where the state has it at once.
-    private func placeRecord(on screen: PasteScreenLayout.Screen, slidingIn: Bool) {
+    /// At launch the record slides in from the right, as on boppin.de, or, when the launch already waits, as for Open
+    /// in boppin on a cold start, it rises from its rest. On a new size, such as the phone turned on its side, it is
+    /// where the state has it at once.
+    private func placeRecord(on screen: PasteScreenLayout.Screen, first: Bool) {
+        let rest = PasteScreenLayout.record(.rest, on: screen)
         let place = box.state.made != nil && !underBopPage
-            ? glide?.place(at: .now) ?? PasteScreenLayout.record(on: screen)
+            ? glide?.place(at: .now) ?? rest
             : firstScreenRecord(for: box.state, on: screen)
-        guard slidingIn, !still, !reduceMotion else {
+        guard first, !screensRunHoldsStill else {
             glide = .still(place)
             return
         }
-        let offScreen = PasteScreenLayout.Record(x: screen.width, y: place.y, diameter: place.diameter)
-        glide = RecordGlide(.move, from: offScreen, to: place, start: .now + 0.1, moving: 1)
+        if place != rest {
+            glide = RecordGlide.still(rest).turned(to: place, at: .now, reduceMotion: reduceMotion)
+        } else if reduceMotion {
+            glide = .still(rest)
+        } else {
+            let offScreen = PasteScreenLayout.Record(x: screen.width, y: rest.y, diameter: rest.diameter)
+            glide = RecordGlide(.move, from: offScreen, to: rest, start: .now + 0.1, moving: 1)
+        }
     }
 
     /// The record rises when a wait starts, and goes back from wherever it is when it ends in a refusal. When the bop
@@ -229,16 +239,16 @@ struct PasteScreen: View {
     private func recordFollows(_ state: PasteBox.State) {
         guard let screen = measuredScreen else { return }
         let now = Date.now
-        let current = glide ?? .still(PasteScreenLayout.record(on: screen))
+        let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
         guard state.made != nil else {
             let place = firstScreenRecord(for: state, on: screen)
-            glide = still ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
+            glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
         covers.load(box.label)
-        guard !still, !reduceMotion else { return }
+        guard !screensRunHoldsStill, !reduceMotion else { return }
         flight.land(from: current.place(at: now), turning: turntable, label: box.label)
-        glide = .still(PasteScreenLayout.record(on: screen))
+        glide = .still(PasteScreenLayout.record(.rest, on: screen))
     }
 
     /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.

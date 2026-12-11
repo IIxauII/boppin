@@ -58,9 +58,10 @@ public final class Turntable {
     public static let playing = 16.0
     public static let waiting = 25.0
 
-    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's.
-    public static func turnsPerMinute(waiting: Bool, tapped: Bool) -> Double {
-        waiting ? Self.waiting : tapped ? playing : idle
+    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's. With Reduce Motion it stands
+    /// still.
+    public static func turnsPerMinute(waiting: Bool, tapped: Bool, reduceMotion: Bool = false) -> Double {
+        reduceMotion ? 0 : waiting ? Self.waiting : tapped ? playing : idle
     }
 
     private var speed = Turntable.idle

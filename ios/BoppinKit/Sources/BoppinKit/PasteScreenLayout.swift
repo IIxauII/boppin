@@ -142,10 +142,18 @@ public struct PasteScreenLayout: Equatable, Sendable {
         }
     }
 
-    /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): `min(76%, 300)` of the screen less
-    /// the page's margins, a tenth of its width left of the middle.
+    /// How far out of the sleeve the Bop page's record rests, a share of its width.
+    public static let halfOutShare = 0.26
+
+    /// boppin.de's `min(76%, 300px)` of the Bop page's column, on a screen `width` wide with the page's margins.
+    public static func sleeveSide(width: Double) -> Double {
+        min(max(width - 40, 0) * 0.76, 300)
+    }
+
+    /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): a tenth of its width left of the
+    /// middle.
     public static func sleeve(on screen: Screen) -> Square {
-        let side = min(max(screen.width - 40, 0) * 0.76, 300)
+        let side = sleeveSide(width: screen.width)
         return Square(x: (screen.width - side) / 2 - side * 0.1, y: screen.top + sleeveBelowTop, side: side)
     }
 
@@ -157,7 +165,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
     /// The record half out of `sleeve`, where the Bop page's rests.
     public static func halfOut(of sleeve: Square) -> Record {
         let inside = fullyIn(sleeve)
-        return Record(x: inside.x + inside.diameter * 0.26, y: inside.y, diameter: inside.diameter)
+        return Record(x: inside.x + inside.diameter * halfOutShare, y: inside.y, diameter: inside.diameter)
     }
 
     /// The Suggestions as they are drawn, top to bottom: the best match last, next to the box.

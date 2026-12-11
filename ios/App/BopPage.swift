@@ -118,12 +118,13 @@ private struct CoverAndRecord: View {
             let art = loaded ?? (landing && !BuildSettings.main.screensRun ? covers?.image(bop.cover) : nil)
             GeometryReader { geometry in
                 let side = geometry.size.width
-                let record = side * 0.94
+                let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
+                let record = inSleeve.diameter
                 ZStack(alignment: .topLeading) {
                     if !(landing && flight?.flying == true) {
-                        TurningRecord(playing: spinning, label: art, turntable: landing ? flight?.turntable : nil)
+                        TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? flight?.turntable : nil)
                             .frame(width: record, height: record)
-                            .offset(x: side * 0.03 + record * (spinning ? 0.42 : recordOut ? 0.26 : 0), y: side * 0.03)
+                            .offset(x: inSleeve.x + record * (spinning ? 0.42 : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
                             .allowsHitTesting(false)
                     }
                     Sleeve(art: art)
@@ -144,12 +145,18 @@ private struct CoverAndRecord: View {
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
             .accessibilityHidden(bop.cover == nil)
         }
-        // boppin.de's `min(76%, 300px)` of the page's column.
-        .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
+        .containerRelativeFrame(.horizontal) { width, _ in PasteScreenLayout.sleeveSide(width: width) }
         .onAppear {
             if landing { covers?.load(bop.cover) }
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
         }
+    }
+
+    /// After a landing, the label the record landed with, a picked Suggestion's cover among them, so it doesn't change at
+    /// the hand-over; the sleeve shows the bop's own cover.
+    private func recordLabel(_ art: Image?) -> Image? {
+        guard landing, !BuildSettings.main.screensRun else { return art }
+        return covers?.image(flight?.label) ?? art
     }
 
     private func tapped() {

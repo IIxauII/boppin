@@ -12,8 +12,8 @@ import UIKit
 /// main thread has stood still for most of a second between the two while the Bop page was built. The record moves on
 /// Core Animation's clock, and the hole the sleeve makes moves with the push itself where iOS lets an animation run
 /// alongside it, so a busy main thread can put neither the record nor the hole behind; else the hole follows the
-/// sleeve frame by frame, as the throwaway build did, which put the record in front of the cover for a frame or two
-/// when the main thread was busy.
+/// sleeve frame by frame, which a busy main thread lets fall behind, the record in front of the cover for a frame or
+/// two. The turning is SwiftUI's, on the main thread: it can stop while the page is built.
 @MainActor @Observable
 final class RecordFlight {
     /// The record above the navigation is the Bop page's record for now: the page hides its own.

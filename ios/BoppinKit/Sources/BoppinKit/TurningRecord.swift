@@ -26,11 +26,12 @@ public struct TurningRecord: View {
 
     public var body: some View {
         Group {
-            if BuildSettings.main.screensRun || reduceMotion {
+            let goal = Turntable.turnsPerMinute(waiting: waiting, tapped: playing || tapped, reduceMotion: reduceMotion)
+            if BuildSettings.main.screensRun || goal == 0 {
                 RecordFace(degrees: 0, label: label)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: Turntable.turnsPerMinute(waiting: waiting, tapped: playing || tapped)), label: label)
+                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: goal), label: label)
                 }
             }
         }

@@ -21,7 +21,7 @@ public struct FirstScreenRecord: Equatable, Sendable {
         case .made: place = .sleeve
         case .ready, .refused: place = .rest
         }
-        turnsPerMinute = reduceMotion ? 0 : Turntable.turnsPerMinute(waiting: state == .bopping, tapped: tapped)
+        turnsPerMinute = Turntable.turnsPerMinute(waiting: state == .bopping, tapped: tapped, reduceMotion: reduceMotion)
     }
 }
 
