@@ -171,17 +171,16 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Not once the Bop page is left: the flight that takes the record back lives in the first screen.
     val landed = made != null && flownIn
     val recordStill by remember { derivedStateOf { flight.arrived } }
-    // While the predictive back gesture runs: how far, and from which edge.
-    var back by remember { mutableStateOf<BackEventCompat?>(null) }
+    var backGesture by remember { mutableStateOf<BackEventCompat?>(null) }
     if (made != null) {
         PredictiveBackHandler { gesture ->
             try {
-                gesture.collect { back = it }
+                gesture.collect { backGesture = it }
                 box.leftBopPage()
                 // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
                 settings.firstOpen.answer(yes = false)
             } finally {
-                back = null
+                backGesture = null
             }
         }
     }
@@ -202,7 +201,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     var safeArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The Bop page's sleeve, in the safe area, once the page is laid out.
     var sleeve by remember { mutableStateOf<SleeveSizes.Place?>(null) }
-    val previewingBack = back != null
+    val previewingBack = backGesture != null
     Box(Modifier.fillMaxSize()) {
         if (made != null) {
             val saved by settings.saved.musicApp.collectAsState()
@@ -224,7 +223,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                     .zIndex(if (landed) 2f else 0f)
                     .graphicsLayer {
                         alpha = flight.pageAlpha()
-                        back?.let { gesture ->
+                        backGesture?.let { gesture ->
                             // Android's own look for going back within an app: the page shrinks towards the finger.
                             val shrunk = 1f - 0.1f * gesture.progress
                             scaleX = shrunk
@@ -383,13 +382,13 @@ private class FlyingRecord(start: RecordGoal.Place) {
     /** With animations off, a fade. */
     var still by mutableStateOf(false)
         private set
-    private val millis = Animatable(0f)
+    private val elapsed = Animatable(0f)
 
-    val arrived: Boolean get() = from == null || millis.value >= kind.millis(still)
+    val arrived: Boolean get() = from == null || elapsed.value >= kind.millis(still)
 
     fun frame(places: (RecordGoal.Place) -> PasteScreenLayout.Record): RecordFlight.Frame {
         val to = places(goal)
-        return from?.let { kind.at(it, to, millis.value.toInt(), still) } ?: RecordFlight.Frame(to, 1f)
+        return from?.let { kind.at(it, to, elapsed.value.toInt(), still) } ?: RecordFlight.Frame(to, 1f)
     }
 
     /** How much of the Bop page shows: it arrives at the start of the landing, and it stays. */
@@ -397,7 +396,7 @@ private class FlyingRecord(start: RecordGoal.Place) {
         when {
             goal != RecordGoal.Place.Sleeve -> 0f
             from == null -> 1f
-            else -> (millis.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
+            else -> (elapsed.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
         }
 
     suspend fun fly(to: RecordGoal.Place, places: (RecordGoal.Place) -> PasteScreenLayout.Record, still: Boolean) {
@@ -408,11 +407,11 @@ private class FlyingRecord(start: RecordGoal.Place) {
         this.still = still
         goal = to
         val total = kind.millis(still).toFloat()
-        if (BuildConfig.SCREENS_RUN || leavingTheBopPage) return millis.snapTo(total)
-        millis.snapTo(0f)
+        if (BuildConfig.SCREENS_RUN || leavingTheBopPage) return elapsed.snapTo(total)
+        elapsed.snapTo(0f)
         val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
         // With animations off Compose would end the fade at once: it is a fade, not a motion, so it takes its time.
-        if (still) withContext(RealTime) { millis.animateTo(total, spec) } else millis.animateTo(total, spec)
+        if (still) withContext(RealTime) { elapsed.animateTo(total, spec) } else elapsed.animateTo(total, spec)
     }
 
     private object RealTime : MotionDurationScale {
@@ -469,7 +468,7 @@ private fun FirstScreenForeground(
             }
             PasteField(
                 text = text,
-                // Greyed from the wait until the Bop page has come.
+                // Full ink is for a wait that ended without a bop: as the Bop page arrives the paste stays greyed.
                 held = state is PasteBox.State.Waiting || state is PasteBox.State.Made,
                 onChange = box::changed,
                 onGo = box::submit,

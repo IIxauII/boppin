@@ -129,6 +129,7 @@ class ScreensTest {
      */
     @Test
     @LargestText
+    @WideWindow
     fun aWaitWithAPickedSuggestionsCoverAsTheLabel() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()

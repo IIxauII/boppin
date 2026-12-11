@@ -1,7 +1,5 @@
 package de.boppin
 
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -50,11 +48,20 @@ object RecordFlight {
 
         protected abstract val flying: Int
 
-        /** How long it takes. With animations off ([still]) it is the fade's, out and in. */
-        fun millis(still: Boolean): Int = if (still) 2 * FADE else flying
+        /** With animations off, whether it fades in where it goes after fading out where it was. */
+        protected abstract val fadesIn: Boolean
+
+        /** How long it takes. With animations off ([still]) it is the fade's. */
+        fun millis(still: Boolean): Int =
+            when {
+                !still -> flying
+                fadesIn -> 2 * FADE
+                else -> FADE
+            }
 
         fun at(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int, still: Boolean): Frame =
             when {
+                still && !fadesIn -> Frame(from, 1f - (millis.toFloat() / FADE).coerceAtMost(1f))
                 millis >= millis(still) -> Frame(to, 1f)
                 still -> if (millis < FADE) Frame(from, 1f - millis.toFloat() / FADE) else Frame(to, (millis - FADE).toFloat() / FADE)
                 else -> Frame(flown(from, to, millis), 1f)
@@ -64,12 +71,18 @@ object RecordFlight {
     /** The rise to the wait, and the way back to the rest. */
     data object Move : Flight() {
         override val flying = 650
+        override val fadesIn = true
 
         override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int) = between(from, to, slideEasing.transform(millis.toFloat() / flying))
     }
 
-    /** The landing: about 0.7 s into the half-out place, and the bounce starting as it nears it. */
+    /**
+     * The landing: about 0.7 s into the half-out place, and the bounce starting as it nears it. With animations off the
+     * Bop page comes with its own record half out, and this one only fades out where it waited.
+     */
     data object Land : Flight() {
+        override val fadesIn = false
+
         private const val SLIDE = 700
         private const val BOUNCE_FROM = SLIDE * 55 / 100
         private const val BOUNCE = 650
@@ -94,43 +107,6 @@ object RecordFlight {
             y = from.y + (to.y - from.y) * fraction,
             diameter = from.diameter + (to.diameter - from.diameter) * fraction,
         )
-}
-
-/**
- * boppin.de's `.cover` on the Bop page: the sleeve, and the record half out of it. [BopPage] draws them by these sizes,
- * and the record waits and lands by them ([RecordFlight]).
- */
-object SleeveSizes {
-    data class Place(val left: Dp, val top: Dp, val side: Dp)
-
-    /** `min(76%, 300px)` of the page's column; in two columns the whole column. */
-    fun side(column: Dp, twoColumns: Boolean): Dp = if (twoColumns) minOf(column, 400.dp) else minOf(column * 0.76f, 300.dp)
-
-    fun record(side: Dp): Dp = side * 0.94f
-
-    /** From the sleeve's top and left edges to the record when it is all the way in. */
-    fun inset(side: Dp): Dp = side * 0.03f
-
-    /** In one column the sleeve is moved left of the middle by a tenth of its width, so the record has room. */
-    const val LEFT_OF_MIDDLE = 0.1f
-
-    /** How far the record is out from behind the sleeve, in record widths: at rest, and turning fast after a tap. */
-    const val OUT = 0.26f
-    const val OUT_SPINNING = 0.42f
-
-    /** The page's column: 468 dp wide at most, 20 dp in from each side. */
-    fun oneColumn(width: Dp): Dp = minOf(width, 468.dp) - 20.dp * 2
-
-    /** Each of the two columns: 400 dp wide at most, 150 dp apart, 32 dp in from each side of at most 1040 dp. */
-    fun twoColumns(width: Dp): Dp = minOf(400.dp, (minOf(width, 1040.dp) - 32.dp * 2 - TWO_COLUMNS_GAP) / 2)
-
-    val ONE_COLUMN_TOP = 28.dp
-    val TWO_COLUMNS_GAP = 150.dp
-    val TWO_COLUMNS_TOP = 48.dp
-    val TWO_COLUMNS_BOTTOM = 16.dp
-
-    /** The footer at the default text size: its 44 dp links, and 14 dp under them. */
-    val FOOTER = 58.dp
 }
 
 /**

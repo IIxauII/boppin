@@ -89,12 +89,21 @@ class RecordFlightTest {
     fun withAnimationsOffTheRecordFadesOutWhereItWasAndInWhereItGoes() {
         val rest = PasteScreenLayout.Record(200.dp, 300.dp, 480.dp)
         val waiting = PasteScreenLayout.Record(72.dp, 36.dp, 258.dp)
-        for (move in listOf(RecordFlight.Move, RecordFlight.Land)) {
-            assertEquals(300, move.millis(still = true))
-            assertEquals(RecordFlight.Frame(rest, 1f), move.at(rest, waiting, 0, still = true))
-            assertEquals(RecordFlight.Frame(rest, 0.5f), move.at(rest, waiting, 75, still = true))
-            assertEquals(RecordFlight.Frame(waiting, 0.5f), move.at(rest, waiting, 225, still = true))
-            assertEquals(RecordFlight.Frame(waiting, 1f), move.at(rest, waiting, 300, still = true))
-        }
+        assertEquals(300, RecordFlight.Move.millis(still = true))
+        assertEquals(RecordFlight.Frame(rest, 1f), RecordFlight.Move.at(rest, waiting, 0, still = true))
+        assertEquals(RecordFlight.Frame(rest, 0.5f), RecordFlight.Move.at(rest, waiting, 75, still = true))
+        assertEquals(RecordFlight.Frame(waiting, 0.5f), RecordFlight.Move.at(rest, waiting, 225, still = true))
+        assertEquals(RecordFlight.Frame(waiting, 1f), RecordFlight.Move.at(rest, waiting, 300, still = true))
+    }
+
+    /** Animations off: the Bop page comes with its own record half out, so the waiting one only fades out where it waits. */
+    @Test
+    fun withAnimationsOffTheLandingOnlyFadesTheWaitingRecordOut() {
+        val waiting = PasteScreenLayout.Record(72.dp, 36.dp, 258.dp)
+        val halfOut = PasteScreenLayout.Record(131.dp, 36.dp, 258.dp)
+        assertEquals(150, RecordFlight.Land.millis(still = true))
+        assertEquals(RecordFlight.Frame(waiting, 1f), RecordFlight.Land.at(waiting, halfOut, 0, still = true))
+        assertEquals(RecordFlight.Frame(waiting, 0.5f), RecordFlight.Land.at(waiting, halfOut, 75, still = true))
+        assertEquals(RecordFlight.Frame(waiting, 0f), RecordFlight.Land.at(waiting, halfOut, 150, still = true))
     }
 }

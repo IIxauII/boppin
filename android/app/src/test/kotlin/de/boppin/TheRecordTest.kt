@@ -157,6 +157,18 @@ class TheRecordTest {
         assertNear(OnAPhone.rest, record, "the record")
     }
 
+    /** Nothing flies back out of the sleeve: from the first frame the record is at its rest and the box shows. */
+    @Test
+    fun backFromTheBopPageShowsTheFirstScreenAtRestFromTheFirstFrame() {
+        show()
+        land()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeByFrame()
+        assertNear(OnAPhone.rest, record, "the record")
+        compose.onNodeWithTag("paste-box").assertExists()
+    }
+
     /** The first screen shows under the Bop page while the gesture runs, hidden from a screen reader, and goes if it is cancelled. */
     @Test
     fun thePredictiveBackGestureShowsTheFirstScreenUnderTheBopPage() {
@@ -184,6 +196,18 @@ class TheRecordTest {
         compose.waitForIdle()
         compose.onNode(hasText("Never Gonna Give You Up")).assertDoesNotExist()
         assertNear(OnAPhone.rest, record, "the record")
+    }
+
+    /**
+     * With animations off the record doesn't turn where it waits: a turning record asks for a frame for ever, and the
+     * test's clock, which runs until nothing asks for one, would never be idle.
+     */
+    @Test
+    fun withAnimationsOffTheRecordStandsStillWhereItWaits() {
+        show()
+        paste()
+        compose.waitForIdle()
+        assertNear(OnAPhone.waiting, record, "the record")
     }
 
     /** No flight with animations off: on every frame the record is where it rests or where it waits, never between. */

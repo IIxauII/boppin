@@ -145,6 +145,43 @@ fun BopPage(
  */
 class RecordHandover(val turntable: Turntable, val shown: Boolean, val sleeveAt: (LayoutCoordinates) -> Unit)
 
+/**
+ * boppin.de's `.cover` on the Bop page: the sleeve, and the record half out of it. [BopPage] draws them by these sizes,
+ * and the record waits and lands by them ([RecordFlight]).
+ */
+object SleeveSizes {
+    data class Place(val left: Dp, val top: Dp, val side: Dp)
+
+    /** `min(76%, 300px)` of the page's column; in two columns the whole column. */
+    fun side(column: Dp, twoColumns: Boolean): Dp = if (twoColumns) minOf(column, 400.dp) else minOf(column * 0.76f, 300.dp)
+
+    fun record(side: Dp): Dp = side * 0.94f
+
+    /** From the sleeve's top and left edges to the record when it is all the way in. */
+    fun inset(side: Dp): Dp = side * 0.03f
+
+    /** In one column the sleeve is moved left of the middle by a tenth of its width, so the record has room. */
+    const val LEFT_OF_MIDDLE = 0.1f
+
+    /** How far the record is out from behind the sleeve, in record widths: at rest, and turning fast after a tap. */
+    const val OUT = 0.26f
+    const val OUT_SPINNING = 0.42f
+
+    /** The page's column: 468 dp wide at most, 20 dp in from each side. */
+    fun oneColumn(width: Dp): Dp = minOf(width, 468.dp) - 20.dp * 2
+
+    /** Each of the two columns: 400 dp wide at most, 150 dp apart, 32 dp in from each side of at most 1040 dp. */
+    fun twoColumns(width: Dp): Dp = minOf(400.dp, (minOf(width, 1040.dp) - 32.dp * 2 - TWO_COLUMNS_GAP) / 2)
+
+    val ONE_COLUMN_TOP = 28.dp
+    val TWO_COLUMNS_GAP = 150.dp
+    val TWO_COLUMNS_TOP = 48.dp
+    val TWO_COLUMNS_BOTTOM = 16.dp
+
+    /** The footer at the default text size: its 44 dp links, and 14 dp under them. */
+    val FOOTER = 58.dp
+}
+
 /** boppin.de's `@media (min-width:880px)`: the width from which its Bop page is in two columns. */
 val TWO_COLUMNS_FROM = 880.dp
 
@@ -244,7 +281,6 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
         bop.album?.let { stringResource(R.string.coverOf, it) } ?: stringResource(R.string.coverArtFor, bop.title)
     val copyLink = stringResource(R.string.copyLink)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // In two columns the record is out in the gap.
         val side = SleeveSizes.side(maxWidth, twoColumns)
         val record = SleeveSizes.record(side)
         val inset = SleeveSizes.inset(side)
