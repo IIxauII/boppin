@@ -27,6 +27,9 @@
   head says what a test must do. What more than one test does is an `extension XCTestCase` in a file of its
   own. No test may count on what another left on the simulator. A screen that reads the API, or draws
   something that moves on its own, reads `BuildSettings` in BoppinKit, so a Screens run holds it still.
+- **A UI test asks the app nothing while something moves**: on the runner a question about the screen held the
+  app for up to 18 s, and what moved stood still meanwhile. A test that films motion only sleeps until it ends; a
+  screenshot is no question.
 
 ### Screens
 

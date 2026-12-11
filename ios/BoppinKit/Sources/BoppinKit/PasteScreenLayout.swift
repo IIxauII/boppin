@@ -6,7 +6,8 @@ import Foundation
 /// At rest the box sits at the bottom across the record's lower edge. A keyboard on the screen carries the box, whole,
 /// just above it, and the wordmark shrinks into the top row beside the Settings gear, or with the phone on its side
 /// hides with the top row. The record stays at its rest. The Suggestions, a Song search's note or a refusal's note
-/// get the room between the top row and the box, and scroll there where they don't fit.
+/// get the room between the top row and the box, and scroll there where they don't fit. While a wait runs the
+/// wordmark is in the top row and the record in the middle of the screen, where the Bop page's sleeve will take it.
 public struct PasteScreenLayout: Equatable, Sendable {
     /// The screen and its safe area with no keyboard.
     public struct Screen: Equatable, Sendable {
@@ -44,6 +45,24 @@ public struct PasteScreenLayout: Equatable, Sendable {
             self.y = y
             self.diameter = diameter
         }
+
+        /// `p` of the way from here to `other`.
+        public func mixed(with other: Record, _ p: Double) -> Record {
+            Record(x: x + (other.x - x) * p, y: y + (other.y - y) * p, diameter: diameter + (other.diameter - diameter) * p)
+        }
+    }
+
+    /// The Bop page's sleeve.
+    public struct Square: Equatable, Sendable {
+        public let x: Double
+        public let y: Double
+        public let side: Double
+
+        public init(x: Double, y: Double, side: Double) {
+            self.x = x
+            self.y = y
+            self.side = side
+        }
     }
 
     /// The box at the default text size; it grows with the text.
@@ -63,6 +82,9 @@ public struct PasteScreenLayout: Equatable, Sendable {
     static let clearAboveRecord = 300.0
     /// How far the record runs under the box at rest.
     static let recordUnderBox = 24.0
+    /// From the safe area's top to the Bop page's sleeve: its navigation bar and the page's own 28 pt, measured on a
+    /// Screens picture of the Bop page.
+    static let sleeveBelowTop = 82.0
 
     public let keyboardUp: Bool
     public let wordmark: Wordmark
@@ -81,7 +103,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
 
     /// `bottomInset` is the safe area's bottom inset as the keyboard leaves it: the keyboard's height over the screen's
     /// bottom while it shows, a hardware keyboard's bar, or the home indicator's space.
-    public init(screen: Screen, bottomInset: Double) {
+    public init(screen: Screen, bottomInset: Double, waiting: Bool = false) {
         let keyboard = bottomInset > screen.bottom ? bottomInset : 0
         let restingBox = screen.bottom + Self.restGap
         // Only a keyboard that would cover the box at rest counts as up: a hardware keyboard's bar is lower, and moves
@@ -92,7 +114,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
         boxPadding = fromBottom - bottomInset
 
         // Landscape keeps the box and a Suggestion in what the keyboard leaves.
-        wordmark = keyboardUp ? (screen.width > screen.height ? .hidden : .topRow) : .rest
+        wordmark = keyboardUp ? (screen.width > screen.height ? .hidden : .topRow) : waiting ? .topRow : .rest
         wordmarkCenter = screen.top + (wordmark == .rest ? Self.wordmarkAtRest : Self.gear / 2)
         suggestionsTop = screen.top + (wordmark == .hidden ? Self.suggestionsGap : Self.topRowHeight)
         suggestionsBottom = boxBottom - Self.boxHeight - Self.suggestionsGap
@@ -105,6 +127,37 @@ public struct PasteScreenLayout: Equatable, Sendable {
         let bottom = boxRestTop + recordUnderBox
         let diameter = max(recordAtLeast, min(recordAtMost, bottom - clearAboveRecord))
         return Record(x: screen.width - diameter * 0.7, y: bottom - diameter, diameter: diameter)
+    }
+
+    /// The record at `place`: at its rest, where it waits, or half out of the Bop page's sleeve.
+    public static func record(_ place: FirstScreenRecord.Place, on screen: Screen) -> Record {
+        switch place {
+        case .rest:
+            return record(on: screen)
+        case .waiting:
+            let inSleeve = fullyIn(sleeve(on: screen))
+            return Record(x: (screen.width - inSleeve.diameter) / 2, y: inSleeve.y, diameter: inSleeve.diameter)
+        case .sleeve:
+            return halfOut(of: sleeve(on: screen))
+        }
+    }
+
+    /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): `min(76%, 300)` of the screen less
+    /// the page's margins, a tenth of its width left of the middle.
+    public static func sleeve(on screen: Screen) -> Square {
+        let side = min(max(screen.width - 40, 0) * 0.76, 300)
+        return Square(x: (screen.width - side) / 2 - side * 0.1, y: screen.top + sleeveBelowTop, side: side)
+    }
+
+    /// The record all the way into `sleeve`, as the Bop page draws it before it slides out.
+    public static func fullyIn(_ sleeve: Square) -> Record {
+        Record(x: sleeve.x + sleeve.side * 0.03, y: sleeve.y + sleeve.side * 0.03, diameter: sleeve.side * 0.94)
+    }
+
+    /// The record half out of `sleeve`, where the Bop page's rests.
+    public static func halfOut(of sleeve: Square) -> Record {
+        let inside = fullyIn(sleeve)
+        return Record(x: inside.x + inside.diameter * 0.26, y: inside.y, diameter: inside.diameter)
     }
 
     /// The Suggestions as they are drawn, top to bottom: the best match last, next to the box.

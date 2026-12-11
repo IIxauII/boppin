@@ -69,6 +69,13 @@ public final class Turntable {
 
     public init() {}
 
+    /// Carries on at `other`'s angle and speed: the record that takes over from another's turns on as it was.
+    public func take(from other: Turntable) {
+        speed = other.speed
+        degrees = other.degrees
+        last = other.last
+    }
+
     /// The angle at `now` in degrees, the speed eased towards `goal` since the frame before.
     public func angle(at now: Date, goal: Double) -> Double {
         // A frame after a pause, such as the app coming back, moves no more than a normal one.

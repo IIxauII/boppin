@@ -77,6 +77,24 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(notAnswering.waitForNonExistence(timeout: 5), "Try again didn't take the note away")
     }
 
+    /// A picked Suggestion's wait: its cover is the record's label at the pick, which a Screens run draws as boppin's
+    /// missing-cover drawing. The stand-in's by-hand Suggestion names the bop answer it holds 20 s. The picture is
+    /// taken before the app is asked anything, as the paste's wait's is.
+    @MainActor func testAPickedSuggestionsWaitShowsItsCoverOnTheRecord() {
+        let app = XCUIApplication()
+        app.launch()
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        box.tap()
+        box.typeText("stand-in.test/paste/v1/suggestions/held-pick")
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rick Astley'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: answered), "no Suggestion to pick")
+        song.tap()
+        capture("paste-box-waiting-pick", of: app)
+        if picturesOnly { return }
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the keyboard stayed up through the pick's wait")
+    }
+
     @MainActor func testTheMakersBopPage() {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")

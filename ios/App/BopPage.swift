@@ -9,17 +9,20 @@ struct BopPage: View {
     @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
+    /// The first screen's record lands in this page's sleeve: no second record slides out.
+    let landing: Bool
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
 
-    init(bop: Bop, looking: Bool, maker: Bool) {
-        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker)
+    init(bop: Bop, looking: Bool, maker: Bool, landing: Bool = false) {
+        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker, landing: landing)
     }
 
     /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.
-    init(liveBop: LiveBop, maker: Bool) {
+    init(liveBop: LiveBop, maker: Bool, landing: Bool = false) {
         _liveBop = State(initialValue: liveBop)
         self.maker = maker
+        self.landing = landing
     }
 
     var body: some View {
@@ -32,7 +35,7 @@ struct BopPage: View {
             : AnyLayout(HStackLayout(spacing: 14))
         ScrollView {
             VStack(spacing: 0) {
-                CoverAndRecord(bop: bop, passOn: passOn)
+                CoverAndRecord(bop: bop, passOn: passOn, landing: landing)
                     .padding(.bottom, 28)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bop.title)
@@ -88,28 +91,46 @@ struct BopPage: View {
 }
 
 /// boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the
-/// link and slides the record further out, turning fast, or back.
+/// link and slides the record further out, turning fast, or back. After a landing the record is half out from the
+/// start, hidden while the record above the navigation lands where it is, and turns on that one's turntable.
 private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
+    let landing: Bool
     @State private var spinning = false
     @State private var copies = 0
-    // Slides out from behind the sleeve as on boppin.de, except in a Screens run.
-    @State private var recordOut = BuildSettings.main.screensRun
+    // Slides out from behind the sleeve as on boppin.de, except in a Screens run and after a landing.
+    @State private var recordOut: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(RecordFlight.self) private var flight: RecordFlight?
+    @Environment(Covers.self) private var covers: Covers?
+
+    init(bop: Bop, passOn: PassOn, landing: Bool) {
+        self.bop = bop
+        self.passOn = passOn
+        self.landing = landing
+        _recordOut = State(initialValue: BuildSettings.main.screensRun || landing)
+    }
 
     var body: some View {
-        RetryingCover(url: bop.cover) { art in
+        RetryingCover(url: bop.cover) { loaded in
+            // The picture the record that landed has as its label, so the label doesn't change at the hand-over.
+            let art = loaded ?? (landing && !BuildSettings.main.screensRun ? covers?.image(bop.cover) : nil)
             GeometryReader { geometry in
                 let side = geometry.size.width
                 let record = side * 0.94
                 ZStack(alignment: .topLeading) {
-                    TurningRecord(playing: spinning, label: art)
-                        .frame(width: record, height: record)
-                        .offset(x: side * 0.03 + record * (spinning ? 0.42 : recordOut ? 0.26 : 0), y: side * 0.03)
-                        .allowsHitTesting(false)
+                    if !(landing && flight?.flying == true) {
+                        TurningRecord(playing: spinning, label: art, turntable: landing ? flight?.turntable : nil)
+                            .frame(width: record, height: record)
+                            .offset(x: side * 0.03 + record * (spinning ? 0.42 : recordOut ? 0.26 : 0), y: side * 0.03)
+                            .allowsHitTesting(false)
+                    }
                     Sleeve(art: art)
                         .frame(width: side, height: side)
+                        .background {
+                            if landing, let flight { SleeveProbe(flight: flight) }
+                        }
                 }
                 .copiedFlash(after: copies, alignment: .bottom, y: -14)
                 .contentShape(Rectangle())
@@ -126,6 +147,7 @@ private struct CoverAndRecord: View {
         // boppin.de's `min(76%, 300px)` of the page's column.
         .containerRelativeFrame(.horizontal) { width, _ in min(max(width - 40, 0) * 0.76, 300) }
         .onAppear {
+            if landing { covers?.load(bop.cover) }
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
         }
     }
