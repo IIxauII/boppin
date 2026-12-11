@@ -111,7 +111,7 @@ jobs:
       # screen's size in points, small enough to link.
       - name: Lay the frames out side by side
         run: |
-          sudo apt-get update -qq
+          sudo apt-get update -qq || true
           sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p sheets/watch
           for video in out/videos/*.mp4; do
