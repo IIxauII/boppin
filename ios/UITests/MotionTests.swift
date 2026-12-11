@@ -23,7 +23,7 @@ final class MotionTests: XCTestCase {
 
     @MainActor func testPastedLinkLandsAfter2s() {
         scene { app in
-            type("https://stand-in.test/bop/v1/bops/answers-after-2-s\n", into: app)
+            paste("bop/v1/bops/answers-after-2-s", into: app)
             mark("rise", for: 3)
             pause(1.4)
             mark("landing", for: 4)
@@ -45,7 +45,7 @@ final class MotionTests: XCTestCase {
 
     @MainActor func testPastedLinkRefusedAfter2s() {
         scene { app in
-            type("https://stand-in.test/paste/v1/bops/refused-after-2-s\n", into: app)
+            paste("paste/v1/bops/refused-after-2-s", into: app)
             mark("rise", for: 3)
             pause(1.4)
             mark("refusal", for: 3)
@@ -56,7 +56,7 @@ final class MotionTests: XCTestCase {
     @MainActor func testPastedLinkRefusedAtOnce() throws {
         try only("motion")
         scene { app in
-            type("https://stand-in.test/paste/v1/bops/not-a-source-music-app\n", into: app)
+            paste("paste/v1/bops/not-a-source-music-app", into: app)
             mark("rise-and-refusal", for: 4)
             pause(4)
         }
@@ -65,7 +65,7 @@ final class MotionTests: XCTestCase {
     @MainActor func testPastedLinkLandsAtOnce() throws {
         try only("motion")
         scene { app in
-            type("https://stand-in.test/bop/v1/bops/new-song\n", into: app)
+            paste("bop/v1/bops/new-song", into: app)
             mark("rise-and-landing", for: 6)
             landed(app, after: 4)
         }
@@ -86,8 +86,20 @@ final class MotionTests: XCTestCase {
         app.terminate()
     }
 
-    /// Typed, a link gets its row; Return bops it as a paste does. The typing comes back about half a second after
-    /// its Return.
+    /// A link to the stand-in's `answer`, pasted from the edit menu: typed, it would arrive in pieces and bop the first
+    /// piece, which names no answer.
+    @MainActor private func paste(_ answer: String, into app: XCUIApplication) {
+        let box = app.textFields["paste-box"]
+        UIPasteboard.general.string = "https://stand-in.test/\(answer)"
+        let pasteItem = app.menuItems["Paste"]
+        for _ in 1...3 where !pasteItem.exists {
+            box.tap()
+            _ = pasteItem.waitForExistence(timeout: 5)
+        }
+        pasteItem.tap()
+    }
+
+    /// Words, for Suggestions.
     @MainActor private func type(_ text: String, into app: XCUIApplication) {
         let box = app.textFields["paste-box"]
         box.tap()
