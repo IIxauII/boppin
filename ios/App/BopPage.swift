@@ -145,7 +145,7 @@ private struct CoverAndRecord: View {
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
             .accessibilityHidden(bop.cover == nil)
         }
-        .containerRelativeFrame(.horizontal) { width, _ in PasteScreenLayout.sleeveSide(width: width) }
+        .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
             if landing { covers?.load(bop.cover) }
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
