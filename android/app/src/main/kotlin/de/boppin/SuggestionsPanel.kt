@@ -39,8 +39,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +54,9 @@ import androidx.compose.ui.unit.sp
 private const val ROW_COVER_PIXELS = 176
 
 /**
- * boppin.de's `.suggest` under the Paste box: up to five Suggestions, the "Bop this link" row, or a note. Rows that
- * don't fit above the keyboard scroll inside the panel, and dragging them puts the keyboard away.
+ * boppin.de's `.suggest` above the Paste box: up to five Suggestions, the best match next to the box, the "Bop this
+ * link" row, or a note. Rows that don't fit under the top row scroll inside the panel, and dragging them puts the
+ * keyboard away.
  */
 @Composable
 fun SuggestionsPanel(panel: PasteBox.Panel, pick: (String) -> Unit, modifier: Modifier = Modifier) {
@@ -70,9 +73,10 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (String) -> Unit, modifier: Mo
             PasteBox.Panel.None -> {}
             is PasteBox.Panel.Songs ->
                 Rows {
-                    for (song in panel.songs) {
+                    val drawn = PasteScreenLayout.drawnUpward(panel.songs)
+                    for ((index, song) in drawn.withIndex()) {
                         key(song.link) {
-                            SuggestionRow(onClick = { pick(song.link) }) {
+                            SuggestionRow(onClick = { pick(song.link) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
                                 Sleeve(loadedCover(song.cover, ROW_COVER_PIXELS), Modifier.size(44.dp))
                                 RowText(song.title, song.artist, song.album)
                             }
@@ -112,19 +116,24 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .nestedScroll(putKeyboardAway)
-            .verticalScroll(rememberScrollState())
-            .semantics { contentDescription = label },
+            // Opens on the rows next to the box, and scrolls up to the rest.
+            .verticalScroll(rememberScrollState(), reverseScrolling = true)
+            .semantics {
+                contentDescription = label
+                isTraversalGroup = true
+            },
         content = content,
     )
 }
 
 /** boppin.de's `.song`, with the pressed look Android's own ripple gives. */
 @Composable
-private fun SuggestionRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Row(
         modifier =
             Modifier
+                .semantics { traversalIndex = readingIndex }
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clip(shape)

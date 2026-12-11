@@ -273,7 +273,8 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean) {
 private const val RECORD_OUT = 0.26f
 private const val RECORD_SPINNING = 0.42f
 
-private val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+/** boppin.de's `cubic-bezier(.2,.8,.2,1)` (`../website/src/styles.ts`), for the first screen's moves and the Bop page's. */
+internal val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
  * The cover from the music app's server, null until it lands. A load that fails, as when the server breaks off the TLS
