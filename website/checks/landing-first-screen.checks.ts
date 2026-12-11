@@ -243,7 +243,6 @@ test("a pick with the keyboard up starts a wait: the Suggestions fold away and t
   await page.evaluate(() => window.keyboardStandIn.lower());
   const waiting = await settled(page);
   const box = await page.locator("form.convert").evaluate((form: HTMLFormElement) => ({ text: (form.elements.namedItem("url") as HTMLInputElement).value, held: form.classList.contains("busy"), panel: form.querySelector<HTMLElement>(".suggest")!.hidden }));
-  // Where the record and the wordmark go during the wait is #310's.
   expect({ field: waiting.field, box }).toEqual({ field: rest.field, box: { text: "blinding lig", held: true, panel: true } });
 });
 
