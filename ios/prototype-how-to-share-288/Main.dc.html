@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How to share, variant A</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#6e6e6e}a:hover{color:#0b0b0b}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 64px 20px 24px; display: flex; flex-direction: column; gap: 20px; background: #ffffff; color: #0b0b0b; font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif">
+<h1 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.15">{{title}}</h1>
+
+<figure role="img" aria-label="{{alt}}" style="margin: 0; border: 1px solid rgba(0,0,0,0.12); border-radius: 28px; overflow: hidden; background: #8f8f8f">
+<div style="height: 36px"></div>
+<div style="background: #ffffff; border-radius: 24px 24px 0 0; padding: 16px 14px 14px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 40px; height: 40px; border-radius: 8px; background: #e6e6e6"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex-grow: 1">
+<div style="width: 130px; height: 10px; border-radius: 5px; background: #e6e6e6"></div>
+<div style="width: 84px; height: 8px; border-radius: 4px; background: #efefef"></div>
+</div>
+<div style="width: 28px; height: 28px; border-radius: 14px; background: #efefef"></div>
+</div>
+<div style="display: flex; justify-content: space-between; padding: 0 6px">
+<div style="width: 52px; height: 52px; border-radius: 26px; background: #e6e6e6"></div>
+<div style="width: 52px; height: 52px; border-radius: 26px; background: #e6e6e6"></div>
+<div style="width: 52px; height: 52px; border-radius: 26px; background: #e6e6e6"></div>
+<div style="width: 52px; height: 52px; border-radius: 26px; background: #e6e6e6"></div>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-start; padding: 0 2px">
+<div style="width: 56px; height: 56px; margin: 6px; border-radius: 14px; background: #e6e6e6"></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 18px; background: {{hlBg}}; box-shadow: {{hlRing}}">
+<svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff" stroke="#d9d9d9"/><circle cx="32" cy="32" r="26" fill="#0b0b0b"/><g fill="none" stroke="#2a2a2a"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="16"/></g><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 24.5v3.5" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>
+<span style="font-size: 11px; line-height: 13px">boppin</span>
+</div>
+<div style="width: 56px; height: 56px; margin: 6px; border-radius: 14px; background: #e6e6e6"></div>
+<div style="width: 56px; height: 56px; margin: 6px; border-radius: 14px; background: #e6e6e6"></div>
+</div>
+<div style="border-radius: 14px; background: #f2f2f2; display: flex; flex-direction: column; padding: 4px">
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+<div style="width: 112px; height: 9px; border-radius: 5px; background: #dedede"></div>
+<div style="width: 18px; height: 18px; border-radius: 5px; background: #dedede"></div>
+</div>
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px">
+<div style="width: 88px; height: 9px; border-radius: 5px; background: #dedede"></div>
+<div style="width: 18px; height: 18px; border-radius: 5px; background: #dedede"></div>
+</div>
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-radius: 10px; background: {{hlBg}}; box-shadow: {{hlRing}}">
+<span style="font-size: 15px">{{shareLink}}</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M7 11H5.5A1.5 1.5 0 0 0 4 12.5v7A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H17"/></svg>
+</div>
+<div style="height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; margin-top: 4px; border-radius: 10px; background: {{hlBg}}; box-shadow: {{hlRing}}">
+<span style="font-size: 15px">{{open}}</span>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b0b0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9.5 14.5l5-5M10.5 9.5h4v4"/></svg>
+</div>
+</div>
+</div>
+</figure>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{hasLine}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 17px; line-height: 22px">{{line}}</p></sc-if>
+<sc-if value="{{hasMore}}" hint-placeholder-val="{{ true }}"><p style="margin: 0; font-size: 15px; line-height: 20px; color: #6e6e6e">{{more}}</p></sc-if>
+</div>
+
+<button type="button" style="margin-top: auto; height: 52px; border: 0; border-radius: 12px; background: #0b0b0b; color: #ffffff; font: inherit; font-size: 17px; font-weight: 600">{{next}}</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"words":{"editor":"enum","options":["Short","Note only","Say what each does","None","First draft"],"default":"Short"},"language":{"editor":"enum","options":["English","German"],"default":"English"},"highlight":{"editor":"enum","options":["Soft tint","Ring","Blue tint"],"default":"Soft tint"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const de = (this.props.language ?? 'English') === 'German';
+    const hl = {
+      'Soft tint': ['rgba(0,0,0,0.06)', '0 0 0 1px rgba(0,0,0,0.10)'],
+      'Ring': ['transparent', '0 0 0 2px rgba(11,11,11,0.55)'],
+      'Blue tint': ['rgba(10,132,255,0.10)', '0 0 0 1.5px rgba(10,132,255,0.45)'],
+    }[this.props.highlight ?? 'Soft tint'];
+    const notThere = de ? 'Kein boppin zu sehen? Tippe auf Mehr.' : 'Don’t see boppin? Tap More.';
+    const words = {
+      'Short': [de ? 'Teile einen Song und tippe auf boppin.' : 'Share a song, then tap boppin.', notThere],
+      'Note only': ['', notThere],
+      'Say what each does': [de ? 'boppin macht einen Link zum Senden. In boppin öffnen zeigt den Song hier.' : 'boppin makes a link to send. Open in boppin shows the song here.', notThere],
+      'None': ['', ''],
+      'First draft': [de ? 'Tippe in deiner Musik-App auf Teilen, dann auf boppin oder eine seiner Aktionen.' : 'In your music app, tap Share, then boppin or one of its actions.', de ? 'Öffnet die Musik-App zuerst ein eigenes Teilen-Fenster, tippe dort auf Mehr.' : 'If the music app opens its own share screen first, tap More there.'],
+    }[this.props.words ?? 'Short'];
+    return {
+      hlBg: hl[0],
+      hlRing: hl[1],
+      title: de ? 'So teilst du' : 'How to share',
+      shareLink: de ? 'boppin-Link teilen' : 'Share boppin link',
+      open: de ? 'In boppin öffnen' : 'Open in boppin',
+      line: words[0],
+      more: words[1],
+      hasLine: words[0] !== '',
+      hasMore: words[1] !== '',
+      next: de ? 'Weiter' : 'Next',
+      alt: de ? 'Das Teilen-Menü mit boppin in der App-Reihe und boppin-Link teilen und In boppin öffnen in der Liste der Aktionen' : 'The share sheet with boppin in the row of apps, and Share boppin link and Open in boppin in the list of actions',
+    };
+  }
+}
+</script>
+</body>
+</html>
