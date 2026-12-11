@@ -57,7 +57,7 @@ want to see something, and once on the PR's last commit before it is ready. The 
   pictures.
 - When GitHub changes the runner's image or the emulator and every screen differs by a little, record
   a fresh set in a PR that changes nothing else. A new status bar height fails "Ready the emulator" by name
-  first: the set's height goes in the workflow's `STATUS_BAR` (142 px on the phone, 48 on the tablet) in that PR.
+  first: the set's height goes in the workflow's `STATUS_BAR` in that PR.
 
 ### Devices
 
