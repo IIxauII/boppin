@@ -257,7 +257,7 @@ struct PasteScreen: View {
         }
         covers.load(box.label)
         guard !screensRunHoldsStill, !reduceMotion else { return }
-        flight.land(from: current.place(at: now), turning: turntable, label: box.label)
+        flight.land(from: current.place(at: now), into: PasteScreenLayout.sleeve(on: screen), turning: turntable, label: box.label)
         glide = .still(PasteScreenLayout.record(.rest, on: screen))
     }
 

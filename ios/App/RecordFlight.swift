@@ -8,8 +8,7 @@ import UIKit
 /// custom push can be written, so the push stays iOS's slide, and the record is drawn over it everywhere but where the
 /// sleeve shows, so it reads as behind it.
 ///
-/// The landing counts from the push's first frames, once the sleeve's probe has come and its place holds, not from the
-/// bop's answer: the
+/// The landing counts from the push's first frame, which the sleeve's probe reports, not from the bop's answer: the
 /// main thread has stood still for most of a second between the two while the Bop page was built. The record moves on
 /// Core Animation's clock, and the hole the sleeve makes moves with the push itself where iOS lets an animation run
 /// alongside it, so a busy main thread can put neither the record nor the hole behind; else the hole follows the
@@ -29,11 +28,12 @@ final class RecordFlight {
 
     @ObservationIgnored weak var view: FlightView?
     @ObservationIgnored private var from = PasteScreenLayout.Record(x: 0, y: 0, diameter: 0)
+    /// Where the sleeve comes to rest, in the window's points.
+    @ObservationIgnored private var sleeve = CGRect.zero
     @ObservationIgnored private weak var probe: UIView?
     @ObservationIgnored private var began = Date.distantPast
     @ObservationIgnored private var landingStarted: CFTimeInterval?
-    /// Where the sleeve was measured to rest on the frame before, and on how many frames: the landing waits until two
-    /// frames agree, or for ten at most.
+    /// Where the sleeve was measured to rest on the frame before, and on how many frames in a row it held.
     @ObservationIgnored private var lastResting: CGRect?
     @ObservationIgnored private var measured = 0
     @ObservationIgnored private var pushEnded = false
@@ -46,13 +46,14 @@ final class RecordFlight {
     private static let log = Logger(subsystem: "de.boppin", category: "record")
 
     /// The bop landed: the record above the navigation takes over from the first screen's at `place`, turning as
-    /// `table` does, until the Bop page's sleeve shows and it lands there.
-    func land(from place: PasteScreenLayout.Record, turning table: Turntable, label: URL?) {
+    /// `table` does, until the Bop page's sleeve shows and it lands in it, at `sleeve` as BoppinKit places it.
+    func land(from place: PasteScreenLayout.Record, into sleeve: PasteScreenLayout.Square, turning table: Turntable, label: URL?) {
         end()
         flights += 1
         turntable.take(from: table)
         self.label = label
         from = place
+        self.sleeve = CGRect(x: sleeve.x, y: sleeve.y, width: sleeve.side, height: sleeve.side)
         began = Date()
         landingStarted = nil
         lastResting = nil
@@ -73,28 +74,22 @@ final class RecordFlight {
     /// The Bop page's sleeve came into the window: the push's first frame.
     func sleeveShowed(_ probe: UIView) {
         self.probe = probe
-        lastResting = nil
-        measured = 0
+        if flying, landingStarted == nil { startLanding() }
     }
 
     private func startLanding() {
         guard let probe, let view, landingStarted == nil else { return }
-        let resting = Self.restingFrame(of: probe)
-        // In the frame the sleeve comes into the window its page isn't laid out under the navigation bar yet: the
-        // filming had the record aim some 100 points above the sleeve. The next frames measure again, the record
-        // hidden where the sleeve already is. Once the measures kept moving for seconds: ten frames are the most.
-        view.cutHole(at: Self.shownFrame(of: probe))
-        measured += 1
-        let settled = lastResting.map {
-            abs($0.minX - resting.minX) < 1 && abs($0.minY - resting.minY) < 1 && abs($0.width - resting.width) < 1
-        } ?? false
-        guard resting.width > 0, settled || measured >= 10 else {
-            lastResting = resting
-            return
-        }
+        // Where BoppinKit places the sleeve, not where it measures in this frame: its page isn't laid out under the
+        // navigation bar yet, and the filming had the record aim some 100 points above it. Nor a frame later: the
+        // main thread builds the page all through the push, and the filming had the record wait, whole, over the
+        // cover. The page comes in from the right edge.
+        let resting = sleeve
         let start = CACurrentMediaTime()
         landingStarted = start
+        lastResting = nil
+        measured = 0
         view.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: start)
+        view.cutHole(at: resting.offsetBy(dx: probe.window?.bounds.width ?? 0, dy: 0))
         if let coordinator = probe.owningController?.transitionCoordinator {
             let flight = flights
             holeMovesWithThePush = coordinator.animate(alongsideTransition: { _ in
@@ -105,7 +100,7 @@ final class RecordFlight {
                 if context.isCancelled { self.end() }
             })
         }
-        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, measured on \(self.measured, privacy: .public) frames, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
+        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
     }
 
     private func tick() {
@@ -132,6 +127,16 @@ final class RecordFlight {
         if !holeMovesWithThePush { view?.cutHole(at: shown) }
         leftmost = min(leftmost, shown.minX)
         let resting = Self.restingFrame(of: probe)
+        measured = lastResting.map { Self.near($0, resting) } == true ? measured + 1 : 1
+        lastResting = resting
+        // Three frames agree, and not with BoppinKit: a page laid out otherwise, as in an iPad's narrower column. The
+        // record turns there from where it is, and the hole follows the sleeve frame by frame.
+        if measured == 3, resting.width > 0, !Self.near(resting, sleeve) {
+            sleeve = resting
+            view?.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: started)
+            holeMovesWithThePush = false
+            Self.log.notice("re-aimed at \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide")
+        }
         let elapsed = CACurrentMediaTime() - started
         let atRest = abs(shown.minX - resting.minX) < 0.5 && abs(shown.minY - resting.minY) < 0.5
         if shown.minX > leftmost + 8 {
@@ -157,6 +162,10 @@ final class RecordFlight {
             self.drawn = false
             self.view?.hide()
         }
+    }
+
+    private static func near(_ one: CGRect, _ other: CGRect) -> Bool {
+        abs(one.minX - other.minX) < 1 && abs(one.minY - other.minY) < 1 && abs(one.width - other.width) < 1
     }
 
     /// The sleeve where the push shows it now, in the window's points.
