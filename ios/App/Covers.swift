@@ -2,8 +2,8 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// Covers by address, for the record's label: the first screen's record, the record that lands and the Bop page's own
-/// show the same picture from the first frame each has it. A Screens run draws boppin's missing-cover drawing in place
+/// Covers by address: a picked Suggestion's on the first screen's record from the pick, and the bop's on the Bop page
+/// from its first frame, loading since the bop's answer. A Screens run draws boppin's missing-cover drawing in place
 /// of every cover, as its Suggestions and its Bop page do, so a pick's label still shows in its pictures.
 @MainActor @Observable
 final class Covers {

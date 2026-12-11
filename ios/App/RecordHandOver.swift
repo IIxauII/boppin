@@ -1,42 +1,34 @@
 import BoppinKit
-import os
 import SwiftUI
 import UIKit
 
 /// The landing: the first screen's record waits, turning, while the push slides the Bop page over it, and the page's
 /// own record, which takes over its turntable, slips half out of the sleeve from the frame the page comes into the
-/// window. SwiftUI has no shared element for a push and no custom push can be written. A record drawn above the
-/// navigation with a hole cut for the sleeve was filmed in front of the cover whenever the main thread ran late. Flown
-/// inside the page, it didn't show at all: the push clips the page to its own rounded edges.
+/// window. Not a record flown into the sleeve: SwiftUI has no shared element for a push and no custom push can be
+/// written; drawn above the navigation with a hole cut for the sleeve, it shows in front of the cover whenever the main
+/// thread runs late, and drawn in the page, the push clips it to the page's rounded edges.
 ///
-/// The slip counts from the page's first frame, not from the bop's answer: the main thread has stood still for most of
-/// a second between the two while the page was built. It runs on Core Animation's clock, so a busy main thread doesn't
+/// The slip counts from the page's first frame, not from the bop's answer: the main thread can stand still for most of
+/// a second between the two while the page is built. It runs on Core Animation's clock, so a busy main thread doesn't
 /// stall it.
 @MainActor @Observable
 final class RecordHandOver {
-    /// The cover the record that landed shows as its label.
-    private(set) var label: URL?
     /// What the Bop page's record turns on, taken from the first screen's when the page shows, so it keeps its angle.
     let turntable = Turntable()
 
     @ObservationIgnored private var waiting: Turntable?
-    @ObservationIgnored private var began = Date.distantPast
-    private static let log = Logger(subsystem: "de.boppin", category: "record")
 
-    /// The bop landed with `label`, the first screen's record turning on `table`; with no `table` the page's record is
-    /// half out from the start, as with Reduce Motion or in a Screens run.
-    func land(turning table: Turntable?, label: URL?) {
+    /// The bop landed, the first screen's record turning on `table`; with no `table` the page's record is half out from
+    /// the start, as with Reduce Motion or in a Screens run.
+    func land(turning table: Turntable?) {
         waiting = table
-        self.label = label
-        began = Date()
     }
 
-    /// The Bop page's record came into the window: whether it slips out now.
-    func pageShows() -> Bool {
+    /// The Bop page's record came into the window: whether it slips out now, having taken over the turntable.
+    func pageCameIn() -> Bool {
         guard let waiting else { return false }
         self.waiting = nil
         turntable.take(from: waiting)
-        Self.log.notice("slipping out \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop")
         return true
     }
 
@@ -90,7 +82,7 @@ final class LandingRecordView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil, handOver?.pageShows() == true else { return }
+        guard window != nil, handOver?.pageCameIn() == true else { return }
         slipStarts = CACurrentMediaTime()
         setNeedsLayout()
         layoutIfNeeded()
@@ -101,14 +93,11 @@ final class LandingRecordView: UIView {
         host.view.frame = bounds
         guard let start = slipStarts, bounds.width > 0 else { return }
         slipStarts = nil
-        // In from its place half out, so the slip is added to wherever SwiftUI puts the record.
-        let side = bounds.width
-        let fullyIn = PasteScreenLayout.Record(x: -PasteScreenLayout.halfOutShare * side, y: 0, diameter: side)
-        let halfOut = PasteScreenLayout.Record(x: 0, y: 0, diameter: side)
+        // Added to wherever SwiftUI puts the record, half out.
         let steps = Int((RecordMotion.landingLasts * 60).rounded())
         let slip = CAKeyframeAnimation(keyPath: "position.x")
         slip.values = (0...steps).map { step in
-            RecordMotion.landing(at: RecordMotion.landingLasts * Double(step) / Double(steps), from: fullyIn, to: halfOut).x
+            RecordMotion.slip(at: RecordMotion.landingLasts * Double(step) / Double(steps), diameter: bounds.width)
         }
         slip.isAdditive = true
         slip.duration = RecordMotion.landingLasts

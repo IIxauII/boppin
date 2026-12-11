@@ -251,7 +251,7 @@ struct PasteScreen: View {
             return
         }
         covers.load(box.label)
-        handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable, label: box.label)
+        handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
     }
 
     /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.

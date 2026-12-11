@@ -1,14 +1,14 @@
 import Foundation
 
-/// The record on the first screen, which becomes the wait and then the Bop page's record: at its rest turning slowly;
-/// while a wait runs in the middle of the screen, at the height and the size it has in the Bop page's sleeve, turning
-/// fast; landed half out of the sleeve, slowed to the Bop page's turning; refused back at its rest. With Reduce Motion
-/// it never turns. Its label is `PasteBox.label`.
+/// The record on the first screen through a wait: at its rest turning slowly; while a wait runs in the middle of the
+/// screen, at the height and the size it has in the Bop page's sleeve, turning fast; landed, the Bop page's record half
+/// out of the sleeve, slowed to the page's turning; refused back at its rest. With Reduce Motion it never turns. Its
+/// label is `PasteBox.label`.
 public struct FirstScreenRecord: Equatable, Sendable {
     public enum Place: Equatable, Sendable {
         case rest
         case waiting
-        /// Half out of the Bop page's sleeve.
+        /// The Bop page's record, half out of its sleeve.
         case sleeve
     }
 
@@ -26,13 +26,14 @@ public struct FirstScreenRecord: Equatable, Sendable {
 }
 
 /// The record's moves (`../website/src/styles.ts` for boppin.de's): the rise to where it waits and the way back, the
-/// landing half out of the sleeve with its bounce, and Reduce Motion's fade in place of a move. Times in seconds.
+/// Bop page's record slipping half out of the sleeve with its bounce at the landing, and Reduce Motion's fade in place
+/// of a move. Times in seconds.
 public enum RecordMotion {
     /// The rise, and the way back after a refusal.
     public static let rise = 0.65
     /// With Reduce Motion, out where it is and in where it goes, each.
     public static let fade = 0.15
-    /// From where it waits to half out of the sleeve.
+    /// From all the way into the sleeve to half out.
     public static let landing = 0.7
     /// The bounce: a little further into the sleeve and back out, starting this far into the landing.
     public static let bounceStarts = 0.385
@@ -58,12 +59,13 @@ public enum RecordMotion {
         return bezier((low + high) / 2, 0.8, 1)
     }
 
-    /// Where the record is `t` seconds into the landing, from `from` to `end`, half out of the sleeve, going in by
-    /// `bounceDepth` of its width and back out once it is nearly there.
-    public static func landing(at t: Double, from: PasteScreenLayout.Record, to end: PasteScreenLayout.Record) -> PasteScreenLayout.Record {
-        let place = from.mixed(with: end, curve(t / landing))
+    /// How far right of its place half out of the sleeve the Bop page's record is `t` seconds into the landing, for a
+    /// record `diameter` wide: from all the way in, going in by `bounceDepth` of its width and back out once it is
+    /// nearly there.
+    public static func slip(at t: Double, diameter: Double) -> Double {
+        let allTheWayIn = -PasteScreenLayout.halfOutShare * diameter
         let bounced = min(1, max(0, (t - bounceStarts) / bounce))
-        return PasteScreenLayout.Record(x: place.x - bounceDepth * end.diameter * sin(.pi * bounced), y: place.y, diameter: place.diameter)
+        return allTheWayIn * (1 - curve(t / landing)) - bounceDepth * diameter * sin(.pi * bounced)
     }
 }
 

@@ -84,14 +84,14 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
     #expect(abs(waiting.x + waiting.diameter / 2 - 201) < 1e-9, "centred sideways")
 }
 
-@Test func theLandingStarts19ptOutOfTheSleeveAndSlidesAbout40ptToHalfOut() {
+@Test func landedTheBopPagesRecordIsHalfOutOfTheSleeveWhereTheRecordWaited() {
     let sleeve = PasteScreenLayout.sleeve(on: iPhone)
     let waiting = PasteScreenLayout.record(.waiting, on: iPhone)
     let halfOut = PasteScreenLayout.record(.sleeve, on: iPhone)
     #expect(halfOut == PasteScreenLayout.halfOut(of: sleeve))
-    #expect(abs((waiting.x + waiting.diameter) - (sleeve.x + sleeve.side) - 19) < 0.5)
-    #expect(abs(halfOut.x - waiting.x - 40) < 0.5)
+    #expect(abs(halfOut.x - waiting.x - 40) < 0.5, "40 pt right of where it waited")
     #expect(halfOut.y == waiting.y)
+    #expect(halfOut.diameter == waiting.diameter)
 }
 
 @Test func theRecordAtRestStaysWhereTheFirstScreenHasIt() {
@@ -103,18 +103,17 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
     #expect(PasteScreenLayout(screen: iPhone, bottomInset: 34, waiting: false).wordmark == .rest)
 }
 
-@Test func theLandingSlidesToHalfOutGoesALittleFurtherInAndComesBackOutToRest() throws {
-    let waiting = PasteScreenLayout.record(.waiting, on: iPhone)
-    let halfOut = PasteScreenLayout.record(.sleeve, on: iPhone)
-    #expect(RecordMotion.landing(at: 0, from: waiting, to: halfOut) == waiting)
-    #expect(RecordMotion.landing(at: RecordMotion.landingLasts, from: waiting, to: halfOut) == halfOut)
+@Test func theBopPagesRecordSlipsOutOfTheSleeveGoesALittleFurtherInAndComesBackOutToRest() throws {
+    let side = PasteScreenLayout.record(.sleeve, on: iPhone).diameter
+    #expect(abs(RecordMotion.slip(at: 0, diameter: side) + PasteScreenLayout.halfOutShare * side) < 1e-9, "all the way in, about 67 pt")
+    #expect(abs(RecordMotion.slip(at: RecordMotion.landingLasts, diameter: side)) < 1e-9, "half out")
 
-    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map { RecordMotion.landing(at: $0, from: waiting, to: halfOut).x }
+    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map { RecordMotion.slip(at: $0, diameter: side) }
     let turnsBack = try #require(xs.indices.dropLast().first { xs[$0] > xs[$0 + 1] }, "it never went back in")
     let deepest = try #require(xs[turnsBack...].min())
     let bounce = xs[turnsBack] - deepest
-    #expect(bounce > 0.04 * halfOut.diameter && bounce <= 0.06 * halfOut.diameter, "it goes back in by about 6% of its width, about 15 pt")
-    #expect(xs.allSatisfy { $0 <= halfOut.x + 0.01 }, "it never goes past half out")
+    #expect(bounce > 0.04 * side && bounce <= 0.06 * side, "it goes back in by about 6% of its width, about 15 pt")
+    #expect(xs.allSatisfy { $0 <= 0.01 }, "it never goes past half out")
 }
 
 @Test func theMovesFollowBoppinDesCurve() {

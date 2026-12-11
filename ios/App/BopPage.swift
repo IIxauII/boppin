@@ -9,7 +9,8 @@ struct BopPage: View {
     @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
-    /// The first screen's record lands in this page's sleeve: no second record slides out.
+    /// The Maker's wait landed here: the record slips out of the sleeve from the page's first frame, on the first
+    /// screen's turntable (`RecordHandOver`).
     let landing: Bool
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
@@ -114,14 +115,14 @@ private struct CoverAndRecord: View {
 
     var body: some View {
         RetryingCover(url: bop.cover) { loaded in
-            // The picture the record that landed has as its label, so the label doesn't change at the hand-over.
+            // Loading since the bop's answer, so the cover shows from the page's first frame, not after the push.
             let art = loaded ?? (landing && !BuildSettings.main.screensRun ? covers?.image(bop.cover) : nil)
             GeometryReader { geometry in
                 let side = geometry.size.width
                 let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
                 let record = inSleeve.diameter
                 ZStack(alignment: .topLeading) {
-                    let face = TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? handOver?.turntable : nil)
+                    let face = TurningRecord(playing: spinning, label: art, turntable: landing ? handOver?.turntable : nil)
                     Group {
                         if landing, let handOver {
                             LandingRecord(handOver: handOver, record: face)
@@ -152,13 +153,6 @@ private struct CoverAndRecord: View {
             if landing { covers?.load(bop.cover) }
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
         }
-    }
-
-    /// After a landing, the label the record landed with, a picked Suggestion's cover among them, so it doesn't change at
-    /// the hand-over; the sleeve shows the bop's own cover.
-    private func recordLabel(_ art: Image?) -> Image? {
-        guard landing, !BuildSettings.main.screensRun else { return art }
-        return covers?.image(handOver?.label) ?? art
     }
 
     private func tapped() {
