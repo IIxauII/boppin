@@ -36,12 +36,15 @@ struct PasteScreen: View {
                     // An overlay, so the record, wider than the screen, never widens the column.
                     Color.clear.overlay(alignment: .topLeading) {
                         TimelineView(.animation(paused: glideOver)) { timeline in
-                            let record = glide?.place(at: timeline.date) ?? PasteScreenLayout.record(on: screen)
+                            // Paused, the timeline keeps the last date it drew, from before the glide when the main
+                            // thread was held all through it: the record would stay where the glide started.
+                            let now = glideOver ? Date.now : timeline.date
+                            let record = glide?.place(at: now) ?? PasteScreenLayout.record(on: screen)
                             TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
                                 .frame(width: record.diameter, height: record.diameter)
                                 .offset(x: record.x - geometry.safeAreaInsets.leading, y: record.y - screen.top)
                                 // The record above the navigation is the one in sight while it lands.
-                                .opacity(flight.flying ? 0 : glide?.opacity(at: timeline.date) ?? 1)
+                                .opacity(flight.flying ? 0 : glide?.opacity(at: now) ?? 1)
                         }
                     }
                 }
