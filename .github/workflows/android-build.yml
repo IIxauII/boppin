@@ -1,17 +1,23 @@
 # Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
 # Starts on every PR, so the check always reports; the work itself runs only when the PR affects the Android
 # boppin app (.github/app-affected.sh).
+# On main too, after a merge that affects the app: a cache saved on main is the only one every PR can read, and
+# one a PR's run saves is that PR's alone. Without main's, each PR's first build downloaded Gradle and every
+# library again, about 3 minutes against 1.5, and ten PRs' copies of 745 MB each filled the repo's 10 GB of caches.
 name: Android Build
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
-# A push replaces the run for the commit before it.
+# A push to a PR replaces the run for the commit before it. A merge on main has a group of its own, so the
+# next merge never cancels the run that saves the cache.
 concurrency:
-  group: android-build-${{ github.event.pull_request.number }}
+  group: android-build-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -33,7 +39,8 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.android }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      # The PR merged into its base, as GitHub checks it out by default (on main, the merge itself), with the
+      # history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -41,17 +48,18 @@ jobs:
 
       # By path: the Android boppin app's folder, the saved answers and rule cases its tests read, and its
       # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
-      # From the merge's first parent, as the iOS Build workflow asks it and says why.
-      - name: Whether the PR affects the Android boppin app
+      # From the merge's first parent, as the iOS Build workflow asks it and says why. On main that is the
+      # commit before the merge: PRs are squashed, so a merge is one commit.
+      - name: Whether the change affects the Android boppin app
         id: affected
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
           android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
-            echo "Building: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Building: this change affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "Not built: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Not built: nothing in this change reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
   build:
@@ -69,8 +77,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # The cache holds Gradle itself and the libraries it downloaded. This workflow runs on PRs alone,
-      # so a PR's first run starts without one and its later runs reuse it.
+      # The cache holds Gradle itself and the libraries it downloaded. A run reads the cache its own branch or
+      # main saved under the same key, and saves one only when it read none: main's run saves the one every PR
+      # reads, and a PR that changes a file listed below builds without one once and saves its own.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -112,13 +121,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The build passed, or the PR doesn't affect the Android boppin app
+      - name: The build passed, or the change doesn't affect the Android boppin app
         env:
           AFFECTED: ${{ needs.affected.result }}
           ANDROID: ${{ needs.affected.outputs.android }}
           BUILD: ${{ needs.build.result }}
         run: |
-          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the PR affects the Android boppin app ended in $AFFECTED"; exit 1; }
+          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the change affects the Android boppin app ended in $AFFECTED"; exit 1; }
           if [ "$ANDROID" = true ]; then
             [ "$BUILD" = success ] || { echo "::error::Building the Android boppin app ended in $BUILD"; exit 1; }
           else

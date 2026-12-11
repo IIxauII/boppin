@@ -144,3 +144,8 @@ private actor Sent {
     #expect(passOn.link == URL(string: "https://boppin.de/s/Ab3dE9xZ")!)
     #expect(passOn.clipboardText == "https://boppin.de/s/Ab3dE9xZ")
 }
+
+@Test func theBopPagesShareSheetHeaderNamesTheTitleThenTheArtist() async throws {
+    let passOn = PassOn(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json"))
+    #expect(passOn.header == "Never Gonna Give You Up · Rick Astley")
+}

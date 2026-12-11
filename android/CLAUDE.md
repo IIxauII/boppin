@@ -3,17 +3,17 @@
 - **Checked on GitHub's runners, on every PR.** The Android Build workflow
   (`../.github/workflows/android-build.yml`) runs the unit tests and builds the debug app and its UI tests when
   the PR affects the Android boppin app (`../.github/app-affected.sh`); its last job, "Android Build", is a
-  required check on `main`. `mise run check` builds nothing here. Read a failure with
+  required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
+  every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
 - **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
   the launcher icon in `app/src/main/res/mipmap-*/` (the record in `../website/public/favicon.svg`).
-  `../docs/development.md` names each script.
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, JUnit and Robolectric for the unit tests, and Compose's accessibility
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
 - **Written by a script, changed at its source, never here:** `app/src/main/res/values*/strings.xml`
-  (the texts files, "Texts" in `../docs/development.md`).
+  (the texts files).
 - **Written by a script, changed at its source, never here:** the music apps' marks,
   `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only

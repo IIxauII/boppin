@@ -53,7 +53,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The owner's switch (docs/development.md). A 0.x.y version stays on TestFlight even with it on: the store's
+      # The owner's switch. A 0.x.y version stays on TestFlight even with it on: the store's
       # first version is the owner's 1.0.0.
       - name: Whether the build goes to App Review
         id: submit
@@ -65,7 +65,7 @@ jobs:
             on)
               if [ "${VERSION%%.*}" = 0 ]; then
                 echo "submit=false" >> "$GITHUB_OUTPUT"
-                line="Submission to App Review is on, but $VERSION is below 1.0.0, so it goes to TestFlight only: start the run that sets 1.0.0 (docs/development.md)."
+                line="Submission to App Review is on, but $VERSION is below 1.0.0, so it goes to TestFlight only: start the run that sets 1.0.0."
                 echo "::warning::$line"
               else
                 echo "submit=true" >> "$GITHUB_OUTPUT"
@@ -390,9 +390,9 @@ jobs:
             esac
             expires="$(plutil -extract ExpirationDate raw "$secrets/$name.plist")"
             expires_at="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)"
-            [ "$expires_at" -gt "$now" ] || { echo "::error::$name expired on $expires: renew it (docs/development.md)"; exit 1; }
+            [ "$expires_at" -gt "$now" ] || { echo "::error::$name expired on $expires: renew it"; exit 1; }
             if [ "$expires_at" -lt $((now + 30 * 86400)) ]; then
-              echo "::warning::$name expires on $expires: renew it and its certificate (docs/development.md)"
+              echo "::warning::$name expires on $expires: renew it and its certificate"
               echo "**Warning**: the profile for $id expires on $expires. Renew it and its certificate." >> "$GITHUB_STEP_SUMMARY"
             fi
             uuid="$(plutil -extract UUID raw "$secrets/$name.plist")"
@@ -405,7 +405,7 @@ jobs:
           # The certificate ends on its own day: a profile made again later in the year outlives it.
           if ! openssl x509 -inform DER -in "$secrets/certificate.der" -noout -checkend $((30 * 86400)) > /dev/null; then
             ends="$(openssl x509 -inform DER -in "$secrets/certificate.der" -noout -enddate || true)"
-            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles (docs/development.md)"
+            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles"
             echo "**Warning**: the distribution certificate expires ($ends). Renew it and its profiles." >> "$GITHUB_STEP_SUMMARY"
           fi
           rm -rf "$secrets"
@@ -488,13 +488,12 @@ jobs:
           {
             if [ "$INSTALL" = failure ] || [ "$SIGNING" = failure ]; then
               echo "**Signing failed.** A missing, expired or mismatched certificate or profile is renewed and stored"
-              echo "again as \"Sign the iOS app\" in docs/development.md says."
+              echo "again in the app-store environment."
               echo
             fi
             if [ "$REVIEW" = failure ]; then
               echo "**The submission to App Review failed**, after TestFlight took build $BUILD. The fastlane log"
-              echo "names what App Store Connect refused; a setting the owner makes once is listed under"
-              echo "\"Submit to App Review\" in docs/development.md."
+              echo "names what App Store Connect refused, such as a setting the owner makes once."
               echo
             fi
             echo "**Re-run all jobs**, not the failed ones alone: build $BUILD counts this attempt, and Apple refuses"

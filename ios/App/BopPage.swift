@@ -388,7 +388,8 @@ private struct BopPageFooter: View {
     }
 }
 
-/// Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone.
+/// Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone, its header
+/// naming the song beside boppin's record.
 private struct PassOnButtons: View {
     let passOn: PassOn
     let copyFilled: Bool
@@ -401,11 +402,17 @@ private struct PassOnButtons: View {
             }
             .accessibilityLabel(Text(Texts.copyLink))
             .copiedFlash(after: copies, alignment: .top, y: -40)
-            ShareLink(item: passOn.link) {
+            // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link
+            // for a header, which waits on the network.
+            ShareLink(item: passOn.link, preview: preview) {
                 RoundFace(symbol: "square.and.arrow.up", filled: false)
             }
             .accessibilityLabel(Text(Texts.share))
         }
+    }
+
+    private var preview: SharePreview<Never, Image> {
+        SharePreview(passOn.header, icon: ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link"))
     }
 
     private func tapped() {

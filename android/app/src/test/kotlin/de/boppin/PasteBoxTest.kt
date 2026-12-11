@@ -1,5 +1,6 @@
 package de.boppin
 
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -46,7 +47,7 @@ class PasteBoxTest {
     fun aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             assertEquals(made(NEW_SONG), box.state.value)
             assertEquals(listOf(LINK), pasted)
@@ -56,19 +57,22 @@ class PasteBoxTest {
     fun aLinkPastedOverAnotherBopsAtOnce() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            box.changed("https://music.apple.com/de/album/x/1559885420?i=1559885421", LINK)
+            val apple = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
+            for (end in 1..apple.length) box.changed(apple.take(end))
+            box.changed(LINK)
             advanceUntilIdle()
             assertEquals(made(NEW_SONG), box.state.value)
+            assertEquals(listOf(LINK), pasted)
         }
 
     @Test
     fun aLinkTypedALetterAtATimeWaitsForReturn() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            for (end in 1..LINK.length) box.changed(LINK.take(end - 1), LINK.take(end))
+            for (end in 1..LINK.length) box.changed(LINK.take(end))
             advanceUntilIdle()
             assertEquals(PasteBox.State.Ready, box.state.value)
-            box.submit(LINK)
+            box.submit()
             advanceUntilIdle()
             assertEquals(made(NEW_SONG), box.state.value)
             assertEquals(listOf(LINK), pasted)
@@ -78,8 +82,10 @@ class PasteBoxTest {
     fun returnOnWordsOrAnEmptyBoxSendsNothing() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            box.submit("   ")
-            box.submit("never gonna give you up")
+            box.changed("   ")
+            box.submit()
+            box.changed("never gonna give you up")
+            box.submit()
             advanceUntilIdle()
             assertEquals(PasteBox.State.Ready, box.state.value)
             assertTrue(pasted.isEmpty())
@@ -89,7 +95,7 @@ class PasteBoxTest {
     fun aRefusalShowsUnderTheBoxWithTryAgainOnlyWhereItCanHelp() =
         runTest {
             val box = pasteBox("paste/answers/saved/v1/bops/not-a-source-music-app.json")
-            box.changed("", "https://tidal.com/track/1")
+            box.changed("https://tidal.com/track/1")
             advanceUntilIdle()
             assertEquals("notASourceMusicApp", (box.state.value as PasteBox.State.Refused).refusal.code)
             assertFalse(box.canTryAgain)
@@ -102,7 +108,7 @@ class PasteBoxTest {
     fun tryAgainSendsTheSamePasteOnceMore() =
         runTest {
             val box = pasteBox("paste/answers/saved/v1/bops/music-app-not-answering.json")
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             assertTrue(box.canTryAgain)
             box.tryAgain()
@@ -115,9 +121,9 @@ class PasteBoxTest {
     fun aRefusalGoesOnceTheBoxChanges() =
         runTest {
             val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
-            box.changed(LINK, LINK.dropLast(1))
+            box.changed(LINK.dropLast(1))
             assertEquals(PasteBox.State.Ready, box.state.value)
         }
 
@@ -125,19 +131,30 @@ class PasteBoxTest {
     fun aSecondPasteWhileBoppingIsNotSent() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            box.changed("", LINK)
-            box.changed(LINK, "")
-            box.changed("", LINK)
-            box.submit(LINK)
+            box.changed(LINK)
+            box.changed("")
+            box.changed(LINK)
+            box.submit()
             advanceUntilIdle()
             assertEquals(listOf(LINK), pasted)
+        }
+
+    /** The boppin app keeps it in the activity's saved state, so it comes back after Android stopped boppin in the background. */
+    @Test
+    fun theBoxHoldsItsTextInTheStateItIsGiven() =
+        runTest {
+            val kept = mutableStateOf("never")
+            val box = PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { emptyFlow() }, text = kept)
+            assertEquals("never", box.text)
+            box.changed("never gonna")
+            assertEquals("never gonna", kept.value)
         }
 
     @Test
     fun backFromTheBopPageTheBoxIsReady() =
         runTest {
             val box = pasteBox(NEW_SONG)
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             box.leftBopPage()
             assertEquals(PasteBox.State.Ready, box.state.value)
@@ -149,7 +166,7 @@ class PasteBoxTest {
             val messages = listOf("snapshot", "link", "done").map { Answers.message("bop/answers/saved/v1/bops/live/$it.json") }
             live = { bop -> liveBop(bop, messages.asFlow(), testScheduler.timeSource) }
             val box = pasteBox(NEW_SONG)
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             val made = box.state.value as PasteBox.State.Made
             assertEquals(listOf(Answers.bop(NEW_SONG)), listenedFor)
@@ -161,7 +178,7 @@ class PasteBoxTest {
     fun aBopWithNoLookRunningIsNotListenedFor() =
         runTest {
             val box = pasteBox("bop/answers/saved/v1/bops/known-song.json")
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             assertEquals(false, (box.state.value as PasteBox.State.Made).looking)
             assertTrue(listenedFor.isEmpty())
@@ -181,7 +198,7 @@ class PasteBoxTest {
                 }
             }
             val box = pasteBox(NEW_SONG)
-            box.changed("", LINK)
+            box.changed(LINK)
             advanceUntilIdle()
             assertFalse(closed)
             box.leftBopPage()

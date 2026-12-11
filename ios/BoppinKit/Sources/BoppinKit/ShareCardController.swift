@@ -102,7 +102,7 @@ open class ShareCardController: UIViewController {
 }
 
 /// The short link alone for the Second share sheet, with the link metadata its header shows: "title · artist" over
-/// the link's host, which the system adds, and boppin's record, still, as the picture. No cover is downloaded.
+/// the link's host, which the system adds, and `ShareSheetRecord` as the picture.
 private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
     let link: URL
     let header: String
@@ -111,10 +111,7 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
     @MainActor init(_ handOver: ShareCard.HandOver) {
         link = handOver.link
         header = handOver.header
-        // On white, as the app icon has it: on its own the black disc goes under in a dark sheet.
-        let renderer = ImageRenderer(content: StillRecord().padding(14).frame(width: 180, height: 180).background(Color.white))
-        renderer.scale = 3
-        record = renderer.uiImage
+        record = ShareSheetRecord.picture
     }
 
     func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
