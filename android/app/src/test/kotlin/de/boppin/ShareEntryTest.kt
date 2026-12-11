@@ -47,7 +47,7 @@ class ShareEntryTest {
         val send = checkNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("text/plain", send.type)
-        assertEquals(setOf(Intent.EXTRA_TEXT), send.extras?.keySet())
+        assertEquals(setOf(Intent.EXTRA_TEXT, Intent.EXTRA_TITLE), send.extras?.keySet())
         assertEquals("https://boppin.de/s/Ab3dE9xZ", send.getStringExtra(Intent.EXTRA_TEXT))
         assertFalse(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("made"))
     }
