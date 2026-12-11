@@ -19,9 +19,9 @@
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
   when asked: never pass `--scan`, and add no Develocity plugin.
 - **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
-  `ScreensTest.kt`, whose head says what a test must do. No test may count on what another left on
-  the emulator: the orchestrator clears the app's data before each one. A screen that reads the API,
-  or draws something that moves on its own, reads `BuildConfig.API_BASE` and
+  `ScreensTest.kt`, whose head says what a test must do, or, for the Share card, in
+  `ShareEntryScreensTest.kt`. No test may count on what another left on the emulator: the orchestrator
+  clears the app's data before each one. A screen that reads the API, or draws something that moves on its own, reads `BuildConfig.API_BASE` and
   `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still. A screen whose layout
   changes in a window over 880 dp wide marks its test `@WideWindow`, for Screens's `wide` pass on a tablet.
   A screen that isn't the boppin app's own, such as the system's share sheet, is taken with `lookAt` and never
@@ -56,7 +56,9 @@ want to see something, and once on the PR's last commit before it is ready. The 
   the commit the pictures are of: the next run then boots no emulator and compares that commit's
   pictures.
 - When GitHub changes the runner's image or the emulator and every screen differs by a little, record
-  a fresh set in a PR that changes nothing else.
+  a fresh set in a PR that changes nothing else. A new status bar height fails "Ready the emulator" by name
+  first: the set's height goes in that PR, in the workflow's `STATUS_BAR` for the phone or the `wide` pass's
+  `status-bar` for the tablet.
 
 ### Devices
 

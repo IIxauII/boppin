@@ -7,9 +7,8 @@ import Observation
 @MainActor @Observable
 public final class ShareCard {
     public enum State: Equatable, Sendable {
+        /// Shows no words, so every wait looks alike.
         case bopping
-        /// Still bopping 2 s in (`BopWait`): the music app is taking a while.
-        case takingAWhile
         case refused(Refusal)
         case handingOver(HandOver)
 
@@ -49,6 +48,10 @@ public final class ShareCard {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
 
     public private(set) var state = State.bopping
+    /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start and that a music
+    /// app is taking a while 2 s in (`BopWait`). The card shows neither, so it announces each as it comes. A refusal
+    /// is told as it shows.
+    public private(set) var told: [PasteBox.Told] = []
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let sleep: Sleep
@@ -66,6 +69,11 @@ public final class ShareCard {
         state.refusal?.canRetry ?? false
     }
 
+    /// A refusal's words alone: the wait's are only told (`told`).
+    public func words(locale: Locale = .current) -> String? {
+        state.refusal.map { Self.says($0, locale: locale) }
+    }
+
     /// What a refusal says on the Share card: its own text alone. Its "Paste a … song link" would make no sense in
     /// a share sheet, which has nothing to paste into.
     public nonisolated static func says(_ refusal: Refusal, locale: Locale = .current) -> String {
@@ -79,7 +87,8 @@ public final class ShareCard {
         defer { asking = false }
         self.shared = shared
         state = .bopping
-        let outcome = await BopWait.answerOrGiveUp(shared, makeBop: makeBop, sleep: sleep) { state = .takingAWhile }
+        told.append(.bopping)
+        let outcome = await BopWait.answerOrGiveUp(shared, makeBop: makeBop, sleep: sleep) { told.append(.takingAWhile) }
         switch outcome ?? BopWait.gaveUp {
         case .made(let bop, _):
             state = .handingOver(HandOver(bop))

@@ -3,37 +3,75 @@ package de.boppin
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 /**
- * "boppin" in a music app's share sheet: makes the bop from the text the music app shared, as it came, and hands its
- * short link alone to the Second share sheet, the system's own, with `ownEntry` left out of it so nobody loops.
+ * "boppin" in a music app's share sheet: makes the bop from the text the music app shared, as it came, waiting as a
+ * paste waits (`Wait`), and hands its short link alone to the Second share sheet, the system's own, with `ownEntry`
+ * left out of it so nobody loops. The shared text is held only for Try again, and never logged.
  */
-class ShareEntry(private val api: BoppinApi, private val ownEntry: ComponentName) {
-    sealed interface Outcome {
-        data class HandOver(val secondShareSheet: Intent) : Outcome
+class ShareEntry(
+    private val scope: CoroutineScope,
+    private val makeBop: suspend (String) -> PasteOutcome,
+    private val ownEntry: ComponentName,
+) {
+    sealed interface State {
+        /** The Share card shows the turning record and Close, and no words: the record carries them for a screen reader. */
+        data class Waiting(val takingAWhile: Boolean) : State {
+            @get:StringRes
+            val says: Int get() = Wait.says(takingAWhile)
+        }
 
-        data class Refused(val refusal: Refusal) : Outcome
+        data class Refused(val refusal: Refusal) : State
+
+        /** The bop is made: the Second share sheet takes the Share card's place. */
+        class HandOver(val secondShareSheet: Intent) : State
     }
 
-    suspend fun share(text: String): Outcome =
-        when (val made = api.makeBop(text)) {
-            is PasteOutcome.Made -> Outcome.HandOver(PassOn(made.bop).shareIntent().putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ownEntry)))
-            is PasteOutcome.Refused -> Outcome.Refused(made.refusal)
+    private val current = MutableStateFlow<State>(State.Waiting(takingAWhile = false))
+    val state: StateFlow<State> = current.asStateFlow()
+
+    private var shared: String? = null
+
+    /** Only where trying again can help, as the refusal's `canRetry` says: a music app that didn't answer, no connection. */
+    val canTryAgain: Boolean
+        get() = (current.value as? State.Refused)?.refusal?.canRetry == true
+
+    /** Shares the first text it is given: a later call, from the activity made again, changes nothing. */
+    fun share(text: String) {
+        if (shared != null) return
+        shared = text
+        bop(text)
+    }
+
+    fun tryAgain() {
+        val text = shared ?: return
+        if (canTryAgain) bop(text)
+    }
+
+    private fun bop(text: String) {
+        current.value = State.Waiting(takingAWhile = false)
+        scope.launch {
+            current.value =
+                when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true) }) { makeBop(text) }) {
+                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent().putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ownEntry)))
+                    is PasteOutcome.Refused -> State.Refused(outcome.refusal)
+                }
         }
+    }
 }
 
 /**
- * The share outlives the activity, so turning the phone doesn't send it twice. The shared text is held only by the
- * request under way: never saved, so nothing of it is kept once the Share entry ends.
+ * The share outlives the activity, so turning the phone doesn't send it twice, and ends with it: Close or Back cancels
+ * the request, and nothing of the shared text is kept.
  */
 class ShareEntryModel(app: Application) : AndroidViewModel(app) {
-    private val entry = ShareEntry(BoppinApi(BuildConfig.API_BASE), ComponentName(app, ShareEntryActivity::class.java))
-    private var sharing: Deferred<ShareEntry.Outcome>? = null
-
-    /** The share of the first text it is given: a later call, from the activity made again, waits on the same one. */
-    fun shareOnce(text: String): Deferred<ShareEntry.Outcome> = sharing ?: viewModelScope.async { entry.share(text) }.also { sharing = it }
+    val entry = ShareEntry(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop, ComponentName(app, ShareEntryActivity::class.java))
 }

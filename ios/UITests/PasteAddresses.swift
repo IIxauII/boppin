@@ -14,7 +14,7 @@ extension XCTestCase {
     @MainActor func handAddress(_ address: URL, to app: XCUIApplication) {
         XCUIDevice.shared.system.open(address)
         let open = XCUIApplication.springboard.buttons["Open"]
-        if open.waitForExistence(timeout: 3) {
+        if open.appears(within: 3) {
             open.tap()
         }
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "the boppin app didn't open \(address.scheme ?? "")://\(address.host() ?? "") handed to it")

@@ -77,25 +77,36 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(handOver.header == header)
 }
 
-@Test @MainActor func aWaitSaysTheMusicAppIsTakingAWhileFrom2sAndGivesUpAt15sWithTryAgain() async throws {
+@Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt15sWithTryAgain() async throws {
     let moments = Moments()
     let api = try api(answering: "bop/answers/saved/v1/bops/new-song.json", after: .seconds(20), on: moments)
     let card = ShareCard(api: api, sleep: moments.sleep)
+    #expect(card.told.isEmpty)
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting == [.seconds(2), .seconds(15), .seconds(20)] })
+    #expect(card.state == .bopping)
+    #expect(card.words(locale: english) == nil)
+    #expect(card.told == [.bopping])
 
     moments.pass(to: .milliseconds(1999))
-    #expect(card.state == .bopping)
+    #expect(card.told == [.bopping])
     moments.pass(to: .seconds(2))
-    #expect(await eventually { card.state == .takingAWhile })
+    #expect(await eventually { card.told == [.bopping, .takingAWhile] })
+    #expect(card.state == .bopping)
+    #expect(card.words(locale: english) == nil)
+    #expect(card.words(locale: german) == nil)
+    #expect(Texts.spoken(.bopping, locale: english) == "bopping")
+    #expect(Texts.spoken(.takingAWhile, locale: english) == "A music app is taking a while.")
     moments.pass(to: .milliseconds(14999))
-    #expect(card.state == .takingAWhile)
+    #expect(card.state == .bopping)
     moments.pass(to: .seconds(15))
     await bopping.value
 
     #expect(card.state == .refused(notAnswering))
     #expect(card.canTryAgain)
-    #expect(ShareCard.says(notAnswering, locale: english) == "A music service isn't answering right now. Try again in a minute.")
+    #expect(card.words(locale: english) == "A music service isn't answering right now. Try again in a minute.")
+    // The refusal is told as it shows, not among the wait's words.
+    #expect(card.told == [.bopping, .takingAWhile])
     // The request is given up with the wait, not left to answer later.
     #expect(await eventually { moments.waiting.isEmpty })
 }
@@ -130,11 +141,12 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(await eventually { moments.waiting.count == 3 })
 
     moments.pass(to: .seconds(2))
-    #expect(await eventually { card.state == .takingAWhile })
+    #expect(await eventually { card.told == [.bopping, .takingAWhile] })
     moments.pass(to: .seconds(3))
     await bopping.value
 
     #expect(card.state == .handingOver(made))
+    #expect(card.words() == nil)
     #expect(moments.waiting.isEmpty)
 }
 
@@ -148,6 +160,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
 
     moments.pass(to: .seconds(15))
     #expect(card.state == .handingOver(made))
+    #expect(card.told == [.bopping])
 }
 
 @Test @MainActor func aRefusedShareHandsNothingOverAndOffersNoTryAgain() async throws {
@@ -155,6 +168,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     await card.bop("https://open.spotify.com/album/4LH4d3cOWNNsVw41Gqt2kv")
     let refusal = try #require(card.state.refusal)
     #expect(ShareCard.says(refusal, locale: english) == "boppin converts single songs for now, not albums, playlists or artists.")
+    #expect(card.words(locale: english) == ShareCard.says(refusal, locale: english))
     #expect(!card.canTryAgain)
 }
 
@@ -194,6 +208,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     await card.tryAgain()
     #expect(await sent.texts == [rickAstley, rickAstley])
     #expect(card.state == .handingOver(made))
+    #expect(card.told == [.bopping, .bopping])
 }
 
 @MainActor @Test func theShareCardsTryAgainWhereTheRefusalCantRetrySendsNothing() async throws {
@@ -238,13 +253,6 @@ func aMusicAppBoppinCantReadIsRefusedByNameAlone(musicApp: String, inEnglish: St
 @Test(arguments: [("en_US", "Close"), ("de_DE", "Schließen")])
 func closeIsInTheDevicesLanguage(locale: String, expected: String) {
     var text = Texts.close
-    text.locale = Locale(identifier: locale)
-    #expect(String(localized: text) == expected)
-}
-
-@Test(arguments: [("en_US", "A music app is taking a while."), ("de_DE", "Eine Musik-App braucht gerade etwas länger.")])
-func takingAWhileIsInTheDevicesLanguage(locale: String, expected: String) {
-    var text = Texts.takingAWhile
     text.locale = Locale(identifier: locale)
     #expect(String(localized: text) == expected)
 }
