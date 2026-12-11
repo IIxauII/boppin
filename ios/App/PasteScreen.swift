@@ -43,8 +43,8 @@ struct PasteScreen: View {
                             TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
                                 .frame(width: record.diameter, height: record.diameter)
                                 .offset(x: record.x - geometry.safeAreaInsets.leading, y: record.y - screen.top)
-                                // The record above the navigation is the one in sight while it lands.
-                                .opacity(flight.flying ? 0 : glide?.opacity(at: now) ?? 1)
+                                // The Bop page's record is the one in sight once it took over.
+                                .opacity(flight.handedOver ? 0 : glide?.opacity(at: now) ?? 1)
                         }
                     }
                 }
@@ -72,6 +72,7 @@ struct PasteScreen: View {
             .onDisappear {
                 guard box.state.made != nil else { return }
                 underBopPage = true
+                flight.reset()
                 if let screen = measuredScreen { glide = .still(PasteScreenLayout.record(on: screen)) }
             }
             .task(id: glide) {
@@ -113,12 +114,6 @@ struct PasteScreen: View {
         // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
         // so the arrival's Bop page sits right over the Paste screen.
         .id(box.arrivals)
-        .overlay {
-            FlightOverlay(flight: flight, covers: covers)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
         // Outside the stack an arrival rebuilds, which would miss the wait it starts in the same update.
         .onChange(of: box.state) { _, state in
             if state.made == nil { underBopPage = false }
@@ -212,8 +207,8 @@ struct PasteScreen: View {
         BuildSettings.main.screensRun
     }
 
-    /// Where this screen's own record goes for `state`. Landed, the record in sight is the one above the navigation,
-    /// then the Bop page's: this one goes back to its rest under the page, for Back.
+    /// Where this screen's own record goes for `state`. Landed, the record in sight is the Bop page's: this one goes
+    /// back to its rest under the page, for Back.
     private func firstScreenRecord(for state: PasteBox.State, on screen: PasteScreenLayout.Screen) -> PasteScreenLayout.Record {
         switch FirstScreenRecord(state, tapped: false, reduceMotion: reduceMotion).place {
         case .waiting: PasteScreenLayout.record(.waiting, on: screen)
@@ -244,21 +239,21 @@ struct PasteScreen: View {
     }
 
     /// The record rises when a wait starts, and goes back from wherever it is when it ends in a refusal. When the bop
-    /// lands the record above the navigation takes over from where this one is, and this one is back at its rest out
-    /// of sight; with Reduce Motion, or in a Screens run, the Bop page comes over this one standing where it waited.
+    /// lands this one waits on where it is until the Bop page's record takes over from it, and goes back to its rest
+    /// once the page covers it; with Reduce Motion, or in a Screens run, the page comes over this one standing where it
+    /// waited.
     private func recordFollows(_ state: PasteBox.State) {
         guard let screen = measuredScreen else { return }
         let now = Date.now
         let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
         guard state.made != nil else {
+            flight.reset()
             let place = firstScreenRecord(for: state, on: screen)
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
         covers.load(box.label)
-        guard !screensRunHoldsStill, !reduceMotion else { return }
-        flight.land(from: current.place(at: now), into: PasteScreenLayout.sleeve(on: screen), turning: turntable, label: box.label)
-        glide = .still(PasteScreenLayout.record(.rest, on: screen))
+        flight.land(from: screensRunHoldsStill || reduceMotion ? nil : current, turning: turntable, label: box.label)
     }
 
     /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.

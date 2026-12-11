@@ -58,10 +58,9 @@ public enum RecordMotion {
         return bezier((low + high) / 2, 0.8, 1)
     }
 
-    /// Where the record is `t` seconds into the landing, from `from` to half out of `sleeve`, going in by
+    /// Where the record is `t` seconds into the landing, from `from` to `end`, half out of the sleeve, going in by
     /// `bounceDepth` of its width and back out once it is nearly there.
-    public static func landing(at t: Double, from: PasteScreenLayout.Record, into sleeve: PasteScreenLayout.Square) -> PasteScreenLayout.Record {
-        let end = PasteScreenLayout.halfOut(of: sleeve)
+    public static func landing(at t: Double, from: PasteScreenLayout.Record, to end: PasteScreenLayout.Record) -> PasteScreenLayout.Record {
         let place = from.mixed(with: end, curve(t / landing))
         let bounced = min(1, max(0, (t - bounceStarts) / bounce))
         return PasteScreenLayout.Record(x: place.x - bounceDepth * end.diameter * sin(.pi * bounced), y: place.y, diameter: place.diameter)

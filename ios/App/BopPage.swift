@@ -76,6 +76,8 @@ struct BopPage: View {
             .frame(maxWidth: 468)
             .frame(maxWidth: .infinity)
         }
+        // The record that lands starts where the first screen's waited, outside the page while it slides in.
+        .scrollClipDisabled(landing)
         .safeAreaInset(edge: .bottom) {
             NextTimeCard().frame(maxWidth: 468)
         }
@@ -91,8 +93,8 @@ struct BopPage: View {
 }
 
 /// boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the
-/// link and slides the record further out, turning fast, or back. After a landing the record is half out from the
-/// start, hidden while the record above the navigation lands where it is, and turns on that one's turntable.
+/// link and slides the record further out, turning fast, or back. After a landing the record doesn't slide out: it
+/// lands from where the first screen's waited (`RecordFlight`), and turns on the turntable it took over.
 private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
@@ -121,17 +123,19 @@ private struct CoverAndRecord: View {
                 let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
                 let record = inSleeve.diameter
                 ZStack(alignment: .topLeading) {
-                    if !(landing && flight?.flying == true) {
-                        TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? flight?.turntable : nil)
-                            .frame(width: record, height: record)
-                            .offset(x: inSleeve.x + record * (spinning ? 0.42 : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
-                            .allowsHitTesting(false)
+                    let face = TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? flight?.turntable : nil)
+                    Group {
+                        if landing, let flight {
+                            LandingRecord(flight: flight, record: face)
+                        } else {
+                            face
+                        }
                     }
+                    .frame(width: record, height: record)
+                    .offset(x: inSleeve.x + record * (spinning ? 0.42 : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
+                    .allowsHitTesting(false)
                     Sleeve(art: art)
                         .frame(width: side, height: side)
-                        .background {
-                            if landing, let flight { SleeveProbe(flight: flight) }
-                        }
                 }
                 .copiedFlash(after: copies, alignment: .bottom, y: -14)
                 .contentShape(Rectangle())

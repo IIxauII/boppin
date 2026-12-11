@@ -104,13 +104,12 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
 }
 
 @Test func theLandingSlidesToHalfOutGoesALittleFurtherInAndComesBackOutToRest() throws {
-    let sleeve = PasteScreenLayout.sleeve(on: iPhone)
     let waiting = PasteScreenLayout.record(.waiting, on: iPhone)
-    let halfOut = PasteScreenLayout.halfOut(of: sleeve)
-    #expect(RecordMotion.landing(at: 0, from: waiting, into: sleeve) == waiting)
-    #expect(RecordMotion.landing(at: RecordMotion.landingLasts, from: waiting, into: sleeve) == halfOut)
+    let halfOut = PasteScreenLayout.record(.sleeve, on: iPhone)
+    #expect(RecordMotion.landing(at: 0, from: waiting, to: halfOut) == waiting)
+    #expect(RecordMotion.landing(at: RecordMotion.landingLasts, from: waiting, to: halfOut) == halfOut)
 
-    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map { RecordMotion.landing(at: $0, from: waiting, into: sleeve).x }
+    let xs = stride(from: 0.0, through: RecordMotion.landingLasts, by: 1.0 / 60).map { RecordMotion.landing(at: $0, from: waiting, to: halfOut).x }
     let turnsBack = try #require(xs.indices.dropLast().first { xs[$0] > xs[$0 + 1] }, "it never went back in")
     let deepest = try #require(xs[turnsBack...].min())
     let bounce = xs[turnsBack] - deepest
