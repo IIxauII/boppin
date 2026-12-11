@@ -75,8 +75,8 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
       - name: Film the motion
-        timeout-minutes: 12
-        run: bash .github/film-313.sh motion testPastedLinkLandsAfter2s testPickedSuggestionLandsAfter2s testPastedLinkRefusedAfter2s testPastedLinkRefusedAtOnce testPastedLinkLandsAtOnce
+        timeout-minutes: 18
+        run: bash .github/film-313.sh motion testAWarmUp testPastedLinkLandsAfter2s testPickedSuggestionLandsAfter2s testPastedLinkRefusedAfter2s testPastedLinkRefusedAtOnce testPastedLinkLandsAtOnce
 
       - name: Film with Reduce Motion
         if: ${{ !cancelled() }}

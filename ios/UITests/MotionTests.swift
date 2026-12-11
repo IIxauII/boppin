@@ -13,12 +13,20 @@ final class MotionTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// Not to watch: on a simulator just booted, the first launch's box took no focus.
+    @MainActor func testAWarmUp() {
+        scene { app in
+            app.textFields["paste-box"].tap()
+            pause(3)
+        }
+    }
+
     @MainActor func testPastedLinkLandsAfter2s() {
         scene { app in
             type("https://stand-in.test/bop/v1/bops/answers-after-2-s\n", into: app)
             mark("rise", for: 3)
             pause(1.4)
-            mark("landing", for: 3)
+            mark("landing", for: 4)
             landed(app, after: 3)
             back(app)
         }
@@ -30,7 +38,7 @@ final class MotionTests: XCTestCase {
             type("stand-in.test/paste/v1/suggestions/picked-after-2-s", into: app)
             pause(3)
             app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rick Astley'")).firstMatch.tap()
-            mark("pick-rise-and-landing", for: 5)
+            mark("pick-rise-and-landing", for: 9)
             landed(app, after: 4)
         }
     }
@@ -58,7 +66,7 @@ final class MotionTests: XCTestCase {
         try only("motion")
         scene { app in
             type("https://stand-in.test/bop/v1/bops/new-song\n", into: app)
-            mark("rise-and-landing", for: 4)
+            mark("rise-and-landing", for: 6)
             landed(app, after: 4)
         }
     }
