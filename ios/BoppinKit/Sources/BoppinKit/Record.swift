@@ -49,12 +49,19 @@ public struct Dust: Equatable, Sendable {
     }
 }
 
-/// How fast boppin.de's record turns (`RECORD` in ../website/src/scripts.ts): slowly while idle, fast while a
-/// paste converts or after a tap, easing between the two. Ask it for the angle once a frame.
+/// How fast boppin.de's record turns (`../website/src/turntable.ts`): slowly at rest and on a Bop page, faster after a
+/// tap, fastest while a wait runs (`../libs/paste/cases/the-wait.json`), easing between them. Ask it for the angle once
+/// a frame.
 public final class Turntable {
     /// In turns a minute.
     public static let idle = 2.0
     public static let playing = 16.0
+    public static let waiting = 25.0
+
+    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's.
+    public static func turnsPerMinute(waiting: Bool, tapped: Bool) -> Double {
+        waiting ? Self.waiting : tapped ? playing : idle
+    }
 
     private var speed = Turntable.idle
     private var degrees = 0.0

@@ -8,13 +8,12 @@
   `gh run view <id> --log-failed`.
 - **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
   the launcher icon in `app/src/main/res/mipmap-*/` (the record in `../website/public/favicon.svg`).
-  `../docs/development.md` names each script.
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, JUnit and Robolectric for the unit tests, and Compose's accessibility
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
 - **Written by a script, changed at its source, never here:** `app/src/main/res/values*/strings.xml`
-  (the texts files, "Texts" in `../docs/development.md`).
+  (the texts files).
 - **Written by a script, changed at its source, never here:** the music apps' marks,
   `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
