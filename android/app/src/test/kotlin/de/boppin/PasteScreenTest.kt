@@ -173,15 +173,21 @@ class PasteScreenTest {
         assertNear(220.dp, wordmark.right - wordmark.left, "the wordmark's width")
     }
 
+    /** A Paste box whose pastes are never answered, on the test's own clock. */
+    private fun showAWaitThatNeverEnds(): Pair<PasteBox, TestScope> {
+        val clock = TestScope()
+        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        return box to clock
+    }
+
     /**
      * The record carries the wait's words for a screen reader (#297): it is always a polite live region, and only its
      * description comes and goes. Its tap stays hidden, and it is no image.
      */
     @Test
     fun theRecordTellsAScreenReaderAboutTheWait() {
-        val clock = TestScope()
-        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        val (box, clock) = showAWaitThatNeverEnds()
         val record = { compose.onNodeWithTag("record").fetchSemanticsNode().config }
         fun says(): List<String>? = record().getOrNull(SemanticsProperties.ContentDescription)
 
@@ -210,9 +216,7 @@ class PasteScreenTest {
     /** No words on the screen while it waits: the box holds the paste, read-only. The system's Back stops it in boppin. */
     @Test
     fun aWaitShowsNoWordsAndBackStopsItWithoutLeavingBoppin() {
-        val clock = TestScope()
-        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        val (box, clock) = showAWaitThatNeverEnds()
         compose.runOnIdle { box.changed(LINK) }
         clock.runCurrent()
         compose.waitForIdle()

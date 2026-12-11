@@ -57,7 +57,6 @@ class TheWaitTest {
             suggest = { Answers.suggestions("words.json") },
         )
 
-    /** Moves the test's clock `by`, and runs what is due at the end of it. */
     private fun TestScope.after(by: Duration) {
         advanceTimeBy(by)
         runCurrent()
@@ -205,7 +204,7 @@ class TheWaitTest {
                 box.state.collect { state ->
                     when (state) {
                         is PasteBox.State.Waiting -> told += if (state.says == R.string.takingAWhile) "takingAWhile" else "pasteBoxBopping"
-                        is PasteBox.State.Refused -> told += if (state.refusal.code == "musicAppNotAnswering") "musicAppNotAnswering" else "the reason"
+                        is PasteBox.State.Refused -> told += note(state.refusal)
                         else -> {}
                     }
                 }
@@ -265,7 +264,7 @@ class TheWaitTest {
                         "box" to text(held),
                         "ink" to text(if (held == null || held == "nothing") null else if (waiting) "grey" else "full"),
                         "asksFor" to text(if (waiting) named[pasted.last()] ?: pasted.last() else null),
-                        "note" to text((state as? PasteBox.State.Refused)?.let { if (it.refusal.code == "musicAppNotAnswering") "musicAppNotAnswering" else "the reason" }),
+                        "note" to text((state as? PasteBox.State.Refused)?.let { note(it.refusal) }),
                         "tryAgain" to JsonPrimitive(box.canTryAgain),
                         "told" to JsonArray(told.map(::JsonPrimitive)),
                         "turnsPerMinute" to JsonPrimitive(Turntable.turnsPerMinute(waiting = waiting, tapped = tapped).toInt()),
@@ -276,4 +275,7 @@ class TheWaitTest {
         }
 
     private fun text(value: String?): JsonElement = value?.let(::JsonPrimitive) ?: JsonNull
+
+    /** The cases name the give-up's message, and any other refusal's as "the reason". */
+    private fun note(refusal: Refusal): String = if (refusal.code == "musicAppNotAnswering") "musicAppNotAnswering" else "the reason"
 }

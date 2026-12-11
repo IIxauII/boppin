@@ -1,5 +1,7 @@
 package de.boppin
 
+import androidx.annotation.StringRes
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +31,8 @@ class PasteBox(
     private val makeBop: suspend (String) -> PasteOutcome,
     private val liveBop: (Bop) -> Flow<Bop>,
     private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
+    /** Where the box's text is kept: the boppin app saves it with the activity's state. */
+    text: MutableState<String> = mutableStateOf(""),
 ) {
     companion object {
         /** After the last letter typed, before the words are asked for: boppin.de's. */
@@ -47,6 +51,7 @@ class PasteBox(
         /** The box holds what was pasted or picked from, greyed, and the record carries the wait's words. */
         data class Waiting(val takingAWhile: Boolean) : State {
             /** What the record tells a screen reader (#297): "bopping" from the start, the second line from 2 s in. */
+            @get:StringRes
             val says: Int get() = if (takingAWhile) R.string.takingAWhile else R.string.pasteBoxBopping
         }
 
@@ -87,7 +92,7 @@ class PasteBox(
     private class Asking(val words: String, val job: Job)
 
     /** Compose's state, not a flow: the text field reads it back in the same frame, or the keyboard's edits jump. */
-    var text by mutableStateOf("")
+    var text by text
         private set
 
     private val current = MutableStateFlow<State>(State.Ready)

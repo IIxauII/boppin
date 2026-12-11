@@ -77,11 +77,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
+import androidx.lifecycle.viewmodel.compose.saveable
 import androidx.lifecycle.viewModelScope
 
-/** The Paste box outlives the activity, so a paste under way survives turning the phone or switching to dark. */
-class PasteBoxModel : ViewModel() {
+/**
+ * The Paste box outlives the activity, so a paste under way survives turning the phone or switching to dark. Its text
+ * is saved with the activity's state too, so it comes back after Android stopped boppin in the background.
+ */
+@OptIn(SavedStateHandleSaveableApi::class)
+class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
     private val api = BoppinApi(BuildConfig.API_BASE)
     val box =
         PasteBox(
@@ -89,6 +96,7 @@ class PasteBoxModel : ViewModel() {
             makeBop = api::makeBop,
             liveBop = { bop -> liveBop(bop, api.liveLinks(bop.id)) },
             suggest = api::suggestions,
+            text = saved.saveable("text") { mutableStateOf("") },
         )
 }
 
@@ -146,8 +154,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         return
     }
     val waiting = state is PasteBox.State.Waiting
-    // The keyboard drops as a wait starts, and the box rides back to its rest. A refusal or Back leaves it down: only
-    // a tap on the box brings it back.
+    // A refusal or Back leaves the keyboard down: only a tap on the box brings it back.
     val focus = LocalFocusManager.current
     LaunchedEffect(waiting) { if (waiting) focus.clearFocus() }
     // The system's Back stops a paste's wait and stays in boppin, where it would leave the app.

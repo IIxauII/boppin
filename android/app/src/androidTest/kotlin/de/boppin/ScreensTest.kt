@@ -106,12 +106,12 @@ class ScreensTest {
     fun aWaitWithThePasteBoxHoldingThePaste() {
         paste("bop/v1/bops/answers-after-20-s")
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
-        keyboardGone()
+        waitForTheKeyboardToGo()
         compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
         compose.capture("paste-box-wait")
         if (picturesOnly) return
 
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        shell("input keyevent KEYCODE_BACK")
         compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
         compose.onNodeWithTag("paste-box").assert(hasText("https://stand-in.test/bop/v1/bops/answers-after-20-s"))
         assertTrue("boppin was left", !compose.activity.isFinishing)
@@ -123,7 +123,7 @@ class ScreensTest {
     fun aRefusalAboveThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
-        keyboardGone()
+        waitForTheKeyboardToGo()
         compose.onNode(hasText("Try again")).assertDoesNotExist()
         compose.capture("paste-box-refusal")
     }
@@ -134,7 +134,7 @@ class ScreensTest {
     fun aRefusalWithTryAgain() {
         paste("paste/v1/bops/look-failed")
         compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        keyboardGone()
+        waitForTheKeyboardToGo()
         compose.capture("paste-box-refusal-try-again")
     }
 
@@ -364,7 +364,7 @@ class ScreensTest {
     }
 
     /** The wait drops the keyboard as it starts. A pass where it stays captures it up. */
-    private fun keyboardGone() {
+    private fun waitForTheKeyboardToGo() {
         if (!waitForTheKeyboardTo(show = false)) Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
     }
 

@@ -79,14 +79,14 @@ fun TurningRecord(
     if (!still) {
         LaunchedEffect(Unit) {
             val turntable = Turntable()
-            var asked = 0L
+            var lastAsked = 0L
             while (true) {
                 withFrameNanos { now ->
                     degrees = turntable.angle(now / 1e9, goal).toFloat()
                     // Animations switched off are Reduce Motion, and Compose ends only its own: this loop stops itself,
                     // also when they are switched off while boppin stays open.
-                    if (now - asked > 1_000_000_000L) {
-                        asked = now
+                    if (now - lastAsked > 1_000_000_000L) {
+                        lastAsked = now
                         if (animationsOff()) still = true
                     }
                 }

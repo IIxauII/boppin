@@ -1,5 +1,6 @@
 package de.boppin
 
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
@@ -136,6 +137,17 @@ class PasteBoxTest {
             box.submit()
             advanceUntilIdle()
             assertEquals(listOf(LINK), pasted)
+        }
+
+    /** The boppin app keeps it in the activity's saved state, so it comes back after Android stopped boppin in the background. */
+    @Test
+    fun theBoxHoldsItsTextInTheStateItIsGiven() =
+        runTest {
+            val kept = mutableStateOf("never")
+            val box = PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { emptyFlow() }, text = kept)
+            assertEquals("never", box.text)
+            box.changed("never gonna")
+            assertEquals("never gonna", kept.value)
         }
 
     @Test
