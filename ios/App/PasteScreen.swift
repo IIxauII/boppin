@@ -88,10 +88,6 @@ struct PasteScreen: View {
             .onChange(of: box.state == .bopping) { _, waiting in
                 if waiting { boxFocused = false }
             }
-            .onChange(of: box.state) { _, state in
-                if state.made == nil { underBopPage = false }
-                recordFollows(state)
-            }
             .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
@@ -110,6 +106,11 @@ struct PasteScreen: View {
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+        }
+        // Outside the stack an arrival rebuilds, which would miss the wait it starts in the same update.
+        .onChange(of: box.state) { _, state in
+            if state.made == nil { underBopPage = false }
+            recordFollows(state)
         }
         // Outside the stack an arrival rebuilds, which would miss the "bopping" its wait starts with.
         .onChange(of: box.told) { old, new in
