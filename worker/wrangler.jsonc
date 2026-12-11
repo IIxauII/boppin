@@ -5,7 +5,7 @@
   "compatibility_date": "2026-11-10",
   // Wrangler sends usage to Cloudflare unless told not to. This key covers every wrangler command
   // run from this folder, in CI and on contributors' machines; only WRANGLER_SEND_METRICS outranks it.
-  // Its prompt to update Cloudflare's agent skills ignores the key (see ../docs/development.md).
+  // Its prompt to update Cloudflare's agent skills ignores the key: `pnpm exec wrangler telemetry disable` here turns it off.
   "send_metrics": false,
   // Off: a workers.dev host sits outside the boppin.de zone, so the zone's bot challenge and rules
   // would not cover it, and search engines would index a second copy of the site.

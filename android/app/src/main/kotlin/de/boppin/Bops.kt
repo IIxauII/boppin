@@ -54,7 +54,7 @@ data class Refusal(
         /** The Worker didn't answer at all: no connection, or the request timed out. */
         val noConnection = Refusal(code = "noConnection", canRetry = true)
 
-        /** The wait gave up on the answer (`PasteBox.GIVE_UP`). */
+        /** The wait gave up on the answer (`Wait.GIVE_UP`). */
         val musicAppNotAnswering = Refusal(code = "musicAppNotAnswering", canRetry = true)
 
         /** An answer that isn't boppin's JSON, such as a bot challenge's page, counts as a music app not answering (#53). */

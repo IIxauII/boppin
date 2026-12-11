@@ -1,0 +1,36 @@
+package de.boppin
+
+import androidx.annotation.StringRes
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/** A wait for a bop, the Paste box's and the Share entry's alike (`../libs/paste/cases/the-wait.json`). */
+object Wait {
+    /** Into a wait, when the record tells a screen reader it is taking a while. */
+    val TAKING_A_WHILE: Duration = 2.seconds
+
+    /** Into a wait, when it gives up: the boppin app's own clock, on top of the request's longer limit. */
+    val GIVE_UP: Duration = 15.seconds
+
+    /** What the record tells a screen reader (#297): "bopping" from the start, the second line from 2 s in. */
+    @StringRes
+    fun says(takingAWhile: Boolean): Int = if (takingAWhile) R.string.takingAWhile else R.string.pasteBoxBopping
+
+    /**
+     * The answer `makeBop` gives, or the give-up as a music app not answering, which can be tried again.
+     * `onTakingAWhile` is called once, 2 s in, if no answer has come. Giving up cancels the request: its answer never
+     * comes.
+     */
+    suspend fun answer(onTakingAWhile: () -> Unit, makeBop: suspend () -> PasteOutcome): PasteOutcome =
+        withTimeoutOrNull(GIVE_UP) {
+            val clock =
+                launch {
+                    delay(TAKING_A_WHILE)
+                    onTakingAWhile()
+                }
+            makeBop().also { clock.cancel() }
+        } ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)
+}

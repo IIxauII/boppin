@@ -1,11 +1,14 @@
 import Foundation
 import Observation
 
-/// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to.
+/// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste or a pick
+/// starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal or the give-up at 15 s; an
+/// answer after it ended is dropped. Nothing stops a wait from the screen: the give-up is the way out.
 @MainActor @Observable
 public final class PasteBox {
     public enum State: Equatable, Sendable {
         case ready
+        /// The wait: the box holds the paste, or the typed words of a pick, greyed.
         case bopping
         case refused(Refusal)
         /// The Maker lands on the bop's Bop page; `looking` is true while a look for the bop runs.
@@ -30,6 +33,14 @@ public final class PasteBox {
         case note(Note)
     }
 
+    /// What a screen reader is told of a wait, which shows no words: "bopping" at its start, that a music app is taking
+    /// a while 2 s in, and a refusal's reason as it shows.
+    public enum Told: Equatable, Sendable {
+        case bopping
+        case takingAWhile
+        case refused(Refusal)
+    }
+
     /// boppin.de's notes under its Paste box, which mean the same here.
     public enum Note: Equatable, Sendable {
         case finding
@@ -45,11 +56,14 @@ public final class PasteBox {
     public var text = ""
     public private(set) var state = State.ready
     public private(set) var panel = Panel.none
+    /// Everything a screen reader has been told, in order: the screen announces each as it comes.
+    public private(set) var told: [Told] = []
     /// Counts what arrived from outside the box (`arrived(_:)`), so the Paste screen starts afresh on each.
     public private(set) var arrivals = 0
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
+    private let sleep: ShareCard.Sleep
     /// After the last letter typed, before the words are asked for: boppin.de's.
     private let pause: Duration
     /// The text of the paste a refusal answered, for Try again; never logged.
@@ -60,25 +74,30 @@ public final class PasteBox {
     /// Counts up on each paste sent and each arrival: an answer to a paste the count has moved past is dropped, since
     /// an arrival replaces a paste in flight.
     private var pastes = 0
+    /// The wait in flight, its clock and its request: cancelled when an arrival takes its place.
+    private var waiting: Task<PasteOutcome?, Never>?
     /// The text an arrival put in the box. The text field may pass that change on to `changed`, which must then not
     /// take it a second time.
     private var textFromOutside: String?
 
-    public convenience init(api: BoppinAPI) {
+    public convenience init(api: BoppinAPI, sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }) {
         self.init(
             makeBop: { text in await api.makeBop(from: text) },
-            suggest: { words in await api.suggestions(for: words) }
+            suggest: { words in await api.suggestions(for: words) },
+            sleep: sleep
         )
     }
 
     public init(
         makeBop: @escaping @Sendable (String) async -> PasteOutcome,
         suggest: @escaping @Sendable (String) async -> SuggestionsOutcome = { _ in .songs([]) },
-        pause: Duration = .milliseconds(300)
+        pause: Duration = .milliseconds(300),
+        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.makeBop = makeBop
         self.suggest = suggest
         self.pause = pause
+        self.sleep = sleep
     }
 
     /// Only where trying again can help: a music app that didn't answer, or no connection.
@@ -151,14 +170,15 @@ public final class PasteBox {
         }
     }
 
-    /// A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page.
+    /// A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page. The box keeps
+    /// the typed words, through the wait and a refusal.
     public func pick(_ link: String) async {
         await bop(link)
     }
 
     /// Text from outside the box, such as Open in boppin's `PasteAddress`, taken as a paste whatever the box was
-    /// doing: it replaces the text, a refusal and a paste in flight, whose answer is dropped. A link bops at once;
-    /// words get their Suggestions without the typing pause.
+    /// doing: it replaces the text, a refusal and a paste in flight, whose answer is dropped. A link starts the
+    /// paste's wait at once; words get their Suggestions without the typing pause.
     public func arrived(_ pasted: String) async {
         arrivals += 1
         textFromOutside = pasted
@@ -166,6 +186,8 @@ public final class PasteBox {
         state = .ready
         refusedPaste = nil
         pastes += 1
+        waiting?.cancel()
+        waiting = nil
         show(.none)
         if PasteBoxRules.onArrival(pasted, arrived: .pasted) == .bop {
             await bop(pasted)
@@ -174,6 +196,7 @@ public final class PasteBox {
         }
     }
 
+    /// The wait again, from the start, with the paste or the pick that was refused.
     public func tryAgain() async {
         guard canTryAgain, let paste = refusedPaste else { return }
         await bop(paste)
@@ -226,10 +249,19 @@ public final class PasteBox {
         guard state != .bopping else { return }
         show(.none)
         state = .bopping
+        told.append(.bopping)
         pastes += 1
         let sent = pastes
-        let outcome = await makeBop(paste)
-        guard sent == pastes else { return }
+        let makeBop = makeBop, sleep = sleep
+        let wait = Task {
+            await BopWait.answerOrGiveUp(paste, makeBop: makeBop, sleep: sleep) {
+                if sent == self.pastes { self.told.append(.takingAWhile) }
+            }
+        }
+        waiting = wait
+        let outcome = await wait.value
+        guard sent == pastes, let outcome else { return }
+        waiting = nil
         switch outcome {
         case .made(let bop, let looking):
             refusedPaste = nil
@@ -237,6 +269,7 @@ public final class PasteBox {
         case .refused(let refusal):
             refusedPaste = paste
             state = .refused(refusal)
+            told.append(.refused(refusal))
         }
     }
 }

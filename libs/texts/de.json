@@ -34,7 +34,7 @@
   "appTooOld": { "builds": ["worker", "ios", "android"], "text": "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen." },
   "noConnection": { "builds": ["ios", "android"], "text": "Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal." },
   "tryAgain": { "builds": ["website", "ios", "android"], "text": "Noch mal versuchen" },
-  "close": { "builds": ["ios"], "text": "Schließen" },
+  "close": { "builds": ["ios", "android"], "text": "Schließen" },
   "takingAWhile": { "builds": ["website", "ios", "android"], "text": "Eine Musik-App braucht gerade etwas länger." },
   "boppinTakingAWhile": { "builds": ["ios", "android"], "text": "boppin braucht gerade etwas länger." },
   "shareBoppinLinkTitle": { "builds": ["ios", "iosShareLink"], "text": "boppin-Link teilen" },

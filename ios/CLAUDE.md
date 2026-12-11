@@ -11,7 +11,7 @@
   `Config/*.xcconfig`, never in the project file.
 - **Written by a script, changed at its source, never here:** `Localizable.xcstrings`,
   `fastlane/metadata/` and an action's `*.lproj/InfoPlist.strings`, its title (the texts files), the music
-  apps' marks (the Catalog) and the app icon (the record in `../website/public/favicon.svg`). `../docs/development.md` names each script.
+  apps' marks (the Catalog) and the app icon (the record in `../website/public/favicon.svg`).
 - The wordmark in the asset catalog is a copy of `LOGO` in `../website/src/layout.ts`: a change there is
   copied here.
 - **What the Share entry, Share boppin link, Open in boppin or a screen does lives in BoppinKit**, where unit
@@ -27,7 +27,6 @@
   head says what a test must do. What more than one test does is an `extension XCTestCase` in a file of its
   own. No test may count on what another left on the simulator. A screen that reads the API, or draws
   something that moves on its own, reads `BuildSettings` in BoppinKit, so a Screens run holds it still.
-- Releases: "Release the iOS app" in `../docs/development.md`.
 
 ### Screens
 
@@ -36,7 +35,7 @@ screens`); to run it again on a later commit, take it off and put it back. The s
 Screens, and each workflow takes its app's screens only when the PR affects that app. The head of
 `../.github/workflows/ios-screens.yml` says what the run does and compares.
 
-A run holds one of the account's five Mac runners for some 30 minutes, and every PR's iOS Build waits for the
+A run holds one of the account's five Mac runners for some 20 minutes, and every PR's iOS Build waits for the
 same five. So not after each push: put the label on when the required checks are green and there is something
 to see, and once on the PR's last commit before it is ready. Let a run end before putting the label back, which
 cancels it: of 121 Screens jobs in two days, 81 were cancelled for a later commit's.
