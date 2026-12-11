@@ -31,6 +31,14 @@ for test in "$@"; do
     -default-test-execution-time-allowance 180 > "$OUT/xcodebuild-$name.log" 2>&1 || failed=1
   kill -INT "$recorder" || true
   wait "$recorder" || true
+  # The test's own marks come early when a question held the app: each bop the stand-in was asked for during the
+  # test, from half a second before, marks 8 s, which hold the rise, the wait and the landing or refusal.
+  FROM="$(cat "$OUT/videos/$name.start")" TO="$(perl -MTime::HiRes=time -e 'printf "%.3f", time')" TEST="$test" \
+    perl -MTime::Local=timegm -ne 'BEGIN { ($d, $m, $y) = (gmtime)[3, 4, 5] }
+      next unless /^(\d\d):(\d\d):(\d\d\.\d+) (\d+) POST \/api\/v1\/bops/;
+      $at = timegm(0, $2, $1, $d, $m, $y) + $3;
+      printf "%.3f 8 %s answered-%s-at-%s\n", $at - 0.5, $ENV{TEST}, $4, int($at) if $at >= $ENV{FROM} && $at <= $ENV{TO}' \
+    "$OUT/stand-in.log" >> "$OUT/videos/$name.marks"
   tail -n 5 "$OUT/xcodebuild-$name.log"
 done
 xcrun simctl spawn "$UDID" log show --last 45m --style compact --predicate 'subsystem == "de.boppin"' > "$OUT/app-$phase.log" 2>&1 || true
