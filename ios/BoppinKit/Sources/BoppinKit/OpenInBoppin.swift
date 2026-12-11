@@ -53,7 +53,7 @@ public final class OpenInBoppin {
             return
         }
         let reached = open(address.url) { opened in
-            Task { @MainActor [weak self] in self?.heard(opened) }
+            Task { @MainActor in self.heard(opened) }
         }
         guard reached == .asked else {
             state = .didNotOpen
