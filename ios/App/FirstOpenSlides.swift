@@ -44,13 +44,14 @@ struct HowToShareSlide: View {
                         TurningRecord(playing: false).frame(width: 44, height: 44)
                     }
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(Texts.favoritesHeading)
+                VStack(alignment: .leading, spacing: 20) {
+                    Text(Texts.howToShareActions)
                         .scaledFont(size: 19, weight: .semibold, relativeTo: .title3)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(Texts.favoritesSteps)
-                        .scaledFont(size: 17, relativeTo: .body)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    // Each action's symbol in its Info.plist (`ShareLink/`, `Open/`), as the action list shows it.
+                    Step(Texts.howToShareShareBoppinLink()) { StepSymbol(name: "square.and.arrow.up") }
+                    Step(Texts.howToShareOpenInBoppin()) { StepSymbol(name: "arrow.up.forward.app") }
                 }
             }
         } bottom: {
@@ -133,18 +134,23 @@ private struct Slide<Content: View, Bottom: View>: View {
 }
 
 private struct Step<Icon: View>: View {
-    let text: LocalizedStringResource
+    let text: Text
     let icon: Icon
 
     init(_ text: LocalizedStringResource, @ViewBuilder icon: () -> Icon) {
-        self.text = text
+        self.text = Text(text)
+        self.icon = icon()
+    }
+
+    init(_ text: AttributedString, @ViewBuilder icon: () -> Icon) {
+        self.text = Text(text)
         self.icon = icon()
     }
 
     var body: some View {
         HStack(spacing: 16) {
             icon.accessibilityHidden(true)
-            Text(text)
+            text
                 .scaledFont(size: 17, relativeTo: .body)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

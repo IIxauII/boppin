@@ -258,40 +258,6 @@
         }
       }
     },
-    "favoritesHeading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "boppin nach vorne holen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep boppin at the front"
-          }
-        }
-      }
-    },
-    "favoritesSteps" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe am Ende der Apps im Teilen-Menü auf Mehr, dann auf Bearbeiten, und füge boppin zu den Favoriten hinzu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At the end of the apps in the share sheet, tap More, then Edit, and add boppin to Favorites."
-          }
-        }
-      }
-    },
     "howToShare" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -305,6 +271,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How to share"
+          }
+        }
+      }
+    },
+    "howToShareActions" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder über die Aktionen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or from the actions"
+          }
+        }
+      }
+    },
+    "howToShareOpenInBoppin" : {
+      "comment" : "%1$@ is {action}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ zeigt den Song in boppin."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ shows the song in boppin."
+          }
+        }
+      }
+    },
+    "howToShareShareBoppinLink" : {
+      "comment" : "%1$@ is {action}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ macht dasselbe."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ does the same."
           }
         }
       }
@@ -724,6 +743,23 @@
         }
       }
     },
+    "openInBoppinTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In boppin öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in boppin"
+          }
+        }
+      }
+    },
     "openingIn" : {
       "comment" : "%1$@ is {musicApp}.",
       "extractionState" : "manual",
@@ -947,6 +983,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share"
+          }
+        }
+      }
+    },
+    "shareBoppinLinkTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin-Link teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share boppin link"
           }
         }
       }

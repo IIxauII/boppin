@@ -61,3 +61,41 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
     text.locale = Locale(identifier: locale)
     #expect(String(localized: text) == expected)
 }
+
+/// How to share names each action by its title in the share sheet, in bold, and says what it does.
+@Test(arguments: [
+    ("en_US", "Or from the actions", "Share boppin link", "Share boppin link does the same.",
+     "Open in boppin", "Open in boppin shows the song in boppin."),
+    ("de_DE", "Oder über die Aktionen", "boppin-Link teilen", "boppin-Link teilen macht dasselbe.",
+     "In boppin öffnen", "In boppin öffnen zeigt den Song in boppin."),
+])
+func howToShareNamesTheActionsAsTheShareSheetDoes(
+    locale: String, heading: String, shareLink: String, shareLinkLine: String, open: String, openLine: String
+) {
+    let locale = Locale(identifier: locale)
+    var actions = Texts.howToShareActions
+    actions.locale = locale
+    #expect(String(localized: actions) == heading)
+    for (line, name, said) in [
+        (Texts.howToShareShareBoppinLink(locale: locale), shareLink, shareLinkLine),
+        (Texts.howToShareOpenInBoppin(locale: locale), open, openLine),
+    ] {
+        #expect(String(line.characters) == said)
+        let bold = line.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(line[$0.range].characters) }
+        #expect(bold == [name])
+    }
+}
+
+// The catalog the boppin app ships, up from BoppinKit/Tests/BoppinKitTests/ to its source.
+@Test func howToShareSaysNothingAboutPinning() throws {
+    let catalog = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appending(path: "Sources/BoppinKit/Localizable.xcstrings")
+    let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
+    let strings = try #require(file["strings"] as? [String: Any])
+    #expect(strings["howToShareActions"] != nil)
+    #expect(strings["favoritesHeading"] == nil)
+    #expect(strings["favoritesSteps"] == nil)
+}

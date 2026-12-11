@@ -8,8 +8,8 @@ import XCTest
 /// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
 /// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
 /// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
-/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
-/// Share card only: a test of any other screen, or of a system screen, starts with
+/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page, the Share
+/// card and slide 1 of the First-open slides only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -337,14 +337,15 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
-    /// in a Screens run starts past the slides (`BoppinApp`).
+    /// in a Screens run starts past the slides (`BoppinApp`). The largest text size pass takes slide 1 alone, the
+    /// longest of the two.
     @MainActor func testTheFirstOpenSlides() throws {
-        try XCTSkipIf(largestText, "The first-open slides are left out of the largest text size pass")
-        let app = XCUIApplication()
-        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
-        app.launch()
+        let app = firstOpen()
         XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
+        XCTAssertTrue(app.staticTexts["Or from the actions"].exists, "slide 1 without the actions")
+        XCTAssertFalse(app.staticTexts["Keep boppin at the front"].exists, "slide 1 still says how to pin boppin")
         capture("first-open-how-to-share", of: app)
+        if largestText { return }
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
         // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
@@ -359,6 +360,26 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+    }
+
+    /// Slide 1 in German, naming the actions as the share sheet does: looked at, never compared.
+    @MainActor func testHowToShareInGerman() throws {
+        try XCTSkipIf(largestText, "How to share in German is left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "How to share in German is looked at in light alone")
+        let app = firstOpen(in: .german)
+        XCTAssertTrue(app.staticTexts["So teilst du"].waitForExistence(timeout: 10), "no slide 1 in German")
+        XCTAssertTrue(app.staticTexts["Oder über die Aktionen"].exists, "slide 1 without the actions in German")
+        lookAt("first-open-how-to-share-de")
+    }
+
+    @MainActor private func firstOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        if let language {
+            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        }
+        app.launch()
+        return app
     }
 
     /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
@@ -653,7 +674,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.waitForExistence(timeout: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(app.staticTexts["Keep boppin at the front"].exists, "slide 1 without Favorites")
+        XCTAssertTrue(app.staticTexts["Or from the actions"].exists, "slide 1 without the actions")
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
