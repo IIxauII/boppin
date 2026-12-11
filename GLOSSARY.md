@@ -162,8 +162,12 @@ _Avoid_: Share extension, share target, action extension
 An action at the end of the action list of a music app's share sheet, named by its title: it does what the Share entry does, with the same Share card and the same Second share sheet.
 _Avoid_: Share action, link action, action extension
 
+**Open in boppin**:
+An action at the end of the action list of a music app's share sheet, named by its title: it opens the boppin app, which takes what was shared as a paste and lands on its Bop page, with nothing of boppin's shown on the way. Only when iOS doesn't open the boppin app does it show the Share card, saying "Something went wrong" with Close.
+_Avoid_: Open action, app action, action extension
+
 **Share card**:
-The small card of boppin's own that the Share entry and Share boppin link show at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be. Nothing on it says which was tapped.
+The small card of boppin's own that the Share entry and Share boppin link show at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be. Nothing on it says which was tapped. Open in boppin shows it only to say the boppin app didn't open.
 _Avoid_: Share screen, share sheet (for boppin's own card), popup
 
 **Second share sheet**:

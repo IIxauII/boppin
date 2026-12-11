@@ -20,8 +20,8 @@ extension XCUIApplication {
     }
 }
 
-/// Sharing a page from Safari to the Share entry or Share boppin link, as a person does: the Screens tests share the
-/// stand-in's address, the live test a real song's page.
+/// Sharing a page from Safari to the Share entry, Share boppin link or Open in boppin, as a person does: the Screens
+/// tests share the stand-in's address, the live test a real song's page.
 extension XCTestCase {
     /// Runs `steps` with Safari, after opening the boppin app once so the share sheet lists its Share entry; then
     /// terminates the boppin app and Safari and goes home, even when a step failed halfway: launched from Safari, the
@@ -104,6 +104,15 @@ extension XCTestCase {
     /// Taps an action found by `openSafarisActionList`, which shows the Share card as the Share entry does.
     @MainActor func tapTheAction(_ action: XCUIElement, in safari: XCUIApplication) {
         tapUntilTheCardShows(action, in: safari)
+    }
+
+    /// Taps Open in boppin, found by `openSafarisActionList`, which shows no card: tapped again, for the lost tap
+    /// `tapUntilTheCardShows` tells of, when the boppin app isn't in front within 10 s and the action is still uncovered.
+    @MainActor func tapTheOpeningAction(_ action: XCUIElement, opening app: XCUIApplication) {
+        action.tap()
+        if !app.wait(for: .runningForeground, timeout: 10) && action.exists && action.isHittable {
+            action.tap()
+        }
     }
 
     /// On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again when

@@ -19,19 +19,30 @@ public final class ShareCardStage {
 
 /// Here, not in the Share entry, so the boppin app can show it in a Screens run, with no share sheet.
 public struct ShareCardView: View {
-    let card: ShareCard
+    let shows: Shows
     let stage: ShareCardStage
-    let tryAgain: () -> Void
     let leave: () -> Void
     @State private var dragged: CGFloat = 0
 
     private static let dragToLeave: CGFloat = 60
 
+    /// The Share entry's and Share boppin link's card, while the bop is made or to say why it can't be.
     public init(card: ShareCard, stage: ShareCardStage, tryAgain: @escaping () -> Void, leave: @escaping () -> Void) {
-        self.card = card
+        shows = .sharing(card, tryAgain: tryAgain)
         self.stage = stage
-        self.tryAgain = tryAgain
         self.leave = leave
+    }
+
+    /// Open in boppin's card, shown only when iOS didn't open the boppin app: "Something went wrong" with Close alone.
+    public init(didNotOpen stage: ShareCardStage, leave: @escaping () -> Void) {
+        shows = .didNotOpen
+        self.stage = stage
+        self.leave = leave
+    }
+
+    enum Shows {
+        case sharing(ShareCard, tryAgain: () -> Void)
+        case didNotOpen
     }
 
     public var body: some View {
@@ -40,6 +51,9 @@ public struct ShareCardView: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: leave)
+                // Clear while the card is down, as Open in boppin's is while iOS is asked: a tap on what looks like
+                // the share sheet would end the entry without a word.
+                .allowsHitTesting(stage.up)
                 .accessibilityHidden(true)
             if stage.up {
                 fitted
@@ -58,7 +72,7 @@ public struct ShareCardView: View {
     /// moving down scrolls back up, and would close it.
     private var fitted: some View {
         ViewThatFits(in: .vertical) {
-            Card(card: card, tryAgain: tryAgain, close: leave)
+            Card(shows: shows, close: leave)
                 .offset(y: max(0, dragged))
                 .gesture(
                     DragGesture()
@@ -72,7 +86,7 @@ public struct ShareCardView: View {
                         }
                 )
             ScrollView {
-                Card(card: card, tryAgain: tryAgain, close: leave)
+                Card(shows: shows, close: leave)
             }
             .scrollBounceBehavior(.basedOnSize)
             .clipShape(RoundedRectangle(cornerRadius: Card.corner))
@@ -82,19 +96,23 @@ public struct ShareCardView: View {
 
 /// The small card itself, as the throwaway build for #242 drew it, picked from #236's mockups.
 private struct Card: View {
-    let card: ShareCard
-    let tryAgain: () -> Void
+    let shows: ShareCardView.Shows
     let close: () -> Void
 
     static let corner: CGFloat = 38
 
     var body: some View {
         Group {
-            switch card.state {
-            case .bopping, .takingAWhile, .handingOver:
-                Waiting(takingAWhile: card.state == .takingAWhile, close: close)
-            case .refused(let refusal):
-                RefusedOnTheCard(said: ShareCard.says(refusal), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+            switch shows {
+            case .sharing(let card, let tryAgain):
+                switch card.state {
+                case .bopping, .takingAWhile, .handingOver:
+                    Waiting(takingAWhile: card.state == .takingAWhile, close: close)
+                case .refused(let refusal):
+                    RefusedOnTheCard(said: ShareCard.says(refusal), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                }
+            case .didNotOpen:
+                RefusedOnTheCard(said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
