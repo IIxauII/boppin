@@ -49,7 +49,7 @@ export function suggestionsData(language: Language): Record<string, string> {
   };
 }
 
-/** Goes after the Paste box's script, which it hooks into and whose `convert`, `pageSays` and `pasteBoxRules` it calls. */
+/** Goes after the Paste box's script, which it hooks into and whose `convert`, `pageSays`, `pasteBoxRules` and `widePage` it uses. */
 export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
 // Suggestions are the only list of songs. Words are never posted: a song search needs this script.
 // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while
@@ -152,7 +152,12 @@ function highlight(row) {
   });
   if (!row) { input.removeAttribute("aria-activedescendant"); return; }
   input.setAttribute("aria-activedescendant", row.id);
-  if (!row.closest("[hidden]")) row.scrollIntoView({ block: "nearest" });
+  if (row.closest("[hidden]")) return;
+  if (widePage.matches) { row.scrollIntoView({ block: "nearest" }); return; }
+  // On the phone's pick the page stays put under the keyboard: only the panel scrolls.
+  var panel = suggestPanel(), shows = panel.getBoundingClientRect(), at = row.getBoundingClientRect();
+  if (at.top < shows.top) panel.scrollTop -= shows.top - at.top + 6;
+  else if (at.bottom > shows.bottom) panel.scrollTop += at.bottom - shows.bottom + 6;
 }
 
 // Open shows the rows, or the note: the panel never shows empty.
@@ -176,9 +181,11 @@ function clearSuggestions() {
   showSuggestions(false);
 }
 
-// With a phone's keyboard up the rows can sit under it: scroll them up into what still shows, but
-// never the box out of sight. Rows that still don't fit scroll inside the panel.
+// On the wide page, in a window too short for the rows under the box: scroll them up into what still
+// shows, but never the box out of sight. Rows that still don't fit scroll inside the panel. On the
+// phone's pick the styles give the panel the room above the box.
 function reveal(panel, input) {
+  if (!widePage.matches) return;
   var view = window.visualViewport;
   var top = view ? view.offsetTop : 0, bottom = top + (view ? view.height : window.innerHeight);
   panel.style.removeProperty("max-height");
@@ -312,7 +319,8 @@ document.addEventListener("keydown", function (event) {
   event.preventDefault();
   if (panel.hidden) { if (rowsFit(input)) showSuggestions(true); return; }
   var on = panel.querySelector(".on");
-  var step = event.key === "ArrowDown" ? 1 : -1;
+  // The keys follow the screen: on the phone's pick the rows are drawn upward from the box.
+  var step = (event.key === "ArrowDown") === widePage.matches ? 1 : -1;
   var at = on ? (rows.indexOf(on) + step + rows.length) % rows.length : step > 0 ? 0 : rows.length - 1;
   highlight(rows[at]);
 });

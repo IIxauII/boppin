@@ -33,6 +33,72 @@ export const PHONE: Viewport = { width: 390, height: 844 };
 export const DESKTOP: Viewport = { width: 1280, height: 800 };
 export const PHONE_AND_DESKTOP = [PHONE, DESKTOP];
 
+/** A screen the landing page picks its layout for: the wide page needs a mouse (no touch) from 880 px wide. */
+export type Screen = { name: string; viewport: Viewport; touch: boolean };
+export const PHONE_WITH_TOUCH: Screen = { name: "a phone", viewport: PHONE, touch: true };
+export const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
+export const DESKTOP_WITH_A_MOUSE: Screen = { name: "a desktop with a mouse", viewport: DESKTOP, touch: false };
+export const NARROW_DESKTOP_WINDOW: Screen = { name: "a desktop window under 880 px", viewport: { width: 800, height: 700 }, touch: false };
+/** Every screen but the desktop with a mouse gets the phone's pick. */
+export const PHONES_PICK = [PHONE_WITH_TOUCH, WIDE_TOUCH_SCREEN, NARROW_DESKTOP_WINDOW];
+export const SCREENS = [...PHONES_PICK, DESKTOP_WITH_A_MOUSE];
+
+declare global {
+  interface Window {
+    keyboardStandIn: { raise: (height: number, scrolledBy: number) => void; lower: () => void };
+    scrolledByPage: number;
+  }
+}
+
+/**
+ * Stands in for a phone's keyboard, as the prototype's Chromium run did (#255): Chromium has none, so
+ * `visualViewport` is replaced by one the check shrinks by the keyboard's height. Raising it does what
+ * Safari on an iPhone was measured doing: the page may scroll by up to the keyboard's height, the
+ * browser scrolls it to bring the focused box up, and then reports the keyboard. `scrolledByPage`
+ * counts the page's own calls to `scrollTo`.
+ */
+export async function installKeyboardStandIn(context: BrowserContext) {
+  await context.addInitScript(() => {
+    let covered = 0;
+    const view = new EventTarget();
+    const reads: Record<string, () => number> = { width: () => innerWidth, height: () => innerHeight - covered, offsetTop: () => 0, offsetLeft: () => 0, pageTop: () => scrollY, pageLeft: () => scrollX, scale: () => 1 };
+    for (const [name, read] of Object.entries(reads)) Object.defineProperty(view, name, { get: read });
+    Object.defineProperty(window, "visualViewport", { value: view, configurable: true });
+    const browserScrolls = window.scrollTo.bind(window);
+    window.scrolledByPage = 0;
+    window.scrollTo = ((...args: [number, number]) => {
+      window.scrolledByPage++;
+      browserScrolls(...args);
+    }) as typeof window.scrollTo;
+    let room: HTMLElement | null = null;
+    window.keyboardStandIn = {
+      raise(height, scrolledBy) {
+        covered = height;
+        room = document.createElement("div");
+        room.style.height = `${height}px`;
+        document.documentElement.append(room);
+        browserScrolls(0, scrolledBy);
+        view.dispatchEvent(new Event("resize"));
+      },
+      lower() {
+        covered = 0;
+        room?.remove();
+        view.dispatchEvent(new Event("resize"));
+      },
+    };
+  });
+}
+/** A phone's keyboard, as high as an iPhone's with its suggestion bar, and how far Safari scrolled the page for it there. */
+export const KEYBOARD = { height: 336, scrolls: 150 };
+/** Safari scrolls the page only for a focused box: `scrolls` is how far, 0 for a keyboard raised with no box focused. */
+export const raiseKeyboard = (page: Page, { height, scrolls }: { height: number; scrolls: number } = KEYBOARD) => page.evaluate(({ height, scrolls }) => window.keyboardStandIn.raise(height, Math.min(scrolls, height)), { height, scrolls });
+/** The keyboard goes as the box loses its focus. */
+export const lowerKeyboard = (page: Page) =>
+  page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.keyboardStandIn.lower();
+  });
+
 // A clock the check moves by hand, so a wait of the page's script is exact and takes no real time:
 // `installClock` before the page loads, `stopClock` once it has, and from then on the page's timers
 // and frames run only in `page.clock.runFor`. CSS animations and the clipboard keep to real time.
@@ -103,6 +169,12 @@ type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number 
 
 interface LandingOptions {
   script?: boolean;
+  /** A touch screen: the phone's pick at any width. */
+  touch?: boolean;
+  /** Stands in for a phone's keyboard: `raiseKeyboard` and `lowerKeyboard`. */
+  keyboard?: boolean;
+  reducedMotion?: "reduce" | "no-preference";
+  colorScheme?: "light" | "dark";
   /** Opens the page on a failed paste of these words. */
   failed?: string | null;
   viewport?: Viewport;
@@ -264,9 +336,10 @@ export const test = base.extend<Fixtures, { site: Site }>({
   },
 
   openLanding: async ({ newContext, site }, use) => {
-    await use(async ({ script = true, failed = null, viewport = PHONE, suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null } = {}) => {
-      const context = await newContext({ javaScriptEnabled: script, permissions: CLIPBOARD_ALLOWED, viewport });
+    await use(async ({ script = true, touch = false, keyboard = false, reducedMotion = "no-preference", colorScheme = "light", failed = null, viewport = PHONE, suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }), held = null, answer = "bop", cookie = null, socket = null } = {}) => {
+      const context = await newContext({ javaScriptEnabled: script, permissions: CLIPBOARD_ALLOWED, viewport, hasTouch: touch, reducedMotion, colorScheme });
       await noOutsideAddress(context);
+      if (keyboard) await installKeyboardStandIn(context);
       if (script) await installClock(context);
       const page = await context.newPage();
       const submits: Landing["submits"] = [];
