@@ -842,8 +842,8 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
-    /// nor audited.
+    /// Takes a screen that isn't boppin's own, such as the system's share sheet, or one of boppin's in its second
+    /// language, whose English is compared and audited, to be looked at, never compared nor audited.
     @MainActor private func lookAt(_ screen: String) {
         take(screen, into: "LOOKED_AT_DIR")
     }

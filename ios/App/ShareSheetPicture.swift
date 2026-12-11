@@ -2,8 +2,7 @@ import BoppinKit
 import SwiftUI
 
 /// How to share's picture: a music app's share sheet, with boppin's three entries marked lightly and every other one a
-/// shape without words, so only boppin's read as something to tap. Picked from four in a prototype
-/// (`prototype/how-to-share-picture-288`).
+/// shape without words, so only boppin's read as something to tap.
 struct ShareSheetPicture: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -128,15 +127,15 @@ struct ShareSheetPicture: View {
     }
 
     private static let musicApp = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.25, alpha: 1) : UIColor(white: 0.56, alpha: 1) })
-    private static let shape = Color.primary.opacity(0.10)
-    private static let faintShape = Color.primary.opacity(0.06)
+    fileprivate static let shape = Color.primary.opacity(0.10)
+    fileprivate static let faintShape = Color.primary.opacity(0.06)
     private static let edge = Color.primary.opacity(0.12)
 }
 
 private extension View {
     /// boppin's own entries: a faint tint and edge, enough to find them and no more.
     func marked(cornerRadius: CGFloat) -> some View {
-        background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.primary.opacity(0.10)))
+        background(ShareSheetPicture.faintShape, in: RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(ShareSheetPicture.shape))
     }
 }
