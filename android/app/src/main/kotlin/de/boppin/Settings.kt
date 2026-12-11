@@ -63,9 +63,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** The Saved music app, and the Worker's music apps once read, outliving the activity as the Paste box does. */
+/**
+ * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
+ * activity as the Paste box does.
+ */
 class SettingsModel(application: Application) : AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
+    val firstOpen = FirstOpen(application, saved)
     val musicApps = MusicAppsList(viewModelScope, BoppinApi(BuildConfig.API_BASE)::musicApps)
 }
 
@@ -93,7 +97,7 @@ class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend 
  * the boppin app.
  */
 @Composable
-fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
+fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShare: () -> Unit, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { musicApps.loadOnce() }
     if (picking) {
@@ -108,6 +112,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = BoppinColors.muted, fontSize = 17.sp)
         }
         HorizontalDivider(thickness = 1.dp, color = BoppinColors.line)
+        SettingsRow(stringResource(R.string.howToShare), onClick = openHowToShare) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
         SettingsRow(stringResource(R.string.version), onClick = null) {
