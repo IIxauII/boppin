@@ -23,9 +23,18 @@ struct ShareSheetPicture: View {
         .background(Self.musicApp)
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(Self.edge))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Texts.howToSharePicture())
-        .accessibilityAddTraits(.isImage)
+        // A picture, so its words grow only so far, as a screenshot's would: at the largest sizes "boppin" broke over
+        // two lines under its tile. The words under the picture say what it shows, and grow all the way.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        // Hidden, not only left out by `.ignore`: the audit still checked the words inside, as text of their own.
+        .accessibilityHidden(true)
+        .overlay {
+            Color.clear
+                .contentShape(Rectangle())
+                .accessibilityElement()
+                .accessibilityLabel(Texts.howToSharePicture())
+                .accessibilityAddTraits(.isImage)
+        }
     }
 
     private var header: some View {
@@ -53,6 +62,8 @@ struct ShareSheetPicture: View {
                     .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.black.opacity(0.15)))
                 Text(verbatim: "boppin")
                     .scaledFont(size: 11, relativeTo: .caption2)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .padding(6)
             .marked(cornerRadius: 18)
