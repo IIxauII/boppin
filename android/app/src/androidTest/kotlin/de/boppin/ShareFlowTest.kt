@@ -120,10 +120,7 @@ class ShareFlowTest {
         const val TAG = "ShareFlowTest"
     }
 
-    /**
-     * What `selector` finds once it stays put: the sheet slides as it grows after a scroll, and a tap where boppin was a
-     * moment before landed above the sheet and closed it.
-     */
+    /** What `selector` finds once it stays put: the sheet slides as it opens, and a tap goes where boppin was found. */
     private fun heldStill(selector: BySelector): UiObject2? {
         var last = device.findObject(selector)?.visibleBounds ?: return null
         repeat(20) {
