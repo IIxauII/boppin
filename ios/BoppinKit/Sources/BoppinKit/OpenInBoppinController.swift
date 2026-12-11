@@ -8,7 +8,7 @@ import UIKit
 /// Share card shows only to say "Something went wrong"; Close ends the action and the share sheet under it.
 @MainActor
 open class OpenInBoppinController: UIViewController {
-    private lazy var opening = OpenInBoppin { [weak self] state in self?.went(state) }
+    private lazy var opening = OpenInBoppin(changed: { [weak self] state in self?.went(state) })
     private let stage = ShareCardStage()
     private var shared: String?
     private var appearing = false
@@ -71,7 +71,9 @@ open class OpenInBoppinController: UIViewController {
                 end()
             }
         case .didNotOpen:
-            stage.up = true
+            if !leaving {
+                stage.up = true
+            }
         }
     }
 

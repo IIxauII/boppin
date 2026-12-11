@@ -1,3 +1,6 @@
+import BoppinKit
+import SwiftUI
+
 /// The Share card with no share sheet, for UI tests: a Screens run launches the boppin app with `-ShareCard <text>`,
 /// and it shows the card as the Share entry does for that text shared, against the stand-in, or with
 /// `-ShareCardDidNotOpen YES` as Open in boppin does when iOS didn't open the boppin app; over a still backdrop of its

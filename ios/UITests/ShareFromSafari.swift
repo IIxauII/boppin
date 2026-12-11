@@ -106,6 +106,15 @@ extension XCTestCase {
         tapUntilTheCardShows(action, in: safari)
     }
 
+    /// Taps Open in boppin, found by `openSafarisActionList`, which shows no card: tapped again, for the lost tap
+    /// `tapUntilTheCardShows` tells of, when the boppin app isn't in front within 10 s and the action is still uncovered.
+    @MainActor func tapTheOpeningAction(_ action: XCUIElement, opening app: XCUIApplication) {
+        action.tap()
+        if !app.wait(for: .runningForeground, timeout: 10) && action.exists && action.isHittable {
+            action.tap()
+        }
+    }
+
     /// On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again when
     /// the entry shows neither "bopping" nor the Second share sheet, and the entry is still uncovered. On the iPad the
     /// Share entry, open over the entry, didn't show either within 10 s, and a tap on the covered entry fails the test.

@@ -51,6 +51,9 @@ public struct ShareCardView: View {
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: leave)
+                // Clear while the card is down, as Open in boppin's is while iOS is asked: a tap on what looks like
+                // the share sheet would end the entry without a word.
+                .allowsHitTesting(stage.up)
                 .accessibilityHidden(true)
             if stage.up {
                 fitted
