@@ -60,6 +60,22 @@ jobs:
           echo "$SHA" > "$OUT/commit.txt"
           echo "Live test of $SHA against $BASE." | tee -a "$GITHUB_STEP_SUMMARY"
 
+      # A Screens run's build, so each launch starts past the first-open slides with no Saved music app and the
+      # Claimed link shows the Bop page rather than Auto-opening, but talking to boppin.de instead of the stand-in
+      # (BuildSettings in BoppinKit).
+      # Before the simulator boots, as in iOS Screens: beside a simulator just booted this build took a median
+      # of 9 minutes, and alone it takes under 2. So for any simulator, not the one booted below.
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$BASE"
+          BOPPIN_SCREENS_RUN=YES
+
       - name: Boot the simulator
         run: |
           xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
@@ -74,29 +90,16 @@ jobs:
           xcrun simctl bootstatus "$udid" -b
           echo "UDID=$udid" >> "$GITHUB_ENV"
 
-      # A Screens run's build, so each launch starts past the first-open slides with no Saved music app and the
-      # Claimed link shows the Bop page rather than Auto-opening, but talking to boppin.de instead of the stand-in
-      # (BuildSettings in BoppinKit).
-      - name: Build the boppin app and its UI tests
-        run: >-
-          xcodebuild build-for-testing
-          -project ios/Boppin.xcodeproj
-          -scheme Boppin
-          -configuration Debug
-          -destination "id=$UDID"
-          -derivedDataPath "$RUNNER_TEMP/DerivedData"
-          BOPPIN_API_BASE="$BASE"
-          BOPPIN_SCREENS_RUN=YES
-
       # TEST_RUNNER_ variables reach the UI tests without the prefix; LIVE is what lets LiveTests run.
+      # By the products' .xctestrun, as iOS Screens runs its tests: the build above names no simulator.
       - name: Live test
         run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
           TEST_RUNNER_LIVE=YES TEST_RUNNER_SCREENS_DIR="$OUT/screens" \
             xcodebuild test-without-building \
-            -project ios/Boppin.xcodeproj \
-            -scheme Boppin \
+            -xctestrun "$xctestrun" \
             -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -only-testing:UITests/LiveTests \
             -resultBundlePath "$OUT/Live.xcresult" | tee "$OUT/live.log"
 
