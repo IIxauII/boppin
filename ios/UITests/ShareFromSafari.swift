@@ -116,12 +116,12 @@ extension XCTestCase {
     }
 
     /// On iOS 26 a tap while the sheet still drew its apps' icons was lost, the sheet left as it was: tapped again when
-    /// the entry shows neither "bopping" nor the Second share sheet, and the entry is still uncovered. On the iPad the
+    /// the entry shows neither the waiting Share card's ✕ nor the Second share sheet, and the entry is still uncovered. On the iPad the
     /// Share entry, open over the entry, didn't show either within 10 s, and a tap on the covered entry fails the test.
     /// Its hittability isn't waited for: asked as the sheet goes, it fails the test too.
     @MainActor private func tapUntilTheCardShows(_ entry: XCUIElement, in safari: XCUIApplication) {
         entry.tap()
-        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "label == 'bopping' OR label CONTAINS 'boppin.de'")).firstMatch
+        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'shareCardWaitingClose' OR label CONTAINS 'boppin.de'")).firstMatch
         if !opened.waitForExistence(timeout: 10) && entry.exists && entry.isHittable {
             entry.tap()
         }
@@ -133,11 +133,12 @@ extension XCTestCase {
         safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
     }
 
-    /// The Second share sheet up within `wait`, its header naming `song` ("title · artist"), and no "bopping" left under it.
+    /// The Second share sheet up within `wait`, its header naming `song` ("title · artist"), and no waiting Share card
+    /// left under it.
     @MainActor func expectTheSecondShareSheet(naming song: String, within wait: TimeInterval, in safari: XCUIApplication) {
         XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: wait), "no Second share sheet with the short link")
         XCTAssertTrue(shareSheetHeader(naming: song, in: safari).waitForExistence(timeout: 5), "the Second share sheet's header doesn't name \(song)")
-        XCTAssertFalse(safari.staticTexts["bopping"].exists, "\"bopping\" stands under the Second share sheet")
+        XCTAssertFalse(safari.buttons["shareCardWaitingClose"].exists, "the waiting Share card stands under the Second share sheet")
     }
 
     /// A share sheet's header naming `song` ("title · artist"), the Bop page's or the Second share sheet's: no screen

@@ -200,13 +200,17 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// The Share card waiting past 2 s, then giving up at 15 s with Try again: the stand-in holds its answer 20 s.
-    @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
+    /// The Share card waiting shows its record and ✕ alone, also past 2 s, then gives up at 15 s with Try again: the
+    /// stand-in holds its answer 20 s.
+    @MainActor func testTheShareCardWaitingThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
-        // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
-        XCTAssertTrue(app.staticTexts["A music app is taking a while."].appears(within: answered), "no taking a while")
-        XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
-        XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
+        let waiting = waitingShareCard(in: app)
+        // A launch on a slow simulator can take most of the 15 s, so it is still waiting once its ✕ shows.
+        XCTAssertTrue(waiting.appears(within: answered), "no waiting Share card")
+        XCTAssertEqual(waiting.label, "Close", "the ✕ isn't read as Close")
+        // Past the 2 s that once brought a second line.
+        Thread.sleep(forTimeInterval: 3)
+        expectNoWords(on: app)
         capture("share-card-waiting", of: app)
 
         let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
@@ -218,7 +222,8 @@ final class ScreensTests: XCTestCase {
         if picturesOnly { return }
 
         tryAgain.tap()
-        XCTAssertTrue(app.staticTexts["bopping"].appears(within: 5), "Try again didn't bop again")
+        XCTAssertTrue(waiting.appears(within: 5), "Try again didn't bop again")
+        expectNoWords(on: app)
     }
 
     /// A refused share: its own text without "Paste a … song link", and Close alone.
@@ -246,15 +251,18 @@ final class ScreensTests: XCTestCase {
         capture("share-card-did-not-open", of: app)
     }
 
-    /// The Share card in German, taking a while, refused with Close alone, and saying the boppin app didn't open:
+    /// The Share card in German, waiting, refused with Close alone, and saying the boppin app didn't open:
     /// looked at, never compared.
     @MainActor func testTheShareCardInGerman() throws {
         try XCTSkipIf(largestText, "The Share card in German is left out of the largest text size pass")
         try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
 
         let waiting = shareCard("bop/v1/bops/answers-after-20-s", in: .german)
-        XCTAssertTrue(waiting.staticTexts["Eine Musik-App braucht gerade etwas länger."].appears(within: answered), "no taking a while in German")
-        XCTAssertTrue(waiting.buttons["Schließen"].exists, "the ✕ isn't read as Schließen")
+        let close = waitingShareCard(in: waiting)
+        XCTAssertTrue(close.appears(within: answered), "no waiting Share card in German")
+        XCTAssertEqual(close.label, "Schließen", "the ✕ isn't read as Schließen")
+        Thread.sleep(forTimeInterval: 3)
+        expectNoWords(on: waiting)
         lookAt("share-card-waiting-de")
         waiting.terminate()
 
@@ -272,6 +280,17 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(didNotOpen.staticTexts["Etwas ist schiefgelaufen"].appears(within: 10), "no Something went wrong in German")
         XCTAssertTrue(didNotOpen.buttons["Schließen"].exists, "no Close in German")
         lookAt("share-card-did-not-open-de")
+    }
+
+    /// The waiting Share card's ✕: its label, Close, is the refused card's Close too.
+    @MainActor private func waitingShareCard(in app: XCUIApplication) -> XCUIElement {
+        app.buttons["shareCardWaitingClose"]
+    }
+
+    /// No words on the Share card, which stands alone over its still backdrop: neither "bopping" nor a line at 2 s.
+    @MainActor private func expectNoWords(on app: XCUIApplication) {
+        let words = app.staticTexts.allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(words, [], "words on the waiting Share card")
     }
 
     /// The boppin app showing the Share card for a share of a link that names the stand-in's answer

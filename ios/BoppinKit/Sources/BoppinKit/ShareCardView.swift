@@ -23,6 +23,10 @@ public struct ShareCardView: View {
     let stage: ShareCardStage
     let leave: () -> Void
     @State private var dragged: CGFloat = 0
+    @State private var announced = 0
+
+    /// The waiting card's ✕, for UI tests to find.
+    public static let waitingClose = "shareCardWaitingClose"
 
     private static let dragToLeave: CGFloat = 60
 
@@ -66,6 +70,23 @@ public struct ShareCardView: View {
             }
         }
         .animation(.easeOut(duration: 0.25), value: stage.up)
+        .onAppear(perform: announce)
+        .onChange(of: stage.up, announce)
+        .onChange(of: told, announce)
+    }
+
+    private var told: [PasteBox.Told] {
+        if case .sharing(let card, _) = shows { card.told } else { [] }
+    }
+
+    /// The wait's words, which the card never shows, told as they come, once the card is up: before, they would be
+    /// read over the share sheet it opens from.
+    private func announce() {
+        guard stage.up else { return }
+        for told in told.dropFirst(announced) {
+            AccessibilityNotification.Announcement(Texts.spoken(told)).post()
+        }
+        announced = told.count
     }
 
     /// Only the card that fits is dragged down to leave: on the one that scrolls, at the largest text sizes, a finger
@@ -105,11 +126,10 @@ private struct Card: View {
         Group {
             switch shows {
             case .sharing(let card, let tryAgain):
-                switch card.state {
-                case .bopping, .takingAWhile, .handingOver:
-                    Waiting(takingAWhile: card.state == .takingAWhile, close: close)
-                case .refused(let refusal):
-                    RefusedOnTheCard(said: ShareCard.says(refusal), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                if let said = card.words() {
+                    RefusedOnTheCard(said: said, canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                } else {
+                    Waiting(close: close)
                 }
             case .didNotOpen:
                 RefusedOnTheCard(said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close)
@@ -133,53 +153,16 @@ private struct Card: View {
 }
 
 private struct Waiting: View {
-    let takingAWhile: Bool
     let close: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        // At the accessibility text sizes the words take the card's width under the record and the ✕: beside them,
-        // "bopping" was left too little to be whole.
-        if textSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    record
-                    Spacer(minLength: 0)
-                    closeButton
-                }
-                words
-            }
-            .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
-        } else {
-            HStack(spacing: 16) {
-                record
-                words
-                Spacer(minLength: 0)
-                closeButton
-            }
-            .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
+        HStack {
+            TurningRecord(playing: false, waiting: true)
+                .frame(width: 56, height: 56)
+            Spacer(minLength: 0)
+            closeButton
         }
-    }
-
-    private var record: some View {
-        TurningRecord(playing: true)
-            .frame(width: 56, height: 56)
-    }
-
-    private var words: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(Texts.pasteBoxBopping)
-                .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                .foregroundStyle(.muted)
-                .accessibilityAddTraits(.updatesFrequently)
-            if takingAWhile {
-                Text(Texts.takingAWhile)
-                    .scaledFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onAppear { AccessibilityNotification.Announcement(String(localized: Texts.takingAWhile)).post() }
-            }
-        }
+        .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
     }
 
     private var closeButton: some View {
@@ -192,6 +175,8 @@ private struct Waiting: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(Texts.close))
+        // What tells a UI test the card is waiting: its label, Close, is also the share sheet's own ✕.
+        .accessibilityIdentifier(ShareCardView.waitingClose)
     }
 }
 
