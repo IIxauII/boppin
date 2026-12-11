@@ -1,0 +1,44 @@
+{
+  "byHand": "FILMING for #313, removed before the PR is ready: a refusal held 2 s, for the iOS Motion workflow's refusal.",
+  "request": "POST /api/v1/bops",
+  "holdSeconds": 2,
+  "status": 422,
+  "body": {
+    "refusal": {
+      "code": "notASourceMusicApp",
+      "values": {
+        "musicApp": "Tidal"
+      },
+      "canRetry": false,
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          {
+            "id": "spotify",
+            "name": "Spotify"
+          },
+          {
+            "id": "apple",
+            "name": "Apple Music"
+          },
+          {
+            "id": "deezer",
+            "name": "Deezer"
+          },
+          {
+            "id": "audiomack",
+            "name": "Audiomack"
+          },
+          {
+            "id": "qqmusic",
+            "name": "QQ Music"
+          },
+          {
+            "id": "bandcamp",
+            "name": "Bandcamp"
+          }
+        ]
+      }
+    }
+  }
+}
