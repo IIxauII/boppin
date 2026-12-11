@@ -41,9 +41,9 @@ public final class ShareCard {
             self.artist = artist
         }
 
-        /// The Second share sheet's header, over the link's host. The system cuts a long one off.
+        /// The Second share sheet's header, over the link's host, worded as the Bop page's.
         public var header: String {
-            "\(title) · \(artist)"
+            PassOn.header(title: title, artist: artist)
         }
     }
 
