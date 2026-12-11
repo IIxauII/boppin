@@ -291,6 +291,26 @@ jobs:
       # controls the whole App Store Connect team, so the owner chose a certificate and a profile per bundle (#119, #283).
       # Each profile is matched to the boppin app, the Share entry or Share boppin link by the app ID it names, so their
       # names don't matter.
+      #
+      # Renewing them: the certificate and its profiles last a year, and this step warns 30 days before they end.
+      # The owner makes new ones on any machine with openssl and gh:
+      # 1. A key and a signing request: openssl req -new -newkey rsa:2048 -nodes -keyout distribution.key
+      #    -out distribution.csr -subj "/CN=boppin release"
+      # 2. Developer portal, Certificates › + › Apple Distribution: upload distribution.csr, download distribution.cer.
+      # 3. The certificate with its key, under a password you choose, in the older algorithms macOS's keychain reads:
+      #    openssl x509 -inform DER -in distribution.cer -out distribution.pem
+      #    openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
+      #      -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+      # 4. Identifiers: the App IDs boppin (Associated Domains on), boppin.share and boppin.share-link. Only then
+      #    Profiles › + › App Store Connect, once per App ID, with the new certificate: a profile keeps the App ID's
+      #    capabilities as they were when it was made. Download each.
+      # 5. Store each file as one line of base64 in the app-store environment (gh secret set asks for the password):
+      #    openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store
+      #    gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store
+      #    and each .mobileprovision the same way, as APP_STORE_PROFILE_APP, APP_STORE_PROFILE_SHARE and
+      #    APP_STORE_PROFILE_SHARE_LINK.
+      # 6. Keep distribution.p12 and its password in the password manager, delete the other files, and revoke the old
+      #    certificate once a release has signed with the new one.
       - name: Install the distribution certificate and the App Store profiles
         id: install
         env:
@@ -390,9 +410,9 @@ jobs:
             esac
             expires="$(plutil -extract ExpirationDate raw "$secrets/$name.plist")"
             expires_at="$(date -j -u -f '%Y-%m-%dT%H:%M:%SZ' "$expires" +%s)"
-            [ "$expires_at" -gt "$now" ] || { echo "::error::$name expired on $expires: renew it"; exit 1; }
+            [ "$expires_at" -gt "$now" ] || { echo "::error::$name expired on $expires: renew it as the comment over this step says"; exit 1; }
             if [ "$expires_at" -lt $((now + 30 * 86400)) ]; then
-              echo "::warning::$name expires on $expires: renew it and its certificate"
+              echo "::warning::$name expires on $expires: renew it and its certificate as the comment over this step says"
               echo "**Warning**: the profile for $id expires on $expires. Renew it and its certificate." >> "$GITHUB_STEP_SUMMARY"
             fi
             uuid="$(plutil -extract UUID raw "$secrets/$name.plist")"
@@ -405,7 +425,7 @@ jobs:
           # The certificate ends on its own day: a profile made again later in the year outlives it.
           if ! openssl x509 -inform DER -in "$secrets/certificate.der" -noout -checkend $((30 * 86400)) > /dev/null; then
             ends="$(openssl x509 -inform DER -in "$secrets/certificate.der" -noout -enddate || true)"
-            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles"
+            echo "::warning::APPLE_DISTRIBUTION_CERTIFICATE expires ($ends): renew it and its profiles as the comment over this step says"
             echo "**Warning**: the distribution certificate expires ($ends). Renew it and its profiles." >> "$GITHUB_STEP_SUMMARY"
           fi
           rm -rf "$secrets"
@@ -488,7 +508,7 @@ jobs:
           {
             if [ "$INSTALL" = failure ] || [ "$SIGNING" = failure ]; then
               echo "**Signing failed.** A missing, expired or mismatched certificate or profile is renewed and stored"
-              echo "again in the app-store environment."
+              echo "again as the comment over \"Install the distribution certificate and the App Store profiles\" says."
               echo
             fi
             if [ "$REVIEW" = failure ]; then
