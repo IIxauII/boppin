@@ -8,12 +8,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -62,7 +63,9 @@ class ShareFlowTest {
             assertNotNull("no Second share sheet", device.wait(Until.findObject(By.pkg("android")), ANSWER_TIMEOUT_MILLIS))
         }
         lookAt("share-second-sheet")
-        assertNull("boppin is offered in the Second share sheet", boppinInTheSheet())
+        // Anywhere in the sheet, the rows below the screen's edge too.
+        showMoreOfTheSheet()
+        assertFalse("boppin is offered in the Second share sheet", device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000))
     }
 
     /**
@@ -70,20 +73,29 @@ class ShareFlowTest {
      * twelfth of twelve on the Screens emulator.
      */
     private fun boppinInTheSheet(): UiObject2? {
+        device.wait(Until.hasObject(By.text(Boppin.NAME)), ANSWER_TIMEOUT_MILLIS)
         repeat(4) {
-            if (device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)) return heldStill(By.text(Boppin.NAME))
+            heldStill(By.text(Boppin.NAME))?.takeIf(::onScreen)?.let { return it }
             showMoreOfTheSheet()
         }
         return null
     }
 
+    /** The sheet holds its lower rows below the screen's edge: UiAutomator finds them there, where no tap reaches. */
+    private fun onScreen(label: UiObject2): Boolean {
+        val bounds = label.visibleBounds
+        return bounds.height() >= 20 && bounds.bottom <= device.displayHeight * 95 / 100
+    }
+
     /**
-     * Opens the sheet to its full height, and on to the apps below, with its own scroll action, as TalkBack does: a
-     * swipe of UiAutomator's, its scroll and a slow drag alike, moved nothing on the Screens emulator.
+     * Opens the sheet to its full height, and on to the apps below, with its own scroll action, as TalkBack does: no
+     * swipe to time against the sheet's animation.
      */
     private fun showMoreOfTheSheet() {
-        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return
-        scrollablesIn(root).forEach { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
+        val scrolled = instrumentation.uiAutomation.rootInActiveWindow?.let(::scrollablesIn).orEmpty()
+            .map { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
+        // A sheet that takes no scroll action is swiped, as a finger does.
+        if (true !in scrolled) device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
         device.waitForIdle()
     }
 
