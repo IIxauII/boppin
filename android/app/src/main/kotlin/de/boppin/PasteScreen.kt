@@ -2,7 +2,7 @@ package de.boppin
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -25,13 +26,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,14 +55,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,9 +92,11 @@ class PasteBoxModel : ViewModel() {
 }
 
 /**
- * The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top edge. A
- * paste lands the Maker on the bop's Bop page, never Auto-opened, and back returns to an empty box. The gear top-right
- * opens Settings, as the Bop page's footer does.
+ * The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the wordmark
+ * and the Settings gear. The box rides the keyboard, and the Suggestions, a Song search's note or a refusal's note open
+ * above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
+ * Auto-opened, and back returns to an empty box. The gear top-right opens Settings, as the Bop page's footer does. On
+ * the first open the slides come first.
  */
 @Composable
 fun PasteScreen(box: PasteBox, settings: SettingsModel) {
@@ -94,11 +104,24 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val panel by box.panel.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
     var inSettings by rememberSaveable { mutableStateOf(false) }
+    var howToShare by rememberSaveable { mutableStateOf(false) }
+    var slides by rememberSaveable { mutableStateOf(!settings.firstOpen.slidesShown) }
     // Settings takes the place of the screen it was opened from, and back returns to it as it was left: the Bop page
     // scrolled to the footer, More apps open or not.
     val bopPageState = rememberSaveableStateHolder()
+    if (slides) {
+        LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
+        FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
+        return
+    }
+    // Slide 1 alone, over Settings or the Bop page, which back and Done return to.
+    if (howToShare) {
+        BackHandler { howToShare = false }
+        HowToShareSlide(stringResource(R.string.done)) { howToShare = false }
+        return
+    }
     if (inSettings) {
-        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
+        SettingsScreen(settings.saved, settings.musicApps, openHowToShare = { howToShare = true }, onBack = { inSettings = false })
         return
     }
     val made = state as? PasteBox.State.Made
@@ -106,90 +129,129 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         BackHandler {
             text = ""
             box.leftBopPage()
+            // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
+            settings.firstOpen.answer(yes = false)
         }
         val saved by settings.saved.musicApp.collectAsState()
         bopPageState.SaveableStateProvider(made.bop.id) {
-            BopPage(made.bop, maker = true, saved = saved?.id, openSettings = { inSettings = true })
+            BopPage(
+                made.bop,
+                maker = true,
+                saved = saved?.id,
+                openSettings = { inSettings = true },
+                openHowToShare = { howToShare = true },
+                opened = settings.firstOpen::opened,
+                bottom = { NextTimeCard(settings.firstOpen) },
+            )
         }
         return
     }
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = 1000, delayMillis = 100, easing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f))) }
-    BoxWithConstraints(
-        // The keyboard covers the record rather than moving it.
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
-    ) {
-        val deck = Deck(maxWidth, maxHeight)
+    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = 1000, delayMillis = 100, easing = slideEasing)) }
+    val density = LocalDensity.current
+    val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
+    // as it rises, and only the box moves with it: the record stays where it rests.
+    val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(safe)) {
+        val layout = PasteScreenLayout(PasteScreenLayout.Screen(maxWidth, maxHeight), keyboard)
+        val record = layout.record
         // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens the column.
         TurningRecord(
             playing = state == PasteBox.State.Bopping,
             modifier =
                 Modifier
-                    .offset(x = maxWidth + (deck.x - maxWidth) * recordIn.value, y = deck.y)
+                    .offset(x = maxWidth + (record.x - maxWidth) * recordIn.value, y = record.y)
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .size(deck.diameter),
+                    .size(record.diameter),
         )
+        if (layout.topRowShown) {
+            Wordmark(layout)
+            // Over the corner, as on iOS, so Settings is there before the first paste.
+            IconButton(onClick = { inSettings = true }, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.GEAR)) {
+                Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
+            }
+        }
         Column(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
                     .widthIn(max = 600.dp)
-                    .fillMaxWidth()
-                    // The Suggestions stop above the keyboard, with a gap, as on boppin.de; the column stays put.
-                    .windowInsetsPadding(WindowInsets.ime)
-                    .padding(start = 20.dp, end = 20.dp, top = deck.contentTop, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(32.dp),
-        ) {
-            Image(
-                painter = painterResource(R.drawable.wordmark),
-                contentDescription = Boppin.NAME,
-                modifier = Modifier.widthIn(max = 220.dp).semantics { heading() },
-                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
-            )
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                PasteField(
-                    text = text,
-                    bopping = state == PasteBox.State.Bopping,
-                    onChange = { new ->
-                        val old = text
-                        text = new
-                        box.changed(old, new)
+                    .fillMaxSize()
+                    .padding(start = 20.dp, end = 20.dp, top = layout.suggestionsTop, bottom = layout.boxPadding)
+                    // Read after the wordmark and the gear, though it starts above the resting wordmark.
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 1f
                     },
-                    onGo = { box.submit(text) },
-                )
+            verticalArrangement = Arrangement.spacedBy(PasteScreenLayout.SUGGESTIONS_GAP, Alignment.Bottom),
+        ) {
+            val refused = state as? PasteBox.State.Refused
+            if (refused != null) {
+                // Scrolls where it doesn't fit, its end next to the box.
+                Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), reverseScrolling = true)) {
+                    RefusalNote(refused.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain)
+                }
+            } else {
                 SuggestionsPanel(panel, pick = box::pick, modifier = Modifier.weight(1f, fill = false))
-                (state as? PasteBox.State.Refused)?.let { RefusalNote(it.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain) }
             }
-        }
-        // Over the corner, as on iOS, so Settings is there before the first paste.
-        IconButton(onClick = { inSettings = true }, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(48.dp)) {
-            Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
+            PasteField(
+                text = text,
+                bopping = state == PasteBox.State.Bopping,
+                onChange = { new ->
+                    val old = text
+                    text = new
+                    box.changed(old, new)
+                },
+                onGo = { box.submit(text) },
+                // TalkBack reads the box, then the best match next to it, going up.
+                modifier =
+                    Modifier.semantics {
+                        isTraversalGroup = true
+                        traversalIndex = -1f
+                    },
+            )
         }
     }
 }
 
-/**
- * Where boppin.de puts its record on a phone (`.deck` in ../website/src/styles.ts): under the Paste box, a third of
- * it past the right edge, its foot clear of the bottom, and the box lifted to sit on its top edge.
- */
-private class Deck(screenWidth: Dp, screenHeight: Dp) {
-    val diameter: Dp = maxOf(280.dp, minOf(screenWidth * 1.3f, 760.dp, screenHeight - 340.dp))
-    val x: Dp = screenWidth - diameter * 0.7f
-    val y: Dp = screenHeight - 64.dp - diameter
-    val contentTop: Dp = maxOf(24.dp, y - 170.dp)
+/** The wordmark, at its rest above the record or small in the top row beside the gear while the keyboard is up. */
+@Composable
+private fun BoxWithConstraintsScope.Wordmark(layout: PasteScreenLayout) {
+    val motion = tween<Dp>(durationMillis = 450, easing = slideEasing)
+    val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
+    val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")
+    Image(
+        painter = painterResource(R.drawable.wordmark),
+        contentDescription = Boppin.NAME,
+        modifier =
+            Modifier
+                .align(Alignment.TopCenter)
+                .width(width)
+                .centredAt(center)
+                .testTag("wordmark")
+                .semantics { heading() },
+        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+    )
 }
+
+/** Places what it modifies with its middle [y] below the top it would otherwise have. */
+private fun Modifier.centredAt(y: Dp): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) { placeable.place(0, y.roundToPx() - placeable.height / 2) }
+    }
 
 /** boppin.de's `.field`: the box, with "bopping" in it while a paste converts. */
 @Composable
-private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Unit, onGo: () -> Unit) {
+private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, modifier: Modifier = Modifier) {
     val ink = MaterialTheme.colorScheme.onBackground
     val shape = RoundedCornerShape(16.dp)
     Row(
         modifier =
-            Modifier
+            modifier
                 .fillMaxWidth()
                 // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
                 .background(MaterialTheme.colorScheme.background, shape)
@@ -233,7 +295,7 @@ private fun PasteField(text: String, bopping: Boolean, onChange: (String) -> Uni
     }
 }
 
-/** boppin.de's `.error` under the box, with Try again only where trying again can help. */
+/** boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help. */
 @Composable
 private fun RefusalNote(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
