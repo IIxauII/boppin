@@ -8,12 +8,12 @@ import UIKit
 /// custom push can be written, so the push stays iOS's slide, and the record is drawn over it everywhere but where the
 /// sleeve shows, so it reads as behind it.
 ///
-/// The landing counts from the push's first frame, which the sleeve's probe reports, not from the bop's answer: the
-/// main thread has stood still for most of a second between the two while the Bop page was built. The record moves on
-/// Core Animation's clock, and the hole the sleeve makes moves with the push itself where iOS lets an animation run
-/// alongside it, so a busy main thread can put neither the record nor the hole behind; else the hole follows the
-/// sleeve frame by frame, which a busy main thread lets fall behind, the record in front of the cover for a frame or
-/// two. The turning is SwiftUI's, on the main thread: it can stop while the page is built.
+/// The landing counts from when the sleeve's probe comes into the window, early in the push, not from the bop's
+/// answer: the main thread has stood still for most of a second between the two while the Bop page was built. The
+/// record moves on Core Animation's clock, and the hole the sleeve makes moves by copies of the push's own animation,
+/// so a busy main thread can put neither the record nor the hole behind; where no animation is found the hole follows
+/// the sleeve frame by frame, which a busy main thread lets fall behind, the record in front of the cover for a frame
+/// or two. The turning is SwiftUI's, on the main thread: it can stop while the page is built.
 @MainActor @Observable
 final class RecordFlight {
     /// The record above the navigation is the Bop page's record for now: the page hides its own.
@@ -41,7 +41,6 @@ final class RecordFlight {
     @ObservationIgnored private var leftmost = CGFloat.infinity
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var flights = 0
-    @ObservationIgnored private var holeChecked = false
     private let ticker = Ticker()
     private static let log = Logger(subsystem: "de.boppin", category: "record")
 
@@ -60,7 +59,6 @@ final class RecordFlight {
         measured = 0
         pushEnded = false
         holeMovesWithThePush = false
-        holeChecked = false
         leftmost = .infinity
         flying = true
         drawn = true
@@ -82,25 +80,31 @@ final class RecordFlight {
         // Where BoppinKit places the sleeve, not where it measures in this frame: its page isn't laid out under the
         // navigation bar yet, and the filming had the record aim some 100 points above it. Nor a frame later: the
         // main thread builds the page all through the push, and the filming had the record wait, whole, over the
-        // cover. The page comes in from the right edge.
+        // cover.
         let resting = sleeve
         let start = CACurrentMediaTime()
         landingStarted = start
         lastResting = nil
         measured = 0
         view.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: start)
-        view.cutHole(at: resting.offsetBy(dx: probe.window?.bounds.width ?? 0, dy: 0))
+        // The sleeve's view comes into the window frames after its page, the push already under way: an animation
+        // run alongside the push from here had the hole trail the sleeve, the record over the cover. The push's own
+        // animation, copied, moves the hole exactly as the page, on Core Animation's clock.
+        view.cutHole(at: resting)
+        let sliding = Self.slidingLayer(of: probe)
+        holeMovesWithThePush = view.slideHole(like: sliding)
+        if !holeMovesWithThePush { view.cutHole(at: Self.shownFrame(of: probe)) }
         if let coordinator = probe.owningController?.transitionCoordinator {
             let flight = flights
-            holeMovesWithThePush = coordinator.animate(alongsideTransition: { _ in
-                view.cutHole(at: resting)
-            }, completion: { [weak self] context in
+            _ = coordinator.animate(alongsideTransition: nil) { [weak self] context in
                 guard let self, flight == self.flights else { return }
                 self.pushEnded = true
                 if context.isCancelled { self.end() }
-            })
+            }
+        } else {
+            pushEnded = true
         }
-        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
+        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public), as \(String(describing: sliding?.delegate.map { type(of: $0) }), privacy: .public) \((sliding?.animationKeys() ?? []).joined(separator: " "), privacy: .public)")
     }
 
     private func tick() {
@@ -115,15 +119,6 @@ final class RecordFlight {
             return
         }
         let shown = Self.shownFrame(of: probe)
-        // An alongside animation added once the push already runs may be applied at once, unanimated: the hole would
-        // wait at the sleeve's rest while the sleeve still slides. The frames then say where the sleeve is.
-        if holeMovesWithThePush, !holeChecked, CACurrentMediaTime() - started > 0.05 {
-            holeChecked = true
-            if !pushEnded, view?.holeIsAnimating == false {
-                holeMovesWithThePush = false
-                Self.log.notice("the hole wasn't animated with the push: it follows the sleeve frame by frame")
-            }
-        }
         if !holeMovesWithThePush { view?.cutHole(at: shown) }
         leftmost = min(leftmost, shown.minX)
         let resting = Self.restingFrame(of: probe)
@@ -135,6 +130,7 @@ final class RecordFlight {
             sleeve = resting
             view?.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: started)
             holeMovesWithThePush = false
+            view?.stopSlidingHole()
             Self.log.notice("re-aimed at \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide")
         }
         let elapsed = CACurrentMediaTime() - started
@@ -162,6 +158,18 @@ final class RecordFlight {
             self.drawn = false
             self.view?.hide()
         }
+    }
+
+    /// The layer the push slides the sleeve's page with: the page's, or one around it in the navigation.
+    private static func slidingLayer(of probe: UIView) -> CALayer? {
+        guard let navigation = probe.owningController?.navigationController,
+              let page = navigation.topViewController?.view else { return nil }
+        var view: UIView? = page
+        while let current = view, current !== navigation.view {
+            if FlightView.slides(current.layer) { return current.layer }
+            view = current.superview
+        }
+        return nil
     }
 
     private static func near(_ one: CGRect, _ other: CGRect) -> Bool {
@@ -222,8 +230,30 @@ final class FlightView: UIView {
         holeMask.frame = clip.bounds
     }
 
-    var holeIsAnimating: Bool {
-        bars.contains { !($0.layer.animationKeys() ?? []).isEmpty }
+    /// The layer moves by an animation of its place: a page the push slides.
+    static func slides(_ layer: CALayer) -> Bool {
+        (layer.animationKeys() ?? []).contains { key in
+            guard let path = (layer.animation(forKey: key) as? CAPropertyAnimation)?.keyPath else { return false }
+            return path.hasPrefix("position") || path.hasPrefix("transform")
+        }
+    }
+
+    /// Moves the hole as `layer` moves, by copies of its animations, their times kept: the page and the hole each lie
+    /// on the whole screen, so the same values move both alike. False when nothing moves it.
+    func slideHole(like layer: CALayer?) -> Bool {
+        stopSlidingHole()
+        guard let layer, Self.slides(layer) else { return false }
+        for key in layer.animationKeys() ?? [] {
+            guard let animation = layer.animation(forKey: key) as? CAPropertyAnimation, let path = animation.keyPath,
+                  path.hasPrefix("position") || path.hasPrefix("transform"),
+                  let copy = animation.copy() as? CAAnimation else { continue }
+            holeMask.layer.add(copy, forKey: "push-\(key)")
+        }
+        return true
+    }
+
+    func stopSlidingHole() {
+        holeMask.layer.removeAllAnimations()
     }
 
     /// Where the record is when the bop lands, whole, before the sleeve shows.
@@ -261,25 +291,27 @@ final class FlightView: UIView {
         }
     }
 
-    /// Hides the record inside `hole`, in the window's points; `.zero` hides it nowhere.
+    /// Hides the record inside `hole`, in the window's points; `.zero` hides it nowhere. The bars reach two screens
+    /// past each edge, to cover the screen while the push still carries the mask off it.
     func cutHole(at hole: CGRect) {
-        let size = bounds.size
+        let reach = max(bounds.width, bounds.height) * 2
+        let all = bounds.insetBy(dx: -reach, dy: -reach)
         guard hole.width > 0 else {
-            bars[0].frame = CGRect(origin: .zero, size: size)
+            bars[0].frame = all
             for bar in bars.dropFirst() { bar.frame = .zero }
             return
         }
         let inside = convert(hole, from: nil)
-        bars[0].frame = CGRect(x: 0, y: 0, width: size.width, height: max(0, inside.minY))
-        bars[1].frame = CGRect(x: 0, y: inside.maxY, width: size.width, height: max(0, size.height - inside.maxY))
-        bars[2].frame = CGRect(x: 0, y: inside.minY, width: max(0, inside.minX), height: inside.height)
-        bars[3].frame = CGRect(x: inside.maxX, y: inside.minY, width: max(0, size.width - inside.maxX), height: inside.height)
+        bars[0].frame = CGRect(x: all.minX, y: all.minY, width: all.width, height: inside.minY - all.minY)
+        bars[1].frame = CGRect(x: all.minX, y: inside.maxY, width: all.width, height: all.maxY - inside.maxY)
+        bars[2].frame = CGRect(x: all.minX, y: inside.minY, width: inside.minX - all.minX, height: inside.height)
+        bars[3].frame = CGRect(x: inside.maxX, y: inside.minY, width: all.maxX - inside.maxX, height: inside.height)
     }
 
     func hide() {
         isHidden = true
         host.view.layer.removeAllAnimations()
-        for bar in bars { bar.layer.removeAllAnimations() }
+        stopSlidingHole()
     }
 
     private static func center(of place: PasteScreenLayout.Record) -> CGPoint {
