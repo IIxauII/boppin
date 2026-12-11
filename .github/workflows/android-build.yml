@@ -39,7 +39,8 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.android }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      # The PR merged into its base, as GitHub checks it out by default (on main, the merge itself), with the
+      # history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -49,16 +50,16 @@ jobs:
       # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
       # From the merge's first parent, as the iOS Build workflow asks it and says why. On main that is the
       # commit before the merge: PRs are squashed, so a merge is one commit.
-      - name: Whether the PR affects the Android boppin app
+      - name: Whether the change affects the Android boppin app
         id: affected
         run: |
           # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
           android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
           echo "android=$android" >> "$GITHUB_OUTPUT"
           if [ "$android" = true ]; then
-            echo "Building: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Building: this change affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           else
-            echo "Not built: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Not built: nothing in this change reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
   build:
@@ -120,13 +121,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The build passed, or the PR doesn't affect the Android boppin app
+      - name: The build passed, or the change doesn't affect the Android boppin app
         env:
           AFFECTED: ${{ needs.affected.result }}
           ANDROID: ${{ needs.affected.outputs.android }}
           BUILD: ${{ needs.build.result }}
         run: |
-          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the PR affects the Android boppin app ended in $AFFECTED"; exit 1; }
+          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the change affects the Android boppin app ended in $AFFECTED"; exit 1; }
           if [ "$ANDROID" = true ]; then
             [ "$BUILD" = success ] || { echo "::error::Building the Android boppin app ended in $BUILD"; exit 1; }
           else
