@@ -32,8 +32,10 @@ final class RecordFlight {
     @ObservationIgnored private weak var probe: UIView?
     @ObservationIgnored private var began = Date.distantPast
     @ObservationIgnored private var landingStarted: CFTimeInterval?
-    /// Where the sleeve was measured to rest on the frame before: the landing waits until two frames agree.
+    /// Where the sleeve was measured to rest on the frame before, and on how many frames: the landing waits until two
+    /// frames agree, or for ten at most.
     @ObservationIgnored private var lastResting: CGRect?
+    @ObservationIgnored private var measured = 0
     @ObservationIgnored private var pushEnded = false
     @ObservationIgnored private var holeMovesWithThePush = false
     @ObservationIgnored private var leftmost = CGFloat.infinity
@@ -54,6 +56,7 @@ final class RecordFlight {
         began = Date()
         landingStarted = nil
         lastResting = nil
+        measured = 0
         pushEnded = false
         holeMovesWithThePush = false
         holeChecked = false
@@ -71,21 +74,27 @@ final class RecordFlight {
     func sleeveShowed(_ probe: UIView) {
         self.probe = probe
         lastResting = nil
+        measured = 0
     }
 
     private func startLanding() {
         guard let probe, let view, landingStarted == nil else { return }
         let resting = Self.restingFrame(of: probe)
         // In the frame the sleeve comes into the window its page isn't laid out under the navigation bar yet: the
-        // filming had the record aim some 100 points above the sleeve. The next frames try again.
-        guard resting.width > 0, resting == lastResting else {
+        // filming had the record aim some 100 points above the sleeve. The next frames measure again, the record
+        // hidden where the sleeve already is. Once the measures kept moving for seconds: ten frames are the most.
+        view.cutHole(at: Self.shownFrame(of: probe))
+        measured += 1
+        let settled = lastResting.map {
+            abs($0.minX - resting.minX) < 1 && abs($0.minY - resting.minY) < 1 && abs($0.width - resting.width) < 1
+        } ?? false
+        guard resting.width > 0, settled || measured >= 10 else {
             lastResting = resting
             return
         }
         let start = CACurrentMediaTime()
         landingStarted = start
         view.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: start)
-        view.cutHole(at: Self.shownFrame(of: probe))
         if let coordinator = probe.owningController?.transitionCoordinator {
             let flight = flights
             holeMovesWithThePush = coordinator.animate(alongsideTransition: { _ in
@@ -96,7 +105,7 @@ final class RecordFlight {
                 if context.isCancelled { self.end() }
             })
         }
-        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
+        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, measured on \(self.measured, privacy: .public) frames, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
     }
 
     private func tick() {
