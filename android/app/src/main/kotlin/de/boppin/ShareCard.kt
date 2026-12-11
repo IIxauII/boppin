@@ -62,9 +62,9 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) 
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.25f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close)
-                // Close and Back say the same to a screen reader.
-                .clearAndSetSemantics {},
+                // Before the tap, so it clears the tap's semantics too: Close and Back say the same to a screen reader.
+                .clearAndSetSemantics {}
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close),
         )
         val shape = RoundedCornerShape(CORNER)
         Box(

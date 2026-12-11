@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -67,7 +68,7 @@ class ShareEntryScreensTest {
     }
 
     /**
-     * The record turning and Close, and no words: the record tells a screen reader "bopping". The stand-in holds the
+     * The record turning and Close, and no words: the record tells a screen reader the wait. The stand-in holds the
      * answer 20 s, so the picture is taken well before the give-up at 15 s. Close then ends the Share entry, and the
      * music app is back, here the screen the test started from: nothing of boppin's stays open.
      */
@@ -75,7 +76,7 @@ class ShareEntryScreensTest {
     @LargestText
     fun theShareEntryWaiting() {
         share("bop/v1/bops/answers-after-20-s")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilAtLeastOneExists(waiting, ANSWER_TIMEOUT_MILLIS)
         compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).assertCountEquals(0)
         compose.capture("share-entry-wait")
         if (picturesOnly) return
@@ -88,7 +89,7 @@ class ShareEntryScreensTest {
     fun backEndsTheShareEntry() {
         if (picturesOnly) return
         share("bop/v1/bops/answers-after-20-s")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilAtLeastOneExists(waiting, ANSWER_TIMEOUT_MILLIS)
         UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         assertTheShareEntryEnded()
     }
@@ -116,6 +117,12 @@ class ShareEntryScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("share-entry-refusal-try-again")
     }
+
+    /**
+     * The record telling the wait, either line: the wait starts as the activity does, and the emulator has shown the
+     * window only 2 s later, when the record had moved on to the second.
+     */
+    private val waiting = hasTestTag("record") and (hasContentDescription("bopping") or hasContentDescription("A music app is taking a while."))
 
     /** Starts the Share entry as a music app's share sheet does, with what the music app shares. */
     private fun share(answer: String) {
