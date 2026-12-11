@@ -2,7 +2,8 @@ import UIKit
 import XCTest
 
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
-/// references `references.txt` names. A screen added to the app gets a `capture` here.
+/// references `references.txt` names. A screen added to the app gets a `capture` here. A test waits for an
+/// element with `appears(within:)` (`UITests/Appears.swift`), not `waitForExistence`, which looks less often.
 ///
 /// On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does in dark what it
 /// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and

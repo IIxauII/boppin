@@ -219,7 +219,7 @@ jobs:
           # file when it starts and leaves the services it names off: the job took 22 minutes in place of 34,
           # with every screen the same as its reference (11 Dec 2026). The file is on the Mac, outside the
           # simulator's own folder. The names are from the MIT-licensed simslim's lists (MobAI-App/simslim),
-          # without its Safari and App Store ones.
+          # without its Safari and App Store ones; its licence is in ios/simulator-services-off.LICENSE.
           if [ "$SERVICES" = off ]; then
             store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
             mkdir -p "$store"
