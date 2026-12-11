@@ -1,5 +1,8 @@
 package de.boppin
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -14,8 +17,8 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * The Paste box on the boppin app's first screen: where a paste has got to, and what shows under it while a person
- * types. The text field keeps its own text and tells the box each change, as a person makes it. A paste lands the Maker
+ * The Paste box on the boppin app's first screen: what it holds, where a paste has got to, and what shows by it while a
+ * person types. The text field shows [text] and tells the box each change, as a person makes it. A paste lands the Maker
  * on the bop's Bop page, never Auto-opened, and while its look runs, `liveBop` fills it with each real link as it is
  * found, until the Maker leaves it. Typed words are never logged.
  */
@@ -71,6 +74,10 @@ class PasteBox(
 
     private class Asking(val words: String, val job: Job)
 
+    /** Compose's state, not a flow: the text field reads it back in the same frame, or the keyboard's edits jump. */
+    var text by mutableStateOf("")
+        private set
+
     private val current = MutableStateFlow<State>(State.Ready)
     val state: StateFlow<State> = current.asStateFlow()
 
@@ -97,8 +104,10 @@ class PasteBox(
      * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3 letters
      * (`../libs/paste/cases/song-search-letters.json`).
      */
-    fun changed(old: String, new: String) {
+    fun changed(new: String) {
+        val old = text
         if (current.value == State.Bopping || old == new) return
+        text = new
         if (current.value is State.Refused) current.value = State.Ready
         val trimmed = new.trim()
         when (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new))) {
@@ -127,7 +136,7 @@ class PasteBox(
     }
 
     /** Return on the keyboard. A link bops; words are never pasted, only a Suggestion picked from them, so Return asks for them at once, or says what the box needs. */
-    fun submit(text: String) {
+    fun submit() {
         if (current.value == State.Bopping) return
         val trimmed = text.trim()
         if (PasteBoxRules.isLink(trimmed)) return bop(text)
@@ -149,7 +158,9 @@ class PasteBox(
         if (canTryAgain) bop(paste)
     }
 
+    /** Back from the Bop page: an empty box. */
     fun leftBopPage() {
+        text = ""
         listening?.cancel()
         listening = null
         current.value = State.Ready

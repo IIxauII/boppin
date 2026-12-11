@@ -102,7 +102,6 @@ class PasteBoxModel : ViewModel() {
 fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val state by box.state.collectAsState()
     val panel by box.panel.collectAsState()
-    var text by rememberSaveable { mutableStateOf("") }
     var inSettings by rememberSaveable { mutableStateOf(false) }
     var howToShare by rememberSaveable { mutableStateOf(false) }
     var slides by rememberSaveable { mutableStateOf(!settings.firstOpen.slidesShown) }
@@ -127,7 +126,6 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val made = state as? PasteBox.State.Made
     if (made != null) {
         BackHandler {
-            text = ""
             box.leftBopPage()
             // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
             settings.firstOpen.answer(yes = false)
@@ -198,14 +196,10 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 SuggestionsPanel(panel, pick = box::pick, modifier = Modifier.weight(1f, fill = false))
             }
             PasteField(
-                text = text,
+                text = box.text,
                 bopping = state == PasteBox.State.Bopping,
-                onChange = { new ->
-                    val old = text
-                    text = new
-                    box.changed(old, new)
-                },
-                onGo = { box.submit(text) },
+                onChange = box::changed,
+                onGo = box::submit,
                 // TalkBack reads the box, then the best match next to it, going up.
                 modifier =
                     Modifier.semantics {

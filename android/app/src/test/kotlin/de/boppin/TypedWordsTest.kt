@@ -41,9 +41,8 @@ class TypedWordsTest {
                 val box = PasteBox(this, makeBop = api::makeBop, liveBop = { emptyFlow() }, suggest = api::suggestions)
                 var text = ""
                 for (letter in WORDS) {
-                    val old = text
                     text += letter
-                    box.changed(old, text)
+                    box.changed(text)
                 }
                 val songs = withTimeout(10.seconds) { box.panel.first { it is PasteBox.Panel.Songs } } as PasteBox.Panel.Songs
                 box.pick(songs.songs.first().link)
