@@ -25,9 +25,6 @@ public struct ShareCardView: View {
     @State private var dragged: CGFloat = 0
     @State private var announced = 0
 
-    /// The waiting card's ✕, for UI tests to find.
-    public static let waitingClose = "shareCardWaitingClose"
-
     private static let dragToLeave: CGFloat = 60
 
     /// The Share entry's and Share boppin link's card, while the bop is made or to say why it can't be.
@@ -75,16 +72,23 @@ public struct ShareCardView: View {
         .onChange(of: told, announce)
     }
 
+    private var card: ShareCard? {
+        if case .sharing(let card, _) = shows { card } else { nil }
+    }
+
     private var told: [PasteBox.Told] {
-        if case .sharing(let card, _) = shows { card.told } else { [] }
+        card?.told ?? []
     }
 
     /// The wait's words, which the card never shows, told as they come, once the card is up: before, they would be
-    /// read over the share sheet it opens from.
+    /// read over the share sheet it opens from. A wait that ended before then is told nothing: its refusal says itself
+    /// as it shows, and "bopping" would talk over it.
     private func announce() {
         guard stage.up else { return }
-        for told in told.dropFirst(announced) {
-            AccessibilityNotification.Announcement(Texts.spoken(told)).post()
+        if card?.state == .bopping {
+            for told in told.dropFirst(announced) {
+                AccessibilityNotification.Announcement(Texts.spoken(told)).post()
+            }
         }
         announced = told.count
     }
@@ -175,8 +179,9 @@ private struct Waiting: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(Texts.close))
-        // What tells a UI test the card is waiting: its label, Close, is also the share sheet's own ✕.
-        .accessibilityIdentifier(ShareCardView.waitingClose)
+        // What tells a UI test the card is waiting: its label, Close, is also the refused card's Close and the share
+        // sheet's own ✕.
+        .accessibilityIdentifier("share-card-waiting-close")
     }
 }
 

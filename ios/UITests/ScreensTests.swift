@@ -205,11 +205,13 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheShareCardWaitingThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
         let waiting = waitingShareCard(in: app)
-        // A launch on a slow simulator can take most of the 15 s, so it is still waiting once its ✕ shows.
         XCTAssertTrue(waiting.appears(within: answered), "no waiting Share card")
         XCTAssertEqual(waiting.label, "Close", "the ✕ isn't read as Close")
-        // Past the 2 s that once brought a second line.
+        expectNoWords(on: app)
+        // The wait starts as the card shows, however slow the launch: 3 s on is past the 2 s a screen reader is told
+        // more, and far from the give-up.
         Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(waiting.exists, "the card stopped waiting within 3 s")
         expectNoWords(on: app)
         capture("share-card-waiting", of: app)
 
@@ -262,6 +264,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(close.appears(within: answered), "no waiting Share card in German")
         XCTAssertEqual(close.label, "Schließen", "the ✕ isn't read as Schließen")
         Thread.sleep(forTimeInterval: 3)
+        XCTAssertTrue(close.exists, "the card stopped waiting within 3 s")
         expectNoWords(on: waiting)
         lookAt("share-card-waiting-de")
         waiting.terminate()
@@ -280,11 +283,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(didNotOpen.staticTexts["Etwas ist schiefgelaufen"].appears(within: 10), "no Something went wrong in German")
         XCTAssertTrue(didNotOpen.buttons["Schließen"].exists, "no Close in German")
         lookAt("share-card-did-not-open-de")
-    }
-
-    /// The waiting Share card's ✕: its label, Close, is the refused card's Close too.
-    @MainActor private func waitingShareCard(in app: XCUIApplication) -> XCUIElement {
-        app.buttons["shareCardWaitingClose"]
     }
 
     /// No words on the Share card, which stands alone over its still backdrop: neither "bopping" nor a line at 2 s.

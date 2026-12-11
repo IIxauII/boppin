@@ -7,7 +7,7 @@ import Observation
 @MainActor @Observable
 public final class ShareCard {
     public enum State: Equatable, Sendable {
-        /// The record turning at the wait's speed and the ✕, with no words: the wait looks as every other does.
+        /// Shows no words, so every wait looks alike.
         case bopping
         case refused(Refusal)
         case handingOver(HandOver)
@@ -69,7 +69,7 @@ public final class ShareCard {
         state.refusal?.canRetry ?? false
     }
 
-    /// The words the card shows: a refusal's alone, never the wait's.
+    /// A refusal's words alone: the wait's are only told (`told`).
     public func words(locale: Locale = .current) -> String? {
         state.refusal.map { Self.says($0, locale: locale) }
     }

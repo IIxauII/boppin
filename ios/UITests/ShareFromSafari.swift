@@ -121,10 +121,16 @@ extension XCTestCase {
     /// Its hittability isn't waited for: asked as the sheet goes, it fails the test too.
     @MainActor private func tapUntilTheCardShows(_ entry: XCUIElement, in safari: XCUIApplication) {
         entry.tap()
-        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'shareCardWaitingClose' OR label CONTAINS 'boppin.de'")).firstMatch
+        let opened = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == %@ OR label CONTAINS 'boppin.de'", waitingShareCardClose)).firstMatch
         if !opened.waitForExistence(timeout: 10) && entry.exists && entry.isHittable {
             entry.tap()
         }
+    }
+
+    /// The waiting Share card's ✕, which the card's view names for UI tests: its label, Close, is also the refused
+    /// card's Close and the share sheet's own ✕.
+    @MainActor func waitingShareCard(in app: XCUIApplication) -> XCUIElement {
+        app.buttons[waitingShareCardClose]
     }
 
     /// The Second share sheet: only it shows boppin.de, as the host of the short link it holds. The first shows the
@@ -138,7 +144,7 @@ extension XCTestCase {
     @MainActor func expectTheSecondShareSheet(naming song: String, within wait: TimeInterval, in safari: XCUIApplication) {
         XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: wait), "no Second share sheet with the short link")
         XCTAssertTrue(shareSheetHeader(naming: song, in: safari).waitForExistence(timeout: 5), "the Second share sheet's header doesn't name \(song)")
-        XCTAssertFalse(safari.buttons["shareCardWaitingClose"].exists, "the waiting Share card stands under the Second share sheet")
+        XCTAssertFalse(waitingShareCard(in: safari).exists, "the waiting Share card stands under the Second share sheet")
     }
 
     /// A share sheet's header naming `song` ("title · artist"), the Bop page's or the Second share sheet's: no screen
@@ -146,6 +152,8 @@ extension XCTestCase {
     @MainActor func shareSheetHeader(naming song: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", song)).firstMatch
     }
+
+    private var waitingShareCardClose: String { "share-card-waiting-close" }
 
     private static var boppinInTheSheet: NSPredicate { NSPredicate(format: "label == 'boppin'") }
 }
