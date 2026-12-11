@@ -53,6 +53,14 @@ class ShareEntryScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
+    /** As `ScreensTest`'s: without the largest text set on the emulator, the pass would check the default size and pass. */
+    @Before
+    fun theEmulatorIsAtTheLargestText() {
+        if (!largestText) return
+        val fontScale = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale
+        check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
+    }
+
     @After
     fun endTheShare() {
         scenario?.close()
@@ -76,7 +84,6 @@ class ShareEntryScreensTest {
         assertTheShareEntryEnded()
     }
 
-    /** Back during the wait ends the Share entry as Close does. */
     @Test
     fun backEndsTheShareEntry() {
         if (picturesOnly) return

@@ -54,8 +54,9 @@ follows `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.
 its refusal: what holds at a given moment, the 2 s, the 15 s and the record's three speeds. The website's
 tests follow its cases for a paste and a pick, Back among them as a page the browser's cache brings back;
 boppin.de has no Claimed-link wait. The Android boppin app's tests (`TheWaitTest.kt`) follow its cases for a
-paste and a pick, Back among them as the system's Back; its Claimed-link wait comes with Claimed links. The iOS
-boppin app's tests don't follow it yet.
+paste and a pick, Back among them as the system's Back; its Claimed-link wait comes with Claimed links. Its Share
+entry waits on the same clock (`Wait.kt`), tested on its own in `ShareEntryTest.kt`: the cases pin no share. The
+iOS boppin app's tests don't follow it yet.
 
 ## Develop
 

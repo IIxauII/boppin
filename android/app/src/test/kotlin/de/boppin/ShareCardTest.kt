@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,7 +46,6 @@ class ShareCardTest {
             BoppinTheme {
                 ShareCard(
                     state = state,
-                    canTryAgain = (state as? ShareEntry.State.Refused)?.refusal?.canRetry == true,
                     tryAgain = { triedAgain++ },
                     close = { closed++ },
                 )
@@ -83,6 +83,20 @@ class ShareCardTest {
         compose.onAllNodesWithText("Try again").assertCountEquals(0)
         compose.onNodeWithText("Close").performClick()
         assertEquals(1, closed)
+    }
+
+    /** Every refusal the Worker saved for a paste, those with a hint among them: an album, a music app boppin can't read. */
+    @Test
+    fun noRefusalOnTheCardSaysWhatToPaste() {
+        val refusals = Answers.files("paste/answers/saved/v1/bops").map(Answers::paste).filterIsInstance<PasteOutcome.Refused>()
+        assertTrue(refusals.count { it.refusal.pasteInstead != null } > 3)
+        show(ShareEntry.State.Refused(refusals.first().refusal))
+        for (refused in refusals) {
+            state = ShareEntry.State.Refused(refused.refusal)
+            compose.waitForIdle()
+            compose.onNodeWithTag("refusal").assert(hasText(Texts.says(refused.refusal, compose.activity.resources, withHint = false)))
+            compose.onAllNodesWithText("Paste", substring = true).assertCountEquals(0)
+        }
     }
 
     @Test

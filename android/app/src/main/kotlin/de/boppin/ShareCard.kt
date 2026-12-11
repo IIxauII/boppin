@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.sp
  * screen reader. A tap on the dimmed music app closes it too, as on iOS.
  */
 @Composable
-fun ShareCard(state: ShareEntry.State, canTryAgain: Boolean, tryAgain: () -> Unit, close: () -> Unit) {
+fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
@@ -84,7 +84,7 @@ fun ShareCard(state: ShareEntry.State, canTryAgain: Boolean, tryAgain: () -> Uni
                 is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close)
                 // Until the Second share sheet covers it. The wait has ended, so the record's words go (#297).
                 is ShareEntry.State.HandOver -> Waiting(says = null, close = close)
-                is ShareEntry.State.Refused -> Refused(state.refusal, canTryAgain, tryAgain, close)
+                is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
             }
         }
     }
@@ -109,9 +109,9 @@ private fun Waiting(says: String?, close: () -> Unit) {
     }
 }
 
-/** The reason, read as it shows, then Try again where trying again can help, and Close. */
+/** TalkBack reads the reason as it shows (#305), then Try again where it can help, and Close. */
 @Composable
-private fun Refused(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> Unit, close: () -> Unit) {
+private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
     val buttonShape = RoundedCornerShape(12.dp)
     Column(Modifier.fillMaxWidth().padding(start = 22.dp, top = 26.dp, end = 22.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -122,7 +122,7 @@ private fun Refused(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> Unit
             modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (canTryAgain) {
+            if (refusal.canRetry) {
                 Button(
                     onClick = tryAgain,
                     shape = buttonShape,

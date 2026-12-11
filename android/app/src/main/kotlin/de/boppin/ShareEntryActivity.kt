@@ -32,7 +32,7 @@ class ShareEntryActivity : ComponentActivity() {
         entry.share(text)
         setContent {
             val state by entry.state.collectAsState()
-            BoppinTheme { ShareCard(state, canTryAgain = entry.canTryAgain, tryAgain = entry::tryAgain, close = ::finish) }
+            BoppinTheme { ShareCard(state, tryAgain = entry::tryAgain, close = ::finish) }
         }
         lifecycleScope.launch {
             val handOver = entry.state.first { it is ShareEntry.State.HandOver } as ShareEntry.State.HandOver

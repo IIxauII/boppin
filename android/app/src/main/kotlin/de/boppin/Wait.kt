@@ -20,15 +20,16 @@ object Wait {
     fun says(takingAWhile: Boolean): Int = if (takingAWhile) R.string.takingAWhile else R.string.pasteBoxBopping
 
     /**
-     * The answer `makeBop` gives, or the give-up as a music app not answering, which can be tried again. `takingAWhile`
-     * is called once, 2 s in, if no answer has come. Giving up cancels the request: its answer never comes.
+     * The answer `makeBop` gives, or the give-up as a music app not answering, which can be tried again.
+     * `onTakingAWhile` is called once, 2 s in, if no answer has come. Giving up cancels the request: its answer never
+     * comes.
      */
-    suspend fun answer(takingAWhile: () -> Unit, makeBop: suspend () -> PasteOutcome): PasteOutcome =
+    suspend fun answer(onTakingAWhile: () -> Unit, makeBop: suspend () -> PasteOutcome): PasteOutcome =
         withTimeoutOrNull(GIVE_UP) {
             val clock =
                 launch {
                     delay(TAKING_A_WHILE)
-                    takingAWhile()
+                    onTakingAWhile()
                 }
             makeBop().also { clock.cancel() }
         } ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)
