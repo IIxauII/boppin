@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested } from "./pages";
+import { PHONE_WITH_TOUCH, LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested } from "./pages";
 
 /** Copy's look, against Share's ink: whether it is filled, as the Maker's is. */
 const copyLook = (page: Page) =>
@@ -58,7 +58,7 @@ for (const [answer, message] of [
   ["refused, can be tried again", NOT_ANSWERING],
 ] as const) {
   test(`without the script on a phone a refused paste shows its message above the box, which rests low, with the paste still in it and no Try again, when trying again ${answer === "refused" ? "can't" : "can"} help`, async ({ openLanding }) => {
-    const { page, posts } = await openLanding({ script: false, touch: true, answer });
+    const { page, posts } = await openLanding({ script: false, screen: PHONE_WITH_TOUCH, answer });
     await page.fill("#url", "https://example.com/x");
     await page.keyboard.press("Enter");
     await expect(page.locator("#error")).toHaveText(message);

@@ -114,7 +114,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .plain{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
 }
 
-/* The landing page's wide page is today's: the box in the middle of the window, beside the record. */
+/* The landing page's wide page: the box in the middle of the window, beside the record. */
 @media ${WIDE_PAGE}{
   .landing{--d:min(112vh,1080px);--x:calc(50vw + 190px);--y:calc(58vh - var(--d)/2)}
   /* The room the landing page's footer took before Settings held its links, so the box stays where it was. */
@@ -125,15 +125,16 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
    up to the top row, the best match next to the box. --rest-height is the window's height and
    --rest-inset the bottom safe area, read at rest by the keyboard's script (first-screen.ts), as a
    keyboard changes both; without it the page's own. While a keyboard is up (.keyboard-up, --keyboard its
-   height) the box rides 8 px above it and the wordmark shrinks into the top row; the record stays. */
+   height) the box rides 8 px above it and the wordmark shrinks into the top row; the record stays.
+   --pan is how far the browser panned the view over the page for the keyboard, which the page follows. */
 @media ${PHONES_PICK}{
   .landing{--h:var(--rest-height,100dvh);--rest:calc(12px + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - 66px);
-    --top-row:calc(max(16px,env(safe-area-inset-top)) + 52px);--room:calc(var(--box-top) - 8px - var(--top-row));
+    --top-row:calc(max(16px,env(safe-area-inset-top)) + 52px);--ride:.28s cubic-bezier(.2,.8,.2,1);--room:calc(var(--box-top) - 8px - var(--top-row));
     --d:max(280px,min(480px,130vw,var(--box-top) + 24px - var(--h)*.36));--x:calc(50vw + min(300px,50vw) - var(--d)*.7);--y:calc(var(--box-top) + 24px - var(--d))}
   .landing .wrap{justify-content:flex-start;min-height:var(--h);padding:0 20px var(--rest)}
-  .landing .hero{margin-top:max(24px,calc(var(--h)*.19));transition:margin-top .28s cubic-bezier(.2,.8,.2,1)}
-  .landing .hero .wordmark{transition:font-size .28s cubic-bezier(.2,.8,.2,1)}
-  .landing .convert{margin-top:auto;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+  .landing .hero{margin-top:max(24px,calc(var(--h)*.19));transition:margin-top var(--ride)}
+  .landing .hero .wordmark{transition:font-size var(--ride)}
+  .landing .convert{margin-top:auto;transition:transform var(--ride)}
   .landing .suggest,.landing .convert>.error{position:absolute;z-index:10;left:0;right:0;top:auto;bottom:calc(100% + 8px);margin:0;max-height:var(--room);
     overflow-y:auto;overscroll-behavior:contain}
   /* Drawn upward, read downward: the best match stays first in the page. */
@@ -142,6 +143,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .keyboard-up .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
   .keyboard-up .hero .wordmark{font-size:36.3px}
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - 8px))}
+  .keyboard-up .wrap,.keyboard-up .gear,.keyboard-up .deck{translate:0 var(--pan,0px)}
 }
 /* A phone held sideways: the top row hides while the keyboard is up, so the box and a Suggestion still fit.
    Only the phone's pick has .keyboard-up, so the media query needs no pointer: "not all and" would negate this one whole. */

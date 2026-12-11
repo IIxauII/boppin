@@ -258,7 +258,7 @@ for (const [refusal, note, why] of [
 for (const screen of SCREENS) {
   const wide = screen === DESKTOP_WITH_A_MOUSE;
   test(`on ${screen.name}, over the record, the suggestions float ${wide ? "under" : "above"} the box and on top, and nothing on the page moves`, async ({ openLanding }) => {
-    const { page } = await openLanding({ viewport: screen.viewport, touch: screen.touch });
+    const { page } = await openLanding({ screen });
     const where = () => page.locator(".field, .deck, .hero .wordmark").evaluateAll((all) => all.map((element) => { const r = element.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" "));
     await page.focus("#url");
     const before = await where();

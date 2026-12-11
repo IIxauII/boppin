@@ -35,7 +35,7 @@ export function pasteBoxData(language: Language): Record<string, string> {
 export const PASTE_BOX_SCRIPT = `${pasteBoxRulesScript("pasteBoxRules")}
 ${waitRulesScript("waitRules")}
 
-// Today's page, from 880 px wide with a mouse; every other screen gets the phone's pick (first-screen.ts).
+// The wide page, or the phone's pick (first-screen.ts). Defined here, as the other parts' scripts go after this one.
 var widePage = matchMedia(${JSON.stringify(WIDE_PAGE)});
 
 // The Worker writes the page in the reader's language, so the script's texts come with it.
