@@ -33,7 +33,7 @@ for test in "$@"; do
   wait "$recorder" || true
   tail -n 5 "$OUT/xcodebuild-$name.log"
 done
-xcrun simctl spawn "$UDID" log show --last 15m --style compact --predicate 'subsystem == "de.boppin"' > "$OUT/app-$phase.log" 2>&1 || true
+xcrun simctl spawn "$UDID" log show --last 45m --style compact --predicate 'subsystem == "de.boppin"' > "$OUT/app-$phase.log" 2>&1 || true
 cat "$OUT/app-$phase.log" | tail -n 40
 ls -l "$OUT/videos"
 exit "$failed"
