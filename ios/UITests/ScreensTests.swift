@@ -343,7 +343,19 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Or from the actions"].exists, "slide 1 without the actions")
         XCTAssertFalse(app.staticTexts["Keep boppin at the front"].exists, "slide 1 still says how to pin boppin")
         capture("first-open-how-to-share", of: app)
-        if largestText { return }
+        if largestText {
+            // The actions are below the fold at this size, and the audit sees only what is on screen. Never compared,
+            // so a swipe's glide is fine here.
+            let open = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Open in boppin'")).firstMatch
+            let next = app.buttons["Next"]
+            for _ in 1...6 where open.frame.maxY > next.frame.minY {
+                app.swipeUp()
+            }
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertLessThanOrEqual(open.frame.maxY, next.frame.minY, "the actions don't scroll into view above Next")
+            capture("first-open-how-to-share-actions", of: app)
+            return
+        }
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
         // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
