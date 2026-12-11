@@ -5,14 +5,12 @@ import Foundation
 /// setting puts it before English, English otherwise.
 public enum Texts {
     public static var pasteBoxPlaceholder: LocalizedStringResource { text("pasteBoxPlaceholder") }
-    public static var pasteBoxBopping: LocalizedStringResource { text("pasteBoxBopping") }
     public static var tryAgain: LocalizedStringResource { text("tryAgain") }
     public static var copyLink: LocalizedStringResource { text("copyLink") }
     public static var copied: LocalizedStringResource { text("copied") }
     public static var share: LocalizedStringResource { text("share") }
     public static var close: LocalizedStringResource { text("close") }
     public static var failedTitle: LocalizedStringResource { text("failedTitle") }
-    public static var takingAWhile: LocalizedStringResource { text("takingAWhile") }
     public static var boppinTakingAWhile: LocalizedStringResource { text("boppinTakingAWhile") }
     public static var songSearchListLabel: LocalizedStringResource { text("songSearchListLabel") }
     public static var songSearchLinkRow: LocalizedStringResource { text("songSearchLinkRow") }
