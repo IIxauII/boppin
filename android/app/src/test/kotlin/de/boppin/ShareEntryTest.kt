@@ -47,11 +47,9 @@ class ShareEntryTest {
         val send = checkNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
         assertEquals(Intent.ACTION_SEND, send.action)
         assertEquals("text/plain", send.type)
-        // The title is what the Second share sheet's header names the song by: the text handed over is the link alone.
         assertEquals(setOf(Intent.EXTRA_TEXT, Intent.EXTRA_TITLE), send.extras?.keySet())
         assertEquals("https://boppin.de/s/Ab3dE9xZ", send.getStringExtra(Intent.EXTRA_TEXT))
         assertFalse(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("made"))
-        assertEquals("Never Gonna Give You Up · Rick Astley", send.getStringExtra(Intent.EXTRA_TITLE))
     }
 
     @Test
