@@ -3,16 +3,18 @@ import { html, type SafeHtml } from "./html";
 import { pasteBoxRulesScript } from "./paste-box-rules";
 import { waitRulesScript } from "./wait-rules";
 import { PASTE_ENDPOINT } from "./endpoints";
+import { WIDE_PAGE } from "./first-screen";
 
 /** The paste endpoint's answer to the page's script: where to go, or the message to show in the note, and whether trying again can help. */
 export type PasteAnswer = { to: string } | { error: string; canRetry: boolean };
 
-export function pasteBox({ language, value, error, autofocus }: { language: Language; value: string; error: string | null; autofocus: boolean }): SafeHtml {
+/** No `autofocus`: the script gives the box focus on the wide page alone, so a touch screen opens on the first screen whole. */
+export function pasteBox({ language, value, error }: { language: Language; value: string; error: string | null }): SafeHtml {
   const texts = TEXTS[language];
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
-      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}${autofocus ? html` autofocus` : ""}>
+      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
       <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
@@ -28,10 +30,13 @@ export function pasteBoxData(language: Language): Record<string, string> {
 
 /**
  * Goes first in a page's own script, which calls `setup()` once its other parts are in. They may
- * call `convert`, `clearHooks`, `pageSays` and `pasteBoxRules`; this names nothing of theirs, so it works without any of them.
+ * call `convert`, `clearHooks`, `pageSays`, `pasteBoxRules` and `widePage`; this names nothing of theirs, so it works without any of them.
  */
 export const PASTE_BOX_SCRIPT = `${pasteBoxRulesScript("pasteBoxRules")}
 ${waitRulesScript("waitRules")}
+
+// The wide page, or the phone's pick (first-screen.ts). Defined here, as the other parts' scripts go after this one.
+var widePage = matchMedia(${JSON.stringify(WIDE_PAGE)});
 
 // The Worker writes the page in the reader's language, so the script's texts come with it.
 function pageSays(name) {
@@ -59,7 +64,7 @@ var wait = waitRules.atRest("");
 var waitTimer = 0;
 var waitPost = null;
 
-// The bop button is only for a page without this script. With it, Enter and the rows under the box
+// The bop button is only for a page without this script. With it, Enter and the rows by the box
 // do all the button did. A screen reader is told the wait in its place, in words shown nowhere.
 function scriptPasteBox(form) {
   form.classList.add("scripted");

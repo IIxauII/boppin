@@ -113,7 +113,7 @@ test('the "Bop this ISRC" row is an option of the combobox, named by what it say
   expect(first.active).not.toBeNull();
 });
 
-test("a typed link boppin refuses gets its message under the box, with the text still in it", async ({ openLanding }) => {
+test("a typed link boppin refuses gets its message in the note, with the text still in it", async ({ openLanding }) => {
   const { page, submits } = await openLanding({ answer: "refused" });
   await type(page, BARE_LINK);
   await pause(page);

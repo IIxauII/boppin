@@ -9,6 +9,7 @@ import { PASTE_BOX_SCRIPT, pasteBox, pasteBoxData } from "./paste-box";
 import type { SourceMusicAppId } from "@boppin/paste";
 import { pageScript } from "./scripts";
 import { SUGGESTIONS_SCRIPT, suggestionsData } from "./suggestions";
+import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
 
 /** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
 export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
@@ -38,6 +39,7 @@ function musicAppList(language: Language, musicApps: SourceMusicAppsOnPage): str
 
 const SCRIPT = pageScript(`${PASTE_BOX_SCRIPT}
 ${SUGGESTIONS_SCRIPT}
+${KEYBOARD_RIDE_SCRIPT}
 setup();`);
 
 export function landingPage(context: LandingContext, status = 200): Response {
@@ -75,7 +77,7 @@ export function landingPageOptions(context: LandingContext): PageOptions {
   <header class="hero">
     ${wordmark(language)}
   </header>
-  ${pasteBox({ language, value, error, autofocus: true })}
+  ${pasteBox({ language, value, error })}
 </main>
 ${deck()}`,
   };
