@@ -83,6 +83,8 @@ final class MotionTests: XCTestCase {
     @MainActor private func type(_ text: String, into app: XCUIApplication) {
         let box = app.textFields["paste-box"]
         box.tap()
+        // On a simulator just booted the first tap can leave the box without the keyboard.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { box.tap() }
         pause(1.2)
         box.typeText(text)
     }
