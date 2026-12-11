@@ -6,12 +6,14 @@ import android.content.res.Resources
 object Texts {
     /**
      * What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app has no
-     * text for, or whose values don't fit its text, says the one generic text, with no hint.
+     * text for, or whose values don't fit its text, says the one generic text, with no hint. The Share card says the
+     * refusal's own text alone, `withHint = false`: a share sheet has no Paste box to paste into.
      */
-    fun says(refusal: Refusal, resources: Resources): String {
+    fun says(refusal: Refusal, resources: Resources, withHint: Boolean = true): String {
         val (text, names) = refusalTexts[refusal.code] ?: return generic(resources)
         val values = names.map { refusal.values[it] ?: return generic(resources) }
         val said = resources.getString(text, *values.toTypedArray())
+        if (!withHint) return said
         val hint = refusal.pasteInstead?.let { hint(it, resources) } ?: return said
         return "$said $hint"
     }
