@@ -7,7 +7,8 @@
   "description": "Reading a paste: link and ISRC patterns, each source music app's link facts, refusals, what the Suggestions share, and the Paste box's rule cases.",
   "exports": {
     ".": "./src/index.ts",
-    "./cases/*": "./cases/*"
+    "./cases/*": "./cases/*",
+    "./answers/*": "./answers/*"
   },
   "scripts": {
     "test": "vitest run",

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { LANDING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested } from "./pages";
+import { LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, appleState, appleTurnsReal, expect, paste, shownRows, test, typeUntilSuggested } from "./pages";
 
 /** Copy's look, against Share's ink: whether it is filled, as the Maker's is. */
 const copyLook = (page: Page) =>
@@ -52,30 +52,19 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
   expect({ now: page.url(), search: apple.search, href: apple.href, problems }).toEqual({ now: site.PAGE, search: false, href: APPLE_LINK.url, problems: [] });
 });
 
-test("a refused paste", async ({ openLanding }) => {
-  const { page, posts, problems } = await openLanding({ answer: "refused" });
-  await paste(page, "https://example.com/x");
-  await expect(page.locator("#error")).toHaveCount(1);
-  await test.step("a refused paste shows its message under the box, read out, with the paste still in the box and the box ready", async () => {
-    const shown = await page.evaluate(() => {
-      const input = document.getElementById("url") as HTMLInputElement;
-      return { error: document.getElementById("error")?.textContent ?? null, role: document.getElementById("error")?.getAttribute("role") ?? null, text: input.value, describedBy: input.getAttribute("aria-describedby"), busy: input.form!.classList.contains("busy"), focus: document.activeElement!.id };
-    });
-    expect.soft({ shown, now: page.url(), posts: posts.length, problems }).toEqual({ shown: { error: REFUSED, role: "alert", text: "https://example.com/x", describedBy: "error", busy: false, focus: "url" }, now: LANDING, posts: 1, problems: [] });
+// A plain form post can't give up, and the bop button posts the box again: there is no Try again.
+for (const [answer, message] of [
+  ["refused", REFUSED],
+  ["refused, can be tried again", NOT_ANSWERING],
+] as const) {
+  test(`without the script a refused paste shows its message under the box, with the paste still in it and no Try again, when trying again ${answer === "refused" ? "can't" : "can"} help`, async ({ openLanding }) => {
+    const { page, posts } = await openLanding({ script: false, answer });
+    await page.fill("#url", "https://example.com/x");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#error")).toHaveText(message);
+    expect({ text: await page.inputValue("#url"), tryAgain: await page.getByRole("button", { name: "Try again" }).count(), posts }).toEqual({ text: "https://example.com/x", tryAgain: 0, posts: [{ by: "form", url: "https://example.com/x" }] });
   });
-  await page.keyboard.type("y");
-  await test.step("typing takes the message away", async () => {
-    expect.soft({ errors: await page.locator("#error").count(), describedBy: await page.locator("#url").getAttribute("aria-describedby") }).toEqual({ errors: 0, describedBy: null });
-  });
-});
-
-test("without the script a refused paste shows its message under the box, with the paste still in it", async ({ openLanding }) => {
-  const { page, posts } = await openLanding({ script: false, answer: "refused" });
-  await page.fill("#url", "https://example.com/x");
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#error")).toHaveText(REFUSED);
-  expect({ text: await page.inputValue("#url"), posts }).toEqual({ text: "https://example.com/x", posts: [{ by: "form", url: "https://example.com/x" }] });
-});
+}
 
 test("without the script a submitted link ends on its bop page", async ({ openLanding }) => {
   const { page, posts } = await openLanding({ script: false });

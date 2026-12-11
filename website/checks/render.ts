@@ -12,6 +12,8 @@ import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
 import { liveLinks, type MusicAppLink, type Bop, type LinksAnswer, type LiveLink, type LiveMessage } from "@boppin/bop";
 import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
+import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/paste/music-app-not-answering.json";
+import unknownSite from "@boppin/paste/answers/saved/v1/paste/unknown-site.json";
 
 // The Worker's search link for this song, which its finders hand over for a music app with no real link.
 // Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
@@ -102,11 +104,16 @@ export function renderPasted(): Promise<Fulfilment> {
   return fulfilment(Response.json({ to: arrivalUrl(ID) } satisfies PasteAnswer));
 }
 
-/** The paste endpoint's answer to a paste it refuses: the message as JSON for the script, the landing page for a form post. */
-export function renderRefused(byScript: boolean, url: string, pasted: string, message: string): Promise<Fulfilment> {
-  if (byScript) return fulfilment(Response.json({ error: message } satisfies PasteAnswer, { status: 422 }));
+/** The paste endpoint's refusals, as the Worker's tests saved them: one that trying again can't help, and one it can. */
+export const REFUSALS = { "unknown site": unknownSite, "music app not answering": musicAppNotAnswering } as const;
+export type RefusalName = keyof typeof REFUSALS;
+
+/** The paste endpoint's answer to a paste it refuses: as JSON for the script, the landing page with the message for a form post. */
+export function renderRefused(byScript: boolean, url: string, pasted: string, refusal: RefusalName): Promise<Fulfilment> {
+  const { status, body } = REFUSALS[refusal];
+  if (byScript) return fulfilment(Response.json(body satisfies PasteAnswer, { status }));
   const request = new Request(url, { method: "POST" });
-  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message: () => message, status: 422, sourceMusicApps: SOURCE_MUSIC_APPS }));
+  return fulfilment(pasteFailedPage(request, new URL(url), { pasted, message: () => body.error, status, sourceMusicApps: SOURCE_MUSIC_APPS }));
 }
 
 export const SUGGESTED_ROWS = [

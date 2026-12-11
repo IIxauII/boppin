@@ -4,9 +4,11 @@ import liveLinks from "@boppin/bop/cases/live-links.json";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
+import theWait from "@boppin/paste/cases/the-wait.json";
 import { BOP_PAGE_RULES, type ButtonShows } from "../src/bop-page-rules";
 import { musicAppsToShow } from "../src/music-app-order";
 import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
+import { TURNTABLE, WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule. A case is one line, and so is its test's name.
@@ -17,7 +19,7 @@ declare global {
   }
 }
 
-const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json"];
+const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
 
 // A rule case the website doesn't read would let boppin.de drift from it unseen.
 it("reads every rule case in the libraries", () => {
@@ -78,5 +80,60 @@ eachCase(
     const sentAt = ms(sentAtS);
     const replaced = sentAt !== null && BOP_PAGE_RULES.replaces({ musicApp, url }, sentAt, ms(doneAtS), () => shows);
     expect({ then: replaced ? "real link" : "unchanged", stopsListeningAtS: BOP_PAGE_RULES.stopsListeningAt(ms(doneAtS)) / 1000 }).toEqual({ then, stopsListeningAtS });
+  },
+);
+
+type Comes = "the bop" | "a refusal" | "a refusal that can be tried again" | "Back" | "Try again" | "a change to the box" | "a newer paste" | "a tap on the record";
+type WaitCase = {
+  starts: "paste" | "pick" | "Claimed link" | "Claimed link, Saved music app" | null;
+  then: { atS: number; comes: Comes; to?: number }[];
+  atS: number;
+  is: Wait["is"];
+  box: string | null;
+  ink: "grey" | "full" | null;
+  asksFor: string | null;
+  note: "the reason" | "musicAppNotAnswering" | null;
+  tryAgain: boolean;
+  told: (Told | "boppinTakingAWhile" | "openingIn")[];
+  turnsPerMinute: number;
+};
+
+// The cases name what the box holds and what a wait asks for, and those words are the texts here.
+// boppin.de has no Claimed-link wait: a short link is answered with the Bop page itself.
+const REASON = "the reason";
+const { rule: waitRule, cases: waitCases } = theWait as Rule<WaitCase>;
+eachCase(
+  { rule: waitRule, cases: waitCases.filter((one) => one.starts === null || one.starts === "paste" || one.starts === "pick") },
+  ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
+  ({ starts, then, atS, ...holds }) => {
+    let wait = WAIT_RULES.atRest("");
+    if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste");
+    if (starts === "pick") wait = WAIT_RULES.start(WAIT_RULES.atRest("the typed words"), 0, "the typed words", "the pick");
+    let tapped = false;
+    for (const { atS: at, comes, to } of then) {
+      const now = at * 1000;
+      wait = WAIT_RULES.clock(wait, now);
+      const answeringWait = to ?? wait.wait;
+      if (comes === "the bop") wait = WAIT_RULES.answer(wait, answeringWait, now, { bop: true });
+      else if (comes === "a refusal" || comes === "a refusal that can be tried again") wait = WAIT_RULES.answer(wait, answeringWait, now, { refused: REASON, canRetry: comes !== "a refusal" });
+      else if (comes === "Back") wait = WAIT_RULES.back(wait);
+      else if (comes === "Try again") wait = WAIT_RULES.tryAgain(wait, now);
+      else if (comes === "a change to the box") wait = WAIT_RULES.changed(wait, "the changed text");
+      else if (comes === "a newer paste") wait = WAIT_RULES.start(wait, now, "the newer paste", "the newer paste");
+      else tapped = !tapped;
+    }
+    wait = WAIT_RULES.clock(wait, atS * 1000);
+    const waiting = wait.is === "waiting";
+    const box = wait.is === "landed" ? null : wait.box === "" ? "nothing" : wait.box;
+    expect({
+      is: wait.is,
+      box,
+      ink: box === null || box === "nothing" ? null : waiting ? "grey" : "full",
+      asksFor: waiting ? wait.asksFor : null,
+      note: wait.note === null ? null : (wait.note.message ?? "musicAppNotAnswering"),
+      tryAgain: wait.note?.tryAgain ?? false,
+      told: wait.told,
+      turnsPerMinute: TURNTABLE.turnsPerMinute({ waiting, tapped, hovered: false }),
+    }).toEqual(holds);
   },
 );
