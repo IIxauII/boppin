@@ -48,10 +48,12 @@ public enum Texts {
     public static var sourceCode: LocalizedStringResource { text("sourceCode") }
     public static var version: LocalizedStringResource { text("version") }
     public static var howToShare: LocalizedStringResource { text("howToShare") }
-    public static var howToShareTapShare: LocalizedStringResource { text("howToShareTapShare") }
-    public static var howToShareTapMore: LocalizedStringResource { text("howToShareTapMore") }
-    public static var howToShareTapBoppin: LocalizedStringResource { text("howToShareTapBoppin") }
-    public static var howToShareActions: LocalizedStringResource { text("howToShareActions") }
+    public static var howToShareLine: LocalizedStringResource { text("howToShareLine") }
+    public static var howToShareMore: LocalizedStringResource { text("howToShareMore") }
+    // The texts the texts script writes into each action's Info.plist, so How to share names an action as the share
+    // sheet does.
+    public static var shareBoppinLinkTitle: LocalizedStringResource { text("shareBoppinLinkTitle") }
+    public static var openInBoppinTitle: LocalizedStringResource { text("openInBoppinTitle") }
     public static var next: LocalizedStringResource { text("next") }
     public static var done: LocalizedStringResource { text("done") }
     public static var whereLinksOpen: LocalizedStringResource { text("whereLinksOpen") }
@@ -63,14 +65,10 @@ public enum Texts {
         string("nextTimeQuestion", locale: locale, [musicApp])
     }
 
-    /// How to share's line for Share boppin link, its name in bold as the share sheet shows it.
-    public static func howToShareShareBoppinLink(locale: Locale = .current) -> AttributedString {
-        line(naming: "shareBoppinLinkTitle", in: "howToShareShareBoppinLink", locale: locale)
-    }
-
-    /// How to share's line for Open in boppin, its name in bold as the share sheet shows it.
-    public static func howToShareOpenInBoppin(locale: Locale = .current) -> AttributedString {
-        line(naming: "openInBoppinTitle", in: "howToShareOpenInBoppin", locale: locale)
+    /// What How to share's picture of the share sheet shows, for VoiceOver.
+    public static func howToSharePicture(locale: Locale = .current) -> String {
+        // The values in the order of their names, as the String Catalog numbers them.
+        string("howToSharePicture", locale: locale, [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
     }
 
     public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {
@@ -151,15 +149,6 @@ public enum Texts {
         case "songLinkOrSong": return string(an ? "pasteInsteadSongLinkOrSongAn" : "pasteInsteadSongLinkOrSong", locale: locale, [musicApps])
         default: return nil
         }
-    }
-
-    // The action's title is the text the texts script writes into the action's Info.plist, so the line names it as
-    // the share sheet does.
-    private static func line(naming title: String.LocalizationValue, in key: String.LocalizationValue, locale: Locale) -> AttributedString {
-        let name = string(title, locale: locale)
-        var line = AttributedString(string(key, locale: locale, [name]))
-        if let range = line.range(of: name) { line[range].inlinePresentationIntent = .stronglyEmphasized }
-        return line
     }
 
     private static func string(_ key: String.LocalizationValue, locale: Locale, _ values: [String] = []) -> String {

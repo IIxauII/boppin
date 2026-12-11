@@ -389,20 +389,20 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheFirstOpenSlides() throws {
         let app = firstOpen()
         XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
-        XCTAssertTrue(app.staticTexts["Or from the actions"].exists, "slide 1 without the actions")
-        XCTAssertFalse(app.staticTexts["Keep boppin at the front"].exists, "slide 1 still says how to pin boppin")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
+        let more = app.staticTexts["Don't see boppin? Tap More."]
+        XCTAssertTrue(app.staticTexts["Share a song, then tap boppin."].exists && more.exists, "slide 1 without its words")
         capture("first-open-how-to-share", of: app)
         if largestText {
-            // The actions are below the fold at this size, and the audit sees only what is on screen. Never compared,
+            // The words are below the fold at this size, and the audit sees only what is on screen. Never compared,
             // so a swipe's glide is fine here.
-            let open = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Open in boppin'")).firstMatch
             let next = app.buttons["Next"]
-            for _ in 1...6 where open.frame.maxY > next.frame.minY {
+            for _ in 1...6 where more.frame.maxY > next.frame.minY {
                 app.swipeUp()
             }
             Thread.sleep(forTimeInterval: 2)
-            XCTAssertLessThanOrEqual(open.frame.maxY, next.frame.minY, "the actions don't scroll into view above Next")
-            capture("first-open-how-to-share-actions", of: app)
+            XCTAssertLessThanOrEqual(more.frame.maxY, next.frame.minY, "the words don't scroll into view above Next")
+            capture("first-open-how-to-share-words", of: app)
             return
         }
         let next = app.buttons["Next"]
@@ -427,8 +427,14 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(theme != "light", "How to share in German is looked at in light alone")
         let app = firstOpen(in: .german)
         XCTAssertTrue(app.staticTexts["So teilst du"].appears(within: 10), "no slide 1 in German")
-        XCTAssertTrue(app.staticTexts["Oder über die Aktionen"].exists, "slide 1 without the actions in German")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "boppin-Link teilen und In boppin öffnen").exists, "slide 1's picture isn't described in German")
+        XCTAssertTrue(app.staticTexts["Kein boppin zu sehen? Tippe auf Mehr."].exists, "slide 1 without its words in German")
         lookAt("first-open-how-to-share-de")
+    }
+
+    /// Slide 1's picture of the share sheet, read as one image whose description names the two actions.
+    @MainActor private func shareSheetPicture(in app: XCUIApplication, saying actions: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", actions)).firstMatch
     }
 
     @MainActor private func firstOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
@@ -731,7 +737,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(app.staticTexts["Or from the actions"].exists, "slide 1 without the actions")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")

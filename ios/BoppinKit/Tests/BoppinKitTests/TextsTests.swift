@@ -62,32 +62,28 @@ func boppinTakingAWhileIsInTheDevicesLanguage(locale: String, expected: String) 
     #expect(String(localized: text) == expected)
 }
 
-/// How to share names each action by its title in the share sheet, in bold, and says what it does.
+/// How to share is a picture of the share sheet: its rows name the actions as the share sheet does, and two lines
+/// go under it.
 @Test(arguments: [
-    ("en_US", "Or from the actions", "Share boppin link", "Share boppin link does the same.",
-     "Open in boppin", "Open in boppin shows the song in boppin."),
-    ("de_DE", "Oder über die Aktionen", "boppin-Link teilen", "boppin-Link teilen macht dasselbe.",
-     "In boppin öffnen", "In boppin öffnen zeigt den Song in boppin."),
+    ("en_US", "Share boppin link", "Open in boppin", "Share a song, then tap boppin.", "Don't see boppin? Tap More.",
+     "The share sheet, with boppin in the row of apps, and Share boppin link and Open in boppin in the list of actions."),
+    ("de_DE", "boppin-Link teilen", "In boppin öffnen", "Teile einen Song und tippe auf boppin.", "Kein boppin zu sehen? Tippe auf Mehr.",
+     "Das Teilen-Menü, mit boppin in der Reihe der Apps und boppin-Link teilen und In boppin öffnen in der Liste der Aktionen."),
 ])
-func howToShareNamesTheActionsAsTheShareSheetDoes(
-    locale: String, heading: String, shareLink: String, shareLinkLine: String, open: String, openLine: String
-) {
+func howToShareIsInTheDevicesLanguage(locale: String, shareLink: String, open: String, line: String, more: String, picture: String) {
     let locale = Locale(identifier: locale)
-    var actions = Texts.howToShareActions
-    actions.locale = locale
-    #expect(String(localized: actions) == heading)
-    for (line, name, said) in [
-        (Texts.howToShareShareBoppinLink(locale: locale), shareLink, shareLinkLine),
-        (Texts.howToShareOpenInBoppin(locale: locale), open, openLine),
+    #expect(Texts.howToSharePicture(locale: locale) == picture)
+    for (text, said) in [
+        (Texts.shareBoppinLinkTitle, shareLink), (Texts.openInBoppinTitle, open), (Texts.howToShareLine, line), (Texts.howToShareMore, more),
     ] {
-        #expect(String(line.characters) == said)
-        let bold = line.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }.map { String(line[$0.range].characters) }
-        #expect(bold == [name])
+        var text = text
+        text.locale = locale
+        #expect(String(localized: text) == said)
     }
 }
 
 // The catalog the boppin app ships, up from BoppinKit/Tests/BoppinKitTests/ to its source.
-@Test func howToShareSaysNothingAboutPinning() throws {
+@Test func howToShareHoldsNoStepsAndNothingAboutPinning() throws {
     let catalog = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
         .deletingLastPathComponent()
@@ -95,6 +91,7 @@ func howToShareNamesTheActionsAsTheShareSheetDoes(
         .appending(path: "Sources/BoppinKit/Localizable.xcstrings")
     let file = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: catalog)) as? [String: Any])
     let strings = try #require(file["strings"] as? [String: Any])
-    #expect(strings["favoritesHeading"] == nil)
-    #expect(strings["favoritesSteps"] == nil)
+    for gone in ["favoritesHeading", "favoritesSteps", "howToShareTapShare", "howToShareTapMore", "howToShareTapBoppin"] {
+        #expect(strings[gone] == nil, "\(gone) is still in the boppin app's texts")
+    }
 }

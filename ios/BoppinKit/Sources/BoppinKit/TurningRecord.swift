@@ -35,9 +35,11 @@ public struct TurningRecord: View {
     }
 }
 
-/// The record standing still with its own label: the Second share sheet's picture.
-struct StillRecord: View {
-    var body: some View {
+/// The record standing still with its own label: the Second share sheet's picture, and boppin's tile in How to share's.
+public struct StillRecord: View {
+    public init() {}
+
+    public var body: some View {
         RecordFace(degrees: 0, label: nil)
     }
 }
