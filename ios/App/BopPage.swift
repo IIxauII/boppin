@@ -76,8 +76,6 @@ struct BopPage: View {
             .frame(maxWidth: 468)
             .frame(maxWidth: .infinity)
         }
-        // The record that lands starts where the first screen's waited, outside the page while it slides in.
-        .scrollClipDisabled(landing)
         .safeAreaInset(edge: .bottom) {
             NextTimeCard().frame(maxWidth: 468)
         }
@@ -93,8 +91,8 @@ struct BopPage: View {
 }
 
 /// boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the
-/// link and slides the record further out, turning fast, or back. After a landing the record doesn't slide out: it
-/// lands from where the first screen's waited (`RecordFlight`), and turns on the turntable it took over.
+/// link and slides the record further out, turning fast, or back. After a landing it slips out with a bounce, from the
+/// page's first frame, on the turntable it took over (`RecordHandOver`).
 private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
@@ -104,7 +102,7 @@ private struct CoverAndRecord: View {
     // Slides out from behind the sleeve as on boppin.de, except in a Screens run and after a landing.
     @State private var recordOut: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(RecordFlight.self) private var flight: RecordFlight?
+    @Environment(RecordHandOver.self) private var handOver: RecordHandOver?
     @Environment(Covers.self) private var covers: Covers?
 
     init(bop: Bop, passOn: PassOn, landing: Bool) {
@@ -123,10 +121,10 @@ private struct CoverAndRecord: View {
                 let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
                 let record = inSleeve.diameter
                 ZStack(alignment: .topLeading) {
-                    let face = TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? flight?.turntable : nil)
+                    let face = TurningRecord(playing: spinning, label: recordLabel(art), turntable: landing ? handOver?.turntable : nil)
                     Group {
-                        if landing, let flight {
-                            LandingRecord(flight: flight, record: face)
+                        if landing, let handOver {
+                            LandingRecord(handOver: handOver, record: face)
                         } else {
                             face
                         }
@@ -160,7 +158,7 @@ private struct CoverAndRecord: View {
     /// the hand-over; the sleeve shows the bop's own cover.
     private func recordLabel(_ art: Image?) -> Image? {
         guard landing, !BuildSettings.main.screensRun else { return art }
-        return covers?.image(flight?.label) ?? art
+        return covers?.image(handOver?.label) ?? art
     }
 
     private func tapped() {

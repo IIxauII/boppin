@@ -6,7 +6,7 @@ import SwiftUI
 /// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste's wait shows no words: the
 /// keyboard drops, the box rests holding the paste greyed, the wordmark shrinks into the top row, the record rises to
 /// the middle of the screen and turns fast, and VoiceOver alone is told. It lands the Maker on the bop's Bop page,
-/// never Auto-opened, the record landing in its sleeve (`RecordFlight`). The gear top-right opens Settings: the one way
+/// never Auto-opened, the record handed to its sleeve (`RecordHandOver`). The gear top-right opens Settings: the one way
 /// there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
@@ -15,7 +15,7 @@ struct PasteScreen: View {
     @State private var glide: RecordGlide?
     @State private var glideOver = true
     @State private var turntable = Turntable()
-    @State private var flight = RecordFlight()
+    @State private var handOver = RecordHandOver()
     @State private var covers = Covers()
     /// The Bop page has covered the first screen since the bop landed: the wordmark and the record are back at their
     /// rest under it, for Back.
@@ -43,8 +43,7 @@ struct PasteScreen: View {
                             TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
                                 .frame(width: record.diameter, height: record.diameter)
                                 .offset(x: record.x - geometry.safeAreaInsets.leading, y: record.y - screen.top)
-                                // The Bop page's record is the one in sight once it took over.
-                                .opacity(flight.handedOver ? 0 : glide?.opacity(at: now) ?? 1)
+                                .opacity(glide?.opacity(at: now) ?? 1)
                         }
                     }
                 }
@@ -72,7 +71,7 @@ struct PasteScreen: View {
             .onDisappear {
                 guard box.state.made != nil else { return }
                 underBopPage = true
-                flight.reset()
+                handOver.reset()
                 if let screen = measuredScreen { glide = .still(PasteScreenLayout.record(on: screen)) }
             }
             .task(id: glide) {
@@ -109,7 +108,7 @@ struct PasteScreen: View {
             }
         }
         // On the stack, not its root: a pushed page reads the stack's environment.
-        .environment(flight)
+        .environment(handOver)
         .environment(covers)
         // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
         // so the arrival's Bop page sits right over the Paste screen.
@@ -239,21 +238,20 @@ struct PasteScreen: View {
     }
 
     /// The record rises when a wait starts, and goes back from wherever it is when it ends in a refusal. When the bop
-    /// lands this one waits on where it is until the Bop page's record takes over from it, and goes back to its rest
-    /// once the page covers it; with Reduce Motion, or in a Screens run, the page comes over this one standing where it
-    /// waited.
+    /// lands the Bop page comes over it where it waits, and it goes back to its rest once the page covers it
+    /// (`RecordHandOver`).
     private func recordFollows(_ state: PasteBox.State) {
         guard let screen = measuredScreen else { return }
         let now = Date.now
         let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
         guard state.made != nil else {
-            flight.reset()
+            handOver.reset()
             let place = firstScreenRecord(for: state, on: screen)
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
         covers.load(box.label)
-        flight.land(from: screensRunHoldsStill || reduceMotion ? nil : current, turning: turntable, label: box.label)
+        handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable, label: box.label)
     }
 
     /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.
