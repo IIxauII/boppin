@@ -97,9 +97,16 @@ struct PasteScreen: View {
                 }
             }
             .showsClaimedLinks($claimed)
-            .environment(flight)
-            .environment(covers)
+            // The Suggestions' covers, so a pick's is the label at once.
+            .onChange(of: box.panel) { _, panel in
+                if case .songs(let songs) = panel {
+                    for song in songs { covers.load(song.cover) }
+                }
+            }
         }
+        // On the stack, not its root: a pushed page reads the stack's environment.
+        .environment(flight)
+        .environment(covers)
         // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
         // so the arrival's Bop page sits right over the Paste screen.
         .id(box.arrivals)
