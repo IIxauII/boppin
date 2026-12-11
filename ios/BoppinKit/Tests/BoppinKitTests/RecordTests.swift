@@ -44,6 +44,20 @@ private func turn(_ turntable: Turntable, from start: Date, for seconds: Double,
     #expect(abs(degreesASecond - 96) < 1)
 }
 
+// The speeds are pinned by ../libs/paste/cases/the-wait.json, whose tests read them through `turnsPerMinute`.
+@Test(arguments: [(false, false, 2.0), (false, true, 16.0), (true, false, 25.0), (true, true, 25.0)])
+func theRecordTurnsTwiceAMinuteAtRest16TimesAfterATapAnd25WhileItWaits(waiting: Bool, tapped: Bool, turns: Double) {
+    #expect(Turntable.turnsPerMinute(waiting: waiting, tapped: tapped) == turns)
+}
+
+@Test func whileItWaitsTheRecordSpeedsUpTo25TurnsAMinute() {
+    let turntable = Turntable()
+    let (before, then) = turn(turntable, from: Date(timeIntervalSinceReferenceDate: 0), for: 4, goal: Turntable.waiting)
+    let (after, _) = turn(turntable, from: then, for: 1, goal: Turntable.waiting)
+    let degreesASecond = (after - before + 360).truncatingRemainder(dividingBy: 360)
+    #expect(abs(degreesASecond - 150) < 1.5)
+}
+
 @Test func aLongPauseMovesTheRecordNoMoreThanOneFrame() {
     let turntable = Turntable()
     let start = Date(timeIntervalSinceReferenceDate: 0)

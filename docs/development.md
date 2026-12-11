@@ -46,14 +46,17 @@ and the boppin apps must follow alike, such as the Saved music app moving to the
 build's tests read every case of the rules it follows: the website's (`website/test/rule-cases.test.ts`),
 and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows the pasted cases of
 `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`, the cut at `shown` in
-`libs/catalog/cases/saved-music-app-first.json`, and `libs/bop/cases/live-links.json` and
-`libs/bop/cases/auto-open.json`, and the Android boppin app's (`android/app/src/test/kotlin/de/boppin/`), which
-follows `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`,
+`libs/catalog/cases/saved-music-app-first.json`, `libs/bop/cases/live-links.json`,
+`libs/bop/cases/auto-open.json`, and the cases of `libs/paste/cases/the-wait.json` for a paste and a pick, and
+the Android boppin app's (`android/app/src/test/kotlin/de/boppin/`), which follows
+`libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`,
 `libs/catalog/cases/saved-music-app-first.json` and `libs/bop/cases/live-links.json`, so far.
 `libs/paste/cases/the-wait.json` pins the wait, from a paste, a pick or a Claimed link to its Bop page or
 its refusal: what holds at a given moment, the 2 s, the 15 s and the record's three speeds. The website's
 tests follow its cases for a paste and a pick, Back among them as a page the browser's cache brings back;
-boppin.de has no Claimed-link wait. The boppin apps' tests don't follow it yet.
+boppin.de has no Claimed-link wait. The iOS boppin app's follow its cases for a paste and a pick, but for Back
+during a wait, which a paste's wait there doesn't have; its Claimed links and the Android boppin app don't follow it
+yet.
 
 ## Develop
 
