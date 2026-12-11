@@ -43,7 +43,17 @@ export interface PageOptions {
   markdown: (origin: string) => string;
   /** The markdown's frontmatter for a page in another language, since markdown stays English. */
   markdownMeta?: { title: string; description: string };
+  /**
+   * Opts the page into cross-document view transitions, without Reduce Motion only. `script` goes in
+   * the head, as a `pagereveal` listener must be there before the page's first frame; our own code
+   * only. `awaits` is the id of an element the first frame waits for, so a transition finds it.
+   */
+  viewTransition?: { script: string; awaits?: string };
 }
+
+// The pages' one rule that turns every animation off with Reduce Motion doesn't reach a view
+// transition's pseudo-elements, so a page opts in only without it.
+const VIEW_TRANSITION_OPT_IN = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 
 /**
  * Geist Bold (SIL OFL), outlined so it looks the same whatever the device's fonts. The i's dot is a
@@ -114,7 +124,9 @@ ${
 <meta name="twitter:description" content="${og.description}">
 <meta name="twitter:image" content="${og.image}">`
 }
-<style nonce="${nonce}">${trusted(STYLES)}</style>
+<style nonce="${nonce}">${trusted(STYLES)}${options.viewTransition === undefined ? "" : trusted(VIEW_TRANSITION_OPT_IN)}</style>
+${options.viewTransition === undefined ? "" : html`<script nonce="${nonce}">${trusted(options.viewTransition.script)}</script>`}
+${options.viewTransition?.awaits === undefined ? "" : html`<link rel="expect" href="#${options.viewTransition.awaits}" blocking="render">`}
 </head>
 <body class="${options.bodyClass}"${data}>
 ${options.body}

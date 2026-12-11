@@ -28,6 +28,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * The Share entry's wait runs on the paste's clock (`Wait`), but `../libs/paste/cases/the-wait.json` pins no share:
+ * its steps are typed in here until a case does.
+ */
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
     private val ownEntry = ComponentName(RuntimeEnvironment.getApplication(), ShareEntryActivity::class.java)

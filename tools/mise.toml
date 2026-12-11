@@ -41,7 +41,7 @@ run = "node {{config_root}}/live-browser.mjs"
 
 # usage: mise run //tools:listing <out-dir>
 # Needs Chromium (`mise run //:browsers`) and fetches the screenshots branch. Runs where it is called from,
-# so <out-dir> is relative to there. docs/development.md, "Store listing images", says what follows.
+# so <out-dir> is relative to there.
 [tasks.listing]
 description = "Make the store listing's images from the iOS Screens pictures and the drawn screens"
 dir = "{{cwd}}"

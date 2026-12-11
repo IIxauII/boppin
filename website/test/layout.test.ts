@@ -69,6 +69,19 @@ describe("pageResponse", () => {
     expect(response.headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(pageResponse(OPTIONS).status).toBe(200);
   });
+
+  it("opts a page into view transitions only without Reduce Motion, with its head script under the page's nonce, and a page that doesn't ask has none", async () => {
+    const page = await pageResponse({ ...OPTIONS, viewTransition: { script: "void 1;", awaits: "sleeve" } }).text();
+    const nonce = /<style nonce="([^"]+)">/.exec(page)?.[1];
+    const head = page.slice(0, page.indexOf("</head>"));
+    expect({
+      optIn: page.match(/@view-transition\{[^}]*\}/g),
+      onlyWithoutReduceMotion: head.includes("@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}"),
+      headScript: head.includes(`<script nonce="${nonce}">void 1;</script>`),
+      firstFrameWaitsFor: head.includes('<link rel="expect" href="#sleeve" blocking="render">'),
+      plainPage: (await pageResponse(OPTIONS).text()).includes("@view-transition"),
+    }).toEqual({ optIn: ["@view-transition{navigation:auto}"], onlyWithoutReduceMotion: true, headScript: true, firstFrameWaitsFor: true, plainPage: false });
+  });
 });
 
 describe("messagePage", () => {

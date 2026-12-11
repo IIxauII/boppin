@@ -38,17 +38,48 @@ final class ScreensTests: XCTestCase {
         capture("paste-box", of: app)
     }
 
+    /// A refusal that trying again can't help: the reason in the note above the box, no Try again, and the box holding
+    /// the paste in full ink with no keyboard.
     @MainActor func testARefusalAboveThePasteBox() {
         let app = paste("paste/v1/bops/not-a-source-music-app")
         let refusal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tidal links'")).firstMatch
-        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal above the Paste box")
-        XCTAssertLessThan(refusal.frame.maxY, app.textFields.firstMatch.frame.minY, "the refusal isn't above the Paste box")
+        XCTAssertTrue(waitForAnswer(refusal, in: app, timeout: answered), "no refusal above the Paste box")
+        let box = app.textFields.firstMatch
+        XCTAssertLessThan(refusal.frame.maxY, box.frame.minY, "the refusal isn't above the Paste box")
+        XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
+        XCTAssertTrue(box.isEnabled, "the box isn't back in full ink after the refusal")
+        XCTAssertTrue((box.value as? String)?.hasSuffix("not-a-source-music-app") ?? false, "the box doesn't hold the paste")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard came with the refusal")
         capture("paste-box-refusal", of: app)
+    }
+
+    /// A paste's wait shows no words: the keyboard drops and the box rests holding the paste, greyed. A music app that
+    /// takes 20 s is given up on at 15 s with Try again, the box holding the paste in full ink; Try again waits again.
+    /// The wait's picture is taken before the app is asked anything, once the keyboard has settled: on the runner one
+    /// question has held the app for 20 s, past the give-up. Its reference pins what the wait shows.
+    @MainActor func testAPastesWaitAndItsGiveUpAt15s() {
+        let app = paste("bop/v1/bops/answers-after-20-s")
+        capture("paste-box-waiting", of: app)
+        let box = app.textFields.firstMatch
+
+        let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
+        XCTAssertTrue(notAnswering.waitForExistence(timeout: 20), "didn't give up at 15 s")
+        let tryAgain = app.buttons["Try again"]
+        XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
+        XCTAssertGreaterThan(tryAgain.frame.minY, notAnswering.frame.minY, "Try again isn't under the reason")
+        XCTAssertLessThan(tryAgain.frame.maxY, box.frame.minY, "the note isn't above the Paste box")
+        XCTAssertTrue(box.isEnabled, "the box isn't back in full ink after the give-up")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard came with the give-up")
+        capture("paste-box-not-answering", of: app)
+        if picturesOnly { return }
+
+        tryAgain.tap()
+        XCTAssertTrue(notAnswering.waitForNonExistence(timeout: 5), "Try again didn't take the note away")
     }
 
     @MainActor func testTheMakersBopPage() {
         let app = paste("bop/v1/bops/new-song")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Bop page")
         capture("bop-page-maker", of: app)
     }
@@ -98,7 +129,7 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertTrue(last.isHittable, "the farthest Suggestion can't be scrolled to")
         last.tap()
-        XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
+        XCTAssertTrue(waitForAnswer(app.buttons["Copy link"], in: app, timeout: answered), "picking a Suggestion didn't land on the Bop page")
     }
 
     /// The Share entry from end to end, as a person uses it: share a page from Safari, tap boppin, the Share card
@@ -266,7 +297,7 @@ final class ScreensTests: XCTestCase {
     /// The hand-written answer's Napster, which no boppin app has a mark for, shows in its place before the cut.
     @MainActor func testAnUnknownMusicAppAndMoreAppsOpen() {
         let app = paste("bop/v1/bops/unknown-music-app")
-        XCTAssertTrue(link("Open in Napster", in: app).waitForExistence(timeout: answered), "no row for the unknown music app")
+        XCTAssertTrue(waitForAnswer(link("Open in Napster", in: app), in: app, timeout: answered), "no row for the unknown music app")
         capture("bop-page-unknown-music-app", of: app)
         let more = app.buttons["More apps"]
         XCTAssertTrue(more.exists, "no More apps")
@@ -289,7 +320,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testSettingsSetsAndClearsTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Settings is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let deezerRow = link("Open in Deezer", in: app)
         let spotifyRow = link("Open in Spotify", in: app)
         XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
@@ -317,7 +348,7 @@ final class ScreensTests: XCTestCase {
         goBack(in: app)
         XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
         pasteLink("bop/v1/bops/new-song", in: app)
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
 
@@ -368,7 +399,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "\"next time?\" is left out of the largest text size pass")
         warmUpSafariOnce()
         let app = paste("bop/v1/bops/new-song")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let deezer = link("Open in Deezer", in: app)
         XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         for _ in 1...10 where !deezer.isHittable {
@@ -487,7 +518,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "an address the boppin app doesn't know left the Paste screen")
 
         handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "the address didn't land on the Maker's Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "the address didn't land on the Maker's Bop page")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Maker's Bop page")
         XCTAssertFalse(XCUIApplication.safari.wait(for: .runningForeground, timeout: 12), "the Maker arriving through the address was Auto-opened")
     }
@@ -506,7 +537,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Done"].exists, "How to share didn't open")
 
         handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "the address didn't land on the Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "the address didn't land on the Bop page")
         XCTAssertFalse(app.buttons["Done"].exists, "How to share stayed open over the address's Bop page")
         backToThePasteScreen(in: app)
     }
@@ -516,10 +547,10 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "A paste address is left out of the largest text size pass")
         try XCTSkipIf(picturesOnly, "A paste address takes no picture")
         let app = paste("bop/v1/bops/new-song")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
 
         handPasteAddress("https://stand-in.test/bop/v1/bops/store-listing-song", to: app)
-        XCTAssertTrue(app.staticTexts["Blade Runner Blues"].waitForExistence(timeout: answered), "the address didn't land on its Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Blade Runner Blues"], in: app, timeout: answered), "the address didn't land on its Bop page")
         XCTAssertFalse(app.staticTexts["Never Gonna Give You Up"].exists, "the earlier Bop page is still showing")
         backToThePasteScreen(in: app)
     }
@@ -542,7 +573,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(slide2.exists, "no slide 2")
         app.buttons["Not now"].tap()
         XCTAssertTrue(slide2.waitForNonExistence(timeout: 5), "Not now didn't close the slides")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page when the slides closed")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page when the slides closed")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Maker's Bop page")
     }
 
@@ -588,7 +619,7 @@ final class ScreensTests: XCTestCase {
         let bopPage = listingApp(in: language)
         bopPage.launch()
         pasteLink("bop/v1/bops/store-listing-song", in: bopPage, menuItem: language.paste)
-        XCTAssertTrue(bopPage.staticTexts["Blade Runner Blues"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(bopPage.staticTexts["Blade Runner Blues"], in: bopPage, timeout: answered), "no Bop page")
         let more = bopPage.buttons[language.moreApps]
         XCTAssertTrue(more.waitForExistence(timeout: 5), "no More apps")
         dragIntoView(more, in: bopPage)
@@ -633,7 +664,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "How to share is left out of the largest text size pass")
         try XCTSkipIf(picturesOnly, "How to share takes no picture")
         let app = paste("bop/v1/bops/new-song")
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
+        XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let howToShare = app.buttons["How to share"]
         XCTAssertTrue(howToShare.waitForExistence(timeout: 5), "no How to share in the Bop page's footer")
         for _ in 1...10 where !howToShare.isHittable {

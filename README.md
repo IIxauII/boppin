@@ -33,6 +33,6 @@ mise run check
 
 `pnpm -C worker run dev` serves on <http://localhost:8787>; `mise run check` is the gate before a PR. Merging to `main` deploys.
 
-More: [develop and deploy](docs/development.md), [glossary](GLOSSARY.md).
+More: [glossary](GLOSSARY.md).
 
 Licensed under the [GNU AGPL v3.0](LICENSE).
