@@ -2,7 +2,6 @@ package de.boppin
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
@@ -66,17 +65,8 @@ class ScreensTest {
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
-    /** How long a pasted link waits for its answer: the first request from an emulator just booted can be slow. */
-    private val answerTimeoutMillis = 30_000L
-
-    // Cleared with the app's data before each test. Without it Android 17 lets no connection reach the stand-in, and
-    // a paste ends in "No connection" (app/src/debug/AndroidManifest.xml). Older Android has no such permission.
     @Before
-    fun reachTheStandIn() {
-        if (Build.VERSION.SDK_INT < 37) return
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
-    }
+    fun reachTheStandIn() = letTheAppReachTheStandIn()
 
     /**
      * The workflow sets the largest text size on the emulator before the tests: without it, the pass would take and
@@ -109,7 +99,7 @@ class ScreensTest {
     @LargestText
     fun aRefusalUnderThePasteBox() {
         paste("paste/v1/bops/not-a-source-music-app")
-        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
         compose.capture("paste-box-refusal")
     }
 
@@ -118,7 +108,7 @@ class ScreensTest {
     @WideWindow
     fun theMakersBopPage() {
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
         compose.onNode(hasContentDescription("Share")).assertIsDisplayed()
         compose.capture("bop-page-maker")
@@ -138,12 +128,12 @@ class ScreensTest {
         box.performClick()
         waitForTheKeyboard()
         box.performTextInput("vangelis blade")
-        compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("paste-box-suggestions")
         if (picturesOnly) return
 
         compose.onNodeWithText("Love Theme").performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), ANSWER_TIMEOUT_MILLIS)
     }
 
     /**
@@ -154,7 +144,7 @@ class ScreensTest {
     @LargestText
     fun theBopPageWithMoreAppsOpen() {
         paste("bop/v1/bops/unknown-music-app")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
         compose.onNodeWithText("More apps").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
@@ -172,7 +162,7 @@ class ScreensTest {
     @Test
     fun settingsSetsAndClearsTheSavedMusicApp() {
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
 
@@ -183,7 +173,7 @@ class ScreensTest {
         compose.capture("settings")
 
         compose.onNodeWithText("Open links in").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("settings-open-links-in")
         if (picturesOnly) return
         compose.onNodeWithText("Tidal").performScrollTo().performClick()
@@ -215,14 +205,14 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
         compose.onNodeWithText("Open links in").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Tidal"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Tidal"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("Tidal").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
 
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
     }
 

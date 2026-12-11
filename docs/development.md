@@ -125,8 +125,8 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 ```
 
 - `builds` names every build that uses the text: `worker`, `website`, `ios`, `android`, the store listings
-  `appStore` and `googlePlay`, and `listing`, the store listing images' headlines and the words on
-  their drawn screens. The script writes a text only into the builds it names, so a build
+  `appStore` and `googlePlay`, `listing`, the store listing images' headlines and the words on
+  their drawn screens, and `iosShareLink`, Share boppin link's title in the share sheet. The script writes a text only into the builds it names, so a build
   that doesn't name it can't use it.
 - A listing text fills one field of each store it names, fixed in `STORES` in
   `libs/texts/generate.mjs` with the store's limit: `storeDescription` is both stores'
@@ -147,8 +147,8 @@ otherwise; its markdown is always English. A text a person reads lives in `libs/
 
 After a change, run `mise run //libs/texts:generate` and commit what it wrote with it:
 `libs/texts/generated/`, `ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings`,
-`android/app/src/main/res/values*/strings.xml`, `ios/fastlane/metadata/` and
-`android/fastlane/metadata/android/`. It removes any other file in
+`android/app/src/main/res/values*/strings.xml`, `ios/fastlane/metadata/`,
+`android/fastlane/metadata/android/` and `ios/ShareLink/*.lproj/InfoPlist.strings`. It removes any other file in
 `generated/`, and a store field's file that no text fills, but leaves the rest of fastlane's
 folders alone: their images, the stores' settings and one version code's change notes
 (`changelogs/<version code>.txt`, which Play would get in place of the generic note, unchecked). The code
@@ -355,7 +355,8 @@ commit `Listing images of <commit sha>`), put `<commit sha>` as the one line of
 ### Sign the iOS app
 
 The release signs with an Apple Distribution certificate and an App Store profile each for the boppin app
-(`boppin`) and the Share entry (`boppin.share`), stored in the `app-store` environment. Not Apple's cloud
+(`boppin`), the Share entry (`boppin.share`) and Share boppin link (`boppin.share-link`), stored in the
+`app-store` environment. Not Apple's cloud
 signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key controls the whole
 App Store Connect team (#119).
 The certificate and its profiles last a year. Thirty days before they end, a release warns in its summary;
@@ -370,13 +371,14 @@ after, it fails at signing. The owner makes them, once and then each year, on an
    `openssl x509 -inform DER -in distribution.cer -out distribution.pem`, then
    `openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12
    -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1` (the older algorithms macOS's keychain reads).
-4. Identifiers: the App IDs `boppin`, with Associated Domains on, and `boppin.share`. Only then Profiles › + ›
-   App Store Connect, once per App ID, with the new certificate: a profile holds the App ID's capabilities
-   as they were when it was made. Download both.
+4. Identifiers: the App IDs `boppin`, with Associated Domains on, `boppin.share` and `boppin.share-link`. Only
+   then Profiles › + › App Store Connect, once per App ID, with the new certificate: a profile holds the App ID's
+   capabilities as they were when it was made. Download each.
 5. Store them, each file as one line of base64 (`gh secret set` asks for the password):
    `openssl base64 -A -in distribution.p12 | gh secret set APPLE_DISTRIBUTION_CERTIFICATE -R IIxauII/boppin -e app-store`,
    `gh secret set APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD -R IIxauII/boppin -e app-store`, and each downloaded
-   `.mobileprovision` with the certificate's command, as `APP_STORE_PROFILE_APP` and `APP_STORE_PROFILE_SHARE`.
+   `.mobileprovision` with the certificate's command, as `APP_STORE_PROFILE_APP`, `APP_STORE_PROFILE_SHARE` and
+   `APP_STORE_PROFILE_SHARE_LINK`.
 6. Keep `distribution.p12` and its password in the password manager, delete the other files, and revoke the
    old certificate once a release has signed with the new one.
 

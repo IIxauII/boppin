@@ -1,76 +1,61 @@
 import BoppinKit
 import SwiftUI
 
-/// The first screen, as boppin.de's landing page: the wordmark and the Paste box sitting on the record's top
-/// edge. A paste lands the Maker on the bop's Bop page, never Auto-opened. The gear top-right opens Settings: the one
-/// way there, so the Bop page stays boppin.de's.
+/// The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the
+/// wordmark and the Settings gear. The keyboard's safe area carries the box, and the Suggestions, a Song search's note
+/// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste lands the Maker on the bop's Bop
+/// page, never Auto-opened. The gear top-right opens Settings: the one way there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
     @Binding var claimed: ClaimedLinkOpening?
     // Slides in from the right as on boppin.de, except in a Screens run.
     @State private var recordIn = BuildSettings.main.screensRun
+    /// The screen with no keyboard, measured by the record's layer, which the keyboard never moves.
+    @State private var measuredScreen: PasteScreenLayout.Screen?
+    /// The arrival Settings was opened in: outside the stack that `.id(box.arrivals)` rebuilds, so a plain flag would
+    /// open Settings again over the new stack.
+    @State private var settingsOpenIn: Int?
+    @FocusState private var boxFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                let deck = Deck(screen: geometry.size)
-                VStack(spacing: 32) {
-                    Image("Wordmark")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 220)
-                        .foregroundStyle(.primary)
-                        .accessibilityLabel(Boppin.name)
-                        .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 16) {
-                        PasteField(box: box)
-                        if let refusal = box.state.refusal {
-                            RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
-                                Task { await box.tryAgain() }
-                            }
-                        } else if box.panel != .none {
-                            SuggestionsPanel(panel: box.panel) { link in
-                                Task { await box.pick(link) }
-                            }
-                        }
+            ZStack {
+                GeometryReader { geometry in
+                    let screen = Self.wholeScreen(geometry)
+                    let record = PasteScreenLayout.record(on: screen)
+                    // An overlay, so the record, wider than the screen, never widens the column.
+                    Color.clear.overlay(alignment: .topLeading) {
+                        TurningRecord(playing: box.state == .bopping)
+                            .frame(width: record.diameter, height: record.diameter)
+                            .offset(x: (recordIn ? record.x : screen.width) - geometry.safeAreaInsets.leading, y: record.y - screen.top)
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, deck.contentTop)
-                .frame(maxWidth: 600)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                // A background, as boppin.de's fixed `.deck`, so the record, wider than the screen, never widens
-                // the column.
-                .background(alignment: .topLeading) {
-                    TurningRecord(playing: box.state == .bopping)
-                        .frame(width: deck.diameter, height: deck.diameter)
-                        .offset(x: recordIn ? deck.x : geometry.size.width, y: deck.y)
+                .onGeometryChange(for: PasteScreenLayout.Screen.self, of: Self.wholeScreen) { measuredScreen = $0 }
+                // The keyboard covers the record rather than moving it: the record shows blurred through its glass.
+                .ignoresSafeArea(.keyboard)
+
+                // Not ignoring the keyboard: its safe area carries the box. Read here, in the keyboard's own
+                // animation, so the box moves with it.
+                GeometryReader { geometry in
+                    if let screen = measuredScreen {
+                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom)
+                        // Behind: Suggestions open above a resting box, with a hardware keyboard, cover the wordmark.
+                        column(layout, screen: screen)
+                            .background(alignment: .top) { topRow(layout, screen: screen, width: geometry.size.width) }
+                    }
                 }
-            }
-            // The keyboard covers the record rather than moving it.
-            .ignoresSafeArea(.keyboard)
-            // Over the corner, not in a toolbar: a toolbar gives the screen a navigation bar, whose height pushes
-            // the Paste box down and the Suggestions under the keyboard.
-            .overlay(alignment: .topTrailing) {
-                NavigationLink {
-                    SettingsScreen()
-                } label: {
-                    // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 20, weight: .medium))
-                        .foregroundStyle(.primary)
-                        .frame(width: 44, height: 44)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(Texts.settings))
-                .accessibilityShowsLargeContentViewer()
-                .padding(.trailing, 16)
             }
             .onAppear {
                 withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.1)) { recordIn = true }
             }
+            // SwiftUI gives the box its focus back on Back, the keyboard rising during the slide, and the
+            // keyboard's safe area that came with it never reached the column: the box stayed behind the keyboard.
+            // Dropped, it isn't given back, and the screen comes back at rest as it opened.
+            .onChange(of: covered) { _, covered in
+                if covered { boxFocused = false }
+            }
+            .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
                     BopPage(bop: bop, looking: looking, maker: true)
@@ -83,6 +68,97 @@ struct PasteScreen: View {
         .id(box.arrivals)
     }
 
+    /// The box at the bottom and what opens above it, in the room under the top row, in a column as wide as a phone's.
+    private func column(_ layout: PasteScreenLayout, screen: PasteScreenLayout.Screen) -> some View {
+        VStack(spacing: 8) {
+            Spacer(minLength: 0)
+            if let refusal = box.state.refusal {
+                TallScrolls {
+                    RefusalNote(refusal: refusal, canTryAgain: box.canTryAgain) {
+                        Task { await box.tryAgain() }
+                    }
+                }
+            } else if box.panel != .none {
+                SuggestionsPanel(panel: box.panel) { link in
+                    Task { await box.pick(link) }
+                }
+            }
+            PasteField(box: box, focused: $boxFocused)
+                // Never squeezed: what is above it scrolls instead.
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
+                // VoiceOver reads the box, then the best match next to it.
+                .accessibilitySortPriority(1)
+        }
+        .accessibilityElement(children: .contain)
+        .padding(.horizontal, 20)
+        .padding(.top, layout.suggestionsTop - screen.top)
+        .padding(.bottom, layout.boxPadding)
+        .frame(maxWidth: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// The wordmark, at its rest above the record or small beside the gear, and the gear; both hidden with the phone
+    /// on its side while the keyboard is up. Over the corner, not in a toolbar: a toolbar gives the screen a
+    /// navigation bar, whose height pushes everything under it down.
+    private func topRow(_ layout: PasteScreenLayout, screen: PasteScreenLayout.Screen, width: Double) -> some View {
+        ZStack(alignment: .topTrailing) {
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: layout.wordmark.width)
+                .foregroundStyle(.primary)
+                .accessibilityLabel(Boppin.name)
+                .accessibilityAddTraits(.isHeader)
+                .position(x: width / 2, y: layout.wordmarkCenter - screen.top)
+                .opacity(layout.topRowShown ? 1 : 0)
+                .accessibilityHidden(!layout.topRowShown)
+                .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.45), value: layout.wordmark)
+            if layout.topRowShown {
+                Button {
+                    settingsOpen.wrappedValue = true
+                } label: {
+                    // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 20, weight: .medium))
+                        .foregroundStyle(.primary)
+                        .frame(width: PasteScreenLayout.gear, height: PasteScreenLayout.gear)
+                        .glassEffect(.regular.interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(Texts.settings))
+                .accessibilityShowsLargeContentViewer()
+                .padding(.trailing, 16)
+            }
+        }
+        // Read before the column, whose frame starts above the resting wordmark.
+        .accessibilityElement(children: .contain)
+        .accessibilitySortPriority(2)
+    }
+
+    /// The screen, from a view that ignores the keyboard's safe area and keeps the rest.
+    nonisolated private static func wholeScreen(_ geometry: GeometryProxy) -> PasteScreenLayout.Screen {
+        let insets = geometry.safeAreaInsets
+        return PasteScreenLayout.Screen(
+            width: geometry.size.width + insets.leading + insets.trailing,
+            height: geometry.size.height + insets.top + insets.bottom,
+            top: insets.top,
+            bottom: insets.bottom
+        )
+    }
+
+    /// Settings, the Maker's Bop page or a Claimed link's screen is over the Paste screen.
+    private var covered: Bool {
+        settingsOpen.wrappedValue || box.state.made != nil || claimed != nil
+    }
+
+    private var settingsOpen: Binding<Bool> {
+        Binding(
+            get: { settingsOpenIn == box.arrivals },
+            set: { settingsOpenIn = $0 ? box.arrivals : nil }
+        )
+    }
+
     private var makerLanded: Binding<Bool> {
         Binding(
             get: { box.state.made != nil },
@@ -91,29 +167,15 @@ struct PasteScreen: View {
     }
 }
 
-/// Where boppin.de puts its record on a phone (`.deck` in ../website/src/styles.ts): under the Paste box, a third
-/// of it past the right edge, its foot clear of the bottom, and the box lifted to sit on its top edge.
-private struct Deck {
-    let diameter: Double
-    let x: Double
-    let y: Double
-    let contentTop: Double
-
-    init(screen: CGSize) {
-        diameter = max(280, min(screen.width * 1.3, 760, screen.height - 340))
-        x = screen.width - diameter * 0.7
-        y = screen.height - 64 - diameter
-        contentTop = max(24, y - 170)
-    }
-}
-
 /// boppin.de's `.field`: the box, with "bopping" in it while a paste converts.
 private struct PasteField: View {
     @Bindable var box: PasteBox
+    var focused: FocusState<Bool>.Binding
 
     var body: some View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
+                .focused(focused)
                 .scaledFont(size: 17, relativeTo: .body)
                 .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
@@ -142,7 +204,7 @@ private struct PasteField: View {
     }
 }
 
-/// boppin.de's `.error` under the box, with Try again only where trying again can help.
+/// boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help.
 private struct RefusalNote: View {
     let refusal: Refusal
     let canTryAgain: Bool

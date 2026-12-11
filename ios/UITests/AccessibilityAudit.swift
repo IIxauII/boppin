@@ -36,19 +36,10 @@ import XCTest
         ),
         FalseAlarm(
             check: .contrast,
-            element: "refusal",
-            why: """
-                The text's colours pass: at the accessibility text sizes the refusal runs under the keyboard, and the \
-                audit reads the keyboard's glass over it. Left so by the owner's decision of 2026-12-03 (#116).
-                """,
-            onlyAtLargestText: true
-        ),
-        FalseAlarm(
-            check: .contrast,
             element: "suggestion",
             why: """
-                The Suggestions in view pass. Those scrolled out of view under the panel's edge, or under the keyboard, \
-                are read through what covers them; they pass once scrolled into view, in the same colours.
+                The Suggestions in view pass. Those scrolled out of view under the panel's edge are read through what \
+                covers them; they pass once scrolled into view, in the same colours.
                 """,
             onlyOutOfView: true
         ),

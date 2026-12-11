@@ -9,7 +9,7 @@ An app for listening to or buying music that a bop page links to, such as Spotif
 _Avoid_: App (alone), service, provider, platform
 
 **Source music app**:
-A music app a pasted link, or a link shared to the share entry, is taken from: boppin reads the song's details from it.
+A music app a pasted link, or a link shared to the Share entry or Share boppin link, is taken from: boppin reads the song's details from it.
 _Avoid_: Source app, input provider, origin
 
 **Catalog**:
@@ -45,12 +45,16 @@ Typing or pasting words into the paste box to find a song, in place of a link. I
 _Avoid_: Freetext search, search (alone), query
 
 **Suggestion**:
-One of up to five songs shown under the paste box for the words in it, after a pause in typing or at Enter. They are the only list of songs: picking one (a tap, a click, or Enter on the highlighted one) makes its bop. A link or an ISRC that didn't bop on paste (typed, edited, or a bare host and path only the server can tell from words) gets one row in their place, "Bop this link" or "Bop this ISRC", picked the same way.
+One of up to five songs shown by the paste box for the words in it (above it wherever a thumb types, under it on boppin.de's wide page), after a pause in typing or at Enter. They are the only list of songs: picking one (a tap, a click, or Enter on the highlighted one) makes its bop. A link or an ISRC that didn't bop on paste (typed, edited, or a bare host and path only the server can tell from words) gets one row in their place, "Bop this link" or "Bop this ISRC", picked the same way.
 _Avoid_: Autocomplete, typeahead, hint
 
 **Refusal**:
-The answer to a paste, a picked Suggestion or a link shared to the share entry that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters, past the Visitor limit or while the Song search is down. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
+The answer to a paste, a picked Suggestion or a link shared to the Share entry or Share boppin link that ends in no bop: why, in the reader's language, and whether trying again can help. A boppin app's call the Worker can't answer is refused too: an address no endpoint answers, "Update boppin" for a version that is ended, or Suggestions asked for too few letters, past the Visitor limit or while the Song search is down. The app endpoints answer a refusal as a code and its values, and the boppin app holds its text.
 _Avoid_: Error, rejection, failure
+
+**Wait**:
+The time from a paste, a picked Suggestion, an opened Claimed link or a share until its bop page (or Second share sheet) or its refusal.
+_Avoid_: Loading, busy state, spinner
 
 **Visitor limit**:
 How many suggestion calls (60) one visitor may make a minute, counted by IP address in each Cloudflare location, the browser's and the boppin app's calls together: a brake on scripts, not a quota. Pasted links have none.
@@ -93,7 +97,7 @@ What one isolate of the Worker keeps for all its invocations: the iTunes and Dee
 _Avoid_: Globals, singletons, app state
 
 **Re-check**:
-Looking again, after a wait, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page, opening it as a Claimed link in the boppin app, or pasting a link to its song; a bop nobody opens is never re-checked.
+Looking again, some time later, for the real links a bop is missing. Only a person starts one, by opening a due bop's bop page, opening it as a Claimed link in the boppin app, or pasting a link to its song; a bop nobody opens is never re-checked.
 _Avoid_: Refresh, re-resolve
 
 **Due**:
@@ -111,6 +115,14 @@ _Avoid_: Priority call, front-of-line call, synchronous call
 **Bop page**:
 What a bop's short link opens, showing the song with a link to it in each music app: a page on boppin.de, or the same view in the boppin app. A paste or a picked Suggestion lands on it. On boppin.de it offers to save the music app a link was opened in, and "Stop auto-opening" at its foot clears the Saved music app and comes back to it.
 _Avoid_: Share page, song page, result page, bop screen
+
+**Record**:
+boppin's vinyl record, on the first screen and half out of the sleeve on the bop page.
+_Avoid_: Vinyl, disc, spinner, logo
+
+**Sleeve**:
+The song's cover on the bop page, drawn as the sleeve the record sits in.
+_Avoid_: Cover (for the drawing), artwork, album art
 
 **Maker**:
 The person who has just made or found a bop from the paste box and arrives on its bop page. The Maker is never auto-opened, and sees Copy filled. Reloading or opening the page again makes them a Receiver.
@@ -146,8 +158,12 @@ _Avoid_: The app (alone), App, native app, mobile app, client
 The boppin tile in the app row of a music app's share sheet, and nothing else there: it makes the bop for what was shared and hands its short link on, without opening the rest of the boppin app.
 _Avoid_: Share extension, share target, action extension
 
+**Share boppin link**:
+An action at the end of the action list of a music app's share sheet, named by its title: it does what the Share entry does, with the same Share card and the same Second share sheet.
+_Avoid_: Share action, link action, action extension
+
 **Share card**:
-The small card of boppin's own that the Share entry shows at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be.
+The small card of boppin's own that the Share entry and Share boppin link show at the bottom of the screen, over the music app, while the bop is made, or to say why it can't be. Nothing on it says which was tapped.
 _Avoid_: Share screen, share sheet (for boppin's own card), popup
 
 **Second share sheet**:

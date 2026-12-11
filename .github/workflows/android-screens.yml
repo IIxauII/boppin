@@ -9,7 +9,8 @@
 # screen's accessibility (labels, contrast), failing on what isn't a known false alarm. `compare` compares the
 # light, dark and wide pictures with the references android/references.txt names, with the iOS Screens
 # workflow's tools: the plan (tools/screens-plan.ts), the stand-in server and the comparison. The largest text
-# size's pictures are only looked at, as iOS's are. The files go to the run; the agent puts them on the
+# size's pictures are only looked at, as iOS's are, and so are screens that aren't the boppin app's own, such as
+# the system's share sheet (lookAt in Capture.kt). The files go to the run; the agent puts them on the
 # screenshots branch.
 # A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
 # its run boots no emulator and compares the pictures the run on that commit took (the plan job).
@@ -295,7 +296,8 @@ jobs:
           cat "$RUNNER_TEMP/record.log"
 
       # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # or at the largest text size to looked-at/, the test reports and the emulator's log beside them.
+      # or at the largest text size to looked-at/, as are the system's screens, the test reports and the emulator's
+      # log beside them.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |
@@ -303,9 +305,11 @@ jobs:
           [ "$TEXT" != largest ] || pictures="$OUT/looked-at"
           mkdir -p "$pictures"
           find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$pictures/" \; || true
+          mkdir -p "$OUT/looked-at"
+          find android/app/build/outputs/connected_android_test_additional_output -name 'looked-at-android-*.png' -exec cp {} "$OUT/looked-at/" \; || true
           cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
           adb logcat -d > "$OUT/logcat.txt" || true
-          ls "$pictures"
+          ls "$pictures" "$OUT/looked-at"
 
       # The pictures alone, for the compare job. Two folders, so the artifact holds them by name and compare compares
       # screens/ alone. The largest text size's are saved here too: tools/screens-plan.ts takes every job that isn't

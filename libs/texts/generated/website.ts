@@ -11,6 +11,9 @@ export interface Texts {
   readonly orList: (values: { last: string; list: string }) => string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
+  readonly musicAppNotAnswering: string;
+  readonly tryAgain: string;
+  readonly takingAWhile: string;
   readonly pasteBoxLabel: string;
   readonly pasteBoxPlaceholder: string;
   readonly pasteBoxBop: string;
@@ -105,6 +108,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " or " + values.last,
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
+    musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
+    tryAgain: "Try again",
+    takingAWhile: "A music app is taking a while.",
     pasteBoxLabel: "Song link or name",
     pasteBoxPlaceholder: "Paste a link or search",
     pasteBoxBop: "bop",
@@ -197,6 +203,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " oder " + values.last,
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
+    musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
+    tryAgain: "Noch mal versuchen",
+    takingAWhile: "Eine Musik-App braucht gerade etwas länger.",
     pasteBoxLabel: "Songlink oder -name",
     pasteBoxPlaceholder: "Link einfügen oder suchen",
     pasteBoxBop: "bop",
