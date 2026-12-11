@@ -36,6 +36,7 @@
   "tryAgain": { "builds": ["ios", "android"], "text": "Try again" },
   "close": { "builds": ["ios"], "text": "Close" },
   "takingAWhile": { "builds": ["ios"], "text": "Your music app is taking a while." },
+  "shareBoppinLinkTitle": { "builds": ["iosShareLink"], "text": "Share boppin link" },
   "openingIn": { "builds": ["ios"], "text": "Opening in {musicApp}" },
   "pasteInsteadSongLink": { "builds": ["worker", "ios", "android"], "text": "Paste a {musicApps} song link." },
   "pasteInsteadSongLinkAn": { "builds": ["worker", "ios", "android"], "text": "Paste an {musicApps} song link." },

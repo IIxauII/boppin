@@ -1,6 +1,7 @@
 // Every setting lives here or in Debug/Release, not in the project file, so no release step edits it.
 
-// Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`.
+// Registered in Apple's developer portal (#94). The Share entry's ID is this plus `.share`, Share boppin link's
+// plus `.share-link` (#283).
 BOPPIN_BUNDLE_ID = boppin
 
 // Read through BuildSettings in BoppinKit. The iOS Screens workflow passes the stand-in server's address
