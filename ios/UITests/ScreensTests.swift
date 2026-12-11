@@ -63,7 +63,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue((box.value as? String)?.hasSuffix("answers-after-20-s") ?? false, "the box doesn't hold the paste while it waits")
         XCTAssertFalse(app.staticTexts["bopping"].exists, "bopping on the screen")
         XCTAssertFalse(app.staticTexts["A music app is taking a while."].exists, "taking a while on the screen")
-        XCTAssertLessThan(box.frame.maxY, app.frame.height, "the box isn't at its rest")
+        XCTAssertGreaterThan(box.frame.minY, app.frame.height * 0.75, "the box isn't back at its rest")
         capture("paste-box-waiting", of: app)
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch

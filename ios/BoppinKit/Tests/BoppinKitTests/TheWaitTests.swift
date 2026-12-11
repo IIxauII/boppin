@@ -154,6 +154,11 @@ private enum Words {
     }
 }
 
+/// A refusal in the rule cases' words: the give-up's, or any other's own reason.
+private func named(_ refusal: Refusal) -> String {
+    refusal == .notBoppinsAnswer ? "musicAppNotAnswering" : "the reason"
+}
+
 /// The iOS boppin app follows the cases of a paste and a pick: a Claimed link's wait isn't built on the rule yet, and
 /// a paste's wait has no Back here, only the Bop page's.
 private func followedHere(_ rule: WaitCases.Case) -> Bool {
@@ -250,13 +255,13 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
             box: shown,
             ink: shown == nil || shown == "nothing" ? nil : waiting ? "grey" : "full",
             asksFor: waiting ? requests.texts.last.map(Words.named) : nil,
-            note: box.state.refusal.map { $0 == .notBoppinsAnswer ? "musicAppNotAnswering" : "the reason" },
+            note: box.state.refusal.map(named),
             tryAgain: box.canTryAgain,
             told: box.told.map { told in
                 switch told {
                 case .bopping: "pasteBoxBopping"
                 case .takingAWhile: "takingAWhile"
-                case .refused(let refusal): refusal == .notBoppinsAnswer ? "musicAppNotAnswering" : "the reason"
+                case .refused(let refusal): named(refusal)
                 }
             },
             turnsPerMinute: Turntable.turnsPerMinute(waiting: waiting, tapped: tapped)

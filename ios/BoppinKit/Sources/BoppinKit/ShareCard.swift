@@ -8,7 +8,7 @@ import Observation
 public final class ShareCard {
     public enum State: Equatable, Sendable {
         case bopping
-        /// Still bopping after `takingAWhileAfter`: the music app is taking a while.
+        /// Still bopping 2 s in (`BopWait`): the music app is taking a while.
         case takingAWhile
         case refused(Refusal)
         case handingOver(HandOver)
@@ -47,11 +47,6 @@ public final class ShareCard {
     }
 
     public typealias Sleep = @Sendable (Duration) async throws -> Void
-
-    /// When a wait starts saying the music app is taking a while, and when it gives up with the music app not
-    /// answering, so a person is never stuck: the Paste box's clock (`BopWait`).
-    public nonisolated static let takingAWhileAfter = BopWait.takingAWhileAfter
-    public nonisolated static let givesUpAfter = BopWait.givesUpAfter
 
     public private(set) var state = State.bopping
 
