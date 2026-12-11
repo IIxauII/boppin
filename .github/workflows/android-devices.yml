@@ -231,11 +231,12 @@ jobs:
           -Pandroid.testInstrumentationRunnerArguments.theme=light
 
       # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # the test reports and the emulator's log beside them.
+      # the test reports and the emulator's log beside them. Nothing here is compared, so the screens Screens only
+      # looks at (looked-at-android-*) go to screens/ with the rest.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |
-          find android/app/build/outputs/connected_android_test_additional_output -name 'android-*.png' -exec cp {} "$OUT/screens/" \; || true
+          find android/app/build/outputs/connected_android_test_additional_output -name '*android-*.png' -exec cp {} "$OUT/screens/" \; || true
           cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
           adb logcat -d > "$OUT/logcat.txt" || true
           ls "$OUT/screens"

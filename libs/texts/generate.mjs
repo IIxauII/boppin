@@ -1,7 +1,7 @@
 // Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
 // on Node alone and the folder needs no Node types.
 //
-//   node generate.mjs            write generated/, the iOS String Catalog, Android's string resources and both stores' fastlane/metadata/
+//   node generate.mjs            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources and both stores' fastlane/metadata/
 //   node generate.mjs --check    write them, and fail if that changed a file
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -42,6 +42,15 @@ const STORES = {
   },
 };
 
+/**
+ * The iOS actions whose title in the share sheet is a text: an Info.plist key each localizes, named by the text it
+ * is written from, into `<language>.lproj/InfoPlist.strings` in the action's folder. A text, so How to share, once
+ * the same text names `ios` too (#288), can't name an action differently from the share sheet.
+ */
+const INFO_PLISTS = {
+  iosShareLink: { name: "Share boppin link", keys: { shareBoppinLinkTitle: "CFBundleDisplayName" } },
+};
+
 /** App Store Connect and Google Play name the languages alike. */
 const STORE_LANGUAGES = { en: "en-US", de: "de-DE" };
 
@@ -59,15 +68,17 @@ const BUILDS = {
   ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
   android: { write: (texts, paths) => Object.fromEntries(LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)])) },
   ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
+  ...Object.fromEntries(Object.entries(INFO_PLISTS).map(([build, plist]) => [build, { write: (texts, paths) => infoPlistStrings(plist, texts, paths[build]) }])),
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
  * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`,
- * `androidResources`, `appStore` and `googlePlay`. `to` and the String Catalog are the script's
- * alone, and so are each language's `strings.xml` and each store field's file: any other file of
- * theirs is removed, so is the file of a build no text names. Returns the paths it changed, added or
+ * `androidResources`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink`. `to` and
+ * the String Catalog are the script's alone, and so are each language's `strings.xml`, each store
+ * field's file and each action's `InfoPlist.strings`: any other file of theirs is removed, so is the
+ * file of a build no text names. Returns the paths it changed, added or
  * removed.
  */
 export async function generate({ from, ...paths }) {
@@ -96,14 +107,16 @@ export async function generate({ from, ...paths }) {
 /**
  * In a store's folder only the fields' files, not the whole folder: fastlane keeps the listing's
  * images, one version code's change notes and the store's settings there too. In Android's resource
- * folder only `strings.xml`: the app's themes, drawings and other resources live beside it.
+ * folder only `strings.xml`: the app's themes, drawings and other resources live beside it. In an
+ * action's folder only `InfoPlist.strings`: its code and Info.plist live beside it.
  */
 function owned(paths) {
   const fields = Object.entries(STORES).flatMap(([build, store]) =>
     Object.values(store.fields).flatMap(({ file }) => LANGUAGES.map((language) => fieldFile(paths[build], language, file))),
   );
   const strings = LANGUAGES.map((language) => stringsFile(paths.androidResources, language));
-  return [paths.to, paths.stringCatalog, ...strings, ...fields];
+  const plists = Object.keys(INFO_PLISTS).flatMap((build) => LANGUAGES.map((language) => infoPlistStringsFile(paths[build], language)));
+  return [paths.to, paths.stringCatalog, ...strings, ...fields, ...plists];
 }
 
 /** Every file at or under the paths, once each. */
@@ -162,6 +175,7 @@ function problemsWith(key, entries) {
     if (builds.length === 0) problems.push(`names no build in ${language}.json`);
     for (const build of builds) if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
     for (const build of builds.filter((build) => Object.hasOwn(STORES, build))) problems.push(...storeProblems(STORES[build], key, text, language));
+    for (const build of builds.filter((build) => Object.hasOwn(INFO_PLISTS, build))) problems.push(...infoPlistProblems(INFO_PLISTS[build], key, text, language));
     if (/[{}]/.test(text.replace(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
     // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
     // on the call, so neither spelling is right everywhere.
@@ -193,6 +207,34 @@ function storeProblems(store, key, text, language) {
   const length = inBytes ? new TextEncoder().encode(text).length : [...text].length;
   if (length > limit) problems.push(`${length} ${inBytes ? "bytes" : "characters"} in ${language}.json, over ${store.name}'s ${limit} for ${file}`);
   return problems;
+}
+
+/** An Info.plist shows a text as it is, so a value would show as `{name}`. */
+function infoPlistProblems(plist, key, text, language) {
+  if (!Object.hasOwn(plist.keys, key)) {
+    return [`no key of ${plist.name}'s Info.plist, named in ${language}.json: those are ${Object.keys(plist.keys).join(", ")}`];
+  }
+  return valuesIn(text).length > 0 ? [`a value in ${language}.json, which ${plist.name}'s Info.plist would show as it is`] : [];
+}
+
+/** Each language's `InfoPlist.strings`, which Xcode compiles into the action's `<language>.lproj/`. */
+function infoPlistStrings(plist, texts, folder) {
+  const header = "/* Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. */";
+  return Object.fromEntries(
+    LANGUAGES.map((language) => [
+      infoPlistStringsFile(folder, language),
+      [header, ...texts.map(({ key, text }) => `${stringsLiteral(plist.keys[key])} = ${stringsLiteral(text[language])};`), ""].join("\n"),
+    ]),
+  );
+}
+
+function infoPlistStringsFile(folder, language) {
+  return join(folder, `${language}.lproj`, "InfoPlist.strings");
+}
+
+/** A quoted string as a `.strings` file reads it, a backslash, a quote and a newline escaped as in C. */
+function stringsLiteral(text) {
+  return `"${text.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n")}"`;
 }
 
 /** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
@@ -362,6 +404,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       // Where deliver and supply look by default, run from the app's folder.
       appStore: join(root, "ios/fastlane/metadata"),
       googlePlay: join(root, "android/fastlane/metadata/android"),
+      iosShareLink: join(root, "ios/ShareLink"),
     });
     if (process.argv.includes("--check") && changed.length > 0) {
       const files = changed.map((path) => relative(root, path)).join(", ");

@@ -31,13 +31,18 @@ final class ScreensTests: XCTestCase {
         app.launch()
         let wordmark = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'boppin'")).firstMatch
         XCTAssertTrue(wordmark.waitForExistence(timeout: 10), "no wordmark on the launch screen")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard before the Paste box was tapped")
+        let box = app.textFields.firstMatch
+        XCTAssertGreaterThan(box.frame.minY, app.frame.height * 0.75, "the Paste box doesn't rest at the bottom")
+        XCTAssertLessThan(wordmark.frame.maxY, box.frame.minY, "the wordmark isn't above the Paste box")
         capture("paste-box", of: app)
     }
 
-    @MainActor func testARefusalUnderThePasteBox() {
+    @MainActor func testARefusalAboveThePasteBox() {
         let app = paste("paste/v1/bops/not-a-source-music-app")
         let refusal = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Tidal links'")).firstMatch
-        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal under the Paste box")
+        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal above the Paste box")
+        XCTAssertLessThan(refusal.frame.maxY, app.textFields.firstMatch.frame.minY, "the refusal isn't above the Paste box")
         capture("paste-box-refusal", of: app)
     }
 
@@ -48,9 +53,10 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker", of: app)
     }
 
-    /// Typed words get Suggestions; dragging them puts the keyboard away, the last one can still be scrolled to,
-    /// and picking it lands on the Maker's Bop page. The words name the stand-in's saved answer for
-    /// `POST /api/v1/suggestions`; a bare host and path is words to the boppin app.
+    /// Typed words get five Suggestions above the box, the best match next to it, and the box rides the keyboard
+    /// whole; picking the farthest lands on the Maker's Bop page. The words name the stand-in's saved answer for
+    /// `POST /api/v1/suggestions`; a bare host and path is words to the boppin app. On the smallest iPhone, in iOS
+    /// Devices, the five don't all fit and scroll under the top row.
     @MainActor func testThePasteBoxWithSuggestions() {
         let app = XCUIApplication()
         app.launch()
@@ -58,23 +64,26 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
         box.tap()
         box.typeText("stand-in.test/paste/v1/suggestions/words")
-        let first = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: answered), "no Suggestions under the Paste box")
+        let best = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
+        XCTAssertTrue(best.waitForExistence(timeout: answered), "no Suggestions above the Paste box")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.exists, "no keyboard while typing")
+        XCTAssertLessThanOrEqual(box.frame.maxY, keyboard.frame.minY, "the keyboard covers the Paste box")
+        XCTAssertLessThan(best.frame.maxY, box.frame.minY, "the best match isn't above the Paste box")
+        let second = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Emily Dawn'")).firstMatch
+        XCTAssertLessThan(second.frame.maxY, best.frame.minY + 1, "the best match isn't the one next to the Paste box")
         capture("paste-box-suggestions", of: app)
         if picturesOnly { return }
 
         // Dragged by a row in view: `app.scrollViews` also finds the keyboard's, and the first of them is one.
-        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Blinding Lights'"))
-        let dragTheSuggestions: @MainActor () -> Void = {
-            rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeUp()
-        }
-        dragTheSuggestions()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "dragging the Suggestions left the keyboard up")
+        let rows = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd' OR label CONTAINS 'Emily Dawn' OR label CONTAINS 'Tebey'"))
+        rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeDown()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "dragging the Suggestions left the keyboard up")
         let last = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Loi'")).firstMatch
         for _ in 1...5 where !last.isHittable {
-            dragTheSuggestions()
+            rows.allElementsBoundByIndex.first { $0.isHittable }?.swipeDown()
         }
-        XCTAssertTrue(last.isHittable, "with the keyboard away, the last Suggestion can't be scrolled to")
+        XCTAssertTrue(last.isHittable, "the farthest Suggestion can't be scrolled to")
         last.tap()
         XCTAssertTrue(app.buttons["Copy link"].waitForExistence(timeout: answered), "picking a Suggestion didn't land on the Bop page")
     }
@@ -95,12 +104,27 @@ final class ScreensTests: XCTestCase {
             tapTheShareEntry(entry, in: safari)
             // The stand-in answers at once, so the card may already have made way.
             lookAt("share-card")
-
-            XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: answered), "no Second share sheet with the short link")
-            let named = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Never Gonna Give You Up · Rick Astley'")).firstMatch
-            XCTAssertTrue(named.waitForExistence(timeout: 5), "the Second share sheet's header doesn't name the song")
-            XCTAssertFalse(safari.staticTexts["bopping"].exists, "\"bopping\" stands under the Second share sheet")
+            expectTheSecondShareSheet(naming: "Never Gonna Give You Up · Rick Astley", within: answered, in: safari)
             lookAt("share-second-sheet")
+        }
+    }
+
+    /// Share boppin link from end to end: found at the end of Safari's action list, it does what the boppin tile does,
+    /// the same Share card and the same Second share sheet naming the song. The stand-in answers as for the tile.
+    @MainActor func testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet() throws {
+        try XCTSkipIf(largestText, "Safari's share sheets are left out of the largest text size pass")
+        warmUpSafariOnce()
+        let standIn = try XCTUnwrap(ProcessInfo.processInfo.environment["STAND_IN"], "the workflow passes TEST_RUNNER_STAND_IN")
+        let page = try XCTUnwrap(URL(string: "\(standIn)/api/v1/music-apps"))
+        withSafari { safari in
+            let action = openSafarisActionList(on: page, in: safari, showing: "Share boppin link")
+            lookAt("share-link-action-list")
+            XCTAssertTrue(action.exists, "Share boppin link isn't in Safari's action list")
+            XCTAssertTrue(action.isHittable, "Share boppin link wasn't scrolled to in Safari's action list")
+            tapTheAction(action, in: safari)
+            lookAt("share-link-card")
+            expectTheSecondShareSheet(naming: "Never Gonna Give You Up · Rick Astley", within: answered, in: safari)
+            lookAt("share-link-second-sheet")
         }
     }
 
@@ -108,7 +132,7 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
         // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
-        XCTAssertTrue(app.staticTexts["Your music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
+        XCTAssertTrue(app.staticTexts["A music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
         capture("share-card-waiting", of: app)
@@ -147,7 +171,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
 
         let waiting = shareCard("bop/v1/bops/answers-after-20-s", in: .german)
-        XCTAssertTrue(waiting.staticTexts["Deine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
+        XCTAssertTrue(waiting.staticTexts["Eine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
         XCTAssertTrue(waiting.buttons["Schließen"].exists, "the ✕ isn't read as Schließen")
         lookAt("share-card-waiting-de")
         waiting.terminate()
@@ -207,6 +231,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
 
         goBack(in: app)
+        // SwiftUI gave the box its focus back here, and the box stayed at its rest behind the keyboard.
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
@@ -224,12 +250,16 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
         goBack(in: app)
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
         pasteLink("bop/v1/bops/new-song", in: app)
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page")
         XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
         XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
 
         goBack(in: app)
+        // Opened while typing, Settings must take the keyboard with it as the Bop page does.
+        app.textFields.firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard with the Paste box tapped")
         openSettings(in: app)
         XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
         openOpenLinksIn(openLinksIn, in: app)
@@ -237,6 +267,8 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
         askEachTime.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
+        goBack(in: app)
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch

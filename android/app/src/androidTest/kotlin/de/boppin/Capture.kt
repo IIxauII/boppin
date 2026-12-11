@@ -63,8 +63,22 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.capture(screen: String) {
     val picture = if (BuildConfig.SCREENS_RUN) steadyPicture(screen) else picture(screen)
     val name = listOfNotNull("android", screen, "wide".takeIf { wideWindow }, "largest-text".takeIf { largestText }, theme)
         .joinToString("-")
-    TestStorage().openOutputFile("$name.png").use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    save(picture, "$name.png")
     if (accessibilityChecks) checkAccessibility(name)
+}
+
+/**
+ * Takes the whole display, for a screen that isn't the boppin app's own, such as the system's share sheet: looked at,
+ * never compared, since the system draws it and the status bar's clock changes by itself. Named
+ * `looked-at-android-<screen>-<theme>.png`, so the Screens workflow keeps it out of the comparison.
+ */
+fun lookAt(screen: String) {
+    val picture = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()) { "no picture of $screen" }
+    save(picture, "looked-at-android-$screen-$theme.png")
+}
+
+private fun save(picture: Bitmap, name: String) {
+    TestStorage().openOutputFile(name).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
 /**

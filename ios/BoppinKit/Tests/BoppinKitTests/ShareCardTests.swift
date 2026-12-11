@@ -314,7 +314,7 @@ func closeIsInTheDevicesLanguage(locale: String, expected: String) {
     #expect(String(localized: text) == expected)
 }
 
-@Test(arguments: [("en_US", "Your music app is taking a while."), ("de_DE", "Deine Musik-App braucht gerade etwas länger.")])
+@Test(arguments: [("en_US", "A music app is taking a while."), ("de_DE", "Eine Musik-App braucht gerade etwas länger.")])
 func takingAWhileIsInTheDevicesLanguage(locale: String, expected: String) {
     var text = Texts.takingAWhile
     text.locale = Locale(identifier: locale)

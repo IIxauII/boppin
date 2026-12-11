@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BoppinAPIBase</key>
+	<string>$(BOPPIN_API_BASE)</string>
+	<key>BoppinScreensRun</key>
+	<string>$(BOPPIN_SCREENS_RUN)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<!-- As in the Share entry's: the texts are in the BoppinKit bundle, so without this list the card is English only. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+	</array>
+	<!-- The action's title in the share sheet is the one in en.lproj and de.lproj, which libs/texts/generate.mjs writes
+	     from shareBoppinLinkTitle: never a title here, so it stays the texts library's, which How to share reads too
+	     (#288). Shown, this one would be "ShareLink", which no language falls back to. -->
+	<key>CFBundleDisplayName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<!-- The share sheet's own arrow, picked "for now" (#237). -->
+	<key>CFBundleIcons</key>
+	<dict>
+		<key>CFBundlePrimaryIcon</key>
+		<dict>
+			<key>CFBundleSymbolName</key>
+			<string>square.and.arrow.up</string>
+		</dict>
+	</dict>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSExtension</key>
+	<dict>
+		<!-- Full screen and see-through, so the Share card sits over the music app's share sheet, as the Share entry's
+		     does. Apple documents it for an action, here, as a direct child of NSExtension: inside NSExtensionAttributes,
+		     where the Share entry's key goes, iOS ignores it (#242). -->
+		<key>NSExtensionActionWantsFullScreenPresentation</key>
+		<true/>
+		<!-- Offered for what the Share entry is offered for: text as well as links, since most music apps share a text
+		     with one link in it (#53). -->
+		<key>NSExtensionAttributes</key>
+		<dict>
+			<key>NSExtensionActivationRule</key>
+			<dict>
+				<key>NSExtensionActivationSupportsText</key>
+				<true/>
+				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
+				<integer>1</integer>
+			</dict>
+		</dict>
+		<key>NSExtensionPointIdentifier</key>
+		<string>com.apple.ui-services</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>$(PRODUCT_MODULE_NAME).ShareLinkViewController</string>
+	</dict>
+</dict>
+</plist>

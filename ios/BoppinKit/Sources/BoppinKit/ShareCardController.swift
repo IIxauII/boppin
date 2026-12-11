@@ -3,9 +3,9 @@ import LinkPresentation
 import SwiftUI
 import UIKit
 
-/// Ending the Share entry, whether from the card or the Second share sheet, leaves the person in their music app with
-/// its share sheet closed too. Open for an extension's principal class to subclass, and in BoppinKit, so every entry
-/// that shows the Share card does the same.
+/// Ending the Share entry or Share boppin link, whether from the card or the Second share sheet, leaves the person in
+/// their music app with its share sheet closed too. Open for an extension's principal class to subclass, and in
+/// BoppinKit, so every entry that shows the Share card does the same.
 @MainActor
 open class ShareCardController: UIViewController {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
@@ -16,8 +16,9 @@ open class ShareCardController: UIViewController {
 
     open override func viewDidLoad() {
         super.viewDidLoad()
-        // Clear, so the music app's share sheet shows under the dimming where iOS presents the Share entry full screen
-        // (`NSExtensionShareWantsFullScreenPresentation`). No superview's background is touched: where iOS ignores the
+        // Clear, so the music app's share sheet shows under the dimming where iOS presents the entry full screen
+        // (the Share entry's `NSExtensionShareWantsFullScreenPresentation`, Share boppin link's
+        // `NSExtensionActionWantsFullScreenPresentation`). No superview's background is touched: where iOS ignores the
         // key, the card sits at the foot of the system's own sheet.
         view.backgroundColor = .clear
         let screen = UIHostingController(rootView: ShareCardView(

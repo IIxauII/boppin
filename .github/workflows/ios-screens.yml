@@ -146,12 +146,13 @@ jobs:
       DARK: ${{ matrix.dark || 'no' }}
       SAFARI: ${{ matrix.safari || 'skip' }}
       # The tests that leave the boppin app for Safari, to share from it or because a music app's link opens
-      # there: Safari's first launch on a simulator just booted has taken over a minute, and these three failed
+      # there: Safari's first launch on a simulator just booted has taken over a minute, and the first three failed
       # more often than the thirteen others together. A new test that leaves for Safari is named here.
       LEAVE_FOR_SAFARI: >-
         testNextTimeIsAskedOnceOnComingBackFromAMusicApp
         testOpeningAClaimedLinkAutoOpensTheSavedMusicApp
         testSharingFromSafariOpensTheSecondShareSheetWithTheShortLink
+        testSharingFromSafariThroughShareBoppinLinkOpensTheSecondShareSheet
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       # The newest iOS on this image, on one iPhone (#53).
       DEVICE: iPhone 17
