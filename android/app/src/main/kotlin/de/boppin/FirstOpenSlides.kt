@@ -81,10 +81,6 @@ fun HowToShareSlide(button: String, action: () -> Unit) {
             Step(stringResource(R.string.howToShareTapMore)) { StepIcon(R.drawable.ic_more) }
             Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(playing = false, tappable = false, modifier = Modifier.size(44.dp)) }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.favoritesHeading), fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.pinSteps), fontSize = 17.sp)
-        }
     }
 }
 

@@ -69,8 +69,6 @@
     <string name="howToShareTapShare">Tippe in deiner Musik-App auf Teilen.</string>
     <string name="howToShareTapMore">Öffnet sie ein eigenes Teilen-Fenster, tippe dort auf Mehr.</string>
     <string name="howToShareTapBoppin">Tippe auf boppin und schick den Link, den du bekommst.</string>
-    <string name="favoritesHeading">boppin nach vorne holen</string>
-    <string name="pinSteps">Halte boppin im Teilen-Menü gedrückt und tippe auf Anpinnen.</string>
     <string name="next">Weiter</string>
     <string name="done">Fertig</string>
     <string name="whereLinksOpen">Wo sollen sich boppin-Links öffnen?</string>

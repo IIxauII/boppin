@@ -221,11 +221,11 @@ class ScreensTest {
     @NewPerson
     fun theFirstOpenSlides() {
         compose.waitUntilAtLeastOneExists(hasText("How to share"), 5_000)
-        compose.onNodeWithText("Keep boppin at the front").assertExists()
+        compose.onNodeWithText("Tap boppin, and send the link it gives you.").assertExists()
         compose.capture("first-open-how-to-share")
         compose.onNodeWithText("Next").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Where should boppin links open?"), 5_000)
-        compose.waitUntilAtLeastOneExists(hasText("Deezer"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Deezer"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("first-open-where-links-open")
         if (picturesOnly) return
 
@@ -239,15 +239,15 @@ class ScreensTest {
     fun howToShareFromTheBopPageAndSettings() {
         if (picturesOnly) return
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("How to share").performScrollTo().performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Keep boppin at the front"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
         compose.onNodeWithText("Done").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
 
         openSettings()
         compose.onNodeWithText("How to share").performClick()
-        compose.waitUntilAtLeastOneExists(hasText("Keep boppin at the front"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
         compose.onNodeWithText("Done").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
     }
@@ -261,7 +261,7 @@ class ScreensTest {
     @LargestText
     fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
         paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), answerTimeoutMillis)
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), ANSWER_TIMEOUT_MILLIS)
         val question = hasText("Go straight to Deezer next time?")
 
         compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().performClick()

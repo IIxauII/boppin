@@ -69,8 +69,6 @@
     <string name="howToShareTapShare">In your music app, tap Share.</string>
     <string name="howToShareTapMore">If it opens its own share screen, tap More there.</string>
     <string name="howToShareTapBoppin">Tap boppin, and send the link it gives you.</string>
-    <string name="favoritesHeading">Keep boppin at the front</string>
-    <string name="pinSteps">In the share sheet, touch and hold boppin, then tap Pin.</string>
     <string name="next">Next</string>
     <string name="done">Done</string>
     <string name="whereLinksOpen">Where should boppin links open?</string>

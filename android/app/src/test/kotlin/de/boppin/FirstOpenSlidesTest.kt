@@ -45,7 +45,7 @@ class FirstOpenSlidesTest {
         val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), ask)
         compose.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
         compose.onNodeWithText("How to share").assertIsDisplayed()
-        compose.onNodeWithText("Keep boppin at the front").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Tap boppin, and send the link it gives you.").performScrollTo().assertIsDisplayed()
     }
 
     @Test
