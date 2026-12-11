@@ -27,6 +27,17 @@ export interface Wait {
 
 export type Answer = { bop: true } | { refused: string; canRetry: boolean };
 
+/** What the first screen draws of a wait. */
+export interface Shows {
+  /** The box greyed and read-only. A landed wait keeps it so until the Bop page takes the screen's place. */
+  boxHeld: boolean;
+  /** The record turns at the wait's speed. */
+  waiting: boolean;
+  /** What the status line says, hidden from sight: the wait's latest words, by the texts' names. */
+  statusLine: "pasteBoxBopping" | "takingAWhile" | null;
+  note: Wait["note"];
+}
+
 export interface WaitRules {
   atRest(box: string): Wait;
   start(wait: Wait, now: number, box: string, asksFor: string): Wait;
@@ -40,6 +51,7 @@ export interface WaitRules {
   /** The box changed under the person's hands; a wait's greyed box can't. */
   changed(wait: Wait, box: string): Wait;
   back(wait: Wait): Wait;
+  shows(wait: Wait): Shows;
 }
 
 /**
@@ -90,6 +102,16 @@ export function waitRules(inputs: WaitInputs): WaitRules {
       if (wait.is === "landed") return Object.assign({}, wait, { is: "at rest", box: "", asksFor: null });
       return wait;
     },
+    shows(wait) {
+      const waiting = wait.is === "waiting";
+      const latest = wait.told[wait.told.length - 1];
+      return {
+        boxHeld: waiting || wait.is === "landed",
+        waiting,
+        statusLine: waiting && (latest === "pasteBoxBopping" || latest === "takingAWhile") ? latest : null,
+        note: wait.is === "refused" ? wait.note : null,
+      };
+    },
   };
   return rules;
 }
@@ -102,36 +124,4 @@ export const WAIT_RULES = waitRules(INPUTS);
 export function waitRulesScript(name: string): string {
   const inputs = Object.entries(INPUTS).map(([key, value]) => `${key}: ${String(value)}`);
   return `var ${name} = (${waitRules.toString()})({ ${inputs.join(", ")} });`;
-}
-
-interface Turns {
-  rest: number;
-  /** boppin.de's own: under a mouse pointer. */
-  hover: number;
-  /** After a tap: a tap means play. */
-  tap: number;
-  wait: number;
-}
-
-export interface Turntable {
-  turnsPerMinute(record: { waiting: boolean; tapped: boolean; hovered: boolean }): number;
-}
-
-/** The record script inlines this function's source, as the landing script does `waitRules`'. */
-export function turntable(turns: Turns): Turntable {
-  return {
-    turnsPerMinute(record) {
-      if (record.waiting) return turns.wait;
-      if (record.tapped) return turns.tap;
-      return record.hovered ? turns.hover : turns.rest;
-    },
-  };
-}
-
-const TURNS: Turns = { rest: 2, hover: 5, tap: 16, wait: 25 };
-
-export const TURNTABLE = turntable(TURNS);
-
-export function turntableScript(name: string): string {
-  return `var ${name} = (${turntable.toString()})(${JSON.stringify(TURNS)});`;
 }

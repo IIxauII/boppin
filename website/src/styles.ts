@@ -130,7 +130,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .field .clear:hover{color:var(--fg);background:var(--fill-strong)}
 .scripted .field input:not(:placeholder-shown)+.clear{display:flex}
 .field .btn.primary{min-height:52px;padding:0 26px;font-size:16px;font-weight:600}
-/* While a paste waits the box holds it greyed, and nothing in it can be pressed. */
+/* A waiting box holds its paste: the clear button would empty it under the wait. */
 .busy .field input{color:var(--muted);cursor:progress}
 .scripted.busy .field input:not(:placeholder-shown)+.clear{display:none}
 .error{margin-top:16px;padding:12px 16px;border-radius:12px;border:1px solid var(--fg);background:var(--paper);font-size:15px;line-height:1.45;text-align:center}

@@ -8,7 +8,8 @@ import theWait from "@boppin/paste/cases/the-wait.json";
 import { BOP_PAGE_RULES, type ButtonShows } from "../src/bop-page-rules";
 import { musicAppsToShow } from "../src/music-app-order";
 import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
-import { TURNTABLE, WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
+import { TURNTABLE } from "../src/turntable";
+import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule. A case is one line, and so is its test's name.
@@ -123,17 +124,17 @@ eachCase(
       else tapped = !tapped;
     }
     wait = WAIT_RULES.clock(wait, atS * 1000);
-    const waiting = wait.is === "waiting";
+    const shows = WAIT_RULES.shows(wait);
     const box = wait.is === "landed" ? null : wait.box === "" ? "nothing" : wait.box;
     expect({
       is: wait.is,
       box,
-      ink: box === null || box === "nothing" ? null : waiting ? "grey" : "full",
-      asksFor: waiting ? wait.asksFor : null,
-      note: wait.note === null ? null : (wait.note.message ?? "musicAppNotAnswering"),
-      tryAgain: wait.note?.tryAgain ?? false,
+      ink: box === null || box === "nothing" ? null : shows.boxHeld ? "grey" : "full",
+      asksFor: shows.waiting ? wait.asksFor : null,
+      note: shows.note === null ? null : (shows.note.message ?? "musicAppNotAnswering"),
+      tryAgain: shows.note?.tryAgain ?? false,
       told: wait.told,
-      turnsPerMinute: TURNTABLE.turnsPerMinute({ waiting, tapped, hovered: false }),
+      turnsPerMinute: TURNTABLE.turnsPerMinute({ waiting: shows.waiting, tapped, hovered: false }),
     }).toEqual(holds);
   },
 );

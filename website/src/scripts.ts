@@ -1,4 +1,4 @@
-import { turntableScript } from "./wait-rules";
+import { turntableScript } from "./turntable";
 
 // Every page must work without these scripts, but for the song search: the Suggestions need the
 // landing script, and without it the paste box takes links only.
@@ -70,7 +70,7 @@ var turnRecords = function () {};
   var kicks = [], waiting = false;
   // turnRecords(true) turns every record at the wait's speed until turnRecords(false): the landing
   // page's paste box turns them so while a paste waits.
-  turnRecords = function (wait) { waiting = wait; kicks.forEach(function (kick) { kick(); }); };
+  turnRecords = function (fast) { waiting = fast; kicks.forEach(function (kick) { kick(); }); };
 
   // Never more than 1200 pixels across, so a big record on a sharp screen doesn't hold a huge bitmap
   // for a few hundred specks. The same seed every time, so the dust never moves between visits.

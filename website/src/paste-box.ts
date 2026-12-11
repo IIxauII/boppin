@@ -70,22 +70,20 @@ function scriptPasteBox(form) {
   wait = waitRules.atRest(form.elements.url.value);
 }
 
-var TOLD = { pasteBoxBopping: "bopping", takingAWhile: "taking-a-while" };
+var STATUS_LINE = { pasteBoxBopping: "bopping", takingAWhile: "taking-a-while" };
 
-// The wait as it now stands, drawn: the box greyed and the record turning fast while it waits,
-// and a refusal's note. A landed wait stays drawn so until the bop page has taken the page's place.
 function boxHeld() {
-  return wait.is === "waiting" || wait.is === "landed";
+  return waitRules.shows(wait).boxHeld;
 }
 
+// Moves the box's text only where Back gave the box back.
 function drawWait(form) {
-  var waiting = boxHeld();
-  var input = form.elements.url;
-  form.classList.toggle("busy", waiting);
-  input.readOnly = waiting;
-  form.querySelector(".bopping").textContent = wait.is === "waiting" ? pageSays(TOLD[wait.told[wait.told.length - 1]]) : "";
-  turnRecords(waiting);
-  if (wait.is === "refused") showError(form, wait.note.message === null ? pageSays("give-up") : wait.note.message, wait.note.tryAgain);
+  var shows = waitRules.shows(wait), input = form.elements.url;
+  form.classList.toggle("busy", shows.boxHeld);
+  input.readOnly = shows.boxHeld;
+  form.querySelector(".bopping").textContent = shows.statusLine === null ? "" : pageSays(STATUS_LINE[shows.statusLine]);
+  turnRecords(shows.waiting);
+  if (shows.note) showError(form, shows.note.message === null ? pageSays("give-up") : shows.note.message, shows.note.tryAgain);
   else clearError(input);
 }
 
@@ -118,9 +116,11 @@ function post(form) {
       moveWait(form, waitRules.answer(wait, asked, performance.now(), bop ? { bop: true } : { refused: answer.error, canRetry: answer.canRetry === true }));
       if (bop && wait.is === "landed") location.assign(answer.to);
     })
-    // A post that fails outright goes again as a plain form, as without this script, while its wait runs.
+    // A post that fails outright goes again as a plain form, as without this script, while its wait
+    // runs. A plain post can't give up, so the clock stops: no note may stand over the page it opens.
     .catch(function () {
       if (call.signal.aborted || wait.is !== "waiting" || wait.wait !== asked) return;
+      clearTimeout(waitTimer);
       form.elements.url.value = asksFor;
       form.submit();
     });
@@ -155,7 +155,6 @@ function showError(form, message, tryAgain) {
   form.elements.url.setAttribute("aria-describedby", "error");
 }
 
-// The note goes at the first change to the box.
 document.addEventListener("input", function (event) {
   if (event.target.id !== "url" || boxHeld()) return;
   wait = waitRules.changed(wait, event.target.value);
@@ -183,7 +182,6 @@ function convert(form, picked) {
   post(form);
 }
 
-// Try again takes the note away and starts the wait again with what was refused.
 document.addEventListener("click", function (event) {
   if (!event.target.closest("form.convert .try-again")) return;
   var form = document.querySelector("form.convert"), before = wait.wait;

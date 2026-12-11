@@ -301,6 +301,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
         await held;
         if (answering === "fail-fetch" && by === "script") return route.abort();
+        // The page may have dropped the post meanwhile: its give-up and Back abort it.
         if (answering === "refused" || answering === "refused, can be tried again") {
           return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", answering === "refused" ? "unknown site" : "music app not answering")).catch(() => {});
         }
