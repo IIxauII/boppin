@@ -293,21 +293,30 @@ jobs:
             done
             echo "The display's cutout: $(cutout) px."
           fi
-          # System UI measures its status bar when its own overlay changes. One that measured before the display had
-          # its cutout has kept the bar at 137 px for minutes (run 48784651523), so its overlay goes on again, last,
-          # up to three times.
+          # System UI measures its status bar once: one that measured before the display had its cutout keeps the
+          # framework's 137 px for minutes, through its own overlay going off and on (run 48788305262). So with
+          # the cutout in place it starts again and measures anew.
           if [ -n "$(overlay_state "$system_ui_overlay")" ]; then
-            for try in 1 2 3; do
-              if [ "$try" -gt 1 ] || [ "$(status_bar)" != "$STATUS_BAR" ]; then
-                echo "The status bar is $(status_bar) px: turning $system_ui_overlay off and on again."
-                adb shell cmd overlay disable --user 0 "$system_ui_overlay" || true
-              fi
-              turn_on "$system_ui_overlay"
-              ! wait_for_status_bar || break
+            turn_on "$system_ui_overlay"
+            system_ui() { adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true; }
+            old="$(system_ui)"
+            # The shell may crash an app on this image; su is the fallback.
+            for stop in "am crash com.android.systemui" "su 0 kill $old"; do
+              adb shell "$stop" > /dev/null 2>&1 || true
+              for _ in $(seq 15); do
+                now_pid="$(system_ui)"
+                [ -z "$now_pid" ] || [ "$now_pid" = "$old" ] || break
+                sleep 2
+              done
+              [ -z "$now_pid" ] || [ "$now_pid" = "$old" ] || break
             done
-          else
-            wait_for_status_bar || true
+            if [ -z "$now_pid" ] || [ "$now_pid" = "$old" ]; then
+              echo "::error::System UI (pid $old) didn't start again: now '${now_pid}'"
+              exit 1
+            fi
+            echo "System UI started again by '$stop': pid $old, now $now_pid."
           fi
+          wait_for_status_bar || true
           now="$(status_bar)"
           if [ -z "$now" ]; then
             echo "::error title=Screens::dumpsys window names no status bar in the form this step reads"
