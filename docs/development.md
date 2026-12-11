@@ -50,6 +50,10 @@ and the iOS boppin app's (`ios/BoppinKit/Tests/BoppinKitTests/`), which follows 
 `libs/bop/cases/auto-open.json`, and the Android boppin app's (`android/app/src/test/kotlin/de/boppin/`), which
 follows `libs/paste/cases/link-row.json`, `libs/paste/cases/song-search-letters.json`,
 `libs/catalog/cases/saved-music-app-first.json` and `libs/bop/cases/live-links.json`, so far.
+`libs/paste/cases/the-wait.json` pins the wait, from a paste, a pick or a Claimed link to its Bop page or
+its refusal: what holds at a given moment, the 2 s, the 15 s and the record's three speeds. The website's
+tests follow its cases for a paste and a pick, Back among them as a page the browser's cache brings back;
+boppin.de has no Claimed-link wait. The boppin apps' tests don't follow it yet.
 
 ## Develop
 

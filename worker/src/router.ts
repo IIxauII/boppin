@@ -81,7 +81,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
     } catch (error) {
       const refusal = pasteRefusal(error);
       const message = (language: Language) => refusalText(refusal, language, sourceMusicApps);
-      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))) }, refusal.status);
+      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: refusal.tryAgain }, refusal.status);
       return pasteFailedPage(request, url, { pasted, message, status: refusal.status, sourceMusicApps });
     }
     if (result.look !== null) ctx.waitUntil(result.look);

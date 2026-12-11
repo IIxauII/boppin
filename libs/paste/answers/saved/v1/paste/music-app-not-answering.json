@@ -1,0 +1,8 @@
+{
+  "request": "POST /api/v1/paste",
+  "status": 502,
+  "body": {
+    "error": "A music service isn't answering right now. Try again in a minute.",
+    "canRetry": true
+  }
+}

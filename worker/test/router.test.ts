@@ -12,6 +12,7 @@ import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { linesDrained } from "./lines";
+import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
 
 const ORIGIN = "https://boppin.test";
@@ -141,7 +142,7 @@ describe("POST /api/paste", () => {
     expect(response.status).toBe(status);
     expect(response.headers.get("Content-Type")).toBe("application/json");
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await response.json()).toEqual({ error: message });
+    expect(await response.json()).toEqual({ error: message, canRetry: false });
   });
 
   describe("a Refusal in the reader's language", () => {
@@ -164,7 +165,7 @@ describe("POST /api/paste", () => {
       const { request } = setup();
       const response = await post(request, "application/json", language);
       expect(response.status).toBe(422);
-      expect(await response.json()).toEqual({ error: message });
+      expect(await response.json()).toEqual({ error: message, canRetry: false });
     });
 
     it.each(ASKED)("shows a form post's Refusal with Accept-Language %s under the box in its language", async (language, message) => {
@@ -175,11 +176,11 @@ describe("POST /api/paste", () => {
     });
   });
 
-  it("answers the script's post with JSON when the source music app doesn't answer", async () => {
+  it("answers the script's post with JSON when the source music app doesn't answer, saying trying again can help", async () => {
     const { request } = setup(async () => new Response("down", { status: 500 }));
     const response = await postAsScript(request, SPOTIFY_LINK);
     expect(response.status).toBe(502);
-    expect(await response.json()).toEqual({ error: "A music service isn't answering right now. Try again in a minute." });
+    expect(await response.json()).toEqual({ error: "A music service isn't answering right now. Try again in a minute.", canRetry: true });
   });
 
   it("answers a repeated paste as a cache HIT with no upstream calls", async () => {
@@ -808,15 +809,21 @@ describe("the browser's endpoints at their versioned addresses", () => {
     await settled();
   });
 
-  it("POST /api/v1/paste answers a refused paste with its message, and other methods with 405", async () => {
+  // The page's script draws Try again under the message only where trying again can help.
+  it("POST /api/v1/paste answers a refused paste with its message and whether trying again can help, and other methods with 405", async () => {
     const { request } = setup();
     const refused = await request("/api/v1/paste", { method: "POST", headers: { ...FORM, Accept: "application/json" }, body: new URLSearchParams({ url: "https://example.com/song" }).toString() });
-    expect(refused.status).toBe(422);
-    expect(await refused.json()).toEqual({ error: expect.stringContaining("boppin doesn't know that site.") });
+    await expectSavedAnswer("../libs/paste/answers/saved/v1/paste/unknown-site.json", { request: "POST /api/v1/paste", response: refused });
 
     const got = await request("/api/v1/paste");
     expect(got.status).toBe(405);
     expect(got.headers.get("Allow")).toBe("POST");
+  });
+
+  it("POST /api/v1/paste answers a paste whose music app doesn't answer with its message, and that trying again can help", async () => {
+    const { request } = setup(async () => new Response("down", { status: 500 }));
+    const response = await request("/api/v1/paste", { method: "POST", headers: { ...FORM, Accept: "application/json" }, body: new URLSearchParams({ url: SPOTIFY_LINK }).toString() });
+    await expectSavedAnswer("../libs/paste/answers/saved/v1/paste/music-app-not-answering.json", { request: "POST /api/v1/paste", response });
   });
 
   it("POST /api/v1/suggestion-rows marks a link as a paste, asking no music app, and other methods get 405", async () => {

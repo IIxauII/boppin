@@ -1,10 +1,11 @@
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, type SafeHtml } from "./html";
 import { pasteBoxRulesScript } from "./paste-box-rules";
+import { waitRulesScript } from "./wait-rules";
 import { PASTE_ENDPOINT } from "./endpoints";
 
-/** The paste endpoint's answer to the page's script: where to go, or the message to show under the box. */
-export type PasteAnswer = { to: string } | { error: string };
+/** The paste endpoint's answer to the page's script: where to go, or the message to show in the note, and whether trying again can help. */
+export type PasteAnswer = { to: string } | { error: string; canRetry: boolean };
 
 export function pasteBox({ language, value, error, autofocus }: { language: Language; value: string; error: string | null; autofocus: boolean }): SafeHtml {
   const texts = TEXTS[language];
@@ -21,7 +22,8 @@ export function pasteBox({ language, value, error, autofocus }: { language: Lang
 
 /** For the `<body>`'s data attributes, which the Paste box's script reads its texts from. */
 export function pasteBoxData(language: Language): Record<string, string> {
-  return { bopping: TEXTS[language].pasteBoxBopping };
+  const texts = TEXTS[language];
+  return { bopping: texts.pasteBoxBopping, "taking-a-while": texts.takingAWhile, "give-up": texts.musicAppNotAnswering, "try-again": texts.tryAgain };
 }
 
 /**
@@ -29,6 +31,7 @@ export function pasteBoxData(language: Language): Record<string, string> {
  * call `convert`, `clearHooks`, `pageSays` and `pasteBoxRules`; this names nothing of theirs, so it works without any of them.
  */
 export const PASTE_BOX_SCRIPT = `${pasteBoxRulesScript("pasteBoxRules")}
+${waitRulesScript("waitRules")}
 
 // The Worker writes the page in the reader's language, so the script's texts come with it.
 function pageSays(name) {
@@ -50,81 +53,141 @@ function clearHooks() {
   pasteBoxHooks.clear.forEach(function (hook) { hook(); });
 }
 
+// The wait (../libs/paste/cases/the-wait.json): its state, the timer that moves it on at 2 s and
+// at the give-up, and the post that a give-up or Back drops.
+var wait = waitRules.atRest("");
+var waitTimer = 0;
+var waitPost = null;
+
 // The bop button is only for a page without this script. With it, Enter and the rows under the box
-// do all the button did, and "bopping" shows in its place while a paste converts. The clear button
-// needs this script, so it only shows once the script runs.
+// do all the button did. A screen reader is told the wait in its place, in words shown nowhere.
 function scriptPasteBox(form) {
   form.classList.add("scripted");
-  var bopping = document.createElement("span");
-  bopping.className = "bopping";
-  bopping.setAttribute("role", "status");
-  form.querySelector("button[type=submit]").replaceWith(bopping);
+  var told = document.createElement("span");
+  told.className = "bopping sr-only";
+  told.setAttribute("role", "status");
+  form.querySelector("button[type=submit]").replaceWith(told);
+  wait = waitRules.atRest(form.elements.url.value);
 }
 
-function setBusy(form, busy) {
-  form.classList.toggle("busy", busy);
-  form.querySelector(".bopping").textContent = busy ? pageSays("bopping") : "";
-  turnRecords(busy);
+var STATUS_LINE = { pasteBoxBopping: "bopping", takingAWhile: "taking-a-while" };
+
+function boxHeld() {
+  return waitRules.shows(wait).boxHeld;
+}
+
+// Moves the box's text only where Back gave the box back.
+function drawWait(form) {
+  var shows = waitRules.shows(wait), input = form.elements.url;
+  form.classList.toggle("busy", shows.boxHeld);
+  input.readOnly = shows.boxHeld;
+  form.querySelector(".bopping").textContent = shows.statusLine === null ? "" : pageSays(STATUS_LINE[shows.statusLine]);
+  turnRecords(shows.waiting);
+  if (shows.note) showError(form, shows.note.message === null ? pageSays("give-up") : shows.note.message, shows.note.tryAgain);
+  else clearError(input);
+}
+
+function moveWait(form, next) {
+  wait = next;
+  clearTimeout(waitTimer);
+  var due = waitRules.due(wait);
+  if (due !== null) {
+    waitTimer = setTimeout(function () { moveWait(form, waitRules.clock(wait, performance.now())); }, Math.max(0, due - performance.now()));
+  }
+  if (wait.is !== "waiting" && waitPost) {
+    waitPost.abort();
+    waitPost = null;
+  }
+  drawWait(form);
+}
+
+// The answer says where to go rather than being the page, so the bop page is opened once, by a
+// plain navigation. An answer to a wait that is over is dropped.
+function post(form) {
+  var asked = wait.wait, asksFor = wait.asksFor, call = new AbortController();
+  waitPost = call;
+  fetch(form.action, { method: "POST", body: new URLSearchParams({ url: asksFor }), headers: { Accept: "application/json" }, signal: call.signal })
+    .then(function (response) { return response.json(); })
+    .then(function (answer) {
+      if (call.signal.aborted) return;
+      var bop = answer && typeof answer.to === "string" && /^\\/[^\\/\\\\]/.test(answer.to);
+      if (!bop && (!answer || typeof answer.error !== "string")) throw new Error("unexpected answer");
+      waitPost = null;
+      moveWait(form, waitRules.answer(wait, asked, performance.now(), bop ? { bop: true } : { refused: answer.error, canRetry: answer.canRetry === true }));
+      if (bop && wait.is === "landed") location.assign(answer.to);
+    })
+    // A post that fails outright goes again as a plain form, as without this script, while its wait
+    // runs. A plain post can't give up, so the clock stops: no note may stand over the page it opens.
+    .catch(function () {
+      if (call.signal.aborted || wait.is !== "waiting" || wait.wait !== asked) return;
+      clearTimeout(waitTimer);
+      form.elements.url.value = asksFor;
+      form.submit();
+    });
 }
 
 function clearError(input) {
   var error = document.getElementById("error");
   if (!error) return;
-  error.remove();
+  (error.closest(".error") || error).remove();
   input.removeAttribute("aria-describedby");
 }
 
-// The same line the server writes under the box for a failed plain post.
-function showError(form, message) {
-  var error = document.getElementById("error");
-  if (!error) {
-    error = document.createElement("p");
-    error.className = "error";
-    error.id = "error";
-    error.setAttribute("role", "alert");
-    form.querySelector(".field").after(error);
+// The server writes a failed plain post's note as one line, with no Try again: a form post can't
+// give up. Here the reason has a line of its own, and Try again goes under it, read next.
+function showError(form, message, tryAgain) {
+  clearError(form.elements.url);
+  var note = document.createElement("div");
+  note.className = "error";
+  var reason = document.createElement("p");
+  reason.id = "error";
+  reason.setAttribute("role", "alert");
+  reason.textContent = message;
+  note.appendChild(reason);
+  if (tryAgain) {
+    var again = document.createElement("button");
+    again.type = "button";
+    again.className = "btn ghost try-again";
+    again.textContent = pageSays("try-again");
+    note.appendChild(again);
   }
-  error.textContent = message;
+  form.querySelector(".field").after(note);
   form.elements.url.setAttribute("aria-describedby", "error");
 }
 
 document.addEventListener("input", function (event) {
-  if (event.target.id === "url") clearError(event.target);
+  if (event.target.id !== "url" || boxHeld()) return;
+  wait = waitRules.changed(wait, event.target.value);
+  clearError(event.target);
 });
 
-// A page the bfcache brings back is the one left for the bop page, still busy: that paste is
-// done, so the box is ready for the next.
+// A page the bfcache brings back was left during its wait, or for its bop page. Back stops a wait
+// as a refusal does, without the note, and the box holds the paste; after the bop the box is empty.
 window.addEventListener("pageshow", function (event) {
   var input = document.getElementById("url");
-  if (!input || !event.persisted) return;
-  input.value = "";
-  clearError(input);
+  if (!input || !event.persisted || (wait.is !== "waiting" && wait.is !== "landed")) return;
+  moveWait(input.form, waitRules.back(wait));
+  input.value = wait.box;
   clearHooks();
-  if (input.form.classList.contains("busy")) setBusy(input.form, false);
 });
 
 function convert(form, picked) {
   var input = form.elements.url;
-  if (form.classList.contains("busy")) return;
+  if (boxHeld()) return;
   if (!picked && !input.value.trim()) { input.focus(); return; }
-  var pasted = picked || input.value;
-  setBusy(form, true);
-  // The answer says where to go rather than being the page, so the bop page is opened once, by a
-  // plain navigation the box stays busy through. A refused pick leaves the typed words in the box.
-  fetch(form.action, { method: "POST", body: new URLSearchParams({ url: pasted }), headers: { Accept: "application/json" } })
-    .then(function (response) { return response.json(); })
-    .then(function (answer) {
-      if (answer && typeof answer.to === "string" && /^\\/[^\\/\\\\]/.test(answer.to)) return location.assign(answer.to);
-      if (!answer || typeof answer.error !== "string") throw new Error("unexpected answer");
-      setBusy(form, false);
-      showError(form, answer.error);
-      input.focus();
-    })
-    .catch(function () {
-      if (picked) input.value = picked;
-      form.submit();
-    });
+  // The box keeps what was typed for a pick, so a refused pick leaves the typed words in it.
+  wait = waitRules.changed(wait, input.value);
+  moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value));
+  input.blur();
+  post(form);
 }
+
+document.addEventListener("click", function (event) {
+  if (!event.target.closest("form.convert .try-again")) return;
+  var form = document.querySelector("form.convert"), before = wait.wait;
+  moveWait(form, waitRules.tryAgain(wait, performance.now()));
+  if (wait.wait !== before) post(form);
+});
 
 document.addEventListener("submit", function (event) {
   var pasteBox = document.querySelector("form.convert");
@@ -150,9 +213,11 @@ document.addEventListener("paste", function (event) {
 });
 
 document.addEventListener("click", function (event) {
-  if (!event.target.closest("[data-clear]")) return;
+  if (!event.target.closest("[data-clear]") || boxHeld()) return;
   var input = document.getElementById("url");
   input.value = "";
+  wait = waitRules.changed(wait, "");
+  clearError(input);
   clearHooks();
   input.focus();
 });

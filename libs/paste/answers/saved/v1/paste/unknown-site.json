@@ -1,0 +1,8 @@
+{
+  "request": "POST /api/v1/paste",
+  "status": 422,
+  "body": {
+    "error": "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+    "canRetry": false
+  }
+}

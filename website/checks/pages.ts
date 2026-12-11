@@ -96,6 +96,8 @@ interface BopPage {
   live: Promise<WebSocketRoute>;
 }
 
+type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch";
+
 /** `delay` is how long the answer takes: milliseconds, or until a promise of the check's resolves. */
 type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number | Promise<unknown> };
 
@@ -110,10 +112,11 @@ interface LandingOptions {
   held?: Promise<unknown> | null;
   /**
    * How the paste endpoint answers: "bop" as the Worker answers a paste that makes the bop (JSON to
-   * the script, the bop page to a form post), "refused" as it answers one it refuses, "fail-fetch"
-   * by failing the script's post (a plain submit then gets the bop).
+   * the script, the bop page to a form post), "refused" as it answers one it refuses that trying
+   * again can't help, "refused, can be tried again" one it can, "fail-fetch" by failing the
+   * script's post (a plain submit then gets the bop). A function answers each post in turn, counted from 0.
    */
-  answer?: "bop" | "refused" | "fail-fetch";
+  answer?: PasteAnswering | ((post: number) => PasteAnswering);
   /** The bop page is rendered with the Saved music app in this cookie. */
   cookie?: string | null;
   /** Plays the Bop's object for the bop page. */
@@ -155,6 +158,7 @@ interface SitePages {
   savedMusicApp: () => Promise<string | null>;
 }
 export const REFUSED = "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
+export const NOT_ANSWERING = "A music service isn't answering right now. Try again in a minute.";
 
 type Fixtures = {
   newContext: (options: BrowserContextOptions) => Promise<BrowserContext>;
@@ -294,12 +298,16 @@ export const test = base.extend<Fixtures, { site: Site }>({
         const by = route.request().resourceType() === "fetch" ? "script" : "form";
         submits.push(url);
         posts.push({ by, url });
+        const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
         await held;
-        if (answer === "fail-fetch" && by === "script") return route.abort();
-        if (answer === "refused") return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", REFUSED));
+        if (answering === "fail-fetch" && by === "script") return route.abort();
+        // The page may have dropped the post meanwhile: its give-up and Back abort it.
+        if (answering === "refused" || answering === "refused, can be tried again") {
+          return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", answering === "refused" ? "unknown site" : "music app not answering")).catch(() => {});
+        }
         // Chromium fails a form's navigation that a route answers with a redirect, so a form post gets
         // the page the Worker's 303 leads to, at the post's address.
-        await route.fulfill(by === "script" ? await site.renderPasted() : await site.render(site.ARRIVAL, cookie, true, null));
+        await route.fulfill(by === "script" ? await site.renderPasted() : await site.render(site.ARRIVAL, cookie, true, null)).catch(() => {});
       });
       await page.route(`${LANDING}api/v1/suggestion-rows`, async (route) => {
         const words = new URLSearchParams(route.request().postData() ?? "").get("q");

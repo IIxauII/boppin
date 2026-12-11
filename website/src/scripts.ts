@@ -1,3 +1,5 @@
+import { turntableScript } from "./turntable";
+
 // Every page must work without these scripts, but for the song search: the Suggestions need the
 // landing script, and without it the paste box takes links only.
 
@@ -63,11 +65,12 @@ const RECORD = `
 var turnRecords = function () {};
 (function () {
   if (!Element.prototype.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var IDLE = 2, HOVER = 5, PLAY = 16, LEAN = 6, NUDGE = 3, NUDGE_MAX = 14;
-  var kicks = [], playing = false;
-  // turnRecords(true) plays every record until turnRecords(false): the landing page's paste box
-  // plays them while a paste converts.
-  turnRecords = function (play) { playing = play; kicks.forEach(function (kick) { kick(); }); };
+  ${turntableScript("turntable")}
+  var LEAN = 6, NUDGE = 3, NUDGE_MAX = 14;
+  var kicks = [], waiting = false;
+  // turnRecords(true) turns every record at the wait's speed until turnRecords(false): the landing
+  // page's paste box turns them so while a paste waits.
+  turnRecords = function (fast) { waiting = fast; kicks.forEach(function (kick) { kick(); }); };
 
   // Never more than 1200 pixels across, so a big record on a sharp screen doesn't hold a huge bitmap
   // for a few hundred specks. The same seed every time, so the dust never moves between visits.
@@ -113,13 +116,12 @@ var turnRecords = function () {};
 
     platter.classList.add("live");
     var spin = platter.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 60000, iterations: Infinity });
-    var speed = IDLE, push = 0, hover = false, raf = 0, last = 0;
+    var hover = false, speed = target(), push = 0, raf = 0, last = 0;
     var leanX = 0, leanY = 0, toX = 0, toY = 0, lastAngle = null;
     spin.playbackRate = speed;
 
     function target() {
-      if (holder.classList.contains("spinning") || playing) return PLAY;
-      return hover ? HOVER : IDLE;
+      return turntable.turnsPerMinute({ waiting: waiting, tapped: holder.classList.contains("spinning"), hovered: hover });
     }
     function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
     function step(now) {

@@ -130,11 +130,12 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .field .clear:hover{color:var(--fg);background:var(--fill-strong)}
 .scripted .field input:not(:placeholder-shown)+.clear{display:flex}
 .field .btn.primary{min-height:52px;padding:0 26px;font-size:16px;font-weight:600}
-.bopping{display:none}
-.busy .bopping{display:inline-flex;align-items:center;flex:none;min-height:52px;padding:0 14px 0 4px;font-size:16px;font-weight:600;color:var(--muted);cursor:progress}
-.busy .bopping::after{content:"";display:inline-block;width:14px;height:14px;margin-left:10px;vertical-align:-2px;border:2px solid currentColor;
-  border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+/* A waiting box holds its paste: the clear button would empty it under the wait. */
+.busy .field input{color:var(--muted);cursor:progress}
+.scripted.busy .field input:not(:placeholder-shown)+.clear{display:none}
 .error{margin-top:16px;padding:12px 16px;border-radius:12px;border:1px solid var(--fg);background:var(--paper);font-size:15px;line-height:1.45;text-align:center}
+.error p{margin:0}
+.error .try-again{margin-top:12px;min-height:44px;font-size:15px}
 
 /* The Suggestions are a panel floating under the box, over whatever is below it, so nothing on the
    page moves, and solid, as the record can pass under it. The highlighted row is what Enter picks,

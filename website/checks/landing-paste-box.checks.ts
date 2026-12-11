@@ -1,4 +1,4 @@
-import { BOP_BUTTON, FINDING, NO_SONG, PHONE_AND_DESKTOP, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, linkRows, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, turning, type, typeUntilSuggested } from "./pages";
+import { BOP_BUTTON, FINDING, NO_SONG, PHONE_AND_DESKTOP, REFUSED, SPOTIFY_LINK, expect, held, linkRows, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const EMPTY_BOX = "Paste a song link, or search for a song.";
 const BARE_LINK = "deezer.com/track/908604612";
@@ -213,32 +213,6 @@ test("without the script there is no clear button, and the bop button is never d
   expect({ emptyDisabled, disabled: await submit.isDisabled(), clear: await page.locator("[data-clear]").isVisible() }).toEqual({ emptyDisabled: false, disabled: false, clear: false });
 });
 
-test("while a paste converts", async ({ openLanding }) => {
-  const answer = held();
-  const { page, submits, problems } = await openLanding({ held: answer.until, answer: "refused" });
-  const box = () => page.locator("form.convert").evaluate((form) => ({ busy: form.classList.contains("busy"), buttons: Array.from(form.querySelectorAll("button")).filter((button) => button.offsetParent !== null).map((button) => button.getAttribute("aria-label") ?? button.textContent!.trim()), told: form.querySelector(".bopping[role=status]")?.textContent ?? null, panelHidden: form.querySelector<HTMLElement>(".suggest")!.hidden }));
-  const rpm = () => turning(page, ".deck .platter");
-  const idle = await rpm();
-  await paste(page, SPOTIFY_LINK);
-  await expect(page.locator("form.convert .bopping:visible")).toHaveText("bopping");
-  const during = await box();
-  await keys(page, " x");
-  await page.keyboard.press("Enter");
-  const enteredMeanwhile = await box();
-  await runOn(page, RECORD_SETTLES);
-  const fast = await rpm();
-  await test.step('while a paste converts the box says "bopping" as text where the bop button was, read out, and typing or Enter meanwhile shows no row and posts nothing more', async () => {
-    const busy = { busy: true, buttons: ["Clear"], told: "bopping", panelHidden: true };
-    expect.soft({ during, enteredMeanwhile, submits }).toEqual({ during: busy, enteredMeanwhile: busy, submits: [SPOTIFY_LINK] });
-  });
-  answer.release();
-  await expect.poll(async () => (await box()).busy).toBe(false);
-  await page.clock.runFor(RECORD_SETTLES);
-  await test.step("the landing page's record turns at 2 rpm, at 16 rpm while a paste converts, and at 2 rpm again once the paste is refused", async () => {
-    expect.soft({ idle, fast, after: await rpm(), problems }).toEqual({ idle: [2], fast: [16], after: [2], problems: [] });
-  });
-});
-
 test("Enter on words the browser put back on back/forward asks for their rows and shows them", async ({ openLanding }) => {
   // What a browser may do on a fresh back/forward load: the field's text is back, and no input
   // event fired. Playwright's Chromium can't be made to, so the check puts the text back and fires
@@ -252,26 +226,4 @@ test("Enter on words the browser put back on back/forward asks for their rows an
   await page.keyboard.press("Enter");
   await rowsShow(page);
   expect({ suggests, shown: (await shownRows(page)).length, submits, problems }).toEqual({ suggests: ["blinding lights"], shown: 5, submits: [], problems: [] });
-});
-
-test('a busy paste box shown again from the back/forward cache is empty and ready: it no longer says "bopping", its record turns at 2 rpm, typed words get suggestions and Enter posts the highlighted row', async ({ openLanding, site }) => {
-  // The page left for the bop page is busy, and the bfcache gives it back as it was left. Here the
-  // post is never answered, so the box stays busy; the check fires pageshow itself, as a real
-  // back/forward in Playwright's Chromium may give a fresh page instead.
-  const neverAnswered = new Promise(() => {});
-  const { page, posts, suggests, problems } = await openLanding({ held: neverAnswered });
-  await page.fill("#url", SPOTIFY_LINK);
-  await page.keyboard.press("Enter");
-  await page.clock.runFor(RECORD_SETTLES);
-  const busy = await page.locator("form.convert").evaluate((form) => form.classList.contains("busy"));
-  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
-  await page.clock.runFor(RECORD_SETTLES);
-  const restored = await page.locator("form.convert").evaluate((form: HTMLFormElement) => ({ busy: form.classList.contains("busy"), bopping: form.querySelector(".bopping")!.checkVisibility(), text: (form.elements.namedItem("url") as HTMLInputElement).value }));
-  const rpm = await turning(page, ".deck .platter");
-  await page.fill("#url", "");
-  await typeUntilSuggested(page, "blinding lig");
-  const shown = (await shownRows(page)).length;
-  await page.keyboard.press("Enter");
-  await expect.poll(() => posts.length).toBe(2);
-  expect({ busy, restored, rpm, shown, suggests, second: posts[1], problems }).toEqual({ busy: true, restored: { busy: false, bopping: false, text: "" }, rpm: [2], shown: 5, suggests: ["blinding lig"], second: { by: "script", url: site.SUGGESTED_ROWS[0]!.link }, problems: [] });
 });
