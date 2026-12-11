@@ -1,5 +1,5 @@
 {
-  "byHand": "A Suggestion whose song takes 20 s to bop, for a picture of a pick's wait with the song's cover as the record's label: its link names the stand-in's held answer, which no music app's link can. A UI test types `stand-in.test/paste/v1/suggestions/a-song-that-takes-a-while` to reach it.",
+  "byHand": "A Suggestion whose song takes 20 s to bop, for a picture of a pick's wait with the song's cover as the record's label: its link names the stand-in's held answer, which no music app's link can. A UI test types `stand-in.test/paste/v1/suggestions/slow` to reach it.",
   "request": "POST /api/v1/suggestions",
   "status": 200,
   "body": {

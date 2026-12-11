@@ -125,7 +125,7 @@ class ScreensTest {
     /**
      * A picked Suggestion's wait: the song's cover is the record's label from the pick, and the box holds the typed
      * words, greyed. They name the stand-in's hand-written Suggestion whose song is held 20 s
-     * (`../libs/paste/answers/by-hand/v1/suggestions/a-song-that-takes-a-while.json`).
+     * (`../libs/paste/answers/by-hand/v1/suggestions/slow.json`).
      */
     @Test
     @LargestText
@@ -134,7 +134,7 @@ class ScreensTest {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
         waitForTheKeyboard()
-        box.performTextInput("stand-in.test/paste/v1/suggestions/a-song-that-takes-a-while")
+        box.performTextInput("stand-in.test/paste/v1/suggestions/slow")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("Never Gonna Give You Up").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
