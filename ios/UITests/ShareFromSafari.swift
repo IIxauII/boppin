@@ -20,8 +20,8 @@ extension XCUIApplication {
     }
 }
 
-/// Sharing a page from Safari to the Share entry or Share boppin link, as a person does: the Screens tests share the
-/// stand-in's address, the live test a real song's page.
+/// Sharing a page from Safari to the Share entry, Share boppin link or Open in boppin, as a person does: the Screens
+/// tests share the stand-in's address, the live test a real song's page.
 extension XCTestCase {
     /// Runs `steps` with Safari, after opening the boppin app once so the share sheet lists its Share entry; then
     /// terminates the boppin app and Safari and goes home, even when a step failed halfway: launched from Safari, the

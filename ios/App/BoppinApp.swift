@@ -17,8 +17,8 @@ struct BoppinApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let shared = ShareCardForScreens.sharedText {
-                    ShareCardForScreens(shared: shared)
+                if let shows = ShareCardForScreens.named {
+                    ShareCardForScreens(shows: shows)
                 } else {
                     PasteScreen(box: pasteBox, claimed: $claimed)
                         .firstOpenSlides()

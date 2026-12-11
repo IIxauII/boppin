@@ -25,6 +25,7 @@ async function files(en, de) {
     appStore: join(from, "appStore"),
     googlePlay: join(from, "googlePlay"),
     iosShareLink: join(from, "iosShareLink"),
+    iosOpen: join(from, "iosOpen"),
   };
 }
 
@@ -38,6 +39,7 @@ async function output() {
     appStore: join(root, "appStore"),
     googlePlay: join(root, "googlePlay"),
     iosShareLink: join(root, "iosShareLink"),
+    iosOpen: join(root, "iosOpen"),
   };
   return { root, paths };
 }
@@ -49,7 +51,7 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -67,6 +69,7 @@ describe("generate", () => {
     await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
     await writeFile(join(root, "androidResources/values-de/strings.xml"), "<resources />\n");
     await writeFile(join(root, "iosShareLink/de.lproj/InfoPlist.strings"), '"CFBundleDisplayName" = "Link teilen";\n');
+    await writeFile(join(root, "iosOpen/en.lproj/InfoPlist.strings"), '"CFBundleDisplayName" = "Open";\n');
     expect(await changed()).toEqual([
       "Localizable.xcstrings",
       "androidResources/values-de/strings.xml",
@@ -74,6 +77,7 @@ describe("generate", () => {
       "appStore/en-US/subtitle.txt",
       "generated/android.ts",
       "generated/worker.ts",
+      "iosOpen/en.lproj/InfoPlist.strings",
       "iosShareLink/de.lproj/InfoPlist.strings",
     ]);
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -88,6 +92,8 @@ describe("generate", () => {
       "androidResources/xml/locales_config.xml",
       "iosShareLink/Info.plist",
       "iosShareLink/ShareLinkViewController.swift",
+      "iosOpen/Info.plist",
+      "iosOpen/OpenViewController.swift",
     ];
     for (const file of others) {
       await mkdir(join(root, file, ".."), { recursive: true });
