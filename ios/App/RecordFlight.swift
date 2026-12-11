@@ -8,7 +8,8 @@ import UIKit
 /// custom push can be written, so the push stays iOS's slide, and the record is drawn over it everywhere but where the
 /// sleeve shows, so it reads as behind it.
 ///
-/// The landing counts from the push's first frame, which the sleeve's probe reports, not from the bop's answer: the
+/// The landing counts from the push's first frames, once the sleeve's probe has come and its place holds, not from the
+/// bop's answer: the
 /// main thread has stood still for most of a second between the two while the Bop page was built. The record moves on
 /// Core Animation's clock, and the hole the sleeve makes moves with the push itself where iOS lets an animation run
 /// alongside it, so a busy main thread can put neither the record nor the hole behind; else the hole follows the
@@ -31,6 +32,8 @@ final class RecordFlight {
     @ObservationIgnored private weak var probe: UIView?
     @ObservationIgnored private var began = Date.distantPast
     @ObservationIgnored private var landingStarted: CFTimeInterval?
+    /// Where the sleeve was measured to rest on the frame before: the landing waits until two frames agree.
+    @ObservationIgnored private var lastResting: CGRect?
     @ObservationIgnored private var pushEnded = false
     @ObservationIgnored private var holeMovesWithThePush = false
     @ObservationIgnored private var leftmost = CGFloat.infinity
@@ -50,6 +53,7 @@ final class RecordFlight {
         from = place
         began = Date()
         landingStarted = nil
+        lastResting = nil
         pushEnded = false
         holeMovesWithThePush = false
         holeChecked = false
@@ -61,20 +65,23 @@ final class RecordFlight {
         let everyFrame = CADisplayLink(target: ticker, selector: #selector(Ticker.tick))
         everyFrame.add(to: .main, forMode: .common)
         link = everyFrame
-        if probe?.window != nil { startLanding() }
     }
 
     /// The Bop page's sleeve came into the window: the push's first frame.
     func sleeveShowed(_ probe: UIView) {
         self.probe = probe
-        if flying, landingStarted == nil { startLanding() }
+        lastResting = nil
     }
 
     private func startLanding() {
         guard let probe, let view, landingStarted == nil else { return }
         let resting = Self.restingFrame(of: probe)
-        // Not laid out yet: the next frame tries again.
-        guard resting.width > 0 else { return }
+        // In the frame the sleeve comes into the window its page isn't laid out under the navigation bar yet: the
+        // filming had the record aim some 100 points above the sleeve. The next frames try again.
+        guard resting.width > 0, resting == lastResting else {
+            lastResting = resting
+            return
+        }
         let start = CACurrentMediaTime()
         landingStarted = start
         view.land(from: from, into: PasteScreenLayout.Square(x: resting.minX, y: resting.minY, side: resting.width), at: start)
@@ -89,7 +96,7 @@ final class RecordFlight {
                 if context.isCancelled { self.end() }
             })
         }
-        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
+        Self.log.notice("landing from \(self.from.x, privacy: .public), \(self.from.y, privacy: .public) into \(resting.minX, privacy: .public), \(resting.minY, privacy: .public), \(resting.width, privacy: .public) wide, \(Date().timeIntervalSince(self.began), format: .fixed(precision: 3), privacy: .public) s after the bop; the hole moves \(self.holeMovesWithThePush ? "with the push" : "frame by frame", privacy: .public)")
     }
 
     private func tick() {
