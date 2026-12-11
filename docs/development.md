@@ -205,7 +205,8 @@ tests on GitHub's Mac runners when the PR affects it, and passes with that work 
 
 The required check "Android Build" runs on every PR: it runs the Android boppin app's unit tests and
 compiles it and its UI tests on GitHub's Linux runner, with no emulator, when the PR affects it,
-and passes with that work skipped when not.
+and passes with that work skipped when not. The workflow runs on `main` as well, after a merge that
+affects the app: the Gradle cache that run saves is the one every PR's run reads.
 
 Whether a PR affects a boppin app is `.github/app-affected.sh`'s to say, by path, for that app's Build,
 Screens and Devices workflows alike: the app's folder, the saved answers and rule cases its tests read,

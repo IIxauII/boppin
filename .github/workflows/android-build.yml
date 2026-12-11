@@ -1,17 +1,23 @@
 # Its last job is a required check in main's "Protect main" ruleset, by the job's name: rename one, rename both.
 # Starts on every PR, so the check always reports; the work itself runs only when the PR affects the Android
 # boppin app (.github/app-affected.sh).
+# On main too, after a merge that affects the app: a cache saved on main is the only one every PR can read, and
+# one a PR's run saves is that PR's alone. Without main's, each PR's first build downloaded Gradle and every
+# library again, about 3 minutes against 1.5, and ten PRs' copies of 745 MB each filled the repo's 10 GB of caches.
 name: Android Build
 
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
-# A push replaces the run for the commit before it.
+# A push to a PR replaces the run for the commit before it. A merge on main has a group of its own, so the
+# next merge never cancels the run that saves the cache.
 concurrency:
-  group: android-build-${{ github.event.pull_request.number }}
+  group: android-build-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 # bash with -e and pipefail, so any failing command fails its step.
@@ -41,7 +47,8 @@ jobs:
 
       # By path: the Android boppin app's folder, the saved answers and rule cases its tests read, and its
       # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
-      # From the merge's first parent, as the iOS Build workflow asks it and says why.
+      # From the merge's first parent, as the iOS Build workflow asks it and says why. On main that is the
+      # commit before the merge: PRs are squashed, so a merge is one commit.
       - name: Whether the PR affects the Android boppin app
         id: affected
         run: |
@@ -69,8 +76,9 @@ jobs:
         with:
           persist-credentials: false
 
-      # The cache holds Gradle itself and the libraries it downloaded. This workflow runs on PRs alone,
-      # so a PR's first run starts without one and its later runs reuse it.
+      # The cache holds Gradle itself and the libraries it downloaded. A run reads the cache its own branch or
+      # main saved under the same key, and saves one only when it read none: main's run saves the one every PR
+      # reads, and a PR that changes a file listed below builds without one once and saves its own.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
