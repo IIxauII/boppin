@@ -104,17 +104,29 @@ import kotlin.math.roundToInt
  * the rest stand side by side.
  */
 @Composable
-fun BopPage(bop: Bop, maker: Boolean, saved: String?, openSettings: () -> Unit) {
+fun BopPage(
+    bop: Bop,
+    maker: Boolean,
+    saved: String?,
+    openSettings: () -> Unit,
+    openHowToShare: () -> Unit,
+    opened: (MusicApp) -> Unit,
+    bottom: @Composable () -> Unit,
+) {
     val passOn = remember(bop) { PassOn(bop) }
     val order = remember(bop, saved) { MusicAppOrder(bop, saved) }
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-        // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
-        val twoColumns = maxWidth >= TWO_COLUMNS_FROM
-        BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
-            CoverAndRecord(bop, passOn, twoColumns)
-            BopPageInfo(bop, passOn, order, maker, twoColumns)
-            BopPageFooter(openSettings)
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
+            val twoColumns = maxWidth >= TWO_COLUMNS_FROM
+            BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+                CoverAndRecord(bop, passOn, twoColumns)
+                BopPageInfo(bop, passOn, order, maker, twoColumns, opened)
+                BopPageFooter(openSettings, openHowToShare)
+            }
         }
+        // Held under the page rather than over it, so the page above still scrolls to its end.
+        bottom()
     }
 }
 
@@ -168,7 +180,7 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
 
 /** The title, the artist and the album beside Copy and Share, and the music apps. */
 @Composable
-private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: Boolean, twoColumns: Boolean) {
+private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: Boolean, twoColumns: Boolean, opened: (MusicApp) -> Unit) {
     Column {
         Text(
             bop.title,
@@ -191,8 +203,8 @@ private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: B
         }
         HorizontalDivider(thickness = 1.dp, color = BoppinColors.line)
         Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (link in order.shown) MusicAppRow(link)
-            if (order.more.isNotEmpty()) MoreMusicApps(order.more)
+            for (link in order.shown) MusicAppRow(link, opened)
+            if (order.more.isNotEmpty()) MoreMusicApps(order.more, opened)
         }
     }
 }
@@ -317,7 +329,7 @@ internal fun Sleeve(cover: Painter?, modifier: Modifier) {
 
 /** A music app's row: its mark and name, and an arrow for a real link or a magnifier for a search link. A tap opens the link. */
 @Composable
-private fun MusicAppRow(link: MusicAppLink) {
+private fun MusicAppRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(12.dp)
     val said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name)
@@ -328,7 +340,10 @@ private fun MusicAppRow(link: MusicAppLink) {
                 .heightIn(min = 56.dp)
                 .clip(shape)
                 .border(BorderStroke(1.dp, BoppinColors.lineStrong), shape)
-                .clickable { LinkOut.open(context, link.url) }
+                .clickable {
+                    opened(MusicApp(link.id, link.name))
+                    LinkOut.open(context, link.url)
+                }
                 .semantics(mergeDescendants = true) { contentDescription = said }
                 .padding(start = 14.dp, end = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -399,7 +414,7 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
  * in place.
  */
 @Composable
-private fun MoreMusicApps(links: List<MusicAppLink>) {
+private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val chevron by animateFloatAsState(if (open) 180f else 0f, tween(200), label = "chevron")
     val line = BoppinColors.lineStrong
@@ -450,7 +465,7 @@ private fun MoreMusicApps(links: List<MusicAppLink>) {
         }
         AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (link in links) MusicAppRow(link)
+                for (link in links) MusicAppRow(link, opened)
             }
         }
     }
@@ -461,13 +476,14 @@ private val neverStacked = setOf("tidal")
 private val MARK_RINGED = 26.dp
 private val MARK_STEP = 16.dp
 
-/** boppin.de's `.foot`, with Settings. A link out opens in the browser, never inside the boppin app. */
+/** boppin.de's `.foot`, with Settings and How to share. A link out opens in the browser, never inside the boppin app. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BopPageFooter(openSettings: () -> Unit, modifier: Modifier = Modifier) {
+private fun BopPageFooter(openSettings: () -> Unit, openHowToShare: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     FlowRow(modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center) {
         FooterLink(stringResource(R.string.settings), openSettings)
+        FooterLink(stringResource(R.string.howToShare), openHowToShare)
         FooterLink(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
     }
 }

@@ -49,6 +49,9 @@ class PasteScreenTest {
     val animationsOff = AnimationsOff()
 
     @get:Rule(order = 1)
+    val pastTheSlides = PastTheSlides()
+
+    @get:Rule(order = 2)
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private fun showPasteScreen(pasting: String = NEW_SONG) {

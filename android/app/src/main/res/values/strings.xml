@@ -65,6 +65,18 @@
     <string name="savedMusicAppKept">Kept on this device only. Your browser keeps its own choice.</string>
     <string name="sourceCode">Source code</string>
     <string name="version">Version</string>
+    <string name="howToShare">How to share</string>
+    <string name="howToShareTapShare">In your music app, tap Share.</string>
+    <string name="howToShareTapMore">If it opens its own share screen, tap More there.</string>
+    <string name="howToShareTapBoppin">Tap boppin, and send the link it gives you.</string>
+    <string name="next">Next</string>
+    <string name="done">Done</string>
+    <string name="whereLinksOpen">Where should boppin links open?</string>
+    <!-- %1$s is {musicApp}. -->
+    <string name="nextTimeQuestion">Go straight to %1$s next time?</string>
+    <string name="nextTimeDetail">boppin links will skip this page.</string>
+    <string name="notNow">Not now</string>
+    <string name="nextTimeYes">Yes, skip it</string>
     <!-- %1$s is {song}. -->
     <string name="coverArtFor">Cover art for %1$s</string>
     <!-- %1$s is {album}. -->

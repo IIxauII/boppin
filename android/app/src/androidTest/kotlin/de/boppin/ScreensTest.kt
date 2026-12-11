@@ -2,6 +2,7 @@ package de.boppin
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.semantics.SemanticsActions
@@ -23,15 +24,20 @@ import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
+import org.junit.runner.Description
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 
 /**
  * The boppin app's screens, for the Android Screens workflow to compare with the references
@@ -39,7 +45,8 @@ import org.junit.runner.RunWith
  *
  * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
  * in dark what it does in light, so a test with steps after its last `capture` leaves them with
- * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`).
+ * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`), but
+ * past the first-open slides unless it is marked [NewPerson].
  * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
  *
  * A fourth, light at the largest text size, runs only the tests marked [LargestText]: those of the Paste box,
@@ -53,7 +60,10 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ScreensTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val pastTheSlides = PastTheSlides()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Before
@@ -212,6 +222,96 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
     }
 
+    /** A new person's first open: how to share, then where boppin links open, left with Not now. */
+    @Test
+    @NewPerson
+    fun theFirstOpenSlides() {
+        compose.waitUntilAtLeastOneExists(hasText("How to share"), 5_000)
+        compose.onNodeWithText("Tap boppin, and send the link it gives you.").assertExists()
+        compose.capture("first-open-how-to-share")
+        compose.onNodeWithText("Next").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Where should boppin links open?"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasText("Deezer"), ANSWER_TIMEOUT_MILLIS)
+        compose.capture("first-open-where-links-open")
+        if (picturesOnly) return
+
+        compose.onNodeWithText("Not now").performClick()
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+        compose.onNodeWithTag("paste-box").assertIsDisplayed()
+    }
+
+    /** How to share opens slide 1 alone from the Bop page's footer and from Settings, and Done returns to each. */
+    @Test
+    fun howToShareFromTheBopPageAndSettings() {
+        if (picturesOnly) return
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.onNodeWithText("How to share").performScrollTo().performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
+        compose.onNodeWithText("Done").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
+
+        openSettings()
+        compose.onNodeWithText("How to share").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
+        compose.onNodeWithText("Done").performClick()
+        compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+    }
+
+    /**
+     * Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after Not
+     * now. The emulator reaches nothing on the internet, so the music app's link may open nowhere: Home takes boppin
+     * off the screen either way, and the launcher's intent brings it back as a person's tap on its icon would.
+     */
+    @Test
+    @LargestText
+    fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
+        paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), ANSWER_TIMEOUT_MILLIS)
+        val question = hasText("Go straight to Deezer next time?")
+
+        compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().performClick()
+        leaveAndComeBack()
+        compose.waitUntilAtLeastOneExists(question, 10_000)
+        compose.capture("next-time")
+        if (picturesOnly) return
+        compose.onNodeWithText("Not now").performClick()
+        compose.waitUntilDoesNotExist(question, 5_000)
+
+        compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().performClick()
+        leaveAndComeBack()
+        compose.waitForIdle()
+        compose.onNode(question).assertDoesNotExist()
+    }
+
+    private fun leaveAndComeBack() {
+        val activity = compose.activity
+        shell("input keyevent KEYCODE_HOME")
+        waitFor(activity, Lifecycle.State.CREATED)
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $app/de.boppin.MainActivity")
+        waitFor(activity, Lifecycle.State.RESUMED)
+    }
+
+    /** The activity's own state, not `ActivityScenario`'s: that one throws while a stop or a start is under way. */
+    private fun waitFor(activity: MainActivity, state: Lifecycle.State) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var current = Lifecycle.State.INITIALIZED
+        val deadline = SystemClock.uptimeMillis() + 30_000
+        while (SystemClock.uptimeMillis() < deadline) {
+            instrumentation.runOnMainSync { current = activity.lifecycle.currentState }
+            if (current == state) return
+            Thread.sleep(100)
+        }
+        assertTrue("the activity is $current, not $state", current == state)
+    }
+
+    private fun shell(command: String) {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
+            ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
+        }
+    }
+
     private fun openSettings() {
         compose.onNodeWithText("Settings").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
@@ -268,4 +368,26 @@ class ScreensTest {
         }
         return false
     }
+}
+
+/** A test that starts the boppin app as a new person, on the first-open slides. */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.FUNCTION)
+annotation class NewPerson
+
+/**
+ * Every test but one marked [NewPerson] starts past the first-open slides, as on every open but the first. A rule, so
+ * it runs after the orchestrator cleared the app's data and before the boppin app starts.
+ */
+class PastTheSlides : TestRule {
+    override fun apply(base: Statement, description: Description): Statement =
+        object : Statement() {
+            override fun evaluate() {
+                if (description.getAnnotation(NewPerson::class.java) == null) {
+                    val app = InstrumentationRegistry.getInstrumentation().targetContext
+                    FirstOpen(app, SavedMusicApp(app)).slidesOpened()
+                }
+                base.evaluate()
+            }
+        }
 }
