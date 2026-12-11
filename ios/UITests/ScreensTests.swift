@@ -2,7 +2,8 @@ import UIKit
 import XCTest
 
 /// The boppin app's screens, for the iOS Screens workflow to compare with the
-/// references `references.txt` names. A screen added to the app gets a `capture` here.
+/// references `references.txt` names. A screen added to the app gets a `capture` here. A test waits for an
+/// element with `appears(within:)` (`UITests/Appears.swift`), not `waitForExistence`, which looks less often.
 ///
 /// On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does in dark what it
 /// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
@@ -30,7 +31,7 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let wordmark = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'boppin'")).firstMatch
-        XCTAssertTrue(wordmark.waitForExistence(timeout: 10), "no wordmark on the launch screen")
+        XCTAssertTrue(wordmark.appears(within: 10), "no wordmark on the launch screen")
         XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard before the Paste box was tapped")
         let box = app.textFields.firstMatch
         XCTAssertGreaterThan(box.frame.minY, app.frame.height * 0.75, "the Paste box doesn't rest at the bottom")
@@ -63,7 +64,7 @@ final class ScreensTests: XCTestCase {
         let box = app.textFields.firstMatch
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
-        XCTAssertTrue(notAnswering.waitForExistence(timeout: 20), "didn't give up at 15 s")
+        XCTAssertTrue(notAnswering.appears(within: 20), "didn't give up at 15 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertGreaterThan(tryAgain.frame.minY, notAnswering.frame.minY, "Try again isn't under the reason")
@@ -90,10 +91,10 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(largestText, "The system's share sheet is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
         let share = app.buttons["Share"]
-        XCTAssertTrue(share.waitForExistence(timeout: answered), "no Share on the Bop page")
+        XCTAssertTrue(share.appears(within: answered), "no Share on the Bop page")
         share.tap()
         let header = shareSheetHeader(naming: "Never Gonna Give You Up · Rick Astley", in: app)
-        XCTAssertTrue(header.waitForExistence(timeout: 10), "the share sheet's header doesn't name the song")
+        XCTAssertTrue(header.appears(within: 10), "the share sheet's header doesn't name the song")
         lookAt("bop-page-share-sheet")
     }
 
@@ -105,11 +106,11 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         let box = app.textFields.firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        XCTAssertTrue(box.appears(within: 10), "no Paste box")
         box.tap()
         box.typeText("stand-in.test/paste/v1/suggestions/words")
         let best = app.buttons.matching(NSPredicate(format: "label CONTAINS 'The Weeknd'")).firstMatch
-        XCTAssertTrue(best.waitForExistence(timeout: answered), "no Suggestions above the Paste box")
+        XCTAssertTrue(best.appears(within: answered), "no Suggestions above the Paste box")
         let keyboard = app.keyboards.firstMatch
         XCTAssertTrue(keyboard.exists, "no keyboard while typing")
         XCTAssertLessThanOrEqual(box.frame.maxY, keyboard.frame.minY, "the keyboard covers the Paste box")
@@ -188,7 +189,7 @@ final class ScreensTests: XCTestCase {
             let app = XCUIApplication()
             tapTheOpeningAction(action, opening: app)
             XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "Open in boppin didn't bring the boppin app to the front")
-            XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page in the boppin app")
+            XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page in the boppin app")
             XCTAssertTrue(app.buttons["Copy link"].exists, "not the Maker's Bop page")
             lookAt("open-in-boppin-bop-page")
             safari.activate()
@@ -203,13 +204,13 @@ final class ScreensTests: XCTestCase {
     @MainActor func testTheShareCardTakingAWhileThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
         // It shows from 2 s to 15 s after the share; a launch on a slow simulator can take most of that.
-        XCTAssertTrue(app.staticTexts["A music app is taking a while."].waitForExistence(timeout: answered), "no taking a while")
+        XCTAssertTrue(app.staticTexts["A music app is taking a while."].appears(within: answered), "no taking a while")
         XCTAssertTrue(app.staticTexts["bopping"].exists, "no bopping beside it")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close while waiting")
         capture("share-card-waiting", of: app)
 
         let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
-        XCTAssertTrue(notAnswering.waitForExistence(timeout: 20), "didn't give up at 15 s")
+        XCTAssertTrue(notAnswering.appears(within: 20), "didn't give up at 15 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
@@ -217,7 +218,7 @@ final class ScreensTests: XCTestCase {
         if picturesOnly { return }
 
         tryAgain.tap()
-        XCTAssertTrue(app.staticTexts["bopping"].waitForExistence(timeout: 5), "Try again didn't bop again")
+        XCTAssertTrue(app.staticTexts["bopping"].appears(within: 5), "Try again didn't bop again")
     }
 
     /// A refused share: its own text without "Paste a … song link", and Close alone.
@@ -227,10 +228,10 @@ final class ScreensTests: XCTestCase {
         // The first request from a simulator just booted can take longer than the Share card waits, which then gives
         // up with Try again: a person would tap it.
         let tryAgain = app.buttons["Try again"]
-        for _ in 1...2 where !refusal.waitForExistence(timeout: answered) && tryAgain.exists {
+        for _ in 1...2 where !refusal.appears(within: answered) && tryAgain.exists {
             tryAgain.tap()
         }
-        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal, or one with its hint")
+        XCTAssertTrue(refusal.appears(within: answered), "no refusal, or one with its hint")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
         capture("share-card-refusal", of: app)
@@ -239,7 +240,7 @@ final class ScreensTests: XCTestCase {
     /// Open in boppin's card when iOS didn't open the boppin app: "Something went wrong" with Close alone.
     @MainActor func testTheShareCardWhenTheBoppinAppDidNotOpen() {
         let app = shareCardDidNotOpen()
-        XCTAssertTrue(app.staticTexts["Something went wrong"].waitForExistence(timeout: 10), "no Something went wrong")
+        XCTAssertTrue(app.staticTexts["Something went wrong"].appears(within: 10), "no Something went wrong")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again where trying again can't help")
         capture("share-card-did-not-open", of: app)
@@ -252,7 +253,7 @@ final class ScreensTests: XCTestCase {
         try XCTSkipIf(theme != "light", "The Share card in German is looked at in light alone")
 
         let waiting = shareCard("bop/v1/bops/answers-after-20-s", in: .german)
-        XCTAssertTrue(waiting.staticTexts["Eine Musik-App braucht gerade etwas länger."].waitForExistence(timeout: answered), "no taking a while in German")
+        XCTAssertTrue(waiting.staticTexts["Eine Musik-App braucht gerade etwas länger."].appears(within: answered), "no taking a while in German")
         XCTAssertTrue(waiting.buttons["Schließen"].exists, "the ✕ isn't read as Schließen")
         lookAt("share-card-waiting-de")
         waiting.terminate()
@@ -260,15 +261,15 @@ final class ScreensTests: XCTestCase {
         let refused = shareCard("paste/v1/bops/not-a-source-music-app", in: .german)
         let refusal = refused.staticTexts["Links von Tidal lassen sich noch nicht umwandeln."]
         let tryAgain = refused.buttons["Noch mal versuchen"]
-        for _ in 1...2 where !refusal.waitForExistence(timeout: answered) && tryAgain.exists {
+        for _ in 1...2 where !refusal.appears(within: answered) && tryAgain.exists {
             tryAgain.tap()
         }
-        XCTAssertTrue(refusal.waitForExistence(timeout: answered), "no refusal in German, or one with its hint")
+        XCTAssertTrue(refusal.appears(within: answered), "no refusal in German, or one with its hint")
         lookAt("share-card-refusal-de")
         refused.terminate()
 
         let didNotOpen = shareCardDidNotOpen(in: .german)
-        XCTAssertTrue(didNotOpen.staticTexts["Etwas ist schiefgelaufen"].waitForExistence(timeout: 10), "no Something went wrong in German")
+        XCTAssertTrue(didNotOpen.staticTexts["Etwas ist schiefgelaufen"].appears(within: 10), "no Something went wrong in German")
         XCTAssertTrue(didNotOpen.buttons["Schließen"].exists, "no Close in German")
         lookAt("share-card-did-not-open-de")
     }
@@ -303,9 +304,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(more.exists, "no More apps")
         XCTAssertFalse(link("Open in Deezer", in: app).exists, "Deezer shows before More apps is opened")
         more.tap()
-        XCTAssertTrue(link("Open in Deezer", in: app).waitForExistence(timeout: 5), "More apps didn't open")
+        XCTAssertTrue(link("Open in Deezer", in: app).appears(within: 5), "More apps didn't open")
         let footer = link("Privacy and terms", in: app)
-        XCTAssertTrue(footer.waitForExistence(timeout: 5), "no footer under the music apps")
+        XCTAssertTrue(footer.appears(within: 5), "no footer under the music apps")
         // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
         for _ in 1...10 where !footer.isHittable {
             app.swipeUp()
@@ -323,15 +324,15 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let deezerRow = link("Open in Deezer", in: app)
         let spotifyRow = link("Open in Spotify", in: app)
-        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertTrue(deezerRow.appears(within: 5), "no Deezer on the Bop page")
         XCTAssertGreaterThan(deezerRow.frame.minY, spotifyRow.frame.minY, "Deezer is before Spotify with none saved")
 
         goBack(in: app)
         // SwiftUI gave the box its focus back here, and the box stayed at its rest behind the keyboard.
-        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
+        XCTAssertFalse(app.keyboards.firstMatch.appears(within: 2), "the keyboard came back with the Paste screen")
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
-        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        XCTAssertTrue(openLinksIn.appears(within: 10), "no Open links in in Settings")
         XCTAssertTrue(openLinksIn.label.contains("Ask each time"), "a Saved music app before one was set: \(openLinksIn.label)")
         XCTAssertTrue(link("Privacy and terms", in: app).exists, "no Privacy and terms in Settings")
         XCTAssertTrue(link("Source code", in: app).exists, "no Source code in Settings")
@@ -339,32 +340,32 @@ final class ScreensTests: XCTestCase {
 
         openOpenLinksIn(openLinksIn, in: app)
         let deezer = app.buttons["Deezer"]
-        XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
+        XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         capture("settings-open-links-in", of: app)
         if picturesOnly { return }
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
 
         goBack(in: app)
-        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
+        XCTAssertFalse(app.keyboards.firstMatch.appears(within: 2), "the keyboard came back with the Paste screen")
         pasteLink("bop/v1/bops/new-song", in: app)
         XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
-        XCTAssertTrue(deezerRow.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertTrue(deezerRow.appears(within: 5), "no Deezer on the Bop page")
         XCTAssertLessThan(deezerRow.frame.minY, spotifyRow.frame.minY, "the Saved music app isn't first on the Bop page")
 
         goBack(in: app)
         // Opened while typing, Settings must take the keyboard with it as the Bop page does.
         app.textFields.firstMatch.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "no keyboard with the Paste box tapped")
+        XCTAssertTrue(app.keyboards.firstMatch.appears(within: 5), "no keyboard with the Paste box tapped")
         openSettings(in: app)
-        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        XCTAssertTrue(openLinksIn.appears(within: 10), "no Open links in in Settings")
         openOpenLinksIn(openLinksIn, in: app)
         let askEachTime = app.buttons["Ask each time"]
-        XCTAssertTrue(askEachTime.waitForExistence(timeout: 5), "no Ask each time")
+        XCTAssertTrue(askEachTime.appears(within: 5), "no Ask each time")
         askEachTime.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Ask each time"), "Settings still has a Saved music app: \(openLinksIn.label)")
         goBack(in: app)
-        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "the keyboard came back with the Paste screen")
+        XCTAssertFalse(app.keyboards.firstMatch.appears(within: 2), "the keyboard came back with the Paste screen")
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
@@ -374,17 +375,17 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
         app.launch()
-        XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
+        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
         capture("first-open-how-to-share", of: app)
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
         // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
         for _ in 1...3 where !slide2.exists && next.exists {
             next.tap()
-            _ = slide2.waitForExistence(timeout: 5)
+            _ = slide2.appears(within: 5)
         }
         XCTAssertTrue(slide2.exists, "no slide 2")
-        XCTAssertTrue(app.buttons["Deezer"].waitForExistence(timeout: answered), "the music apps weren't listed")
+        XCTAssertTrue(app.buttons["Deezer"].appears(within: answered), "the music apps weren't listed")
         capture("first-open-where-links-open", of: app)
         if picturesOnly { return }
         app.buttons["Not now"].tap()
@@ -401,7 +402,7 @@ final class ScreensTests: XCTestCase {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let deezer = link("Open in Deezer", in: app)
-        XCTAssertTrue(deezer.waitForExistence(timeout: 5), "no Deezer on the Bop page")
+        XCTAssertTrue(deezer.appears(within: 5), "no Deezer on the Bop page")
         for _ in 1...10 where !deezer.isHittable {
             app.swipeUp()
         }
@@ -419,7 +420,7 @@ final class ScreensTests: XCTestCase {
         // though it had gone.
         XCTAssertTrue(safari.hasLaunched(within: 90), "the music app's link didn't open Safari")
         app.activate()
-        XCTAssertTrue(question.waitForExistence(timeout: 10), "no \"next time?\" naming Deezer on coming back")
+        XCTAssertTrue(question.appears(within: 10), "no \"next time?\" naming Deezer on coming back")
         // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
         // from run to run.
         let footer = link("Privacy and terms", in: app)
@@ -437,7 +438,7 @@ final class ScreensTests: XCTestCase {
         deezer.tap()
         XCTAssertTrue(safari.hasLaunched(within: 90), "the music app's link didn't open Safari")
         app.activate()
-        XCTAssertFalse(question.waitForExistence(timeout: 5), "\"next time?\" was asked twice")
+        XCTAssertFalse(question.appears(within: 5), "\"next time?\" was asked twice")
     }
 
     /// A Receiver with no Saved music app opens a bop's short link and lands on its Bop page in the boppin app. The
@@ -446,7 +447,7 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/Ab3dE9xZ")), to: app)
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: answered), "no Bop page for the Claimed link")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page for the Claimed link")
         XCTAssertTrue(app.buttons["Copy link"].exists, "no Copy on the Receiver's Bop page")
         capture("bop-page-receiver", of: app)
     }
@@ -470,12 +471,12 @@ final class ScreensTests: XCTestCase {
         }
 
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
-        XCTAssertTrue(app.staticTexts["Opening in Deezer"].waitForExistence(timeout: 10), "no \"Opening in Deezer\" while the bop is read")
+        XCTAssertTrue(app.staticTexts["Opening in Deezer"].appears(within: 10), "no \"Opening in Deezer\" while the bop is read")
         capture("claimed-link-opening", of: app)
 
         XCTAssertTrue(safari.hasLaunched(within: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
-        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].waitForExistence(timeout: 10), "the Bop page didn't stay in boppin after Auto-open")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: 10), "the Bop page didn't stay in boppin after Auto-open")
     }
 
     /// No answer at all: the stand-in closes the connection (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
@@ -485,7 +486,7 @@ final class ScreensTests: XCTestCase {
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), to: app)
         let said = app.staticTexts["No connection. Check that you're online, then try again."]
-        XCTAssertTrue(said.waitForExistence(timeout: answered), "no \"No connection\" for a read with no answer")
+        XCTAssertTrue(said.appears(within: answered), "no \"No connection\" for a read with no answer")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again with no connection")
         capture("claimed-link-no-connection", of: app)
@@ -496,7 +497,7 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), to: app)
-        XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].waitForExistence(timeout: answered), "no message for a missing bop")
+        XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].appears(within: answered), "no message for a missing bop")
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again for a bop that doesn't exist")
         capture("claimed-link-missing-bop", of: app)
     }
@@ -514,7 +515,7 @@ final class ScreensTests: XCTestCase {
         saveDeezer(in: app)
 
         handAddress(try XCTUnwrap(URL(string: "boppin://elsewhere?text=https%3A%2F%2Fstand-in.test%2Fbop%2Fv1%2Fbops%2Fnew-song")), to: app)
-        XCTAssertFalse(app.buttons["Copy link"].waitForExistence(timeout: 5), "an address the boppin app doesn't know made a bop")
+        XCTAssertFalse(app.buttons["Copy link"].appears(within: 5), "an address the boppin app doesn't know made a bop")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "an address the boppin app doesn't know left the Paste screen")
 
         handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
@@ -532,7 +533,7 @@ final class ScreensTests: XCTestCase {
         app.launch()
         openSettings(in: app)
         let howToShare = app.buttons["How to share"]
-        XCTAssertTrue(howToShare.waitForExistence(timeout: 10), "no How to share in Settings")
+        XCTAssertTrue(howToShare.appears(within: 10), "no How to share in Settings")
         tap(howToShare, until: app.buttons["Done"])
         XCTAssertTrue(app.buttons["Done"].exists, "How to share didn't open")
 
@@ -563,11 +564,11 @@ final class ScreensTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
         app.launch()
-        XCTAssertTrue(app.staticTexts["How to share"].waitForExistence(timeout: 10), "no slide 1 on first open")
+        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
 
         handPasteAddress("https://stand-in.test/bop/v1/bops/new-song", to: app)
         let next = app.buttons["Next"]
-        XCTAssertTrue(next.waitForExistence(timeout: 10), "the slides didn't stay over the address")
+        XCTAssertTrue(next.appears(within: 10), "the slides didn't stay over the address")
         let slide2 = app.staticTexts["Where should boppin links open?"]
         tap(next, until: slide2)
         XCTAssertTrue(slide2.exists, "no slide 2")
@@ -579,7 +580,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func backToThePasteScreen(in app: XCUIApplication) {
         goBack(in: app)
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5), "back from the address's Bop page didn't lead to the Paste screen")
+        XCTAssertTrue(app.textFields.firstMatch.appears(within: 5), "back from the address's Bop page didn't lead to the Paste screen")
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch.exists, "back led to Settings")
     }
 
@@ -601,11 +602,11 @@ final class ScreensTests: XCTestCase {
         let search = listingApp(in: language)
         search.launch()
         let box = search.textFields.firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        XCTAssertTrue(box.appears(within: 10), "no Paste box")
         box.tap()
         box.typeText("vangelis blade")
         let song = search.buttons.matching(NSPredicate(format: "label CONTAINS 'Blade Runner Blues'")).firstMatch
-        XCTAssertTrue(song.waitForExistence(timeout: answered), "no Blade Runner Blues in the Suggestions")
+        XCTAssertTrue(song.appears(within: answered), "no Blade Runner Blues in the Suggestions")
         XCTAssertTrue(search.buttons.matching(NSPredicate(format: "label CONTAINS 'Love Theme'")).firstMatch.exists, "not all five Suggestions")
         // Down, so the rows stay at their top while the drag puts the keyboard away.
         for _ in 1...3 where search.keyboards.firstMatch.exists {
@@ -621,7 +622,7 @@ final class ScreensTests: XCTestCase {
         pasteLink("bop/v1/bops/store-listing-song", in: bopPage, menuItem: language.paste)
         XCTAssertTrue(waitForAnswer(bopPage.staticTexts["Blade Runner Blues"], in: bopPage, timeout: answered), "no Bop page")
         let more = bopPage.buttons[language.moreApps]
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More apps")
+        XCTAssertTrue(more.appears(within: 5), "no More apps")
         dragIntoView(more, in: bopPage)
         XCTAssertFalse(link(language.tidalSearch, in: bopPage).exists, "More apps isn't closed")
         capture("listing-bop-page-\(language.code)", of: bopPage)
@@ -650,10 +651,10 @@ final class ScreensTests: XCTestCase {
     @MainActor private func saveDeezer(in app: XCUIApplication) {
         openSettings(in: app)
         let openLinksIn = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch
-        XCTAssertTrue(openLinksIn.waitForExistence(timeout: 10), "no Open links in in Settings")
+        XCTAssertTrue(openLinksIn.appears(within: 10), "no Open links in in Settings")
         openOpenLinksIn(openLinksIn, in: app)
         let deezer = app.buttons["Deezer"]
-        XCTAssertTrue(deezer.waitForExistence(timeout: answered), "the music apps weren't listed")
+        XCTAssertTrue(deezer.appears(within: answered), "the music apps weren't listed")
         deezer.tap()
         XCTAssertTrue(label(of: openLinksIn, contains: "Deezer"), "Settings doesn't say Deezer: \(openLinksIn.label)")
         goBack(in: app)
@@ -666,7 +667,7 @@ final class ScreensTests: XCTestCase {
         let app = paste("bop/v1/bops/new-song")
         XCTAssertTrue(waitForAnswer(app.staticTexts["Never Gonna Give You Up"], in: app, timeout: answered), "no Bop page")
         let howToShare = app.buttons["How to share"]
-        XCTAssertTrue(howToShare.waitForExistence(timeout: 5), "no How to share in the Bop page's footer")
+        XCTAssertTrue(howToShare.appears(within: 5), "no How to share in the Bop page's footer")
         for _ in 1...10 where !howToShare.isHittable {
             app.swipeUp()
         }
@@ -676,14 +677,14 @@ final class ScreensTests: XCTestCase {
         goBack(in: app)
         openSettings(in: app)
         let inSettings = app.buttons["How to share"]
-        XCTAssertTrue(inSettings.waitForExistence(timeout: 10), "no How to share in Settings")
+        XCTAssertTrue(inSettings.appears(within: 10), "no How to share in Settings")
         inSettings.tap()
         closeSlide1(in: app)
     }
 
     @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5), "How to share didn't open slide 1")
+        XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
         XCTAssertTrue(app.staticTexts["Keep boppin at the front"].exists, "slide 1 without Favorites")
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
@@ -692,7 +693,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 5), "no Settings gear on the Paste screen")
+        XCTAssertTrue(settings.appears(within: 5), "no Settings gear on the Paste screen")
         tap(settings, until: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch)
     }
 
@@ -707,7 +708,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func tap(_ element: XCUIElement, until shown: XCUIElement) {
         for _ in 1...3 where !shown.exists && element.exists {
             element.tap()
-            _ = shown.waitForExistence(timeout: 5)
+            _ = shown.appears(within: 5)
         }
     }
 
@@ -739,7 +740,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func pasteLink(_ answer: String, in app: XCUIApplication, menuItem: String = "Paste") {
         let link = "https://stand-in.test/\(answer)"
         let box = app.textFields.firstMatch
-        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        XCTAssertTrue(box.appears(within: 10), "no Paste box")
         UIPasteboard.general.string = link
         box.tap()
         let pasteItem = app.menuItems[menuItem]
@@ -748,7 +749,7 @@ final class ScreensTests: XCTestCase {
         // so the tap is tried again.
         for _ in 1...3 where !pasteItem.exists {
             box.tap()
-            _ = pasteItem.waitForExistence(timeout: 5)
+            _ = pasteItem.appears(within: 5)
         }
         XCTAssertTrue(pasteItem.exists, "no edit menu with Paste on the Paste box")
         pasteItem.tap()
