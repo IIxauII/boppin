@@ -52,9 +52,9 @@ public final class ShareCard {
     public typealias Sleep = @Sendable (Duration) async throws -> Void
     public typealias FetchCover = @Sendable (URL) async throws -> Data
 
-    /// How long the Second share sheet waits for the cover, counted from the hand-over, so most of it passes while
-    /// the card slides out.
-    public nonisolated static let coverWait = Duration.seconds(1)
+    /// How long the Second share sheet waits for the cover, counted from the hand-over. The card's slide-out takes
+    /// half of it; nothing of boppin's shows for the rest, and Close can't be tapped.
+    public nonisolated static let coverWait = Duration.milliseconds(600)
 
     public private(set) var state = State.bopping
     /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start and that a music

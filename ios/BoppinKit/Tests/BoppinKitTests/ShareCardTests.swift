@@ -72,33 +72,33 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 
 // Messages sends the Second share sheet's link metadata as it is, never boppin.de's preview: the cover goes only if
 // it is in there.
-@Test @MainActor func theSecondShareSheetGetsTheCoverThatArrivesWithinASecond() async throws {
+@Test @MainActor func theSecondShareSheetGetsACoverThatArrivesWithin600ms() async throws {
     let moments = Moments()
     let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { url in
         #expect(url == cover)
-        try await moments.sleep(.milliseconds(400))
+        try await moments.sleep(.milliseconds(300))
         return coverBytes
     })
     let picture = Task { await card.cover(of: made) }
-    #expect(await eventually { moments.waiting == [.milliseconds(400), .seconds(1)] })
+    #expect(await eventually { moments.waiting == [.milliseconds(300), .milliseconds(600)] })
 
-    moments.pass(to: .milliseconds(400))
+    moments.pass(to: .milliseconds(300))
     #expect(await picture.value == coverBytes)
     #expect(await eventually { moments.waiting.isEmpty })
 }
 
-@Test(.timeLimit(.minutes(1))) @MainActor func aCoverLaterThanASecondIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor func aCoverLaterThan600msIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
     let moments = Moments()
     let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
         try await Task.detached { try await moments.sleep(.seconds(3)) }.value
         return coverBytes
     })
     let picture = Task { await card.cover(of: made) }
-    #expect(await eventually { moments.waiting == [.seconds(1), .seconds(3)] })
+    #expect(await eventually { moments.waiting == [.milliseconds(600), .seconds(3)] })
 
-    moments.pass(to: .milliseconds(999))
-    #expect(moments.waiting == [.seconds(1), .seconds(3)])
-    moments.pass(to: .seconds(1))
+    moments.pass(to: .milliseconds(599))
+    #expect(moments.waiting == [.milliseconds(600), .seconds(3)])
+    moments.pass(to: .milliseconds(600))
     #expect(await picture.value == nil)
     #expect(moments.waiting == [.seconds(3)])
     moments.pass(to: .seconds(3))
@@ -109,7 +109,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
         throw URLError(.cannotConnectToHost)
     })
-    // Moments never passes: a wait for the second would never end.
+    // Moments never passes: waiting out `coverWait` would never end.
     #expect(await card.cover(of: made) == nil)
 }
 

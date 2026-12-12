@@ -440,18 +440,13 @@ private struct PassOnButtons: View {
 
     // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link for a
     // header, which waits on the network. Messages sends the preview as it is, never boppin.de's, so a chat shows
-    // the cover only if it is in there.
-    @ViewBuilder private var share: some View {
+    // the cover only if it is in there. The record stands in for a cover not loaded, or none: one ShareLink either
+    // way, as a second one in its place when the cover lands could close a sheet already open.
+    private var share: some View {
         let record = ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link")
-        if let cover {
-            ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover, icon: record)) { shareFace }
-        } else {
-            ShareLink(item: passOn.link, preview: SharePreview(passOn.header, icon: record)) { shareFace }
+        return ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover ?? record, icon: record)) {
+            RoundFace(symbol: "square.and.arrow.up", filled: false)
         }
-    }
-
-    private var shareFace: some View {
-        RoundFace(symbol: "square.and.arrow.up", filled: false)
     }
 
     private func tapped() {
