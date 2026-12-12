@@ -143,11 +143,9 @@ jobs:
           release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
           echo "On Android $release, $DEVICE." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Else a test that fails for want of a network reads as boppin.de's failure. boppin.de, not BASE: a run pointed
-      # elsewhere fails in the test. The emulator's network comes up some seconds after it has booted.
-      # Else a test that fails for want of a network reads as boppin.de's failure. Android validates its network by
-      # reaching Google's check over the internet, names resolved, about 100 seconds after the emulator starts: asked
-      # before, no name resolved (run 49034519161).
+      # Else a test that fails for want of a network reads as boppin.de's failure. Android's own check that it reaches
+      # the internet, not nc from the shell: on this image nc resolved no name and got no answer from an address,
+      # while the boppin app reached boppin.de (runs 49034519161, 49035430948).
       - name: The emulator reaches the internet
         timeout-minutes: 5
         run: |
