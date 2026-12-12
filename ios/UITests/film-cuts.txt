@@ -1,0 +1,11 @@
+run 48957346994
+cut 1-warm-landing 89.5 3.5 rise
+cut 1-warm-landing 98.5 3.5 landing
+cut 2-cold-landing 51.8 2.6 rise
+cut 2-cold-landing 60.8 2.6 landing
+cut 3-refused-at-once 54.8 3.6 refusal
+cut 5-back-during-the-wait 58.6 2.8 back
+gif 1-warm-landing 88 16
+gif 2-cold-landing 50 16
+gif 3-refused-at-once 53 8
+gif 5-back-during-the-wait 52 12
