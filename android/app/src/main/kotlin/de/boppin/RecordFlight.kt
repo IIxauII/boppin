@@ -13,9 +13,9 @@ import kotlin.math.sin
  */
 object RecordFlight {
     /**
-     * Where the record waits: centred sideways, at the size and the height it has in the sleeve. On a phone the sleeve is
-     * higher than the first screen's top row, whose small wordmark the record would cover there: it waits just under the
-     * row, as on boppin.de, and the landing takes it up into the sleeve.
+     * Where the record waits: centred sideways, at the size it has in the sleeve, and at its height there where that
+     * clears the first screen's top row. On a phone the sleeve is higher, where the record would cover the row's small
+     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve.
      */
     fun waiting(screen: PasteScreenLayout.Screen): PasteScreenLayout.Record {
         val sleeve = sleeve(screen)

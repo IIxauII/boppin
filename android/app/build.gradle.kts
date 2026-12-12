@@ -39,7 +39,7 @@ android {
 
     testOptions {
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
-        animationsDisabled = true
+        animationsDisabled = !providers.gradleProperty("boppin.recording").get().toBoolean()
         // Robolectric reads the app's resources as the device would, so a unit test sees which language a
         // text comes in.
         unitTests {

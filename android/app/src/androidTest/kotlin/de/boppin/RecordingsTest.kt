@@ -22,7 +22,7 @@ import org.junit.runners.model.Statement
 val recording: Boolean
     get() = InstrumentationRegistry.getArguments().getString("recording") == "YES"
 
-/** A test class the Android Recordings workflow runs (`annotation` there), and no other run does. */
+/** A test class the Android Recordings workflow runs (`annotation` there): every other run skips it ([Filmed]). */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.CLASS)
 annotation class Recording
@@ -40,13 +40,16 @@ annotation class Recording
 @RunWith(AndroidJUnit4::class)
 class RecordingsTest {
     @get:Rule(order = 0)
-    val pastTheSlides = PastTheSlides()
+    val filmed = Filmed()
 
     @get:Rule(order = 1)
-    val compose = createAndroidComposeRule<MainActivity>()
+    val pastTheSlides = PastTheSlides()
 
     @get:Rule(order = 2)
-    val filmed = Filmed()
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    @get:Rule(order = 3)
+    val camera = filmed.camera
 
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
@@ -70,6 +73,18 @@ class RecordingsTest {
         Thread.sleep(3_000)
     }
 
+    /** Back during a wait: the record goes back to its rest from the middle, and no note shows. */
+    @Test
+    fun backDuringAWait() {
+        Thread.sleep(1_000)
+        compose.paste("bop/v1/bops/answers-after-20-s")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        Thread.sleep(1_500)
+        shell("input keyevent KEYCODE_BACK")
+        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+        Thread.sleep(3_000)
+    }
+
     /**
      * Back from the Bop page, by a slow swipe in from the left edge: the predictive back gesture previews the first
      * screen, at rest, before it lets go. Where the swipe is no back gesture, the system's Back takes its place.
@@ -90,9 +105,10 @@ class RecordingsTest {
 }
 
 /**
- * Films a test with `screenrecord` into `/sdcard/recordings/<test>[-wide]-animations-<on|off>.mp4`, for the workflow
- * to pull, from the first screen as it opens until the test ends, before the boppin app closes. It skips the test where
- * the run makes no recordings, and on the tablet one not marked [WideWindow].
+ * Skips each test where the run makes no recordings, and on the tablet one not marked [WideWindow], before the boppin
+ * app starts. Its [camera] films the rest with `screenrecord` into
+ * `/sdcard/recordings/<test>[-wide]-animations-<on|off>.mp4`, for the workflow to pull: from the first screen, once
+ * open, until the test ends, before the boppin app closes.
  */
 class Filmed : TestRule {
     override fun apply(base: Statement, description: Description): Statement =
@@ -100,19 +116,28 @@ class Filmed : TestRule {
             override fun evaluate() {
                 assumeTrue("only the Android Recordings workflow films", recording)
                 assumeTrue("the tablet films only the scenes marked WideWindow", !wideWindow || description.getAnnotation(WideWindow::class.java) != null)
-                val instrumentation = InstrumentationRegistry.getInstrumentation()
-                val off = Settings.Global.getFloat(instrumentation.targetContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-                val name = description.methodName + (if (wideWindow) "-wide" else "") + if (off) "-animations-off" else "-animations-on"
-                shell("mkdir -p /sdcard/recordings")
-                val film = instrumentation.uiAutomation.executeShellCommand("screenrecord /sdcard/recordings/$name.mp4")
-                // screenrecord's first frames come a moment after it starts.
-                Thread.sleep(500)
-                try {
-                    base.evaluate()
-                } finally {
-                    shell("pkill -INT screenrecord")
-                    // Its output ends once it has written the file whole.
-                    ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes() }
+                base.evaluate()
+            }
+        }
+
+    val camera =
+        TestRule { base, description ->
+            object : Statement() {
+                override fun evaluate() {
+                    val instrumentation = InstrumentationRegistry.getInstrumentation()
+                    val off = Settings.Global.getFloat(instrumentation.targetContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                    val name = description.methodName + (if (wideWindow) "-wide" else "") + if (off) "-animations-off" else "-animations-on"
+                    shell("mkdir -p /sdcard/recordings")
+                    val film = instrumentation.uiAutomation.executeShellCommand("screenrecord /sdcard/recordings/$name.mp4")
+                    // screenrecord's first frames come a moment after it starts.
+                    Thread.sleep(500)
+                    try {
+                        base.evaluate()
+                    } finally {
+                        shell("pkill -INT screenrecord")
+                        // Its output ends once it has written the file whole.
+                        ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes() }
+                    }
                 }
             }
         }

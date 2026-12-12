@@ -178,43 +178,33 @@ jobs:
           size="$(adb shell wm size | tr -d '\r')"
           echo "Recordings of $SHA on Android $release, $DEVICE ($size)." | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # Each run is stopped after 15 minutes, so an emulator that hangs leaves the job time to save what it has.
-      # The clips of a run that failed are kept too: they show where it stopped.
-      - name: Record with animations on
-        id: on
-        timeout-minutes: 15
+      # Each pass sets the emulator's animation scales, which the tests keep (boppin.recording in
+      # android/gradle.properties), and keeps its own report. A pass that fails still has its clips gathered: they
+      # show where it stopped. The step is stopped after 30 minutes, so an emulator that hangs leaves the job time
+      # to save what it has.
+      - name: Record with animations on, then off
+        id: record
+        timeout-minutes: 30
         working-directory: android
-        run: |
-          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$scale" 1; done
-          ./gradlew connectedDebugAndroidTest \
-            -Pboppin.apiBase="$STAND_IN" \
-            -Pboppin.screensRun=false \
-            -Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.Recording \
-            -Pandroid.testInstrumentationRunnerArguments.recording=YES \
-            -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW"
-
-      - name: Record with animations off
-        id: off
-        if: always() && steps.on.outcome != 'skipped'
-        timeout-minutes: 15
-        working-directory: android
-        run: |
-          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$scale" 0; done
-          ./gradlew connectedDebugAndroidTest \
-            -Pboppin.apiBase="$STAND_IN" \
-            -Pboppin.screensRun=false \
-            -Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.Recording \
-            -Pandroid.testInstrumentationRunnerArguments.recording=YES \
-            -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW"
-
-      - name: Gather the clips and reports
-        if: always() && steps.on.outcome != 'skipped'
         run: |
           mkdir -p "$OUT/recordings"
+          failed=0
+          for pass in on off; do
+            scale="$([ "$pass" = on ] && echo 1 || echo 0)"
+            for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$setting" "$scale"; done
+            ./gradlew connectedDebugAndroidTest \
+              -Pboppin.apiBase="$STAND_IN" \
+              -Pboppin.screensRun=false \
+              -Pboppin.recording=true \
+              -Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.Recording \
+              -Pandroid.testInstrumentationRunnerArguments.recording=YES \
+              -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" || failed=1
+            cp -r app/build/reports/androidTests/connected "$OUT/report-animations-$pass" || true
+          done
           for file in $(adb shell 'ls /sdcard/recordings/*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/recordings/" || true; done
-          cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
           adb logcat -d > "$OUT/logcat.txt" || true
           ls -l "$OUT/recordings"
+          exit "$failed"
 
       - name: Save the clips, reports and logs to the run
         if: always()
