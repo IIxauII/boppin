@@ -183,6 +183,7 @@ class ScreensTest {
      */
     @Test
     @LargestText
+    @WideWindow
     fun aClaimedLinksWaitWithoutASavedMusicApp() {
         compose.openClaimedLink("HeldRead")
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
