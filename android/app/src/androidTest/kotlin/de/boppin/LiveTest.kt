@@ -66,17 +66,16 @@ class LiveTest {
         approveClaim(boppin, "boppin.de")
         tapInAChat(shortLink)
         val shown = device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
+        // The Bop page fades in over the record's landing, which runs on real time even with animations off: a
+        // picture taken at once showed it unseen.
         lookAtOnceStill("live-bop-page")
         assertTrue("$shortLink didn't open the song's Bop page in the boppin app", shown)
         assertNotNull("the Bop page doesn't name Vangelis", device.findObject(By.pkg(boppin).text("Vangelis")))
     }
 
     private companion object {
-        /**
-         * Twice [ANSWER_TIMEOUT_MILLIS]: boppin.de asks every music app about the song before it answers, and an
-         * emulator just booted is slow.
-         */
-        const val LIVE_ANSWER_TIMEOUT_MILLIS = 60_000L
+        /** boppin.de asks every music app about the song before it answers, and an emulator just booted is slow. */
+        const val LIVE_ANSWER_TIMEOUT_MILLIS = 2 * ANSWER_TIMEOUT_MILLIS
 
         /**
          * A text holding a short link, `[https://]<host>/s/<share ID>`: the sheet's preview has shown the link whole,

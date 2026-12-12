@@ -77,28 +77,11 @@ fun lookAt(screen: String) {
     save(picture, "looked-at-android-$screen-$theme.png")
 }
 
-/**
- * [lookAt] once three pictures of the display taken half a second apart are the same, or after 15 s: the Bop page
- * fades in over the record's landing, which runs on real time even with animations off, and was taken still unseen.
- */
+/** [lookAt] once the display stands still, or as it is after 15 s: a picture looked at never fails its test. */
 fun lookAtOnceStill(screen: String) {
     val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-    var last = checkNotNull(automation.takeScreenshot()) { "no picture of $screen" }
-    var same = 1
-    var tries = 0
-    while (same < 3 && tries++ < 30) {
-        Thread.sleep(500)
-        val next = checkNotNull(automation.takeScreenshot()) { "no picture of $screen" }
-        if (next.sameAs(last)) {
-            next.recycle()
-            same++
-        } else {
-            last.recycle()
-            last = next
-            same = 1
-        }
-    }
-    save(last, "looked-at-android-$screen-$theme.png")
+    val picture = stillPicture({ checkNotNull(automation.takeScreenshot()) { "no picture of $screen" } }) { it }
+    save(picture, "looked-at-android-$screen-$theme.png")
 }
 
 private fun save(picture: Bitmap, name: String) {
@@ -123,15 +106,22 @@ private fun ComponentActivity.waitForAFrameOnScreen() {
 }
 
 /**
- * The window's picture once three taken half a second apart are the same, the screen having caught
- * up: a stalled frame has stood on the emulator's screen for most of a second.
+ * The window's picture once it stands still, the screen having caught up: a stalled frame has stood on the
+ * emulator's screen for most of a second.
  */
-private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap {
-    var last = picture(screen)
+private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap =
+    stillPicture({ picture(screen) }) { error("$screen kept changing for 15 s") }
+
+/**
+ * The picture [take] gives once three taken half a second apart are the same; after 15 s, what [changing] makes of
+ * the last.
+ */
+private inline fun stillPicture(take: () -> Bitmap, changing: (last: Bitmap) -> Bitmap): Bitmap {
+    var last = take()
     var same = 1
     repeat(30) {
         Thread.sleep(500)
-        val next = picture(screen)
+        val next = take()
         if (next.sameAs(last)) {
             next.recycle()
             if (++same == 3) return last
@@ -141,7 +131,7 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(scree
             same = 1
         }
     }
-    error("$screen kept changing for 15 s")
+    return changing(last)
 }
 
 private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =

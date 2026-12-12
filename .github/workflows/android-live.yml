@@ -29,6 +29,7 @@ on:
       - android/app/src/androidTest/kotlin/de/boppin/ShareSheet.kt
       - android/app/src/androidTest/kotlin/de/boppin/Claims.kt
       - android/app/src/androidTest/kotlin/de/boppin/StandInApps.kt
+      - android/app/src/androidTest/kotlin/de/boppin/Capture.kt
       - .github/workflows/android-live.yml
 
 permissions:
