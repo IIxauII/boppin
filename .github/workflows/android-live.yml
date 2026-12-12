@@ -167,7 +167,6 @@ jobs:
           ./gradlew connectedDebugAndroidTest
           -Pboppin.apiBase="$BASE"
           -Pandroid.testInstrumentationRunnerArguments.class=de.boppin.LiveTest
-          -Pandroid.testInstrumentationRunnerArguments.live=YES
 
       # A skipped test passes Gradle: were `live` ever lost on the way, the gate would pass having tested nothing. So
       # the results must hold the live test alone, neither skipped nor failed, and the Bop page's picture, which a
