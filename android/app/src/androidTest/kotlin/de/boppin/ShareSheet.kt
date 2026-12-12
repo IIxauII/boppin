@@ -1,0 +1,99 @@
+package de.boppin
+
+import android.content.Intent
+import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.ByteArrayOutputStream
+
+/**
+ * The system's share sheet, reached through UiAutomator as it is no screen of the boppin app's. [ShareFlowTest] and
+ * [LiveTest] share a song link to boppin through it, as a music app does.
+ */
+class ShareSheet(private val tag: String) {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+
+    /**
+     * Shares [link] as a music app does. The test runs in the boppin app's process, so the sheet is asked by boppin,
+     * and lists boppin as it does for a music app.
+     */
+    fun share(link: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link)
+        instrumentation.context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /**
+     * boppin in the share sheet, scrolled to: the sheet puts an app it hasn't seen chosen last, below its first rows,
+     * twelfth of twelve on the Screens emulator.
+     */
+    fun boppin(): UiObject2? {
+        device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
+        repeat(4) {
+            // The rows below the screen's edge may not be there at all until the sheet opens to them.
+            device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)
+            heldStill(By.text(Boppin.NAME))?.takeIf(::onScreen)?.let { return it }
+            showMore()
+        }
+        return null
+    }
+
+    /** Taps boppin in the sheet, which goes as the Share entry takes the link. */
+    fun tapBoppin() {
+        val boppin = boppin() ?: failShowingTheSheet("boppin isn't in the share sheet")
+        lookAt("share-sheet")
+        boppin.click()
+        if (device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) != true) failShowingTheSheet("the share sheet stayed after the tap on boppin")
+    }
+
+    /**
+     * Opens the sheet to its full height, and on to the apps below, with its own scroll action, as TalkBack does: no
+     * swipe to time against the sheet's animation.
+     */
+    fun showMore() {
+        val scrolled = instrumentation.uiAutomation.rootInActiveWindow?.let(::scrollablesIn).orEmpty()
+            .map { it.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) }
+        // A sheet that takes no scroll action is swiped, as a finger does.
+        if (true !in scrolled) device.findObject(By.scrollable(true))?.scroll(Direction.DOWN, 1f)
+        device.waitForIdle()
+    }
+
+    /**
+     * Fails with the sheet as it stands, as the recording can't show what UiAutomator found: its picture goes to
+     * looked-at/, and the windows' elements to logcat.
+     */
+    fun failShowingTheSheet(message: String): Nothing {
+        lookAt("share-sheet-failed")
+        val seen = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        Log.e(tag, "$message. What UiAutomator found on screen:")
+        seen.chunked(3_000).forEach { Log.e(tag, it) }
+        throw AssertionError(message)
+    }
+
+    /** The sheet holds its lower rows below the screen's edge: UiAutomator finds them there, where no tap reaches. */
+    private fun onScreen(label: UiObject2): Boolean {
+        val bounds = label.visibleBounds
+        return bounds.height() >= 20 && bounds.bottom <= device.displayHeight * 95 / 100
+    }
+
+    private fun scrollablesIn(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
+        listOfNotNull(node.takeIf { it.isScrollable }) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::scrollablesIn)
+
+    /** What `selector` finds once it stays put: the sheet slides as it opens, and a tap goes where boppin was found. */
+    private fun heldStill(selector: BySelector): UiObject2? {
+        var last = device.findObject(selector)?.visibleBounds ?: return null
+        repeat(20) {
+            Thread.sleep(250)
+            val found = device.findObject(selector) ?: return null
+            if (found.visibleBounds == last) return found
+            last = found.visibleBounds
+        }
+        return null
+    }
+}

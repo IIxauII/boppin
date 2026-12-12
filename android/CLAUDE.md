@@ -79,6 +79,12 @@ of `../.github/workflows/android-devices.yml` says what the run does and when el
 - A failed nightly run (`gh run list --workflow android-devices.yml --event schedule`) is fixed in a PR of
   its own.
 
+### Live test
+
+The Android Live Test workflow (`../.github/workflows/android-live.yml`) proves app → boppin.de → app for
+real, with `app/src/androidTest/kotlin/de/boppin/LiveTest.kt`: its head says what it does and when it runs. Its
+files: `gh run download <run-id> -n android-live -D <folder>`. Every other UI test run skips `LiveTest`.
+
 ### Recordings
 
 To show the boppin app in motion, put the `recordings` label on the PR, as with `screens`. The Android
