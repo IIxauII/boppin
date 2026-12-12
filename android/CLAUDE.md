@@ -82,8 +82,8 @@ of `../.github/workflows/android-devices.yml` says what the run does and when el
 ### Live test
 
 The Android Live Test workflow (`../.github/workflows/android-live.yml`) proves app → boppin.de → app for
-real, with `app/src/androidTest/kotlin/de/boppin/LiveTest.kt`: its head says what it does and when it runs. Its
-files: `gh run download <run-id> -n android-live -D <folder>`. Every other UI test run skips `LiveTest`.
+real, with `app/src/androidTest/kotlin/de/boppin/LiveTest.kt`. The workflow's head says when it runs, the
+test's head what it does. Its files: `gh run download <run-id> -n android-live -D <folder>`.
 
 ### Recordings
 

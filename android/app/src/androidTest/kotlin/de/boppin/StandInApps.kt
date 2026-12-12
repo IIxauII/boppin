@@ -1,6 +1,7 @@
 package de.boppin
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
@@ -8,6 +9,10 @@ import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 
 /** A chat with one message, the Claimed link in [LINK]: a tap on it starts it as a URLSpan does, from the chat's screen. */
 class ChatStandIn : Activity() {
@@ -29,6 +34,15 @@ class ChatStandIn : Activity() {
     companion object {
         const val LINK = "link"
     }
+}
+
+/** Taps [link] in the [ChatStandIn], which opens it the way a chat's link does. */
+fun tapInAChat(link: String) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val chat = Intent().setClassName(instrumentation.context.packageName, ChatStandIn::class.java.name).putExtra(ChatStandIn.LINK, link)
+    instrumentation.context.startActivity(chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val shown = checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(link)), 10_000)) { "the chat didn't show $link" }
+    shown.click()
 }
 
 /** A music app, showing the link it was opened with. */

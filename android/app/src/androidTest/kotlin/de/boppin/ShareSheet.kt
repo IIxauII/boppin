@@ -33,7 +33,7 @@ class ShareSheet(private val tag: String) {
      * boppin in the share sheet, scrolled to: the sheet puts an app it hasn't seen chosen last, below its first rows,
      * twelfth of twelve on the Screens emulator.
      */
-    fun boppin(): UiObject2? {
+    private fun boppin(): UiObject2? {
         device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
         repeat(4) {
             // The rows below the screen's edge may not be there at all until the sheet opens to them.

@@ -55,32 +55,37 @@ class LiveTest {
     fun bladeRunnerBluesSharedToTheShareEntryOpensItsBopPageInTheApp() {
         sheet.share(song)
         sheet.tapBoppin()
-        val preview = device.wait(Until.findObject(By.text(SHORT_LINK_IN_TEXT)), ANSWERED_MILLIS)
+        val preview = device.wait(Until.findObject(By.text(SHORT_LINK_IN_TEXT)), LIVE_ANSWER_TIMEOUT_MILLIS)
         lookAt("live-second-sheet")
         if (preview == null) sheet.failShowingTheSheet("no Second share sheet with a short link from boppin.de")
         val shortLink = shortLink(preview.text)
         Log.i("LiveTest", "boppin.de made $shortLink")
         device.pressBack()
+        assertNotNull("$shortLink is no link the boppin app claims", ClaimedLink.of(shortLink))
 
         approveClaim(boppin, "boppin.de")
         tapInAChat(shortLink)
-        val shown = device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), ANSWERED_MILLIS) == true
+        val shown = device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
         lookAt("live-bop-page")
         assertTrue("$shortLink didn't open the song's Bop page in the boppin app", shown)
         assertNotNull("the Bop page doesn't name Vangelis", device.findObject(By.pkg(boppin).text("Vangelis")))
     }
 
     private companion object {
-        /** boppin.de asks every music app about the song before it answers, and an emulator just booted is slow. */
-        const val ANSWERED_MILLIS = 60_000L
+        /**
+         * Twice [ANSWER_TIMEOUT_MILLIS]: boppin.de asks every music app about the song before it answers, and an
+         * emulator just booted is slow.
+         */
+        const val LIVE_ANSWER_TIMEOUT_MILLIS = 60_000L
 
         /**
-         * A text holding a short link, `[https://]<host>/s/<8 characters>`: the sheet's preview has shown the link
-         * whole, but a system may leave the scheme out, as iOS's sheet shows only the host.
+         * A text holding a short link, `[https://]<host>/s/<share ID>`: the sheet's preview has shown the link whole,
+         * but a system may leave the scheme out, as iOS's sheet shows only the host. Any host, so a run pointed
+         * elsewhere fails on the claim with the link it was given.
          */
-        val SHORT_LINK_IN_TEXT: Pattern = Pattern.compile("""(?s).*?(https://)?([^\s/]+)/s/([A-Za-z0-9_-]{8})\b.*""")
+        val SHORT_LINK_IN_TEXT: Pattern = Pattern.compile("""(?s).*?(https://)?([^\s/]+)/s/([0-9A-Za-z]{8})\b.*""")
 
-        /** The short link in [text], whole. */
+        /** With `https://` always: the chat's Linkify would make a link without it `http://`, which nothing claims. */
         fun shortLink(text: String): String {
             val found = SHORT_LINK_IN_TEXT.matcher(text).also { check(it.matches()) { "no short link in \"$text\"" } }
             return "https://${found.group(2)}/s/${found.group(3)}"

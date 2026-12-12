@@ -177,7 +177,7 @@ jobs:
           cases="$(cat "${results[@]}" | grep -c '<testcase ' || true)"
           live="$(cat "${results[@]}" | grep '<testcase ' | grep 'name="bladeRunnerBluesSharedToTheShareEntryOpensItsBopPageInTheApp"' | grep -c 'classname="de.boppin.LiveTest"' || true)"
           unpassed="$(cat "${results[@]}" | grep -cE '<(skipped|failure|error)[ />]' || true)"
-          pictured="$(find android/app/build/outputs/connected_android_test_additional_output -name 'looked-at-android-live-bop-page-*.png' | wc -l)"
+          pictured="$(find android/app/build/outputs/connected_android_test_additional_output -name 'looked-at-android-live-bop-page-*.png' 2>/dev/null | wc -l || true)"
           echo "Test cases: $cases, of them the live test: $live, skipped or failed: $unpassed, Bop page pictures: $pictured." | tee -a "$GITHUB_STEP_SUMMARY"
           [ "$cases" = 1 ] && [ "$live" = 1 ] && [ "$unpassed" = 0 ] && [ "$pictured" = 1 ] \
             || { echo "::error title=Live test::LiveTest didn't run and pass exactly once"; exit 1; }
