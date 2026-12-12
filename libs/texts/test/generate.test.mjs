@@ -194,7 +194,7 @@ describe("generate", () => {
     const { root, paths } = await output();
     await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
     expect(Object.keys(await written(root)).filter((file) => file.startsWith("appStore/en-US/")).sort()).toEqual(
-      ["description", "keywords", "name", "privacy_url", "promotional_text", "release_notes", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
+      ["description", "keywords", "name", "privacy_url", "release_notes", "subtitle", "support_url"].map((field) => `appStore/en-US/${field}.txt`),
     );
     expect(Object.keys(await written(root)).filter((file) => file.startsWith("googlePlay/de-DE/")).sort()).toEqual(
       ["changelogs/default", "full_description", "short_description", "title"].map((field) => `googlePlay/de-DE/${field}.txt`),
