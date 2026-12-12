@@ -2,6 +2,7 @@ package de.boppin
 
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
+import android.util.Log
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -72,7 +73,7 @@ class RecordingsTest {
     fun theRiseAndTheLanding() {
         Thread.sleep(1_000)
         paste("bop/v1/bops/answers-after-3-s")
-        waitFor(By.desc("Copy link"))
+        waitFor(BOP_PAGE)
         Thread.sleep(3_000)
     }
 
@@ -104,14 +105,15 @@ class RecordingsTest {
     @Test
     fun backFromTheBopPage() {
         paste("bop/v1/bops/new-song")
-        waitFor(By.desc("Copy link"))
+        waitFor(BOP_PAGE)
         Thread.sleep(2_000)
         val y = device.displayHeight / 2
-        // 5 ms a step: 1.5 s across two thirds of the screen.
-        device.swipe(1, y, device.displayWidth * 2 / 3, y, 300)
-        if (!device.wait(Until.hasObject(PASTE_BOX), 2_000)) device.pressBack()
-        waitFor(PASTE_BOX)
-        Thread.sleep(2_000)
+        // The shell's swipe, which the system's edge gesture takes as a person's; the Paste box is no sign it's done,
+        // since the first screen stays under the Bop page.
+        shell("input touchscreen swipe 2 $y ${device.displayWidth * 2 / 3} $y 1500")
+        if (!device.wait(Until.gone(BOP_PAGE), 3_000)) device.pressBack()
+        assertTrue("the Bop page stayed after Back", device.wait(Until.gone(BOP_PAGE), 5_000))
+        Thread.sleep(3_000)
     }
 
     /**
@@ -131,6 +133,9 @@ class RecordingsTest {
     private companion object {
         /** The only text field on the first screen. */
         val PASTE_BOX: BySelector = By.clazz("android.widget.EditText")
+
+        /** The Maker's Bop page, by its Copy button. */
+        val BOP_PAGE: BySelector = By.desc("Copy link")
     }
 }
 
@@ -158,15 +163,20 @@ class Filmed : TestRule {
                     val off = Settings.Global.getFloat(instrumentation.targetContext.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
                     val name = description.methodName + (if (wideWindow) "-wide" else "") + if (off) "-animations-off" else "-animations-on"
                     shell("mkdir -p /sdcard/recordings")
-                    val film = instrumentation.uiAutomation.executeShellCommand("screenrecord /sdcard/recordings/$name.mp4")
+                    // At the tablet's full 2560 x 1600 the emulator's encoder fell behind the motion and the clip
+                    // stopped after a second (run 48978407061): wider screens are filmed at half their size.
+                    val screen = instrumentation.targetContext.resources.displayMetrics
+                    val size = if (screen.widthPixels > 1920) "--size ${screen.widthPixels / 2}x${screen.heightPixels / 2} " else ""
+                    val film = instrumentation.uiAutomation.executeShellCommand("screenrecord $size/sdcard/recordings/$name.mp4")
                     // screenrecord's first frames come a moment after it starts.
                     Thread.sleep(500)
                     try {
                         base.evaluate()
                     } finally {
                         shell("pkill -INT screenrecord")
-                        // Its output ends once it has written the file whole.
-                        ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes() }
+                        // Its output ends once it has written the file whole, and says why where it stopped early.
+                        val said = ParcelFileDescriptor.AutoCloseInputStream(film).use { it.readBytes().decodeToString() }
+                        Log.i("Filmed", "screenrecord for $name: $said")
                     }
                 }
             }

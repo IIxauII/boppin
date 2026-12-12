@@ -206,7 +206,7 @@ jobs:
           ls -l "$OUT/recordings"
           exit "$failed"
 
-      # Six frames a second of each clip, its first 20 s, in one picture, to look at where a clip can't be played.
+      # 120 frames of each clip, at most six a second, in one picture, to look at where a clip can't be played.
       - name: Lay out each clip's frames
         if: always() && steps.record.outcome != 'skipped'
         run: |
@@ -218,7 +218,10 @@ jobs:
           fi
           for clip in "$OUT"/recordings/*.mp4; do
             [ -e "$clip" ] || continue
-            ffmpeg -loglevel error -i "$clip" -vf "fps=6,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" || true
+            seconds="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$clip" || echo 20)"
+            rate="$(awk -v s="$seconds" 'BEGIN { r = 120 / s; if (r > 6) r = 6; printf "%.3f", r }')"
+            echo "$(basename "$clip"): $seconds s, $rate frames a second in its sheet"
+            ffmpeg -loglevel error -i "$clip" -vf "fps=$rate,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" || true
           done
 
       - name: Save the clips, reports and logs to the run
