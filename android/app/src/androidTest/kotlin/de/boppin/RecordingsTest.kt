@@ -135,8 +135,9 @@ class RecordingsTest {
     }
 
     /**
-     * A Claimed link with no answer at all, "Opening in Deezer" while it lasts: its screen goes by itself, the record flies
-     * back to its rest, and the first screen's note says there is no connection, with Try again.
+     * A Claimed link with no answer at all, with a Saved music app: its screen goes by itself, the record flies back to
+     * its rest, and once it is out of the way the first screen's note fades in, saying there is no connection, with Try
+     * again.
      */
     @Test
     @DeezerSaved

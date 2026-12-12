@@ -5,7 +5,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -64,16 +63,12 @@ class AClaimedLinkScreenTest {
 
     private fun recordSays(): List<String>? = compose.onNodeWithTag("record").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
 
+    /** "Opening in …" is told, never drawn (#358). */
     @Test
-    fun withASavedMusicAppOpeningInSitsWhereTheTitleWillComeAndGivesWayToIt() {
+    fun withASavedMusicAppTheRecordWaitsAloneAndTellsAScreenReaderWhereItOpens() {
         open(MusicApp("deezer", "Deezer"))
-        val openingIn = compose.onNodeWithText("Opening in Deezer").assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.onNode(hasText("Opening in", substring = true)).assertDoesNotExist()
         assertEquals(listOf("Opening in Deezer"), recordSays())
-        answer("bop/answers/saved/v1/bops/read/known-bop.json")
-        compose.waitUntilDoesNotExist(hasText("Opening in Deezer"), 5_000)
-        val title = compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Opening in at ${openingIn.left}, the title at ${title.left}", (openingIn.left - title.left).value in -1f..1f)
-        assertTrue("Opening in at ${openingIn.top}, the title at ${title.top}", (openingIn.top - title.top).value in -1f..8f)
     }
 
     @Test

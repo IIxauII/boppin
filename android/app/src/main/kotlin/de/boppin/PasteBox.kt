@@ -65,7 +65,8 @@ class PasteBox(
             fun said(resources: Resources): String = resources.getString(says, claimed?.opensIn?.name)
         }
 
-        data class Refused(val refusal: Refusal) : State
+        /** `claimedLink`: the refusal ends a Claimed link's wait, whose record is still on its way back to its rest. */
+        data class Refused(val refusal: Refusal, val claimedLink: Boolean = false) : State
 
         /**
          * The Maker, or the Receiver of a Claimed link (`maker` false), lands on the bop's Bop page; `looking` is true
@@ -129,7 +130,10 @@ class PasteBox(
 
     private var refused: Asked? = null
 
-    /** Auto-open for the Bop page a Claimed link reached, while it can still open. */
+    /**
+     * Auto-open for the last Bop page a Claimed link reached. It opens only while it is this one and the page's Live
+     * links are listened to: leaving the page stops the listening, and leaving boppin drops it.
+     */
     private var autoOpen: AutoOpenOnce? = null
 
     private val autoOpened = Channel<String>(Channel.BUFFERED)
@@ -242,10 +246,11 @@ class PasteBox(
     }
 
     /**
-     * The Receiver left boppin, not by Auto-open: a link found from now on, or found and not yet opened, isn't opened
-     * when they come back, which could be hours later.
+     * boppin went out of sight, other than for a turn of the phone: a link found from now on, or found and not yet
+     * opened, isn't opened when the Receiver comes back, which could be hours later. After Auto-open's own move behind
+     * the chat, or for a Maker, there is nothing left to drop.
      */
-    fun receiverLeft() {
+    fun leftBoppin() {
         autoOpen = null
         while (autoOpened.tryReceive().isSuccess) continue
     }
@@ -320,7 +325,7 @@ class PasteBox(
                 }
                 is PasteOutcome.Refused -> {
                     refused = asked
-                    current.value = State.Refused(outcome.refusal)
+                    current.value = State.Refused(outcome.refusal, claimedLink = start.claimed != null)
                 }
             }
         }

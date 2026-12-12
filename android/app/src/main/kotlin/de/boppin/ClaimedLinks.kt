@@ -22,7 +22,12 @@ data class ClaimedLink(val id: String, val browserOnly: Boolean) {
             if (uri.scheme != "https" || uri.host?.lowercase() != "boppin.de") return null
             val path = uri.path?.split("/") ?: return null
             if (path.size != 3 || path[0].isNotEmpty() || path[1] != "s" || path[2].length != 8) return null
-            val browserOnly = browserMeaning.any { name -> uri.getQueryParameters(name).any { it.isNotEmpty() } }
+            // Names decoded as a browser's `searchParams` decodes them: `getQueryParameters` matches only a name as written.
+            val browserOnly =
+                uri.encodedQuery.orEmpty().split("&").any { item ->
+                    val name = item.substringBefore("=")
+                    Uri.decode(name) in browserMeaning && item.substringAfter("=", "").isNotEmpty()
+                }
             return ClaimedLink(path[2], browserOnly)
         }
     }

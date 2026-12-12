@@ -149,7 +149,7 @@ class AClaimedLinkTest {
             after(1.seconds)
             answers.single().complete(lookingForDeezer)
             after(2.seconds)
-            box.receiverLeft()
+            box.leftBoppin()
             live.emit(knownBop.bop)
             runCurrent()
             assertEquals(emptyList<String>(), opened)
@@ -198,6 +198,7 @@ class AClaimedLinkTest {
                 "That boppin link doesn't exist any more. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
                 Texts.says(refused.refusal, resources),
             )
+            assertTrue("the note waits for the record to fly back", refused.claimedLink)
             assertFalse(box.canTryAgain)
             assertEquals("", box.text)
             box.tryAgain()

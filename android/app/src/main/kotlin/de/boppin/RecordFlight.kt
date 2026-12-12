@@ -1,6 +1,5 @@
 package de.boppin
 
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
@@ -16,16 +15,11 @@ object RecordFlight {
     /**
      * Where the record waits: centred sideways, at the size it has in the sleeve, and at its height there where that
      * clears the first screen's top row. On a phone the sleeve is higher, where the record would cover the row's small
-     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve. A Claimed
-     * link's wait in two columns has "Opening in …" where the title will come ([title]), which the middle would cover:
-     * there the record waits in the sleeve itself, as iOS's does.
+     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve.
      */
-    fun waiting(screen: PasteScreenLayout.Screen, claimedLink: Boolean = false): PasteScreenLayout.Record {
+    fun waiting(screen: PasteScreenLayout.Screen): PasteScreenLayout.Record {
         val sleeve = sleeve(screen)
         val diameter = SleeveSizes.record(sleeve.side)
-        if (claimedLink && screen.width >= TWO_COLUMNS_FROM) {
-            return PasteScreenLayout.Record(x = sleeve.left + SleeveSizes.inset(sleeve.side), y = sleeve.top + SleeveSizes.inset(sleeve.side), diameter = diameter)
-        }
         val y = maxOf(sleeve.top + SleeveSizes.inset(sleeve.side), PasteScreenLayout.TOP_ROW + UNDER_THE_TOP_ROW)
         return PasteScreenLayout.Record(x = (screen.width - diameter) / 2, y = y, diameter = diameter)
     }
@@ -47,17 +41,6 @@ object RecordFlight {
         val page = maxOf(screen.height, SleeveSizes.TWO_COLUMNS_TOP + column + SleeveSizes.TWO_COLUMNS_BOTTOM + SleeveSizes.FOOTER)
         val top = SleeveSizes.TWO_COLUMNS_TOP + (page - SleeveSizes.FOOTER - SleeveSizes.TWO_COLUMNS_TOP - SleeveSizes.TWO_COLUMNS_BOTTOM - column) / 2
         return SleeveSizes.Place(left = (screen.width - column * 2 - SleeveSizes.TWO_COLUMNS_GAP) / 2, top = top, side = column)
-    }
-
-    /**
-     * Where the Bop page's title starts, as [BopPage] lays it out: under the cover in one column, and in two beside it
-     * at the cover's middle, the height of the rest being unknown until the bop comes. A Claimed link's "Opening in …"
-     * waits there.
-     */
-    fun title(screen: PasteScreenLayout.Screen): DpOffset {
-        val sleeve = sleeve(screen)
-        if (screen.width < TWO_COLUMNS_FROM) return DpOffset((screen.width - SleeveSizes.oneColumn(screen.width)) / 2, SleeveSizes.ONE_COLUMN_TOP * 2 + sleeve.side)
-        return DpOffset(sleeve.left + sleeve.side + SleeveSizes.TWO_COLUMNS_GAP, sleeve.top + sleeve.side / 2)
     }
 
     /** The record half out of [sleeve], where the Bop page's record rests. */

@@ -177,22 +177,10 @@ class ScreensTest {
     }
 
     /**
-     * A Claimed link's wait with a Saved music app: its screen over the first screen, the record waiting above it, and
-     * "Opening in Deezer" where the title will come, which the record tells a screen reader. The stand-in holds the
-     * read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`).
+     * A Claimed link's wait: its screen over the first screen and the record waiting alone above it, telling a screen
+     * reader "bopping". With a Saved music app it looks the same, and says "Opening in …" (#358). The stand-in holds
+     * the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`).
      */
-    @Test
-    @LargestText
-    @WideWindow
-    @DeezerSaved
-    fun aClaimedLinksWaitOpeningInTheSavedMusicApp() {
-        compose.openClaimedLink("HeldRead")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Opening in Deezer"), ANSWER_TIMEOUT_MILLIS)
-        compose.onNodeWithText("Opening in Deezer").assertIsDisplayed()
-        compose.capture("claimed-link-waiting-opening-in")
-    }
-
-    /** Without a Saved music app the record waits alone, and tells a screen reader "bopping". */
     @Test
     @LargestText
     fun aClaimedLinksWaitWithoutASavedMusicApp() {

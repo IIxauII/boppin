@@ -75,6 +75,6 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         settings.firstOpen.wentAway()
-        pasteBox.box.receiverLeft()
+        pasteBox.box.leftBoppin()
     }
 }

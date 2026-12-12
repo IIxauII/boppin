@@ -64,26 +64,6 @@ class RecordFlightTest {
         assertNear(177.24.dp, waiting.x - RecordFlight.halfOut(sleeve).x, "the slide to the left")
     }
 
-    /**
-     * A Claimed link's "Opening in …" waits where the title will come, beside the sleeve in two columns, which the
-     * record in the middle would cover: it waits in the sleeve itself, 12 dp in, and lands by sliding half out.
-     */
-    @Test
-    fun forAClaimedLinkInTwoColumnsTheRecordWaitsInTheSleeveClearOfTheTitle() {
-        val screen = PasteScreenLayout.Screen(1280.dp, 800.dp)
-        val waiting = RecordFlight.waiting(screen, claimedLink = true)
-        assertNear(PasteScreenLayout.Record(x = 177.dp, y = 199.dp, diameter = 376.dp), waiting)
-        assertNear(715.dp, RecordFlight.title(screen).x, "the title's left")
-        assertTrue("the record ends at ${waiting.x + waiting.diameter}", waiting.x + waiting.diameter < RecordFlight.title(screen).x)
-    }
-
-    /** On a phone the title comes under the sleeve, clear of the record wherever it waits. */
-    @Test
-    fun forAClaimedLinkOnAPhoneTheRecordWaitsAsForAPaste() {
-        val screen = PasteScreenLayout.Screen(402.dp, 800.dp)
-        assertEquals(RecordFlight.waiting(screen), RecordFlight.waiting(screen, claimedLink = true))
-    }
-
     @Test
     fun theRiseTakesTheRecordToWhereItWaitsIn650Ms() {
         val rest = PasteScreenLayout.Record(200.dp, 300.dp, 480.dp)

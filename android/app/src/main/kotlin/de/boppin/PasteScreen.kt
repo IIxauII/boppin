@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -97,7 +98,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -300,7 +300,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 val places = { place: RecordGoal.Place ->
                     when (place) {
                         RecordGoal.Place.Rest -> layout.record
-                        RecordGoal.Place.Waiting -> RecordFlight.waiting(screen, claimedLink = claimed != null)
+                        RecordGoal.Place.Waiting -> RecordFlight.waiting(screen)
                         RecordGoal.Place.Sleeve -> RecordFlight.halfOut(sleeve ?: RecordFlight.sleeve(screen))
                     }
                 }
@@ -347,9 +347,6 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 if (claimedLinkScreenShown) {
                     ClaimedLinkScreen(
                         claimedScreen,
-                        opensIn = claimed?.opensIn,
-                        titleAt = RecordFlight.title(screen),
-                        titleWidth = if (maxWidth < TWO_COLUMNS_FROM) SleeveSizes.oneColumn(maxWidth) else SleeveSizes.twoColumns(maxWidth),
                         safe = safe,
                         // The Receiver's Bop page comes through it as it arrives, as through the first screen.
                         pageAlpha = { flight.pageAlpha() },
@@ -514,16 +511,12 @@ private class ClaimedLinkScreenMotion {
 }
 
 /**
- * The Claimed link's screen: the page's ground over the whole window, the system bars' too, and "Opening in …" where
- * the Bop page's title will come. A screen reader hears it from the record, which says it as the wait starts, so the
- * words here are hidden from it.
+ * The Claimed link's screen: the page's ground over the whole window, the system bars' too, empty while the record
+ * waits. "Opening in …" is only told, by the record as the wait starts (#358).
  */
 @Composable
 private fun ClaimedLinkScreen(
     claimedScreen: ClaimedLinkScreenMotion,
-    opensIn: MusicApp?,
-    titleAt: DpOffset,
-    titleWidth: Dp,
     safe: WindowInsets,
     pageAlpha: () -> Float,
     modifier: Modifier,
@@ -547,21 +540,7 @@ private fun ClaimedLinkScreen(
             }
             .background(MaterialTheme.colorScheme.background)
             .testTag("claimed-link"),
-    ) {
-        if (opensIn != null) {
-            Text(
-                stringResource(R.string.openingIn, opensIn.name),
-                color = BoppinColors.muted,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier =
-                    Modifier
-                        .offset { IntOffset(left + titleAt.x.roundToPx(), top + titleAt.y.roundToPx()) }
-                        .widthIn(max = titleWidth)
-                        .semantics { hideFromAccessibility() },
-            )
-        }
-    }
+    )
 }
 
 /** The wordmark, the Settings gear, and the Paste box with what opens above it. */
@@ -599,8 +578,14 @@ private fun FirstScreenForeground(
         ) {
             val refused = state as? PasteBox.State.Refused
             if (refused != null) {
+                val context = LocalContext.current
+                // #305: it fades in, after a Claimed link's refusal once the record flying back is out of its way.
+                val noteIn = remember(refused) { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
+                LaunchedEffect(noteIn) {
+                    noteIn.animate(1f, tween(durationMillis = 220, delayMillis = if (refused.claimedLink) 250 else 0, easing = EaseOut), still = animationsOff(context))
+                }
                 // Scrolls where it doesn't fit, its end next to the box.
-                Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), reverseScrolling = true)) {
+                Box(Modifier.weight(1f, fill = false).graphicsLayer { alpha = noteIn.value }.verticalScroll(rememberScrollState(), reverseScrolling = true)) {
                     RefusalNote(refused.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain)
                 }
             } else {

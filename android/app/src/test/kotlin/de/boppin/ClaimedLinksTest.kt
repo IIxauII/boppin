@@ -118,5 +118,13 @@ class ClaimedLinksTest {
     fun aBrokenEscapeInTheQueryIsReadAsItCame() {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%"))
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made=%zz"))
+        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?%=deezer"))
+    }
+
+    /** A name is read decoded, as boppin.de's page reads it. */
+    @Test
+    fun anEscapedNameWithItsBrowserMeaningIsReadAsBrowserOnly() {
+        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?music%2Dapp=deezer"))
+        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?utm=chat&%6Dade=1"))
     }
 }
