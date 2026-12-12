@@ -12,7 +12,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 
 /**
@@ -36,7 +35,7 @@ class MainActivity : ComponentActivity() {
         }
         // Not when made again, by a turn of the phone or after Android stopped boppin: the link was opened then.
         if (savedInstanceState == null) open(intent)
-        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) } }
+        lifecycleScope.launch { pasteBox.box.autoOpens.collect(::autoOpen) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -45,18 +44,23 @@ class MainActivity : ComponentActivity() {
         open(intent)
     }
 
-    /** A Claimed link, read as Android handed it over; anything else, such as the launcher's, opens nothing. */
+    /**
+     * A Claimed link, read as Android handed it over; anything else, such as the launcher's, opens nothing. Nor does the
+     * link a task was started with when Recents starts it again, as Android 11 and lower do after Back left it.
+     */
     private fun open(intent: Intent) {
-        if (intent.action != Intent.ACTION_VIEW) return
+        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val link = intent.dataString?.let(ClaimedLink::of) ?: return
         pasteBox.box.open(link, settings.saved.musicApp.value)
     }
 
     /**
      * The Saved music app's real link, in the music app or else the browser, in its own task; then boppin steps behind
-     * the app the link was tapped in, so Back from the music app returns there, as iOS's way back to the chat does.
+     * the app the link was tapped in, so Back from the music app returns there, as iOS's way back to the chat does. Not
+     * once the Receiver has left boppin: found while they were away, it would open whenever they came back.
      */
     private fun autoOpen(url: String) {
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (LinkOut.open(this, url, ownTask = true)) moveTaskToBack(true)
     }
 

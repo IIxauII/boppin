@@ -30,12 +30,49 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity>
 
-            <!-- Claimed links (ClaimedLinks.kt): a bop's short link, boppin.de/s/<8 characters>, verified against
-                 boppin.de's /.well-known/assetlinks.json. Eight of any character leaves /s/<id>/live and
-                 /s/<id>/links to the browser. From Android 15 an address with ?music-app, ?made or ?show and a value
-                 is left to the browser too, as in Apple's claim file; older Android ignores the groups. The person
-                 turns the claim off with Android's own Open by default. -->
+        <!-- Claimed links (ClaimedLinks.kt): a bop's short link, boppin.de/s/<8 characters>, verified against
+             boppin.de's /.well-known/assetlinks.json, opens MainActivity. Eight of any character leaves /s/<id>/live
+             and /s/<id>/links to the browser. From Android 15 an address with ?music-app, ?made or ?show and a value
+             is left to the browser too, as in Apple's claim file: a path outside the groups would be matched before
+             them, so the path is in each group; older Android ignores the groups and would then claim all of
+             boppin.de, so each claim is on for its Androids alone (res/values*/claim.xml). The person turns the claim
+             off with Android's own Open by default. -->
+        <activity-alias
+            android:name=".ClaimedLinkLeavingAQueryOut"
+            android:enabled="@bool/claimLeavesAQueryOut"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="boppin.de" />
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPattern="/s/........" />
+                    <data android:queryAdvancedPattern="music-app=.+" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPattern="/s/........" />
+                    <data android:queryAdvancedPattern="made=.+" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:pathPattern="/s/........" />
+                    <data android:queryAdvancedPattern="show=.+" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="true">
+                    <data android:pathPattern="/s/........" />
+                </uri-relative-filter-group>
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ClaimedLinkTakingEveryQuery"
+            android:enabled="@bool/claimTakesEveryQuery"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -43,17 +80,8 @@
                 <data android:scheme="https" />
                 <data android:host="boppin.de" />
                 <data android:pathPattern="/s/........" />
-                <uri-relative-filter-group android:allow="false">
-                    <data android:queryAdvancedPattern="music-app=.+" />
-                </uri-relative-filter-group>
-                <uri-relative-filter-group android:allow="false">
-                    <data android:queryAdvancedPattern="made=.+" />
-                </uri-relative-filter-group>
-                <uri-relative-filter-group android:allow="false">
-                    <data android:queryAdvancedPattern="show=.+" />
-                </uri-relative-filter-group>
             </intent-filter>
-        </activity>
+        </activity-alias>
 
         <!-- The Share entry, "boppin" with the app's icon in a music app's share sheet. Most music apps share text with
              one https link in it. No affinity of its own: started in a new task, it would bring the full app's task to

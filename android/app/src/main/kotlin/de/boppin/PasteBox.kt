@@ -40,7 +40,6 @@ class PasteBox(
     private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
     /** Where the box's text is kept: the boppin app saves it with the activity's state. */
     text: MutableState<String> = mutableStateOf(""),
-    /** A Claimed link's read, `GET /api/v1/bops/<id>`. */
     private val readBop: suspend (String) -> PasteOutcome = { PasteOutcome.Refused(Refusal.noConnection) },
     /** Auto-open's 10 s count from when the bop was asked for, by this clock. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
@@ -63,7 +62,6 @@ class PasteBox(
             @get:StringRes
             val says: Int get() = if (claimed == null) Wait.says(takingAWhile) else Wait.saysForAClaimedLink(takingAWhile, opensIn = claimed.opensIn != null)
 
-            /** [says], in the language `resources` are in. */
             fun said(resources: Resources): String = resources.getString(says, claimed?.opensIn?.name)
         }
 
@@ -126,7 +124,7 @@ class PasteBox(
     private sealed interface Asked {
         data class Paste(val text: String, val cover: String?) : Asked
 
-        data class Link(val claimed: Claimed) : Asked
+        data class Claim(val claimed: Claimed) : Asked
     }
 
     private var refused: Asked? = null
@@ -214,7 +212,7 @@ class PasteBox(
         if (!canTryAgain) return
         when (val asked = refused ?: return) {
             is Asked.Paste -> bop(asked.text, asked.cover)
-            is Asked.Link -> read(asked.claimed)
+            is Asked.Claim -> read(asked.claimed)
         }
     }
 
@@ -288,7 +286,7 @@ class PasteBox(
     }
 
     private fun read(claimed: Claimed) {
-        wait(State.Waiting(takingAWhile = false, claimed = claimed), Asked.Link(claimed)) { readBop(claimed.link.id) }
+        wait(State.Waiting(takingAWhile = false, claimed = claimed), Asked.Claim(claimed)) { readBop(claimed.link.id) }
     }
 
     /**

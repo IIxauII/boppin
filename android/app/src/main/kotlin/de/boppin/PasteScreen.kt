@@ -4,6 +4,7 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -157,7 +158,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val turntable = remember { Turntable() }
     val flight = remember { FlyingRecord(goal.place) }
     val claimed = (state as? PasteBox.State.Waiting)?.claimed
-    val claimedScreen = remember { ClaimedScreen() }
+    val claimedScreen = remember { ClaimedLinkScreenMotion() }
     // A Claimed link comes over whatever was open, as iOS rebuilds its stack: Settings and How to share go.
     LaunchedEffect(claimed) {
         if (claimed == null) return@LaunchedEffect
@@ -225,6 +226,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val receiving = claimed != null || made?.maker == false
     LaunchedEffect(receiving) { claimedScreen.show(receiving, still = animationsOff(context)) }
     val covered by remember { derivedStateOf { claimedScreen.covers } }
+    // The back gesture shows the first screen as it leads there, with no Claimed link's screen over it.
+    val claimedLinkScreenShown = covered && !previewingBack
     Box(Modifier.fillMaxSize()) {
         if (made != null) {
             val saved by settings.saved.musicApp.collectAsState()
@@ -310,7 +313,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 val wordsShown = waiting && recordStill && flight.goal == RecordGoal.Place.Waiting
                 FlyingRecordView(
                     // Above the Claimed link's screen, as iOS draws it above the push.
-                    modifier = Modifier.zIndex(if (covered && !previewingBack) 2f else 0f),
+                    modifier = Modifier.zIndex(if (claimedLinkScreenShown) 2f else 0f),
                     frame = frame,
                     // A background, as boppin.de's fixed `.deck`: from the right on the first open.
                     slidIn = { recordIn.value },
@@ -339,9 +342,9 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         Modifier
                             .graphicsLayer { alpha = if (previewingBack) 1f else 1f - flight.pageAlpha() }
                             // Under the Claimed link's screen, it is no part of what a screen reader reads.
-                            .then(if (covered && !previewingBack) Modifier.clearAndSetSemantics {} else Modifier),
+                            .then(if (claimedLinkScreenShown) Modifier.clearAndSetSemantics {} else Modifier),
                 )
-                if (covered && !previewingBack) {
+                if (claimedLinkScreenShown) {
                     ClaimedLinkScreen(
                         claimedScreen,
                         opensIn = claimed?.opensIn,
@@ -457,8 +460,7 @@ private class FlyingRecord(start: RecordGoal.Place) {
         if (BuildConfig.SCREENS_RUN) return elapsed.snapTo(total)
         elapsed.snapTo(0f)
         val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
-        // With animations off Compose would end the fade at once: it is a fade, not a motion, so it takes its time.
-        if (still) withContext(RealTime) { elapsed.animateTo(total, spec) } else elapsed.animateTo(total, spec)
+        elapsed.animate(total, spec, still)
     }
 
     private companion object {
@@ -467,7 +469,14 @@ private class FlyingRecord(start: RecordGoal.Place) {
     }
 }
 
-/** Compose's own clock with animations off, for a fade: it is no motion, so it takes its time. */
+/**
+ * Animates to [to]; with animations off ([still]) on real time, as Compose would otherwise end at once a fade, which is
+ * no motion and takes its time.
+ */
+private suspend fun Animatable<Float, *>.animate(to: Float, spec: AnimationSpec<Float>, still: Boolean) {
+    if (still) withContext(RealTime) { animateTo(to, spec) } else animateTo(to, spec)
+}
+
 private object RealTime : MotionDurationScale {
     override val scaleFactor = 1f
 }
@@ -477,7 +486,7 @@ private object RealTime : MotionDurationScale {
  * and out again on a refusal or Back; with animations off it fades. None of it in a Screens run, where it is there or
  * not.
  */
-private class ClaimedScreen {
+private class ClaimedLinkScreenMotion {
     private val shown = Animatable(0f)
 
     var still by mutableStateOf(false)
@@ -492,8 +501,7 @@ private class ClaimedScreen {
         val to = if (on) 1f else 0f
         if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
         this.still = still
-        val spec = tween<Float>(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else slideEasing)
-        if (still) withContext(RealTime) { shown.animateTo(to, spec) } else shown.animateTo(to, spec)
+        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else slideEasing), still)
     }
 
     /** Back from the Receiver's Bop page: the first screen at rest at once, as the page goes. */
@@ -512,7 +520,7 @@ private class ClaimedScreen {
  */
 @Composable
 private fun ClaimedLinkScreen(
-    claimedScreen: ClaimedScreen,
+    claimedScreen: ClaimedLinkScreenMotion,
     opensIn: MusicApp?,
     titleAt: DpOffset,
     titleWidth: Dp,
