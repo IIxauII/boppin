@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Direction
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -48,7 +49,12 @@ class ShareSheet(private val tag: String) {
     fun tapBoppin() {
         val boppin = boppin() ?: failShowingTheSheet("boppin isn't in the share sheet")
         lookAt("share-sheet")
-        boppin.click()
+        try {
+            boppin.click()
+        } catch (_: StaleObjectException) {
+            // The sheet rebuilds its rows as it fills in, with boppin where it stood (run 49039969946).
+            (boppin() ?: failShowingTheSheet("boppin left the share sheet")).click()
+        }
         if (device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) != true) failShowingTheSheet("the share sheet stayed after the tap on boppin")
     }
 
