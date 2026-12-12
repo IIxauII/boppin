@@ -1,5 +1,6 @@
 package de.boppin
 
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
@@ -41,6 +42,17 @@ object RecordFlight {
         val page = maxOf(screen.height, SleeveSizes.TWO_COLUMNS_TOP + column + SleeveSizes.TWO_COLUMNS_BOTTOM + SleeveSizes.FOOTER)
         val top = SleeveSizes.TWO_COLUMNS_TOP + (page - SleeveSizes.FOOTER - SleeveSizes.TWO_COLUMNS_TOP - SleeveSizes.TWO_COLUMNS_BOTTOM - column) / 2
         return SleeveSizes.Place(left = (screen.width - column * 2 - SleeveSizes.TWO_COLUMNS_GAP) / 2, top = top, side = column)
+    }
+
+    /**
+     * Where the Bop page's title starts, as [BopPage] lays it out: under the cover in one column, and in two beside it
+     * at the cover's middle, the height of the rest being unknown until the bop comes. A Claimed link's "Opening in …"
+     * waits there.
+     */
+    fun title(screen: PasteScreenLayout.Screen): DpOffset {
+        val sleeve = sleeve(screen)
+        if (screen.width < TWO_COLUMNS_FROM) return DpOffset((screen.width - SleeveSizes.oneColumn(screen.width)) / 2, SleeveSizes.ONE_COLUMN_TOP * 2 + sleeve.side)
+        return DpOffset(sleeve.left + sleeve.side + SleeveSizes.TWO_COLUMNS_GAP, sleeve.top + sleeve.side / 2)
     }
 
     /** The record half out of [sleeve], where the Bop page's record rests. */

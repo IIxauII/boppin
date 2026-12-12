@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -8,21 +9,29 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * The Paste box on the boppin app's first screen: what it holds, where a paste has got to, and what shows by it while a
  * person types. The text field shows [text] and tells the box each change, as a person makes it. A paste lands the Maker
  * on the bop's Bop page, never Auto-opened, and while its look runs, `liveBop` fills it with each real link as it is
  * found, until the Maker leaves it. Typed words are never logged.
+ *
+ * A Claimed link ([open]) waits on the same wait with the box empty, and lands the Receiver on the bop's Bop page,
+ * Auto-opening their Saved music app's real link ([autoOpens]) if it is stored or a Live link finds it in time; its
+ * refusal is the box's like any other, and Try again opens the link again.
  */
 class PasteBox(
     private val scope: CoroutineScope,
@@ -31,6 +40,10 @@ class PasteBox(
     private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
     /** Where the box's text is kept: the boppin app saves it with the activity's state. */
     text: MutableState<String> = mutableStateOf(""),
+    /** A Claimed link's read, `GET /api/v1/bops/<id>`. */
+    private val readBop: suspend (String) -> PasteOutcome = { PasteOutcome.Refused(Refusal.noConnection) },
+    /** Auto-open's 10 s count from when the bop was asked for, by this clock. */
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) {
     companion object {
         /** After the last letter typed, before the words are asked for: boppin.de's. */
@@ -42,18 +55,32 @@ class PasteBox(
 
         /**
          * The box holds what was pasted or picked from, greyed, and the record carries the wait's words. A picked
-         * Suggestion's `cover` is the record's label while it waits.
+         * Suggestion's `cover` is the record's label while it waits. A Claimed link's wait (`claimed`) has the box
+         * empty, and says it opens in the Saved music app.
          */
-        data class Waiting(val takingAWhile: Boolean, val cover: String? = null) : State {
+        data class Waiting(val takingAWhile: Boolean, val cover: String? = null, val claimed: Claimed? = null) : State {
+            /** What the record tells a screen reader; `openingIn` names [Claimed.opensIn]. */
             @get:StringRes
-            val says: Int get() = Wait.says(takingAWhile)
+            val says: Int get() = if (claimed == null) Wait.says(takingAWhile) else Wait.saysForAClaimedLink(takingAWhile, opensIn = claimed.opensIn != null)
+
+            /** [says], in the language `resources` are in. */
+            fun said(resources: Resources): String = resources.getString(says, claimed?.opensIn?.name)
         }
 
         data class Refused(val refusal: Refusal) : State
 
-        /** The Maker lands on the bop's Bop page; `looking` is true while a look for the bop runs. */
-        data class Made(val bop: Bop, val looking: Boolean) : State
+        /**
+         * The Maker, or the Receiver of a Claimed link (`maker` false), lands on the bop's Bop page; `looking` is true
+         * while a look for the bop runs.
+         */
+        data class Made(val bop: Bop, val looking: Boolean, val maker: Boolean = true) : State
     }
+
+    /**
+     * A Claimed link opened, and the Saved music app it is about to open in: as it was when the link was opened, and
+     * none for an address with its browser meaning, which is never Auto-opened.
+     */
+    data class Claimed(val link: ClaimedLink, val opensIn: MusicApp?)
 
     /** What shows under the box while a person types: the Suggestions, a link's own row, or a note saying why no song shows. */
     sealed interface Panel {
@@ -95,11 +122,19 @@ class PasteBox(
     private val shown = MutableStateFlow<Panel>(Panel.None)
     val panel: StateFlow<Panel> = shown.asStateFlow()
 
-    /** The text of the paste a refusal answered, for Try again; never logged. */
-    private var refusedPaste: String? = null
+    /** What a refusal answered, for Try again: a paste's text, never logged, with a picked Suggestion's cover, or a Claimed link. */
+    private sealed interface Asked {
+        data class Paste(val text: String, val cover: String?) : Asked
 
-    /** The cover of the Suggestion a refusal answered, the label again if it is tried again. */
-    private var refusedCover: String? = null
+        data class Link(val claimed: Claimed) : Asked
+    }
+
+    private var refused: Asked? = null
+
+    private val autoOpened = Channel<String>(Channel.BUFFERED)
+
+    /** Each real link Auto-open picked, once: the boppin app opens it in its music app, or in the browser. */
+    val autoOpens: Flow<String> = autoOpened.receiveAsFlow()
 
     /** The wait under way, cancelled with its request when it ends any other way than by its answer. */
     private var waiting: Job? = null
@@ -176,8 +211,25 @@ class PasteBox(
     }
 
     fun tryAgain() {
-        val paste = refusedPaste ?: return
-        if (canTryAgain) bop(paste, refusedCover)
+        if (!canTryAgain) return
+        when (val asked = refused ?: return) {
+            is Asked.Paste -> bop(asked.text, asked.cover)
+            is Asked.Link -> read(asked.claimed)
+        }
+    }
+
+    /**
+     * A Claimed link: it takes the place of whatever the box was doing, a wait or a Bop page included, and waits for its
+     * bop with the box empty. `savedMusicApp` is the Saved music app as the link is opened.
+     */
+    fun open(link: ClaimedLink, savedMusicApp: MusicApp?) {
+        waiting?.cancel()
+        waiting = null
+        listening?.cancel()
+        listening = null
+        text = ""
+        current.value = State.Ready
+        read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.browserOnly }))
     }
 
     /** The system's Back during a wait stops it as a refusal does, without the note; the box keeps what it held. */
@@ -230,39 +282,64 @@ class PasteBox(
         job.start()
     }
 
+    private fun bop(paste: String, cover: String? = null) {
+        if (current.value is State.Waiting) return
+        wait(State.Waiting(takingAWhile = false, cover), Asked.Paste(paste, cover)) { makeBop(paste) }
+    }
+
+    private fun read(claimed: Claimed) {
+        wait(State.Waiting(takingAWhile = false, claimed = claimed), Asked.Link(claimed)) { readBop(claimed.link.id) }
+    }
+
     /**
      * The wait: it ends in the bop, a refusal, or the give-up. An answer after it ended never comes: the request is
      * cancelled with it.
      */
-    private fun bop(paste: String, cover: String? = null) {
-        if (current.value is State.Waiting) return
+    private fun wait(start: State.Waiting, asked: Asked, ask: suspend () -> PasteOutcome) {
         show(Panel.None)
-        current.value = State.Waiting(takingAWhile = false, cover)
+        current.value = start
+        val askedAt = timeSource.markNow()
         waiting = scope.launch {
-            when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true, cover) }) { makeBop(paste) }) {
+            when (val outcome = Wait.answer({ current.value = start.copy(takingAWhile = true) }, ask)) {
                 is PasteOutcome.Made -> {
-                    refusedPaste = null
-                    refusedCover = null
-                    current.value = State.Made(outcome.bop, outcome.looking)
-                    if (outcome.looking) listen(outcome.bop)
+                    refused = null
+                    current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null)
+                    val autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
+                    autoOpen?.found(outcome.bop, stored = true)
+                    if (outcome.looking) listen(outcome.bop, autoOpen)
                 }
                 is PasteOutcome.Refused -> {
-                    refusedPaste = paste
-                    refusedCover = cover
+                    refused = asked
                     current.value = State.Refused(outcome.refusal)
                 }
             }
         }
     }
 
-    private fun listen(bop: Bop) {
+    private fun listen(bop: Bop, autoOpen: AutoOpenOnce? = null) {
         listening?.cancel()
         listening =
             scope.launch {
                 liveBop(bop).collect { found ->
                     (current.value as? State.Made)?.let { current.value = it.copy(bop = found) }
+                    autoOpen?.found(found, stored = false)
                 }
             }
+    }
+
+    /** Auto-open for one Bop page reached through a Claimed link: the Saved music app's link, at most once. */
+    private inner class AutoOpenOnce(private val savedMusicApp: String, private val askedAt: TimeMark) {
+        private var opened = false
+
+        /** A link stored when the bop was asked for counts as found then (0 s); a Live link when it comes. */
+        fun found(bop: Bop, stored: Boolean) {
+            if (opened) return
+            val link = bop.musicApps.firstOrNull { it.id == savedMusicApp } ?: return
+            val at = if (stored) Duration.ZERO else askedAt.elapsedNow()
+            if (!AutoOpen.opens(link, foundAt = at, savedMusicApp = savedMusicApp, maker = false)) return
+            opened = true
+            autoOpened.trySend(link.url)
+        }
     }
 }
 

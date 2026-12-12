@@ -37,6 +37,15 @@ class BoppinApi(
         return pasteOutcome(answered)
     }
 
+    /**
+     * The bop a Claimed link points at, as `makeBop` answers it. Like its Bop page on boppin.de, a read of a Due bop
+     * starts a Re-check and answers `looking`; a share ID the Worker doesn't know is refused as a missing bop.
+     */
+    suspend fun readBop(id: String): PasteOutcome {
+        val answered = answer(request("api/v1/bops/$id").get().build()) ?: return PasteOutcome.Refused(Refusal.noConnection)
+        return pasteOutcome(answered)
+    }
+
     /** The music apps a person picks their Saved music app from, in the Worker's order for their country. */
     suspend fun musicApps(): MusicAppsOutcome {
         val answered = answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)

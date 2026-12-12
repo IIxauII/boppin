@@ -70,7 +70,7 @@ sealed interface PasteOutcome {
 }
 
 /**
- * What `POST /api/v1/bops` answered, by the body alone, not the status: a proxy's 200 can be a challenge page, and
+ * What `POST /api/v1/bops`, or a Claimed link's read at `GET /api/v1/bops/<id>`, answered, by the body alone, not the status: a proxy's 200 can be a challenge page, and
  * every Refusal says what it is. Fields the boppin app doesn't know are passed by.
  */
 internal fun pasteOutcome(body: String): PasteOutcome {

@@ -18,15 +18,40 @@
              above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
              the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
              record never moves. The predictive back gesture from the Bop page shows the first screen under it from
-             Android 14; from Android 16 it does so without the attribute. -->
+             Android 14; from Android 16 it does so without the attribute. singleTask keeps the boppin app in its own
+             task when a Claimed link opens it from a chat (MainActivity.kt). -->
         <activity
             android:name=".MainActivity"
             android:enableOnBackInvokedCallback="true"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Claimed links (ClaimedLinks.kt): a bop's short link, boppin.de/s/<8 characters>, verified against
+                 boppin.de's /.well-known/assetlinks.json. Eight of any character leaves /s/<id>/live and
+                 /s/<id>/links to the browser. From Android 15 an address with ?music-app, ?made or ?show and a value
+                 is left to the browser too, as in Apple's claim file; older Android ignores the groups. The person
+                 turns the claim off with Android's own Open by default. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="boppin.de" />
+                <data android:pathPattern="/s/........" />
+                <uri-relative-filter-group android:allow="false">
+                    <data android:queryAdvancedPattern="music-app=.+" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:queryAdvancedPattern="made=.+" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false">
+                    <data android:queryAdvancedPattern="show=.+" />
+                </uri-relative-filter-group>
             </intent-filter>
         </activity>
 

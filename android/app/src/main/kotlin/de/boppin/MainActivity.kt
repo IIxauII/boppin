@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,10 +10,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 
+/**
+ * The boppin app's one screen, in a task of its own (`launchMode="singleTask"`): a Claimed link tapped in a chat brings
+ * that task forward, or starts it, rather than putting the boppin app on top of the chat's.
+ */
 class MainActivity : ComponentActivity() {
     private val settings: SettingsModel by viewModels()
+    private val pasteBox: PasteBoxModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,10 +30,34 @@ class MainActivity : ComponentActivity() {
         setContent {
             BoppinTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    PasteScreen(viewModel<PasteBoxModel>().box, settings)
+                    PasteScreen(pasteBox.box, settings)
                 }
             }
         }
+        // Not when made again, by a turn of the phone or after Android stopped boppin: the link was opened then.
+        if (savedInstanceState == null) open(intent)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        open(intent)
+    }
+
+    /** A Claimed link, read as Android handed it over; anything else, such as the launcher's, opens nothing. */
+    private fun open(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        val link = intent.dataString?.let(ClaimedLink::of) ?: return
+        pasteBox.box.open(link, settings.saved.musicApp.value)
+    }
+
+    /**
+     * The Saved music app's real link, in the music app or else the browser, in its own task; then boppin steps behind
+     * the app the link was tapped in, so Back from the music app returns there, as iOS's way back to the chat does.
+     */
+    private fun autoOpen(url: String) {
+        if (LinkOut.open(this, url, ownTask = true)) moveTaskToBack(true)
     }
 
     // When boppin comes back from a music app opened on a Bop page, "next time?" may be asked (`FirstOpen`).

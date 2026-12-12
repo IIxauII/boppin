@@ -1,0 +1,53 @@
+package de.boppin
+
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+
+/** The read a Claimed link makes, `GET /api/v1/bops/<id>`, against the Worker's saved answers. */
+class ReadBopTest {
+    private fun read(path: String, id: String = "Ab3dE9xZ"): Pair<PasteOutcome, String> =
+        Answers.serving(Answers.response(path)) { api, server ->
+            val outcome = api.readBop(id)
+            val request = server.takeRequest()
+            outcome to "${request.method} ${request.url.encodedPath}"
+        }
+
+    @Test
+    fun aKnownBopIsReadWithEverythingItsBopPageShows() {
+        val (outcome, request) = read("bop/answers/saved/v1/bops/read/known-bop.json")
+        assertEquals("GET /api/v1/bops/Ab3dE9xZ", request)
+        val (bop, looking) = outcome as PasteOutcome.Made
+        assertFalse(looking)
+        assertEquals("Never Gonna Give You Up", bop.title)
+        assertEquals("https://boppin.de/s/Ab3dE9xZ", bop.shortLink)
+        assertEquals(MusicAppLink("deezer", "Deezer", "https://www.deezer.com/track/14408104", real = true), bop.musicApps.single { it.id == "deezer" })
+    }
+
+    @Test
+    fun aReadThatStartsARecheckIsLooking() {
+        assertTrue((read("bop/answers/saved/v1/bops/read/starts-recheck.json").first as PasteOutcome.Made).looking)
+    }
+
+    @Test
+    fun aMissingBopIsRefusedWithWhatToPasteInsteadAndNoTryAgain() {
+        val (outcome, request) = read("bop/answers/saved/v1/bops/read/no-such-bop.json", id = "AAAAAAAA")
+        assertEquals("GET /api/v1/bops/AAAAAAAA", request)
+        val refusal = (outcome as PasteOutcome.Refused).refusal
+        assertEquals("noSuchBop", refusal.code)
+        assertFalse(refusal.canRetry)
+        assertEquals("songLink", refusal.pasteInstead?.kind)
+        assertEquals("Spotify", refusal.pasteInstead?.musicApps?.first()?.name)
+    }
+
+    @Test
+    fun noAnswerIsNoConnectionWhichCanBeTriedAgain() {
+        val offline = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
+        val outcome = runBlocking { BoppinApi("https://boppin.de", offline).readBop("NoAnswer") }
+        assertEquals(PasteOutcome.Refused(Refusal.noConnection), outcome)
+    }
+}

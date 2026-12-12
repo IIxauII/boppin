@@ -36,4 +36,14 @@ class LinkOutTest {
         LinkOut.open(activity, spotify.url)
         assertEquals(Uri.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), checkNotNull(shadowOf(activity).nextStartedActivity).data)
     }
+
+    /** Auto-open's link goes to a task of its own, so boppin can step behind the app the Claimed link was tapped in. */
+    @Test
+    fun anAutoOpenedLinkOpensInATaskOfItsOwn() {
+        val deezer = "https://www.deezer.com/track/14408104"
+        assertTrue(LinkOut.open(activity, deezer, ownTask = true))
+        val opened = checkNotNull(shadowOf(activity).nextStartedActivity)
+        assertEquals(Uri.parse(deezer), opened.data)
+        assertTrue(opened.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
 }
