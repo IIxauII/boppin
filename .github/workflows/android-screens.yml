@@ -162,7 +162,7 @@ jobs:
           install_args: node
 
       # Reads the cache Android Build saved: the same key only while both list the same
-      # cache-dependency-path, so a change to one list goes in the others (Android Build, Android Devices).
+      # cache-dependency-path, so a change to one list goes in the others (Android Build, Android Devices, Android Recordings).
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

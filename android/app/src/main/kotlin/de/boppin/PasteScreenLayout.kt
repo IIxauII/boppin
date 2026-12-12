@@ -11,11 +11,12 @@ import androidx.compose.ui.unit.dp
  * At rest the box sits at the bottom across the record's lower edge. A keyboard on the screen carries the box, whole,
  * just above it, and the wordmark shrinks into the top row beside the Settings gear, or with the phone on its side
  * hides with the top row. The record stays at its rest. The Suggestions, a Song search's note or a refusal's note get
- * the room between the top row and the box, and scroll there where they don't fit.
+ * the room between the top row and the box, and scroll there where they don't fit. During a wait the box is at its rest
+ * and the wordmark small in the top row, while the record waits in the middle ([RecordFlight]).
  *
  * The sizes are the spec's starting values from an iPhone (#305, "Sizes and times"), to tune in the Screens run.
  */
-class PasteScreenLayout(screen: Screen, keyboard: Dp) {
+class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false) {
     /** The safe area with no keyboard. */
     data class Screen(val width: Dp, val height: Dp)
 
@@ -23,7 +24,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
         /** Above the record. */
         Rest(220.dp),
 
-        /** Beside the gear. */
+        /** Beside the gear, while the keyboard is up or a wait runs. */
         TopRow(110.dp),
         Hidden(110.dp),
     }
@@ -36,7 +37,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp) {
     // A phone on its side keeps the box and a Suggestion in what the keyboard leaves; a tablet on its side has room.
     val wordmark: Wordmark =
         when {
-            !keyboardUp -> Wordmark.Rest
+            !keyboardUp -> if (waiting) Wordmark.TopRow else Wordmark.Rest
             screen.width > screen.height && screen.height < COMPACT_HEIGHT -> Wordmark.Hidden
             else -> Wordmark.TopRow
         }

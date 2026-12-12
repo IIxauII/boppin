@@ -46,7 +46,16 @@ object AccessibilityChecks {
      * Known false alarms. One goes in only with the run that showed it, and its reason says why a person using large
      * text or TalkBack is not let down.
      */
-    val falseAlarms: List<FalseAlarm> = listOf()
+    val falseAlarms: List<FalseAlarm> =
+        listOf(
+            FalseAlarm(
+                TextContrastCheck::class,
+                "paste-box",
+                "A wait's greyed words are drawn at --muted, #9A9A9A on the box's #0F0F0F in dark: 6.9:1. The check " +
+                    "averages their letters' edges into #787878 (4.34:1), and whether that lands under 4.5 depends on " +
+                    "the letters: android-paste-box-wait-pick-dark, run 48793936614, while the plain wait's words pass.",
+            ),
+        )
 }
 
 /**

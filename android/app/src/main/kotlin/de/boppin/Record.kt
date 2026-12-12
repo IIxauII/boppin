@@ -59,7 +59,10 @@ class Dust(diameter: Double) {
  */
 class Turntable {
     private var speed = REST
-    private var degrees = 0.0
+
+    /** The angle it was last asked for, so a record that takes over from another starts where that one was. */
+    var degrees = 0.0
+        private set
     private var last: Double? = null
 
     /** The angle in degrees at `now`, in seconds, the speed eased towards `goal` since the frame before. */

@@ -12,8 +12,9 @@ A share ID is random, so every saved bop holds `Ab3dE9xZ` in its place.
 `saved/` is written by the Worker's tests and never edited by hand: a new song, a known song, a second
 paste while a look runs, and a bop whose look ended with a music app not answering (its link stays a
 search link). `by-hand/` holds hand-written answers, marked `"byHand"`: a music app no boppin app knows
-yet, fields no Worker answers yet, with no album and no cover, and a music app that takes 20 s to
-answer, which the stand-in server holds for its `holdSeconds`. "Saved answers" in the root `CLAUDE.md` says how both work and how to rewrite the
+yet, fields no Worker answers yet, with no album and no cover, a music app that takes 20 s to
+answer, and the new song held 3 s, for a recording of the record landing, which the stand-in server holds
+for their `holdSeconds`. "Saved answers" in the root `CLAUDE.md` says how both work and how to rewrite the
 saved ones on purpose.
 
 `saved/v1/bops/read/` holds `GET /api/v1/bops/<id>`, the read a boppin app makes when it opens a Claimed

@@ -1,0 +1,14 @@
+{
+  "byHand": "A refusal the Worker gives in moments, held 3 s so a recording of a boppin app shows the record rising, waiting and going back to its rest. The stand-in holds it for holdSeconds; the refusal is the saved lookFailed one.",
+  "request": "POST /api/v1/bops",
+  "status": 502,
+  "holdSeconds": 3,
+  "body": {
+    "refusal": {
+      "code": "lookFailed",
+      "values": {},
+      "canRetry": true,
+      "pasteInstead": null
+    }
+  }
+}

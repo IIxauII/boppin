@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # usage: .github/app-affected.sh <ios|android> <base> <head>
 # Whether the commits between two revisions change a boppin app or what its jobs read: `true` or `false`, for
-# the `affected` steps of the app's Build, Screens and Devices workflows. The files that decided go to stderr,
-# into the run's log.
+# the `affected` steps of the app's Build, Screens, Devices and (Android) Recordings workflows. The files that
+# decided go to stderr, into the run's log.
 #
 # By path, not by mise's graph (owner's decision, 10 Dec 2026). A library reaches a boppin app two ways: as
 # files a script writes into the app's folder (the texts files, the marks, the icon), which the Checks

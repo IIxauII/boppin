@@ -1,0 +1,233 @@
+# What a picture can't show (#318): the boppin app in motion, as recordings a PR links. Started by the `recordings`
+# label on a PR that affects the Android boppin app, as Screens is by `screens`; to run it again on a later commit,
+# take the label off and put it back. Two jobs side by side, each with its own emulator on Screens's newest Android:
+# `phone` on Screens's phone and `wide` on its tablet, lying landscape, 1280 dp wide. Each builds the boppin app
+# without the Screens run's stillness and runs the UI tests marked @Recording (app/src/androidTest/.../RecordingsTest.kt)
+# twice: with animations on, then off. Each test films itself into a clip of its own; the tablet films only the scenes
+# marked @WideWindow. Nothing is compared or checked: the clips go to the run, each beside a picture of its frames
+# for where a clip can't be played, and the agent puts the ones a PR shows on the screenshots branch.
+# As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet, so a bop's cover
+# never loads: the Bop page shows boppin's missing-cover drawing.
+name: Android Recordings
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+# The label in the group: any other label starts a run too, and must not cancel this one.
+concurrency:
+  group: android-recordings-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
+  cancel-in-progress: true
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+# Usage reporting off (#53), as in Android Screens.
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+  # The PR branch's commit, not the merge with main a pull_request event checks out: the clips are named for it.
+  SHA: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  # A failed one costs the emulators, never hides them: the jobs after it run unless it says "false".
+  affected:
+    if: github.event.label.name == 'recordings'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      android: ${{ steps.affected.outputs.android }}
+    steps:
+      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # As the Android Build workflow asks it (.github/app-affected.sh).
+      - name: Whether the PR affects the Android boppin app
+        id: affected
+        run: |
+          # An assignment, not `if`, so a script that fails fails the step instead of skipping the run.
+          android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          if [ "$android" = true ]; then
+            echo "Recording: this PR affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No emulator booted: nothing in this PR reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  record:
+    needs: affected
+    if: ${{ !cancelled() && github.event.label.name == 'recordings' && needs.affected.outputs.android != 'false' }}
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: phone
+            device: pixel_9
+            window: phone
+          - name: wide
+            device: pixel_tablet
+            window: wide
+    # Its KVM runs the emulator at full speed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      IMAGE: system-images;android-37.0;google_apis;x86_64
+      DEVICE: ${{ matrix.device }}
+      WINDOW: ${{ matrix.window }}
+      # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
+      STAND_IN: http://10.0.2.2:8787
+      OUT: ${{ github.workspace }}/out
+      # Named, so avdmanager writes the device where the emulator looks for it.
+      ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # Node only: the stand-in imports nothing installed.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: node
+
+      # Reads the cache Android Build saved, as Android Screens does: a change to one cache list goes in the others.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle.kts
+            android/app/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: Name the commit the clips are of
+        run: |
+          mkdir -p "$OUT"
+          echo "$SHA" > "$OUT/commit.txt"
+          echo "Recordings of $SHA, the PR branch's commit: name them for it." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      - name: The Gradle wrapper's jar is the one Gradle published
+        working-directory: android
+        run: |
+          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      # Background processes outlive their step and end with the job.
+      - name: Start the stand-in server
+        run: |
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "http://127.0.0.1:8787/api/v1/music-apps"
+
+      # As in Android Screens. The emulator boots while Gradle builds.
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name recordings --package "$IMAGE" --device "$DEVICE"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx recordings || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd recordings -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
+            > "$OUT/emulator.log" 2>&1 &
+          echo "EMULATOR=$!" >> "$GITHUB_ENV"
+
+      # The stand-in's address reaches BuildConfig (android/gradle.properties), and the Screens run's stillness
+      # stays off, so the record turns and flies. Up to three tries, 90 seconds apart, as in Android Screens.
+      - name: Build the boppin app and its UI tests
+        working-directory: android
+        run: |
+          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=false; }
+          for try in 1 2; do
+            build && exit 0
+            echo "::warning title=Recordings::Build $try of 3 failed; trying again in 90 seconds"
+            sleep 90
+          done
+          build
+
+      # No "not responding" dialog, as in Android Screens. Light, the emulator's own; the animations are each run's.
+      - name: Ready the emulator
+        timeout-minutes: 10
+        run: |
+          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
+          until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
+            sleep 2
+          done
+          echo "Booted after $SECONDS seconds of this step."
+          adb shell settings put global hide_error_dialogs 1
+          release="$(adb shell getprop ro.build.version.release | tr -d '\r')"
+          size="$(adb shell wm size | tr -d '\r')"
+          echo "Recordings of $SHA on Android $release, $DEVICE ($size)." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Each pass sets the emulator's animation scales, which the tests keep (boppin.recording in
+      # android/gradle.properties), and keeps its own report. A pass that fails still has its clips gathered: they
+      # show where it stopped. The step is stopped after 30 minutes, so an emulator that hangs leaves the job time
+      # to save what it has.
+      - name: Record with animations on, then off
+        id: record
+        timeout-minutes: 30
+        working-directory: android
+        run: |
+          mkdir -p "$OUT/recordings"
+          failed=0
+          for pass in on off; do
+            scale="$([ "$pass" = on ] && echo 1 || echo 0)"
+            for setting in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global "$setting" "$scale"; done
+            ./gradlew connectedDebugAndroidTest \
+              -Pboppin.apiBase="$STAND_IN" \
+              -Pboppin.screensRun=false \
+              -Pboppin.recording=true \
+              -Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.Recording \
+              -Pandroid.testInstrumentationRunnerArguments.recording=YES \
+              -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" || failed=1
+            cp -r app/build/reports/androidTests/connected "$OUT/report-animations-$pass" || true
+          done
+          for file in $(adb shell 'ls /sdcard/recordings/*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/recordings/" || true; done
+          adb logcat -d > "$OUT/logcat.txt" || true
+          ls -l "$OUT/recordings"
+          exit "$failed"
+
+      - name: Lay out each clip's frames
+        if: always() && steps.record.outcome != 'skipped'
+        run: |
+          # The runner's image has no ffmpeg: Ubuntu's is installed, and if it won't install, the sheets are left out,
+          # not the job.
+          if ! command -v ffmpeg > /dev/null; then
+            sudo apt-get update -q > /dev/null && sudo apt-get install -y -q --no-install-recommends ffmpeg > /dev/null \
+              || { echo "::notice title=Recordings::ffmpeg didn't install: no frame sheets"; exit 0; }
+          fi
+          for clip in "$OUT"/recordings/*.mp4; do
+            [ -e "$clip" ] || continue
+            seconds="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$clip" || echo 20)"
+            rate="$(awk -v s="$seconds" 'BEGIN { r = (s + 0 > 0) ? 120 / s : 6; if (r > 6) r = 6; printf "%.3f", r }')"
+            echo "$(basename "$clip"): $seconds s, $rate frames a second in its sheet"
+            ffmpeg -loglevel error -i "$clip" -vf "fps=$rate,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" \
+              || echo "::notice title=Recordings::no frame sheet for $(basename "$clip")"
+          done
+
+      - name: Save the clips, reports and logs to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-recordings-${{ matrix.name }}
+          path: out/
+          if-no-files-found: error

@@ -59,7 +59,7 @@ private const val ROW_COVER_PIXELS = 176
  * keyboard away.
  */
 @Composable
-fun SuggestionsPanel(panel: PasteBox.Panel, pick: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink: (String) -> Unit, modifier: Modifier = Modifier) {
     if (panel == PasteBox.Panel.None) return
     val shape = RoundedCornerShape(16.dp)
     Box(
@@ -76,7 +76,7 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (String) -> Unit, modifier: Mo
                     val drawn = PasteScreenLayout.drawnUpward(panel.songs)
                     for ((index, song) in drawn.withIndex()) {
                         key(song.link) {
-                            SuggestionRow(onClick = { pick(song.link) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
+                            SuggestionRow(onClick = { pick(song) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
                                 Sleeve(loadedCover(song.cover, ROW_COVER_PIXELS), Modifier.size(44.dp))
                                 RowText(song.title, song.artist, song.album)
                             }
@@ -85,7 +85,7 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (String) -> Unit, modifier: Mo
                 }
             is PasteBox.Panel.LinkRow ->
                 Rows {
-                    SuggestionRow(onClick = { pick(panel.link) }) {
+                    SuggestionRow(onClick = { pickLink(panel.link) }) {
                         Icon(
                             painterResource(R.drawable.ic_link),
                             contentDescription = null,

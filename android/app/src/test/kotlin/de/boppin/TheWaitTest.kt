@@ -145,10 +145,11 @@ class TheWaitTest {
             val box = pasteBox()
             for (end in 1.."blinding".length) box.changed("blinding".take(end))
             after(1.seconds)
-            val pick = (box.panel.value as PasteBox.Panel.Songs).songs.first().link
-            box.pick(pick)
+            val song = (box.panel.value as PasteBox.Panel.Songs).songs.first()
+            val pick = song.link
+            box.pick(song)
             runCurrent()
-            assertEquals(PasteBox.State.Waiting(takingAWhile = false), box.state.value)
+            assertEquals(PasteBox.State.Waiting(takingAWhile = false, cover = song.cover), box.state.value)
             assertEquals(PasteBox.Panel.None, box.panel.value)
             assertEquals("blinding", box.text)
             answers.single().complete(lookFailed)
@@ -209,12 +210,13 @@ class TheWaitTest {
                     }
                 }
             }
-            var pick: String? = null
+            var song: Suggestion? = null
             if (starts == "pick") {
                 for (end in 1..WORDS.length) box.changed(WORDS.take(end))
                 after(1.seconds)
-                pick = (box.panel.value as PasteBox.Panel.Songs).songs.first().link
+                song = (box.panel.value as PasteBox.Panel.Songs).songs.first()
             }
+            val pick = song?.link
             val start = currentTime
             fun at(seconds: Double) {
                 advanceTimeBy(start + (seconds * 1000).toLong() - currentTime)
@@ -222,7 +224,7 @@ class TheWaitTest {
             }
             when (starts) {
                 "paste" -> box.changed(LINK)
-                "pick" -> box.pick(checkNotNull(pick))
+                "pick" -> box.pick(checkNotNull(song))
             }
             runCurrent()
             var tapped = false

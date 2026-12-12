@@ -40,8 +40,11 @@ class PasteBox(
     sealed interface State {
         data object Ready : State
 
-        /** The box holds what was pasted or picked from, greyed, and the record carries the wait's words. */
-        data class Waiting(val takingAWhile: Boolean) : State {
+        /**
+         * The box holds what was pasted or picked from, greyed, and the record carries the wait's words. A picked
+         * Suggestion's `cover` is the record's label while it waits.
+         */
+        data class Waiting(val takingAWhile: Boolean, val cover: String? = null) : State {
             @get:StringRes
             val says: Int get() = Wait.says(takingAWhile)
         }
@@ -94,6 +97,9 @@ class PasteBox(
 
     /** The text of the paste a refusal answered, for Try again; never logged. */
     private var refusedPaste: String? = null
+
+    /** The cover of the Suggestion a refusal answered, the label again if it is tried again. */
+    private var refusedCover: String? = null
 
     /** The wait under way, cancelled with its request when it ends any other way than by its answer. */
     private var waiting: Job? = null
@@ -159,14 +165,19 @@ class PasteBox(
         if (asking?.words != words) ask(words, Duration.ZERO)
     }
 
-    /** A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page. */
+    /** A Suggestion: its link is pasted, its cover becomes the record's label, and the Maker lands on its Bop page. */
+    fun pick(song: Suggestion) {
+        bop(song.link, song.cover)
+    }
+
+    /** The "Bop this link" or "Bop this ISRC" row: its link is pasted. */
     fun pick(link: String) {
         bop(link)
     }
 
     fun tryAgain() {
         val paste = refusedPaste ?: return
-        if (canTryAgain) bop(paste)
+        if (canTryAgain) bop(paste, refusedCover)
     }
 
     /** The system's Back during a wait stops it as a refusal does, without the note; the box keeps what it held. */
@@ -223,19 +234,21 @@ class PasteBox(
      * The wait: it ends in the bop, a refusal, or the give-up. An answer after it ended never comes: the request is
      * cancelled with it.
      */
-    private fun bop(paste: String) {
+    private fun bop(paste: String, cover: String? = null) {
         if (current.value is State.Waiting) return
         show(Panel.None)
-        current.value = State.Waiting(takingAWhile = false)
+        current.value = State.Waiting(takingAWhile = false, cover)
         waiting = scope.launch {
-            when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true) }) { makeBop(paste) }) {
+            when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true, cover) }) { makeBop(paste) }) {
                 is PasteOutcome.Made -> {
                     refusedPaste = null
+                    refusedCover = null
                     current.value = State.Made(outcome.bop, outcome.looking)
                     if (outcome.looking) listen(outcome.bop)
                 }
                 is PasteOutcome.Refused -> {
                     refusedPaste = paste
+                    refusedCover = cover
                     current.value = State.Refused(outcome.refusal)
                 }
             }

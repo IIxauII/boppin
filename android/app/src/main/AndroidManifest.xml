@@ -17,9 +17,11 @@
         <!-- adjustResize hands Compose the keyboard's height on every Android version, for the Suggestions to stop
              above it, and 0 once it goes: under adjustPan, Android 8 sends no new insets when the keyboard goes, and
              the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
-             record never moves. -->
+             record never moves. The predictive back gesture from the Bop page shows the first screen under it from
+             Android 14; from Android 16 it does so without the attribute. -->
         <activity
             android:name=".MainActivity"
+            android:enableOnBackInvokedCallback="true"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

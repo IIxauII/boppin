@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -136,6 +138,39 @@ class LargeWindowsTest {
         restoration.widen()
 
         compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed()
+    }
+
+    /** A paste in a 1280 dp window, held until the test answers it. */
+    private fun pasteIn1280dp(): HeldAnswers {
+        width = 1280.dp
+        val held = HeldAnswers()
+        val box = held.box()
+        compose.setContent(inWindow { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) })
+        compose.onNodeWithTag("paste-box").performTextInput(LINK)
+        compose.waitForIdle()
+        return held
+    }
+
+    private val record get() = compose.onNodeWithTag("record").getUnclippedBoundsInRoot()
+
+    /** Where the Bop page has two columns, the record waits in the middle of the window, at the sleeve's height and size. */
+    @Test
+    fun inTwoColumnsTheRecordWaitsInTheMiddleOfTheWindow() {
+        pasteIn1280dp()
+        assertNear(DpRect(left = 452.dp, top = 199.dp, right = 828.dp, bottom = 575.dp), record, "the record")
+    }
+
+    /** It lands to the left, towards the sleeve, about 177 dp from where it waited. */
+    @Test
+    fun inTwoColumnsTheRecordLandsHalfOutOfTheSleeveToItsLeft() {
+        val held = pasteIn1280dp()
+        compose.runOnIdle { held.answer(NEW_SONG) }
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
+        compose.waitForIdle()
+        val sleeve = cover
+        assertNear(DpRect(left = 165.dp, top = sleeve.top, right = 565.dp, bottom = sleeve.top + 400.dp), sleeve, "the sleeve")
+        assertNear(DpRect(left = 274.76.dp, top = sleeve.top + 12.dp, right = 650.76.dp, bottom = sleeve.top + 388.dp), record, "the record")
+        assertTrue("one record", compose.onAllNodesWithTag("record").fetchSemanticsNodes().size == 1)
     }
 }
 

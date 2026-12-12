@@ -81,4 +81,15 @@ of `../.github/workflows/android-devices.yml` says what the run does and when el
 - A failed nightly run (`gh run list --workflow android-devices.yml --event schedule`) is fixed in a PR of
   its own.
 
+### Recordings
+
+To show the boppin app in motion, put the `recordings` label on the PR, as with `screens`. The Android
+Recordings workflow films each scene in `app/src/androidTest/kotlin/de/boppin/RecordingsTest.kt` with
+animations on and off, on the phone and on the tablet. Its head says what it runs. Give a change to motion a
+scene there.
+
+- Its files: `gh run download <run-id> -n android-recordings-phone -D <folder>` (or `-wide`) holds the
+  clips in `recordings/`, one per scene, each beside a picture of its frames. Link the ones the PR shows from
+  the `screenshots` branch, as for Screens.
+
 Paths in this folder's code, comments and docs are relative to `android/`.
