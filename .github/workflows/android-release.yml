@@ -1,5 +1,4 @@
 # Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
-# Nothing is built or uploaded yet: a run only says whether the merge releases Android.
 name: Android Release
 
 on:
@@ -20,6 +19,15 @@ concurrency:
   group: android-release
   cancel-in-progress: false
 
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Play's app: the build checks the bundle carries it, and the upload names it.
+  APPLICATION_ID: de.boppin
+
 jobs:
   # Whether this merge releases Android, and as which version and build number, Play's version code: the job both
   # boppin apps' release workflows call. The build number counts this workflow's runs.
@@ -30,3 +38,272 @@ jobs:
       folder: android
       tag_prefix: android-v
       version: ${{ inputs.version }}
+
+  # The checks first, with no key in reach: a failure here stops the run before anything is signed. The bundle it
+  # makes is unsigned; the upload job signs it.
+  build:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A job's defaults replace the workflow's, so the shell is named again.
+    defaults:
+      run:
+        shell: bash
+        working-directory: android
+    env:
+      SHA: ${{ needs.version.outputs.sha }}
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      # The same Java and Gradle cache as the Android Build workflow, so this job reads the cache main's run saved.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle.kts
+            android/app/*.gradle.kts
+            android/gradle.properties
+            android/gradle/libs.versions.toml
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      # As in the Android Build workflow, which says why.
+      - name: The Gradle wrapper's jar is the one Gradle published
+        run: |
+          version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
+          [ -n "$version" ] || { echo "::error::gradle-wrapper.properties names no Gradle version"; exit 1; }
+          published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
+          echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      # The Android Build workflow's unit tests, which compile the app. Oldest and newest Android, the small phone and
+      # the live test are the gate's own ticket.
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      # The numbers go on the command line, so no step edits a build file (#52). No signing config: the bundle is
+      # unsigned until the upload job, the only one with the upload key, signs it.
+      - name: Build the release bundle
+        run: ./gradlew bundleRelease -Pboppin.versionName="$VERSION" -Pboppin.versionCode="$BUILD"
+
+      # bundletool reads the bundle's own manifest, which is protobuf, not the XML Gradle merged. The runner's image
+      # has no bundletool; the checksum is the one GitHub lists for the release's jar.
+      - name: The bundle carries the version, the build number and the application ID
+        env:
+          BUNDLETOOL_VERSION: 1.18.3
+          BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+        run: |
+          bundletool="$RUNNER_TEMP/bundletool.jar"
+          curl -fsSL --retry 3 -o "$bundletool" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          echo "$BUNDLETOOL_SHA256  $bundletool" | sha256sum --check
+          aab=app/build/outputs/bundle/release/app-release.aab
+          [ -f "$aab" ] || { echo "::error::Gradle made no $aab"; exit 1; }
+          read_manifest() { java -jar "$bundletool" dump manifest --bundle "$aab" --xpath "$1"; }
+          package="$(read_manifest /manifest/@package)"
+          version_name="$(read_manifest /manifest/@android:versionName)"
+          version_code="$(read_manifest /manifest/@android:versionCode)"
+          [ "$package $version_name ($version_code)" = "$APPLICATION_ID $VERSION ($BUILD)" ] || {
+            echo "::error::The bundle is $package $version_name ($version_code), not $APPLICATION_ID $VERSION ($BUILD)"
+            exit 1
+          }
+          cp "$aab" "$RUNNER_TEMP/boppin-unsigned.aab"
+          echo "Built Android $VERSION ($BUILD), $APPLICATION_ID, from $SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-bundle-unsigned
+          path: ${{ runner.temp }}/boppin-unsigned.aab
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with the upload key and Google's login, on a fresh runner: it signs the bundle and sends it to Play's
+  # internal track, where the owner is the only tester. Both are in the google-play environment, which only main
+  # reaches (#223). The login is keyless: GitHub's token for this job, which names the repository and the
+  # environment, is exchanged for the service account through Workload Identity Federation, and no Google key exists.
+  upload:
+    needs: [version, build]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: google-play
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SHA: ${{ needs.version.outputs.sha }}
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
+    steps:
+      # For the Gemfile and the Fastfile; nothing here is built.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-bundle-unsigned
+          path: ${{ runner.temp }}
+
+      # The Ruby and the Bundler of the lock (BUNDLED WITH): the runner's image lists no Bundler, and an older one
+      # skips the lock's checksums. No gem cache: every gem comes from the lock, checked.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+          working-directory: android
+
+      # Frozen to Gemfile.lock, checksums checked: no gem reaches the key that wasn't locked in a reviewed PR.
+      - name: Install fastlane
+        working-directory: android
+        run: |
+          ruby --version
+          bundle --version
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle config set --local frozen true
+          bundle install
+
+      # jarsigner, not apksigner, which signs no bundle; SHA-256 as Google's own instructions give it. Play takes the
+      # bundle signed with the upload key and signs the app with its own key (Play App Signing, #223).
+      #
+      # A lost or leaked upload key: the owner asks for a reset on Play Console's App integrity page,
+      # with a new key made as #223 made this one, and stores it under the same names:
+      #   openssl base64 -A -in upload.p12 | gh secret set UPLOAD_KEYSTORE -R IIxauII/boppin -e google-play
+      #   gh secret set UPLOAD_KEYSTORE_PASSWORD -R IIxauII/boppin -e google-play
+      - name: Sign the bundle with the upload key
+        id: sign
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          for name in UPLOAD_KEYSTORE UPLOAD_KEYSTORE_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::The google-play environment has no secret $name"; exit 1; }
+          done
+          bin="${JAVA_HOME:?}/bin"
+          secrets="$RUNNER_TEMP/signing"
+          (umask 077 && mkdir -p "$secrets")
+          printf '%s' "$UPLOAD_KEYSTORE" | base64 --decode > "$secrets/upload.p12" \
+            || { echo "::error::UPLOAD_KEYSTORE is no base64 text"; exit 1; }
+          aab="$RUNNER_TEMP/boppin.aab"
+          cp "$RUNNER_TEMP/boppin-unsigned.aab" "$aab"
+          "$bin/jarsigner" -keystore "$secrets/upload.p12" -storetype PKCS12 -storepass:env UPLOAD_KEYSTORE_PASSWORD \
+            -sigalg SHA256withRSA -digestalg SHA-256 "$aab" upload || {
+            echo "::error::UPLOAD_KEYSTORE is no PKCS12 keystore that UPLOAD_KEYSTORE_PASSWORD opens with a key named upload"
+            exit 1
+          }
+          rm -rf "$secrets"
+          # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
+          verified="$("$bin/jarsigner" -verify "$aab")"
+          grep -qx 'jar verified.' <<< "$verified" \
+            || { echo "::error::jarsigner doesn't verify the signed bundle"; echo "$verified"; exit 1; }
+          # Play's App integrity page shows the upload key's SHA-256: the two match.
+          certificate="$("$bin/keytool" -printcert -jarfile "$aab")"
+          fingerprint="$(sed -n 's/^[[:space:]]*SHA256: //p' <<< "$certificate")"
+          [ -n "$fingerprint" ] || { echo "::error::The signed bundle carries no certificate"; exit 1; }
+          echo "Signed Android $VERSION ($BUILD) with the upload key, whose certificate's SHA-256 is \`$fingerprint\`." \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "aab=$aab" >> "$GITHUB_OUTPUT"
+
+      # Before anything else runs: fastlane's gems never start beside the key.
+      - name: Remove the upload key
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/signing"
+          [ ! -e "$RUNNER_TEMP/signing" ] || { echo "::error::The upload key is still there"; exit 1; }
+
+      # Kept on every run: Play's first bundle goes up by hand (fastlane's docs: the API takes none until then), and a
+      # refused upload can still be had.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-bundle
+          path: ${{ steps.sign.outputs.aab }}
+          if-no-files-found: error
+          retention-days: 7
+
+      # Android checks the claim on boppin.de when the boppin app is installed, and only late after that. Installed
+      # before the claim file names Play's app signing key (#227), the boppin app opens no boppin link for weeks.
+      - name: Say what the bundle is for
+        run: |
+          {
+            echo "**The signed bundle** is this run's artifact \`android-bundle\`, kept 7 days. Play's first bundle of"
+            echo "$APPLICATION_ID goes up by hand: if the upload below fails because Play has none yet, upload this one"
+            echo "in Play Console as a new release on Internal testing, and roll it out."
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          claim="$(curl -fsSL --retry 3 --max-time 30 https://boppin.de/.well-known/assetlinks.json 2> /dev/null || true)"
+          if ! jq -e --arg id "$APPLICATION_ID" 'any(.[]; .target.package_name == $id)' <<< "$claim" > /dev/null 2>&1; then
+            line="Install no build from Play yet: boppin.de's claim file doesn't name $APPLICATION_ID (#227), and Android reads it at install, and late after that."
+            echo "::warning::$line"
+            echo "**Warning**: $line" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Send it to Play's internal track
+        id: play
+        working-directory: android
+        env:
+          AAB: ${{ steps.sign.outputs.aab }}
+        run: bundle exec fastlane internal
+
+      - name: What to do after a failure
+        if: failure()
+        env:
+          SIGNING: ${{ steps.sign.outcome }}
+          PLAY: ${{ steps.play.outcome }}
+        run: |
+          {
+            if [ "$SIGNING" = failure ]; then
+              echo "**Signing failed.** A missing or wrong upload key is stored again as the comment over \"Sign the"
+              echo "bundle with the upload key\" says."
+              echo
+            fi
+            if [ "$PLAY" = failure ]; then
+              echo "**Play refused the upload**; the fastlane log says why. While Play has no bundle of $APPLICATION_ID,"
+              echo "its API takes none: upload \`android-bundle\` by hand, as above, and run nothing again: the next"
+              echo "releasing merge uploads by itself. \"Only releases with status draft\" means that first release"
+              echo "isn't rolled out yet: roll it out in Play Console."
+              echo
+            fi
+            echo "Any other failure: **re-run all jobs**, not the failed ones alone. Build $BUILD counts this attempt,"
+            echo "and Play refuses a version code it has taken once."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Without store keys: marks the commit once Play has the bundle on its internal track, so a refused upload leaves no
+  # tag and the next run counts everything since the last one again (#33).
+  tag:
+    needs: [version, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      SHA: ${{ needs.version.outputs.sha }}
+      VERSION: ${{ needs.version.outputs.version }}
+      BUILD: ${{ needs.version.outputs.build }}
+    steps:
+      # The token stays in the checkout, for the push.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Tag the commit
+        run: |
+          tag="android-v$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Android $VERSION, build $BUILD, on Play's internal track" "$SHA"
+          git push origin "refs/tags/$tag"
+          echo "Tagged $SHA as $tag." | tee -a "$GITHUB_STEP_SUMMARY"

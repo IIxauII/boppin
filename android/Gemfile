@@ -1,0 +1,7 @@
+# fastlane for the Android Release workflow's upload job only (../.github/workflows/android-release.yml): it uploads,
+# and never builds. Gemfile.lock holds every gem's version and checksum, so the job that holds the upload key and
+# Google's login runs no gem it didn't run before. The same fastlane and lock as ../ios/Gemfile; rewrite the lock
+# with the Ruby and Bundler that job sets up: `bundle lock --add-checksums --add-platform x86_64-linux`.
+source "https://rubygems.org"
+
+gem "fastlane", "2.242.0"
