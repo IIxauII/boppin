@@ -511,8 +511,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(question.appears(within: 5), "\"next time?\" was asked twice")
     }
 
-    /// A Receiver with no Saved music app opens a bop's short link and lands on its Bop page in the boppin app. The
-    /// stand-in answers the read with the saved known bop (`../libs/bop/answers/saved/v1/bops/read/`).
+    /// A Receiver with no Saved music app opens a bop's short link cold, the boppin app relaunched with it, and lands on
+    /// its Bop page in the boppin app. The stand-in answers the read with the saved known bop
+    /// (`../libs/bop/answers/saved/v1/bops/read/`).
     @MainActor func testTheReceiversBopPageThroughAClaimedLink() throws {
         let app = XCUIApplication()
         app.launch()
@@ -522,9 +523,57 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-receiver", of: app)
     }
 
-    /// With Deezer saved, a Claimed link shows the record and "Opening in Deezer" while the bop is read, which the
-    /// stand-in holds 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`); then Deezer's real link is
-    /// Auto-opened, in Safari as the simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
+    /// The same link opened warm, the boppin app running at rest: its screen is pushed over the first screen, and the
+    /// Bop page grows in it.
+    @MainActor func testAClaimedLinkOpenedWarmLandsOnTheBopPage() throws {
+        try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "Opening a Claimed link warm takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_OPENS_LATER"] = "https://boppin.de/s/Ab3dE9xZ"
+        app.launch()
+        XCTAssertTrue(app.textFields.firstMatch.appears(within: 10), "no Paste box before the Claimed link")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page for the Claimed link opened warm")
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists, "the Bop page isn't on the Claimed link's screen")
+    }
+
+    /// A Claimed link's wait with no Saved music app: the record alone, waiting where the sleeve will be, while the
+    /// stand-in holds the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`). The push is left to end
+    /// before the picture, with nothing asked meanwhile; then the Bop page.
+    @MainActor func testAClaimedLinksWait() throws {
+        try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launch()
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
+        Thread.sleep(forTimeInterval: 2)
+        capture("claimed-link-waiting", of: app)
+        if picturesOnly { return }
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page after the wait")
+    }
+
+    /// With Deezer saved, "Opening in Deezer" sits where the song's title will come while the read is held, here past
+    /// the give-up at 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer is never
+    /// Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with Try again.
+    @MainActor func testAClaimedLinksWaitSaysWhereItOpensAndGivesUpAt15s() throws {
+        try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
+        app.launch()
+        saveDeezer(in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
+        Thread.sleep(forTimeInterval: 2)
+        capture("claimed-link-waiting-opening-in", of: app)
+        if picturesOnly { return }
+        XCTAssertTrue(app.staticTexts["Opening in Deezer"].exists, "no \"Opening in Deezer\" while the bop is read")
+
+        let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
+        XCTAssertTrue(notAnswering.appears(within: 20), "the Claimed link's wait didn't give up at 15 s")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFirstScreen(app, under: notAnswering)
+        XCTAssertTrue(app.buttons["Try again"].exists, "no Try again after the give-up")
+    }
+
+    /// With Deezer saved, the read the stand-in holds 8 s ends in Deezer's real link Auto-opened, in Safari as the
+    /// simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
         warmUpSafariOnce()
@@ -542,34 +591,51 @@ final class ScreensTests: XCTestCase {
 
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
         XCTAssertTrue(app.staticTexts["Opening in Deezer"].appears(within: 10), "no \"Opening in Deezer\" while the bop is read")
-        capture("claimed-link-opening", of: app)
-
         XCTAssertTrue(safari.hasLaunched(within: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: 10), "the Bop page didn't stay in boppin after Auto-open")
     }
 
     /// No answer at all: the stand-in closes the connection (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
-    @MainActor func testAClaimedLinkWithNoConnection() throws {
+    /// The Claimed link's screen closes by itself and the first screen's note says so above the empty Paste box, with
+    /// Try again. The screen's slide out is left to end before anything is asked.
+    @MainActor func testAClaimedLinkWithNoConnectionEndsOnTheFirstScreen() throws {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), to: app)
+        Thread.sleep(forTimeInterval: 3)
         let said = app.staticTexts["No connection. Check that you're online, then try again."]
         XCTAssertTrue(said.appears(within: answered), "no \"No connection\" for a read with no answer")
-        let tryAgain = app.buttons["Try again"]
-        XCTAssertTrue(tryAgain.exists, "no Try again with no connection")
-        capture("claimed-link-no-connection", of: app)
+        XCTAssertFirstScreen(app, under: said)
+        XCTAssertTrue(app.buttons["Try again"].exists, "no Try again with no connection")
+        capture("claimed-link-refused-no-connection", of: app)
     }
 
-    @MainActor func testAClaimedLinkToAMissingBop() throws {
+    /// A bop that doesn't exist: the first screen's note says so with what to paste instead, and has no Try again.
+    @MainActor func testAClaimedLinkToAMissingBopEndsOnTheFirstScreen() throws {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), to: app)
-        XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].appears(within: answered), "no message for a missing bop")
+        Thread.sleep(forTimeInterval: 3)
+        let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "That boppin link doesn't exist any more. Paste a")).firstMatch
+        XCTAssertTrue(said.appears(within: answered), "no message with its hint for a missing bop")
+        XCTAssertFirstScreen(app, under: said)
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again for a bop that doesn't exist")
-        capture("claimed-link-missing-bop", of: app)
+        capture("claimed-link-refused-missing-bop", of: app)
+    }
+
+    /// The Claimed link's screen has closed: the first screen shows, its Paste box empty, at rest under the note
+    /// `said`, with no keyboard.
+    @MainActor private func XCTAssertFirstScreen(_ app: XCUIApplication, under said: XCUIElement, line: UInt = #line) {
+        XCTAssertFalse(app.navigationBars.buttons.firstMatch.exists, "the Claimed link's screen didn't close", line: line)
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.exists, "no Paste box after the refusal", line: line)
+        XCTAssertLessThan(said.frame.maxY, box.frame.minY, "the reason isn't above the Paste box", line: line)
+        let held = box.value as? String ?? ""
+        XCTAssertTrue(held.isEmpty || held == box.placeholderValue, "the Paste box isn't empty: \(held)", line: line)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard came with the refusal", line: line)
     }
 
     /// Open in boppin's address over the Paste screen: an address the boppin app doesn't know changes nothing; the

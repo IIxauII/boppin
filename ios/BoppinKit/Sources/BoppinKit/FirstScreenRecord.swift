@@ -18,7 +18,7 @@ public struct FirstScreenRecord: Equatable, Sendable {
     public init(_ state: PasteBox.State, tapped: Bool, reduceMotion: Bool) {
         switch state {
         case .bopping: place = .waiting
-        case .made: place = .sleeve
+        case .made, .received: place = .sleeve
         case .ready, .refused: place = .rest
         }
         turnsPerMinute = Turntable.turnsPerMinute(waiting: state == .bopping, tapped: tapped, reduceMotion: reduceMotion)
