@@ -1,11 +1,6 @@
 package de.boppin
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
-import android.util.Log
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -20,12 +15,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -100,18 +92,18 @@ class ScreensTest {
 
     /**
      * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, the wordmark small in the top row and
-     * no words on the screen; the record waits in the middle, at the sleeve's height, and tells a screen reader
-     * "bopping". In a large window it waits in the middle of the window. The stand-in holds the answer 20 s, so the
-     * picture is taken well before the give-up at 15 s. The system's Back then stops the wait and stays in boppin, the
-     * paste back in full ink.
+     * no words on the screen; the record waits in the middle, just under the top row, and tells a screen reader
+     * "bopping". In a large window it waits in the middle of the window, at the sleeve's height. The stand-in holds the
+     * answer 20 s, so the picture is taken well before the give-up at 15 s. The system's Back then stops the wait and
+     * stays in boppin, the paste back in full ink.
      */
     @Test
     @LargestText
     @WideWindow
     fun aWaitWithThePasteBoxHoldingThePaste() {
-        paste("bop/v1/bops/answers-after-20-s")
+        compose.paste("bop/v1/bops/answers-after-20-s")
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
-        waitForTheKeyboardToGo()
+        compose.waitForTheKeyboardToGo()
         compose.onNode(hasText("bopping", substring = true)).assertDoesNotExist()
         compose.capture("paste-box-wait")
         if (picturesOnly) return
@@ -133,12 +125,12 @@ class ScreensTest {
     fun aWaitWithAPickedSuggestionsCoverAsTheLabel() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
-        waitForTheKeyboard()
+        compose.waitForTheKeyboard()
         box.performTextInput("stand-in.test/paste/v1/suggestions/slow")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("Never Gonna Give You Up").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
-        waitForTheKeyboardToGo()
+        compose.waitForTheKeyboardToGo()
         compose.capture("paste-box-wait-pick")
         if (picturesOnly) return
 
@@ -150,9 +142,9 @@ class ScreensTest {
     @Test
     @LargestText
     fun aRefusalAboveThePasteBox() {
-        paste("paste/v1/bops/not-a-source-music-app")
+        compose.paste("paste/v1/bops/not-a-source-music-app")
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), ANSWER_TIMEOUT_MILLIS)
-        waitForTheKeyboardToGo()
+        compose.waitForTheKeyboardToGo()
         compose.onNode(hasText("Try again")).assertDoesNotExist()
         compose.capture("paste-box-refusal")
     }
@@ -161,9 +153,9 @@ class ScreensTest {
     @Test
     @LargestText
     fun aRefusalWithTryAgain() {
-        paste("paste/v1/bops/look-failed")
+        compose.paste("paste/v1/bops/look-failed")
         compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
-        waitForTheKeyboardToGo()
+        compose.waitForTheKeyboardToGo()
         compose.capture("paste-box-refusal-try-again")
     }
 
@@ -175,7 +167,7 @@ class ScreensTest {
     @LargestText
     @WideWindow
     fun theMakersBopPage() {
-        paste("bop/v1/bops/new-song")
+        compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.waitUntilDoesNotExist(hasTestTag("paste-box"), 5_000)
         compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
@@ -196,7 +188,7 @@ class ScreensTest {
     fun thePasteBoxWithSuggestions() {
         val box = compose.onNodeWithTag("paste-box")
         box.performClick()
-        waitForTheKeyboard()
+        compose.waitForTheKeyboard()
         box.performTextInput("vangelis blade")
         compose.waitUntilAtLeastOneExists(hasText("Blade Runner Blues"), ANSWER_TIMEOUT_MILLIS)
         compose.capture("paste-box-suggestions")
@@ -213,7 +205,7 @@ class ScreensTest {
     @Test
     @LargestText
     fun theBopPageWithMoreAppsOpen() {
-        paste("bop/v1/bops/unknown-music-app")
+        compose.paste("bop/v1/bops/unknown-music-app")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Napster"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Deezer", substring = true)).assertDoesNotExist()
         compose.onNodeWithText("More apps").performScrollTo().performClick()
@@ -231,7 +223,7 @@ class ScreensTest {
      */
     @Test
     fun settingsSetsAndClearsTheSavedMusicApp() {
-        paste("bop/v1/bops/new-song")
+        compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
@@ -281,7 +273,7 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
 
-        paste("bop/v1/bops/new-song")
+        compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
     }
@@ -308,7 +300,7 @@ class ScreensTest {
     @Test
     fun howToShareFromTheBopPageAndSettings() {
         if (picturesOnly) return
-        paste("bop/v1/bops/new-song")
+        compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
         compose.onNodeWithText("How to share").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
@@ -330,7 +322,7 @@ class ScreensTest {
     @Test
     @LargestText
     fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
-        paste("bop/v1/bops/new-song")
+        compose.paste("bop/v1/bops/new-song")
         compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), ANSWER_TIMEOUT_MILLIS)
         val question = hasText("Go straight to Deezer next time?")
 
@@ -370,64 +362,9 @@ class ScreensTest {
         assertTrue("the activity is $current, not $state", current == state)
     }
 
-    private fun shell(command: String) {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
-            ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
-        }
-    }
-
     private fun openSettings() {
         compose.onNodeWithText("Settings").performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
-    }
-
-    /**
-     * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
-     * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
-     * would arrive a character at a time and wait for Return.
-     */
-    private fun paste(answer: String) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        instrumentation.runOnMainSync {
-            val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
-            clipboard.setPrimaryClip(ClipData.newPlainText("link", "https://stand-in.test/$answer"))
-        }
-        val box = compose.onNodeWithTag("paste-box")
-        box.performClick()
-        waitForTheKeyboard()
-        box.performSemanticsAction(SemanticsActions.PasteText)
-    }
-
-    /** The wait drops the keyboard as it starts. A pass where it stays captures it up. */
-    private fun waitForTheKeyboardToGo() {
-        if (!waitForTheKeyboardTo(show = false)) Log.w("ScreensTest", "The keyboard didn't go in 10 s: capturing with it up")
-    }
-
-    /**
-     * A person pastes once the keyboard is up. Pasted while it was still starting on the box, the
-     * link was taken back by its start: the box stood empty while the paste bopped. A pass where it
-     * never comes up goes on after 10 s.
-     */
-    private fun waitForTheKeyboard() {
-        if (!waitForTheKeyboardTo(show = true)) Log.w("ScreensTest", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
-    }
-
-    /** Whether the keyboard came up or went, as [show] says, within 10 s. */
-    private fun waitForTheKeyboardTo(show: Boolean): Boolean {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val deadline = SystemClock.uptimeMillis() + 10_000
-        while (SystemClock.uptimeMillis() < deadline) {
-            var shown = !show
-            instrumentation.runOnMainSync {
-                shown = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-            }
-            if (shown == show) {
-                compose.waitForIdle()
-                return true
-            }
-            Thread.sleep(100)
-        }
-        return false
     }
 }
 

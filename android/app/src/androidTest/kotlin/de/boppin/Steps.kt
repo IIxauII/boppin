@@ -1,0 +1,72 @@
+package de.boppin
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.platform.app.InstrumentationRegistry
+
+/** Runs [command] as the shell user and waits for it to end. */
+fun shell(command: String) {
+    InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
+        ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
+    }
+}
+
+/**
+ * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
+ * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
+ * would arrive a character at a time and wait for Return.
+ */
+fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    instrumentation.runOnMainSync {
+        val clipboard = activity.getSystemService(ClipboardManager::class.java)
+        clipboard.setPrimaryClip(ClipData.newPlainText("link", "https://stand-in.test/$answer"))
+    }
+    val box = onNodeWithTag("paste-box")
+    box.performClick()
+    waitForTheKeyboard()
+    box.performSemanticsAction(SemanticsActions.PasteText)
+}
+
+/** The wait drops the keyboard as it starts. A pass where it stays captures it up. */
+fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardToGo() {
+    if (!waitForTheKeyboardTo(show = false)) Log.w("Steps", "The keyboard didn't go in 10 s: capturing with it up")
+}
+
+/**
+ * A person pastes once the keyboard is up. Pasted while it was still starting on the box, the
+ * link was taken back by its start: the box stood empty while the paste bopped. A pass where it
+ * never comes up goes on after 10 s.
+ */
+fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboard() {
+    if (!waitForTheKeyboardTo(show = true)) Log.w("Steps", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
+}
+
+/** Whether the keyboard came up or went, as [show] says, within 10 s. */
+private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardTo(show: Boolean): Boolean {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val deadline = SystemClock.uptimeMillis() + 10_000
+    while (SystemClock.uptimeMillis() < deadline) {
+        var shown = !show
+        instrumentation.runOnMainSync {
+            shown = ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        }
+        if (shown == show) {
+            waitForIdle()
+            return true
+        }
+        Thread.sleep(100)
+    }
+    return false
+}
