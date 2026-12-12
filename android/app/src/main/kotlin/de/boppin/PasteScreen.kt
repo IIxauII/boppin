@@ -4,6 +4,8 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -74,6 +76,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -120,6 +123,7 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
             liveBop = { bop -> liveBop(bop, api.liveLinks(bop.id)) },
             suggest = api::suggestions,
             text = saved.saveable("text") { mutableStateOf("") },
+            readBop = api::readBop,
         )
 }
 
@@ -134,6 +138,10 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
  * page arrives around it as it lands half out of the sleeve, where the page's own record takes over. It is drawn once,
  * above the Bop page while the page arrives and under the Paste box, and the sleeve is cut out of it, so it ends behind
  * the sleeve. The predictive back gesture from the Bop page shows the first screen at rest under it.
+ *
+ * A Claimed link's screen ([ClaimedLinkScreen]) comes over the first screen while its bop is read, and the record rises
+ * above it; the Receiver's Bop page arrives around the record as a paste's does. A refusal or Back takes the screen
+ * away again, over the first screen as it was left.
  */
 @Composable
 fun PasteScreen(box: PasteBox, settings: SettingsModel) {
@@ -149,6 +157,14 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // One record from the first screen into the sleeve, at one angle throughout, kept while Settings is open.
     val turntable = remember { Turntable() }
     val flight = remember { FlyingRecord(goal.place) }
+    val claimed = (state as? PasteBox.State.Waiting)?.claimed
+    val claimedScreen = remember { ClaimedLinkScreenMotion() }
+    // A Claimed link comes over whatever was open, as iOS rebuilds its stack: Settings and How to share go.
+    LaunchedEffect(claimed) {
+        if (claimed == null) return@LaunchedEffect
+        inSettings = false
+        howToShare = false
+    }
     if (slides) {
         LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }
         FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
@@ -179,6 +195,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 // With the page's going, not a frame later in the flight's effect: on a device that frame drew the
                 // record in the sleeve's place and no wordmark or box.
                 flight.restAfterTheBopPage()
+                claimedScreen.goneWithTheBopPage()
                 box.leftBopPage()
                 // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
                 settings.firstOpen.answer(yes = false)
@@ -205,6 +222,12 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // The Bop page's sleeve, in the safe area, once the page is laid out.
     var sleeve by remember { mutableStateOf<SleeveSizes.Place?>(null) }
     val previewingBack = backGesture != null
+    // Over the first screen from the Claimed link's opening until its Bop page has landed, or it is refused or left.
+    val receiving = claimed != null || made?.maker == false
+    LaunchedEffect(receiving) { claimedScreen.show(receiving, still = animationsOff(context)) }
+    val covered by remember { derivedStateOf { claimedScreen.covers } }
+    // The back gesture shows the first screen as it leads there, with no Claimed link's screen over it.
+    val claimedLinkScreenShown = covered && !previewingBack
     Box(Modifier.fillMaxSize()) {
         if (made != null) {
             val saved by settings.saved.musicApp.collectAsState()
@@ -241,7 +264,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 bopPageState.SaveableStateProvider(made.bop.id) {
                     BopPage(
                         made.bop,
-                        maker = true,
+                        maker = made.maker,
                         saved = saved?.id,
                         openSettings = { inSettings = true },
                         openHowToShare = { howToShare = true },
@@ -289,6 +312,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 val frame = { if (previewingBack) RecordFlight.Frame(layout.record, 1f) else flight.frame(placesNow) }
                 val wordsShown = waiting && recordStill && flight.goal == RecordGoal.Place.Waiting
                 FlyingRecordView(
+                    // Above the Claimed link's screen, as iOS draws it above the push.
+                    modifier = Modifier.zIndex(if (claimedLinkScreenShown) 2f else 0f),
                     frame = frame,
                     // A background, as boppin.de's fixed `.deck`: from the right on the first open.
                     slidIn = { recordIn.value },
@@ -299,7 +324,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                     TurningRecord(
                         waiting = waiting,
                         tellsTheWait = true,
-                        says = (state as? PasteBox.State.Waiting)?.takeIf { wordsShown }?.let { stringResource(it.says) },
+                        says = (state as? PasteBox.State.Waiting)?.takeIf { wordsShown }?.said(LocalResources.current),
                         label = loadedCover(if (previewingBack) null else goal.label),
                         turntable = turntable,
                         turns = !previewingBack,
@@ -313,8 +338,21 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                     text = if (previewingBack) "" else box.text,
                     layout = layout,
                     openSettings = { inSettings = true },
-                    modifier = Modifier.graphicsLayer { alpha = if (previewingBack) 1f else 1f - flight.pageAlpha() },
+                    modifier =
+                        Modifier
+                            .graphicsLayer { alpha = if (previewingBack) 1f else 1f - flight.pageAlpha() }
+                            // Under the Claimed link's screen, it is no part of what a screen reader reads.
+                            .then(if (claimedLinkScreenShown) Modifier.clearAndSetSemantics {} else Modifier),
                 )
+                if (claimedLinkScreenShown) {
+                    ClaimedLinkScreen(
+                        claimedScreen,
+                        safe = safe,
+                        // The Receiver's Bop page comes through it as it arrives, as through the first screen.
+                        pageAlpha = { flight.pageAlpha() },
+                        modifier = Modifier.zIndex(1f),
+                    )
+                }
             }
         }
     }
@@ -327,6 +365,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
  */
 @Composable
 private fun FlyingRecordView(
+    modifier: Modifier,
     frame: () -> RecordFlight.Frame,
     slidIn: () -> Float,
     width: Dp,
@@ -335,7 +374,7 @@ private fun FlyingRecordView(
     record: @Composable (Modifier) -> Unit,
 ) {
     Box(
-        Modifier
+        modifier
             .offset {
                 val place = frame().place
                 IntOffset((width + (place.x - width) * slidIn()).roundToPx(), place.y.roundToPx())
@@ -418,18 +457,90 @@ private class FlyingRecord(start: RecordGoal.Place) {
         if (BuildConfig.SCREENS_RUN) return elapsed.snapTo(total)
         elapsed.snapTo(0f)
         val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
-        // With animations off Compose would end the fade at once: it is a fade, not a motion, so it takes its time.
-        if (still) withContext(RealTime) { elapsed.animateTo(total, spec) } else elapsed.animateTo(total, spec)
-    }
-
-    private object RealTime : MotionDurationScale {
-        override val scaleFactor = 1f
+        elapsed.animate(total, spec, still)
     }
 
     private companion object {
         const val PAGE_FADE = 250f
         const val PAGE_FADE_STILL = 150f
     }
+}
+
+/**
+ * Animates to [to]; with animations off ([still]) on real time, as Compose would otherwise end at once a fade, which is
+ * no motion and takes its time.
+ */
+private suspend fun Animatable<Float, *>.animate(to: Float, spec: AnimationSpec<Float>, still: Boolean) {
+    if (still) withContext(RealTime) { animateTo(to, spec) } else animateTo(to, spec)
+}
+
+private object RealTime : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
+/**
+ * How much of the Claimed link's screen covers the first screen: it slides in from the right as a pushed screen does,
+ * and out again on a refusal or Back; with animations off it fades. None of it in a Screens run, where it is there or
+ * not.
+ */
+private class ClaimedLinkScreenMotion {
+    private val shown = Animatable(0f)
+
+    var still by mutableStateOf(false)
+        private set
+
+    val covers: Boolean get() = shown.value > 0f || shown.targetValue > 0f
+
+    /** 0 off the screen's right edge, 1 over the first screen. */
+    val fraction: Float get() = shown.value
+
+    suspend fun show(on: Boolean, still: Boolean) {
+        val to = if (on) 1f else 0f
+        if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
+        this.still = still
+        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else slideEasing), still)
+    }
+
+    /** Back from the Receiver's Bop page: the first screen at rest at once, as the page goes. */
+    suspend fun goneWithTheBopPage() = shown.snapTo(0f)
+
+    private companion object {
+        const val SLIDE = 350
+        const val FADE = 150
+    }
+}
+
+/**
+ * The Claimed link's screen: the page's ground over the whole window, the system bars' too, empty while the record
+ * waits. "Opening in …" is only told, by the record as the wait starts (#358).
+ */
+@Composable
+private fun ClaimedLinkScreen(
+    claimedScreen: ClaimedLinkScreenMotion,
+    safe: WindowInsets,
+    pageAlpha: () -> Float,
+    modifier: Modifier,
+) {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val left = safe.getLeft(density, direction)
+    val top = safe.getTop(density)
+    val right = safe.getRight(density, direction)
+    val bottom = safe.getBottom(density)
+    Box(
+        modifier
+            // Past the safe area the first screen keeps to, so the first screen shows nowhere around it.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top + bottom))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
+            }
+            .graphicsLayer {
+                if (claimedScreen.still) alpha = claimedScreen.fraction else translationX = (1f - claimedScreen.fraction) * size.width
+                alpha *= 1f - pageAlpha()
+            }
+            .background(MaterialTheme.colorScheme.background)
+            .testTag("claimed-link"),
+    )
 }
 
 /** The wordmark, the Settings gear, and the Paste box with what opens above it. */
@@ -467,8 +578,14 @@ private fun FirstScreenForeground(
         ) {
             val refused = state as? PasteBox.State.Refused
             if (refused != null) {
+                val context = LocalContext.current
+                // #305: it fades in, after a Claimed link's refusal once the record flying back is out of its way.
+                val noteIn = remember(refused) { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
+                LaunchedEffect(noteIn) {
+                    noteIn.animate(1f, tween(durationMillis = 220, delayMillis = if (refused.claimedLink) 250 else 0, easing = EaseOut), still = animationsOff(context))
+                }
                 // Scrolls where it doesn't fit, its end next to the box.
-                Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), reverseScrolling = true)) {
+                Box(Modifier.weight(1f, fill = false).graphicsLayer { alpha = noteIn.value }.verticalScroll(rememberScrollState(), reverseScrolling = true)) {
                     RefusalNote(refused.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain)
                 }
             } else {

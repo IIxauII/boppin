@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Which of the two claims on boppin.de's short links is on (AndroidManifest.xml): Android 15 brought leaving a query
+     out of a claim, and older Android ignores how it is written. -->
+<resources>
+    <bool name="claimLeavesAQueryOut">false</bool>
+    <bool name="claimTakesEveryQuery">true</bool>
+</resources>

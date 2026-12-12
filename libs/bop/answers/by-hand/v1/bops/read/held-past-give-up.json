@@ -1,5 +1,5 @@
 {
-  "byHand": "A read held past the boppin apps' give-up at 15 s, so a UI test sees a Claimed link's wait, with \"Opening in …\" when there is a Saved music app, end in the give-up and never in Auto-open. The stand-in holds it for holdSeconds. The bop is the saved known bop's, under a share ID no saved answer has, whose address names this answer.",
+  "byHand": "A read held past the boppin apps' give-up at 15 s, so a UI test sees a Claimed link's wait with a Saved music app end in the give-up and never in Auto-open. The stand-in holds it for holdSeconds. The bop is the saved known bop's, under a share ID no saved answer has, whose address names this answer.",
   "request": "GET /api/v1/bops/HeldLong",
   "country": "DE",
   "status": 200,
