@@ -300,7 +300,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 val places = { place: RecordGoal.Place ->
                     when (place) {
                         RecordGoal.Place.Rest -> layout.record
-                        RecordGoal.Place.Waiting -> RecordFlight.waiting(screen)
+                        RecordGoal.Place.Waiting -> RecordFlight.waiting(screen, claimedLink = claimed != null)
                         RecordGoal.Place.Sleeve -> RecordFlight.halfOut(sleeve ?: RecordFlight.sleeve(screen))
                     }
                 }

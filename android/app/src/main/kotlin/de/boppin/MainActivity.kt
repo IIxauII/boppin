@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
+        // No setIntent: nothing reads the intent again, and ActivityScenario follows the activity by the one it started.
         open(intent)
     }
 

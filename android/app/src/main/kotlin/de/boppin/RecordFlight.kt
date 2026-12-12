@@ -16,11 +16,16 @@ object RecordFlight {
     /**
      * Where the record waits: centred sideways, at the size it has in the sleeve, and at its height there where that
      * clears the first screen's top row. On a phone the sleeve is higher, where the record would cover the row's small
-     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve.
+     * wordmark: it waits just under the row, as on boppin.de, and the landing takes it up into the sleeve. A Claimed
+     * link's wait in two columns has "Opening in …" where the title will come ([title]), which the middle would cover:
+     * there the record waits in the sleeve itself, as iOS's does.
      */
-    fun waiting(screen: PasteScreenLayout.Screen): PasteScreenLayout.Record {
+    fun waiting(screen: PasteScreenLayout.Screen, claimedLink: Boolean = false): PasteScreenLayout.Record {
         val sleeve = sleeve(screen)
         val diameter = SleeveSizes.record(sleeve.side)
+        if (claimedLink && screen.width >= TWO_COLUMNS_FROM) {
+            return PasteScreenLayout.Record(x = sleeve.left + SleeveSizes.inset(sleeve.side), y = sleeve.top + SleeveSizes.inset(sleeve.side), diameter = diameter)
+        }
         val y = maxOf(sleeve.top + SleeveSizes.inset(sleeve.side), PasteScreenLayout.TOP_ROW + UNDER_THE_TOP_ROW)
         return PasteScreenLayout.Record(x = (screen.width - diameter) / 2, y = y, diameter = diameter)
     }
