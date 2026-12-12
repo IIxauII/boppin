@@ -63,6 +63,16 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "How to share",
+            why: """
+                Slide 1's title, scrolled up under the status bar so the words under the picture show above Next at \
+                the largest text size (run 48889204250). The same pass audits it in view at the top of the slide, \
+                where it passes; the slide has no navigation bar for `isUnderTheBar` to measure.
+                """,
+            onlyAtLargestText: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit

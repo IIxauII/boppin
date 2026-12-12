@@ -36,20 +36,15 @@ struct HowToShareSlide: View {
 
     var body: some View {
         Slide(title: Texts.howToShare) {
-            VStack(alignment: .leading, spacing: 32) {
-                VStack(alignment: .leading, spacing: 20) {
-                    Step(Texts.howToShareTapShare) { StepSymbol(name: "square.and.arrow.up") }
-                    Step(Texts.howToShareTapMore) { StepSymbol(name: "ellipsis") }
-                    Step(Texts.howToShareTapBoppin) {
-                        TurningRecord(playing: false).frame(width: 44, height: 44)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 20) {
+                ShareSheetPicture()
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(Texts.favoritesHeading)
-                        .scaledFont(size: 19, weight: .semibold, relativeTo: .title3)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(Texts.favoritesSteps)
+                    Text(Texts.howToShareLine)
                         .scaledFont(size: 17, relativeTo: .body)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(Texts.howToShareMore)
+                        .scaledFont(size: 15, relativeTo: .subheadline)
+                        .foregroundStyle(.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -129,38 +124,6 @@ private struct Slide<Content: View, Bottom: View>: View {
                 .frame(maxWidth: .infinity)
                 .background(Color(uiColor: .systemBackground))
         }
-    }
-}
-
-private struct Step<Icon: View>: View {
-    let text: LocalizedStringResource
-    let icon: Icon
-
-    init(_ text: LocalizedStringResource, @ViewBuilder icon: () -> Icon) {
-        self.text = text
-        self.icon = icon()
-    }
-
-    var body: some View {
-        HStack(spacing: 16) {
-            icon.accessibilityHidden(true)
-            Text(text)
-                .scaledFont(size: 17, relativeTo: .body)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-}
-
-/// Drawn as the share sheet draws its button, so the person knows it when they see it.
-private struct StepSymbol: View {
-    let name: String
-
-    var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 18, weight: .medium))
-            .frame(width: 44, height: 44)
-            .overlay(Circle().strokeBorder(Color.lineStrong))
     }
 }
 

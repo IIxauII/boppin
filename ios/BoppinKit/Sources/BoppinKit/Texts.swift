@@ -48,11 +48,12 @@ public enum Texts {
     public static var sourceCode: LocalizedStringResource { text("sourceCode") }
     public static var version: LocalizedStringResource { text("version") }
     public static var howToShare: LocalizedStringResource { text("howToShare") }
-    public static var howToShareTapShare: LocalizedStringResource { text("howToShareTapShare") }
-    public static var howToShareTapMore: LocalizedStringResource { text("howToShareTapMore") }
-    public static var howToShareTapBoppin: LocalizedStringResource { text("howToShareTapBoppin") }
-    public static var favoritesHeading: LocalizedStringResource { text("favoritesHeading") }
-    public static var favoritesSteps: LocalizedStringResource { text("favoritesSteps") }
+    public static var howToShareLine: LocalizedStringResource { text("howToShareLine") }
+    public static var howToShareMore: LocalizedStringResource { text("howToShareMore") }
+    // The texts the texts script writes into each action's Info.plist, so How to share names an action as the share
+    // sheet does.
+    public static var shareBoppinLinkTitle: LocalizedStringResource { text("shareBoppinLinkTitle") }
+    public static var openInBoppinTitle: LocalizedStringResource { text("openInBoppinTitle") }
     public static var next: LocalizedStringResource { text("next") }
     public static var done: LocalizedStringResource { text("done") }
     public static var whereLinksOpen: LocalizedStringResource { text("whereLinksOpen") }
@@ -62,6 +63,12 @@ public enum Texts {
 
     public static func nextTimeQuestion(_ musicApp: String, locale: Locale = .current) -> String {
         string("nextTimeQuestion", locale: locale, [musicApp])
+    }
+
+    /// What How to share's picture of the share sheet shows, for VoiceOver.
+    public static func howToSharePicture(locale: Locale = .current) -> String {
+        // The values in the order of their names, as the String Catalog numbers them.
+        string("howToSharePicture", locale: locale, [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
     }
 
     public static func openingIn(_ musicApp: String, locale: Locale = .current) -> String {

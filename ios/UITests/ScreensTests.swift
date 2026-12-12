@@ -9,8 +9,8 @@ import XCTest
 /// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
 /// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
 /// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
-/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
-/// Share card only: a test of any other screen, or of a system screen, starts with
+/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page, the Share
+/// card and slide 1 of the First-open slides only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -323,9 +323,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func launchShareCard(_ arguments: [String], in language: ListingLanguage?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments
-        if let language {
-            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
-        }
+        app.launchArguments += language?.launchArguments ?? []
         app.launch()
         return app
     }
@@ -404,14 +402,27 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
-    /// in a Screens run starts past the slides (`BoppinApp`).
+    /// in a Screens run starts past the slides (`BoppinApp`). The largest text size pass takes slide 1 alone, the
+    /// longest of the two.
     @MainActor func testTheFirstOpenSlides() throws {
-        try XCTSkipIf(largestText, "The first-open slides are left out of the largest text size pass")
-        let app = XCUIApplication()
-        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
-        app.launch()
+        let app = firstOpen()
         XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
+        let more = app.staticTexts["Don't see boppin? Tap More."]
+        XCTAssertTrue(app.staticTexts["Share a song, then tap boppin."].exists && more.exists, "slide 1 without its words")
         capture("first-open-how-to-share", of: app)
+        if largestText {
+            // The words are below the fold at this size, and the audit sees only what is on screen. Never compared,
+            // so a swipe's glide is fine here.
+            let next = app.buttons["Next"]
+            for _ in 1...6 where more.frame.maxY > next.frame.minY {
+                app.swipeUp()
+            }
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertLessThanOrEqual(more.frame.maxY, next.frame.minY, "the words don't scroll into view above Next")
+            capture("first-open-how-to-share-words", of: app)
+            return
+        }
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
         // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
@@ -426,6 +437,30 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+    }
+
+    /// Slide 1 in German, naming the actions as the share sheet does: looked at, never compared.
+    @MainActor func testHowToShareInGerman() throws {
+        try XCTSkipIf(largestText, "How to share in German is left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "How to share in German is looked at in light alone")
+        let app = firstOpen(in: .german)
+        XCTAssertTrue(app.staticTexts["So teilst du"].appears(within: 10), "no slide 1 in German")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "boppin-Link teilen und In boppin öffnen").exists, "slide 1's picture isn't described in German")
+        XCTAssertTrue(app.staticTexts["Kein boppin zu sehen? Tippe auf Mehr."].exists, "slide 1 without its words in German")
+        lookAt("first-open-how-to-share-de")
+    }
+
+    /// Slide 1's picture of the share sheet, read as one image whose description names the two actions.
+    @MainActor private func shareSheetPicture(in app: XCUIApplication, saying actions: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", actions)).firstMatch
+    }
+
+    @MainActor private func firstOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        app.launchArguments += language?.launchArguments ?? []
+        app.launch()
+        return app
     }
 
     /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
@@ -666,7 +701,7 @@ final class ScreensTests: XCTestCase {
     /// The boppin app in the language the store listing shows, with no status bar (`BoppinApp`).
     @MainActor private func listingApp(in language: ListingLanguage) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        app.launchArguments = language.launchArguments
         app.launchEnvironment["BOPPIN_NO_STATUS_BAR"] = "YES"
         return app
     }
@@ -720,7 +755,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(app.staticTexts["Keep boppin at the front"].exists, "slide 1 without Favorites")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
@@ -825,8 +860,8 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
-    /// nor audited.
+    /// Takes a screen that isn't boppin's own, such as the system's share sheet, or one of boppin's in its second
+    /// language, whose English is compared and audited, to be looked at, never compared nor audited.
     @MainActor private func lookAt(_ screen: String) {
         take(screen, into: "LOOKED_AT_DIR")
     }
@@ -850,6 +885,9 @@ private struct ListingLanguage {
     let moreApps: String
     /// Tidal's row, the first behind More apps.
     let tidalSearch: String
+
+    /// Launches the boppin app in this language.
+    var launchArguments: [String] { ["-AppleLanguages", "(\(code))", "-AppleLocale", locale] }
 
     static let english = ListingLanguage(code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search")
     static let german = ListingLanguage(code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen")
