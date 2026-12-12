@@ -1,7 +1,7 @@
 # THROWAWAY for #314, on the branch film/ios-claimed-link-314 only, never merged: films a Claimed link's wait,
 # landing and refusal in the boppin app on a simulator, one video a scene (ios/UITests/FilmTests.swift), first as
 # the simulator boots, then with Reduce Motion on. Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record
-# turns and moves. The app talks to the stand-in. The agent makes sheets of frames from the videos where it works.
+# turns and moves. The app talks to the stand-in. A Linux job lays out frames and makes GIFs of the videos.
 name: Prototype film of a Claimed link
 
 on:
@@ -122,3 +122,35 @@ jobs:
         with:
           name: film-claimed-link
           path: out/
+
+  # On Linux, no Mac runner held: each video's frames side by side, for the agent, which can't play a video, and a
+  # GIF of each for the PR.
+  sheets:
+    needs: film
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: film-claimed-link
+          path: out
+
+      - name: Frames side by side, and a GIF of each video
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p sheets
+          for video in out/videos/*.mp4; do
+            name="$(basename "$video" .mp4)"
+            seconds="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$video")"
+            fps="$(echo "48 / $seconds" | bc -l)"
+            ffmpeg -v error -i "$video" -vf "fps=$fps,scale=200:-1,drawtext=text='%{pts\:hms}':x=4:y=4:fontsize=14:fontcolor=red,tile=8x6" -frames:v 1 "sheets/$name.png"
+            ffmpeg -v error -i "$video" -vf "fps=15,scale=300:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" "sheets/$name.gif"
+          done
+          ls -la sheets
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: film-claimed-link-sheets
+          path: sheets/
