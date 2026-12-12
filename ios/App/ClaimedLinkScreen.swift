@@ -55,10 +55,9 @@ extension View {
     Task { await pasteBox.open(opening) }
 }
 
-/// A Claimed link opened for a Receiver. While the bop is read, the first screen's record waits above the navigation
-/// where this screen's sleeve will be (`PasteScreen`), with "Opening in …" where the song's title will come when there
-/// is a Saved music app to Auto-open. Then the Receiver's Bop page grows around it in this screen, and stays in boppin
-/// after Auto-open. A refusal shows on the first screen.
+/// A Claimed link opened for a Receiver. While the bop is read, the first screen's record waits alone above the
+/// navigation where this screen's sleeve will be (`PasteScreen`). Then the Receiver's Bop page grows around it in this
+/// screen, and stays in boppin after Auto-open. A refusal shows on the first screen.
 struct ClaimedLinkScreen: View {
     let opening: ClaimedLinkOpening
 
@@ -67,19 +66,16 @@ struct ClaimedLinkScreen: View {
             if let page = opening.state.bopPage {
                 BopPage(liveBop: page, maker: false, landing: true)
             } else {
-                Reading(musicApp: opening.savedMusicApp?.name)
+                Reading()
             }
         }
         .navigationBarTitleDisplayMode(.inline)
     }
 }
 
-/// Laid out as the Bop page it becomes, its sleeve's place left empty for the record that waits above the navigation,
-/// and "Opening in …" at the left edge of where the title will come. VoiceOver is told the wait's words by the
-/// first screen (`PasteBox.told`).
+/// Laid out as the Bop page it becomes, its sleeve's place left empty for the record that waits above the navigation.
+/// "Opening in …" is never drawn (#358): VoiceOver is told the wait's words by the first screen (`PasteBox.told`).
 private struct Reading: View {
-    let musicApp: String?
-
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -87,13 +83,6 @@ private struct Reading: View {
                     .aspectRatio(1, contentMode: .fit)
                     .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
                     .padding(.bottom, 28)
-                if let musicApp {
-                    Text(Texts.openingIn(musicApp))
-                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                        .foregroundStyle(.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 28)

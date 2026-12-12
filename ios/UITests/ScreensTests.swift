@@ -550,20 +550,20 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page after the wait")
     }
 
-    /// With Deezer saved, "Opening in Deezer" sits where the song's title will come while the read is held, here past
-    /// the give-up at 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer is never
-    /// Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with Try again.
-    @MainActor func testAClaimedLinksWaitSaysWhereItOpensAndGivesUpAt15s() throws {
+    /// With Deezer saved the wait looks as it does without, "Opening in Deezer" only told to VoiceOver (#358). The read
+    /// is held past the give-up at 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer
+    /// is never Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with
+    /// Try again.
+    @MainActor func testAClaimedLinksWaitWithASavedMusicAppGivesUpAt15s() throws {
         try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
         saveDeezer(in: app)
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
-        Thread.sleep(forTimeInterval: 2)
-        capture("claimed-link-waiting-opening-in", of: app)
         if picturesOnly { return }
-        XCTAssertTrue(app.staticTexts["Opening in Deezer"].exists, "no \"Opening in Deezer\" while the bop is read")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(app.staticTexts["Opening in Deezer"].exists, "\"Opening in Deezer\" drawn while the bop is read")
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
         XCTAssertTrue(notAnswering.appears(within: 20), "the Claimed link's wait didn't give up at 15 s")
@@ -590,7 +590,6 @@ final class ScreensTests: XCTestCase {
         }
 
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
-        XCTAssertTrue(app.staticTexts["Opening in Deezer"].appears(within: 10), "no \"Opening in Deezer\" while the bop is read")
         XCTAssertTrue(safari.hasLaunched(within: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: 10), "the Bop page didn't stay in boppin after Auto-open")
