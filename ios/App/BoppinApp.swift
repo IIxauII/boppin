@@ -50,7 +50,8 @@ struct BoppinApp: App {
     /// another test's screen; the slides' own test launches with `BOPPIN_FIRST_OPEN=YES` to start as a new person.
     private static func firstOpenAtLaunch(saved: SavedMusicApp) -> FirstOpen {
         let firstOpen = FirstOpen(saved: saved)
-        if BuildSettings.main.screensRun {
+        // FILM (#314, throwaway): past the slides in the film's build too.
+        if BuildSettings.main.screensRun || true {
             firstOpen.reset(asNew: ProcessInfo.processInfo.environment["BOPPIN_FIRST_OPEN"] == "YES")
         }
         return firstOpen

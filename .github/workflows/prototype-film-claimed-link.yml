@@ -1,0 +1,124 @@
+# THROWAWAY for #314, on the branch film/ios-claimed-link-314 only, never merged: films a Claimed link's wait,
+# landing and refusal in the boppin app on a simulator, one video a scene (ios/UITests/FilmTests.swift), first as
+# the simulator boots, then with Reduce Motion on. Not a Screens run: BOPPIN_SCREENS_RUN stays NO, so the record
+# turns and moves. The app talks to the stand-in. The agent makes sheets of frames from the videos where it works.
+name: Prototype film of a Claimed link
+
+on:
+  push:
+    branches: [film/ios-claimed-link-314]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototype-film-claimed-link
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_USE_VERSIONS_HOST: "false"
+  MISE_USE_VERSIONS_HOST_TRACK: "false"
+
+jobs:
+  film:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVICE: iPhone 17
+      RUNTIME: iOS 27.2
+      STAND_IN: http://localhost:8787
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: node
+
+      - name: Start the stand-in server
+        run: |
+          mkdir -p "$OUT/videos"
+          git rev-parse HEAD > "$OUT/commit.txt"
+          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
+          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+
+      - name: Build the boppin app and its UI tests
+        run: >-
+          xcodebuild build-for-testing
+          -project ios/Boppin.xcodeproj
+          -scheme Boppin
+          -configuration Debug
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath "$RUNNER_TEMP/DerivedData"
+          BOPPIN_API_BASE="$STAND_IN"
+          SWIFT_OPTIMIZATION_LEVEL=-O
+          > "$OUT/build.log" 2>&1 || { tail -50 "$OUT/build.log"; exit 1; }
+
+      - name: Boot the simulator
+        run: |
+          xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
+          runtime="$(jq -r --arg name "$RUNTIME" --arg device "$DEVICE" \
+            '[.runtimes[] | select(.name == $name and .isAvailable and any(.supportedDeviceTypes[]?; .name == $device))][0].identifier // empty' \
+            "$RUNNER_TEMP/runtimes.json")"
+          [ -n "$runtime" ] || { echo "::error::No $RUNTIME simulator for the $DEVICE on this runner"; exit 1; }
+          udid="$(xcrun simctl create boppin-film "$DEVICE" "$runtime")"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance light
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Film the scenes
+        timeout-minutes: 8
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          film() {
+            local name="$1" test="$2"
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/videos/$name.mp4" > /dev/null 2>&1 &
+            local recording=$!
+            sleep 1
+            xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$UDID" \
+              -only-testing:"UITests/FilmTests/$test" > "$OUT/$name.log" 2>&1 || echo "::warning::$name failed"
+            kill -INT "$recording"
+            wait "$recording" || true
+          }
+          film 1-warm-landing testWarmLanding
+          film 2-cold-landing testColdLanding
+          film 3-refused-at-once testRefusedAtOnce
+          film 4-missing-bop testMissingBop
+          film 5-back-during-the-wait testBackDuringTheWait
+
+      - name: Film with Reduce Motion
+        if: ${{ !cancelled() }}
+        timeout-minutes: 6
+        run: |
+          xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES
+          xcrun simctl shutdown "$UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          film() {
+            local name="$1" test="$2"
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/videos/$name.mp4" > /dev/null 2>&1 &
+            local recording=$!
+            sleep 1
+            xcodebuild test-without-building -xctestrun "$xctestrun" -destination "id=$UDID" \
+              -only-testing:"UITests/FilmTests/$test" > "$OUT/$name.log" 2>&1 || echo "::warning::$name failed"
+            kill -INT "$recording"
+            wait "$recording" || true
+          }
+          film 6-reduce-motion-warm-landing testWarmLanding
+          film 7-reduce-motion-refused-at-once testRefusedAtOnce
+
+      - name: Save the videos to the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: film-claimed-link
+          path: out/

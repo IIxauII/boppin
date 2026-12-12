@@ -14,8 +14,8 @@ extension View {
         .task {
             // A UI test's own hand-over relaunches the boppin app: a Screens run's test opens a Claimed link warm by
             // launching with it in `BOPPIN_OPENS_LATER`, which the running app opens 3 s after launch.
-            guard BuildSettings.main.screensRun,
-                  let later = ProcessInfo.processInfo.environment["BOPPIN_OPENS_LATER"].flatMap(URL.init(string:)) else { return }
+            // FILM (#314, throwaway): any build, so the film's build that moves opens a link warm too.
+            guard let later = ProcessInfo.processInfo.environment["BOPPIN_OPENS_LATER"].flatMap(URL.init(string:)) else { return }
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             openAddress(later, pasteBox: pasteBox, saved: saved)
