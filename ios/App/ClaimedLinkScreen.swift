@@ -27,7 +27,8 @@ extension View {
     func showsClaimedLinks(_ box: PasteBox, presented: Binding<ClaimedLinkOpening?>, fadingOut: Bool) -> some View {
         let shown = presented.wrappedValue
         return navigationDestination(isPresented: Binding(get: { shown != nil }, set: { open in
-            guard !open, let shown else { return }
+            // A stack an arrival replaced may report its screen gone while a newer link's is pushed.
+            guard !open, let shown, presented.wrappedValue === shown else { return }
             presented.wrappedValue = nil
             box.closedClaimedLink(shown)
         })) {
