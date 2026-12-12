@@ -5,8 +5,10 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 private let rickAstley = "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
+private let cover = URL(string: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673")!
+private let coverBytes = Data([0xFF, 0xD8, 0xFF, 0xE0])
 /// What the saved answer `new-song.json` hands over.
-private let made = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley")
+private let made = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: "Never Gonna Give You Up", artist: "Rick Astley", cover: cover)
 private let notAnswering = Refusal(code: "musicAppNotAnswering", canRetry: true)
 
 private actor Sent {
@@ -65,6 +67,59 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     }
     #expect(handOver.title == "Never Gonna Give You Up")
     #expect(handOver.artist == "Rick Astley")
+    #expect(handOver.cover == cover)
+}
+
+// Messages sends the Second share sheet's link metadata as it is, never boppin.de's preview: the cover goes only if
+// it is in there.
+@Test @MainActor func theSecondShareSheetGetsTheCoverThatArrivesWithinASecond() async throws {
+    let moments = Moments()
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { url in
+        #expect(url == cover)
+        try await moments.sleep(.milliseconds(400))
+        return coverBytes
+    })
+    let picture = Task { await card.cover(of: made) }
+    #expect(await eventually { moments.waiting == [.milliseconds(400), .seconds(1)] })
+
+    moments.pass(to: .milliseconds(400))
+    #expect(await picture.value == coverBytes)
+    #expect(await eventually { moments.waiting.isEmpty })
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor func aCoverLaterThanASecondIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
+    let moments = Moments()
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
+        try await Task.detached { try await moments.sleep(.seconds(3)) }.value
+        return coverBytes
+    })
+    let picture = Task { await card.cover(of: made) }
+    #expect(await eventually { moments.waiting == [.seconds(1), .seconds(3)] })
+
+    moments.pass(to: .milliseconds(999))
+    #expect(moments.waiting == [.seconds(1), .seconds(3)])
+    moments.pass(to: .seconds(1))
+    #expect(await picture.value == nil)
+    #expect(moments.waiting == [.seconds(3)])
+    moments.pass(to: .seconds(3))
+}
+
+@Test(.timeLimit(.minutes(1))) @MainActor func aCoverThatFailsIsLeftOutAtOnce() async throws {
+    let moments = Moments()
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
+        throw URLError(.cannotConnectToHost)
+    })
+    // Moments never passes: a wait for the second would never end.
+    #expect(await card.cover(of: made) == nil)
+}
+
+@Test @MainActor func aBopWithNoCoverDownloadsNothing() async throws {
+    let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), fetchCover: { url in
+        Issue.record("downloaded \(url)")
+        return coverBytes
+    })
+    let noCover = ShareCard.HandOver(link: made.link, title: made.title, artist: made.artist)
+    #expect(await card.cover(of: noCover) == nil)
 }
 
 @Test(arguments: [

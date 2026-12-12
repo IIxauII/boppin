@@ -171,7 +171,7 @@ The small card of boppin's own that the Share entry and Share boppin link show a
 _Avoid_: Share screen, share sheet (for boppin's own card), popup
 
 **Second share sheet**:
-The system share sheet that takes the Share card's place once the bop is made, holding the short link alone, its header naming the song.
+The system share sheet that takes the Share card's place once the bop is made, holding the short link alone, its header naming the song, with the song's cover for a chat's preview when it comes in time.
 _Avoid_: Re-share sheet, hand-off sheet
 
 **First-open slides**:

@@ -77,7 +77,7 @@ enum BopWait {
 
 /// The request's answer, handed from its own task to whoever waits: a wait cancelled before the answer ends at once,
 /// with nil.
-private final class Answer<Outcome: Sendable>: Sendable {
+final class Answer<Outcome: Sendable>: Sendable {
     private enum Held {
         case nothing
         case waiting(CheckedContinuation<Outcome?, Never>)
