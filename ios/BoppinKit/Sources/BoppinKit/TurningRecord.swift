@@ -4,28 +4,34 @@ import SwiftUI
 /// boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
 /// glints under a still sheen as it turns. It turns slowly, fast while `playing`, fastest while `waiting`, and a tap
 /// sets it turning fast or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion. On
-/// a Bop page its label is the cover. Here, not in the boppin app, because the Share card shows it too.
+/// a Bop page its label is the cover. Here, not in the boppin app, because the Share card shows it too. Given a
+/// `turntable`, it turns on that one, so a record that takes over from another keeps its angle.
 public struct TurningRecord: View {
     let playing: Bool
     let waiting: Bool
     var label: Image?
-    @State private var turntable = Turntable()
+    private let shared: Turntable?
+    @State private var own = Turntable()
     @State private var tapped = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(playing: Bool, waiting: Bool = false, label: Image? = nil) {
+    public init(playing: Bool, waiting: Bool = false, label: Image? = nil, turntable: Turntable? = nil) {
         self.playing = playing
         self.waiting = waiting
         self.label = label
+        shared = turntable
     }
+
+    private var turntable: Turntable { shared ?? own }
 
     public var body: some View {
         Group {
-            if BuildSettings.main.screensRun || reduceMotion {
+            let goal = Turntable.turnsPerMinute(waiting: waiting, tapped: playing || tapped, reduceMotion: reduceMotion)
+            if BuildSettings.main.screensRun || goal == 0 {
                 RecordFace(degrees: 0, label: label)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
-                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: Turntable.turnsPerMinute(waiting: waiting, tapped: playing || tapped)), label: label)
+                    RecordFace(degrees: turntable.angle(at: timeline.date, goal: goal), label: label)
                 }
             }
         }

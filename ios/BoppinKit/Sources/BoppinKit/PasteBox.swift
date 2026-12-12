@@ -60,6 +60,9 @@ public final class PasteBox {
     public private(set) var told: [Told] = []
     /// Counts what arrived from outside the box (`arrived(_:)`), so the Paste screen starts afresh on each.
     public private(set) var arrivals = 0
+    /// The cover the record shows as its label, nil for boppin's own: a picked Suggestion's from the pick, a pasted
+    /// link's once its bop lands. A refusal takes it off again.
+    public private(set) var label: URL?
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
@@ -68,6 +71,8 @@ public final class PasteBox {
     private let pause: Duration
     /// The text of the paste a refusal answered, for Try again; never logged.
     private var refusedPaste: String?
+    /// The cover of the Suggestion a refusal answered, the label again on Try again.
+    private var refusedCover: URL?
     /// The words `panel`'s songs or none-found note are for.
     private var answeredWords: String?
     private var asking: (words: String, task: Task<Void, Never>)?
@@ -171,9 +176,9 @@ public final class PasteBox {
     }
 
     /// A Suggestion, or the "Bop this link" row: its link is pasted, and the Maker lands on its Bop page. The box keeps
-    /// the typed words, through the wait and a refusal.
-    public func pick(_ link: String) async {
-        await bop(link)
+    /// the typed words, through the wait and a refusal; a Suggestion's `cover` is the record's label while it waits.
+    public func pick(_ link: String, cover: URL? = nil) async {
+        await bop(link, cover: cover)
     }
 
     /// Text from outside the box, such as Open in boppin's `PasteAddress`, taken as a paste whatever the box was
@@ -184,7 +189,9 @@ public final class PasteBox {
         textFromOutside = pasted
         text = pasted
         state = .ready
+        label = nil
         refusedPaste = nil
+        refusedCover = nil
         pastes += 1
         waiting?.cancel()
         waiting = nil
@@ -199,7 +206,7 @@ public final class PasteBox {
     /// The wait again, from the start, with the paste or the pick that was refused.
     public func tryAgain() async {
         guard canTryAgain, let paste = refusedPaste else { return }
-        await bop(paste)
+        await bop(paste, cover: refusedCover)
     }
 
     /// Back from the Bop page: the box is ready for the next paste. Only from a Bop page: the stack an arrival replaces
@@ -208,6 +215,7 @@ public final class PasteBox {
         guard state.made != nil else { return }
         text = ""
         state = .ready
+        label = nil
         show(.none)
     }
 
@@ -245,10 +253,11 @@ public final class PasteBox {
         await task.value
     }
 
-    private func bop(_ paste: String) async {
+    private func bop(_ paste: String, cover: URL? = nil) async {
         guard state != .bopping else { return }
         show(.none)
         state = .bopping
+        label = cover
         told.append(.bopping)
         pastes += 1
         let sent = pastes
@@ -265,9 +274,13 @@ public final class PasteBox {
         switch outcome {
         case .made(let bop, let looking):
             refusedPaste = nil
+            refusedCover = nil
+            label = cover ?? bop.cover
             state = .made(bop, looking: looking)
         case .refused(let refusal):
             refusedPaste = paste
+            refusedCover = cover
+            label = nil
             state = .refused(refusal)
             told.append(.refused(refusal))
         }

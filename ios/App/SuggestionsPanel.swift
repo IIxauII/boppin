@@ -7,7 +7,8 @@ import UIKit
 /// dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
-    let pick: (String) -> Void
+    /// The link to paste, and a Suggestion's cover for the record's label.
+    let pick: (String, URL?) -> Void
 
     var body: some View {
         Group {
@@ -18,7 +19,7 @@ struct SuggestionsPanel: View {
                 rows {
                     ForEach(Array(PasteScreenLayout.drawnUpward(songs).enumerated()), id: \.element) { drawn in
                         let song = drawn.element
-                        RowButton(action: { pick(song.link) }) {
+                        RowButton(action: { pick(song.link, song.cover) }) {
                             Cover(url: song.cover)
                             RowText(title: song.title, artist: song.artist, album: song.album)
                         }
@@ -27,7 +28,7 @@ struct SuggestionsPanel: View {
                 }
             case .linkRow(let link, let isrc):
                 rows {
-                    RowButton(action: { pick(link) }) {
+                    RowButton(action: { pick(link, nil) }) {
                         Image(systemName: "link")
                             .scaledFont(size: 18, weight: .semibold, relativeTo: .body)
                             .frame(width: 44, height: 44)
