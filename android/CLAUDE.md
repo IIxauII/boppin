@@ -89,7 +89,7 @@ animations on and off, on the phone and on the tablet. Its head says what it run
 scene there.
 
 - Its files: `gh run download <run-id> -n android-recordings-phone -D <folder>` (or `-wide`) holds the
-  clips in `recordings/`, one per scene. Link the ones the PR shows from the `screenshots` branch, as for
-  Screens.
+  clips in `recordings/`, one per scene, each beside a picture of its frames. Link the ones the PR shows from
+  the `screenshots` branch, as for Screens.
 
 Paths in this folder's code, comments and docs are relative to `android/`.

@@ -210,7 +210,12 @@ jobs:
       - name: Lay out each clip's frames
         if: always() && steps.record.outcome != 'skipped'
         run: |
-          command -v ffmpeg > /dev/null || { echo "::notice title=Recordings::No ffmpeg on this runner: no frame sheets"; exit 0; }
+          # The runner's image has no ffmpeg: Ubuntu's is installed, and if it won't install, the sheets are left out,
+          # not the job.
+          if ! command -v ffmpeg > /dev/null; then
+            sudo apt-get update -q > /dev/null && sudo apt-get install -y -q --no-install-recommends ffmpeg > /dev/null \
+              || { echo "::notice title=Recordings::ffmpeg didn't install: no frame sheets"; exit 0; }
+          fi
           for clip in "$OUT"/recordings/*.mp4; do
             [ -e "$clip" ] || continue
             ffmpeg -loglevel error -i "$clip" -vf "fps=6,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" || true

@@ -2,13 +2,15 @@ package de.boppin
 
 import android.os.ParcelFileDescriptor
 import android.provider.Settings
-import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -33,9 +35,11 @@ annotation class Recording
  * with animations on and off, on a phone and on a tablet; the tablet films only the scenes marked [WideWindow]. Other runs
  * skip them: they take no picture and check nothing a Screens test doesn't.
  *
- * The pauses are for whoever watches: a second of the screen before a step, and the end held a while.
+ * No Compose test rule: it runs the boppin app's frames on its own clock, which moves only while the test waits for
+ * Compose to idle, and a turning record never idles. The scenes go through the screen as a person would, with UiAutomator,
+ * and the boppin app keeps time itself. The pauses are for whoever watches: a second of the screen before a step, and
+ * the end held a while.
  */
-@OptIn(ExperimentalTestApi::class)
 @Recording
 @RunWith(AndroidJUnit4::class)
 class RecordingsTest {
@@ -46,21 +50,29 @@ class RecordingsTest {
     val pastTheSlides = PastTheSlides()
 
     @get:Rule(order = 2)
-    val compose = createAndroidComposeRule<MainActivity>()
+    val app = ActivityScenarioRule(MainActivity::class.java)
 
     @get:Rule(order = 3)
     val camera = filmed.camera
 
+    private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
+
+    /** UiAutomator waits for the screen to settle before each step, which a turning record never does. */
+    @Before
+    fun noWaitForTheScreenToSettle() {
+        Configurator.getInstance().waitForIdleTimeout = 0
+    }
 
     /** The rise, the wait and the landing: the bop comes after 3 s. In two columns it lands in the left column's sleeve. */
     @Test
     @WideWindow
     fun theRiseAndTheLanding() {
         Thread.sleep(1_000)
-        compose.paste("bop/v1/bops/answers-after-3-s")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), ANSWER_TIMEOUT_MILLIS)
+        paste("bop/v1/bops/answers-after-3-s")
+        waitFor(By.desc("Copy link"))
         Thread.sleep(3_000)
     }
 
@@ -68,8 +80,8 @@ class RecordingsTest {
     @Test
     fun aRefusal() {
         Thread.sleep(1_000)
-        compose.paste("paste/v1/bops/refused-after-3-s")
-        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
+        paste("paste/v1/bops/refused-after-3-s")
+        waitFor(By.text("Try again"))
         Thread.sleep(3_000)
     }
 
@@ -77,11 +89,11 @@ class RecordingsTest {
     @Test
     fun backDuringAWait() {
         Thread.sleep(1_000)
-        compose.paste("bop/v1/bops/answers-after-20-s")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        paste("bop/v1/bops/answers-after-20-s")
+        waitFor(By.desc("bopping"))
         Thread.sleep(1_500)
-        shell("input keyevent KEYCODE_BACK")
-        compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
+        device.pressBack()
+        assertTrue("the wait went on after Back", device.wait(Until.gone(By.desc("bopping")), 5_000))
         Thread.sleep(3_000)
     }
 
@@ -91,16 +103,34 @@ class RecordingsTest {
      */
     @Test
     fun backFromTheBopPage() {
-        compose.paste("bop/v1/bops/new-song")
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), ANSWER_TIMEOUT_MILLIS)
+        paste("bop/v1/bops/new-song")
+        waitFor(By.desc("Copy link"))
         Thread.sleep(2_000)
-        val screen = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics
-        val y = screen.heightPixels / 2
-        shell("input touchscreen swipe 1 $y ${screen.widthPixels * 2 / 3} $y 1500")
-        compose.waitForIdle()
-        if (compose.onAllNodes(hasTestTag("paste-box")).fetchSemanticsNodes().isEmpty()) shell("input keyevent KEYCODE_BACK")
-        compose.waitUntilAtLeastOneExists(hasTestTag("paste-box"), 5_000)
+        val y = device.displayHeight / 2
+        // 5 ms a step: 1.5 s across two thirds of the screen.
+        device.swipe(1, y, device.displayWidth * 2 / 3, y, 300)
+        if (!device.wait(Until.hasObject(PASTE_BOX), 2_000)) device.pressBack()
+        waitFor(PASTE_BOX)
         Thread.sleep(2_000)
+    }
+
+    /**
+     * Taps the Paste box, so the keyboard comes up as for a person, then sets its text to a link that names the
+     * stand-in's answer (`../tools/stand-in/`) in one edit, which the box reads as a paste.
+     */
+    private fun paste(answer: String) {
+        waitFor(PASTE_BOX).click()
+        Thread.sleep(1_000)
+        // Found again: the keyboard has moved the box, and the first one found may be stale.
+        waitFor(PASTE_BOX).text = "https://stand-in.test/$answer"
+    }
+
+    private fun waitFor(selector: BySelector) =
+        checkNotNull(device.wait(Until.findObject(selector), ANSWER_TIMEOUT_MILLIS)) { "$selector didn't show in ${ANSWER_TIMEOUT_MILLIS / 1000} s" }
+
+    private companion object {
+        /** The only text field on the first screen. */
+        val PASTE_BOX: BySelector = By.clazz("android.widget.EditText")
     }
 }
 
