@@ -4,19 +4,22 @@ import android.app.Activity
 import android.os.Bundle
 import android.text.method.LinkMovementMethod
 import android.text.util.Linkify
+import android.view.ViewGroup
 import android.widget.TextView
 
 /** A chat with one message, the Claimed link in [LINK]: a tap on it starts it as a URLSpan does, from the chat's screen. */
 class ChatStandIn : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // As big as the message alone: UiAutomator taps a view's middle, which must be on the link.
         setContentView(
             TextView(this).apply {
                 text = intent.getStringExtra(LINK)
-                textSize = 24f
+                textSize = 18f
                 Linkify.addLinks(this, Linkify.WEB_URLS)
                 movementMethod = LinkMovementMethod.getInstance()
             },
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
         )
     }
 
