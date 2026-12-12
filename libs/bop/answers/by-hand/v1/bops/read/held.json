@@ -1,5 +1,5 @@
 {
-  "byHand": "A read the Worker answers in moments, held so a UI test sees a Claimed link's wait in the boppin app: the record waiting, with \"Opening in …\" when there is a Saved music app. The stand-in holds it for holdSeconds, under the wait's give-up at 15 s. The bop is the saved known bop's, under a share ID no saved answer has, whose address names this answer.",
+  "byHand": "A read the Worker answers in moments, held so a UI test sees a Claimed link's wait in the boppin app: the record waiting alone, with or without a Saved music app. The stand-in holds it for holdSeconds, under the wait's give-up at 15 s. The bop is the saved known bop's, under a share ID no saved answer has, whose address names this answer.",
   "request": "GET /api/v1/bops/HeldRead",
   "country": "DE",
   "status": 200,

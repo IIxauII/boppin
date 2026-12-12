@@ -20,6 +20,18 @@ object Wait {
     fun says(takingAWhile: Boolean): Int = if (takingAWhile) R.string.takingAWhile else R.string.pasteBoxBopping
 
     /**
+     * A Claimed link's wait asks no music app (#296): "Opening in …" from the start where there is a Saved music app to
+     * open, "bopping" where there is none, and boppin's own second line from 2 s in.
+     */
+    @StringRes
+    fun saysForAClaimedLink(takingAWhile: Boolean, opensIn: Boolean): Int =
+        when {
+            takingAWhile -> R.string.boppinTakingAWhile
+            opensIn -> R.string.openingIn
+            else -> R.string.pasteBoxBopping
+        }
+
+    /**
      * The answer `makeBop` gives, or the give-up as a music app not answering, which can be tried again.
      * `onTakingAWhile` is called once, 2 s in, if no answer has come. Giving up cancels the request: its answer never
      * comes.

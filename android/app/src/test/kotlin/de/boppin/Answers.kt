@@ -51,6 +51,8 @@ object Answers {
     fun paste(path: String, text: String = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"): PasteOutcome =
         serving(response(path)) { api, _ -> api.makeBop(text) }
 
+    fun read(path: String): PasteOutcome = serving(response(path)) { api, _ -> api.readBop("Ab3dE9xZ") }
+
     fun bop(path: String): Bop = (paste(path) as? PasteOutcome.Made ?: error("$path refused")).bop
 
     /** The saved answer `paste/answers/saved/v1/suggestions/<file>`, as the boppin app reads it. */

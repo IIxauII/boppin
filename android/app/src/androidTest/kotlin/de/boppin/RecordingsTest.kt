@@ -1,5 +1,7 @@
 package de.boppin
 
+import android.content.Intent
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.provider.Settings
@@ -120,6 +122,50 @@ class RecordingsTest {
     }
 
     /**
+     * A Claimed link with no Saved music app: its screen comes over the first screen, the record rises over it and waits
+     * 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`), and the Receiver's Bop page grows around it as it lands.
+     */
+    @Test
+    @WideWindow
+    fun aClaimedLinkWaitsAndLands() {
+        Thread.sleep(1_000)
+        openClaimedLink("HeldRead")
+        waitFor(BOP_PAGE)
+        Thread.sleep(3_000)
+    }
+
+    /**
+     * A Claimed link with no answer at all, with a Saved music app: its screen goes by itself, the record flies back to
+     * its rest, and once it is out of the way the first screen's note fades in, saying there is no connection, with Try
+     * again.
+     */
+    @Test
+    @DeezerSaved
+    fun aClaimedLinkRefused() {
+        Thread.sleep(1_000)
+        openClaimedLink("NoAnswer")
+        waitFor(By.text("Try again"))
+        Thread.sleep(3_000)
+    }
+
+    /** Back during a Claimed link's wait: its screen goes, the record flies back to its rest, and no note shows. */
+    @Test
+    fun backDuringAClaimedLinksWait() {
+        Thread.sleep(1_000)
+        openClaimedLink("HeldRead")
+        waitFor(By.desc("bopping"))
+        Thread.sleep(1_500)
+        device.pressBack()
+        assertTrue("the wait went on after Back", device.wait(Until.gone(By.desc("bopping")), 5_000))
+        Thread.sleep(3_000)
+    }
+
+    /** As Android hands the boppin app a Claimed link once boppin.de is approved for it (Steps.kt's `openClaimedLink`). */
+    private fun openClaimedLink(id: String) {
+        app.scenario.onActivity { it.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(it.packageName)) }
+    }
+
+    /**
      * Taps the Paste box, so the keyboard comes up as for a person, then sets its text to a link that names the
      * stand-in's answer (`../tools/stand-in/`) in one edit, which the box reads as a paste.
      */
@@ -146,7 +192,7 @@ class RecordingsTest {
         /** The only text field on the first screen. */
         val PASTE_BOX: BySelector = By.clazz("android.widget.EditText")
 
-        /** The Maker's Bop page, by its Copy button. */
+        /** A Bop page, the Maker's or a Receiver's, by its Copy button. */
         val BOP_PAGE: BySelector = By.desc("Copy link")
     }
 }

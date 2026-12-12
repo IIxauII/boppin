@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The test APK's own stand-ins for ClaimedLinksTest: other apps, so exported, each in a task of its own as a real
+     chat and a real music app are. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- A chat showing a Claimed link: a tap on it opens it the way a chat's link does. -->
+        <activity
+            android:name="de.boppin.ChatStandIn"
+            android:exported="true"
+            android:taskAffinity="de.boppin.test.chat" />
+
+        <!-- Deezer, claiming its own track links as the real app does: the test approves www.deezer.com for it. -->
+        <activity
+            android:name="de.boppin.MusicAppStandIn"
+            android:exported="true"
+            android:taskAffinity="de.boppin.test.music">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="www.deezer.com" />
+                <data android:pathPrefix="/track/" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

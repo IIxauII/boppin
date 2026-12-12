@@ -22,7 +22,7 @@ link. It answers the same `{ "bop", "looking" }` and opens the bop as its bop pa
 bop starts a Re-check and answers `looking` true, unless a Preview bot reads it. `known-bop.json` is a read of a known bop,
 `starts-recheck.json` a read that starts a Re-check, and `no-such-bop.json` the refusal for a bop that
 doesn't exist or an ID that isn't a share ID. `by-hand/v1/bops/read/` holds two reads under share IDs of their
-own, which the stand-in serves at their address: `held.json`, the known bop held 15 s, for "Opening in …", and
+own, which the stand-in serves at their address: `held.json`, the known bop held 15 s, for a Claimed link's wait, and
 `no-answer.json`, a connection closed with no answer.
 
 `saved/v1/bops/live/` holds the Live links of `GET /api/v1/bops/<id>/live`. Its `snapshot`, `link` and

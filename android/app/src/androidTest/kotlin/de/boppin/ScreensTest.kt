@@ -177,6 +177,62 @@ class ScreensTest {
     }
 
     /**
+     * A Claimed link's wait: its screen over the first screen and the record waiting alone above it, telling a screen
+     * reader "bopping". With a Saved music app it looks the same, and says "Opening in …" (#358). The stand-in holds
+     * the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`).
+     */
+    @Test
+    @LargestText
+    @WideWindow
+    fun aClaimedLinksWaitWithoutASavedMusicApp() {
+        compose.openClaimedLink("HeldRead")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("bopping"), ANSWER_TIMEOUT_MILLIS)
+        compose.onNode(hasText("Opening in", substring = true)).assertDoesNotExist()
+        compose.capture("claimed-link-waiting")
+    }
+
+    /**
+     * A Claimed link with no answer at all: its screen goes by itself, and the first screen's note says there is no
+     * connection, with Try again, above the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
+     */
+    @Test
+    @LargestText
+    fun theFirstScreenAfterAClaimedLinkFoundNoConnection() {
+        compose.openClaimedLink("NoAnswer")
+        compose.waitUntilAtLeastOneExists(hasText("Try again"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNodeWithTag("paste-box").assert(hasText(""))
+        compose.capture("claimed-link-refused-no-connection")
+    }
+
+    /** A missing bop: the reason and what to paste instead, and no Try again, which can't help. */
+    @Test
+    @LargestText
+    fun theFirstScreenAfterAClaimedLinksBopIsMissing() {
+        compose.openClaimedLink("AAAAAAAA")
+        compose.waitUntilAtLeastOneExists(hasText("That boppin link doesn't exist any more.", substring = true), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNode(hasText("Try again")).assertDoesNotExist()
+        compose.capture("claimed-link-refused-missing-bop")
+    }
+
+    /**
+     * The Receiver's Bop page, reached through a Claimed link with no Saved music app, so nothing is Auto-opened: Copy
+     * link stands back, as it does for anyone but the Maker.
+     */
+    @Test
+    @LargestText
+    @WideWindow
+    fun theReceiversBopPage() {
+        compose.openClaimedLink("Ab3dE9xZ")
+        compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
+        compose.onNode(hasContentDescription("Copy link")).assertIsDisplayed()
+        assertEquals("records on the Bop page", 1, compose.onAllNodesWithTag("record").fetchSemanticsNodes().size)
+        compose.capture("bop-page-receiver")
+    }
+
+    /**
      * Words get five Suggestions above the box riding the keyboard, and picking the last, at the top, lands on the
      * Maker's Bop page. The words go in as one edit, which the box reads as a paste: words are asked for either way. They
      * name the stand-in's saved answer for
@@ -368,14 +424,20 @@ class ScreensTest {
     }
 }
 
+/** A test whose person has Deezer as their Saved music app from the start, as Settings keeps it. */
+@Retention(AnnotationRetention.RUNTIME)
+@Target(AnnotationTarget.FUNCTION)
+annotation class DeezerSaved
+
 /** A test that starts the boppin app as a new person, on the first-open slides. */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 annotation class NewPerson
 
 /**
- * Every test but one marked [NewPerson] starts past the first-open slides, as on every open but the first. A rule, so
- * it runs after the orchestrator cleared the app's data and before the boppin app starts.
+ * Every test but one marked [NewPerson] starts past the first-open slides, as on every open but the first, and one
+ * marked [DeezerSaved] with its Saved music app. A rule, so it runs after the orchestrator cleared the app's data and
+ * before the boppin app starts.
  */
 class PastTheSlides : TestRule {
     override fun apply(base: Statement, description: Description): Statement =
@@ -384,6 +446,9 @@ class PastTheSlides : TestRule {
                 if (description.getAnnotation(NewPerson::class.java) == null) {
                     val app = InstrumentationRegistry.getInstrumentation().targetContext
                     FirstOpen(app, SavedMusicApp(app)).slidesOpened()
+                }
+                if (description.getAnnotation(DeezerSaved::class.java) != null) {
+                    SavedMusicApp(InstrumentationRegistry.getInstrumentation().targetContext).save(MusicApp("deezer", "Deezer"))
                 }
                 base.evaluate()
             }

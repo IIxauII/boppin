@@ -2,6 +2,8 @@ package de.boppin
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
@@ -37,6 +39,16 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
     box.performClick()
     waitForTheKeyboard()
     box.performSemanticsAction(SemanticsActions.PasteText)
+}
+
+/**
+ * Hands the running boppin app a Claimed link to the share ID [id] as Android does once boppin.de is approved for it: a
+ * new intent to its screen. The stand-in answers the read for the ID (`../tools/stand-in/`). [ClaimedLinksTest] taps
+ * one in a chat instead.
+ */
+fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String) {
+    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(activity.packageName))
+    waitForIdle()
 }
 
 /** The wait drops the keyboard as it starts. A pass where it stays captures it up. */

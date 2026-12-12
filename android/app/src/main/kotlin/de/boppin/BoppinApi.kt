@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -34,6 +36,17 @@ class BoppinApi(
      */
     suspend fun makeBop(text: String): PasteOutcome {
         val answered = post("api/v1/bops", text) ?: return PasteOutcome.Refused(Refusal.noConnection)
+        return pasteOutcome(answered)
+    }
+
+    /**
+     * The bop a Claimed link points at, as `makeBop` answers it. Like its Bop page on boppin.de, a read of a Due bop
+     * starts a Re-check and answers `looking`; a share ID the Worker doesn't know is refused as a missing bop.
+     */
+    suspend fun readBop(id: String): PasteOutcome {
+        // One part of the address, escaped: an ID taken from a link may hold anything.
+        val address = "$base/api/v1/bops".toHttpUrl().newBuilder().addPathSegment(id).build()
+        val answered = answer(request(address).get().build()) ?: return PasteOutcome.Refused(Refusal.noConnection)
         return pasteOutcome(answered)
     }
 
@@ -81,9 +94,11 @@ class BoppinApi(
         return answer(request(path).post(body).build())
     }
 
-    private fun request(path: String): Request.Builder =
+    private fun request(path: String): Request.Builder = request("$base/$path".toHttpUrl())
+
+    private fun request(address: HttpUrl): Request.Builder =
         Request.Builder()
-            .url("$base/$path")
+            .url(address)
             .header("Accept", "application/json")
             .header("User-Agent", Boppin.USER_AGENT)
 
