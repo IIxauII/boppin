@@ -65,3 +65,14 @@ func theRecordTurnsTwiceAMinuteAtRest16TimesAfterATapAnd25WhileItWaits(waiting: 
     let angle = turntable.angle(at: start + 600, goal: Turntable.idle)
     #expect(abs(angle - 0.6) < 0.001)
 }
+
+@Test func aRecordThatTakesOverCarriesOnAtTheAngleAndSpeedItWasHandedAt() {
+    let first = Turntable()
+    let (angle, then) = turn(first, from: Date(timeIntervalSinceReferenceDate: 0), for: 4, goal: Turntable.waiting)
+    let second = Turntable()
+    second.take(from: first)
+    #expect(abs(second.angle(at: then, goal: Turntable.waiting) - angle) < 1e-9)
+    let (onFirst, _) = turn(first, from: then, for: 1, goal: Turntable.idle)
+    let (onSecond, _) = turn(second, from: then, for: 1, goal: Turntable.idle)
+    #expect(abs(onFirst - onSecond) < 1e-9)
+}
