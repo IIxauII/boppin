@@ -176,6 +176,9 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         PredictiveBackHandler { gesture ->
             try {
                 gesture.collect { backGesture = it }
+                // With the page's going, not a frame later in the flight's effect: on a device that frame drew the
+                // record in the sleeve's place and no wordmark or box.
+                flight.restAfterTheBopPage()
                 box.leftBopPage()
                 // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
                 settings.firstOpen.answer(yes = false)
@@ -399,15 +402,20 @@ private class FlyingRecord(start: RecordGoal.Place) {
             else -> (elapsed.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
         }
 
+    /** Back from the Bop page: at rest at once, as the page goes. */
+    fun restAfterTheBopPage() {
+        goal = RecordGoal.Place.Rest
+        from = null
+    }
+
     suspend fun fly(to: RecordGoal.Place, places: (RecordGoal.Place) -> PasteScreenLayout.Record, still: Boolean) {
         if (to == goal) return
-        val leavingTheBopPage = goal == RecordGoal.Place.Sleeve && arrived
         from = frame(places).place
         kind = if (to == RecordGoal.Place.Sleeve) RecordFlight.Land else RecordFlight.Move
         this.still = still
         goal = to
         val total = kind.millis(still).toFloat()
-        if (BuildConfig.SCREENS_RUN || leavingTheBopPage) return elapsed.snapTo(total)
+        if (BuildConfig.SCREENS_RUN) return elapsed.snapTo(total)
         elapsed.snapTo(0f)
         val spec = tween<Float>(durationMillis = total.toInt(), easing = LinearEasing)
         // With animations off Compose would end the fade at once: it is a fade, not a motion, so it takes its time.
