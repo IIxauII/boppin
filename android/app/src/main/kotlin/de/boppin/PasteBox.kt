@@ -129,6 +129,9 @@ class PasteBox(
 
     private var refused: Asked? = null
 
+    /** Auto-open for the Bop page a Claimed link reached, while it can still open. */
+    private var autoOpen: AutoOpenOnce? = null
+
     private val autoOpened = Channel<String>(Channel.BUFFERED)
 
     /** Each real link Auto-open picked, once: the boppin app opens it in its music app, or in the browser. */
@@ -238,6 +241,15 @@ class PasteBox(
         current.value = State.Ready
     }
 
+    /**
+     * The Receiver left boppin, not by Auto-open: a link found from now on, or found and not yet opened, isn't opened
+     * when they come back, which could be hours later.
+     */
+    fun receiverLeft() {
+        autoOpen = null
+        while (autoOpened.tryReceive().isSuccess) continue
+    }
+
     /** Back from the Bop page: an empty box. */
     fun leftBopPage() {
         text = ""
@@ -302,9 +314,9 @@ class PasteBox(
                 is PasteOutcome.Made -> {
                     refused = null
                     current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null)
-                    val autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
+                    autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
                     autoOpen?.found(outcome.bop, stored = true)
-                    if (outcome.looking) listen(outcome.bop, autoOpen)
+                    if (outcome.looking) listen(outcome.bop)
                 }
                 is PasteOutcome.Refused -> {
                     refused = asked
@@ -314,7 +326,7 @@ class PasteBox(
         }
     }
 
-    private fun listen(bop: Bop, autoOpen: AutoOpenOnce? = null) {
+    private fun listen(bop: Bop) {
         listening?.cancel()
         listening =
             scope.launch {
@@ -331,7 +343,7 @@ class PasteBox(
 
         /** A link stored when the bop was asked for counts as found then (0 s); a Live link when it comes. */
         fun found(bop: Bop, stored: Boolean) {
-            if (opened) return
+            if (opened || autoOpen !== this) return
             val link = bop.musicApps.firstOrNull { it.id == savedMusicApp } ?: return
             val at = if (stored) Duration.ZERO else askedAt.elapsedNow()
             if (!AutoOpen.opens(link, foundAt = at, savedMusicApp = savedMusicApp, maker = false)) return

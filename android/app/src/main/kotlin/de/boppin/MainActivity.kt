@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 
 /**
@@ -35,7 +36,8 @@ class MainActivity : ComponentActivity() {
         }
         // Not when made again, by a turn of the phone or after Android stopped boppin: the link was opened then.
         if (savedInstanceState == null) open(intent)
-        lifecycleScope.launch { pasteBox.box.autoOpens.collect(::autoOpen) }
+        // Held while the screen is away, as across a turn of the phone: a Receiver who left drops it (`onStop`).
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -56,11 +58,9 @@ class MainActivity : ComponentActivity() {
 
     /**
      * The Saved music app's real link, in the music app or else the browser, in its own task; then boppin steps behind
-     * the app the link was tapped in, so Back from the music app returns there, as iOS's way back to the chat does. Not
-     * once the Receiver has left boppin: found while they were away, it would open whenever they came back.
+     * the app the link was tapped in, so Back from the music app returns there, as iOS's way back to the chat does.
      */
     private fun autoOpen(url: String) {
-        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         if (LinkOut.open(this, url, ownTask = true)) moveTaskToBack(true)
     }
 
@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
     // A turn of the phone stops the activity too, but boppin never left the screen.
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) settings.firstOpen.wentAway()
+        if (isChangingConfigurations) return
+        settings.firstOpen.wentAway()
+        pasteBox.box.receiverLeft()
     }
 }

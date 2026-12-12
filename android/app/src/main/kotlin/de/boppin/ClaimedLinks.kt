@@ -1,8 +1,6 @@
 package de.boppin
 
-import java.net.URI
-import java.net.URISyntaxException
-import java.net.URLDecoder
+import android.net.Uri
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -18,22 +16,13 @@ data class ClaimedLink(val id: String, val browserOnly: Boolean) {
         /** As Apple's claim file (`../website/public/.well-known/apple-app-site-association`): an item with no value has no meaning. */
         private val browserMeaning = setOf("music-app", "made", "show")
 
+        /** Read as Android reads the address it hands over, which takes an escape no browser would decode as it came. */
         fun of(address: String): ClaimedLink? {
-            val uri =
-                try {
-                    URI(address)
-                } catch (_: URISyntaxException) {
-                    return null
-                }
+            val uri = Uri.parse(address)
             if (uri.scheme != "https" || uri.host?.lowercase() != "boppin.de") return null
             val path = uri.path?.split("/") ?: return null
             if (path.size != 3 || path[0].isNotEmpty() || path[1] != "s" || path[2].length != 8) return null
-            val items =
-                uri.rawQuery?.split("&")?.map { item ->
-                    val (name, value) = item.split("=", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    URLDecoder.decode(name, "UTF-8") to URLDecoder.decode(value, "UTF-8")
-                }.orEmpty()
-            val browserOnly = items.any { (name, value) -> name in browserMeaning && value.isNotEmpty() }
+            val browserOnly = browserMeaning.any { name -> uri.getQueryParameters(name).any { it.isNotEmpty() } }
             return ClaimedLink(path[2], browserOnly)
         }
     }

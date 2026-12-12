@@ -139,6 +139,24 @@ class AClaimedLinkTest {
             box.leftBopPage()
         }
 
+    /** A Receiver who left boppin before their music app's link was found isn't sent there when they come back. */
+    @Test
+    fun aRealLinkFoundAfterTheReceiverLeftIsNotAutoOpened() =
+        runTest {
+            val box = pasteBox()
+            val opened = autoOpened(box)
+            box.open(LINK, DEEZER)
+            after(1.seconds)
+            answers.single().complete(lookingForDeezer)
+            after(2.seconds)
+            box.receiverLeft()
+            live.emit(knownBop.bop)
+            runCurrent()
+            assertEquals(emptyList<String>(), opened)
+            assertEquals(knownBop.bop, (box.state.value as PasteBox.State.Made).bop)
+            box.leftBopPage()
+        }
+
     @Test
     fun withoutASavedMusicAppNothingIsAutoOpened() =
         runTest {

@@ -44,6 +44,17 @@ class ReadBopTest {
         assertEquals("Spotify", refusal.pasteInstead?.musicApps?.first()?.name)
     }
 
+    /** An ID that isn't a share ID goes as it came, for the Worker to refuse as a missing bop: never as more of the address. */
+    @Test
+    fun anIdIsAskedForAsOnePartOfTheAddress() {
+        val request =
+            Answers.serving(Answers.response("bop/answers/saved/v1/bops/read/no-such-bop.json")) { api, server ->
+                api.readBop("abcd?x=1")
+                server.takeRequest().url.encodedPath
+            }
+        assertEquals("/api/v1/bops/abcd%3Fx=1", request)
+    }
+
     @Test
     fun noAnswerIsNoConnectionWhichCanBeTriedAgain() {
         val offline = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()

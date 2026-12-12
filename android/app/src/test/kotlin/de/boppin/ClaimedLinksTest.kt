@@ -112,4 +112,11 @@ class ClaimedLinksTest {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made"))
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?utm=chat"))
     }
+
+    /** A query no browser would decode is read as it came, rather than ending the boppin app. */
+    @Test
+    fun aBrokenEscapeInTheQueryIsReadAsItCame() {
+        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%"))
+        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made=%zz"))
+    }
 }
