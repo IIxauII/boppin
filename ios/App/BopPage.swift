@@ -12,6 +12,8 @@ struct BopPage: View {
     /// The Maker's wait landed here: the record slips out of the sleeve from the page's first frame, on the first
     /// screen's turntable (`RecordHandOver`).
     let landing: Bool
+    /// The cover the sleeve shows, once loaded, for Share's preview.
+    @State private var shownCover: Image?
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -36,7 +38,7 @@ struct BopPage: View {
             : AnyLayout(HStackLayout(spacing: 14))
         ScrollView {
             VStack(spacing: 0) {
-                CoverAndRecord(bop: bop, passOn: passOn, landing: landing)
+                CoverAndRecord(bop: bop, passOn: passOn, landing: landing, shown: $shownCover)
                     .padding(.bottom, 28)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bop.title)
@@ -54,7 +56,7 @@ struct BopPage: View {
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        PassOnButtons(passOn: passOn, copyFilled: maker)
+                        PassOnButtons(passOn: passOn, cover: shownCover, copyFilled: maker)
                     }
                     .padding(.top, 8)
                     .padding(.bottom, 20)
@@ -98,6 +100,7 @@ private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
     let landing: Bool
+    @Binding var shown: Image?
     @State private var spinning = false
     @State private var copies = 0
     // Slides out from behind the sleeve as on boppin.de, except in a Screens run and after a landing.
@@ -106,10 +109,11 @@ private struct CoverAndRecord: View {
     @Environment(RecordHandOver.self) private var handOver: RecordHandOver?
     @Environment(Covers.self) private var covers: Covers?
 
-    init(bop: Bop, passOn: PassOn, landing: Bool) {
+    init(bop: Bop, passOn: PassOn, landing: Bool, shown: Binding<Image?>) {
         self.bop = bop
         self.passOn = passOn
         self.landing = landing
+        _shown = shown
         _recordOut = State(initialValue: BuildSettings.main.screensRun || landing)
     }
 
@@ -147,6 +151,7 @@ private struct CoverAndRecord: View {
             .accessibilityAddTraits(.isImage)
             .accessibilityAction(named: Text(Texts.copyLink), tapped)
             .accessibilityHidden(bop.cover == nil)
+            .task(id: art != nil) { shown = art }
         }
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
@@ -414,9 +419,10 @@ private struct BopPageFooter: View {
 }
 
 /// Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone, its header
-/// naming the song beside boppin's record.
+/// naming the song beside boppin's record, with the cover once it has loaded.
 private struct PassOnButtons: View {
     let passOn: PassOn
+    let cover: Image?
     let copyFilled: Bool
     @State private var copies = 0
 
@@ -427,17 +433,20 @@ private struct PassOnButtons: View {
             }
             .accessibilityLabel(Text(Texts.copyLink))
             .copiedFlash(after: copies, alignment: .top, y: -40)
-            // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link
-            // for a header, which waits on the network.
-            ShareLink(item: passOn.link, preview: preview) {
-                RoundFace(symbol: "square.and.arrow.up", filled: false)
-            }
-            .accessibilityLabel(Text(Texts.share))
+            share
+                .accessibilityLabel(Text(Texts.share))
         }
     }
 
-    private var preview: SharePreview<Never, Image> {
-        SharePreview(passOn.header, icon: ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link"))
+    // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link for a
+    // header, which waits on the network. Messages sends the preview as it is, never boppin.de's, so a chat shows
+    // the cover only if it is in there. The record stands in for a cover not loaded, or none: one ShareLink either
+    // way, as a second one in its place when the cover lands could close a sheet already open.
+    private var share: some View {
+        let record = ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link")
+        return ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover ?? record, icon: record)) {
+            RoundFace(symbol: "square.and.arrow.up", filled: false)
+        }
     }
 
     private func tapped() {

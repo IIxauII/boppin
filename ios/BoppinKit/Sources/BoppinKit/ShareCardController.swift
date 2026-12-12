@@ -67,15 +67,23 @@ open class ShareCardController: UIViewController {
         handingOver = true
         let wasUp = stage.up
         stage.up = false
+        let card = card
+        // Downloaded while the card slides out. A Screens run downloads none: covers come from the music apps'
+        // servers, not the stand-in.
+        let cover = Task { () -> Data? in
+            if BuildSettings.main.screensRun { return nil }
+            return await card.cover(of: handOver)
+        }
         Task {
             if wasUp { try? await Task.sleep(for: ShareCardStage.leaving) }
+            let picture = await cover.value.flatMap { UIImage(data: $0) }
             guard !self.leaving else { return }
-            self.present(self.secondShareSheet(for: handOver), animated: true)
+            self.present(self.secondShareSheet(for: handOver, cover: picture), animated: true)
         }
     }
 
-    private func secondShareSheet(for handOver: ShareCard.HandOver) -> UIActivityViewController {
-        let sheet = UIActivityViewController(activityItems: [SecondShareSheetItem(handOver)], applicationActivities: nil)
+    private func secondShareSheet(for handOver: ShareCard.HandOver, cover: UIImage?) -> UIActivityViewController {
+        let sheet = UIActivityViewController(activityItems: [SecondShareSheetItem(handOver, cover: cover)], applicationActivities: nil)
         // On an iPad the sheet is a popover, which needs somewhere to point: where the card was.
         sheet.popoverPresentationController?.sourceView = view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.maxY - view.safeAreaInsets.bottom, width: 0, height: 0)
@@ -102,16 +110,19 @@ open class ShareCardController: UIViewController {
 }
 
 /// The short link alone for the Second share sheet, with the link metadata its header shows: "title · artist" over
-/// the link's host, which the system adds, and `ShareSheetRecord` as the picture.
+/// the link's host, which the system adds, and `ShareSheetRecord` as the icon. The cover is its image: Messages sends
+/// this metadata as it is, never boppin.de's preview, so a chat shows the cover only if it is in here.
 private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
     let link: URL
     let header: String
     let record: UIImage?
+    let cover: UIImage?
 
-    @MainActor init(_ handOver: ShareCard.HandOver) {
+    @MainActor init(_ handOver: ShareCard.HandOver, cover: UIImage?) {
         link = handOver.link
         header = handOver.header
         record = ShareSheetRecord.picture
+        self.cover = cover
     }
 
     func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
@@ -129,6 +140,9 @@ private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
         metadata.title = header
         if let record {
             metadata.iconProvider = NSItemProvider(object: record)
+        }
+        if let cover {
+            metadata.imageProvider = NSItemProvider(object: cover)
         }
         return metadata
     }
