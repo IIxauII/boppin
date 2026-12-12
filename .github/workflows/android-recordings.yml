@@ -4,8 +4,8 @@
 # `phone` on Screens's phone and `wide` on its tablet, lying landscape, 1280 dp wide. Each builds the boppin app
 # without the Screens run's stillness and runs the UI tests marked @Recording (app/src/androidTest/.../RecordingsTest.kt)
 # twice: with animations on, then off. Each test films itself into a clip of its own; the tablet films only the scenes
-# marked @WideWindow. Nothing is compared or checked: the clips go to the run, and the agent puts the ones a PR shows
-# on the screenshots branch.
+# marked @WideWindow. Nothing is compared or checked: the clips go to the run, each beside a picture of its frames
+# for where a clip can't be played, and the agent puts the ones a PR shows on the screenshots branch.
 # As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet, so a bop's cover
 # never loads: the Bop page shows boppin's missing-cover drawing.
 name: Android Recordings
@@ -206,7 +206,6 @@ jobs:
           ls -l "$OUT/recordings"
           exit "$failed"
 
-      # 120 frames of each clip, at most six a second, in one picture, to look at where a clip can't be played.
       - name: Lay out each clip's frames
         if: always() && steps.record.outcome != 'skipped'
         run: |
@@ -219,9 +218,10 @@ jobs:
           for clip in "$OUT"/recordings/*.mp4; do
             [ -e "$clip" ] || continue
             seconds="$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$clip" || echo 20)"
-            rate="$(awk -v s="$seconds" 'BEGIN { r = 120 / s; if (r > 6) r = 6; printf "%.3f", r }')"
+            rate="$(awk -v s="$seconds" 'BEGIN { r = (s + 0 > 0) ? 120 / s : 6; if (r > 6) r = 6; printf "%.3f", r }')"
             echo "$(basename "$clip"): $seconds s, $rate frames a second in its sheet"
-            ffmpeg -loglevel error -i "$clip" -vf "fps=$rate,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" || true
+            ffmpeg -loglevel error -i "$clip" -vf "fps=$rate,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" \
+              || echo "::notice title=Recordings::no frame sheet for $(basename "$clip")"
           done
 
       - name: Save the clips, reports and logs to the run

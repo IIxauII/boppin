@@ -1,8 +1,11 @@
 package de.boppin
 
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -122,9 +125,18 @@ class RecordingsTest {
      */
     private fun paste(answer: String) {
         waitFor(PASTE_BOX).click()
-        Thread.sleep(1_000)
+        // Pasted while the keyboard is still starting, the link is taken back by its start (Steps.kt's waitForTheKeyboard).
+        val deadline = SystemClock.uptimeMillis() + 10_000
+        while (!keyboardUp() && SystemClock.uptimeMillis() < deadline) Thread.sleep(100)
+        Thread.sleep(300)
         // Found again: the keyboard has moved the box, and the first one found may be stale.
         waitFor(PASTE_BOX).text = "https://stand-in.test/$answer"
+    }
+
+    private fun keyboardUp(): Boolean {
+        var up = false
+        app.scenario.onActivity { up = ViewCompat.getRootWindowInsets(it.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        return up
     }
 
     private fun waitFor(selector: BySelector) =
