@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.boppin",
+      "sha256_cert_fingerprints": [
+        "FD:CB:9E:E9:A9:AD:28:D8:E3:67:DE:12:BF:D8:00:44:7D:2E:BD:DA:75:26:19:1E:7E:0F:5A:47:5A:CD:C0:09",
+        "4A:AC:C8:C8:54:21:EE:A8:48:28:01:43:64:48:B1:46:8D:AE:6B:0B:BE:19:68:9F:4A:39:94:7A:6F:A8:78:90",
+        "76:E8:9A:97:D0:B5:2B:65:43:16:84:DA:35:E1:37:21:2B:BD:DB:A7:82:AE:11:F2:F4:6F:08:B0:54:60:9A:C0"
+      ]
+    }
+  }
+]
