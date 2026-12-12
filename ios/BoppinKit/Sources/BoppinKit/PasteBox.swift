@@ -1,9 +1,10 @@
 import Foundation
 import Observation
 
-/// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste or a pick
-/// starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal or the give-up at 15 s; an
-/// answer after it ended is dropped. Nothing stops a wait from the screen: the give-up is the way out.
+/// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste, a pick or an
+/// opened Claimed link starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal or the
+/// give-up at 15 s, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a paste's
+/// wait from the screen: the give-up is the way out.
 @MainActor @Observable
 public final class PasteBox {
     public enum State: Equatable, Sendable {
@@ -13,6 +14,8 @@ public final class PasteBox {
         case refused(Refusal)
         /// The Maker lands on the bop's Bop page; `looking` is true while a look for the bop runs.
         case made(Bop, looking: Bool)
+        /// A Claimed link's wait landed: the Receiver is on its Bop page (`claimed`), the box under it empty.
+        case received
 
         public var refusal: Refusal? {
             if case .refused(let refusal) = self { refusal } else { nil }
@@ -20,6 +23,11 @@ public final class PasteBox {
 
         public var made: Bop? {
             if case .made(let bop, _) = self { bop } else { nil }
+        }
+
+        /// A wait landed on a Bop page, the Maker's or the Receiver's.
+        public var landed: Bool {
+            made != nil || self == .received
         }
     }
 
@@ -34,10 +42,13 @@ public final class PasteBox {
     }
 
     /// What a screen reader is told of a wait, which shows no words: "bopping" at its start, that a music app is taking
-    /// a while 2 s in, and a refusal's reason as it shows.
+    /// a while 2 s in, and a refusal's reason as it shows. A Claimed link's wait starts with where the bop is about to
+    /// open, when there is a Saved music app, and says boppin is taking a while: opening one asks no music app.
     public enum Told: Equatable, Sendable {
         case bopping
+        case openingIn(String)
         case takingAWhile
+        case boppinTakingAWhile
         case refused(Refusal)
     }
 
@@ -61,8 +72,10 @@ public final class PasteBox {
     /// Counts what arrived from outside the box (`arrived(_:)`), so the Paste screen starts afresh on each.
     public private(set) var arrivals = 0
     /// The cover the record shows as its label, nil for boppin's own: a picked Suggestion's from the pick, a pasted
-    /// link's once its bop lands. A refusal takes it off again.
+    /// link's or a Claimed link's once its bop lands. A refusal takes it off again.
     public private(set) var label: URL?
+    /// The Claimed link whose screen is pushed over the first screen, while its wait runs and on its Bop page.
+    public private(set) var claimed: ClaimedLinkOpening?
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
@@ -73,6 +86,8 @@ public final class PasteBox {
     private var refusedPaste: String?
     /// The cover of the Suggestion a refusal answered, the label again on Try again.
     private var refusedCover: URL?
+    /// The Claimed link a refusal answered, opened again on Try again.
+    private var refusedClaim: ClaimedLinkOpening?
     /// The words `panel`'s songs or none-found note are for.
     private var answeredWords: String?
     private var asking: (words: String, task: Task<Void, Never>)?
@@ -81,6 +96,8 @@ public final class PasteBox {
     private var pastes = 0
     /// The wait in flight, its clock and its request: cancelled when an arrival takes its place.
     private var waiting: Task<PasteOutcome?, Never>?
+    /// A Claimed link's wait in flight: cancelled by Back, or when an arrival takes its place.
+    private var reading: Task<Result<BopAnswer, Refusal>?, Never>?
     /// The text an arrival put in the box. The text field may pass that change on to `changed`, which must then not
     /// take it a second time.
     private var textFromOutside: String?
@@ -108,6 +125,11 @@ public final class PasteBox {
     /// Only where trying again can help: a music app that didn't answer, or no connection.
     public var canTryAgain: Bool {
         state.refusal?.canRetry ?? false
+    }
+
+    /// The refusal in the note is a Claimed link's, whose screen has just closed.
+    public var refusedClaimedLink: Bool {
+        state.refusal != nil && refusedClaim != nil
     }
 
     /// Each change to `text`. A refusal goes once the box changes. A link that arrives pasted bops at once, a
@@ -186,16 +208,7 @@ public final class PasteBox {
     /// paste's wait at once; words get their Suggestions without the typing pause.
     public func arrived(_ pasted: String) async {
         arrivals += 1
-        textFromOutside = pasted
-        text = pasted
-        state = .ready
-        label = nil
-        refusedPaste = nil
-        refusedCover = nil
-        pastes += 1
-        waiting?.cancel()
-        waiting = nil
-        show(.none)
+        startAfresh(holding: pasted)
         if PasteBoxRules.onArrival(pasted, arrived: .pasted) == .bop {
             await bop(pasted)
         } else if let words = PasteBoxRules.songsAskedFor(pasted) {
@@ -203,10 +216,72 @@ public final class PasteBox {
         }
     }
 
-    /// The wait again, from the start, with the paste or the pick that was refused.
+    /// A Claimed link opened, whatever the box was doing: its screen is pushed over the first screen with the box empty
+    /// under it, and its wait starts, replacing a paste in flight and an earlier Claimed link. The bop lands the
+    /// Receiver on its Bop page in that screen, its cover the label; a refusal or the give-up closes the screen and
+    /// shows its reason in the note, with Try again where that can help.
+    public func open(_ opening: ClaimedLinkOpening) async {
+        // A Bop page over the first screen goes first, so the Claimed link's screen sits right over it.
+        if state.landed || claimed != nil { arrivals += 1 }
+        startAfresh(holding: "")
+        state = .bopping
+        claimed = opening
+        told.append(opening.toldAtStart)
+        let sent = pastes
+        let sleep = sleep
+        let read = Task {
+            await opening.read(sleep: sleep) {
+                if sent == self.pastes { self.told.append(.boppinTakingAWhile) }
+            }
+        }
+        reading = read
+        let answer = await read.value
+        guard sent == pastes, let answer else { return }
+        reading = nil
+        switch answer {
+        case .success(let bop):
+            // In one go with the screen's Bop page, so the record that waited is handed to the page's in the same frame.
+            opening.show(bop)
+            label = bop.bop.cover
+            state = .received
+        case .failure(let refusal):
+            opening.close()
+            claimed = nil
+            refusedClaim = opening
+            state = .refused(refusal)
+            told.append(.refused(refusal))
+        }
+    }
+
+    /// The Claimed link's screen closed by the person, with the back button or the swipe. Back during its wait stops it
+    /// the way a refusal does, without the note, and drops its answer; Back from its Bop page leads to the first screen
+    /// at rest.
+    public func closedClaimedLink() {
+        guard let opening = claimed else { return }
+        claimed = nil
+        switch state {
+        case .bopping:
+            pastes += 1
+            reading?.cancel()
+            reading = nil
+            opening.close()
+            state = .ready
+        case .received:
+            state = .ready
+            label = nil
+        case .ready, .refused, .made:
+            break
+        }
+    }
+
+    /// The wait again, from the start, with the paste, the pick or the Claimed link that was refused.
     public func tryAgain() async {
-        guard canTryAgain, let paste = refusedPaste else { return }
-        await bop(paste, cover: refusedCover)
+        guard canTryAgain else { return }
+        if let claim = refusedClaim {
+            await open(claim)
+        } else if let paste = refusedPaste {
+            await bop(paste, cover: refusedCover)
+        }
     }
 
     /// Back from the Bop page: the box is ready for the next paste. Only from a Bop page: the stack an arrival replaces
@@ -216,6 +291,28 @@ public final class PasteBox {
         text = ""
         state = .ready
         label = nil
+        show(.none)
+    }
+
+    /// The box holding `text` from outside, at rest: whatever it showed and waited for is dropped, a Claimed link's
+    /// screen closed.
+    private func startAfresh(holding text: String) {
+        if self.text != text {
+            textFromOutside = text
+            self.text = text
+        }
+        state = .ready
+        label = nil
+        refusedPaste = nil
+        refusedCover = nil
+        refusedClaim = nil
+        pastes += 1
+        waiting?.cancel()
+        waiting = nil
+        reading?.cancel()
+        reading = nil
+        claimed?.close()
+        claimed = nil
         show(.none)
     }
 
@@ -275,11 +372,13 @@ public final class PasteBox {
         case .made(let bop, let looking):
             refusedPaste = nil
             refusedCover = nil
+            refusedClaim = nil
             label = cover ?? bop.cover
             state = .made(bop, looking: looking)
         case .refused(let refusal):
             refusedPaste = paste
             refusedCover = cover
+            refusedClaim = nil
             label = nil
             state = .refused(refusal)
             told.append(.refused(refusal))

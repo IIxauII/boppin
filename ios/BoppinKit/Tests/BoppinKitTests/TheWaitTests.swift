@@ -3,7 +3,8 @@ import Foundation
 import Synchronization
 import Testing
 
-// A paste's wait in the Paste box, by the test's own clock (`Moments`), against the saved answers.
+// A paste's and a Claimed link's wait on the first screen, by the test's own clock (`Moments`), against the saved
+// answers.
 
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
@@ -57,6 +58,82 @@ private final class Requests: Sendable {
     }
 }
 
+/// Each read of a Claimed link's bop, held at the transport until the test answers it.
+private final class Reads: Sendable {
+    typealias Answer = Result<(Data, URLResponse), any Error>
+
+    private struct Held {
+        var count = 0
+        var waiting: [Int: CheckedContinuation<(Data, URLResponse), any Error>] = [:]
+        var answers: [Int: Answer] = [:]
+    }
+
+    private let held = Mutex(Held())
+
+    func transport(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        let number = held.withLock { held in
+            held.count += 1
+            return held.count
+        }
+        return try await withCheckedThrowingContinuation { waiting in
+            let answer = held.withLock { held -> Answer? in
+                if let answer = held.answers.removeValue(forKey: number) { return answer }
+                held.waiting[number] = waiting
+                return nil
+            }
+            if let answer { waiting.resume(with: answer) }
+        }
+    }
+
+    /// Answers read `number`, counted from 1.
+    func answer(_ number: Int, with answer: Answer) {
+        let waiting = held.withLock { held -> CheckedContinuation<(Data, URLResponse), any Error>? in
+            if let waiting = held.waiting.removeValue(forKey: number) { return waiting }
+            held.answers[number] = answer
+            return nil
+        }
+        waiting?.resume(with: answer)
+    }
+
+    /// Answers every read still held, so none is left hanging when the test ends.
+    func answerAll() {
+        let waiting = held.withLock { held in
+            defer { held.waiting = [:] }
+            return Array(held.waiting.values)
+        }
+        for one in waiting { one.resume(throwing: URLError(.cancelled)) }
+    }
+
+    var count: Int {
+        held.withLock { $0.count }
+    }
+
+    /// The saved answer at `path`, as the Worker sent it.
+    static func saved(_ path: String) throws -> Answer {
+        let (status, body) = try Answers.answer(path)
+        return .success((body, HTTPURLResponse(url: BuildSettings.boppinDe, statusCode: status, httpVersion: nil, headerFields: nil)!))
+    }
+
+    /// No connection, which can be tried again.
+    static var offline: Answer {
+        .failure(URLError(.notConnectedToInternet))
+    }
+}
+
+/// A Claimed link to the saved known bop, read through `reads`, with Deezer as the Saved music app or none.
+@MainActor private func claimedLink(_ reads: Reads, saved: Bool) -> ClaimedLinkOpening {
+    ClaimedLinkOpening(
+        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        savedMusicApp: saved ? MusicApp(id: "deezer", name: "Deezer") : nil,
+        api: BoppinAPI(base: BuildSettings.boppinDe) { try await reads.transport($0) },
+        socket: { _ in LiveBop.Connection(messages: AsyncThrowingStream { $0.finish() }, close: {}) },
+        clock: { LiveBop.Clock(elapsed: { 1 }, wait: { _ in try? await Task.sleep(for: .seconds(3600)) }) },
+        openMusicApp: { _ in }
+    )
+}
+
+private let read = "bop/answers/saved/v1/bops/read"
+
 private func outcome(_ path: String) async throws -> PasteOutcome {
     try await Answers.api(answering: path).makeBop(from: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
 }
@@ -72,8 +149,12 @@ private func at(_ seconds: Double) -> Duration {
 
 /// Waits for wait number `number` to have sent its request and set its clock at `start`.
 @MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async -> Bool {
+    await started(number, at: start, sent: { requests.texts.count }, moments)
+}
+
+@MainActor private func started(_ number: Int, at start: Duration, sent: () -> Int, _ moments: Moments) async -> Bool {
     await eventually {
-        requests.texts.count == number && moments.waiting.contains(start + .seconds(2)) && moments.waiting.contains(start + .seconds(15))
+        sent() == number && moments.waiting.contains(start + .seconds(2)) && moments.waiting.contains(start + .seconds(15))
     }
 }
 
@@ -159,10 +240,10 @@ private func named(_ refusal: Refusal) -> String {
     refusal == .notBoppinsAnswer ? "musicAppNotAnswering" : "the reason"
 }
 
-/// The iOS boppin app follows the cases of a paste and a pick: a Claimed link's wait isn't built on the rule yet, and
-/// a paste's wait has no Back here, only the Bop page's.
+/// The iOS boppin app follows every case but a paste's or a pick's Back during its wait: only a Claimed link's wait
+/// has a Back here, and a paste's only the Bop page's.
 private func followedHere(_ rule: WaitCases.Case) -> Bool {
-    guard rule.starts == nil || rule.starts == "paste" || rule.starts == "pick" else { return false }
+    guard rule.starts == "paste" || rule.starts == "pick" else { return true }
     let back = rule.then.firstIndex { $0.comes == "Back" }
     let bop = rule.then.firstIndex { $0.comes == "the bop" }
     guard let back else { return true }
@@ -170,11 +251,13 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
 }
 
 /// The rule cases boppin.de's wait is tested against, run through the Paste box with its requests answered by the
-/// saved answers at the cases' moments.
-@MainActor @Test(.timeLimit(.minutes(2))) func aPastesWaitFollowsTheWaitsRuleCases() async throws {
+/// saved answers at the cases' moments: a paste's and a pick's, and a Claimed link's, which the Paste box runs under
+/// the link's screen.
+@MainActor @Test(.timeLimit(.minutes(2))) func theFirstScreensWaitsFollowTheWaitsRuleCases() async throws {
     let file = Answers.libs.appending(path: "paste/cases/the-wait.json")
     let cases = try JSONDecoder().decode(WaitCases.self, from: Data(contentsOf: file)).cases.filter(followedHere)
-    #expect(cases.count > 30)
+    #expect(cases.count > 40)
+    #expect(cases.filter { $0.starts?.hasPrefix("Claimed link") ?? false }.count >= 9)
     let bop = try await outcome("bop/answers/saved/v1/bops/new-song.json")
     let refusal = try await outcome("paste/answers/saved/v1/bops/not-a-song.json")
     let retryable = try await outcome("paste/answers/saved/v1/bops/look-failed.json")
@@ -185,10 +268,16 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
 
     for rule in cases {
         let requests = Requests()
+        let reads = Reads()
         let moments = Moments()
         let box = pasteBox(requests, moments)
+        let claimed = rule.starts?.hasPrefix("Claimed link") ?? false
+        let sent = { claimed ? reads.count : requests.texts.count }
         var tapped = false
-        defer { requests.answerAll(with: refusal) }
+        defer {
+            requests.answerAll(with: refusal)
+            reads.answerAll()
+        }
 
         switch rule.starts {
         case "paste":
@@ -199,8 +288,14 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
             box.text = Words.typedWords
             Task { await box.pick(Words.pick) }
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the pick started no wait")
-        default:
+        case "Claimed link", "Claimed link, Saved music app":
+            let opening = claimedLink(reads, saved: rule.starts == "Claimed link, Saved music app")
+            Task { await box.open(opening) }
+            #expect(await started(1, at: .zero, sent: sent, moments), "\(rule.says): the Claimed link started no wait")
+        case nil:
             break
+        case let starts?:
+            Issue.record("\(rule.says): no way to start a wait with \(starts)")
         }
 
         for event in rule.then {
@@ -208,9 +303,18 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
             await pass(to: now, box, moments)
             switch event.comes {
             case "the bop", "a refusal", "a refusal that can be tried again":
-                let number = event.to ?? requests.texts.count
-                let live = number == requests.texts.count && box.state == .bopping
-                requests.answer(number, with: event.comes == "the bop" ? bop : event.comes == "a refusal" ? refusal : retryable)
+                let number = event.to ?? sent()
+                let live = number == sent() && box.state == .bopping
+                if claimed {
+                    let answer: Reads.Answer = switch event.comes {
+                    case "the bop": try Reads.saved("\(read)/known-bop.json")
+                    case "a refusal": try Reads.saved("\(read)/no-such-bop.json")
+                    default: Reads.offline
+                    }
+                    reads.answer(number, with: answer)
+                } else {
+                    requests.answer(number, with: event.comes == "the bop" ? bop : event.comes == "a refusal" ? refusal : retryable)
+                }
                 if live {
                     #expect(await eventually { box.state != .bopping }, "\(rule.says): the answer didn't end the wait")
                 } else {
@@ -221,7 +325,7 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
                 let again = box.canTryAgain
                 Task { await box.tryAgain() }
                 if again {
-                    #expect(await started(requests.texts.count + 1, at: now, requests, moments), "\(rule.says): Try again started no wait")
+                    #expect(await started(sent() + 1, at: now, sent: sent, moments), "\(rule.says): Try again started no wait")
                 }
             case "a change to the box":
                 let old = box.text
@@ -233,7 +337,11 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
                 Task { await box.changed(from: old, to: Words.newerPaste) }
                 #expect(await started(requests.texts.count + 1, at: now, requests, moments), "\(rule.says): the newer paste started no wait")
             case "Back":
-                box.leftBopPage()
+                if claimed {
+                    box.closedClaimedLink()
+                } else {
+                    box.leftBopPage()
+                }
             case "a tap on the record":
                 tapped.toggle()
             default:
@@ -247,20 +355,22 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
         case .ready: "at rest"
         case .bopping: "waiting"
         case .refused: "refused"
-        case .made: "landed"
+        case .made, .received: "landed"
         }
-        let shown: String? = box.state.made != nil ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
+        let shown: String? = box.state.landed ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
         let holds = Holds(
             is: state,
             box: shown,
             ink: shown == nil || shown == "nothing" ? nil : waiting ? "grey" : "full",
-            asksFor: waiting ? requests.texts.last.map(Words.named) : nil,
+            asksFor: !waiting ? nil : claimed ? "the Claimed link" : requests.texts.last.map(Words.named),
             note: box.state.refusal.map(named),
             tryAgain: box.canTryAgain,
             told: box.told.map { told in
                 switch told {
                 case .bopping: "pasteBoxBopping"
+                case .openingIn: "openingIn"
                 case .takingAWhile: "takingAWhile"
+                case .boppinTakingAWhile: "boppinTakingAWhile"
                 case .refused(let refusal): named(refusal)
                 }
             },
@@ -386,4 +496,118 @@ func aScreenReaderIsToldTheWaitInTheDevicesLanguage(locale: Locale, bopping: Str
     #expect(Texts.spoken(.bopping, locale: locale) == bopping)
     #expect(Texts.spoken(.takingAWhile, locale: locale) == takingAWhile)
     #expect(Texts.spoken(.refused(.notBoppinsAnswer), locale: locale) == gaveUp)
+}
+
+@Test(arguments: [
+    (english, "Opening in Deezer", "boppin is taking a while."),
+    (german, "Wird in Deezer geöffnet", "boppin braucht gerade etwas länger."),
+])
+func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, openingIn: String, takingAWhile: String) {
+    #expect(Texts.spoken(.openingIn("Deezer"), locale: locale) == openingIn)
+    #expect(Texts.spoken(.boppinTakingAWhile, locale: locale) == takingAWhile)
+}
+
+@MainActor @Test func aClaimedLinkThatTakes20sIsGivenUpOnAt15sWithThePastesWordsAndItsLateBopIsDropped() async throws {
+    let moments = Moments()
+    let box = PasteBox(makeBop: { _ in .refused(.noConnection) }, sleep: moments.sleep)
+    let opening = ClaimedLinkOpening(
+        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        savedMusicApp: MusicApp(id: "deezer", name: "Deezer"),
+        api: try api(answering: "\(read)/known-bop.json", after: .seconds(20), on: moments),
+        openMusicApp: { _ in }
+    )
+    let wait = Task { await box.open(opening) }
+    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(15), .seconds(20)] })
+    #expect(box.state == .bopping)
+    #expect(box.claimed === opening)
+    #expect(box.told == [.openingIn("Deezer")])
+
+    moments.pass(to: .milliseconds(1999))
+    #expect(box.told == [.openingIn("Deezer")])
+    moments.pass(to: .seconds(2))
+    #expect(await eventually { box.told == [.openingIn("Deezer"), .boppinTakingAWhile] })
+    moments.pass(to: .milliseconds(14999))
+    #expect(box.state == .bopping)
+    moments.pass(to: .seconds(15))
+    await wait.value
+    #expect(box.state == .refused(.notBoppinsAnswer))
+    #expect(box.claimed == nil)
+    #expect(box.refusedClaimedLink)
+    #expect(box.canTryAgain)
+    #expect(box.text.isEmpty)
+    #expect(box.told == [.openingIn("Deezer"), .boppinTakingAWhile, .refused(.notBoppinsAnswer)])
+    #expect(Texts.says(.notBoppinsAnswer, locale: english) == "A music service isn't answering right now. Try again in a minute.")
+
+    // The read's own limit is longer: its bop at 20 s is dropped.
+    moments.pass(to: .seconds(20))
+    try await Task.sleep(for: .milliseconds(20))
+    #expect(box.state == .refused(.notBoppinsAnswer))
+    #expect(opening.state.bopPage == nil)
+}
+
+@MainActor @Test func backDuringAClaimedLinksWaitEndsItWithNoNoteAndDropsItsBop() async throws {
+    let reads = Reads()
+    let moments = Moments()
+    let box = PasteBox(makeBop: { _ in .refused(.noConnection) }, sleep: moments.sleep)
+    defer { reads.answerAll() }
+    let opening = claimedLink(reads, saved: false)
+    let wait = Task { await box.open(opening) }
+    #expect(await started(1, at: .zero, sent: { reads.count }, moments))
+    moments.pass(to: .seconds(3))
+    #expect(await eventually { box.told == [.bopping, .boppinTakingAWhile] })
+
+    box.closedClaimedLink()
+    #expect(box.state == .ready)
+    #expect(box.claimed == nil)
+    #expect(box.state.refusal == nil)
+    #expect(!box.canTryAgain)
+    #expect(box.text.isEmpty)
+    #expect(box.told == [.bopping, .boppinTakingAWhile])
+    #expect(await eventually { moments.waiting.isEmpty }, "the wait's clock still runs")
+
+    reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
+    await wait.value
+    try await Task.sleep(for: .milliseconds(20))
+    #expect(box.state == .ready)
+    #expect(opening.state.bopPage == nil)
+}
+
+@MainActor @Test func aClaimedLinkTakesThePlaceOfAPasteInFlightAndEmptiesTheBox() async throws {
+    let requests = Requests()
+    let reads = Reads()
+    let moments = Moments()
+    let box = pasteBox(requests, moments)
+    defer {
+        requests.answerAll(with: .refused(.noConnection))
+        reads.answerAll()
+    }
+    box.text = Words.paste
+    let paste = Task { await box.changed(from: "", to: Words.paste) }
+    #expect(await started(1, at: .zero, requests, moments))
+    moments.pass(to: .seconds(1))
+
+    let opening = claimedLink(reads, saved: true)
+    let claim = Task { await box.open(opening) }
+    #expect(await started(1, at: .seconds(1), sent: { reads.count }, moments))
+    await paste.value
+    #expect(box.text.isEmpty)
+    #expect(box.claimed === opening)
+    #expect(moments.waiting == [.seconds(3), .seconds(16)])
+
+    requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
+    try await Task.sleep(for: .milliseconds(20))
+    #expect(box.state == .bopping)
+    reads.answer(1, with: try Reads.saved("\(read)/known-bop.json"))
+    await claim.value
+    #expect(box.state == .received)
+    #expect(box.state.made == nil)
+    #expect(box.label == URL(string: "https://i.scdn.co/image/ab67616d0000b273255e131abc1410833be95673"))
+    #expect(opening.state.bopPage?.bop.title == "Never Gonna Give You Up")
+    #expect(box.told == [.bopping, .openingIn("Deezer")])
+
+    // Back from the Receiver's Bop page: the first screen at rest with an empty box.
+    box.closedClaimedLink()
+    #expect(box.state == .ready)
+    #expect(box.claimed == nil)
+    #expect(box.label == nil)
 }

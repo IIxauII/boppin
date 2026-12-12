@@ -6,11 +6,12 @@ import SwiftUI
 /// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste's wait shows no words: the
 /// keyboard drops, the box rests holding the paste greyed, the wordmark shrinks into the top row, the record rises to
 /// the middle of the screen and turns fast, and VoiceOver alone is told. It lands the Maker on the bop's Bop page,
-/// never Auto-opened, the record handed to its sleeve (`RecordHandOver`). The gear top-right opens Settings: the one way
-/// there, so the Bop page stays boppin.de's.
+/// never Auto-opened, the record handed to its sleeve (`RecordHandOver`). A Claimed link's wait is the same, under the
+/// link's screen: the record rises above the push, and is handed to the Receiver's Bop page as it grows in that screen;
+/// a refusal closes the screen and the record flies back. The gear top-right opens Settings: the one way there, so the
+/// Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
-    @Binding var claimed: ClaimedLinkOpening?
     /// Where the record is going and since when; it slides in from the right at launch as on boppin.de.
     @State private var glide: RecordGlide?
     @State private var glideOver = true
@@ -25,6 +26,11 @@ struct PasteScreen: View {
     /// The arrival Settings was opened in: outside the stack that `.id(box.arrivals)` rebuilds, so a plain flag would
     /// open Settings again over the new stack.
     @State private var settingsOpenIn: Int?
+    /// The record is drawn above the navigation stack: from the start of a Claimed link's wait, its screen pushed over the
+    /// first screen, until it lands or is back at its rest.
+    @State private var recordAbove = false
+    /// The Claimed link's screen as it last showed, so it still shows while a refusal closes it.
+    @State private var shownOpening: ClaimedLinkOpening?
     @FocusState private var boxFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -32,19 +38,8 @@ struct PasteScreen: View {
         NavigationStack {
             ZStack {
                 GeometryReader { geometry in
-                    let screen = Self.wholeScreen(geometry)
-                    // An overlay, so the record, wider than the screen, never widens the column.
-                    Color.clear.overlay(alignment: .topLeading) {
-                        TimelineView(.animation(paused: glideOver)) { timeline in
-                            // Paused, the timeline keeps the last date it drew, from before the glide when the main
-                            // thread was held all through it: the record would stay where the glide started.
-                            let now = glideOver ? Date.now : timeline.date
-                            let record = glide?.place(at: now) ?? PasteScreenLayout.record(on: screen)
-                            TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
-                                .frame(width: record.diameter, height: record.diameter)
-                                .offset(x: record.x - geometry.safeAreaInsets.leading, y: record.y - screen.top)
-                                .opacity(glide?.opacity(at: now) ?? 1)
-                        }
+                    if !drawnAbove {
+                        recordLayer(on: Self.wholeScreen(geometry), from: geometry.safeAreaInsets)
                     }
                 }
                 // An arrival rebuilds this view, which measures the same screen again while its wait's rise runs.
@@ -77,10 +72,13 @@ struct PasteScreen: View {
             .task(id: glide) {
                 guard let glide else { return }
                 glideOver = glide.ended(at: .now)
-                guard !glideOver else { return }
-                try? await Task.sleep(for: .seconds(max(0, glide.start.timeIntervalSinceNow) + glide.duration))
-                guard !Task.isCancelled else { return }
-                glideOver = true
+                if !glideOver {
+                    try? await Task.sleep(for: .seconds(max(0, glide.start.timeIntervalSinceNow) + glide.duration))
+                    guard !Task.isCancelled else { return }
+                    glideOver = true
+                }
+                // Back at its rest after a Claimed link's wait, the link's screen closed: drawn on the first screen again.
+                if !claimedWaiting { recordAbove = false }
             }
             // SwiftUI gives the box its focus back on Back, the keyboard rising during the slide, and the
             // keyboard's safe area that came with it never reached the column: the box stayed behind the keyboard.
@@ -99,12 +97,22 @@ struct PasteScreen: View {
                     BopPage(bop: bop, looking: looking, maker: true, landing: true)
                 }
             }
-            .showsClaimedLinks($claimed)
+            .showsClaimedLinks(box, shown: shownOpening)
             // The Suggestions' covers, so a pick's is the label at once.
             .onChange(of: box.panel) { _, panel in
                 if case .songs(let songs) = panel {
                     for song in songs { covers.load(song.cover) }
                 }
+            }
+        }
+        // Above the stack while a Claimed link's screen is pushed over the first screen: the record rises over the push.
+        .overlay {
+            if drawnAbove, let screen = measuredScreen {
+                GeometryReader { _ in
+                    recordLayer(on: screen, from: EdgeInsets())
+                }
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
             }
         }
         // On the stack, not its root: a pushed page reads the stack's environment.
@@ -121,9 +129,54 @@ struct PasteScreen: View {
         // Outside the stack an arrival rebuilds, which would miss the "bopping" its wait starts with.
         .onChange(of: box.told) { old, new in
             for told in new.dropFirst(old.count) {
-                AccessibilityNotification.Announcement(Texts.spoken(told)).post()
+                let said = Texts.spoken(told)
+                guard case .refused = told, box.refusedClaimedLink else {
+                    AccessibilityNotification.Announcement(said).post()
+                    continue
+                }
+                // VoiceOver moves to the first screen as the Claimed link's screen closes, which would cut the reason off.
+                Task {
+                    try? await Task.sleep(for: .seconds(0.6))
+                    AccessibilityNotification.Announcement(said).post()
+                }
             }
         }
+        // Initially too: on a cold start the link may be opened before the first screen first shows.
+        .onChange(of: claimedWaiting, initial: true) { _, waiting in
+            guard waiting else { return }
+            recordAbove = true
+            handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
+        }
+        .onChange(of: box.claimed.map(ObjectIdentifier.init)) {
+            if let opening = box.claimed { shownOpening = opening }
+        }
+    }
+
+    /// The first screen's record where its glide has it, drawn in a view whose top-left corner is `origin` down and
+    /// right from the screen's: an overlay, so the record, wider than the screen, never widens the column.
+    private func recordLayer(on screen: PasteScreenLayout.Screen, from origin: EdgeInsets) -> some View {
+        Color.clear.overlay(alignment: .topLeading) {
+            TimelineView(.animation(paused: glideOver)) { timeline in
+                // Paused, the timeline keeps the last date it drew, from before the glide when the main thread was
+                // held all through it: the record would stay where the glide started.
+                let now = glideOver ? Date.now : timeline.date
+                let record = glide?.place(at: now) ?? PasteScreenLayout.record(on: screen)
+                TurningRecord(playing: false, waiting: box.state == .bopping, label: covers.image(box.label), turntable: turntable)
+                    .frame(width: record.diameter, height: record.diameter)
+                    .offset(x: record.x - origin.leading, y: record.y - origin.top)
+                    .opacity(glide?.opacity(at: now) ?? 1)
+            }
+        }
+    }
+
+    /// A Claimed link's wait runs, its screen pushed over the first screen.
+    private var claimedWaiting: Bool {
+        box.claimed != nil && box.state == .bopping
+    }
+
+    /// Landed, the record in sight is the Bop page's, from the same frame as the page.
+    private var drawnAbove: Bool {
+        recordAbove && !box.state.landed
     }
 
     /// The box at the bottom and what opens above it, in the room under the top row, in a column as wide as a phone's.
@@ -136,6 +189,7 @@ struct PasteScreen: View {
                         Task { await box.tryAgain() }
                     }
                 }
+                .transition(.opacity)
             } else if box.panel != .none {
                 SuggestionsPanel(panel: box.panel) { link, cover in
                     covers.load(cover)
@@ -150,6 +204,8 @@ struct PasteScreen: View {
                 .accessibilitySortPriority(1)
         }
         .accessibilityElement(children: .contain)
+        // The note fades in; after a Claimed link's refusal once the record flying back is out of its way.
+        .animation(screensRunHoldsStill ? nil : .easeOut(duration: 0.22).delay(box.refusedClaimedLink ? 0.25 : 0), value: box.state.refusal)
         .padding(.horizontal, 20)
         .padding(.top, layout.suggestionsTop - screen.top)
         .padding(.bottom, layout.boxPadding)
@@ -220,7 +276,7 @@ struct PasteScreen: View {
     /// where the state has it at once.
     private func placeRecord(on screen: PasteScreenLayout.Screen, first: Bool) {
         let rest = PasteScreenLayout.record(.rest, on: screen)
-        let place = box.state.made != nil && !underBopPage
+        let place = box.state.landed && !underBopPage
             ? glide?.place(at: .now) ?? rest
             : firstScreenRecord(for: box.state, on: screen)
         guard first, !screensRunHoldsStill else {
@@ -237,15 +293,23 @@ struct PasteScreen: View {
         }
     }
 
-    /// The record rises when a wait starts, and goes back from wherever it is when it ends in a refusal. When the bop
-    /// lands the Bop page comes over it where it waits, and it goes back to its rest once the page covers it
-    /// (`RecordHandOver`).
+    /// The record rises when a wait starts, and goes back from wherever it is when it ends in a refusal or Back. When
+    /// the bop lands the Bop page comes over it where it waits, and it goes back to its rest once the page covers it
+    /// (`RecordHandOver`); a Claimed link's Bop page grows around it and takes it over at once, so it rests under that
+    /// page from the start.
     private func recordFollows(_ state: PasteBox.State) {
         guard let screen = measuredScreen else { return }
         let now = Date.now
         let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
+        if state == .received {
+            recordAbove = false
+            covers.load(box.label)
+            glide = .still(PasteScreenLayout.record(.rest, on: screen))
+            return
+        }
         guard state.made != nil else {
-            handOver.reset()
+            // A Claimed link's record is handed over from the start of its wait.
+            if !claimedWaiting { handOver.reset() }
             let place = firstScreenRecord(for: state, on: screen)
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
@@ -267,7 +331,7 @@ struct PasteScreen: View {
 
     /// Settings, the Maker's Bop page or a Claimed link's screen is over the Paste screen.
     private var covered: Bool {
-        settingsOpen.wrappedValue || box.state.made != nil || claimed != nil
+        settingsOpen.wrappedValue || box.state.made != nil || box.claimed != nil
     }
 
     private var settingsOpen: Binding<Bool> {

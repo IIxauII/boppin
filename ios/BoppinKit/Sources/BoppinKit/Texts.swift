@@ -27,11 +27,13 @@ public enum Texts {
         }
     }
 
-    /// What a screen reader is told of a paste's wait, which shows no words, and a refusal's reason as the note says it.
+    /// What a screen reader is told of a wait, which shows no words, and a refusal's reason as the note says it.
     public static func spoken(_ told: PasteBox.Told, locale: Locale = .current) -> String {
         switch told {
         case .bopping: string("pasteBoxBopping", locale: locale)
+        case .openingIn(let musicApp): openingIn(musicApp, locale: locale)
         case .takingAWhile: string("takingAWhile", locale: locale)
+        case .boppinTakingAWhile: string("boppinTakingAWhile", locale: locale)
         case .refused(let refusal): says(refusal, locale: locale)
         }
     }
