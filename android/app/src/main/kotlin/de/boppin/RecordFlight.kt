@@ -1,22 +1,30 @@
 package de.boppin
 
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
  * The record's way from the first screen into the Bop page's sleeve (#305, "The record"): it rises from its rest to wait
- * in the middle of the screen, at the height and the size it has in the sleeve, and when the bop lands it slides into
+ * in the middle of the screen, at the size it has in the sleeve and no higher, and when the bop lands it slides into
  * its half-out place there with a small bounce. A refusal or Back takes it from wherever it is back to its rest. With
  * animations off it doesn't fly: it fades out where it was and in where it goes. Places are in dp in the safe area, as
  * [PasteScreenLayout]'s are; the Bop page's sleeve is drawn in the same area while the keyboard is down.
  */
 object RecordFlight {
-    /** Where the record waits: centred sideways, at the height and the size it has in the sleeve. */
+    /**
+     * Where the record waits: centred sideways, at the size and the height it has in the sleeve. On a phone the sleeve is
+     * higher than the first screen's top row, whose small wordmark the record would cover there: it waits just under the
+     * row, as on boppin.de, and the landing takes it up into the sleeve.
+     */
     fun waiting(screen: PasteScreenLayout.Screen): PasteScreenLayout.Record {
         val sleeve = sleeve(screen)
         val diameter = SleeveSizes.record(sleeve.side)
-        return PasteScreenLayout.Record(x = (screen.width - diameter) / 2, y = sleeve.top + SleeveSizes.inset(sleeve.side), diameter = diameter)
+        val y = maxOf(sleeve.top + SleeveSizes.inset(sleeve.side), PasteScreenLayout.TOP_ROW + UNDER_THE_TOP_ROW)
+        return PasteScreenLayout.Record(x = (screen.width - diameter) / 2, y = y, diameter = diameter)
     }
+
+    private val UNDER_THE_TOP_ROW = 8.dp
 
     /**
      * Where the Bop page draws its sleeve, as [BopPage] lays it out. In two columns the cover is centred beside the rest,

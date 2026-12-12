@@ -36,8 +36,8 @@ internal object OnAPhone {
     /** At rest: 480 dp wide, its bottom 24 dp under the box's top, a third past the right edge. */
     val rest = DpRect(left = 75.dp, top = 382.dp, right = 555.dp, bottom = 862.dp)
 
-    /** Waiting: the sleeve's 265 dp record, centred, at the sleeve's height. */
-    val waiting = DpRect(left = 72.98.dp, top = 36.46.dp, right = 338.02.dp, bottom = 301.5.dp)
+    /** Waiting: the sleeve's 265 dp record, centred, 8 dp under the 56 dp top row. */
+    val waiting = DpRect(left = 72.98.dp, top = 64.dp, right = 338.02.dp, bottom = 329.04.dp)
 }
 
 /** A paste's answer, given when the test says so. */
@@ -107,7 +107,7 @@ class TheRecordTest {
     }
 
     @Test
-    fun aWaitTakesTheRecordToTheMiddleAtTheSleevesHeightAndTheWordmarkIntoTheTopRow() {
+    fun aWaitTakesTheRecordToTheMiddleJustUnderTheTopRowAndTheWordmarkIntoIt() {
         show()
         paste()
         assertNear(OnAPhone.waiting, record, "the record")

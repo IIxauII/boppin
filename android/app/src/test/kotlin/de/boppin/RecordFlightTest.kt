@@ -21,14 +21,18 @@ class RecordFlightTest {
         assertNear(expected.diameter, actual.diameter, "diameter")
     }
 
-    /** The spec's iPhone, 402 wide: a 275 dp sleeve, and a 258 dp record in the middle at the sleeve's height. */
+    /**
+     * The spec's iPhone, 402 wide: a 275 dp sleeve, and a 258 dp record in the middle at its size there. The sleeve's
+     * height, 36 dp down, is behind the top row's small wordmark, so it waits 8 dp under the 56 dp top row, as on
+     * boppin.de.
+     */
     @Test
-    fun onAPhoneTheRecordWaitsInTheMiddleAtTheSizeAndHeightItHasInTheSleeve() {
+    fun onAPhoneTheRecordWaitsInTheMiddleJustUnderTheTopRow() {
         val waiting = RecordFlight.waiting(PasteScreenLayout.Screen(402.dp, 800.dp))
-        assertNear(PasteScreenLayout.Record(x = 71.69.dp, y = 36.25.dp, diameter = 258.61.dp), waiting)
+        assertNear(PasteScreenLayout.Record(x = 71.69.dp, y = 64.dp, diameter = 258.61.dp), waiting)
     }
 
-    /** It starts 19 dp out of the sleeve and slides about 40 dp, to the Bop page's half-out place. */
+    /** It starts 19 dp out of the sleeve and slides about 40 dp, and up 28 dp, to the Bop page's half-out place. */
     @Test
     fun onAPhoneTheRecordLandsHalfOutOfTheSleeveToItsLeft() {
         val screen = PasteScreenLayout.Screen(402.dp, 800.dp)
@@ -41,6 +45,7 @@ class RecordFlightTest {
         val landed = RecordFlight.halfOut(sleeve)
         assertNear(PasteScreenLayout.Record(x = 111.42.dp, y = 36.25.dp, diameter = 258.61.dp), landed)
         assertNear(39.73.dp, landed.x - waiting.x, "the slide")
+        assertNear(27.75.dp, waiting.y - landed.y, "the rise into the sleeve")
     }
 
     /** A 1280 dp window: it waits in the middle and lands about 177 dp to the left, towards the sleeve. */
