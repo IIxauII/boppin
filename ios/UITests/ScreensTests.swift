@@ -555,13 +555,13 @@ final class ScreensTests: XCTestCase {
     /// is never Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with
     /// Try again.
     @MainActor func testAClaimedLinksWaitWithASavedMusicAppGivesUpAt15s() throws {
+        try XCTSkipIf(picturesOnly, "A Claimed link's wait with a Saved music app takes no picture")
         try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
         let app = XCUIApplication()
         app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
         app.launch()
         saveDeezer(in: app)
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
-        if picturesOnly { return }
         Thread.sleep(forTimeInterval: 2)
         XCTAssertFalse(app.staticTexts["Opening in Deezer"].exists, "\"Opening in Deezer\" drawn while the bop is read")
 

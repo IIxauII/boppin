@@ -78,16 +78,13 @@ struct ClaimedLinkScreen: View {
 private struct Reading: View {
     var body: some View {
         ScrollView {
-            VStack(spacing: 0) {
-                Color.clear
-                    .aspectRatio(1, contentMode: .fit)
-                    .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
-                    .padding(.bottom, 28)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .frame(maxWidth: 468)
-            .frame(maxWidth: .infinity)
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
+                .padding(.horizontal, 20)
+                .padding(.top, 28)
+                .frame(maxWidth: 468)
+                .frame(maxWidth: .infinity)
         }
         .scrollDisabled(true)
     }
