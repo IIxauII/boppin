@@ -562,8 +562,8 @@ final class ScreensTests: XCTestCase {
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
         Thread.sleep(forTimeInterval: 2)
         capture("claimed-link-waiting-opening-in", of: app)
-        XCTAssertTrue(app.staticTexts["Opening in Deezer"].exists, "no \"Opening in Deezer\" while the bop is read")
         if picturesOnly { return }
+        XCTAssertTrue(app.staticTexts["Opening in Deezer"].exists, "no \"Opening in Deezer\" while the bop is read")
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
         XCTAssertTrue(notAnswering.appears(within: 20), "the Claimed link's wait didn't give up at 15 s")

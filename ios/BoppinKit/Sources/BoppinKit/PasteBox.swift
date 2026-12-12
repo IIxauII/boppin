@@ -253,11 +253,11 @@ public final class PasteBox {
         }
     }
 
-    /// The Claimed link's screen closed by the person, with the back button or the swipe. Back during its wait stops it
-    /// the way a refusal does, without the note, and drops its answer; Back from its Bop page leads to the first screen
-    /// at rest.
-    public func closedClaimedLink() {
-        guard let opening = claimed else { return }
+    /// `opening`'s screen closed by the person, with the back button or the swipe. Back during its wait stops it the way a
+    /// refusal does, without the note, and drops its answer; Back from its Bop page leads to the first screen at rest.
+    /// Only the link shown: a stack an arrival replaced may report its screen gone while a newer link waits.
+    public func closedClaimedLink(_ opening: ClaimedLinkOpening) {
+        guard claimed === opening else { return }
         claimed = nil
         switch state {
         case .bopping:

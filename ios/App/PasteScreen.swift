@@ -29,8 +29,12 @@ struct PasteScreen: View {
     /// The record is drawn above the navigation stack: from the start of a Claimed link's wait, its screen pushed over the
     /// first screen, until it lands or is back at its rest.
     @State private var recordAbove = false
-    /// The Claimed link's screen as it last showed, so it still shows while a refusal closes it.
-    @State private var shownOpening: ClaimedLinkOpening?
+    /// The Claimed link whose screen is pushed: the box's, or the one a refusal is closing.
+    @State private var presented: ClaimedLinkOpening?
+    /// With Reduce Motion a refusal fades the Claimed link's screen out, then closes it with no slide.
+    @State private var fadingOut = false
+    /// Counts the stacks rebuilt for a Claimed link opened over Settings, so its screen sits right over the Paste screen.
+    @State private var rebuilds = 0
     @FocusState private var boxFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -97,7 +101,7 @@ struct PasteScreen: View {
                     BopPage(bop: bop, looking: looking, maker: true, landing: true)
                 }
             }
-            .showsClaimedLinks(box, shown: shownOpening)
+            .showsClaimedLinks(box, presented: $presented, fadingOut: fadingOut)
             // The Suggestions' covers, so a pick's is the label at once.
             .onChange(of: box.panel) { _, panel in
                 if case .songs(let songs) = panel {
@@ -120,7 +124,7 @@ struct PasteScreen: View {
         .environment(covers)
         // A new stack on each arrival closes whatever it showed, Settings and its How to share sheet or a Bop page,
         // so the arrival's Bop page sits right over the Paste screen.
-        .id(box.arrivals)
+        .id([box.arrivals, rebuilds])
         // Outside the stack an arrival rebuilds, which would miss the wait it starts in the same update.
         .onChange(of: box.state) { _, state in
             if state.made == nil { underBopPage = false }
@@ -147,8 +151,8 @@ struct PasteScreen: View {
             recordAbove = true
             handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
         }
-        .onChange(of: box.claimed.map(ObjectIdentifier.init)) {
-            if let opening = box.claimed { shownOpening = opening }
+        .onChange(of: box.claimed.map(ObjectIdentifier.init), initial: true) {
+            presentClaimedLink()
         }
     }
 
@@ -169,7 +173,7 @@ struct PasteScreen: View {
         }
     }
 
-    /// A Claimed link's wait runs, its screen pushed over the first screen.
+    /// Not `box.state == .bopping` alone: a paste's wait keeps its record on the first screen.
     private var claimedWaiting: Bool {
         box.claimed != nil && box.state == .bopping
     }
@@ -177,6 +181,34 @@ struct PasteScreen: View {
     /// Landed, the record in sight is the Bop page's, from the same frame as the page.
     private var drawnAbove: Bool {
         recordAbove && !box.state.landed
+    }
+
+    /// Pushes the box's Claimed link's screen, or closes the one pushed: a refusal's slides out as it came, or with Reduce
+    /// Motion fades out first and closes with no slide. Back has closed it already.
+    private func presentClaimedLink() {
+        if let opening = box.claimed {
+            if settingsOpen.wrappedValue {
+                settingsOpenIn = nil
+                rebuilds += 1
+            }
+            fadingOut = false
+            presented = opening
+            return
+        }
+        guard let closing = presented else { return }
+        guard reduceMotion, !screensRunHoldsStill else {
+            presented = nil
+            return
+        }
+        withAnimation(.easeOut(duration: RecordMotion.fade)) { fadingOut = true }
+        Task {
+            try? await Task.sleep(for: .seconds(RecordMotion.fade))
+            guard presented === closing else { return }
+            var noSlide = Transaction()
+            noSlide.disablesAnimations = true
+            withTransaction(noSlide) { presented = nil }
+            fadingOut = false
+        }
     }
 
     /// The box at the bottom and what opens above it, in the room under the top row, in a column as wide as a phone's.

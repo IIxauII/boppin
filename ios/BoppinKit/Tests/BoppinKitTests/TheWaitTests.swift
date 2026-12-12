@@ -272,6 +272,7 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
         let moments = Moments()
         let box = pasteBox(requests, moments)
         let claimed = rule.starts?.hasPrefix("Claimed link") ?? false
+        var opened: ClaimedLinkOpening?
         let sent = { claimed ? reads.count : requests.texts.count }
         var tapped = false
         defer {
@@ -290,6 +291,7 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the pick started no wait")
         case "Claimed link", "Claimed link, Saved music app":
             let opening = claimedLink(reads, saved: rule.starts == "Claimed link, Saved music app")
+            opened = opening
             Task { await box.open(opening) }
             #expect(await started(1, at: .zero, sent: sent, moments), "\(rule.says): the Claimed link started no wait")
         case nil:
@@ -337,8 +339,8 @@ private func followedHere(_ rule: WaitCases.Case) -> Bool {
                 Task { await box.changed(from: old, to: Words.newerPaste) }
                 #expect(await started(requests.texts.count + 1, at: now, requests, moments), "\(rule.says): the newer paste started no wait")
             case "Back":
-                if claimed {
-                    box.closedClaimedLink()
+                if let opened {
+                    box.closedClaimedLink(opened)
                 } else {
                     box.leftBopPage()
                 }
@@ -556,7 +558,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     moments.pass(to: .seconds(3))
     #expect(await eventually { box.told == [.bopping, .boppinTakingAWhile] })
 
-    box.closedClaimedLink()
+    box.closedClaimedLink(opening)
     #expect(box.state == .ready)
     #expect(box.claimed == nil)
     #expect(box.state.refusal == nil)
@@ -605,8 +607,11 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     #expect(opening.state.bopPage?.bop.title == "Never Gonna Give You Up")
     #expect(box.told == [.bopping, .openingIn("Deezer")])
 
-    // Back from the Receiver's Bop page: the first screen at rest with an empty box.
-    box.closedClaimedLink()
+    // A screen that isn't shown any more changes nothing; Back from the Receiver's Bop page leads to the first screen at
+    // rest with an empty box.
+    box.closedClaimedLink(claimedLink(reads, saved: false))
+    #expect(box.state == .received)
+    box.closedClaimedLink(opening)
     #expect(box.state == .ready)
     #expect(box.claimed == nil)
     #expect(box.label == nil)

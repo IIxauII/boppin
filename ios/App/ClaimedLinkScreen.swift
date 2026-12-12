@@ -22,13 +22,20 @@ extension View {
         }
     }
 
-    /// For the view inside the NavigationStack: the Claimed link's screen, pushed while the box has one. A refusal
-    /// closes it from code, sliding out as it came, still showing `shown`; Back closes it the same way.
-    func showsClaimedLinks(_ box: PasteBox, shown: ClaimedLinkOpening?) -> some View {
-        navigationDestination(isPresented: Binding(get: { box.claimed != nil }, set: { if !$0 { box.closedClaimedLink() } })) {
-            if let opening = box.claimed ?? shown {
+    /// For the view inside the NavigationStack: `presented`'s screen, which the Paste screen pushes and closes as the
+    /// box's Claimed link comes and goes, `fadingOut` with Reduce Motion before a refusal closes it. Back closes it too.
+    func showsClaimedLinks(_ box: PasteBox, presented: Binding<ClaimedLinkOpening?>, fadingOut: Bool) -> some View {
+        let shown = presented.wrappedValue
+        return navigationDestination(isPresented: Binding(get: { shown != nil }, set: { open in
+            guard !open, let shown else { return }
+            presented.wrappedValue = nil
+            box.closedClaimedLink(shown)
+        })) {
+            if let shown {
                 // A second Claimed link while one shows starts afresh.
-                ClaimedLinkScreen(opening: opening).id(ObjectIdentifier(opening))
+                ClaimedLinkScreen(opening: shown)
+                    .opacity(fadingOut ? 0 : 1)
+                    .id(ObjectIdentifier(shown))
             }
         }
     }

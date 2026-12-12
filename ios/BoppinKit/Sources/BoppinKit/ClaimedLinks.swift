@@ -57,10 +57,6 @@ public final class ClaimedLinkOpening {
         /// Refused, given up on or left with Back: the screen closes, showing what it showed while it waited.
         case closed
 
-        public var isReading: Bool {
-            if case .reading = self { true } else { false }
-        }
-
         public var bopPage: LiveBop? {
             if case .bopPage(let page) = self { page } else { nil }
         }
