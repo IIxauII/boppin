@@ -94,9 +94,8 @@ jobs:
           published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      # As in Android Devices, but with DNS servers that answer: the boppin app asks boppin.de. Public ones, as through
-      # the runner's own, its local resolver, the emulator resolved no name (run 49034519161). The emulator boots
-      # while Gradle builds.
+      # As in Android Devices, but with the runner's own DNS: the boppin app asks boppin.de. The emulator boots while
+      # Gradle builds.
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -109,7 +108,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx live || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -avd live -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 1.1.1.1,8.8.8.8 \
+            -gpu swiftshader_indirect -camera-back none -camera-front none \
             > "$OUT/emulator.log" 2>&1 &
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
@@ -146,22 +145,17 @@ jobs:
 
       # Else a test that fails for want of a network reads as boppin.de's failure. boppin.de, not BASE: a run pointed
       # elsewhere fails in the test. The emulator's network comes up some seconds after it has booted.
-      - name: The emulator reaches boppin.de
-        continue-on-error: true
+      # Else a test that fails for want of a network reads as boppin.de's failure. Android validates its network by
+      # reaching Google's check over the internet, names resolved, about 100 seconds after the emulator starts: asked
+      # before, no name resolved (run 49034519161).
+      - name: The emulator reaches the internet
+        timeout-minutes: 5
         run: |
-          sleep 30
-          adb shell settings get global airplane_mode_on || true
-          adb shell settings get global private_dns_mode || true
-          adb shell getprop | grep -iE 'dns|net\.' || true
-          adb shell ip addr || true
-          adb shell ip route || true
-          adb shell dumpsys connectivity | head -n 60 || true
-          adb shell ping -c 2 -W 3 1.1.1.1 || true
-          adb shell ping -c 2 -W 3 boppin.de || true
-          adb shell "printf 'GET / HTTP/1.0\r\n\r\n' | nc -w 5 1.1.1.1 80 | head -n 1" || true
-          adb shell "printf 'GET / HTTP/1.0\r\nHost: boppin.de\r\n\r\n' | nc -w 5 boppin.de 80 | head -n 1" || true
-          adb shell "su 0 sh -c \"printf 'GET / HTTP/1.0\r\nHost: boppin.de\r\n\r\n' | nc -w 5 boppin.de 80 | head -n 1\"" || true
-          cat /etc/resolv.conf || true
+          until adb shell dumpsys connectivity 2>/dev/null | grep 'IS_VALIDATED' > /dev/null; do
+            kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended"; tail -n 20 "$OUT/emulator.log"; exit 1; }
+            sleep 2
+          done
+          echo "Android validated its network after $SECONDS seconds of this step."
 
       # `live` is what lets LiveTest run; `class` runs it alone. The step is stopped after 20 minutes, so an emulator
       # that hangs leaves the job time to save what it has.

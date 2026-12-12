@@ -77,6 +77,30 @@ fun lookAt(screen: String) {
     save(picture, "looked-at-android-$screen-$theme.png")
 }
 
+/**
+ * [lookAt] once three pictures of the display taken half a second apart are the same, or after 15 s: the Bop page
+ * fades in over the record's landing, which runs on real time even with animations off, and was taken still unseen.
+ */
+fun lookAtOnceStill(screen: String) {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    var last = checkNotNull(automation.takeScreenshot()) { "no picture of $screen" }
+    var same = 1
+    var tries = 0
+    while (same < 3 && tries++ < 30) {
+        Thread.sleep(500)
+        val next = checkNotNull(automation.takeScreenshot()) { "no picture of $screen" }
+        if (next.sameAs(last)) {
+            next.recycle()
+            same++
+        } else {
+            last.recycle()
+            last = next
+            same = 1
+        }
+    }
+    save(last, "looked-at-android-$screen-$theme.png")
+}
+
 private fun save(picture: Bitmap, name: String) {
     TestStorage().openOutputFile(name).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }

@@ -66,7 +66,7 @@ class LiveTest {
         approveClaim(boppin, "boppin.de")
         tapInAChat(shortLink)
         val shown = device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
-        lookAt("live-bop-page")
+        lookAtOnceStill("live-bop-page")
         assertTrue("$shortLink didn't open the song's Bop page in the boppin app", shown)
         assertNotNull("the Bop page doesn't name Vangelis", device.findObject(By.pkg(boppin).text("Vangelis")))
     }
