@@ -1,4 +1,4 @@
-# The Android Release workflow's upload job runs this (../../.github/workflows/android-release.yml) once the bundle
+# The Android Release workflow's upload job runs this (../.github/workflows/android-release.yml) once the bundle
 # is signed and the upload key is gone. GOOGLE_APPLICATION_CREDENTIALS is the file google-github-actions/auth wrote:
 # an external_account credential, a short-lived GitHub token exchanged for the service account, and no Google key.
 # fastlane 2.242.0 reads that type itself (Supply::AbstractGoogleServiceClient).
@@ -13,7 +13,7 @@ end
 
 platform :android do
   # To the internal track, where the owner is the only tester. No release notes and no listing: the listing's texts
-  # in metadata/ go to Play with the store work (#230), not with every build.
+  # in fastlane/metadata/ go to Play with the store work (#230), not with every build.
   lane :internal do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))

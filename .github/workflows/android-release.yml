@@ -83,7 +83,7 @@ jobs:
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
       # The Android Build workflow's unit tests, which compile the app. Oldest and newest Android, the small phone and
-      # the live test are the gate's own ticket.
+      # the live test join this job with #228.
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
@@ -202,7 +202,8 @@ jobs:
           }
           rm -rf "$secrets"
           # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
-          verified="$("$bin/jarsigner" -verify "$aab")"
+          verified="$("$bin/jarsigner" -verify "$aab")" \
+            || { echo "::error::jarsigner doesn't verify the signed bundle"; echo "$verified"; exit 1; }
           grep -qx 'jar verified.' <<< "$verified" \
             || { echo "::error::jarsigner doesn't verify the signed bundle"; echo "$verified"; exit 1; }
           # Play's App integrity page shows the upload key's SHA-256: the two match.
@@ -230,7 +231,8 @@ jobs:
           retention-days: 7
 
       # Android checks the claim on boppin.de when the boppin app is installed, and only late after that. Installed
-      # before the claim file names Play's app signing key (#227), the boppin app opens no boppin link for weeks.
+      # before the claim file names Play's app signing key (#227), the boppin app opens no boppin link for weeks. That
+      # key is Play's alone, so the run lists what the claim file names and the owner compares it with Play Console.
       - name: Say what the bundle is for
         run: |
           {
@@ -240,10 +242,16 @@ jobs:
             echo
           } >> "$GITHUB_STEP_SUMMARY"
           claim="$(curl -fsSL --retry 3 --max-time 30 https://boppin.de/.well-known/assetlinks.json 2> /dev/null || true)"
-          if ! jq -e --arg id "$APPLICATION_ID" 'any(.[]; .target.package_name == $id)' <<< "$claim" > /dev/null 2>&1; then
+          fingerprints="$(jq -r --arg id "$APPLICATION_ID" \
+            '[.[] | select(.target.package_name == $id) | .target.sha256_cert_fingerprints[]?] | unique | join(", ")' \
+            <<< "$claim" 2> /dev/null || true)"
+          if [ -z "$fingerprints" ]; then
             line="Install no build from Play yet: boppin.de's claim file doesn't name $APPLICATION_ID (#227), and Android reads it at install, and late after that."
             echo "::warning::$line"
             echo "**Warning**: $line" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "boppin.de's claim file names $APPLICATION_ID with \`$fingerprints\`. Install from Play only once the app signing key on Play Console's App integrity page is among them (#227)." \
+              >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
