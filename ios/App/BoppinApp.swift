@@ -4,7 +4,6 @@ import SwiftUI
 @main
 struct BoppinApp: App {
     @State private var pasteBox = PasteBox(api: BoppinAPI(base: BuildSettings.main.apiBase))
-    @State private var claimed: ClaimedLinkOpening?
     @State private var savedMusicApp: SavedMusicApp
     @State private var firstOpen: FirstOpen
 
@@ -20,12 +19,12 @@ struct BoppinApp: App {
                 if let shows = ShareCardForScreens.named {
                     ShareCardForScreens(shows: shows)
                 } else {
-                    PasteScreen(box: pasteBox, claimed: $claimed)
+                    PasteScreen(box: pasteBox)
                         .firstOpenSlides()
                         .watchesComingBack()
                         .environment(savedMusicApp)
                         .environment(firstOpen)
-                        .opensAddresses(claimed: $claimed, pasteBox: pasteBox, saved: savedMusicApp)
+                        .opensAddresses(pasteBox: pasteBox, saved: savedMusicApp)
                 }
             }
             .statusBarHidden(Self.statusBarHidden)

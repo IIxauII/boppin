@@ -191,28 +191,35 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
 }
 
 @MainActor private func bopPage(of opening: ClaimedLinkOpening) throws -> LiveBop {
-    guard case .bopPage(let page) = opening.state else { throw Answers.Unreadable(path: "no Bop page") }
+    guard let page = opening.state.bopPage else { throw Answers.Unreadable(path: "no Bop page") }
     return page
+}
+
+/// The first screen's Paste box, which runs a Claimed link's wait under its screen.
+@MainActor private func firstScreen() -> PasteBox {
+    PasteBox(makeBop: { _ in .refused(.noConnection) })
 }
 
 @MainActor @Test func aRealLinkForTheSavedMusicAppIsAutoOpenedAndTheBopPageStays() async throws {
     let (opening, opened) = try claimedLink("known-bop", saved: "deezer")
-    #expect(opening.state.isReading)
-    await opening.open()
+    let box = firstScreen()
+    await box.open(opening)
     #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
     #expect(try bopPage(of: opening).bop.title == "Never Gonna Give You Up")
+    #expect(box.state == .received)
+    #expect(box.claimed === opening)
 }
 
 @MainActor @Test func withNoSavedMusicAppTheBopPageShows() async throws {
     let (opening, opened) = try claimedLink("known-bop", saved: nil)
-    await opening.open()
+    await firstScreen().open(opening)
     #expect(opened.urls.isEmpty)
     _ = try bopPage(of: opening)
 }
 
 @MainActor @Test func aSearchLinkForTheSavedMusicAppShowsTheBopPage() async throws {
     let (opening, opened) = try claimedLink("known-bop", saved: "tidal")
-    await opening.open()
+    await firstScreen().open(opening)
     #expect(opened.urls.isEmpty)
     _ = try bopPage(of: opening)
 }
@@ -221,7 +228,7 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
 
 @MainActor @Test func aRealLinkFoundWithin10sIsAutoOpened() async throws {
     let (opening, opened) = try claimedLink("starts-recheck", saved: "apple", messages: [appleFound], at: 9.9)
-    await opening.open()
+    await firstScreen().open(opening)
     #expect(opened.urls.isEmpty)
     try await bopPage(of: opening).listen()
     #expect(opened.urls == [URL(string: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421")!])
@@ -229,53 +236,81 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
 
 @MainActor @Test func aRealLinkFoundAt10sFillsTheBopPageWithNoAutoOpen() async throws {
     let (opening, opened) = try claimedLink("starts-recheck", saved: "apple", messages: [appleFound], at: 10)
-    await opening.open()
+    await firstScreen().open(opening)
     let page = try bopPage(of: opening)
     await page.listen()
     #expect(opened.urls.isEmpty)
     #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
 }
 
-@MainActor @Test func aMissingBopSaysSoWithNoTryAgain() async throws {
+/// The screen closes and the first screen's note says why, with what to paste instead, as every refusal there does.
+@MainActor @Test func aMissingBopIsRefusedOnTheFirstScreenWithItsHintAndNoTryAgain() async throws {
     let (opening, opened) = try claimedLink("no-such-bop", saved: "deezer")
-    await opening.open()
-    guard case .refused(let refusal) = opening.state else {
-        Issue.record("a missing bop wasn't refused")
-        return
-    }
+    let box = firstScreen()
+    await box.open(opening)
+    let refusal = try #require(box.state.refusal)
     #expect(refusal.code == "noSuchBop")
-    #expect(!opening.canTryAgain)
+    #expect(box.claimed == nil)
+    #expect(box.refusedClaimedLink)
+    #expect(!box.canTryAgain)
+    #expect(box.text.isEmpty)
+    #expect(box.told == [.openingIn("Deezer"), .refused(refusal)])
+    #expect(Texts.says(refusal, locale: Locale(identifier: "en")) == "That boppin link doesn't exist any more. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.")
     #expect(opened.urls.isEmpty)
+
+    await box.tryAgain()
+    #expect(box.state.refusal == refusal)
+    #expect(box.claimed == nil)
 }
 
-@MainActor @Test func noConnectionThenTryAgainReadsAgainAndAutoOpens() async throws {
+@MainActor @Test func noConnectionThenTryAgainOpensTheLinkAgainAndAutoOpens() async throws {
     let online = Mutex(false)
-    let (_, body) = try Answers.answer("\(read)/known-bop.json")
-    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
-        guard online.withLock({ $0 }) else { throw URLError(.notConnectedToInternet) }
-        return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-    }
-    let (opening, opened) = try claimedLink("", saved: "deezer", api: api)
-    await opening.open()
-    #expect(opening.state.refusal == .noConnection)
-    #expect(opening.canTryAgain)
-
-    online.withLock { $0 = true }
-    await opening.tryAgain()
-    #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
-    _ = try bopPage(of: opening)
-}
-
-@MainActor @Test func aSecondOpenReadsNothingMore() async throws {
     let reads = Mutex(0)
     let (_, body) = try Answers.answer("\(read)/known-bop.json")
     let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
         reads.withLock { $0 += 1 }
+        guard online.withLock({ $0 }) else { throw URLError(.notConnectedToInternet) }
         return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
     let (opening, opened) = try claimedLink("", saved: "deezer", api: api)
-    await opening.open()
-    await opening.open()
-    #expect(reads.withLock { $0 } == 1)
-    #expect(opened.urls.count == 1)
+    let box = firstScreen()
+    await box.open(opening)
+    #expect(box.state.refusal == .noConnection)
+    #expect(box.canTryAgain)
+    #expect(box.claimed == nil)
+
+    online.withLock { $0 = true }
+    await box.tryAgain()
+    #expect(reads.withLock { $0 } == 2)
+    #expect(box.claimed === opening)
+    #expect(box.state == .received)
+    #expect(box.told == [.openingIn("Deezer"), .refused(.noConnection), .openingIn("Deezer")])
+    #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
+    _ = try bopPage(of: opening)
+}
+
+@MainActor @Test func theNoteGoesAtTheFirstChangeToTheBox() async throws {
+    let (opening, _) = try claimedLink("", saved: nil, api: BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) })
+    let box = firstScreen()
+    await box.open(opening)
+    #expect(box.state.refusal == .noConnection)
+    box.text = "n"
+    await box.changed(from: "", to: "n")
+    #expect(box.state == .ready)
+    #expect(!box.canTryAgain)
+    #expect(!box.refusedClaimedLink)
+}
+
+/// A Claimed link over the Maker's Bop page closes it: its screen sits right over the first screen.
+@MainActor @Test func aClaimedLinkOverABopPageRebuildsTheScreen() async throws {
+    let box = PasteBox(api: try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json"))
+    box.text = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
+    await box.changed(from: "", to: box.text)
+    #expect(box.state.made != nil)
+    let arrivals = box.arrivals
+    let (opening, _) = try claimedLink("known-bop", saved: nil)
+    await box.open(opening)
+    #expect(box.arrivals == arrivals + 1)
+    #expect(box.state == .received)
+    #expect(box.text.isEmpty)
 }

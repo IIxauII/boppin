@@ -45,22 +45,20 @@ extension BoppinAPI {
     }
 }
 
-/// A Claimed link as the boppin app opens it for a Receiver: the bop is read with the record turning, then the Saved
-/// music app is Auto-opened if its real link is stored, or found by a Live link in time (`AutoOpen`). The Bop page shows
-/// either way, and stays after Auto-open. A link that can't be read says why, with Try again where that can help.
+/// A Claimed link as the boppin app opens it for a Receiver: its screen is pushed over the first screen and the bop is
+/// read on the wait's clock, which the first screen's Paste box runs (`PasteBox.open(_:)`). Then the Saved music app is
+/// Auto-opened if its real link is stored, or found by a Live link in time (`AutoOpen`); the Bop page shows either way,
+/// and stays after Auto-open. A refusal, the give-up and Back close the screen: the first screen says why.
 @MainActor @Observable
 public final class ClaimedLinkOpening {
     public enum State {
         case reading
-        case refused(Refusal)
         case bopPage(LiveBop)
+        /// Refused, given up on or left with Back: the screen closes, showing what it showed while it waited.
+        case closed
 
-        public var isReading: Bool {
-            if case .reading = self { true } else { false }
-        }
-
-        public var refusal: Refusal? {
-            if case .refused(let refusal) = self { refusal } else { nil }
+        public var bopPage: LiveBop? {
+            if case .bopPage(let page) = self { page } else { nil }
         }
     }
 
@@ -73,7 +71,9 @@ public final class ClaimedLinkOpening {
     @ObservationIgnored private let socket: LiveBop.Socket
     @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
     @ObservationIgnored private let openMusicApp: @MainActor (URL) -> Void
-    @ObservationIgnored private var asking = false
+    /// Since the read started: the 10 s and the Live links' 35 s count from there, as boppin.de's count from the page's
+    /// loading.
+    @ObservationIgnored private var readStarted: LiveBop.Clock?
     @ObservationIgnored private var autoOpened = false
 
     /// `openMusicApp` opens a real link: in its music app, or in the browser where that isn't installed.
@@ -93,35 +93,40 @@ public final class ClaimedLinkOpening {
         self.openMusicApp = openMusicApp
     }
 
-    public var canTryAgain: Bool {
-        state.refusal?.canRetry ?? false
+    /// What a screen reader is told as the wait starts: the Saved music app the bop is about to open in, or "bopping"
+    /// without one.
+    var toldAtStart: PasteBox.Told {
+        savedMusicApp.map { .openingIn($0.name) } ?? .bopping
     }
 
-    /// Reads the bop once; later calls, such as the screen appearing again, change nothing.
-    public func open() async {
-        guard state.isReading, !asking else { return }
-        asking = true
-        defer { asking = false }
-        // The 10 s and the Live links' 35 s count from here, as boppin.de's count from the page's loading.
-        let clock = self.clock()
-        switch await api.readBop(link.id) {
-        case .failure(let refusal):
-            state = .refused(refusal)
-        case .success(let answer):
-            let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: clock) { [weak self] link, time in
-                self?.found(link, at: time)
-            }
-            state = .bopPage(page)
-            if let stored = answer.bop.musicApps.first(where: { $0.id == savedMusicApp?.id }) {
-                found(stored, at: 0)
-            }
+    /// Reads the bop on the wait's clock (`BopWait`), calling `takingAWhile` 2 s in: its answer, the give-up's refusal at
+    /// 15 s, or nil once the task waiting is cancelled.
+    func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<BopAnswer, Refusal>? {
+        state = .reading
+        readStarted = clock()
+        let api = api, id = link.id
+        return await BopWait.answerOrGiveUp(
+            asking: { await api.readBop(id) },
+            gaveUp: Result<BopAnswer, Refusal>.failure(.notBoppinsAnswer),
+            sleep: sleep,
+            takingAWhile: takingAWhile
+        )
+    }
+
+    /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored.
+    func show(_ answer: BopAnswer) {
+        let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: readStarted ?? clock()) { [weak self] link, time in
+            self?.found(link, at: time)
+        }
+        state = .bopPage(page)
+        if let stored = answer.bop.musicApps.first(where: { $0.id == savedMusicApp?.id }) {
+            found(stored, at: 0)
         }
     }
 
-    public func tryAgain() async {
-        guard canTryAgain else { return }
-        state = .reading
-        await open()
+    /// Refused, given up on or left with Back.
+    func close() {
+        state = .closed
     }
 
     private func found(_ link: MusicAppLink, at time: TimeInterval) {

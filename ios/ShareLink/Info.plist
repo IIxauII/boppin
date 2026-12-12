@@ -15,8 +15,8 @@
 		<string>de</string>
 	</array>
 	<!-- The action's title in the share sheet is the one in en.lproj and de.lproj, which libs/texts/generate.mjs writes
-	     from shareBoppinLinkTitle: never a title here, so it stays the texts library's, which How to share reads too
-	     (#288). Shown, this one would be "ShareLink", which no language falls back to. -->
+	     from shareBoppinLinkTitle: never a title here, so it stays the texts library's, which How to share reads too.
+	     Shown, this one would be "ShareLink", which no language falls back to. -->
 	<key>CFBundleDisplayName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<!-- The share sheet's own arrow, picked "for now" (#237). -->

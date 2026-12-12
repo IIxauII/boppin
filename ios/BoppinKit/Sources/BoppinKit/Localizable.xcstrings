@@ -258,40 +258,6 @@
         }
       }
     },
-    "favoritesHeading" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "boppin nach vorne holen"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep boppin at the front"
-          }
-        }
-      }
-    },
-    "favoritesSteps" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe am Ende der Apps im Teilen-Menü auf Mehr, dann auf Bearbeiten, und füge boppin zu den Favoriten hinzu."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At the end of the apps in the share sheet, tap More, then Edit, and add boppin to Favorites."
-          }
-        }
-      }
-    },
     "howToShare" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -309,53 +275,54 @@
         }
       }
     },
-    "howToShareTapBoppin" : {
+    "howToShareLine" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf boppin und schick den Link, den du bekommst."
+            "value" : "Teile einen Song und tippe auf boppin."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap boppin, and send the link it gives you."
+            "value" : "Share a song, then tap boppin."
           }
         }
       }
     },
-    "howToShareTapMore" : {
+    "howToShareMore" : {
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet sie ein eigenes Teilen-Fenster, tippe dort auf Mehr."
+            "value" : "Kein boppin zu sehen? Tippe auf Mehr."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it opens its own share screen, tap More there."
+            "value" : "Don't see boppin? Tap More."
           }
         }
       }
     },
-    "howToShareTapShare" : {
+    "howToSharePicture" : {
+      "comment" : "%1$@ is {open}, %2$@ is {shareLink}.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe in deiner Musik-App auf Teilen."
+            "value" : "Das Teilen-Menü, mit boppin in der Reihe der Apps und %2$@ und %1$@ in der Liste der Aktionen."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In your music app, tap Share."
+            "value" : "The share sheet, with boppin in the row of apps, and %2$@ and %1$@ in the list of actions."
           }
         }
       }
@@ -724,6 +691,23 @@
         }
       }
     },
+    "openInBoppinTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In boppin öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in boppin"
+          }
+        }
+      }
+    },
     "openingIn" : {
       "comment" : "%1$@ is {musicApp}.",
       "extractionState" : "manual",
@@ -947,6 +931,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Share"
+          }
+        }
+      }
+    },
+    "shareBoppinLinkTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boppin-Link teilen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share boppin link"
           }
         }
       }

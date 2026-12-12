@@ -9,8 +9,8 @@ import XCTest
 /// does in light, so a test with steps after its last `capture` leaves them with `if picturesOnly { return }`, and
 /// one that takes no picture starts with `try XCTSkipIf(picturesOnly, …)`. A test that leaves the boppin app for
 /// Safari starts with `warmUpSafariOnce()` and is named in the workflow's `LEAVE_FOR_SAFARI`: those run every night,
-/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page and the
-/// Share card only: a test of any other screen, or of a system screen, starts with
+/// not on a PR. So does the pass light at the largest text size, which is for the Paste box, the Bop page, the Share
+/// card and slide 1 of the First-open slides only: a test of any other screen, or of a system screen, starts with
 /// `try XCTSkipIf(largestText, "<screen> is left out of the largest text size pass")`.
 final class ScreensTests: XCTestCase {
     /// How long a pasted link waits for its answer: the first request from a simulator just booted
@@ -76,6 +76,24 @@ final class ScreensTests: XCTestCase {
 
         tryAgain.tap()
         XCTAssertTrue(notAnswering.waitForNonExistence(timeout: 5), "Try again didn't take the note away")
+    }
+
+    /// A picked Suggestion's wait: its cover is the record's label at the pick, which a Screens run draws as boppin's
+    /// missing-cover drawing. The stand-in's by-hand Suggestion names the bop answer it holds 20 s. The picture is
+    /// taken before the app is asked anything, as the paste's wait's is.
+    @MainActor func testAPickedSuggestionsWaitShowsItsCoverOnTheRecord() {
+        let app = XCUIApplication()
+        app.launch()
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "no Paste box")
+        box.tap()
+        box.typeText("stand-in.test/paste/v1/suggestions/held-pick")
+        let song = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rick Astley'")).firstMatch
+        XCTAssertTrue(song.waitForExistence(timeout: answered), "no Suggestion to pick")
+        song.tap()
+        capture("paste-box-waiting-pick", of: app)
+        if picturesOnly { return }
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "the keyboard stayed up through the pick's wait")
     }
 
     @MainActor func testTheMakersBopPage() {
@@ -305,9 +323,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func launchShareCard(_ arguments: [String], in language: ListingLanguage?) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments
-        if let language {
-            app.launchArguments += ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
-        }
+        app.launchArguments += language?.launchArguments ?? []
         app.launch()
         return app
     }
@@ -386,14 +402,27 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A new person's first open: how to share, then where boppin links open, left with Not now. Every other launch
-    /// in a Screens run starts past the slides (`BoppinApp`).
+    /// in a Screens run starts past the slides (`BoppinApp`). The largest text size pass takes slide 1 alone, the
+    /// longest of the two.
     @MainActor func testTheFirstOpenSlides() throws {
-        try XCTSkipIf(largestText, "The first-open slides are left out of the largest text size pass")
-        let app = XCUIApplication()
-        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
-        app.launch()
+        let app = firstOpen()
         XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
+        let more = app.staticTexts["Don't see boppin? Tap More."]
+        XCTAssertTrue(app.staticTexts["Share a song, then tap boppin."].exists && more.exists, "slide 1 without its words")
         capture("first-open-how-to-share", of: app)
+        if largestText {
+            // The words are below the fold at this size, and the audit sees only what is on screen. Never compared,
+            // so a swipe's glide is fine here.
+            let next = app.buttons["Next"]
+            for _ in 1...6 where more.frame.maxY > next.frame.minY {
+                app.swipeUp()
+            }
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertLessThanOrEqual(more.frame.maxY, next.frame.minY, "the words don't scroll into view above Next")
+            capture("first-open-how-to-share-words", of: app)
+            return
+        }
         let next = app.buttons["Next"]
         let slide2 = app.staticTexts["Where should boppin links open?"]
         // On the iPad, XCTest once found no point to tap Next at (hit point {-1, -1}) and the tap went nowhere.
@@ -408,6 +437,30 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+    }
+
+    /// Slide 1 in German, naming the actions as the share sheet does: looked at, never compared.
+    @MainActor func testHowToShareInGerman() throws {
+        try XCTSkipIf(largestText, "How to share in German is left out of the largest text size pass")
+        try XCTSkipIf(theme != "light", "How to share in German is looked at in light alone")
+        let app = firstOpen(in: .german)
+        XCTAssertTrue(app.staticTexts["So teilst du"].appears(within: 10), "no slide 1 in German")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "boppin-Link teilen und In boppin öffnen").exists, "slide 1's picture isn't described in German")
+        XCTAssertTrue(app.staticTexts["Kein boppin zu sehen? Tippe auf Mehr."].exists, "slide 1 without its words in German")
+        lookAt("first-open-how-to-share-de")
+    }
+
+    /// Slide 1's picture of the share sheet, read as one image whose description names the two actions.
+    @MainActor private func shareSheetPicture(in app: XCUIApplication, saying actions: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", actions)).firstMatch
+    }
+
+    @MainActor private func firstOpen(in language: ListingLanguage? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        app.launchArguments += language?.launchArguments ?? []
+        app.launch()
+        return app
     }
 
     /// Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after
@@ -458,8 +511,9 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(question.appears(within: 5), "\"next time?\" was asked twice")
     }
 
-    /// A Receiver with no Saved music app opens a bop's short link and lands on its Bop page in the boppin app. The
-    /// stand-in answers the read with the saved known bop (`../libs/bop/answers/saved/v1/bops/read/`).
+    /// A Receiver with no Saved music app opens a bop's short link cold, the boppin app relaunched with it, and lands on
+    /// its Bop page in the boppin app. The stand-in answers the read with the saved known bop
+    /// (`../libs/bop/answers/saved/v1/bops/read/`).
     @MainActor func testTheReceiversBopPageThroughAClaimedLink() throws {
         let app = XCUIApplication()
         app.launch()
@@ -469,9 +523,57 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-receiver", of: app)
     }
 
-    /// With Deezer saved, a Claimed link shows the record and "Opening in Deezer" while the bop is read, which the
-    /// stand-in holds 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`); then Deezer's real link is
-    /// Auto-opened, in Safari as the simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
+    /// The same link opened warm, the boppin app running at rest: its screen is pushed over the first screen, and the
+    /// Bop page grows in it.
+    @MainActor func testAClaimedLinkOpenedWarmLandsOnTheBopPage() throws {
+        try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "Opening a Claimed link warm takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_OPENS_LATER"] = "https://boppin.de/s/Ab3dE9xZ"
+        app.launch()
+        XCTAssertTrue(app.textFields.firstMatch.appears(within: 10), "no Paste box before the Claimed link")
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page for the Claimed link opened warm")
+        XCTAssertTrue(app.navigationBars.buttons.firstMatch.exists, "the Bop page isn't on the Claimed link's screen")
+    }
+
+    /// A Claimed link's wait with no Saved music app: the record alone, waiting where the sleeve will be, while the
+    /// stand-in holds the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`). The push is left to end
+    /// before the picture, with nothing asked meanwhile; then the Bop page.
+    @MainActor func testAClaimedLinksWait() throws {
+        try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launch()
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
+        Thread.sleep(forTimeInterval: 2)
+        capture("claimed-link-waiting", of: app)
+        if picturesOnly { return }
+        XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: answered), "no Bop page after the wait")
+    }
+
+    /// With Deezer saved, "Opening in Deezer" sits where the song's title will come while the read is held, here past
+    /// the give-up at 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer is never
+    /// Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with Try again.
+    @MainActor func testAClaimedLinksWaitSaysWhereItOpensAndGivesUpAt15s() throws {
+        try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] = "YES"
+        app.launch()
+        saveDeezer(in: app)
+        handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldLong")), to: app)
+        Thread.sleep(forTimeInterval: 2)
+        capture("claimed-link-waiting-opening-in", of: app)
+        if picturesOnly { return }
+        XCTAssertTrue(app.staticTexts["Opening in Deezer"].exists, "no \"Opening in Deezer\" while the bop is read")
+
+        let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
+        XCTAssertTrue(notAnswering.appears(within: 20), "the Claimed link's wait didn't give up at 15 s")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertFirstScreen(app, under: notAnswering)
+        XCTAssertTrue(app.buttons["Try again"].exists, "no Try again after the give-up")
+    }
+
+    /// With Deezer saved, the read the stand-in holds 8 s ends in Deezer's real link Auto-opened, in Safari as the
+    /// simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")
         warmUpSafariOnce()
@@ -489,34 +591,51 @@ final class ScreensTests: XCTestCase {
 
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/HeldRead")), to: app)
         XCTAssertTrue(app.staticTexts["Opening in Deezer"].appears(within: 10), "no \"Opening in Deezer\" while the bop is read")
-        capture("claimed-link-opening", of: app)
-
         XCTAssertTrue(safari.hasLaunched(within: 90), "Deezer's real link wasn't Auto-opened")
         app.activate()
         XCTAssertTrue(app.staticTexts["Never Gonna Give You Up"].appears(within: 10), "the Bop page didn't stay in boppin after Auto-open")
     }
 
     /// No answer at all: the stand-in closes the connection (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
-    @MainActor func testAClaimedLinkWithNoConnection() throws {
+    /// The Claimed link's screen closes by itself and the first screen's note says so above the empty Paste box, with
+    /// Try again. The screen's slide out is left to end before anything is asked.
+    @MainActor func testAClaimedLinkWithNoConnectionEndsOnTheFirstScreen() throws {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), to: app)
+        Thread.sleep(forTimeInterval: 3)
         let said = app.staticTexts["No connection. Check that you're online, then try again."]
         XCTAssertTrue(said.appears(within: answered), "no \"No connection\" for a read with no answer")
-        let tryAgain = app.buttons["Try again"]
-        XCTAssertTrue(tryAgain.exists, "no Try again with no connection")
-        capture("claimed-link-no-connection", of: app)
+        XCTAssertFirstScreen(app, under: said)
+        XCTAssertTrue(app.buttons["Try again"].exists, "no Try again with no connection")
+        capture("claimed-link-refused-no-connection", of: app)
     }
 
-    @MainActor func testAClaimedLinkToAMissingBop() throws {
+    /// A bop that doesn't exist: the first screen's note says so with what to paste instead, and has no Try again.
+    @MainActor func testAClaimedLinkToAMissingBopEndsOnTheFirstScreen() throws {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/AAAAAAAA")), to: app)
-        XCTAssertTrue(app.staticTexts["That boppin link doesn't exist any more."].appears(within: answered), "no message for a missing bop")
+        Thread.sleep(forTimeInterval: 3)
+        let said = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "That boppin link doesn't exist any more. Paste a")).firstMatch
+        XCTAssertTrue(said.appears(within: answered), "no message with its hint for a missing bop")
+        XCTAssertFirstScreen(app, under: said)
         XCTAssertFalse(app.buttons["Try again"].exists, "Try again for a bop that doesn't exist")
-        capture("claimed-link-missing-bop", of: app)
+        capture("claimed-link-refused-missing-bop", of: app)
+    }
+
+    /// The Claimed link's screen has closed: the first screen shows, its Paste box empty, at rest under the note
+    /// `said`, with no keyboard.
+    @MainActor private func XCTAssertFirstScreen(_ app: XCUIApplication, under said: XCUIElement, line: UInt = #line) {
+        XCTAssertFalse(app.navigationBars.buttons.firstMatch.exists, "the Claimed link's screen didn't close", line: line)
+        let box = app.textFields.firstMatch
+        XCTAssertTrue(box.exists, "no Paste box after the refusal", line: line)
+        XCTAssertLessThan(said.frame.maxY, box.frame.minY, "the reason isn't above the Paste box", line: line)
+        let held = box.value as? String ?? ""
+        XCTAssertTrue(held.isEmpty || held == box.placeholderValue, "the Paste box isn't empty: \(held)", line: line)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a keyboard came with the refusal", line: line)
     }
 
     /// Open in boppin's address over the Paste screen: an address the boppin app doesn't know changes nothing; the
@@ -648,7 +767,7 @@ final class ScreensTests: XCTestCase {
     /// The boppin app in the language the store listing shows, with no status bar (`BoppinApp`).
     @MainActor private func listingApp(in language: ListingLanguage) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(\(language.code))", "-AppleLocale", language.locale]
+        app.launchArguments = language.launchArguments
         app.launchEnvironment["BOPPIN_NO_STATUS_BAR"] = "YES"
         return app
     }
@@ -702,7 +821,7 @@ final class ScreensTests: XCTestCase {
     @MainActor private func closeSlide1(in app: XCUIApplication) {
         let done = app.buttons["Done"]
         XCTAssertTrue(done.appears(within: 5), "How to share didn't open slide 1")
-        XCTAssertTrue(app.staticTexts["Keep boppin at the front"].exists, "slide 1 without Favorites")
+        XCTAssertTrue(shareSheetPicture(in: app, saying: "Share boppin link and Open in boppin").exists, "slide 1 without its picture")
         XCTAssertFalse(app.buttons["Next"].exists, "slide 1 opened alone leads on to slide 2")
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 5), "Done didn't close slide 1")
@@ -807,8 +926,8 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// Takes a screen that isn't boppin's own, such as the system's share sheet, to be looked at, never compared
-    /// nor audited.
+    /// Takes a screen that isn't boppin's own, such as the system's share sheet, or one of boppin's in its second
+    /// language, whose English is compared and audited, to be looked at, never compared nor audited.
     @MainActor private func lookAt(_ screen: String) {
         take(screen, into: "LOOKED_AT_DIR")
     }
@@ -832,6 +951,9 @@ private struct ListingLanguage {
     let moreApps: String
     /// Tidal's row, the first behind More apps.
     let tidalSearch: String
+
+    /// Launches the boppin app in this language.
+    var launchArguments: [String] { ["-AppleLanguages", "(\(code))", "-AppleLocale", locale] }
 
     static let english = ListingLanguage(code: "en", locale: "en_US", paste: "Paste", moreApps: "More apps", tidalSearch: "Tidal search")
     static let german = ListingLanguage(code: "de", locale: "de_DE", paste: "Einsetzen", moreApps: "Weitere Apps", tidalSearch: "In Tidal suchen")

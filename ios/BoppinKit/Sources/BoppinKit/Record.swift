@@ -58,9 +58,10 @@ public final class Turntable {
     public static let playing = 16.0
     public static let waiting = 25.0
 
-    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's.
-    public static func turnsPerMinute(waiting: Bool, tapped: Bool) -> Double {
-        waiting ? Self.waiting : tapped ? playing : idle
+    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's. With Reduce Motion it stands
+    /// still.
+    public static func turnsPerMinute(waiting: Bool, tapped: Bool, reduceMotion: Bool = false) -> Double {
+        reduceMotion ? 0 : waiting ? Self.waiting : tapped ? playing : idle
     }
 
     private var speed = Turntable.idle
@@ -68,6 +69,13 @@ public final class Turntable {
     private var last: Date?
 
     public init() {}
+
+    /// Carries on at `other`'s angle and speed: the record that takes over from another's turns on as it was.
+    public func take(from other: Turntable) {
+        speed = other.speed
+        degrees = other.degrees
+        last = other.last
+    }
 
     /// The angle at `now` in degrees, the speed eased towards `goal` since the frame before.
     public func angle(at now: Date, goal: Double) -> Double {

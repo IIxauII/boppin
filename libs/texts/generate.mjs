@@ -44,8 +44,8 @@ const STORES = {
 
 /**
  * The iOS actions whose title in the share sheet is a text: an Info.plist key each localizes, named by the text it
- * is written from, into `<language>.lproj/InfoPlist.strings` in the action's folder. A text, so How to share, once
- * the same text names `ios` too (#288), can't name an action differently from the share sheet.
+ * is written from, into `<language>.lproj/InfoPlist.strings` in the action's folder. A text, which names `ios` too,
+ * so How to share can't name an action differently from the share sheet.
  */
 const INFO_PLISTS = {
   iosShareLink: { name: "Share boppin link", keys: { shareBoppinLinkTitle: "CFBundleDisplayName" } },
