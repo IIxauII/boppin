@@ -206,6 +206,16 @@ jobs:
           ls -l "$OUT/recordings"
           exit "$failed"
 
+      # Six frames a second of each clip, its first 20 s, in one picture, to look at where a clip can't be played.
+      - name: Lay out each clip's frames
+        if: always() && steps.record.outcome != 'skipped'
+        run: |
+          command -v ffmpeg > /dev/null || { echo "::notice title=Recordings::No ffmpeg on this runner: no frame sheets"; exit 0; }
+          for clip in "$OUT"/recordings/*.mp4; do
+            [ -e "$clip" ] || continue
+            ffmpeg -loglevel error -i "$clip" -vf "fps=6,scale=240:-1,tile=12x10" -frames:v 1 "${clip%.mp4}-frames.png" || true
+          done
+
       - name: Save the clips, reports and logs to the run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
