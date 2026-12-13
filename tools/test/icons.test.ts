@@ -122,7 +122,6 @@ describe("the icon script", () => {
     await writeIcons(paths);
     const rgbAt = pixels(await readFile(join(play, "en-US", "images", "featureGraphic.png")));
     const dark = (x: number, y: number) => rgbAt(x, y).every((channel) => channel < 128);
-    // Each run of rows with ink in them, with the leftmost and rightmost ink of all its rows.
     const bands: { top: number; bottom: number; left: number; right: number }[] = [];
     for (let y = 0; y < 500; y++) {
       const inked = Array.from({ length: 1024 }, (_, x) => x).filter((x) => dark(x, y));

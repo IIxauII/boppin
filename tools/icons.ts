@@ -75,10 +75,10 @@ export async function writeIcons({ favicon, ios, android, play }: { favicon: str
   // Play asks for a 32-bit icon, though it fills the square: Play rounds the corners itself.
   const playIcon = straight(draw(shapes, PLAY_ICON_SIZE, PLAY_ICON_SIZE, "#fff"), PLAY_ICON_SIZE);
   const { width, height } = FEATURE_GRAPHIC;
-  const banner = opaque(draw(featureGraphic(shapes), width, height, "#fff"), width, height);
+  const feature = opaque(draw(featureGraphic(shapes), width, height, "#fff"), width, height);
   for (const language of await listingLanguages(play)) {
     icons.set(join(play, language, "images", "icon.png"), playIcon);
-    icons.set(join(play, language, "images", "featureGraphic.png"), banner);
+    icons.set(join(play, language, "images", "featureGraphic.png"), feature);
   }
   const changed: string[] = [];
   for (const [path, icon] of icons) {
@@ -118,15 +118,15 @@ function featureGraphic(shapes: string): string {
   const { width, height } = FEATURE_GRAPHIC;
   const [, , markWidth, markHeight] = WORDMARK_VIEW_BOX.split(" ").map(Number) as [number, number, number, number];
   const mark = { width: 440, height: (440 * markHeight) / markWidth };
-  // The favicon's disc is 52 of its 64 units across.
-  const disc = 220;
-  const record = (disc * 64) / 52;
+  // The favicon's record is 52 of its 64 units across, so its square is drawn larger than the record.
+  const across = 220;
+  const square = (across * 64) / 52;
   const gap = 36;
-  const top = (height - mark.height - gap - disc) / 2;
-  const discTop = top + mark.height + gap;
+  const top = (height - mark.height - gap - across) / 2;
+  const recordTop = top + mark.height + gap;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <svg x="${(width - mark.width) / 2}" y="${top}" width="${mark.width}" height="${mark.height}" viewBox="${WORDMARK_VIEW_BOX}" fill="${WORDMARK_COLOUR}">${WORDMARK_SHAPES}</svg>
-${shapes.replace(/<svg\b/, `<svg x="${(width - record) / 2}" y="${discTop - (record - disc) / 2}" width="${record}" height="${record}"`)}
+${shapes.replace(/<svg\b/, `<svg x="${(width - square) / 2}" y="${recordTop - (square - across) / 2}" width="${square}" height="${square}"`)}
 </svg>`;
 }
 
