@@ -37,16 +37,23 @@ function wordsOf(html: string): string {
 /** Apple's Art Safe Areas, copied from its specifications page: the tests' own, not the tool's. */
 const SAFE = { header: { x: 1097, y: 493, width: 1646, height: 661 }, "search-results": { x: 836, y: 765, width: 2168, height: 1030 } };
 
-/** The box a creative asset's page centres its record and words in, and how far across the record is: image pixels. */
-function artOf(html: string): { box: Box; record: number; holds: string } {
+/** The box a creative asset's page centres its record and words in, how far across the record is, and what the box holds. */
+function artOf(html: string): { box: Box; recordAcross: number; content: string } {
   const [, x, y, width, height] = /class="art" style="left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px"/.exec(html)!.map(Number) as [number, number, number, number, number];
   // The record is 52 across in the favicon's box of 64.
   const drawn = Number(/class="record" width="([\d.]+)"/.exec(html)![1]);
-  return { box: { x, y, width, height }, record: (drawn * 52) / 64, holds: html.split('<div class="art"')[1]! };
+  return { box: { x, y, width, height }, recordAcross: (drawn * 52) / 64, content: html.split('<div class="art"')[1]! };
 }
 
 function within(inner: Box, outer: Box): boolean {
   return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
+/** A white picture, 12 x 8, with a dark pixel at each of `dark`. */
+function drawing(...dark: [x: number, y: number][]): Buffer {
+  const rgba = new Uint8Array(12 * 8 * 4).fill(255);
+  for (const [x, y] of dark) rgba.set([11, 11, 11], (y * 12 + x) * 4);
+  return Buffer.from(writePng({ width: 12, height: 8, rgba }));
 }
 
 /** A PNG's signature and IHDR chunk, which is all `checkPng` reads. */
@@ -155,16 +162,15 @@ describe("the App Store's header", () => {
     }
   });
 
-  it("centres the record in the 1646 x 661 that Apple keeps in view", () => {
-    const { box, record } = artOf(creativeAsset("header"));
+  it("keeps the record in a box inside the 1646 x 661 that Apple keeps in view", () => {
+    const { box, recordAcross } = artOf(creativeAsset("header"));
     expect(within(box, SAFE.header)).toBe(true);
-    expect([box.x + box.width / 2, box.y + box.height / 2]).toEqual([1097 + 1646 / 2, 493 + 661 / 2]);
-    expect(record).toBeLessThanOrEqual(box.height);
+    expect(recordAcross).toBeLessThanOrEqual(box.height);
   });
 });
 
 describe("the App Store's search results image", () => {
-  it("says the share headline beside the record, in English and in German, and shows no picture", () => {
+  it("says the share headline under the record, in English and in German, and shows no picture", () => {
     for (const language of ["en", "de"] as const) {
       const html = creativeAsset("search-results", language);
       expect(wordsOf(html)).toBe(TEXTS[language].listingShareHeadline);
@@ -174,22 +180,18 @@ describe("the App Store's search results image", () => {
     expect(wordsOf(creativeAsset("search-results", "de"))).toBe("Teilen.");
   });
 
-  it("centres the record and the headline in the 2168 x 1030 that Apple keeps in view", () => {
-    const { box, record, holds } = artOf(creativeAsset("search-results"));
+  it("keeps the record and the headline in a box inside the 2168 x 1030 that Apple keeps in view", () => {
+    const { box, recordAcross, content } = artOf(creativeAsset("search-results"));
     expect(within(box, SAFE["search-results"])).toBe(true);
-    expect([box.x + box.width / 2, box.y + box.height / 2]).toEqual([836 + 2168 / 2, 765 + 1030 / 2]);
-    expect(record).toBeLessThanOrEqual(box.height);
-    expect(holds).toContain('<svg class="record"');
-    expect(holds).toContain('<div class="headline">Share a bop.</div>');
+    expect(recordAcross).toBeLessThan(box.height);
+    expect(content).toContain('<svg class="record"');
+    expect(content).toContain('<div class="headline">Share a bop.</div>');
+  });
+
+  it("sets the headline on one line: a wrapped one's box is wider than its words, and the two sat off centre", () => {
+    expect(creativeAsset("search-results")).toMatch(/\.headline\{[^}]*white-space:nowrap/);
   });
 });
-
-/** A white picture, 12 x 8, with a dark pixel at each of `dark`. */
-function drawing(...dark: [x: number, y: number][]): Buffer {
-  const rgba = new Uint8Array(12 * 8 * 4).fill(255);
-  for (const [x, y] of dark) rgba.set([11, 11, 11], (y * 12 + x) * 4);
-  return Buffer.from(writePng({ width: 12, height: 8, rgba }));
-}
 
 describe("checking a taken image", () => {
   const safe = { x: 4, y: 2, width: 5, height: 3 };

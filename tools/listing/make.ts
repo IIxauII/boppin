@@ -44,9 +44,10 @@ export const CREATIVE_ASSET_SCALE = 2;
  * that folder to fastlane's deliver, which takes every picture in a language's folder for a screenshot and
  * stops at a size no device has.
  */
-export const CREATIVE_ASSETS_FOLDER = "app-store-creative-assets";
+const CREATIVE_ASSETS_FOLDER = "app-store-creative-assets";
 
-interface Taken {
+/** What every shot has, whatever it shows. */
+interface AnyShot {
   locale: Locale;
   size: Size;
   /** The device pixel ratio the page is taken at. */
@@ -55,12 +56,12 @@ interface Taken {
   path: string;
 }
 /** A poster, at `<store>/<locale>/<number>-<width>x<height>.png`. */
-export interface PosterShot extends Taken {
+interface PosterShot extends AnyShot {
   store: Store;
   image: Image;
 }
 /** The header or the search results image, at `app-store-creative-assets/<locale>/<name>-<width>x<height>.png`. */
-export interface CreativeAssetShot extends Taken {
+interface CreativeAssetShot extends AnyShot {
   asset: CreativeAsset;
 }
 export type Shot = PosterShot | CreativeAssetShot;
@@ -116,12 +117,11 @@ export function checkPng(png: Buffer, size: Size): void {
  */
 export function checkDrawnInside(png: Buffer, safe: Box): void {
   const { width, height, rgba } = readPng(png);
-  const pixels = new Uint32Array(rgba.buffer, rgba.byteOffset, width * height);
-  const ground = pixels[0];
+  const drawnAt = (at: number) => rgba[at] !== rgba[0] || rgba[at + 1] !== rgba[1] || rgba[at + 2] !== rgba[2];
   let [left, top, right, bottom] = [width, height, -1, -1];
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (pixels[y * width + x] === ground) continue;
+      if (!drawnAt((y * width + x) * 4)) continue;
       if (x < left) left = x;
       if (x > right) right = x;
       if (y < top) top = y;

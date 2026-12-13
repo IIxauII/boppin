@@ -7,11 +7,9 @@ import { recordShapes } from "../icons.ts";
 import { escape, type Ingredients, type Size } from "./poster.ts";
 
 /** A rectangle in an image's pixels, from its top left corner. */
-export interface Box {
+export interface Box extends Size {
   x: number;
   y: number;
-  width: number;
-  height: number;
 }
 
 /**
@@ -27,9 +25,6 @@ export const CREATIVE_ASSETS = {
 } as const satisfies Record<string, { size: Size; safe: Box }>;
 export type CreativeAsset = keyof typeof CREATIVE_ASSETS;
 
-/** The drawn record and the headline's font, as poster.ts takes them. */
-export type CreativeAssetIngredients = Pick<Ingredients, "favicon" | "font">;
-
 /** The white the record lies on in the favicon. It fills the image: outside the safe area there is nothing else. */
 const GROUND = "#fff";
 
@@ -37,13 +32,13 @@ const GROUND = "#fff";
 const INSET = 30;
 
 /**
- * What each image holds, in its own pixels: how far across the record is, and the headline beside it. The header
+ * What each image holds, in its own pixels: how far across the record is, and the headline under it. The header
  * has no words. The search results image is the one picture that says what boppin is where the first three
  * posters showed before, so it carries their first headline.
  */
-const LAYOUTS: Record<CreativeAsset, { record: number; headline?: { text: (texts: Texts) => string; size: number; gap: number } }> = {
-  header: { record: 600 },
-  "search-results": { record: 760, headline: { text: (texts) => texts.listingShareHeadline, size: 330, gap: 110 } },
+const LAYOUTS: Record<CreativeAsset, { recordAcross: number; headline?: { text: (texts: Texts) => string; size: number; gap: number } }> = {
+  header: { recordAcross: 600 },
+  "search-results": { recordAcross: 520, headline: { text: (texts) => texts.listingShareHeadline, size: 320, gap: 56 } },
 };
 
 /**
@@ -51,16 +46,18 @@ const LAYOUTS: Record<CreativeAsset, { record: number; headline?: { text: (texts
  * device pixel ratio of `scale`: Chromium's screenshot of it is the image itself. The record and the headline
  * are centred as one in a box inside the safe area.
  */
-export function creativeAssetPage({ asset, scale, language, ingredients }: { asset: CreativeAsset; scale: number; language: Language; ingredients: CreativeAssetIngredients }): string {
+export function creativeAssetPage({ asset, scale, language, ingredients }: { asset: CreativeAsset; scale: number; language: Language; ingredients: Pick<Ingredients, "favicon" | "font"> }): string {
   const { size, safe } = CREATIVE_ASSETS[asset];
   const layout = LAYOUTS[asset];
   const art = { x: safe.x + INSET, y: safe.y + INSET, width: safe.width - 2 * INSET, height: safe.height - 2 * INSET };
   const headline = layout.headline;
+  // On one line whatever its length: a wrapped headline's box is as wide as it may get, not as its words, so the
+  // two would sit off centre. One too long for the safe area fails the check on the taken image instead.
   const headlineStyle =
     headline === undefined
       ? ""
       : `.art{gap:${headline.gap}px}
-.headline{max-width:${art.width - layout.record - headline.gap}px;font:800 ${headline.size}px/.96 Poster,sans-serif;letter-spacing:-.05em}
+.headline{flex:none;white-space:nowrap;font:800 ${headline.size}px/.96 Poster,sans-serif;letter-spacing:-.05em}
 `;
   const words = headline === undefined ? "" : `<div class="headline">${escape(headline.text(TEXTS[language]))}</div>`;
   return `<!DOCTYPE html>
@@ -69,10 +66,10 @@ export function creativeAssetPage({ asset, scale, language, ingredients }: { ass
 *{box-sizing:border-box;margin:0}
 html,body{background:${GROUND}}
 .asset{position:relative;width:${size.width}px;height:${size.height}px;overflow:hidden;zoom:${1 / scale};background:${GROUND};color:#0b0b0b;-webkit-font-smoothing:antialiased}
-.art{position:absolute;display:flex;align-items:center;justify-content:center}
+.art{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .record{display:block;flex:none}
 ${headlineStyle}</style></head><body>
-<div class="asset"><div class="art" style="left:${art.x}px;top:${art.y}px;width:${art.width}px;height:${art.height}px">${record(ingredients.favicon, layout.record)}${words}</div></div>
+<div class="asset"><div class="art" style="left:${art.x}px;top:${art.y}px;width:${art.width}px;height:${art.height}px">${record(ingredients.favicon, layout.recordAcross)}${words}</div></div>
 </body></html>
 `;
 }

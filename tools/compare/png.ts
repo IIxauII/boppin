@@ -11,7 +11,7 @@ const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Record<number, number> = { 2: 3, 6: 4 };
 
 /**
- * Reads the PNGs a simulator's screenshots are: 8 bits per channel, RGB or RGBA, not interlaced.
+ * Reads the PNGs a simulator's and Chromium's screenshots are: 8 bits per channel, RGB or RGBA, not interlaced.
  * Anything else is refused by name rather than read wrong.
  */
 export function readPng(bytes: Uint8Array): Picture {
