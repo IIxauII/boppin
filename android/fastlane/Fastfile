@@ -31,40 +31,47 @@ def in_review?(release)
   !release.nil? && IN_REVIEW.include?(release.release_lifecycle_state)
 end
 
-# Each track's releases, by status and version codes, read in an edit that is thrown away.
-def releases_by_track(play, package_name)
+# Reads Play in an edit that is thrown away, so the reading changes nothing.
+def in_thrown_away_edit(play, package_name)
   play.begin_edit(package_name: package_name)
-  play.tracks.to_h do |track|
-    [track.track, (track.releases || []).map { |release| [release.status, (release.version_codes || []).map(&:to_i).sort] }.sort]
-  end
+  yield
 ensure
   play.abort_current_edit if play.current_edit
 end
 
-def text(value)
+# Each track's releases, by status and version codes.
+def releases_by_track(play, package_name)
+  in_thrown_away_edit(play, package_name) do
+    play.tracks.to_h do |track|
+      [track.track, (track.releases || []).map { |release| [release.status, (release.version_codes || []).map(&:to_i).sort] }.sort]
+    end
+  end
+end
+
+# Play may hand a text back with other line endings or without the file's last newline.
+def comparable_text(value)
   value.to_s.gsub("\r\n", "\n").strip
 end
 
-# What of the listing at `folder` Play doesn't have, read in an edit that is thrown away: each language's texts, and its
-# icon, feature graphic and screenshots by their SHA-256, the screenshots in order.
+# What of the listing at `folder` Play doesn't have: each language's texts, and its icon, feature graphic and
+# screenshots by their SHA-256, the screenshots in order.
 def listing_differences(play, package_name, folder)
-  play.begin_edit(package_name: package_name)
-  Dir.children(folder).sort.flat_map do |language|
-    texts = File.join(folder, language)
-    listing = play.listing_for_language(language)
-    differences = %w[title short_description full_description].reject do |field|
-      text(listing.send(field)) == text(File.read(File.join(texts, "#{field}.txt"), encoding: "UTF-8"))
+  in_thrown_away_edit(play, package_name) do
+    Dir.children(folder).sort.flat_map do |language|
+      texts = File.join(folder, language)
+      listing = play.listing_for_language(language)
+      differences = %w[title short_description full_description].reject do |field|
+        comparable_text(listing.send(field)) == comparable_text(File.read(File.join(texts, "#{field}.txt"), encoding: "UTF-8"))
+      end
+      images = { "icon" => ["icon.png"], "featureGraphic" => ["featureGraphic.png"],
+                 "phoneScreenshots" => Dir.children(File.join(texts, "images", "phoneScreenshots")).sort.map { |name| File.join("phoneScreenshots", name) } }
+      differences += images.reject do |type, names|
+        play.fetch_images(image_type: type, language: language).map(&:sha256) ==
+          names.map { |name| Digest::SHA256.file(File.join(texts, "images", name)).hexdigest }
+      end.keys
+      differences.map { |what| "#{language} #{what}" }
     end
-    images = { "icon" => ["icon.png"], "featureGraphic" => ["featureGraphic.png"],
-               "phoneScreenshots" => Dir.children(File.join(texts, "images", "phoneScreenshots")).sort.map { |name| File.join("phoneScreenshots", name) } }
-    differences += images.reject do |type, names|
-      play.fetch_images(image_type: type, language: language).map(&:sha256) ==
-        names.map { |name| Digest::SHA256.file(File.join(texts, "images", name)).hexdigest }
-    end.keys
-    differences.map { |what| "#{language} #{what}" }
   end
-ensure
-  play.abort_current_edit if play.current_edit
 end
 
 platform :android do
@@ -153,8 +160,10 @@ platform :android do
   #
   # fastlane 2.242.0 sends a listing only beside a release it can find on a track (Supply::Uploader
   # #perform_upload_meta), and changes that release only with its release notes, skipped here: the internal track's
-  # newest release is named and left as it is. The edit holds the listing alone, and its commit sends it for review as
-  # production's does, along with anything already in review.
+  # newest release is named and left as it is. The edit holds the listing alone. Its commit sends it for review as
+  # production's does: a review in progress is cancelled, and everything in it is sent again with the listing. Should
+  # Play ask for the edit to wait unsent (changesNotSentForReview), the run fails with Play's message, where supply
+  # would commit a listing nobody sends.
   lane :listing do
     package_name = ENV.fetch("APPLICATION_ID")
     credentials = ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS")
@@ -175,6 +184,7 @@ platform :android do
       skip_upload_apk: true,
       skip_upload_aab: true,
       skip_upload_changelogs: true,
+      rescue_changes_not_sent_for_review: false,
     )
 
     # Read back from Play: the listing is there, and no track gained, lost or changed a release.
@@ -186,6 +196,6 @@ platform :android do
     end
     languages = Dir.children(folder).sort.join(", ")
     say("Play has the listing in #{languages}: the texts, the icon, the feature graphic and the screenshots, " \
-        "and no release changed. With a release in review, the listing went into that review.")
+        "and no release changed. Play reviews it, with anything that was in review.")
   end
 end

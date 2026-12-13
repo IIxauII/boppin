@@ -4,8 +4,8 @@
 #   gh run list --workflow android-listing.yml -R IIxauII/boppin --limit 1
 # The listing is the one a submission sends (.github/android-listing.sh): the texts and images in
 # android/fastlane/metadata/android/, and the screenshots tools/listing/images.txt names. Play reviews a changed
-# listing; with a release already in review, the listing goes into that review. The App Store has no such run: Apple
-# takes a listing only with a version.
+# listing: a review in progress, such as a release's, is cancelled and sent again with it. The App Store has no such
+# run: Apple takes a listing only with a version.
 name: Android Listing
 
 on:
@@ -54,7 +54,7 @@ jobs:
           bash .github/android-listing.sh "$listing" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "listing=$listing" >> "$GITHUB_OUTPUT"
 
-      # As in the Android Release workflow's upload job, which says why.
+      # This step and the next as in the Android Release workflow's upload job, which says why.
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: "3.4"
