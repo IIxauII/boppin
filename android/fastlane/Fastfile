@@ -11,13 +11,28 @@ def say(line)
   UI.message(line)
 end
 
-# How long the production lane reads Play back for the release to show as in review.
+# Also on the run's page, where a warning in the summary alone goes unseen.
+def warn_owner(line)
+  say("**Warning**: #{line}")
+  $stdout.puts("::warning::#{line}")
+end
+
+# Play may list a committed release's review state only after a while: how long its answer is wasn't measured.
 POLL_SECONDS = 15
 PRODUCTION_TRIES = 8
+IN_REVIEW = %w[RELEASE_LIFECYCLE_STATE_IN_REVIEW RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED].freeze
+
+def release_version_codes(release)
+  (release.active_artifacts || []).map(&:version_code)
+end
+
+def in_review?(release)
+  !release.nil? && IN_REVIEW.include?(release.release_lifecycle_state)
+end
 
 platform :android do
   # To the internal track, where the owner is the only tester. No release notes and no listing: those go with the
-  # production lane's submission, and with the Listing button (#230).
+  # production lane's submission, and with the store work (#230).
   lane :internal do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))
@@ -70,7 +85,6 @@ platform :android do
     )
 
     production = "applications/#{package_name}/tracks/production"
-    in_review = %w[RELEASE_LIFECYCLE_STATE_IN_REVIEW RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED]
     service = Supply::Client.make_from_config.client
     releases = []
     ours = nil
@@ -78,16 +92,20 @@ platform :android do
     PRODUCTION_TRIES.times do |try|
       sleep(POLL_SECONDS) unless try.zero?
       releases = service.list_application_track_releases(production).releases || []
-      ours = releases.find { |release| (release.active_artifacts || []).any? { |a| a.version_code == version_code } }
-      break if ours && in_review.include?(ours.release_lifecycle_state)
+      ours = releases.find { |release| release_version_codes(release).include?(version_code) }
+      break if in_review?(ours)
     end
-    read = releases.map { |r| "#{r.release_name} (#{(r.active_artifacts || []).map(&:version_code).join(', ')}): #{r.release_lifecycle_state}" }
-    unless ours && in_review.include?(ours.release_lifecycle_state)
-      UI.user_error!("Play's production track doesn't have #{version_code} in review: #{read.join('; ')}")
+    release_states = releases.map { |r| "#{r.release_name} (#{release_version_codes(r).join(', ')}): #{r.release_lifecycle_state}" }
+    unless in_review?(ours)
+      say("**Play took the submission**, but its production track doesn't list #{version_code} in review: " \
+          "#{release_states.join('; ')}. See Play Console's Publishing overview.")
+      UI.user_error!("Play's production track doesn't list #{version_code} in review")
     end
-    others = releases.reject { |release| release.equal?(ours) }.select { |r| in_review.include?(r.release_lifecycle_state) }
-    unless others.empty?
-      UI.user_error!("Play's production track has more than #{version_code} in review: #{read.join('; ')}")
+    # The release replaced is meant to leave review, which no run has seen yet: one that stays is the owner's to take
+    # out, and failing now would leave a build in review untagged.
+    if releases.any? { |release| !release.equal?(ours) && in_review?(release) }
+      warn_owner("Play's production track lists more than #{version_code} in review: #{release_states.join('; ')}. " \
+                 "Take the older one out on Play Console's Publishing overview.")
     end
     say("Play's production track has #{package_name} #{ENV.fetch('VERSION')} (#{version_code}) in review, with the " \
         "listing and the release note. Once Play approves it, publish it on Play Console's Publishing overview.")

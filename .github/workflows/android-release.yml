@@ -189,13 +189,15 @@ jobs:
 
   # The only job with the upload key and Google's login, on a fresh runner: it signs the bundle and sends it to Play's
   # internal track, where the owner is the only tester, and, once the owner has switched submission on, to review on
-  # production. Both are in the google-play environment, which only main reaches (#223). The login is keyless: GitHub's token for this job, which names the repository and the
-  # environment, is exchanged for the service account through Workload Identity Federation, and no Google key exists.
+  # production. Both are in the google-play environment, which only main reaches (#223). The login is keyless: GitHub's
+  # token for this job, which names the repository and the environment, is exchanged for the service account through
+  # Workload Identity Federation, and no Google key exists.
   upload:
     # No status function in its `if`: a gate job that fails, is cancelled or never gets a runner skips it.
     needs: [version, submission, build, devices, live]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
+    # A submission also sends the listing's images and reads Play back for a few minutes.
     timeout-minutes: 30
     environment: google-play
     permissions:
@@ -219,7 +221,7 @@ jobs:
       # Before any secret is read, so a listing that can't be had stops the run before anything is sent. The listing
       # is one folder as fastlane reads it: the texts, the release note, the icon and the feature graphic from
       # fastlane/metadata/android/, and the screenshots from the commit tools/listing/images.txt names on the
-      # screenshots branch, only for the languages that have texts.
+      # screenshots branch, for the languages that have texts.
       - name: Fetch the listing images
         id: listing
         if: env.SUBMIT == 'true'
@@ -235,7 +237,7 @@ jobs:
           listing="$RUNNER_TEMP/listing"
           cp -R android/fastlane/metadata/android "$listing"
           # Every language of the listing's texts has images: Play would keep the old ones of a missing language.
-          for texts in "$listing"/[a-z][a-z]-[A-Z][A-Z]/; do
+          for texts in "$listing"/*/; do
             locale="$(basename "$texts")"
             for image in icon.png featureGraphic.png; do
               [ -f "$texts/images/$image" ] || { echo "::error::android/fastlane/metadata/android/$locale/images/ has no $image"; exit 1; }
@@ -395,9 +397,11 @@ jobs:
               echo
             fi
             if [ "$PRODUCTION" = failure ]; then
-              echo "**The submission to production failed**, after the internal track took build $BUILD. The fastlane"
-              echo "log names what Play refused, such as an answer the owner gives once in Play Console (Data safety,"
-              echo "the target group, the trader answers) or production access Play hasn't granted yet."
+              echo "**The submission to production failed**, after the internal track took build $BUILD. Unless the"
+              echo "summary above says Play took it, the fastlane log names what Play refused, such as an answer the"
+              echo "owner gives once in Play Console (Data safety, the target group, the trader answers) or production"
+              echo "access Play hasn't granted yet. When Play took it, see what Play Console's Publishing overview shows"
+              echo "before re-running: the next releasing merge replaces it anyway."
               echo
             fi
             echo "Any other failure: **re-run all jobs**, not the failed ones alone. Build $BUILD counts this attempt,"
