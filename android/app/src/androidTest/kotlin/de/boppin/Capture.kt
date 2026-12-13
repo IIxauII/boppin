@@ -77,6 +77,13 @@ fun lookAt(screen: String) {
     save(picture, "looked-at-android-$screen-$theme.png")
 }
 
+/** [lookAt] once the display stands still, or as it is after 15 s: a picture looked at never fails its test. */
+fun lookAtOnceStill(screen: String) {
+    val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+    val picture = stillPicture({ checkNotNull(automation.takeScreenshot()) { "no picture of $screen" } }) { it }
+    save(picture, "looked-at-android-$screen-$theme.png")
+}
+
 private fun save(picture: Bitmap, name: String) {
     TestStorage().openOutputFile(name).use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
@@ -99,15 +106,22 @@ private fun ComponentActivity.waitForAFrameOnScreen() {
 }
 
 /**
- * The window's picture once three taken half a second apart are the same, the screen having caught
- * up: a stalled frame has stood on the emulator's screen for most of a second.
+ * The window's picture once it stands still, the screen having caught up: a stalled frame has stood on the
+ * emulator's screen for most of a second.
  */
-private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap {
-    var last = picture(screen)
+private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(screen: String): Bitmap =
+    stillPicture({ picture(screen) }) { error("$screen kept changing for 15 s") }
+
+/**
+ * The picture [take] gives once three taken half a second apart are the same; after 15 s, what [changing] makes of
+ * the last.
+ */
+private inline fun stillPicture(take: () -> Bitmap, changing: (last: Bitmap) -> Bitmap): Bitmap {
+    var last = take()
     var same = 1
     repeat(30) {
         Thread.sleep(500)
-        val next = picture(screen)
+        val next = take()
         if (next.sameAs(last)) {
             next.recycle()
             if (++same == 3) return last
@@ -117,7 +131,7 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.steadyPicture(scree
             same = 1
         }
     }
-    error("$screen kept changing for 15 s")
+    return changing(last)
 }
 
 private fun AndroidComposeTestRule<*, out ComponentActivity>.picture(screen: String): Bitmap =

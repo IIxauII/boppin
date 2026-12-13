@@ -24,10 +24,10 @@ private const val LINK = "https://boppin.de/s/Ab3dE9xZ"
 private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
 
 /**
- * A Claimed link from end to end, as a Receiver meets it: boppin.de is approved for the boppin app by command, as
- * Android's own check of `/.well-known/assetlinks.json` can't approve a debug build (#227); the link is tapped in a
- * chat, and the Saved music app's real link opens in Deezer. Both are the test APK's stand-ins
- * (`app/src/androidTest/AndroidManifest.xml`), each in a task of its own, so they are reached through UiAutomator.
+ * A Claimed link from end to end, as a Receiver meets it: boppin.de is approved for the boppin app by command
+ * ([approveClaim]); the link is tapped in a chat, and the Saved music app's real link opens in Deezer. Both are the
+ * test APK's stand-ins (`app/src/androidTest/AndroidManifest.xml`), each in a task of its own, so they are reached
+ * through UiAutomator.
  * Not retried: a flaky Auto-open is a finding.
  */
 @RunWith(AndroidJUnit4::class)
@@ -43,31 +43,17 @@ class ClaimedLinksTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
-    /**
-     * Android 12 brought `pm set-app-links`; before it, as on the Android Devices workflow's Android 8, `pm
-     * set-app-link ... always` opens a package's links without asking.
-     */
     @Before
     fun approveTheClaims() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            shell("pm set-app-links --package $boppin 2 boppin.de")
-            shell("pm set-app-links --package $standIns 2 www.deezer.com")
-        } else {
-            shell("pm set-app-link $boppin always")
-            shell("pm set-app-link $standIns always")
-        }
+        approveClaim(boppin, "boppin.de")
+        approveClaim(standIns, "www.deezer.com")
     }
 
     @After
     fun leave() {
         device.pressHome()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            shell("pm set-app-links --package $boppin 0 all")
-            shell("pm set-app-links --package $standIns 0 all")
-        } else {
-            shell("pm set-app-link $boppin undefined")
-            shell("pm set-app-link $standIns undefined")
-        }
+        withdrawClaims(boppin)
+        withdrawClaims(standIns)
     }
 
     @Test
@@ -117,9 +103,6 @@ class ClaimedLinksTest {
     /** The Saved music app is Deezer, set before the boppin app starts, as Settings keeps it. */
     private fun tapTheLinkInAChat() {
         SavedMusicApp(instrumentation.targetContext).save(MusicApp("deezer", "Deezer"))
-        val chat = Intent().setClassName(standIns, ChatStandIn::class.java.name).putExtra(ChatStandIn.LINK, LINK).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        instrumentation.context.startActivity(chat)
-        val link = checkNotNull(device.wait(Until.findObject(By.text(LINK)), 10_000)) { "the chat didn't show the link" }
-        link.click()
+        tapInAChat(LINK)
     }
 }
