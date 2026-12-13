@@ -1,10 +1,14 @@
 # What Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the boppin
-# app takes (minSdk 26). Its screens are saved to the run to be looked at, never compared: references are Screens's
-# only. No test runs on a small Android phone: owner's decision, 10 Dec 2026. What Android 8 can't do is said in the
-# test that leaves it out (app/src/androidTest/).
-# For the Android release's gate (#52) to call with the commit to test, every night on main, by the
-# `devices` label on a PR that affects the Android boppin app, and by hand. Not on every PR: what breaks only on an
-# old Android is rare. To run it again on a later commit of a PR, take the label off and put it back.
+# app takes (minSdk 26), and on the newest Android, on the image and phone Android Screens uses (#228). Their screens
+# are saved to the run to be looked at, never compared: references are Screens's only. The newest Android's job is the
+# release gate's check that the boppin app works on it, without Screens's picture settings (the status bar, dark, the
+# largest text) or its accessibility checks, which run on every PR's Screens run. No test runs on a small Android
+# phone: owner's decision, 10 Dec 2026. What Android 8 can't do is said in the test that leaves it out
+# (app/src/androidTest/).
+# For the Android release's gate (#52, #228) to call with the commit to test, where a failure in either job stops the
+# release; every night on main, by the `devices` label on a PR that affects the Android boppin app, and by hand. Not
+# on every PR: what breaks only on an old Android is rare. To run it again on a later commit of a PR, take the label
+# off and put it back.
 # As in Android Screens, the emulator reaches the stand-in at 10.0.2.2 and nothing on the internet.
 name: Android Devices
 
@@ -89,11 +93,17 @@ jobs:
       && needs.affected.outputs.android != 'false' }}
     name: ${{ matrix.name }}
     strategy:
+      # Each Android's result, even when the other fails.
+      fail-fast: false
       matrix:
         include:
           # On Screens's phone, so a screen that differs from Screens's differs for the Android alone.
           - name: android-8
             image: system-images;android-26;google_apis;x86_64
+            device: pixel_9
+          # Android Screens's IMAGE and DEVICE: a change to one goes in the other, and in Android Live Test.
+          - name: newest-android
+            image: system-images;android-37.0;google_apis;x86_64
             device: pixel_9
     # Its KVM runs the emulator at full speed.
     runs-on: ubuntu-latest

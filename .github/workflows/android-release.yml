@@ -39,8 +39,9 @@ jobs:
       tag_prefix: android-v
       version: ${{ inputs.version }}
 
-  # The checks first, with no key in reach: a failure here stops the run before anything is signed. The bundle it
-  # makes is unsigned; the upload job signs it.
+  # The checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in
+  # any of them stops the run before anything is signed. The bundle this job makes is unsigned; the upload job signs
+  # it.
   build:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -82,8 +83,7 @@ jobs:
           published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      # The Android Build workflow's unit tests, which compile the app. Oldest and newest Android, the small phone and
-      # the live test join this job with #228.
+      # The Android Build workflow's unit tests, which compile the app. The UI tests run in the gate's jobs.
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
@@ -123,12 +123,31 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The gate (#228), on the commit the bundle is built from, with no secret passed: Android Devices's UI tests on
+  # Android 8 and on the newest Android, and the live test against boppin.de. On Linux runners, as build's, which cost
+  # nothing in this public repo: the gate costs a release only its wait. Android Screens isn't in it: a pixel difference
+  # holds back no upload (owner's decision, 12 Dec 2026).
+  devices:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/android-devices.yml
+    with:
+      sha: ${{ needs.version.outputs.sha }}
+
+  live:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/android-live.yml
+    with:
+      sha: ${{ needs.version.outputs.sha }}
+
   # The only job with the upload key and Google's login, on a fresh runner: it signs the bundle and sends it to Play's
   # internal track, where the owner is the only tester. Both are in the google-play environment, which only main
   # reaches (#223). The login is keyless: GitHub's token for this job, which names the repository and the
   # environment, is exchanged for the service account through Workload Identity Federation, and no Google key exists.
   upload:
-    needs: [version, build]
+    # No status function in its `if`: a gate job that fails, is cancelled or never gets a runner skips it.
+    needs: [version, build, devices, live]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
