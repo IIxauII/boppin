@@ -11,9 +11,13 @@ def say(line)
   UI.message(line)
 end
 
+# How long the production lane reads Play back for the release to show as in review.
+POLL_SECONDS = 15
+PRODUCTION_TRIES = 8
+
 platform :android do
-  # To the internal track, where the owner is the only tester. No release notes and no listing: the listing's texts
-  # in fastlane/metadata/ go to Play with the store work (#230), not with every build.
+  # To the internal track, where the owner is the only tester. No release notes and no listing: those go with the
+  # production lane's submission, and with the Listing button (#230).
   lane :internal do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))
@@ -38,5 +42,54 @@ platform :android do
       UI.user_error!("Play's internal track holds #{on_track.join(', ')}, not #{version_code}")
     end
     say("Play's internal track has #{package_name} #{ENV.fetch('VERSION')} (#{version_code}).")
+  end
+
+  # Once the owner has switched submission on: the bundle the internal track just took goes to production, with the
+  # listing from LISTING (the texts, the release note in changelogs/default.txt, the icon, the feature graphic and
+  # the screenshots the workflow put beside them), and is sent for review. Managed publishing is a Play Console
+  # setting the API can't set or read: with it on, an approved release waits for the owner to publish it by hand.
+  #
+  # Replacing: committing an edit while changes are in review cancels that review and sends everything again
+  # (edits.commit's changesInReviewBehavior, whose default is CANCEL_IN_REVIEW_AND_SUBMIT; fastlane 2.242.0 sends
+  # none), and the production release set here takes the place of the one before it.
+  lane :production do
+    package_name = ENV.fetch("APPLICATION_ID")
+    version_code = Integer(ENV.fetch("BUILD"))
+    credentials = ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS")
+
+    upload_to_play_store(
+      package_name: package_name,
+      json_key: credentials,
+      track: "internal",
+      track_promote_to: "production",
+      track_promote_release_status: "completed",
+      version_code: version_code,
+      metadata_path: ENV.fetch("LISTING"),
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+    )
+
+    production = "applications/#{package_name}/tracks/production"
+    in_review = %w[RELEASE_LIFECYCLE_STATE_IN_REVIEW RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED]
+    service = Supply::Client.make_from_config.client
+    releases = []
+    ours = nil
+    # Read back from Play, so the tag that follows marks a build that is in review on production.
+    PRODUCTION_TRIES.times do |try|
+      sleep(POLL_SECONDS) unless try.zero?
+      releases = service.list_application_track_releases(production).releases || []
+      ours = releases.find { |release| (release.active_artifacts || []).any? { |a| a.version_code == version_code } }
+      break if ours && in_review.include?(ours.release_lifecycle_state)
+    end
+    read = releases.map { |r| "#{r.release_name} (#{(r.active_artifacts || []).map(&:version_code).join(', ')}): #{r.release_lifecycle_state}" }
+    unless ours && in_review.include?(ours.release_lifecycle_state)
+      UI.user_error!("Play's production track doesn't have #{version_code} in review: #{read.join('; ')}")
+    end
+    others = releases.reject { |release| release.equal?(ours) }.select { |r| in_review.include?(r.release_lifecycle_state) }
+    unless others.empty?
+      UI.user_error!("Play's production track has more than #{version_code} in review: #{read.join('; ')}")
+    end
+    say("Play's production track has #{package_name} #{ENV.fetch('VERSION')} (#{version_code}) in review, with the " \
+        "listing and the release note. Once Play approves it, publish it on Play Console's Publishing overview.")
   end
 end
