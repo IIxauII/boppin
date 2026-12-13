@@ -98,13 +98,14 @@ async function make(out: string): Promise<void> {
   const font = await readFile(fileURLToPath(import.meta.resolve("@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2")));
   const shared = { favicon: await readFile(join(root, "website/public/favicon.svg"), "utf8"), font: dataUrl("font/woff2", font) };
   const picture = (path: string) => dataUrl("image/png", git("show", `origin/screenshots:${path}`));
-  const ingredients = new Map<string, Ingredients>();
+  const ingredients = {} as Record<Store, Record<Language, Ingredients>>;
   for (const store of Object.keys(STORES) as Store[]) {
     const app = STORE_APPS[store];
     const references = (await readFile(join(root, app, "references.txt"), "utf8")).trim();
+    ingredients[store] = {} as Record<Language, Ingredients>;
     for (const language of Object.values(LOCALES)) {
       const paths = screensPaths(store, references, language);
-      ingredients.set(`${store} ${language}`, { ...shared, app, bopPage: picture(paths.bopPage), songSearch: picture(paths.songSearch) });
+      ingredients[store][language] = { ...shared, app, bopPage: picture(paths.bopPage), songSearch: picture(paths.songSearch) };
     }
   }
 
@@ -115,7 +116,7 @@ async function make(out: string): Promise<void> {
     for (const shot of plan()) {
       const language = LOCALES[shot.locale];
       const page = await browser.newPage({ viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE }, deviceScaleFactor: SCALE });
-      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, ingredients: ingredients.get(`${shot.store} ${language}`)! }));
+      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, ingredients: ingredients[shot.store][language] }));
       // A string, not a function: the folder's types are Node's, with no DOM.
       await page.evaluate("document.fonts.ready.then(() => true)");
       const png = await page.screenshot({ type: "png" });

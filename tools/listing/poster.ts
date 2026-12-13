@@ -14,9 +14,12 @@ export interface Size {
   height: number;
 }
 
-/** The pictures from the Screens run, and the drawn record and font, each a data: URL or SVG text. */
+/**
+ * The pictures from the Screens run, and the drawn record and font, each a data: URL or SVG text, with the app
+ * whose run took the pictures.
+ */
 export interface Ingredients {
-  /** Whose Screens run took the two pictures. */
+  /** Whose Screens run took the two pictures, which places them in the window. */
   app: App;
   /** The Bop page, light, with no status bar. */
   bopPage: string;
@@ -76,9 +79,11 @@ const LAYOUTS: Record<Image, { headline: (texts: Texts) => string; dark: boolean
  * Each image's window onto its screen, in the same place on all four: under a headline of two lines, and ending
  * above the bottom, where the record shows as one band across the first three. These are Apple's poster's.
  */
-const WINDOW = { top: 170, height: 410, band: 137, scale: 0.72 };
+const WINDOW = { top: 170, height: 410, scale: 0.72 };
+/** Below the window, to the bottom of Apple's poster. */
+const BAND = TALL - WINDOW.top - WINDOW.height;
 
-export interface WindowPlace {
+interface WindowPlace {
   top: number;
   height: number;
   width: number;
@@ -90,7 +95,7 @@ export interface WindowPlace {
  * The window on a poster `high` tall. A shorter poster, Play's, takes half of the height it lacks from the window
  * and half from the band below it, and shrinks the window whole, so it shows as much of each screen as Apple's.
  */
-export function windowPlace(high: number): WindowPlace {
+function windowPlace(high: number): WindowPlace {
   const height = WINDOW.height - Math.max(0, TALL - high) / 2;
   const scale = (WINDOW.scale * height) / WINDOW.height;
   return { top: WINDOW.top, height, width: Math.round(WIDE * scale), scale };
@@ -133,11 +138,11 @@ ${DRAWN_STYLE}
  * store's gap between them, so the strip reads as one. Its label stays below the bottom edge: at this size, the
  * label's mark and hole read as an exclamation mark.
  */
-function record(place: number, windowBottom: number, favicon: string): string {
+function record(index: number, windowBottom: number, favicon: string): string {
   const radius = 480;
   const step = WIDE + 12;
   // As far below the window as on Apple's poster, so the same arc of it shows beside and under the window.
-  const centre = { x: step + WIDE / 2 - place * step, y: windowBottom + WINDOW.band + 160 };
+  const centre = { x: step + WIDE / 2 - index * step, y: windowBottom + BAND + 160 };
   // The favicon's record has a radius of 26 in its 64 wide box.
   const box = (radius * 64) / 26;
   return recordShapes(favicon).replace("<svg ", `<svg class="record" width="${box}" height="${box}" style="left:${centre.x - box / 2}px;top:${centre.y - box / 2}px" `);
