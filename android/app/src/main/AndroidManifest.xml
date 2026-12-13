@@ -19,7 +19,9 @@
              the Bop page keeps its height as padding. Drawn edge to edge, the window itself keeps its size, so the
              record never moves. The predictive back gesture from the Bop page shows the first screen under it from
              Android 14; from Android 16 it does so without the attribute. singleTask keeps the boppin app in its own
-             task when a Claimed link opens it from a chat (MainActivity.kt). -->
+             task when a Claimed link opens it from a chat (MainActivity.kt), and a tap on its icon ends what boppin
+             opened on top of its screen, such as Android 8's "Open with" sheet: under the standard launch mode the sheet
+             stays and the screen under it never resumes (ScreensTest's leaveAndComeBack). -->
         <activity
             android:name=".MainActivity"
             android:enableOnBackInvokedCallback="true"

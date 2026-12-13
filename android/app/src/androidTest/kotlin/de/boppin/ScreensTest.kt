@@ -26,6 +26,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -373,9 +374,10 @@ class ScreensTest {
 
     /**
      * Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after Not
-     * now. No music app is installed: the link opens the browser, or on Android 8, where nothing approves the stand-in
-     * Deezer for it, the system's "Open with" sheet. Home takes boppin off the screen either way, and the launcher's
-     * intent brings it back as a person's tap on its icon would.
+     * now. No real music app is installed, only the test APK's stand-in Deezer, which nothing approves for the link: from
+     * Android 12 the link opens the browser, and on Android 11 and lower, where an unapproved link two apps claim asks
+     * which one, the system's "Open with" sheet. Home takes boppin off the screen either way, and the launcher's intent
+     * brings it back as a person's tap on its icon would.
      */
     @Test
     @LargestText
@@ -422,10 +424,13 @@ class ScreensTest {
             if (current == state) return
             Thread.sleep(100)
         }
-        val task = activity.getSystemService(ActivityManager::class.java).appTasks.map { it.taskInfo }
-            .firstOrNull { it.baseActivity?.className == MainActivity::class.java.name }
-        assertTrue("the activity is $current, not $state; on top of its task: ${task?.topActivity?.flattenToShortString()}", current == state)
+        fail("the activity is $current, not $state; on top of its task: ${topOfItsTask(activity)}")
     }
+
+    private fun topOfItsTask(activity: MainActivity): String? =
+        activity.getSystemService(ActivityManager::class.java).appTasks.map { it.taskInfo }
+            .firstOrNull { it.baseActivity?.className == MainActivity::class.java.name }
+            ?.topActivity?.flattenToShortString()
 
     private fun openSettings() {
         compose.onNodeWithText("Settings").performScrollTo().performClick()
