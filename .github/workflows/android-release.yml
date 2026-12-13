@@ -218,38 +218,14 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Before any secret is read, so a listing that can't be had stops the run before anything is sent. The listing
-      # is one folder as fastlane reads it: the texts, the release note, the icon and the feature graphic from
-      # fastlane/metadata/android/, and the screenshots from the commit tools/listing/images.txt names on the
-      # screenshots branch, for the languages that have texts.
+      # Before any secret is read: .github/android-listing.sh says what the listing holds, and stops on one it can't make.
       - name: Fetch the listing images
         id: listing
         if: env.SUBMIT == 'true'
         run: |
-          images="$(tr -d '[:space:]' < tools/listing/images.txt)"
-          [[ "$images" =~ ^[0-9a-f]{40}$ ]] \
-            || { echo "::error::tools/listing/images.txt names no commit: \"$images\""; exit 1; }
-          folder="listing/$images/google-play"
-          git fetch --quiet --no-tags --depth=1 origin screenshots:refs/remotes/origin/screenshots
-          mkdir -p "$RUNNER_TEMP/screenshots"
-          git archive origin/screenshots "$folder" | tar -x -C "$RUNNER_TEMP/screenshots" \
-            || { echo "::error::The screenshots branch has no $folder/"; exit 1; }
           listing="$RUNNER_TEMP/listing"
-          cp -R android/fastlane/metadata/android "$listing"
-          # Every language of the listing's texts has images: Play would keep the old ones of a missing language.
-          for texts in "$listing"/*/; do
-            locale="$(basename "$texts")"
-            for image in icon.png featureGraphic.png; do
-              [ -f "$texts/images/$image" ] || { echo "::error::android/fastlane/metadata/android/$locale/images/ has no $image"; exit 1; }
-            done
-            screenshots=("$RUNNER_TEMP/screenshots/$folder/$locale"/*.png)
-            [ -f "${screenshots[0]}" ] || { echo "::error::$folder/ on the screenshots branch has no images for $locale"; exit 1; }
-            mkdir -p "$texts/images/phoneScreenshots"
-            cp "${screenshots[@]}" "$texts/images/phoneScreenshots/"
-          done
+          bash .github/android-listing.sh "$listing" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "listing=$listing" >> "$GITHUB_OUTPUT"
-          echo "The listing: texts, release note, icon and feature graphic from \`android/fastlane/metadata/android/\`, screenshots from \`$folder/\` on the screenshots branch." \
-            | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:

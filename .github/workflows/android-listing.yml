@@ -1,0 +1,81 @@
+# Play's listing alone, texts and images, with no bundle and no release: for a listing that changed between releases.
+# Started by hand, on main:
+#   gh workflow run android-listing.yml -R IIxauII/boppin --ref main
+#   gh run list --workflow android-listing.yml -R IIxauII/boppin --limit 1
+# The listing is the one a submission sends (.github/android-listing.sh): the texts and images in
+# android/fastlane/metadata/android/, and the screenshots tools/listing/images.txt names. Play reviews a changed
+# listing: a review in progress, such as a release's, is cancelled and sent again with it. The App Store has no such
+# run: Apple takes a listing only with a version.
+name: Android Listing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second run waits for the first. Play takes one edit at a time: a release committed while this run's edit is open
+# makes Play refuse this one, and the run is started again.
+concurrency:
+  group: android-listing
+  cancel-in-progress: false
+
+# bash with -e and pipefail, so any failing command fails its step.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # In the google-play environment, which only main reaches (#223), with Google's login as the Android Release
+  # workflow's upload job has it, and no upload key: nothing is signed.
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: google-play
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      APPLICATION_ID: de.boppin
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Before Google's login: .github/android-listing.sh stops on a listing it can't make, such as a language of the
+      # texts with no images.
+      - name: Fetch the listing images
+        id: listing
+        run: |
+          listing="$RUNNER_TEMP/listing"
+          bash .github/android-listing.sh "$listing" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "listing=$listing" >> "$GITHUB_OUTPUT"
+
+      # This step and the next as in the Android Release workflow's upload job, which says why.
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+          working-directory: android
+
+      - name: Install fastlane
+        working-directory: android
+        run: |
+          ruby --version
+          bundle --version
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle config set --local frozen true
+          bundle install
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Send the listing to Play
+        working-directory: android
+        env:
+          LISTING: ${{ steps.listing.outputs.listing }}
+        run: bundle exec fastlane listing
