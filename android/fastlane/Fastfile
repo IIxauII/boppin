@@ -110,7 +110,9 @@ platform :android do
   #
   # Replacing: committing an edit while changes are in review cancels that review and sends everything again
   # (edits.commit's changesInReviewBehavior, whose default is CANCEL_IN_REVIEW_AND_SUBMIT; fastlane 2.242.0 sends
-  # none), and the production release set here takes the place of the one before it.
+  # none), and the production release set here takes the place of the one before it. After a rejection, Play asks for
+  # the edit to wait unsent (changesNotSentForReview); supply's retry would commit it so, and the read-back below
+  # would fail later without the reason, so the run fails at once with Play's message and commits nothing.
   lane :production do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))
@@ -126,6 +128,7 @@ platform :android do
       metadata_path: ENV.fetch("LISTING"),
       skip_upload_apk: true,
       skip_upload_aab: true,
+      rescue_changes_not_sent_for_review: false,
     )
 
     production = "applications/#{package_name}/tracks/production"
