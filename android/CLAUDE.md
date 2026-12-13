@@ -20,7 +20,7 @@
   when asked: never pass `--scan`, and add no Develocity plugin.
 - **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
   `ScreensTest.kt`, whose head says what a test must do, or, for the Share card, in
-  `ShareEntryScreensTest.kt`. No test may count on what another left on the emulator: the orchestrator
+  `ShareEntryScreensTest.kt`. The store listing's screens are `ListingScreensTest.kt`'s, in English and German. No test may count on what another left on the emulator: the orchestrator
   clears the app's data before each one. A screen that reads the API, or draws something that moves on its own, reads `BuildConfig.API_BASE` and
   `BuildConfig.SCREENS_RUN` (`gradle.properties`), so a Screens run holds it still. A screen whose layout
   changes in a window over 880 dp wide marks its test `@WideWindow`, for Screens's `wide` pass on a tablet.

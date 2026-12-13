@@ -2,7 +2,7 @@
 # workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
 # commit, take the label off and put it back.
 # Four jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
-# the UI tests whole and takes every screen, `dark` takes each screen again and stops there, since a tap does
+# the UI tests whole and takes every screen, the store listing's in English and German among them, `dark` takes each screen again and stops there, since a tap does
 # in dark what it does in light, `wide`, light on a tablet, runs the tests marked @WideWindow, for the Bop
 # page's two columns and the Paste box's capped width (#210), and `largest-text`, light at the largest text size
 # (#53), runs those marked @LargestText: the Paste box, the Bop page and the Share entry. Each records a video and checks each
