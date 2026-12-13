@@ -43,7 +43,7 @@ run = "node {{config_root}}/live-browser.mjs"
 # Needs Chromium (`mise run //:browsers`) and fetches the screenshots branch. Runs where it is called from,
 # so <out-dir> is relative to there.
 [tasks.listing]
-description = "Make the store listing's images for the App Store and Play from the iOS and Android Screens pictures and the drawn screens"
+description = "Make the store listing's images: the posters for the App Store and Play from the iOS and Android Screens pictures and the drawn screens, and the App Store's header and search results image"
 dir = "{{cwd}}"
 run = "node {{config_root}}/listing/make.ts"
 

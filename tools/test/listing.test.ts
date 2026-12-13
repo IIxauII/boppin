@@ -3,7 +3,9 @@ import { fileURLToPath } from "node:url";
 import { TEXTS, type Language } from "@boppin/texts/listing";
 import { describe, expect, it } from "vitest";
 import { recordShapes } from "../icons.ts";
-import { checkPng, plan, SCALE, screensPaths } from "../listing/make.ts";
+import { writePng } from "../compare/png.ts";
+import { creativeAssetPage, type Box, type CreativeAsset } from "../listing/creative-assets.ts";
+import { checkDrawnInside, checkPng, CREATIVE_ASSET_SCALE, plan, SCALE, screensPaths } from "../listing/make.ts";
 import { IMAGES, posterPage, type Image } from "../listing/poster.ts";
 
 const FAVICON = readFileSync(fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url)), "utf8");
@@ -20,6 +22,33 @@ function windowOf(html: string): { width: number; height: number; scale: number 
   return { width: Number(width), height: Number(height), scale: Number(scale) };
 }
 
+function creativeAsset(asset: CreativeAsset, language: Language = "en"): string {
+  return creativeAssetPage({ asset, scale: CREATIVE_ASSET_SCALE, language, ingredients: INGREDIENTS });
+}
+
+/** What a page says: its body without the tags. */
+function wordsOf(html: string): string {
+  return html
+    .split("<body>")[1]!
+    .replace(/<[^>]*>/g, "")
+    .trim();
+}
+
+/** Apple's Art Safe Areas, copied from its specifications page: the tests' own, not the tool's. */
+const SAFE = { header: { x: 1097, y: 493, width: 1646, height: 661 }, "search-results": { x: 836, y: 765, width: 2168, height: 1030 } };
+
+/** The box a creative asset's page centres its record and words in, and how far across the record is: image pixels. */
+function artOf(html: string): { box: Box; record: number; holds: string } {
+  const [, x, y, width, height] = /class="art" style="left:([\d.]+)px;top:([\d.]+)px;width:([\d.]+)px;height:([\d.]+)px"/.exec(html)!.map(Number) as [number, number, number, number, number];
+  // The record is 52 across in the favicon's box of 64.
+  const drawn = Number(/class="record" width="([\d.]+)"/.exec(html)![1]);
+  return { box: { x, y, width, height }, record: (drawn * 52) / 64, holds: html.split('<div class="art"')[1]! };
+}
+
+function within(inner: Box, outer: Box): boolean {
+  return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
 /** A PNG's signature and IHDR chunk, which is all `checkPng` reads. */
 function pngStart(width: number, height: number, colourType: number): Buffer {
   const header = Buffer.alloc(33);
@@ -33,14 +62,21 @@ function pngStart(width: number, height: number, colourType: number): Buffer {
 }
 
 describe("the listing images' set", () => {
-  it("is 24 images: four in each of two languages, at Apple's two iPhone sizes and Play's one", () => {
+  it("is 28 images: four posters in each of two languages, at Apple's two iPhone sizes and Play's one, then the App Store's header and search results image in each language", () => {
     const store = (name: string, sizes: string[]) =>
       ["en-US", "de-DE"].flatMap((locale) => sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)));
-    expect(plan().map((shot) => shot.path)).toEqual([...store("app-store", ["1320x2868", "1206x2622"]), ...store("google-play", ["1080x1920"])]);
+    expect(plan().map((shot) => shot.path)).toEqual([
+      ...store("app-store", ["1320x2868", "1206x2622"]),
+      ...store("google-play", ["1080x1920"]),
+      "app-store-creative-assets/en-US/header-3840x1646.png",
+      "app-store-creative-assets/en-US/search-results-3840x2560.png",
+      "app-store-creative-assets/de-DE/header-3840x1646.png",
+      "app-store-creative-assets/de-DE/search-results-3840x2560.png",
+    ]);
   });
 
   it("lays each size out in whole CSS pixels, so Chromium's screenshot is exactly that size", () => {
-    for (const { size } of plan()) expect([size.width % SCALE, size.height % SCALE]).toEqual([0, 0]);
+    for (const { size, scale } of plan()) expect([size.width % scale, size.height % scale]).toEqual([0, 0]);
   });
 
   it("takes the boppin app's screens from the store's app's Screens references, as the Screens run names them", () => {
@@ -109,7 +145,68 @@ describe("a listing image's page", () => {
   });
 });
 
+describe("the App Store's header", () => {
+  it("shows the record alone on its ground: no word, no picture, the same in both languages", () => {
+    for (const language of ["en", "de"] as const) {
+      const html = creativeAsset("header", language);
+      expect(html).toContain('<svg class="record"');
+      expect(wordsOf(html)).toBe("");
+      expect(html).not.toContain("<img");
+    }
+  });
+
+  it("centres the record in the 1646 x 661 that Apple keeps in view", () => {
+    const { box, record } = artOf(creativeAsset("header"));
+    expect(within(box, SAFE.header)).toBe(true);
+    expect([box.x + box.width / 2, box.y + box.height / 2]).toEqual([1097 + 1646 / 2, 493 + 661 / 2]);
+    expect(record).toBeLessThanOrEqual(box.height);
+  });
+});
+
+describe("the App Store's search results image", () => {
+  it("says the share headline beside the record, in English and in German, and shows no picture", () => {
+    for (const language of ["en", "de"] as const) {
+      const html = creativeAsset("search-results", language);
+      expect(wordsOf(html)).toBe(TEXTS[language].listingShareHeadline);
+      expect(html).toContain('<svg class="record"');
+      expect(html).not.toContain("<img");
+    }
+    expect(wordsOf(creativeAsset("search-results", "de"))).toBe("Teilen.");
+  });
+
+  it("centres the record and the headline in the 2168 x 1030 that Apple keeps in view", () => {
+    const { box, record, holds } = artOf(creativeAsset("search-results"));
+    expect(within(box, SAFE["search-results"])).toBe(true);
+    expect([box.x + box.width / 2, box.y + box.height / 2]).toEqual([836 + 2168 / 2, 765 + 1030 / 2]);
+    expect(record).toBeLessThanOrEqual(box.height);
+    expect(holds).toContain('<svg class="record"');
+    expect(holds).toContain('<div class="headline">Share a bop.</div>');
+  });
+});
+
+/** A white picture, 12 x 8, with a dark pixel at each of `dark`. */
+function drawing(...dark: [x: number, y: number][]): Buffer {
+  const rgba = new Uint8Array(12 * 8 * 4).fill(255);
+  for (const [x, y] of dark) rgba.set([11, 11, 11], (y * 12 + x) * 4);
+  return Buffer.from(writePng({ width: 12, height: 8, rgba }));
+}
+
 describe("checking a taken image", () => {
+  const safe = { x: 4, y: 2, width: 5, height: 3 };
+
+  it("passes a picture whose drawing lies inside the safe area, up to its edges", () => {
+    expect(() => checkDrawnInside(drawing([4, 2], [8, 4]), safe)).not.toThrow();
+  });
+
+  it("refuses a picture drawn on outside the safe area, saying how far the drawing reaches", () => {
+    expect(() => checkDrawnInside(drawing([5, 3], [9, 4]), safe)).toThrow("drawn on from 5, 3 to 9, 4, outside the safe area from 4, 2 to 8, 4");
+    expect(() => checkDrawnInside(drawing([5, 1]), safe)).toThrow("outside the safe area");
+  });
+
+  it("refuses a picture with nothing drawn on its ground", () => {
+    expect(() => checkDrawnInside(drawing(), safe)).toThrow("nothing is drawn");
+  });
+
   it("passes an 8-bit RGB PNG of the size asked for", () => {
     expect(() => checkPng(pngStart(1320, 2868, 2), { width: 1320, height: 2868 })).not.toThrow();
   });

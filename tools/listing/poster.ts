@@ -1,5 +1,5 @@
-// The store listing's images as HTML pages, one per image, for Chromium to take: a poster strip of four with one
-// record running across the first three. Pure, so the tests read what a page holds without a browser.
+// The store listing's posters as HTML pages, one per image, for Chromium to take: a strip of four with one record
+// running across the first three. Pure, so the tests read what a page holds without a browser.
 import { TEXTS, type Language, type Texts } from "@boppin/texts/listing";
 import { recordShapes } from "../icons.ts";
 
@@ -209,6 +209,6 @@ function chat(texts: Texts): string {
 <div class="field"></div>`;
 }
 
-function escape(text: string): string {
+export function escape(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

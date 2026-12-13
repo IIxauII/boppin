@@ -1,14 +1,18 @@
 // usage: node tools/listing/make.ts <out-dir>
-// Makes the store listing's images, laid out by poster.ts and taken in Chromium, into
-// <out-dir>/listing/<commit sha>/<store>/<locale>/: the same paths as on the screenshots branch, where they go
-// next; from a tree with uncommitted changes, into <out-dir>/listing/uncommitted/ instead. The Bop page and Song
-// search come from the Screens references that ios/references.txt and android/references.txt name.
+// Makes the store listing's images, taken in Chromium: the posters, laid out by poster.ts, into
+// <out-dir>/listing/<commit sha>/<store>/<locale>/, and the App Store's header and search results image, laid
+// out by creative-assets.ts, into <out-dir>/listing/<commit sha>/app-store-creative-assets/<locale>/. These are
+// the same paths as on the screenshots branch, where they go next; from a tree with uncommitted changes, all go
+// into <out-dir>/listing/uncommitted/ instead. The Bop page and Song search come from the Screens references that
+// ios/references.txt and android/references.txt name.
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Language } from "@boppin/texts/listing";
-import { IMAGES, posterPage, type App, type Ingredients, type Size } from "./poster.ts";
+import { readPng } from "../compare/png.ts";
+import { CREATIVE_ASSETS, creativeAssetPage, type Box, type CreativeAsset } from "./creative-assets.ts";
+import { IMAGES, posterPage, type App, type Image, type Ingredients, type Size } from "./poster.ts";
 
 /**
  * Each store's sizes, largest first. Apple takes the 6.9" and the 6.3" iPhone (1320 x 2868 and 1206 x 2622), Play
@@ -30,33 +34,67 @@ export const STORE_APPS = { "app-store": "ios", "google-play": "android" } as co
 export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Record<string, Language>;
 export type Locale = keyof typeof LOCALES;
 
-/** A page laid out at a third of the size and taken at three times: whole CSS pixels for each of the sizes. */
+/** A poster is laid out at a third of the size and taken at three times: whole CSS pixels for each of its sizes. */
 export const SCALE = 3;
+/** The header's 1646 and the search results image's 2560 are not multiples of 3: those two are taken at twice the size. */
+export const CREATIVE_ASSET_SCALE = 2;
 
-export interface Shot {
-  store: Store;
+/**
+ * Where the header and the search results image go, beside `app-store/` and not in it: the iOS release hands
+ * that folder to fastlane's deliver, which takes every picture in a language's folder for a screenshot and
+ * stops at a size no device has.
+ */
+export const CREATIVE_ASSETS_FOLDER = "app-store-creative-assets";
+
+interface Taken {
   locale: Locale;
-  image: (typeof IMAGES)[number];
   size: Size;
-  /** The file's path under `listing/<commit sha>/`: `<store>/<locale>/<number>-<width>x<height>.png`. */
+  /** The device pixel ratio the page is taken at. */
+  scale: number;
+  /** The file's path under `listing/<commit sha>/`. */
   path: string;
 }
+/** A poster, at `<store>/<locale>/<number>-<width>x<height>.png`. */
+export interface PosterShot extends Taken {
+  store: Store;
+  image: Image;
+}
+/** The header or the search results image, at `app-store-creative-assets/<locale>/<name>-<width>x<height>.png`. */
+export interface CreativeAssetShot extends Taken {
+  asset: CreativeAsset;
+}
+export type Shot = PosterShot | CreativeAssetShot;
 
-/** In the order a store shows them, so each file's number is its place. */
+/** The posters in the order a store shows them, so each file's number is its place; then the App Store's two. */
 export function plan(): Shot[] {
-  return Object.entries(STORES).flatMap(([store, sizes]) =>
+  const posters = Object.entries(STORES).flatMap(([store, sizes]) =>
     Object.keys(LOCALES).flatMap((locale) =>
       sizes.flatMap((size) =>
-        IMAGES.map((image, index) => ({
-          store: store as Store,
-          locale: locale as Locale,
-          image,
-          size,
-          path: `${store}/${locale}/${index + 1}-${size.width}x${size.height}.png`,
-        })),
+        IMAGES.map(
+          (image, index): PosterShot => ({
+            store: store as Store,
+            locale: locale as Locale,
+            image,
+            size,
+            scale: SCALE,
+            path: `${store}/${locale}/${index + 1}-${size.width}x${size.height}.png`,
+          }),
+        ),
       ),
     ),
   );
+  const creativeAssets = Object.keys(LOCALES).flatMap((locale) =>
+    Object.entries(CREATIVE_ASSETS).map(
+      ([asset, { size }]): CreativeAssetShot => ({
+        asset: asset as CreativeAsset,
+        locale: locale as Locale,
+        size,
+        scale: CREATIVE_ASSET_SCALE,
+        path: `${CREATIVE_ASSETS_FOLDER}/${locale}/${asset}-${size.width}x${size.height}.png`,
+      }),
+    ),
+  );
+  return [...posters, ...creativeAssets];
 }
 
 /**
@@ -70,6 +108,31 @@ export function checkPng(png: Buffer, size: Size): void {
   if (width !== size.width || height !== size.height) throw new Error(`${width} x ${height}, not ${size.width} x ${size.height}`);
   const [depth, colour] = [png[24], png[25]];
   if (depth !== 8 || colour !== 2) throw new Error(`bit depth ${depth} and colour type ${colour}, not 8-bit RGB with no alpha`);
+}
+
+/**
+ * Throws unless everything drawn on `png` lies inside `safe`: outside it a store's crop may cut a part off.
+ * The ground is the colour of the top left corner, and the drawing every pixel of another colour.
+ */
+export function checkDrawnInside(png: Buffer, safe: Box): void {
+  const { width, height, rgba } = readPng(png);
+  const pixels = new Uint32Array(rgba.buffer, rgba.byteOffset, width * height);
+  const ground = pixels[0];
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixels[y * width + x] === ground) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
+    }
+  }
+  if (right < 0) throw new Error("nothing is drawn on the ground");
+  const [safeRight, safeBottom] = [safe.x + safe.width - 1, safe.y + safe.height - 1];
+  if (left < safe.x || top < safe.y || right > safeRight || bottom > safeBottom) {
+    throw new Error(`drawn on from ${left}, ${top} to ${right}, ${bottom}, outside the safe area from ${safe.x}, ${safe.y} to ${safeRight}, ${safeBottom}`);
+  }
 }
 
 export function screensPaths(store: Store, references: string, language: Language): { bopPage: string; songSearch: string } {
@@ -115,14 +178,19 @@ async function make(out: string): Promise<void> {
   try {
     for (const shot of plan()) {
       const language = LOCALES[shot.locale];
-      const page = await browser.newPage({ viewport: { width: shot.size.width / SCALE, height: shot.size.height / SCALE }, deviceScaleFactor: SCALE });
-      await page.setContent(posterPage({ image: shot.image, size: shot.size, scale: SCALE, language, ingredients: ingredients[shot.store][language] }));
+      const html =
+        "asset" in shot
+          ? creativeAssetPage({ asset: shot.asset, scale: shot.scale, language, ingredients: shared })
+          : posterPage({ image: shot.image, size: shot.size, scale: shot.scale, language, ingredients: ingredients[shot.store][language] });
+      const page = await browser.newPage({ viewport: { width: shot.size.width / shot.scale, height: shot.size.height / shot.scale }, deviceScaleFactor: shot.scale });
+      await page.setContent(html);
       // A string, not a function: the folder's types are Node's, with no DOM.
       await page.evaluate("document.fonts.ready.then(() => true)");
       const png = await page.screenshot({ type: "png" });
       await page.close();
       try {
         checkPng(png, shot.size);
+        if ("asset" in shot) checkDrawnInside(png, CREATIVE_ASSETS[shot.asset].safe);
       } catch (error) {
         throw new Error(`${shot.path}: ${error instanceof Error ? error.message : error}`, { cause: error });
       }
