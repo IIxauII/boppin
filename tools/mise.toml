@@ -13,12 +13,12 @@ description = "Run oxlint: mistakes only, by the root .oxlintrc.jsonc"
 run = "pnpm run lint"
 
 [tasks.icons]
-description = "Draw the boppin apps' icons from the favicon's record"
+description = "Draw the boppin apps' icons and Play's icon and feature graphic from the favicon's record and the wordmark"
 run = "node icons.ts"
 
 # Writes the icons too, so a failed check leaves them current: commit what it changed.
 [tasks.check]
-description = "Draw the icons and fail if that changed any, then typecheck, lint and test"
+description = "Draw the icons and Play's images and fail if that changed any, then typecheck, lint and test"
 run = ["node icons.ts --check", "pnpm run typecheck", "pnpm run lint", "pnpm test"]
 
 # Not part of check.

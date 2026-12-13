@@ -6,8 +6,10 @@
   required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
   every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
-- **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files) and
-  the launcher icon in `app/src/main/res/mipmap-*/` (the record in `../website/public/favicon.svg`).
+- **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files), and
+  the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
+  `fastlane/metadata/android/<language>/images/` (the icon script, `mise run //tools:icons`, from the record in
+  `../website/public/favicon.svg` and the wordmark in `../website/src/wordmark.ts`).
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, JUnit and Robolectric for the unit tests, and Compose's accessibility
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
