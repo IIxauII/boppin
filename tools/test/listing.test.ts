@@ -7,10 +7,17 @@ import { checkPng, plan, SCALE, screensPaths } from "../listing/make.ts";
 import { IMAGES, posterPage, type Image } from "../listing/poster.ts";
 
 const FAVICON = readFileSync(fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url)), "utf8");
-const INGREDIENTS = { bopPage: "data:image/png;base64,BOP", songSearch: "data:image/png;base64,SEARCH", favicon: FAVICON, font: "data:font/woff2;base64,FONT" };
+const INGREDIENTS = { app: "ios" as const, bopPage: "data:image/png;base64,BOP", songSearch: "data:image/png;base64,SEARCH", favicon: FAVICON, font: "data:font/woff2;base64,FONT" };
 
-function page(image: Image, language: Language = "en"): string {
-  return posterPage({ image, size: { width: 1320, height: 2868 }, scale: SCALE, language, ingredients: INGREDIENTS });
+function page(image: Image, language: Language = "en", size = { width: 1320, height: 2868 }): string {
+  return posterPage({ image, size, scale: SCALE, language, ingredients: INGREDIENTS });
+}
+
+/** The window's width and height, and how much the screen in it is shrunk, from a page's HTML. */
+function windowOf(html: string): { width: number; height: number; scale: number } {
+  const [, width, height] = /class="window" style="[^"]*width:([\d.]+)px;height:([\d.]+)px/.exec(html)!;
+  const [, scale] = /\.screen\{[^}]*scale\(([\d.]+)\)/.exec(html)!;
+  return { width: Number(width), height: Number(height), scale: Number(scale) };
 }
 
 /** A PNG's signature and IHDR chunk, which is all `checkPng` reads. */
@@ -26,20 +33,24 @@ function pngStart(width: number, height: number, colourType: number): Buffer {
 }
 
 describe("the listing images' set", () => {
-  it("is 16 images for the App Store: four in each of two languages, at Apple's two iPhone sizes", () => {
-    expect(plan().map((shot) => shot.path)).toEqual(
-      ["en-US", "de-DE"].flatMap((locale) => ["1320x2868", "1206x2622"].flatMap((size) => [1, 2, 3, 4].map((number) => `app-store/${locale}/${number}-${size}.png`))),
-    );
+  it("is 24 images: four in each of two languages, at Apple's two iPhone sizes and Play's one", () => {
+    const store = (name: string, sizes: string[]) =>
+      ["en-US", "de-DE"].flatMap((locale) => sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)));
+    expect(plan().map((shot) => shot.path)).toEqual([...store("app-store", ["1320x2868", "1206x2622"]), ...store("google-play", ["1080x1920"])]);
   });
 
   it("lays each size out in whole CSS pixels, so Chromium's screenshot is exactly that size", () => {
     for (const { size } of plan()) expect([size.width % SCALE, size.height % SCALE]).toEqual([0, 0]);
   });
 
-  it("takes the boppin app's screens from the iOS Screens references, as the Screens run names them", () => {
-    expect(screensPaths("4b05dbed", "de")).toEqual({
+  it("takes the boppin app's screens from the store's app's Screens references, as the Screens run names them", () => {
+    expect(screensPaths("app-store", "4b05dbed", "de")).toEqual({
       bopPage: "references/ios/4b05dbed/ios-listing-bop-page-de-light.png",
       songSearch: "references/ios/4b05dbed/ios-listing-song-search-de-light.png",
+    });
+    expect(screensPaths("google-play", "81276259", "en")).toEqual({
+      bopPage: "references/android/81276259/android-listing-bop-page-en-light.png",
+      songSearch: "references/android/81276259/android-listing-song-search-en-light.png",
     });
   });
 });
@@ -74,6 +85,20 @@ describe("a listing image's page", () => {
     const lefts = IMAGES.slice(0, 3).map((image) => Number(/class="record"[^>]*left:(-?[\d.]+)px/.exec(page(image))![1]));
     // Each a poster's width and the store's gap further left: one record, laid across the strip.
     expect([lefts[0]! - lefts[1]!, lefts[1]! - lefts[2]!]).toEqual([342, 342]);
+  });
+
+  it("keeps Apple's window at both of Apple's sizes, and shrinks it whole on Play's shorter poster", () => {
+    for (const size of [{ width: 1320, height: 2868 }, { width: 1206, height: 2622 }]) expect(windowOf(page("pick", "en", size))).toEqual({ width: 238, height: 410, scale: 0.72 });
+    // Play's poster is 586.7 high, 130.3 short of Apple's: half of that comes off the window.
+    const play = windowOf(page("pick", "en", { width: 1080, height: 1920 }));
+    expect(play.width).toBe(200);
+    expect(play.height).toBeCloseTo(344.83, 2);
+    // So the window still shows the 569 of a screen's 717 that Apple's does.
+    expect(play.height / play.scale).toBeCloseTo(410 / 0.72, 6);
+  });
+
+  it("draws the share sheet and the chat as tall as a phone's screen on Play's poster too", () => {
+    for (const image of ["share", "send"] as const) expect(page(image, "en", { width: 1080, height: 1920 })).toMatch(/class="screen drawn[^"]*" style="height:717px"/);
   });
 
   it("draws the record from the favicon without its ground, and refuses a favicon it can't read", () => {
