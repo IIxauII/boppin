@@ -140,7 +140,8 @@ jobs:
       WINDOW: ${{ matrix.window || 'phone' }}
       TEXT: ${{ matrix.text || 'default' }}
       # The newest Android (#53), on one phone, or the wide pass's tablet. Google APIs, so a later test can open a
-      # link in Chrome.
+      # link in Chrome. Android Devices' newest-android job and Android Live Test use the same image and phone: a
+      # change to one goes in the others.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: ${{ matrix.device || 'pixel_9' }}
       # The status bar's height in px the references were taken under, which the boppin app lays itself out below.

@@ -64,11 +64,13 @@ want to see something, and once on the PR's last commit before it is ready. The 
 
 To see a PR on Android 8, the oldest Android the boppin app takes, put the `devices` label on it, as with
 `screens`; the same label starts iOS Devices, and each boots its emulator or simulator only when the PR
-affects its app. Run it on a PR that changes a screen's layout or calls an Android API newer than 26. The head
+affects its app. Run it on a PR that changes a screen's layout or calls an Android API newer than 26. A second
+job runs the UI tests on the newest Android, on Screens's phone, without Screens's picture settings. Both jobs
+and the live test are the Android release's gate: a failure in one stops the upload. The head
 of `../.github/workflows/android-devices.yml` says what the run does and when else it runs.
 
-- Its files: `gh run download <run-id> -n android-devices-screens-android-8 -D <folder>` holds the screens,
-  the test report, logcat and the emulator's log. Nothing is compared: look at every screen for what Android 8
+- Its files: `gh run download <run-id> -n android-devices-screens-android-8 -D <folder>` (or
+  `-newest-android`) holds the screens, the test report, logcat and the emulator's log. Nothing is compared: look at every screen for what Android 8
   draws differently from the Screens run (a missing mark, a font, a colour); link the ones the PR should show,
   as for Screens.
 - What Android 8 can't do (`ScreensTest.kt`'s head says how a test leaves it out): the claim on boppin.de

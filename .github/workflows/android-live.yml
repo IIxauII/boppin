@@ -55,7 +55,7 @@ jobs:
       # The PR branch's commit, not the merge with main a pull_request event checks out.
       SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ inputs.base || 'https://boppin.de' }}
-      # Android Screens's newest Android and phone.
+      # Android Screens's newest Android and phone, as in Android Devices' newest-android job.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: pixel_9
       OUT: ${{ github.workspace }}/out
