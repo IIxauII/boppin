@@ -428,7 +428,7 @@ class ScreensTest {
     }
 
     private fun topOfItsTask(activity: MainActivity): String? =
-        activity.getSystemService(ActivityManager::class.java).appTasks.map { it.taskInfo }
+        activity.getSystemService(ActivityManager::class.java).appTasks.mapNotNull { it.taskInfo }
             .firstOrNull { it.baseActivity?.className == MainActivity::class.java.name }
             ?.topActivity?.flattenToShortString()
 
