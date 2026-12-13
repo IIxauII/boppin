@@ -6,6 +6,9 @@ import { recordShapes } from "../icons.ts";
 export const IMAGES = ["share", "send", "pick", "search"] as const;
 export type Image = (typeof IMAGES)[number];
 
+/** The boppin app whose Screens pictures an image shows. */
+export type App = "ios" | "android";
+
 export interface Size {
   width: number;
   height: number;
@@ -13,6 +16,8 @@ export interface Size {
 
 /** The pictures from the Screens run, and the drawn record and font, each a data: URL or SVG text. */
 export interface Ingredients {
+  /** Whose Screens run took the two pictures. */
+  app: App;
   /** The Bop page, light, with no status bar. */
   bopPage: string;
   /** Song search with "vangelis blade" typed, light, with no status bar. */
@@ -25,52 +30,71 @@ export interface Ingredients {
 
 /**
  * Every length below is in units of a poster 330 wide, the prototype's, so each store size is the same poster
- * zoomed. The height follows the size: 717 for Apple's two, near enough the same shape.
+ * zoomed. The height follows the size: 717 for Apple's two, near enough the same shape, and 587 for Play's.
  */
 const WIDE = 330;
+const TALL = 717;
 
 interface Screen {
   texts: Texts;
   ingredients: Ingredients;
-  high: number;
 }
 
 /** What sets each image apart. The fourth is dark and without the record, so the strip ends on it. */
-const LAYOUTS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number; screen: (screen: Screen) => string }> = {
+const LAYOUTS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number | Record<App, number>; screen: (screen: Screen) => string }> = {
   share: {
     headline: (texts) => texts.listingShareHeadline,
     dark: false,
     // The sheet, and the music app under it.
     from: 141,
-    screen: ({ ingredients, high }) => drawn("", high, shareSheet(ingredients.favicon)),
+    screen: ({ ingredients }) => drawn("", shareSheet(ingredients.favicon)),
   },
   send: {
     headline: (texts) => texts.listingSendHeadline,
     dark: false,
     from: 141,
-    screen: ({ texts, high }) => drawn(" chat", high, chat(texts)),
+    screen: ({ texts }) => drawn(" chat", chat(texts)),
   },
   pick: {
     headline: (texts) => texts.listingPickHeadline,
     dark: false,
-    // From the song's name to More apps: the music apps are what the image is about.
-    from: 200,
+    // From the song's name to More apps: the music apps are what the image is about. Android's Bop page
+    // sits lower in its picture than iOS's.
+    from: { ios: 200, android: 227 },
     screen: ({ ingredients }) => picture(ingredients.bopPage),
   },
   search: {
     headline: (texts) => texts.listingSearchHeadline,
     dark: true,
     // The wordmark, the words typed and the Suggestions.
-    from: 120,
+    from: { ios: 120, android: 165 },
     screen: ({ ingredients }) => picture(ingredients.songSearch),
   },
 };
 
 /**
  * Each image's window onto its screen, in the same place on all four: under a headline of two lines, and ending
- * above the bottom, where the record shows as one band across the first three.
+ * above the bottom, where the record shows as one band across the first three. These are Apple's poster's.
  */
-const WINDOW = { top: 170, height: 410, scale: 0.72 };
+const WINDOW = { top: 170, height: 410, band: 137, scale: 0.72 };
+
+export interface WindowPlace {
+  top: number;
+  height: number;
+  width: number;
+  /** How much the screen, 330 wide, is shrunk to fill the window. */
+  scale: number;
+}
+
+/**
+ * The window on a poster `high` tall. A shorter poster, Play's, takes half of the height it lacks from the window
+ * and half from the band below it, and shrinks the window whole, so it shows as much of each screen as Apple's.
+ */
+export function windowPlace(high: number): WindowPlace {
+  const height = WINDOW.height - Math.max(0, TALL - high) / 2;
+  const scale = (WINDOW.scale * height) / WINDOW.height;
+  return { top: WINDOW.top, height, width: Math.round(WIDE * scale), scale };
+}
 
 /**
  * A page that is one image, laid out for a viewport of `size` at a device pixel ratio of `scale`: Chromium's
@@ -80,6 +104,8 @@ export function posterPage({ image, size, scale, language, ingredients }: { imag
   const zoom = size.width / scale / WIDE;
   const high = (size.height / size.width) * WIDE;
   const layout = LAYOUTS[image];
+  const from = typeof layout.from === "number" ? layout.from : layout.from[ingredients.app];
+  const place = windowPlace(high);
   const texts = TEXTS[language];
   return `<!DOCTYPE html>
 <html lang="${language}"><head><meta charset="utf-8"><style>
@@ -93,11 +119,11 @@ html,body{background:${layout.dark ? "#0b0b0b" : "#fff"}}
 .record{position:absolute;display:block}
 .window{position:absolute;overflow:hidden;border-radius:18px;border:1px solid rgba(0,0,0,.28);background:#fff}
 .dark .window{border-color:rgba(255,255,255,.36)}
-.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0;transform:scale(${WINDOW.scale}) translateY(${-layout.from}px)}
+.screen{position:absolute;left:0;top:0;width:${WIDE}px;transform-origin:0 0;transform:scale(${place.scale}) translateY(${-from}px)}
 img.screen{display:block}
 ${DRAWN_STYLE}
 </style></head><body>
-<div class="poster${layout.dark ? " dark" : ""}">${layout.dark ? "" : record(IMAGES.indexOf(image), high, ingredients.favicon)}<div class="headline">${escape(layout.headline(texts))}</div>${window(layout.screen({ texts, ingredients, high }))}</div>
+<div class="poster${layout.dark ? " dark" : ""}">${layout.dark ? "" : record(IMAGES.indexOf(image), place.top + place.height, ingredients.favicon)}<div class="headline">${escape(layout.headline(texts))}</div>${window(place, layout.screen({ texts, ingredients }))}</div>
 </body></html>
 `;
 }
@@ -107,18 +133,17 @@ ${DRAWN_STYLE}
  * store's gap between them, so the strip reads as one. Its label stays below the bottom edge: at this size, the
  * label's mark and hole read as an exclamation mark.
  */
-function record(place: number, high: number, favicon: string): string {
+function record(place: number, windowBottom: number, favicon: string): string {
   const radius = 480;
   const step = WIDE + 12;
-  const centre = { x: step + WIDE / 2 - place * step, y: high + 160 };
+  // As far below the window as on Apple's poster, so the same arc of it shows beside and under the window.
+  const centre = { x: step + WIDE / 2 - place * step, y: windowBottom + WINDOW.band + 160 };
   // The favicon's record has a radius of 26 in its 64 wide box.
   const box = (radius * 64) / 26;
   return recordShapes(favicon).replace("<svg ", `<svg class="record" width="${box}" height="${box}" style="left:${centre.x - box / 2}px;top:${centre.y - box / 2}px" `);
 }
 
-function window(screen: string): string {
-  const { top, height, scale } = WINDOW;
-  const width = Math.round(WIDE * scale);
+function window({ top, height, width }: WindowPlace, screen: string): string {
   return `<div class="window" style="left:${(WIDE - width) / 2}px;top:${top}px;width:${width}px;height:${height}px">${screen}</div>`;
 }
 
@@ -126,8 +151,9 @@ function picture(src: string): string {
   return `<img class="screen" src="${src}" alt="">`;
 }
 
-function drawn(kind: string, high: number, content: string): string {
-  return `<div class="screen drawn${kind}" style="height:${high}px">${content}</div>`;
+/** A screen drawn as tall as a phone's, Apple's poster's height, whatever the poster's shape. */
+function drawn(kind: string, content: string): string {
+  return `<div class="screen drawn${kind}" style="height:${TALL}px">${content}</div>`;
 }
 
 const SONG = "Blade Runner Blues";
