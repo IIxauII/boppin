@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boppin store preview</title>
+<meta name="claude:search" content="A mock of a phone app store showing the boppin music app's header image and search results image in place: a product page, a search result with the new image, and a search result with three poster screenshots. Switches change the language between English and German, the store between light and dark, how tightly the images are cropped, whether the safe area is outlined, and which variant of each image shows. A listing preview, store mockup, creative assets preview.">
+<style>
+/* Layout idea: a quiet workbench. Controls on top, three phone screens side by side, notes below.
+   The phones carry their own light/dark store palette, apart from the page's. */
+:root{
+  --bg:#f2f1ee; --panel:#ffffff; --ink:#17181a; --muted:#666a70; --line:#d8d6d0; --accent:#0a5cff; --mark:#d6006e;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#121315; --panel:#1b1c1f; --ink:#ecedee; --muted:#9a9da3; --line:#2d2f34; --accent:#77a6ff; --mark:#ff5fae; color-scheme:dark }
+}
+:root[data-theme="dark"]{ --bg:#121315; --panel:#1b1c1f; --ink:#ecedee; --muted:#9a9da3; --line:#2d2f34; --accent:#77a6ff; --mark:#ff5fae; color-scheme:dark }
+
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--ui);padding:28px 20px 56px}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:26px}
+h1{font-size:26px;font-weight:750;letter-spacing:-.02em;text-wrap:balance}
+.lead{color:var(--muted);max-width:66ch;margin-top:6px}
+
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.group{display:grid;gap:6px;border:0;padding:0;min-width:0}
+.group legend,.check span{font-size:12px;font-weight:650;color:var(--muted);letter-spacing:.02em;padding:0}
+.group legend{margin-bottom:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{padding:7px 12px;font-size:13.5px;cursor:pointer;white-space:nowrap;border-left:1px solid var(--line)}
+.seg label:first-of-type{border-left:0}
+.seg input:checked + label{background:var(--ink);color:var(--bg)}
+.seg input:focus-visible + label{outline:2px solid var(--accent);outline-offset:-2px}
+.check{display:flex;gap:8px;align-items:center;padding:7px 0;cursor:pointer}
+.check input{width:17px;height:17px;accent-color:var(--mark)}
+.check span{font-size:13.5px;color:var(--ink);font-weight:400;letter-spacing:0}
+
+.stage{display:flex;flex-wrap:wrap;gap:30px 26px;justify-content:center;align-items:flex-start}
+figure{display:grid;gap:12px;justify-items:center;min-width:0}
+figcaption{text-align:center;max-width:340px}
+figcaption b{display:block;font-size:14.5px}
+figcaption span{color:var(--muted);font-size:13px}
+
+/* A phone screen. Its palette is the store's, set by data-store on body, not the page's theme. */
+.phone{
+  --s-bg:#ffffff; --s-ink:#000000; --s-muted:#8a8a8e; --s-fill:#efeff2; --s-line:rgba(60,60,67,.16); --s-blue:#0a7aff; --s-get:#eeeef0;
+  width:340px;max-width:100%;border-radius:44px;border:9px solid #1d1d20;background:var(--s-bg);color:var(--s-ink);overflow:hidden;
+  font:400 14px/1.3 -apple-system,"SF Pro Text",system-ui,"Helvetica Neue",Arial,sans-serif;box-shadow:0 18px 40px rgba(0,0,0,.18)
+}
+body[data-store="dark"] .phone{ --s-bg:#000000; --s-ink:#ffffff; --s-muted:#98989f; --s-fill:#1c1c1e; --s-line:rgba(120,120,128,.32); --s-blue:#3b94ff; --s-get:#2a2a2d }
+.screen{height:640px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.status{display:flex;justify-content:space-between;align-items:center;padding:12px 26px 6px;font-weight:650;font-size:13.5px}
+.status i{display:block;width:56px;height:11px;border-radius:6px;background:var(--s-ink);opacity:.9}
+
+/* A cropped listing image: .pic is the whole image, .crop the part of it a screen shows. */
+.crop{position:relative;overflow:hidden;background:#fff}
+.pic{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%}
+.pic img{display:block;width:100%;height:100%}
+.safe{position:absolute;outline:2px dashed var(--mark);outline-offset:-1px;display:none}
+body[data-safe="on"] .safe{display:block}
+.header.crop,.header .pic{aspect-ratio:3840/1646}
+body[data-crop="narrow"] .header.crop{aspect-ratio:1646/1646}
+body[data-crop="narrow"] .header .pic{width:auto;height:100%}
+body[data-crop="wide"] .header.crop{aspect-ratio:3840/661}
+.header .safe{left:28.568%;top:29.951%;width:42.865%;height:40.158%}
+.found.crop,.found .pic{aspect-ratio:3840/2560}
+body[data-crop="narrow"] .found.crop{aspect-ratio:2168/2560}
+body[data-crop="narrow"] .found .pic{width:auto;height:100%}
+body[data-crop="wide"] .found.crop{aspect-ratio:3840/1030}
+.found .safe{left:21.771%;top:29.883%;width:56.458%;height:40.234%}
+
+.back{position:absolute;left:14px;top:12px;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.78);box-shadow:0 0 0 1px rgba(0,0,0,.08);display:grid;place-items:center;z-index:2}
+.back::before{content:"";width:9px;height:9px;border-left:2.2px solid #111;border-bottom:2.2px solid #111;transform:translateX(2px) rotate(45deg)}
+
+.app{display:flex;gap:12px;align-items:center;padding:14px 16px}
+.app img{width:64px;height:64px;border-radius:15px;border:1px solid var(--s-line);flex:none;background:#fff}
+.product .app img{width:96px;height:96px;border-radius:22px}
+.app .names{min-width:0;flex:1;display:grid;gap:2px}
+.app .name{font-weight:650;font-size:16px;letter-spacing:-.01em}
+.product .app .name{font-size:20px;line-height:1.15}
+.app .sub{color:var(--s-muted);font-size:13px}
+.get{flex:none;border-radius:999px;background:var(--s-get);color:var(--s-blue);font-weight:700;font-size:14px;padding:6px 17px}
+.product .get{background:var(--s-blue);color:#fff;justify-self:start;margin-top:8px}
+
+.facts{display:flex;border-top:1px solid var(--s-line);border-bottom:1px solid var(--s-line);margin:0 16px;padding:11px 0}
+.facts div{flex:1;display:grid;gap:6px;justify-items:center;border-left:1px solid var(--s-line)}
+.facts div:first-child{border-left:0}
+.bar{display:block;height:8px;border-radius:4px;background:var(--s-fill)}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:16px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip img{width:150px;flex:none;border-radius:14px;border:1px solid var(--s-line);scroll-snap-align:start;display:block}
+.text{display:grid;gap:9px;padding:4px 16px 26px}
+
+.searchbar{margin:6px 16px 4px;display:flex;gap:8px;align-items:center;background:var(--s-fill);border-radius:12px;padding:9px 12px;color:var(--s-ink);font-size:15px}
+.searchbar::before{content:"";width:11px;height:11px;border:2px solid var(--s-muted);border-radius:50%;flex:none}
+.result{border-bottom:1px solid var(--s-line);padding-bottom:16px}
+.result .media{margin:0 16px;border-radius:16px;overflow:hidden;border:1px solid var(--s-line)}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 16px}
+.three img{width:100%;display:block;border-radius:12px;border:1px solid var(--s-line)}
+.other{display:flex;gap:12px;align-items:center;padding:16px}
+.other .ico{width:64px;height:64px;border-radius:15px;background:var(--s-fill);flex:none}
+.other .lines{flex:1;display:grid;gap:8px}
+.other .pill{width:62px;height:30px;border-radius:999px;background:var(--s-fill);flex:none}
+.other-media{margin:0 16px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.other-media span{aspect-ratio:1320/2868;border-radius:12px;background:var(--s-fill)}
+
+.notes{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:10px}
+.notes h2{font-size:15px}
+.notes ul{display:grid;gap:7px;padding-left:18px;max-width:78ch;color:var(--ink)}
+.notes .m{color:var(--muted)}
+@media (max-width:420px){ body{padding:20px 16px 40px} .phone{border-width:7px;border-radius:36px} }
+</style>
+</head>
+<body data-lang="en" data-store="light" data-crop="whole" data-safe="off" data-header="now" data-search="now">
+<div class="wrap">
+  <header>
+    <h1>boppin store preview</h1>
+    <p class="lead">The listing's header and search results image, set into a mock store on a phone, with other ways each could look. The store around them is drawn from memory of today's store, not copied from it.</p>
+  </header>
+
+  <form class="controls" id="controls">
+    <fieldset class="group"><legend>Language</legend>
+      <div class="seg">
+        <input type="radio" name="lang" id="lang-en" value="en" checked><label for="lang-en">English</label>
+        <input type="radio" name="lang" id="lang-de" value="de"><label for="lang-de">German</label>
+      </div>
+    </fieldset>
+    <fieldset class="group"><legend>Store</legend>
+      <div class="seg">
+        <input type="radio" name="store" id="store-light" value="light" checked><label for="store-light">Light</label>
+        <input type="radio" name="store" id="store-dark" value="dark"><label for="store-dark">Dark</label>
+      </div>
+    </fieldset>
+    <fieldset class="group"><legend>How much of each image shows</legend>
+      <div class="seg">
+        <input type="radio" name="crop" id="crop-whole" value="whole" checked><label for="crop-whole">Whole image</label>
+        <input type="radio" name="crop" id="crop-narrow" value="narrow"><label for="crop-narrow">Sides cut off</label>
+        <input type="radio" name="crop" id="crop-wide" value="wide"><label for="crop-wide">Top and bottom cut off</label>
+      </div>
+    </fieldset>
+    <fieldset class="group"><legend>Header</legend>
+      <div class="seg">
+        <input type="radio" name="header" id="header-now" value="now" checked><label for="header-now">Now</label>
+        <input type="radio" name="header" id="header-grooves" value="grooves"><label for="header-grooves">Grooves</label>
+        <input type="radio" name="header" id="header-shelf" value="shelf"><label for="header-shelf">Shelf</label>
+      </div>
+    </fieldset>
+    <fieldset class="group"><legend>Search results image</legend>
+      <div class="seg">
+        <input type="radio" name="search" id="search-now" value="now" checked><label for="search-now">Now</label>
+        <input type="radio" name="search" id="search-flow" value="flow"><label for="search-flow">Flow</label>
+        <input type="radio" name="search" id="search-link" value="link"><label for="search-link">Link</label>
+        <input type="radio" name="search" id="search-label" value="label"><label for="search-label">On the label</label>
+      </div>
+    </fieldset>
+    <label class="check" for="safe"><input type="checkbox" id="safe"><span>Outline Apple's safe area</span></label>
+  </form>
+
+  <main class="stage">
+    <figure>
+      <div class="phone product"><div class="screen">
+        <div style="position:relative">
+          <span class="back" aria-hidden="true"></span>
+          <div class="header crop"><div class="pic"><img id="header" src="header-now.png" alt="Header image"><span class="safe"></span></div></div>
+        </div>
+        <div class="app">
+          <img src="icon.png" alt="">
+          <div class="names">
+            <span class="name">boppin music</span>
+            <span class="sub" data-en="cross platform music sharing" data-de="Ein Link für jede Musik-App">cross platform music sharing</span>
+            <span class="get" data-en="Get" data-de="Laden">Get</span>
+          </div>
+        </div>
+        <div class="facts" aria-hidden="true">
+          <div><span class="bar" style="width:38px"></span><span class="bar" style="width:22px"></span></div>
+          <div><span class="bar" style="width:30px"></span><span class="bar" style="width:22px"></span></div>
+          <div><span class="bar" style="width:42px"></span><span class="bar" style="width:22px"></span></div>
+          <div><span class="bar" style="width:34px"></span><span class="bar" style="width:22px"></span></div>
+        </div>
+        <div class="strip" tabindex="0" aria-label="Screenshots">
+          <img data-poster="1" src="poster-en-1.png" alt="Poster 1">
+          <img data-poster="2" src="poster-en-2.png" alt="Poster 2">
+          <img data-poster="3" src="poster-en-3.png" alt="Poster 3">
+          <img data-poster="4" src="poster-en-4.png" alt="Poster 4">
+        </div>
+        <div class="text" aria-hidden="true">
+          <span class="bar" style="width:96%"></span><span class="bar" style="width:88%"></span><span class="bar" style="width:61%"></span>
+        </div>
+      </div></div>
+      <figcaption><b>Product page, with the header</b><span id="header-note"></span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="screen">
+        <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+        <div class="searchbar" data-en="music sharing" data-de="musik teilen">music sharing</div>
+        <div class="result">
+          <div class="app">
+            <img src="icon.png" alt="">
+            <div class="names"><span class="name">boppin music</span><span class="sub" data-en="cross platform music sharing" data-de="Ein Link für jede Musik-App">cross platform music sharing</span></div>
+            <span class="get" data-en="Get" data-de="Laden">Get</span>
+          </div>
+          <div class="media"><div class="found crop"><div class="pic"><img id="found" src="search-now-en.png" alt="Search results image"><span class="safe"></span></div></div></div>
+        </div>
+        <div class="other" aria-hidden="true"><span class="ico"></span><span class="lines"><span class="bar" style="width:70%"></span><span class="bar" style="width:46%"></span></span><span class="pill"></span></div>
+        <div class="other-media" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div></div>
+      <figcaption><b>Search, with the new image</b><span id="search-note"></span></figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="screen">
+        <div class="status" aria-hidden="true"><span>9:41</span><i></i></div>
+        <div class="searchbar" data-en="music sharing" data-de="musik teilen">music sharing</div>
+        <div class="result">
+          <div class="app">
+            <img src="icon.png" alt="">
+            <div class="names"><span class="name">boppin music</span><span class="sub" data-en="cross platform music sharing" data-de="Ein Link für jede Musik-App">cross platform music sharing</span></div>
+            <span class="get" data-en="Get" data-de="Laden">Get</span>
+          </div>
+          <div class="three">
+            <img data-poster="1" src="poster-en-1.png" alt="Poster 1">
+            <img data-poster="2" src="poster-en-2.png" alt="Poster 2">
+            <img data-poster="3" src="poster-en-3.png" alt="Poster 3">
+          </div>
+        </div>
+        <div class="other" aria-hidden="true"><span class="ico"></span><span class="lines"><span class="bar" style="width:70%"></span><span class="bar" style="width:46%"></span></span><span class="pill"></span></div>
+      </div></div>
+      <figcaption><b>Search today, for comparison</b><span>The first three posters, as the row shows without a search results image.</span></figcaption>
+    </figure>
+  </main>
+
+  <section class="notes">
+    <h2>What is real here and what is a guess</h2>
+    <ul>
+      <li><b>Real:</b> the two named Now are the files in the listing set, and the dashed outline is the safe area Apple publishes: 1646 x 661 in the header, 2168 x 1030 in the search results image.</li>
+      <li><b>From write-ups, not from Apple:</b> the header sits full width above the icon, the name and the button, and the search results image replaces the row's screenshots.</li>
+      <li><b>A guess:</b> the shape each screen cuts the images to. Apple publishes only the safe area. The two cut-off settings are the tightest crops that still show all of it, so what a real screen shows lies between them and the whole image.</li>
+      <li><b>Sketches:</b> every variant but Now. They are drawn at half size and nothing has checked them against the safe area, so judge the idea, not the finish.</li>
+      <li class="m">The grey bars stand in for ratings, descriptions and other apps. App Store Connect's own preview is the last word, once the images are uploaded.</li>
+    </ul>
+  </section>
+</div>
+<script>
+(function () {
+  var body = document.body;
+  var NOTES = {
+    header: {
+      now: "As in the pull request: the record alone on white.",
+      grooves: "A record far larger than the picture: only its grooves cross it, with light across them.",
+      shelf: "Five sleeves across the picture, each with its record half out. The covers are stand-ins."
+    },
+    search: {
+      now: "As in the pull request: the record above the share headline.",
+      flow: "The headline, then the share sheet and the chat as two windows, on the posters' record.",
+      link: "What boppin makes: a link in a chat. The English line is a stand-in for you to word.",
+      label: "The record fills the picture, and the headline is printed where its label is."
+    }
+  };
+  function apply() {
+    var lang = body.dataset.lang;
+    document.documentElement.lang = lang;
+    document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.dataset[lang]; });
+    document.querySelectorAll("[data-poster]").forEach(function (img) { img.src = "poster-" + lang + "-" + img.dataset.poster + ".png"; });
+    document.getElementById("found").src = "search-" + body.dataset.search + "-" + lang + ".png";
+    document.getElementById("header").src = "header-" + body.dataset.header + ".png";
+    document.getElementById("header-note").textContent = NOTES.header[body.dataset.header];
+    document.getElementById("search-note").textContent = NOTES.search[body.dataset.search];
+  }
+  document.getElementById("controls").addEventListener("change", function (event) {
+    var input = event.target;
+    if (input.id === "safe") body.dataset.safe = input.checked ? "on" : "off";
+    else body.dataset[input.name] = input.value;
+    apply();
+  });
+  document.getElementById("controls").addEventListener("submit", function (event) { event.preventDefault(); });
+  apply();
+})();
+</script>
+</body>
+</html>
