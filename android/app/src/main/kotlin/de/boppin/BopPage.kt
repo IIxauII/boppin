@@ -332,12 +332,12 @@ internal val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
  * The cover from the music app's server, null until it lands. A load that fails, as when the server breaks off the TLS
  * handshake, is asked again a few times, a little apart, rather than leave the cover missing until the page opens
  * again. Covers come from the music apps' servers, not the stand-in: a Screens run shows a drawn cover of its own in
- * place of each, so its pictures compare.
+ * place of each, so its pictures compare, or none at all for the store listing's screens ([screensRunShowsNoCover]).
  */
 @Composable
 internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? {
     if (url == null) return null
-    if (BuildConfig.SCREENS_RUN) return painterResource(R.drawable.stand_in_cover)
+    if (BuildConfig.SCREENS_RUN) return if (screensRunShowsNoCover) null else painterResource(R.drawable.stand_in_cover)
     val platform = LocalPlatformContext.current
     var attempt by remember(url) { mutableIntStateOf(0) }
     // A new painter is a new request: Coil keeps no failed load to answer it from.
@@ -355,6 +355,14 @@ internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? {
     }
     return (state as? AsyncImagePainter.State.Success)?.painter
 }
+
+/**
+ * Set only by the store listing's screens' tests (`ListingScreensTest`), before the boppin app starts: their Screens
+ * run draws boppin's missing-cover drawing wherever a cover would load, since the listing may show no album cover, not
+ * even a made-up one (#54). The other screens keep [loadedCover]'s drawn cover, so they still show a cover as the
+ * record's label.
+ */
+internal var screensRunShowsNoCover = false
 
 private const val COVER_ATTEMPTS = 4
 
