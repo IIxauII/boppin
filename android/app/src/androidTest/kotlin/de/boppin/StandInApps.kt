@@ -36,13 +36,21 @@ class ChatStandIn : Activity() {
     }
 }
 
-/** Taps [link] in the [ChatStandIn], which opens it the way a chat's link does. */
+/**
+ * Taps [link] in the [ChatStandIn], which opens it the way a chat's link does, until something covers the chat: a
+ * tap as the chat's window opens is dropped, its text shown before its window takes input (run 49042828691).
+ */
 fun tapInAChat(link: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val device = UiDevice.getInstance(instrumentation)
     val chat = Intent().setClassName(instrumentation.context.packageName, ChatStandIn::class.java.name).putExtra(ChatStandIn.LINK, link)
     instrumentation.context.startActivity(chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    val shown = checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(link)), 10_000)) { "the chat didn't show $link" }
-    shown.click()
+    checkNotNull(device.wait(Until.findObject(By.text(link)), 10_000)) { "the chat didn't show $link" }
+    repeat(3) {
+        val shown = device.findObject(By.text(link)) ?: return
+        shown.click()
+        if (device.wait(Until.gone(By.text(link)), 10_000) == true) return
+    }
 }
 
 /** A music app, showing the link it was opened with. */
