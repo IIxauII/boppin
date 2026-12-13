@@ -38,8 +38,14 @@ class LiveTest {
     @Before
     fun onlyInTheLiveTestWorkflow() {
         assumeTrue("the Android Live Test workflow alone runs the live test", InstrumentationRegistry.getArguments().getString("live") == "YES")
-        // An app that hung as the emulator booted, the launcher in run 49045457400, raised its "isn't responding" dialog
-        // before the workflow could hide them, and it stood over the share sheet. Closed, the system starts it again.
+        closeADialogLeftFromTheBoot()
+    }
+
+    /**
+     * An app that hung as the emulator booted, the launcher in run 49045457400, raised its "isn't responding" dialog
+     * before the workflow could hide them, and it stood over the share sheet. Closed, the system starts it again.
+     */
+    private fun closeADialogLeftFromTheBoot() {
         device.findObject(By.res("android", "aerr_close"))?.let {
             it.click()
             device.waitForIdle()

@@ -14,10 +14,11 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
+// The stand-ins run in the test APK's own process, which holds no Kotlin standard library: no lateinit, `!!` or Kotlin
+// extension on a platform value here, since each adds a null check that calls into it (run 49044363378).
+
 /** A chat with one message, the Claimed link in [LINK]: a tap on it starts it as a URLSpan does, from the chat's screen. */
 class ChatStandIn : Activity() {
-    // Not lateinit, and no Kotlin extension on a platform value: the stand-ins run in the test APK's own process,
-    // which holds no Kotlin standard library, and both add null checks that call into it (run 49044363378).
     private var message: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
