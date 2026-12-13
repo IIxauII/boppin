@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.app.ActivityManager
 import android.os.SystemClock
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
@@ -372,8 +373,9 @@ class ScreensTest {
 
     /**
      * Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after Not
-     * now. The emulator reaches nothing on the internet, so the music app's link may open nowhere: Home takes boppin
-     * off the screen either way, and the launcher's intent brings it back as a person's tap on its icon would.
+     * now. No music app is installed: the link opens the browser, or on Android 8, where nothing approves the stand-in
+     * Deezer for it, the system's "Open with" sheet. Home takes boppin off the screen either way, and the launcher's
+     * intent brings it back as a person's tap on its icon would.
      */
     @Test
     @LargestText
@@ -396,6 +398,11 @@ class ScreensTest {
         compose.onNode(question).assertDoesNotExist()
     }
 
+    /**
+     * The launcher's intent comes back to boppin's screen because MainActivity is `singleTask`: Android ends what was
+     * opened on top of it in its task, such as Android 8's "Open with" sheet. With a standard launch mode it only brings
+     * the task forward, the sheet still on top and the screen STARTED under it, never RESUMED.
+     */
     private fun leaveAndComeBack() {
         val activity = compose.activity
         shell("input keyevent KEYCODE_HOME")
@@ -415,7 +422,9 @@ class ScreensTest {
             if (current == state) return
             Thread.sleep(100)
         }
-        assertTrue("the activity is $current, not $state", current == state)
+        val task = activity.getSystemService(ActivityManager::class.java).appTasks.map { it.taskInfo }
+            .firstOrNull { it.baseActivity?.className == MainActivity::class.java.name }
+        assertTrue("the activity is $current, not $state; on top of its task: ${task?.topActivity?.flattenToShortString()}", current == state)
     }
 
     private fun openSettings() {
