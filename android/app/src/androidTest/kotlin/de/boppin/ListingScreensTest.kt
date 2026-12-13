@@ -59,6 +59,10 @@ class ListingScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
+    /**
+     * The language goes with the app's data too, which the orchestrator clears before each test (Android's
+     * `PackageConfigPersister.onPackageDataCleared`): a test that ended before this leaves no German to the next.
+     */
     @After
     fun backToTheSystemsLanguage() {
         scenario?.close()
