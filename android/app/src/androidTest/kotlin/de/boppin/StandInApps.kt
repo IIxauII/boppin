@@ -16,17 +16,20 @@ import androidx.test.uiautomator.Until
 
 /** A chat with one message, the Claimed link in [LINK]: a tap on it starts it as a URLSpan does, from the chat's screen. */
 class ChatStandIn : Activity() {
-    private lateinit var message: TextView
+    // Not lateinit, and no Kotlin extension on a platform value: the stand-ins run in the test APK's own process,
+    // which holds no Kotlin standard library, and the null checks both bring call into it (run 49044363378).
+    private var message: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        message = TextView(this).apply {
+        val message = TextView(this).apply {
             textSize = 18f
             movementMethod = LinkMovementMethod.getInstance()
         }
         // As big as the message alone, in the middle of the screen: UiAutomator taps a view's middle, which must be on
         // the link, and clear of the status bar the window is drawn under.
         setContentView(message, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        this.message = message
     }
 
     /**
@@ -35,7 +38,8 @@ class ChatStandIn : Activity() {
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && message.text.isEmpty()) {
+        val message = message ?: return
+        if (hasFocus && message.text.length == 0) {
             message.text = intent.getStringExtra(LINK)
             Linkify.addLinks(message, Linkify.WEB_URLS)
         }
