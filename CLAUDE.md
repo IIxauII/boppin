@@ -59,7 +59,11 @@ When a Screens run fails on a change you meant, or on a new screen, its own pict
 
 ### `listing/<commit sha>/<store>/<locale>/`: store listing images
 
-- `<store>` is `app-store` or `google-play`.
+- `<store>` is `app-store` or `google-play`: a store's screenshots, and nothing else. The iOS release
+  hands `app-store/` to fastlane's deliver, which takes every picture in it for a screenshot.
+- The App Store's header and search results image go beside them, in `app-store-creative-assets/<locale>/`,
+  named for the place and the size: `header-3840x1646.png`, `search-results-3840x2560.png`. They are
+  uploaded by hand in App Store Connect.
 - `.png` or `.jpg`, at the sizes the store asks for. Where a store takes more than one size, the
   file name says which, for example `1-1320x2868.png`.
 - A line on `main` names the `listing/<commit sha>/` the listing uses; a new set moves that line.
