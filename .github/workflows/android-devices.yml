@@ -1,7 +1,7 @@
 # What Screens doesn't see (#53), shaped like iOS Devices: the UI tests on Android 8, the oldest Android the boppin
 # app takes (minSdk 26), and on the newest Android, on the image and phone Android Screens uses (#228). Their screens
 # are saved to the run to be looked at, never compared: references are Screens's only. The newest Android's job is the
-# release gate's check that the app works on it, without Screens's picture settings (the status bar, dark, the
+# release gate's check that the boppin app works on it, without Screens's picture settings (the status bar, dark, the
 # largest text) or its accessibility checks, which run on every PR's Screens run. No test runs on a small Android
 # phone: owner's decision, 10 Dec 2026. What Android 8 can't do is said in the test that leaves it out
 # (app/src/androidTest/).

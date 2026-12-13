@@ -123,7 +123,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The gate (#228), on the commit the bundle is built from, with no secret passed: Android Devices' UI tests on
+  # The gate (#228), on the commit the bundle is built from, with no secret passed: Android Devices's UI tests on
   # Android 8 and on the newest Android, and the live test against boppin.de. On Linux runners, as build's, which cost
   # nothing in this public repo: the gate costs a release only its wait. Android Screens isn't in it: a pixel difference
   # holds back no upload (owner's decision, 12 Dec 2026).
