@@ -87,16 +87,17 @@ final class PrototypeSafariExtension: XCTestCase {
         snap("2b-first-page-4-extension")
         tree("2b-first-page-4-extension", of: safari)
         mark("first page: the extension's item", ["tapped": item ?? "nothing found"])
-        let allowed = tapAny(["Always Allow on Every Website", "Always Allow", "Allow for One Day", "Allow"], in: safari, wait: 4)
+        // "Always Allow…" leads to a second question, whose choices are taken before one is picked.
+        let allowed = tapAny(["Always Allow…", "Always Allow...", "Allow for One Day"], in: safari, wait: 4)
         Thread.sleep(forTimeInterval: 2)
         snap("2b-first-page-5-allowed")
         tree("2b-first-page-5-allowed", of: safari)
         mark("first page: allowed", ["tapped": allowed ?? "nothing found"])
-        let second = tapAny(["Always Allow on Every Website", "Always Allow"], in: safari, wait: 2)
-        if second != nil {
-            snap("2b-first-page-5b-allowed-again")
-            tree("2b-first-page-5b-allowed-again", of: safari)
-        }
+        let second = tapAny(["Always Allow on Every Website", "Always Allow on This Website", "Always Allow"], in: safari, wait: 4)
+        Thread.sleep(forTimeInterval: 1.5)
+        snap("2b-first-page-5b-allowed-again")
+        tree("2b-first-page-5b-allowed-again", of: safari)
+        mark("first page: the second question", ["tapped": second ?? "nothing found"])
         Self.allowedInSafari = allowed != nil
         burst("2b-first-page-6-after", frames: 24, every: 0.5)
         mark("first page: ended", ["front": front()])
@@ -130,12 +131,22 @@ final class PrototypeSafariExtension: XCTestCase {
         for (name, items) in [
             ("location-load", ["send": "location", "to": "\(maps)&by=location-load"]),
             ("location-start", ["send": "location", "at": "start", "to": "\(maps)&by=location-start"]),
+        ] {
+            fromChat("3a-\(name)", page: song(items))
+        }
+    }
+
+    /// The rest of the extension's ways, and the page's own script doing what the content script does, with nothing of
+    /// the extension's: whether it is the extension that opens the app, or any script on a page a chat app opened.
+    @MainActor func test3dMoreNavigations() {
+        for (name, items) in [
+            ("page-script", ["page-sends": "\(maps)&by=page-script"]),
             ("bounce", ["send": "bounce", "to": "\(maps)&by=bounce"]),
             ("tabs-update", ["send": "tabs", "to": "\(maps)&by=tabs-update"]),
             ("rule-maps", ["send": "rule-maps"]),
             ("rule-bounce", ["send": "rule-bounce"]),
         ] {
-            fromChat("3a-\(name)", page: song(items))
+            fromChat("3d-\(name)", page: song(items), frames: 18)
         }
     }
 

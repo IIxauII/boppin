@@ -58,7 +58,8 @@ const go = async () => {
 };
 
 mark(`boppin's extension ran: send=${send}`);
-if (at === "start") {
+// Allowed on a page already loaded, the content script runs after its load event.
+if (at === "start" || document.readyState === "complete") {
   go();
 } else {
   window.addEventListener("load", () => {
