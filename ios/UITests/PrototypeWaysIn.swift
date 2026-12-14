@@ -342,7 +342,8 @@ final class PrototypeWaysIn: XCTestCase {
     }
 
     @MainActor func test5cAppShortcutOpensALink() {
-        runAppShortcut("Proto open link", mode: "maps", step: "5c")
+        // The stand-in music app's own scheme: with Maps' https link this App Shortcut brought Maps forward.
+        runAppShortcut("Proto open link", mode: "standin", step: "5c")
     }
 
     /// Opens the Shortcuts app on the boppin app's App Shortcuts, as a first launch shows them.
@@ -401,7 +402,8 @@ final class PrototypeWaysIn: XCTestCase {
         burst("\(step)-1", frames: 24, every: 0.5)
         window(step, before: 22, after: 6)
         let alert = shortcuts.alerts.firstMatch
-        if alert.exists {
+        // Only with the Shortcuts app still in front: asked behind another app, it held the test for four minutes.
+        if shortcuts.state == .runningForeground, alert.exists {
             mark("shortcuts: the Shortcuts app said", ["alert": alert.label, "buttons": alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")])
             tree("\(step)-alert", of: shortcuts)
         }
