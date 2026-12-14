@@ -226,6 +226,7 @@ table{border-collapse:collapse}
       The table below is every icon side by side; click one, or use the bar, and everything under it redraws:
       the corner at real size, the whole screens, the page under its title, and every sentence that says the name.
       For <a href="https://github.com/IIxauII/boppin/issues/382">the ticket</a>; the recommendation is at the end.</p>
+    <p><b>Picked by the owner on 2026-12-14: the faders, and no header on the page.</b> Still open: the word for the places that must still say one (a screen reader, the tooltip, the browser tab, the boppin apps' Bop page footer link, the support page), and whether iOS shows boppin's faders or Apple's symbol with round knobs (switch “Drawn” in the bar).</p>
     <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. boppin.de's parts use its own styles and texts; the boppin apps' screens are drawn in HTML by eye from their code,
       and Apple's symbols are redrawn by eye, not Apple's own files. The phones are 402 × 874 pt (iPhone) and 411 × 914 dp (Android), the window 1280 × 760 px.
       The sentences for a new name are drafts written for this sheet.</p>
@@ -267,6 +268,9 @@ table{border-collapse:collapse}
 
   <h2>Recommendation</h2>
   <section class="rec card">
+    <p><b>Picked by the owner on 2026-12-14: the faders, and no header on the page</b>, not the little record and the title recommended below. Some places still have to say a word: a screen reader on the icon, boppin.de's tooltip and browser tab, the boppin apps' Bop page footer link, and the support page's and the privacy policy's sentences.
+      The word recommended there is “Settings”: a row of faders says “adjust”, so icon and word agree and nothing is renamed. On boppin.de the heading stays in the page for a screen reader, hidden from the eye.
+      And one drawing in all three builds: Apple's <code>slider.vertical.3</code> has round knobs, which is anyone's sliders, where a desk's square caps are boppin's. The recommendation as it stood:</p>
     <p>Two answers, by what is asked of the icon. The first round of this sheet asked only that it say what it opens; the owner then asked for marks of boppin's own that keep the first screen interesting (2026-12-14).</p>
     <h3>If the icon should be boppin's own: F · the little record, named “Menu” (“Menü”)</h3>
     <ol>
@@ -485,12 +489,12 @@ const PAIRS = {
   a: { icon: "gear", name: "settings", title: "A · Gear, “Settings”", note: "today" },
   b: { icon: "lines", name: "menu", title: "B · Three lines, “Menu”", rec: "recommended of the known signs" },
   c: { icon: "dots", name: "more", title: "C · Three dots, “More”" },
-  d: { icon: "faders", name: "settings", title: "D · Faders, “Settings”" },
+  d: { icon: "faders", name: "settings", title: "D · Faders, “Settings”", note: "the owner's icon" },
   e: { icon: "record", name: "about", title: "E · Record, “About boppin”" },
   f: { icon: "spin", name: "menu", title: "F · Little record, “Menu”", rec: "recommended of boppin's own" }
 };
 const ORDER = ["a", "b", "c", "d", "e", "f"];
-const opts = { icon: "spin", name: "menu", title: "same", draw: "apple", aring: "bare", lang: "en", theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" };
+const opts = { icon: "faders", name: "settings", title: "none", draw: "apple", aring: "bare", lang: "en", theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" };
 
 const stroke = (d, size, w) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
 const I = { left: stroke('<path d="M15 5l-7 7 7 7"/>', 22), right: stroke('<path d="M9 5l7 7-7 7"/>', 18), down: stroke('<path d="M5 9l7 7 7-7"/>', 18), ext: stroke('<path d="M7 17L17 7M8 7h9v9"/>', 18), arrow: stroke('<path d="M20 12H5M11 6l-6 6 6 6"/>', 24) };
@@ -633,7 +637,7 @@ function render() {
   const rows = [
     ["A screen reader, on the icon", say(name + ", " + T.link) + " on boppin.de · " + say(name + ", " + T.button) + " in VoiceOver · " + say(name + ", " + T.button2) + " in TalkBack", "What follows the name is how each usually speaks. Not heard."],
     ["boppin.de's tooltip, for a mouse", say(name), "Hover an icon on this sheet to see it. A touch screen shows none."],
-    ["The page's title", title ? say(title) : "none", title && title !== name ? "Not the icon's name: the icon says " + say(name) + ", the page " + say(title) + "." : title ? "On boppin.de, in the iOS navigation bar and in Android's top row." : "The icon's name is then said nowhere on the page."],
+    ["The page's title", title ? say(title) : "none", title && title !== name ? "Not the icon's name: the icon says " + say(name) + ", the page " + say(title) + "." : title ? "On boppin.de, in the iOS navigation bar and in Android's top row." : "No header to see, as the owner picked. A screen reader still needs one to say where it is."],
     ["boppin.de's browser tab", say((title || name) + " · boppin"), ""],
     ["The boppin apps' Bop page, footer links", say(name) + " · " + say(T.how) + " · " + say(T.privacyApp), "Three underlined links at the foot."],
     ["The support page, when links open in the wrong music app", nm.support[opts.lang], nm.today ? "Today's text." : "A draft for this sheet."],
