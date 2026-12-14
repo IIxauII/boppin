@@ -63,10 +63,8 @@ for test in $ONLY; do
   chosen+=("-only-testing:UITests/PrototypeWaysIn/$test")
 done
 
-# What the system says about the clipboard, opening links and the intents while the tests run, to a file of its own.
-xcrun simctl spawn "$udid" log stream --style compact \
-  --predicate 'process == "pasted" OR eventMessage CONTAINS[c] "standin-music" OR eventMessage CONTAINS[c] "OpenURLIntent" OR eventMessage CONTAINS[c] "ProtoDynamicIntent" OR eventMessage CONTAINS[c] "ProtoBackgroundIntent" OR eventMessage CONTAINS[c] "ProtoSendOnIntent" OR (eventMessage CONTAINS[c] "boppin" AND (eventMessage CONTAINS[c] "paste" OR eventMessage CONTAINS[c] "foreground" OR eventMessage CONTAINS[c] "openURL"))' \
-  > "$OUT/system-log.txt" 2>&1 &
+# Everything the simulator logs while the tests run: the seconds a test names are cut out of it below.
+xcrun simctl spawn "$udid" log stream --style compact > "$RUNNER_TEMP/system-log.txt" 2>&1 &
 stream=$!
 
 video=""
@@ -87,9 +85,9 @@ TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
 tests=$!
 status=0
 while kill -0 "$tests" 2>/dev/null; do
-  if [ "$SECONDS" -ge "${BUDGET:-840}" ]; then
+  if [ "$SECONDS" -ge "${BUDGET:-700}" ]; then
     took "the tests are stopped: out of time"
-    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-840} s into the step, before the job's 20 minutes"
+    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-700} s into the step, before the job's 20 minutes"
     kill -INT "$tests" 2>/dev/null || true
     sleep 5
     kill -9 "$tests" 2>/dev/null || true
@@ -109,9 +107,18 @@ if [ -n "$video" ]; then
   sleep 10
   kill -9 "$video" 2>/dev/null || true
 fi
-# No more than 3000 lines of the system's log, each cut at 500 characters.
-tail -n 3000 "$OUT/system-log.txt" | cut -c1-500 > "$OUT/system-log-end.txt" || true
-rm -f "$OUT/system-log.txt"
+# Of the system's log: what it says of the clipboard, of opening links and of the intents, and the named moments.
+mkdir -p "$OUT/moments"
+grep -E 'pasted\[|standin-music|OpenURLIntent|Proto(Dynamic|Background|SendOn)Intent|continueInForeground' "$RUNNER_TEMP/system-log.txt" \
+  | grep -v -E 'xpc:connection|containermanager|runningboard:' | tail -n 4000 | cut -c1-500 > "$OUT/system-log.txt" || true
+if [ -f "$OUT/windows.txt" ]; then
+  while IFS=$'\t' read -r name from to; do
+    awk -v from="$from" -v to="$to" '{ at = $1 " " $2 } at >= from && at <= to' "$RUNNER_TEMP/system-log.txt" \
+      | grep -v -E 'xpc:connection|containermanager|com.apple.network:|CFNetwork|boringssl' | head -n 12000 | cut -c1-500 > "$OUT/moments/$name.txt" || true
+  done < "$OUT/windows.txt"
+fi
+wc -l "$RUNNER_TEMP/system-log.txt" "$OUT"/moments/*.txt 2>/dev/null | tail -n 40 || true
+took "the system's log is cut"
 
 # Half size: a picture is for looking at, and some two hundred of them are the artifact.
 find "$OUT/looked-at" -name '*.png' -print0 | xargs -0 -n 1 sips -Z 1311 > /dev/null 2>&1 || true

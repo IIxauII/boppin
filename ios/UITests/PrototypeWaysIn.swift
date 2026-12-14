@@ -104,6 +104,7 @@ final class PrototypeWaysIn: XCTestCase {
         app.buttons["Paste"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
         snap("3-copied-05-paste-button")
+        window("3-copied-05-paste-button")
         mark("copied: the paste button was tapped", ["said": said(app)])
 
         // A link copied as plain text alone.
@@ -150,16 +151,17 @@ final class PrototypeWaysIn: XCTestCase {
         app.buttons["Read"].tap()
         Thread.sleep(forTimeInterval: 2)
         snap("3-copied-\(step)-1-after-read")
+        window("3-copied-\(step)")
         let wanted = NSPredicate(format: "label BEGINSWITH %@", answer)
         var where_ = "no question found"
         let outside = springboard.buttons.matching(wanted).firstMatch
-        if outside.waitForExistence(timeout: 4) {
+        if outside.waitForExistence(timeout: 2) {
             where_ = "asked, in SpringBoard's elements"
             if keepTree { tree("3-copied-\(step)-question", of: springboard) }
             outside.tap()
         } else {
             let inside = app.buttons.matching(wanted).firstMatch
-            if inside.waitForExistence(timeout: 4) {
+            if inside.waitForExistence(timeout: 2) {
                 where_ = "asked, in the boppin app's elements"
                 if keepTree { tree("3-copied-\(step)-question", of: app) }
                 inside.tap()
@@ -243,6 +245,7 @@ final class PrototypeWaysIn: XCTestCase {
         burst("\(step)-1", frames: 10, every: 0.1)
         Thread.sleep(forTimeInterval: 2)
         snap("\(step)-2-after-2s")
+        window(step, before: 5, after: 6)
         tree(step, of: springboard)
         let asked = springboard.alerts.firstMatch.exists
         for label in ["Allow Paste", "Continue", "Open"] {
@@ -512,6 +515,11 @@ final class PrototypeWaysIn: XCTestCase {
 
     private func mark(_ what: String, _ more: [String: String] = [:]) {
         _ = ask("note", more.merging(["who": "test", "what": what]) { given, _ in given })
+    }
+
+    /// Names the seconds around now, for the run to cut out of the simulator's log.
+    private func window(_ name: String, before: Int = 6, after: Int = 3) {
+        _ = ask("window", ["name": name, "before": "\(before)", "after": "\(after)"])
     }
 
     private func setMode(_ mode: String) {

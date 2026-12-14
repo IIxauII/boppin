@@ -1,7 +1,8 @@
 // PROTOTYPE for #386, never merged. Runs on the Mac beside the simulator while the UI tests try each way in. It
 // serves the page Safari shares from, keeps what the tests, the boppin app, its intents, its action and the
 // stand-in music app tell it (notes.jsonl, in the order heard), and holds the mode a test sets for an intent to read:
-// an intent's own parameters can't be set from a control.
+// an intent's own parameters can't be set from a control. A test also names moments (windows.txt) whose seconds
+// run.sh then cuts out of everything the simulator logged.
 //
 // usage: node tools/prototype-ways-in/helper.mjs <port> <out folder>
 import { appendFileSync, mkdirSync } from "node:fs";
@@ -48,6 +49,14 @@ const answer = (request) => {
     case "/note":
       keep(Object.fromEntries(asked.searchParams));
       return "ok";
+    case "/window": {
+      const name = (asked.searchParams.get("name") ?? "moment").replace(/[^a-z0-9-]/gi, "-");
+      const now = Date.now();
+      const from = stamp(now - 1000 * Number(asked.searchParams.get("before") ?? 6));
+      const to = stamp(now + 1000 * Number(asked.searchParams.get("after") ?? 2));
+      appendFileSync(`${out}/windows.txt`, `${name}\t${from}\t${to}\n`);
+      return "ok";
+    }
     case "/mode":
       if (asked.searchParams.has("set")) {
         mode = asked.searchParams.get("set");
@@ -57,6 +66,13 @@ const answer = (request) => {
     default:
       return null;
   }
+};
+
+// As the simulator's log writes a time: the Mac's own, to the millisecond.
+const stamp = (ms) => {
+  const d = new Date(ms);
+  const p = (n, width = 2) => String(n).padStart(width, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
 };
 
 const keep = (entry) => {
