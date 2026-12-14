@@ -358,12 +358,22 @@ final class PrototypeSafariExtension: XCTestCase {
         return text.exists ? text.label : "no text (the boppin app isn't in front: \(front()))"
     }
 
+    /// Taps the switch until it reads on, each time another way: in one run of five the first tap left it off.
     @MainActor private func tapSwitch(_ toggle: XCUIElement) {
-        // A switch's own tap lands on its label in a cell; its right end is the switch.
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-        Thread.sleep(forTimeInterval: 1)
-        if "\(toggle.value ?? "")" != "1" {
-            toggle.tap()
+        let ways: [(String, () -> Void)] = [
+            ("its right end", { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }),
+            ("the switch inside it", { toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap() }),
+            ("the element", { toggle.tap() }),
+            ("its right end again", { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }),
+        ]
+        for (way, tap) in ways {
+            tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            let value = "\(toggle.value ?? "")"
+            mark("turn on: tapped the switch", ["way": way, "value": value])
+            if value == "1" {
+                return
+            }
         }
     }
 
