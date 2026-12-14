@@ -136,7 +136,6 @@
   "privacyTermsHeading": { "builds": ["website"], "text": "Terms" },
   "privacyTermsWhat": { "builds": ["website"], "text": "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the {youtubeTerms}." },
   "privacyYoutubeTermsLink": { "builds": ["website"], "text": "YouTube Terms of Service" },
-  "privacyAppleCredit": { "builds": ["website"], "text": "Apple Music and iPhone are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries." },
   "supportTitle": { "builds": ["website"], "text": "Support" },
   "supportDescription": { "builds": ["website"], "text": "Help with boppin, and how to reach it." },
   "supportShareSheetHeading": { "builds": ["website"], "text": "boppin isn't in the share sheet" },

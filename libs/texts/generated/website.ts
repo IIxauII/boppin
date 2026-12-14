@@ -87,7 +87,6 @@ export interface Texts {
   readonly privacyTermsHeading: string;
   readonly privacyTermsWhat: (values: { youtubeTerms: string }) => string;
   readonly privacyYoutubeTermsLink: string;
-  readonly privacyAppleCredit: string;
   readonly supportTitle: string;
   readonly supportDescription: string;
   readonly supportShareSheetHeading: string;
@@ -187,7 +186,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyTermsHeading: "Terms",
     privacyTermsWhat: (values) => "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the " + values.youtubeTerms + ".",
     privacyYoutubeTermsLink: "YouTube Terms of Service",
-    privacyAppleCredit: "Apple Music and iPhone are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.",
     supportTitle: "Support",
     supportDescription: "Help with boppin, and how to reach it.",
     supportShareSheetHeading: "boppin isn't in the share sheet",
@@ -285,7 +283,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyTermsHeading: "Nutzungsbedingungen",
     privacyTermsWhat: (values) => "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die " + values.youtubeTerms + " gebunden zu sein.",
     privacyYoutubeTermsLink: "Nutzungsbedingungen von YouTube",
-    privacyAppleCredit: "Apple Music und iPhone sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc., die in den USA und weiteren Ländern eingetragen ist.",
     supportTitle: "Hilfe",
     supportDescription: "Hilfe zu boppin, und wie du boppin erreichst.",
     supportShareSheetHeading: "boppin fehlt im Teilen-Menü",

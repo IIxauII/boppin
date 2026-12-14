@@ -136,7 +136,6 @@
   "privacyTermsHeading": { "builds": ["website"], "text": "Nutzungsbedingungen" },
   "privacyTermsWhat": { "builds": ["website"], "text": "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die {youtubeTerms} gebunden zu sein." },
   "privacyYoutubeTermsLink": { "builds": ["website"], "text": "Nutzungsbedingungen von YouTube" },
-  "privacyAppleCredit": { "builds": ["website"], "text": "Apple Music und iPhone sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc., die in den USA und weiteren Ländern eingetragen ist." },
   "supportTitle": { "builds": ["website"], "text": "Hilfe" },
   "supportDescription": { "builds": ["website"], "text": "Hilfe zu boppin, und wie du boppin erreichst." },
   "supportShareSheetHeading": { "builds": ["website"], "text": "boppin fehlt im Teilen-Menü" },
