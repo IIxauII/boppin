@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How boppin.de's page shows its store links, prototype</title>
-<meta name="claude:search" content="A throwaway UI prototype for a music link site's settings page: four ways to show links to the site's phone app in the App Store and on Google Play (rows among the other links, a group of its own, the stores' badges, a card at the top). The page is drawn on a phone and in a desktop window in the site's black and white look, with switches for place, wording, who sees which store, one or two stores, English and German, light and dark. Also called a store link or app download link variant study or mock-up.">
+<meta name="claude:search" content="A throwaway UI prototype for a music link site's settings page: four ways to show links to the site's phone app in the App Store and on Google Play (rows among the other links, a group of its own, the stores' badges, a card). The page is drawn on a phone and in a desktop window in the site's black and white look, with switches for place, wording, who sees which store, one or two stores, English and German, light and dark. Also called a store link or app download link variant study or mock-up.">
 <!--
   PROTOTYPE, throwaway. Never merged into main.
   Four structures for the store links on boppin.de's page behind the gear (website/src/settings.ts), switchable with
@@ -209,7 +209,7 @@ table{border-collapse:collapse}
     <h1>How does boppin.de's page show its store links, and who sees which?</h1>
     <p>The page behind boppin.de's gear holds “Open links in”, “Privacy policy and terms” and “Source code”. It gets a link to boppin's App Store listing, and one to Google Play's once that listing is public:
       they are how a browser's reader gets the boppin app. This sheet draws <b>four structures</b> for them. The bar picks one, and its place, its words, who sees which store, and one store or two; everything below redraws.
-      For <a href="https://github.com/IIxauII/boppin/issues/384">the ticket</a>; the recommendation is at the end.</p>
+      For <a href="https://github.com/IIxauII/boppin/issues/384">the ticket</a>. The owner picked D, last on the page; the pick and the recommendation before it are at the end.</p>
     <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. The page uses boppin.de's own styles and texts; the store links' texts are drafts written for this sheet, in both languages.
       The badges are <b>stand-ins</b> drawn at the badges' size and colour, with a dashed ring where the store's logo sits: the real files are the stores' own and are not in this repository.
       The phones are 402 × 874 pt (iPhone, Safari) and 411 × 914 dp (Android, Chrome), the window 1280 × 760 px; the browsers' bars are drawn by eye. Tap “Open links in” on a drawn page to unfold the list.</p>
@@ -258,7 +258,18 @@ table{border-collapse:collapse}
   <p class="sub">The new texts for the switches as they are, in both languages. All are drafts. “App Store”, “Google Play”, “iPhone” and “Android” stay as they are in German: the stores' rules ask for it.</p>
   <div class="said card" id="says"></div>
 
-  <h2>Recommendation</h2>
+  <h2>The pick</h2>
+  <section class="rec card">
+    <p><b>D · A card, last on the page, and a phone sees only its own store's.</b> Picked by the owner on 2026-12-14, after this sheet. The sheet opens on it.</p>
+    <ul>
+      <li><b>The card</b> as drawn: the boppin app's icon, a title naming the phone (“boppin for iPhone”), one line on what the app adds, and a button a store, named by the store (“App Store”). No heading over it.</li>
+      <li><b>Last on the page</b>, under “Source code”. Every row stays where it is today.</li>
+      <li><b>A phone sees only its own store's button; a computer sees every public store's</b>, under the title “boppin for iPhone and Android” once Google Play is public.
+        Until then an Android phone sees no card. A browser that is neither an iPhone's nor an Android phone's counts as a computer.</li>
+    </ul>
+  </section>
+
+  <h2>The recommendation before the pick</h2>
   <section class="rec card">
     <p><b>B · A group of its own, with no heading, after “Open links in”</b>: one row a store, reading “boppin for iPhone” with “App Store” at its right and the mark for a link that leaves. <b>Every reader sees every public store's row.</b></p>
     <ol>
@@ -358,16 +369,16 @@ const VARIANTS = {
       "The files cannot be under the repository's licence. They are loaded from the store (the reader's browser then calls Apple when the page opens, and the page's image policy has to name the address) or kept under a notice of their own.",
       "Whether Google's files download without an account at its Partner Marketing Hub is not established.",
       "Four files for two stores in two languages. The credit line then credits Apple and the Apple logo too, and Google asks for a notice."] },
-  d: { name: "D · A card at the top", short: "D · A card at the top", set: { place: "top", heading: "off", words: "device" },
-    lede: "The boppin app introduced before anything else: its icon, a line on what it adds, and a button a store.",
-    pro: ["The one structure that says why to get the app, not only where.", "Hard to miss for a reader who came for something else."],
-    con: ["It makes the page behind the gear an advert first: “Open links in”, which the support page sends a reader to, starts lower by the card's height.",
+  d: { name: "D · A card", short: "D · A card", picked: true, set: { place: "bottom", heading: "off", words: "device" },
+    lede: "The boppin app in a block of its own: its icon, a line on what it adds, and a button a store. Drawn first on the page before the pick; the owner put it last.",
+    pro: ["The one structure that says why to get the app, not only where.", "Last on the page it leaves every row where it is today.", "First on the page it is hard to miss for a reader who came for something else."],
+    con: ["First on the page it makes the page behind the gear an advert: “Open links in”, which the support page sends a reader to, starts lower by the card's height.",
       "A new kind of block, a line of pitch to keep in two languages, and the page's only filled button.",
       "Pointing at the boppin app elsewhere on boppin.de was ruled out of this map. This is the loudest way of doing it here."] }
 };
 const ORDER = ["a", "b", "c", "d"];
-const opts = Object.assign({ v: "b", who: "all", stores: "one", phone: "iphone", list: "folded", title: "settings", lang: "en",
-  theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" }, VARIANTS.b.set);
+const opts = Object.assign({ v: "d", who: "own", stores: "one", phone: "iphone", list: "folded", title: "settings", lang: "en",
+  theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" }, VARIANTS.d.set);
 // What a switch can't change in a structure.
 const FIXED = { a: { heading: ["on"], place: ["top"] }, c: { words: ["device", "store", "badge"] }, d: { heading: ["on"] } };
 
@@ -455,7 +466,7 @@ function render() {
   document.documentElement.dataset.theme = opts.theme;
   const V = VARIANTS[opts.v], phone = opts.phone;
   document.getElementById("vname").textContent = V.short;
-  document.getElementById("now").innerHTML = '<div class="head"><h3>' + V.name + (V.rec ? '<span class="badge">recommended</span>' : "") + "</h3>" +
+  document.getElementById("now").innerHTML = '<div class="head"><h3>' + V.name + (V.picked ? '<span class="badge">picked by the owner</span>' : V.rec ? '<span class="badge">recommended before the pick</span>' : "") + "</h3>" +
     '<p class="lede">' + V.lede + " " + describe(opts) + "</p></div><div><h4>For</h4>" + list(V.pro) + "</div><div><h4>Against</h4>" + list(V.con) + "</div>";
 
   const none = !visible(phone, opts).length;
