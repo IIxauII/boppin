@@ -9,6 +9,8 @@ export interface Texts {
   readonly convertSongLink: string;
   readonly landingDescription: (values: { musicApps: string }) => string;
   readonly orList: (values: { last: string; list: string }) => string;
+  readonly andList: (values: { last: string; list: string }) => string;
+  readonly boppinFor: (values: { phones: string }) => string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
   readonly musicAppNotAnswering: string;
@@ -106,6 +108,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     convertSongLink: "Convert a song link",
     landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or search for a song, and get one short link that opens in every music app.",
     orList: (values) => values.list + " or " + values.last,
+    andList: (values) => values.list + " and " + values.last,
+    boppinFor: (values) => "boppin for " + values.phones,
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
@@ -201,6 +205,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     convertSongLink: "Songlink umwandeln",
     landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     orList: (values) => values.list + " oder " + values.last,
+    andList: (values) => values.list + " und " + values.last,
+    boppinFor: (values) => "boppin für " + values.phones,
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",

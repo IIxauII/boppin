@@ -6,6 +6,8 @@
   "convertSongLink": { "builds": ["website"], "text": "Convert a song link" },
   "landingDescription": { "builds": ["website"], "text": "Paste a song link from {musicApps}, or search for a song, and get one short link that opens in every music app." },
   "orList": { "builds": ["website"], "text": "{list} or {last}" },
+  "andList": { "builds": ["website"], "text": "{list} and {last}" },
+  "boppinFor": { "builds": ["website"], "text": "boppin for {phones}" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Open links in" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Ask each time" },
   "pageMissingTitle": { "builds": ["worker"], "text": "404" },
