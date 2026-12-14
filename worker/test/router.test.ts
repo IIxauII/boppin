@@ -944,7 +944,7 @@ describe("GET /settings", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     const page = await response.text();
     expect(page).toContain("<title>Settings · boppin</title>");
-    expect(page).toContain("<h1>Settings</h1>");
+    expect(page).toContain('<h1 class="sr-only">Settings</h1>');
     expect(page).toContain('<meta name="robots" content="noindex">');
     expect(page).not.toContain('class="deck"');
     expect(page).not.toContain("<script");
@@ -1015,8 +1015,8 @@ describe("GET /settings", () => {
   });
 
   it.each([
-    ["de", "Einstellungen", ["<h1>Einstellungen</h1>", 'aria-label="Zurück" title="Zurück"', '<span class="name">Links öffnen in</span><span class="value">Jedes Mal fragen</span>', "Datenschutzerklärung und Nutzungsbedingungen", "Quellcode", '<html lang="de">']],
-    ["en", "Settings", ["<h1>Settings</h1>", 'aria-label="Back" title="Back"', '<span class="name">Open links in</span><span class="value">Ask each time</span>', "Privacy policy and terms", "Source code", '<html lang="en">']],
+    ["de", "Einstellungen", ['<h1 class="sr-only">Einstellungen</h1>', 'aria-label="Zurück" title="Zurück"', '<span class="name">Links öffnen in</span><span class="value">Jedes Mal fragen</span>', "Datenschutzerklärung und Nutzungsbedingungen", "Quellcode", '<html lang="de">']],
+    ["en", "Settings", ['<h1 class="sr-only">Settings</h1>', 'aria-label="Back" title="Back"', '<span class="name">Open links in</span><span class="value">Ask each time</span>', "Privacy policy and terms", "Source code", '<html lang="en">']],
   ] as const)("answers Accept-Language %s in its language", async (language, title, says) => {
     const { request } = setup();
     const response = await request("/settings", asking(language));
@@ -1088,13 +1088,13 @@ describe("picking on the Settings page", () => {
   });
 });
 
-describe("the landing page's gear and no footer", () => {
-  it("has the gear, a link to Settings named Settings, in every state", async () => {
+describe("the landing page's Settings button and no footer", () => {
+  it("has the Settings button, a link to Settings named Settings, in every state", async () => {
     const { request } = setup();
     const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
     for (const response of pages) {
       const page = await response.text();
-      expect(page).toContain('<a class="gear round" href="/settings" aria-label="Settings" title="Settings">');
+      expect(page).toContain('<a class="settings-button round" href="/settings" aria-label="Settings" title="Settings">');
     }
   });
 
@@ -1349,7 +1349,7 @@ describe("the Privacy policy and terms link", () => {
     expect(await response.text()).toContain(LINK);
   });
 
-  it("is not on the landing page in any state: its gear leads to Settings, which has it", async () => {
+  it("is not on the landing page in any state: its Settings button leads to Settings, which has it", async () => {
     const { request } = setup();
     await paste(request, SPOTIFY_LINK);
     const pages = [await request("/"), await request("/", { headers: { Cookie: "saved-music-app=deezer" } }), await postForm(request, "not a link")];
@@ -1429,7 +1429,7 @@ describe("the landing page's language", () => {
       '<html lang="de">',
       '<meta name="description" content="Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.">',
       'aria-label="boppin, Startseite"',
-      '<a class="gear round" href="/settings" aria-label="Einstellungen" title="Einstellungen">',
+      '<a class="settings-button round" href="/settings" aria-label="Einstellungen" title="Einstellungen">',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
@@ -1442,7 +1442,7 @@ describe("the landing page's language", () => {
       '<html lang="en">',
       '<meta name="description" content="Paste a song link from Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp, or search for a song, and get one short link that opens in every music app.">',
       'aria-label="boppin, home"',
-      '<a class="gear round" href="/settings" aria-label="Settings" title="Settings">',
+      '<a class="settings-button round" href="/settings" aria-label="Settings" title="Settings">',
     ],
     preview: [
       '<meta property="og:title" content="boppin">',
@@ -1457,7 +1457,7 @@ describe("the landing page's language", () => {
     [null, ENGLISH],
   ] as const;
 
-  it.each(ASKED)("answers Accept-Language %s with the landing page and its gear in its language", async (language, expected) => {
+  it.each(ASKED)("answers Accept-Language %s with the landing page and its Settings button in its language", async (language, expected) => {
     const { request } = setup();
     const landing = await request("/", asking(language));
     expect(landing.status).toBe(200);

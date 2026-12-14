@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-/** Where the record, the wordmark and the gear are, once they stand still. */
+/** Where the record, the wordmark and the Settings button are, once they stand still. */
 async function places(page: Page) {
   await whenStill(page);
   return page.evaluate(() => {
@@ -21,7 +21,7 @@ async function places(page: Page) {
       const r = document.querySelector(selector)!.getBoundingClientRect();
       return { left: Math.round(r.left), top: Math.round(r.top), width: Math.round(r.width), middle: Math.round(r.left + r.width / 2), bottom: Math.round(r.bottom) };
     };
-    return { record: box(".deck"), wordmark: box(".hero .wordmark"), gear: box(".gear"), window: innerWidth };
+    return { record: box(".deck"), wordmark: box(".hero .wordmark"), settingsButton: box(".settings-button"), window: innerWidth };
   });
 }
 
@@ -45,16 +45,16 @@ for (const screen of PHONES_PICK_SCREENS) {
     const rest = await places(page);
     await paste(page, SPOTIFY_LINK);
     const waiting = await places(page);
-    // The top row is the gear's row: where the sleeve is higher than its bottom edge, the record waits just under it.
-    const underTheTopRow = waiting.gear.bottom + 16;
+    // The top row is the Settings button's row: where the sleeve is higher than its bottom edge, the record waits just under it.
+    const underTheTopRow = waiting.settingsButton.bottom + 16;
     await test.step("it waits centred sideways, as wide as the record in the sleeve, at the sleeve's height or just under the top row", async () => {
       expect.soft(Math.abs(waiting.record.middle - waiting.window / 2), "centred sideways").toBeLessThanOrEqual(1);
       expect.soft(Math.abs(waiting.record.width - sleeve.width), "as wide as in the sleeve").toBeLessThanOrEqual(2);
       expect.soft(Math.abs(waiting.record.top - Math.max(sleeve.top, underTheTopRow)), "at the sleeve's height").toBeLessThanOrEqual(2);
     });
-    await test.step("the wordmark is 110 px wide, in the top row beside the gear", async () => {
+    await test.step("the wordmark is 110 px wide, in the top row beside the Settings button", async () => {
       expect.soft(Math.abs(waiting.wordmark.width - 110)).toBeLessThanOrEqual(2);
-      expect.soft(waiting.wordmark.top).toBeLessThan(waiting.gear.bottom);
+      expect.soft(waiting.wordmark.top).toBeLessThan(waiting.settingsButton.bottom);
     });
     answer.release();
     await expect(page.locator("#error")).toHaveText(REFUSED);
