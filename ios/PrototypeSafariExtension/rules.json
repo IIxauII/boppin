@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "url": "https://maps.apple.com/?q=Brandenburg+Gate&by=rule" } },
+    "condition": { "urlFilter": "send=rule-maps", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 2,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "url": "standin-music://song/blade-runner-blues?by=rule" } },
+    "condition": { "urlFilter": "send=rule-scheme", "resourceTypes": ["main_frame"] }
+  },
+  {
+    "id": 3,
+    "priority": 1,
+    "action": { "type": "redirect", "redirect": { "url": "http://localhost:8788/bounce?to=https%3A%2F%2Fmaps.apple.com%2F%3Fq%3DBrandenburg%2BGate%26by%3Drule-bounce" } },
+    "condition": { "urlFilter": "send=rule-bounce", "resourceTypes": ["main_frame"] }
+  }
+]

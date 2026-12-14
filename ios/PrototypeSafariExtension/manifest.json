@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "boppin",
+  "description": "PROTOTYPE for #387, never merged: sends a music app's page on to the Saved music app.",
+  "version": "0.0.1",
+  "background": { "scripts": ["background.js"], "persistent": false },
+  "content_scripts": [
+    {
+      "matches": ["http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "permissions": ["nativeMessaging", "tabs", "declarativeNetRequestWithHostAccess"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "redirects", "enabled": true, "path": "rules.json" }]
+  }
+}

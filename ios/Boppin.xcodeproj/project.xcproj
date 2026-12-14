@@ -86,6 +86,35 @@
       ],
     }, {
       "kind": "folder",
+      "path": "PrototypeSafariExtension",
+      "target-membership": [
+        "ProtoSafariExtension",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ProtoSafariExtension",
+          "exclusions": [
+            "Info.plist",
+            "ProtoSafariExtension.entitlements",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeStandIn",
+      "target-membership": [
+        "StandInMusic",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StandInMusic",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -98,6 +127,8 @@
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/Open.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/ProtoSafariExtension.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/StandInMusic.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -112,6 +143,7 @@
         "Share",
         "ShareLink",
         "Open",
+        "ProtoSafariExtension",
       ],
       "build-phases": [
         "compile-sources",
@@ -205,6 +237,43 @@
         "SKIP_INSTALL": "YES",
       },
     }, {
+      "name": "ProtoSafariExtension",
+      "id": "B0BB1E000000000000000030",
+      "product": "Products/ProtoSafariExtension.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "CODE_SIGN_ENTITLEMENTS": "PrototypeSafariExtension/ProtoSafariExtension.entitlements",
+        "INFOPLIST_FILE": "PrototypeSafariExtension/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).safari",
+        "PRODUCT_NAME": "ProtoSafariExtension",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
+      "name": "StandInMusic",
+      "id": "B0BB1E000000000000000031",
+      "product": "Products/StandInMusic.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "PrototypeStandIn/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.music",
+        "PRODUCT_NAME": "StandInMusic",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
       "name": "UITests",
       "id": "B0BB1E000000000000000003",
       "product": "Products/UITests.xctest",
@@ -212,6 +281,7 @@
       "test-host-target": "Boppin",
       "dependencies": [
         "Boppin",
+        "StandInMusic",
       ],
       "build-phases": [
         "compile-sources",
