@@ -7,7 +7,7 @@ import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { arrivalUrl, changeDecision } from "../src/saved-music-app";
 import { settingsPage } from "../src/settings";
-import { STORE_LISTINGS, type StoreListing } from "../src/contact";
+import type { StoreListing } from "../src/contact";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
@@ -86,7 +86,7 @@ export function renderLanding(url: string): Promise<Fulfilment> {
 }
 
 /** The Settings page for the browser's request headers (its cookie, user agent and languages), with these store listings. */
-export function renderSettings(url: string, headers: Record<string, string>, storeListings: readonly StoreListing[] = STORE_LISTINGS): Promise<Fulfilment> {
+export function renderSettings(url: string, headers: Record<string, string>, storeListings?: readonly StoreListing[]): Promise<Fulfilment> {
   return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
 }
 

@@ -5,7 +5,7 @@ export const TRACKER = "https://github.com/IIxauII/boppin/issues";
 export const SOURCE_CODE = "https://github.com/IIxauII/boppin";
 
 /** `name` and `phone` are trademarks, so they stay as they are in every language. */
-export type StoreListing = { name: string; phone: string; url: Record<Language, string>; public: boolean };
+export type StoreListing = { name: string; phone: "iPhone" | "Android"; url: Record<Language, string>; public: boolean };
 
 /**
  * The App Store first, as Apple asks of its badge beside another store's. A listing shows only once it is public.

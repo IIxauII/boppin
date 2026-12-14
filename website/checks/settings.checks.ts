@@ -166,7 +166,6 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
       await expect(card(page).locator("p")).toHaveText("Share a song straight from your music app.");
       await expect(storeButtons(page)).toHaveText(due.stores);
       expect(await card(page).locator("img.icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-      // Two buttons share a line, the App Store first.
       const boxes = await storeButtons(page).evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })));
       expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
       expect(boxes.every((box, i) => i === 0 || boxes[i - 1]!.x < box.x)).toBe(true);
@@ -179,7 +178,6 @@ for (const [store, address] of [["App Store", APP_STORE], ["Google Play", GOOGLE
     const { page } = await openSite({ script: false, userAgent: COMPUTER, viewport: DESKTOP, storeListings: TWO_PUBLIC });
     const button = storeButtons(page).getByText(store, { exact: true });
     await expect(page.getByRole("link", { name: store, exact: true })).toHaveAttribute("href", address);
-    // The mark for a link that leaves, as on Source code.
     await expect(button.locator("svg.leaves")).toHaveCount(1);
     await button.click();
     await expect(page).toHaveURL(address);
@@ -209,7 +207,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       const colours = await storeButtons(page).evaluateAll((links) => links.map((link) => ({ background: getComputedStyle(link).backgroundColor, ink: getComputedStyle(link).color })));
       const filled = { background: PAGE_COLOURS[colorScheme].ink, ink: PAGE_COLOURS[colorScheme].background };
       expect(colours).toEqual([filled, filled]);
-      // Each button fits its name and mark on one line, within the card.
       const fits = await storeButtons(page).evaluateAll((links) => links.every((link) => link.scrollWidth <= link.clientWidth && link.getBoundingClientRect().height <= 50));
       expect(fits).toBe(true);
     });

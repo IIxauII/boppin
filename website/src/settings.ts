@@ -18,13 +18,15 @@ const icon = (path: string, className: string, size: number) =>
 const BACK = icon('<path d="M15 5l-7 7 7 7"/>', "chev-left", 22);
 const FOLDS = icon('<path d="M5 9l7 7 7-7"/>', "end folds", 18);
 const GOES = icon('<path d="M9 5l7 7-7 7"/>', "end", 18);
-const LEAVES = icon('<path d="M7 17L17 7M8 7h9v9"/>', "end leaves", 18);
+const LEAVES_PATH = '<path d="M7 17L17 7M8 7h9v9"/>';
+const LEAVES = icon(LEAVES_PATH, "end leaves", 18);
 const TICK = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', "tick", 20);
-const LEAVES_BUTTON = icon('<path d="M7 17L17 7M8 7h9v9"/>', "leaves", 18);
+const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
 
 /**
- * The phone a reader's browser names, read from its user agent so the card needs no script. An iPad's Safari that
- * calls itself a Mac reads as a computer, and a computer sees every store.
+ * The phone a reader's browser names, read from its user agent so the card needs no script. An iPad counts as an
+ * iPhone, since the iPhone app runs there. An iPad's Safari that calls itself a Mac reads as a computer, and a
+ * computer sees every store.
  */
 function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
   if (userAgent === null) return null;
