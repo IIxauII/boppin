@@ -38,7 +38,7 @@ function body(view: SettingsView, language: Language): SafeHtml {
   const texts = TEXTS[language];
   return html`<main class="settings">
   <a class="back round" href="/" aria-label="${texts.back}" title="${texts.back}">${BACK}</a>
-  <h1>${texts.settings}</h1>
+  <h1 class="sr-only">${texts.settings}</h1>
   <div class="group">${openLinksIn(view, language)}</div>
   <div class="group">
     <a class="row" href="/privacy"><span class="name">${texts.privacyTitle}</span>${GOES}</a>

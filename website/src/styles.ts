@@ -104,8 +104,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .plain .foot>a{border-radius:999px;background:var(--paper)}
 .plain .foot{justify-content:flex-start}
 /* The landing page's way to Settings, where the boppin apps have theirs. Solid, as the record passes under that corner. */
-.gear{position:absolute;z-index:1;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto}
-@media (min-width:880px){.gear{top:24px;right:24px}}
+.settings-button{position:absolute;z-index:1;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto}
+@media (min-width:880px){.settings-button{top:24px;right:24px}}
 @media (max-width:879px) and (orientation:portrait){
   /* Lift the message so it sits on the record's top edge. */
   .plain .message{align-content:start;padding-top:max(24px,calc(var(--y) - 300px))}
@@ -143,7 +143,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .keyboard-up .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
   .keyboard-up .hero .wordmark{font-size:36.3px}
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - 8px))}
-  .keyboard-up .wrap,.keyboard-up .gear,.keyboard-up .deck{translate:0 var(--pan,0px)}
+  .keyboard-up .wrap,.keyboard-up .settings-button,.keyboard-up .deck{translate:0 var(--pan,0px)}
   /* The wait (.record-waits, set by the Paste box's script while it holds the box): the record rises to the
      middle of the window, as big and as high as it is in the Bop page's sleeve (.bop-page-wrap, .cover and
      .cover .disc below): 94% of the cover, 3% inside its top edge. In one column the cover is 76% of the
@@ -167,7 +167,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
    Only the phone's pick has .keyboard-up, so the media query needs no pointer: "not all and" would negate this one whole. */
 @media (orientation:landscape) and (max-height:600px){
   .keyboard-up{--top-row:calc(env(safe-area-inset-top) + 8px)}
-  .keyboard-up .gear,.keyboard-up .hero{visibility:hidden}
+  .keyboard-up .settings-button,.keyboard-up .hero{visibility:hidden}
 }
 
 .wrap{flex:1;width:100%;max-width:600px;margin:0 auto;padding:40px 20px 16px;display:flex;flex-direction:column;justify-content:center}
@@ -259,8 +259,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .round.filled{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .round.filled:hover{background:var(--fg);opacity:.85}
 .round:focus-visible{border-radius:50%}
-.gear.round,.back.round{width:44px;height:44px;background:var(--paper)}
-.gear.round:hover,.back.round:hover{background:linear-gradient(var(--fill-strong),var(--fill-strong)),var(--paper)}
+.settings-button.round,.back.round{width:44px;height:44px;background:var(--paper)}
+.settings-button.round:hover,.back.round:hover{background:linear-gradient(var(--fill-strong),var(--fill-strong)),var(--paper)}
 .pass-on .copy{position:relative;display:flex}
 .pass-on .said{position:absolute;right:0;bottom:calc(100% + 8px);padding:7px 14px;border-radius:999px;background:var(--fg);color:var(--bg);
   font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;pointer-events:none;animation:pop .2s ease-out}
@@ -322,7 +322,6 @@ ${SHADES}
 /* Settings is the boppin apps' grouped list: rows start at 52 px with 17 px type. "Open links in" unfolds in place. */
 .settings{flex:1;width:100%;max-width:600px;margin:0 auto;padding:16px 20px 32px}
 .settings .back{margin-left:-4px}
-.settings h1{margin-top:16px;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
 .group{margin-top:20px;border:1px solid var(--line-strong);border-radius:14px;overflow:hidden}
 .row{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;font-size:17px;line-height:1.25;color:var(--fg);text-decoration:none;cursor:pointer;
   transition:background-color .15s ease}

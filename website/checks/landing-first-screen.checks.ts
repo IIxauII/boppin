@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Screen } from "./pages";
-import { DESKTOP_WITH_A_MOUSE, KEYBOARD, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, REFUSED, SPOTIFY_LINK, expect, highlighted, lowerKeyboard, paste, raiseKeyboard, test, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, KEYBOARD, PAGE_COLOURS, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, REFUSED, SPOTIFY_LINK, expect, highlighted, lowerKeyboard, paste, raiseKeyboard, test, typeUntilSuggested } from "./pages";
 
 // Where the first screen puts the Paste box, the record and the wordmark, at rest and while typing,
 // on the four screens the landing page picks its layout for (#305's "The first screen, state by state").
@@ -19,7 +19,7 @@ const places = (page: Page) =>
       field: box(".field"),
       record: box(".deck"),
       wordmark: box(".hero .wordmark"),
-      gear: box(".gear"),
+      settingsButton: box(".settings-button"),
       height: innerHeight,
       scrolled: Math.round(scrollY),
       focused: document.activeElement === document.getElementById("url"),
@@ -27,14 +27,14 @@ const places = (page: Page) =>
   });
 
 for (const screen of PHONES_PICK_SCREENS) {
-  test(`at rest on ${screen.name} the box is on the page's bottom line across the record's lower edge, with the wordmark and the gear above it, and no focus`, async ({ openLanding }) => {
+  test(`at rest on ${screen.name} the box is on the page's bottom line across the record's lower edge, with the wordmark and the Settings button above it, and no focus`, async ({ openLanding }) => {
     const { page, problems } = await openLanding({ screen });
     const at = await places(page);
     expect.soft({ fromBottom: at.height - at.field.bottom, focused: at.focused, scrolled: at.scrolled, problems }).toEqual({ fromBottom: 12, focused: false, scrolled: 0, problems: [] });
     expect.soft(at.record.bottom, "the record's lower edge crosses the box").toBeGreaterThan(at.field.top);
     expect.soft(at.record.bottom).toBeLessThan(at.field.bottom);
     expect.soft(at.wordmark.bottom, "the wordmark is above the record").toBeLessThan(at.record.top);
-    expect.soft(at.gear.bottom).toBeLessThan(at.wordmark.top + 20);
+    expect.soft(at.settingsButton.bottom).toBeLessThan(at.wordmark.top + 20);
     expect.soft(at.field.width, "the box is in the 600 px column").toBeLessThanOrEqual(560);
   });
 }
@@ -85,8 +85,8 @@ test("the keyboard up on a phone: nothing moves before the box has focus and the
     });
     expect.soft(up.wordmark.width, "the wordmark is 110 px wide").toBeGreaterThanOrEqual(108);
     expect.soft(up.wordmark.width).toBeLessThanOrEqual(112);
-    expect.soft(up.wordmark.top, "the wordmark is in the top row, beside the gear").toBeLessThan(up.gear.bottom);
-    expect.soft(up.wordmark.bottom).toBeGreaterThan(up.gear.top);
+    expect.soft(up.wordmark.top, "the wordmark is in the top row, beside the Settings button").toBeLessThan(up.settingsButton.bottom);
+    expect.soft(up.wordmark.bottom).toBeGreaterThan(up.settingsButton.top);
   });
   await test.step("typing scrolls nothing more", async () => {
     await page.keyboard.type("blind");
@@ -108,10 +108,10 @@ test("where the browser pans the view over the page for the keyboard instead of 
   const drawn = await settled(page);
   // What shows is drawn 150 px higher than the page lays it out.
   const shows = (box: { top: number; bottom: number }) => ({ top: box.top - 150, bottom: box.bottom - 150 });
-  expect({ aboveKeyboard: rest.height - KEYBOARD.height - shows(drawn.field).bottom, record: shows(drawn.record), gearTop: shows(drawn.gear).top, wordmarkInTopRow: shows(drawn.wordmark).top < shows(drawn.gear).bottom, scrolledBack: await page.evaluate(() => window.scrolledByPage) }).toEqual({
+  expect({ aboveKeyboard: rest.height - KEYBOARD.height - shows(drawn.field).bottom, record: shows(drawn.record), settingsButtonTop: shows(drawn.settingsButton).top, wordmarkInTopRow: shows(drawn.wordmark).top < shows(drawn.settingsButton).bottom, scrolledBack: await page.evaluate(() => window.scrolledByPage) }).toEqual({
     aboveKeyboard: 8,
     record: { top: rest.record.top, bottom: rest.record.bottom },
-    gearTop: rest.gear.top,
+    settingsButtonTop: rest.settingsButton.top,
     wordmarkInTopRow: true,
     scrolledBack: 0,
   });
@@ -204,7 +204,7 @@ test("where five don't fit, on a small phone with the keyboard up, the box stays
     gap: 8,
     bestInView: true,
   });
-  expect.soft(shown.panel.top, "the Suggestions stop under the top row").toBeGreaterThanOrEqual(up.gear.bottom);
+  expect.soft(shown.panel.top, "the Suggestions stop under the top row").toBeGreaterThanOrEqual(up.settingsButton.bottom);
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowUp");
   const last = await suggestionPlaces(page);
   expect.soft({ on: last.rows.map((row) => row.on), lastInView: last.rows[4]!.inView, scrolled: await page.evaluate(() => Math.round(scrollY)) }).toEqual({ on: [false, false, false, false, true], lastInView: true, scrolled: 0 });
@@ -212,7 +212,7 @@ test("where five don't fit, on a small phone with the keyboard up, the box stays
 
 test("a phone held sideways hides the top row while the keyboard is up, and the box and a Suggestion still fit above the keyboard", async ({ openLanding }) => {
   const { page } = await openLanding({ screen: PHONE_SIDEWAYS, keyboard: true });
-  const shows = () => page.evaluate(() => ({ gear: document.querySelector(".gear")!.checkVisibility({ visibilityProperty: true }), wordmark: document.querySelector(".hero .wordmark")!.checkVisibility({ visibilityProperty: true }) }));
+  const shows = () => page.evaluate(() => ({ settingsButton: document.querySelector(".settings-button")!.checkVisibility({ visibilityProperty: true }), wordmark: document.querySelector(".hero .wordmark")!.checkVisibility({ visibilityProperty: true }) }));
   const rest = await shows();
   await page.focus("#url");
   await raiseKeyboard(page, { height: 200, scrolls: 100 });
@@ -223,9 +223,9 @@ test("a phone held sideways hides the top row while the keyboard is up, and the 
   await lowerKeyboard(page);
   await settled(page);
   expect({ rest, typing, closed: await shows(), aboveKeyboard: 390 - 200 - up.field.bottom, bestInView: shown.rows[0]!.inView, panelTop: shown.panel.top >= 0 }).toEqual({
-    rest: { gear: true, wordmark: true },
-    typing: { gear: false, wordmark: false },
-    closed: { gear: true, wordmark: true },
+    rest: { settingsButton: true, wordmark: true },
+    typing: { settingsButton: false, wordmark: false },
+    closed: { settingsButton: true, wordmark: true },
     aboveKeyboard: 8,
     bestInView: true,
     panelTop: true,
@@ -309,7 +309,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await paste(page, SPOTIFY_LINK);
     await expect(page.locator("#error")).toBeVisible();
     const note = await colours(".error");
-    const [background, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
+    const { background, ink } = PAGE_COLOURS[colorScheme];
     expect({ page: pageColours, panel, box: box.ink, note }).toEqual({ page: { background, ink }, panel: { background, ink }, box: ink, note: { background, ink } });
   });
 }
