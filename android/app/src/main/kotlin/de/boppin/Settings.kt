@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,7 +108,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShar
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val chosen by saved.musicApp.collectAsState()
-    SettingsPage(stringResource(R.string.settings), onBack) {
+    SettingsPage(stringResource(R.string.settings), onBack, titleShown = false) {
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = BoppinColors.muted, fontSize = 17.sp)
         }
@@ -206,16 +207,22 @@ private fun MusicAppsRefused(refusal: Refusal, tryAgain: () -> Unit) {
     }
 }
 
-/** A page of Settings: back and the title on top, then its rows, as wide as a phone's at most. */
+/**
+ * A page of Settings: back on top, beside the title where it is shown, then its rows, as wide as a phone's at most. A
+ * page whose title isn't shown, as the one behind the Settings button, keeps it as its pane title, which TalkBack
+ * announces as it opens.
+ */
 @Composable
-private fun SettingsPage(title: String, onBack: () -> Unit, rows: @Composable ColumnScope.() -> Unit) {
+private fun SettingsPage(title: String, onBack: () -> Unit, titleShown: Boolean = true, rows: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().then(if (titleShown) Modifier else Modifier.semantics { paneTitle = title })) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
                 }
-                Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).semantics { heading() })
+                if (titleShown) {
+                    Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp).semantics { heading() })
+                }
             }
             Column(Modifier.verticalScroll(rememberScrollState()), content = rows)
         }

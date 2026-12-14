@@ -1,0 +1,60 @@
+package de.boppin
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+/** The Settings page and its "Open links in" page, as the eye and TalkBack meet them. */
+@RunWith(RobolectricTestRunner::class)
+class SettingsScreenTest {
+    @get:Rule(order = 0)
+    val animationsOff = AnimationsOff()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
+    private val app = RuntimeEnvironment.getApplication()
+
+    private fun settings() {
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { MusicAppsOutcome.Refused(Refusal.noConnection) }
+        compose.setContent { BoppinTheme { SettingsScreen(SavedMusicApp(app), musicApps, openHowToShare = {}, onBack = {}) } }
+    }
+
+    private fun paneTitled(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
+
+    @Test
+    fun settingsOpensOnItsBackAndItsRowsWithNoTitle() {
+        settings()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+        compose.onNodeWithText("Open links in").assertIsDisplayed()
+        compose.onNode(hasText("Settings")).assertDoesNotExist()
+        compose.onNode(isHeading()).assertDoesNotExist()
+    }
+
+    @Test
+    fun talkBackStillHearsSettings() {
+        settings()
+        compose.onNode(paneTitled("Settings")).assertExists()
+    }
+
+    @Test
+    fun openLinksInKeepsItsTitle() {
+        settings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNode(hasText("Open links in") and isHeading()).assertIsDisplayed()
+        compose.onNode(paneTitled("Settings")).assertDoesNotExist()
+    }
+}

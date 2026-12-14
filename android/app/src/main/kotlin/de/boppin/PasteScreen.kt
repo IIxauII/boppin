@@ -129,10 +129,10 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
 
 /**
  * The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the wordmark
- * and the Settings gear. The box rides the keyboard, and the Suggestions, a Song search's note or a refusal's note open
- * above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
- * Auto-opened, and back returns to an empty box. The gear top-right opens Settings, as the Bop page's footer does. On
- * the first open the slides come first.
+ * and the Settings button. The box rides the keyboard, and the Suggestions, a Song search's note or a refusal's note
+ * open above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
+ * Auto-opened, and back returns to an empty box. The Settings button top-right opens Settings, as the Bop page's footer
+ * does. On the first open the slides come first.
  *
  * The record is the wait and then the Bop page's record ([RecordFlight]): it rises to wait in the middle, and the Bop
  * page arrives around it as it lands half out of the sleeve, where the page's own record takes over. It is drawn once,
@@ -543,7 +543,7 @@ private fun ClaimedLinkScreen(
     )
 }
 
-/** The wordmark, the Settings gear, and the Paste box with what opens above it. */
+/** The wordmark, the Settings button, and the Paste box with what opens above it. */
 @Composable
 private fun FirstScreenForeground(
     box: PasteBox,
@@ -558,8 +558,8 @@ private fun FirstScreenForeground(
         if (layout.topRowShown) {
             Wordmark(layout)
             // Over the corner, as on iOS, so Settings is there before the first paste.
-            IconButton(onClick = openSettings, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.GEAR)) {
-                Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
+            IconButton(onClick = openSettings, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.SETTINGS_BUTTON)) {
+                Icon(painterResource(R.drawable.ic_faders), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
             }
         }
         Column(
@@ -569,7 +569,7 @@ private fun FirstScreenForeground(
                     .widthIn(max = 600.dp)
                     .fillMaxSize()
                     .padding(start = 20.dp, end = 20.dp, top = layout.suggestionsTop, bottom = layout.boxPadding)
-                    // Read after the wordmark and the gear, though it starts above the resting wordmark.
+                    // Read after the wordmark and the Settings button, though it starts above the resting wordmark.
                     .semantics {
                         isTraversalGroup = true
                         traversalIndex = 1f
@@ -608,7 +608,7 @@ private fun FirstScreenForeground(
     }
 }
 
-/** The wordmark, at its rest above the record or small in the top row beside the gear while the keyboard is up or a wait runs. */
+/** The wordmark, at its rest above the record or small in the top row beside the Settings button while the keyboard is up or a wait runs. */
 @Composable
 private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
     val motion = tween<Dp>(durationMillis = 450, easing = slideEasing)
