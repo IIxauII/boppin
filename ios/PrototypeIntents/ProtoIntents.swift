@@ -15,6 +15,7 @@ enum ProtoNotes {
     static func say(_ who: String, _ what: String, _ more: [String: String] = [:]) async {
         var items = [URLQueryItem(name: "who", value: who), URLQueryItem(name: "what", value: what), URLQueryItem(name: "process", value: process)]
         items += more.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        if Task.isCancelled { items.append(URLQueryItem(name: "the intent's task", value: "cancelled")) }
         _ = await get("note", items)
     }
 
@@ -37,8 +38,13 @@ enum ProtoNotes {
         guard let url = asked.url else { return nil }
         var request = URLRequest(url: url)
         request.timeoutInterval = 3
-        guard let (data, _) = try? await URLSession.shared.data(for: request) else { return nil }
-        return String(data: data, encoding: .utf8)
+        // Not URLSession's async call, which a cancelled task never sends: the Shortcuts app cancelled an intent it
+        // had stopped waiting for, and what that intent still did never reached the helper.
+        return await withCheckedContinuation { done in
+            URLSession.shared.dataTask(with: request) { data, _, _ in
+                done.resume(returning: data.flatMap { String(data: $0, encoding: .utf8) })
+            }.resume()
+        }
     }
 }
 

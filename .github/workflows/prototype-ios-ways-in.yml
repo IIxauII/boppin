@@ -25,10 +25,10 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   STAND_IN: http://localhost:8787
   # The tests of ios/UITests/PrototypeWaysIn.swift this push runs: all of them don't fit a job's 20 minutes.
-  ONLY: test3WhatWasCopied test5aAppShortcuts test5bOwnShortcut
+  ONLY: test5aAppShortcutComesForward test5bAppShortcutInTheBackground test5cAppShortcutOpensALink test5dOwnShortcut
   # OLDEST=yes adds the iOS 26 job, which runs the tests in ONLY_OLDEST.
   OLDEST: "yes"
-  ONLY_OLDEST: test2ShareAction test3WhatWasCopied
+  ONLY_OLDEST: test4aAddControls test4bOpenControl test4cForwardControl test4dForwardControlReadsWhatWasCopied test4eBackgroundControl
 
 jobs:
   newest:
@@ -71,7 +71,10 @@ jobs:
             BOPPIN_SCREENS_RUN=YES > "$OUT/build.log" 2>&1 || { grep -E "error:|warning: unre|BUILD FAILED|The following build commands failed" -A3 "$OUT/build.log" | head -150; tail -40 "$OUT/build.log"; exit 1; }
           find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 3 \( -name '*.app' -o -name '*.appex' -o -name '*.xctestrun' \)
           # Whether each product carries the intents' metadata, which the Shortcuts app lists actions from.
-          { find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 6 -name 'Metadata.appintents' -exec ls -R {} \; ; grep -c "ExtractAppIntentsMetadata" "$OUT/build.log"; } > "$OUT/intents-metadata.txt" 2>&1 || true
+          find "$RUNNER_TEMP/DerivedData/Build/Products" -maxdepth 6 -name 'extract.actionsdata' | while read -r file; do
+            echo "$file"
+            grep -o 'Proto[A-Za-z]*' "$file" | sort | uniq -c
+          done > "$OUT/intents-metadata.txt" 2>&1 || true
 
       - name: Pack the products for the iOS 26 job
         id: products

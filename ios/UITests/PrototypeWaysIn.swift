@@ -319,78 +319,78 @@ final class PrototypeWaysIn: XCTestCase {
 
     // MARK: - App Shortcuts and a person's own shortcut
 
-    @MainActor func test5aAppShortcuts() {
+    /// One App Shortcut a test, each with the boppin app left running behind: tapping a second tile stops the first.
+    @MainActor func test5aAppShortcutComesForward() {
+        runAppShortcut("Proto come forward", mode: "standin", step: "5a")
+    }
+
+    @MainActor func test5bAppShortcutInTheBackground() {
+        copy("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=app-shortcut", in: XCUIApplication(bundleIdentifier: Self.standInID))
+        runAppShortcut("Proto in the background", mode: "standin", step: "5b")
+    }
+
+    @MainActor func test5cAppShortcutOpensALink() {
+        runAppShortcut("Proto open link", mode: "maps", step: "5c")
+    }
+
+    /// Opens the Shortcuts app on the boppin app's App Shortcuts, as a first launch shows them.
+    @MainActor private func openAppShortcuts(step: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launch()
-        Thread.sleep(forTimeInterval: 6)
+        Thread.sleep(forTimeInterval: 5)
         XCUIDevice.shared.press(.home)
-
         let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
         shortcuts.launch()
         mark("shortcuts: launched", ["in front": "\(shortcuts.wait(for: .runningForeground, timeout: 90))"])
-        Thread.sleep(forTimeInterval: 5)
-        snap("5-shortcuts-01-launched")
-        tree("5-shortcuts-01-launched", of: shortcuts)
-        for _ in 1...4 {
-            guard tapAny(["Continue", "Not Now", "OK", "Get Started"], in: shortcuts, wait: 1.5) != nil else { break }
+        Thread.sleep(forTimeInterval: 4)
+        for _ in 1...3 {
+            guard tapAny(["Continue", "Not Now"], in: shortcuts, wait: 1.5) != nil else { break }
             Thread.sleep(forTimeInterval: 2)
         }
-        snap("5-shortcuts-02-library")
-        tree("5-shortcuts-02-library", of: shortcuts)
-
-        // The boppin app's App Shortcuts, which the Shortcuts app lists by app, one level up from All Shortcuts.
+        // The boppin app's App Shortcuts are listed by app, one level up from All Shortcuts.
         let back = shortcuts.buttons["BackButton"]
         if back.waitForExistence(timeout: 3) {
             back.tap()
-            Thread.sleep(forTimeInterval: 2.5)
+            Thread.sleep(forTimeInterval: 2)
         }
-        snap("5-shortcuts-03-root")
-        tree("5-shortcuts-03-root", of: shortcuts)
-        if tapAny(["boppin"], in: shortcuts, wait: 3) != nil {
-            Thread.sleep(forTimeInterval: 2.5)
-            snap("5-shortcuts-04-boppin")
-            tree("5-shortcuts-04-boppin", of: shortcuts)
-        } else {
+        if tapAny(["boppin"], in: shortcuts, wait: 4) == nil {
             mark("shortcuts: no boppin among the App Shortcuts")
-            let search = shortcuts.searchFields.firstMatch
-            if search.waitForExistence(timeout: 3), search.isHittable {
-                search.tap()
-                search.typeText("Proto")
-                Thread.sleep(forTimeInterval: 3)
-                snap("5-shortcuts-04-searched-proto")
-                tree("5-shortcuts-04-searched-proto", of: shortcuts)
-            }
+            tree("\(step)-no-boppin", of: shortcuts)
         }
-        for (number, run) in [("Proto open link", "standin"), ("Proto open link", "maps"), ("Proto open link", "web"), ("Proto come forward", "standin"), ("Proto in the background", "standin")].enumerated() {
-            let step = "5-shortcuts-run-\(number + 1)-\(run.0.replacingOccurrences(of: " ", with: "-"))-\(run.1)"
-            endOthers(keeping: "Shortcuts")
-            shortcuts.activate()
-            _ = shortcuts.wait(for: .runningForeground, timeout: 15)
-            Thread.sleep(forTimeInterval: 1.5)
-            setMode(run.1)
-            let tile = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", run.0)).firstMatch
-            guard tile.waitForExistence(timeout: 4) else {
-                mark("shortcuts: no \(run.0) to run")
-                snap("\(step)-0-not-found")
-                continue
-            }
-            mark("shortcuts: running the App Shortcut \(run.0)", ["mode": run.1])
-            tile.tap()
-            burst("\(step)-1", frames: 10, every: 0.1)
-            Thread.sleep(forTimeInterval: 3)
-            snap("\(step)-2-after-3s")
-            tree(step, of: shortcuts)
-            answerOpenQuestion("\(step)-3-asked")
-            Thread.sleep(forTimeInterval: run.1.contains("web") ? 12 : 3)
-            snap("\(step)-4-end")
-            mark("shortcuts: ended \(run.0)", ["mode": run.1, "front": front()])
-            answerAlerts("\(step)-5-alert")
+        Thread.sleep(forTimeInterval: 2)
+        snap("\(step)-0-boppins-app-shortcuts")
+        return shortcuts
+    }
+
+    @MainActor private func runAppShortcut(_ name: String, mode: String, step number: String) {
+        let step = "\(number)-\(name.replacingOccurrences(of: " ", with: "-"))-\(mode)"
+        let shortcuts = openAppShortcuts(step: step)
+        setMode(mode)
+        let tile = shortcuts.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", name)).firstMatch
+        guard tile.waitForExistence(timeout: 5) else {
+            mark("shortcuts: no \(name) to run")
+            tree("\(step)-not-found", of: shortcuts)
+            return
         }
+        mark("shortcuts: running the App Shortcut \(name)", ["mode": mode, "the boppin app before": "\(XCUIApplication().state.rawValue) (1 not running, 3 in the background, 4 in front)"])
+        tile.tap()
+        burst("\(step)-1", frames: 24, every: 0.5)
+        window(step, before: 22, after: 6)
+        let alert = shortcuts.alerts.firstMatch
+        if alert.exists {
+            mark("shortcuts: the Shortcuts app said", ["alert": alert.label, "buttons": alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")])
+            tree("\(step)-alert", of: shortcuts)
+        }
+        answerOpenQuestion("\(step)-2-asked")
+        Thread.sleep(forTimeInterval: 5)
+        snap("\(step)-3-end")
+        mark("shortcuts: ended \(name)", ["mode": mode, "front": front()])
+        answerAlerts("\(step)-4-alert")
         endOthers()
     }
 
     /// A person's own shortcut: Get Clipboard, the boppin app's intent, Open URLs.
-    @MainActor func test5bOwnShortcut() {
+    @MainActor func test5dOwnShortcut() {
         let app = XCUIApplication()
         app.launch()
         Thread.sleep(forTimeInterval: 4)
@@ -406,20 +406,24 @@ final class PrototypeWaysIn: XCTestCase {
         let create = tapAny(["main.button.newshortcut", "New Shortcut"], in: shortcuts, wait: 5)
         mark("shortcuts: creating one", ["tapped": create ?? "nothing found"])
         Thread.sleep(forTimeInterval: 3)
-        snap("5-shortcuts-09-new-shortcut")
         // iOS 27 opens a new shortcut on "describe a shortcut"; Editor in its bar is the list of actions.
         let editor = tapAny(["Editor"], in: shortcuts, wait: 3)
         mark("shortcuts: switching to the editor", ["tapped": editor ?? "no Editor button"])
         Thread.sleep(forTimeInterval: 3)
-        snap("5-shortcuts-10-editor")
-        tree("5-shortcuts-10-editor", of: shortcuts)
+        snap("5d-01-editor")
+
+        // The list of actions stood empty under its search field: what a category holds, and whether waiting fills it.
+        for (number, category) in ["Scripting", "Controls"].enumerated() where tapAny([category], in: shortcuts, wait: 3) != nil {
+            Thread.sleep(forTimeInterval: 6)
+            snap("5d-02-category-\(number + 1)-\(category)")
+            tree("5d-02-category-\(number + 1)-\(category)", of: shortcuts)
+            _ = tapAny(["Back", "BackButton", "Close", "Cancel"], in: shortcuts, wait: 2)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
         for (number, action) in ["Get Clipboard", "Proto find in my music app", "Open URLs"].enumerated() {
-            let step = "5-shortcuts-1\(number + 1)-\(action.replacingOccurrences(of: " ", with: "-"))"
-            var field = shortcuts.searchFields.firstMatch
-            if !field.waitForExistence(timeout: 4) {
-                field = shortcuts.textFields.firstMatch
-            }
-            guard field.waitForExistence(timeout: 2), field.isHittable else {
+            let step = "5d-1\(number + 1)-\(action.replacingOccurrences(of: " ", with: "-"))"
+            let field = shortcuts.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 5), field.isHittable else {
                 mark("shortcuts: no field in reach to search actions in", ["action": action])
                 snap("\(step)-no-field")
                 tree("\(step)-no-field", of: shortcuts)
@@ -427,20 +431,37 @@ final class PrototypeWaysIn: XCTestCase {
             }
             field.tap()
             Thread.sleep(forTimeInterval: 1)
+            _ = tapAny(["Continue"], in: shortcuts, wait: 1.5)
+            let clear = shortcuts.buttons["Clear text"]
+            if clear.exists { clear.tap() }
             field.typeText(action)
-            Thread.sleep(forTimeInterval: 3)
+            // A row of the list, not the field that now holds the same words.
+            let named = NSPredicate(format: "label ==[c] %@", action)
+            var found = shortcuts.cells.matching(named).firstMatch
+            var listed = false
+            for _ in 1...7 where !listed {
+                for row in [shortcuts.cells.matching(named).firstMatch, shortcuts.buttons.matching(named).firstMatch, shortcuts.staticTexts.matching(named).firstMatch] where !listed && row.exists {
+                    found = row
+                    listed = true
+                }
+                if !listed { Thread.sleep(forTimeInterval: 2.5) }
+            }
             snap("\(step)-1-searched")
             tree("\(step)-1-searched", of: shortcuts)
-            let picked = tapAny([action], in: shortcuts, wait: 3)
-            Thread.sleep(forTimeInterval: 3)
-            snap("\(step)-2-added")
-            tree("\(step)-2-added", of: shortcuts)
-            mark("shortcuts: added an action", ["action": action, "tapped": picked ?? "not found"])
+            if number == 0 { window(step, before: 20, after: 2) }
+            if listed {
+                found.tap()
+                Thread.sleep(forTimeInterval: 3)
+                snap("\(step)-2-added")
+                tree("\(step)-2-added", of: shortcuts)
+            }
+            mark("shortcuts: searched an action", ["action": action, "listed within 20 s": "\(listed)"])
+            guard listed else { break }
         }
         let done = tapAny(["Done"], in: shortcuts, wait: 3)
         Thread.sleep(forTimeInterval: 3)
-        snap("5-shortcuts-20-after-done")
-        tree("5-shortcuts-20-after-done", of: shortcuts)
+        snap("5d-20-after-done")
+        tree("5d-20-after-done", of: shortcuts)
         mark("shortcuts: left the editor", ["tapped": done ?? "no Done"])
         endOthers()
     }
