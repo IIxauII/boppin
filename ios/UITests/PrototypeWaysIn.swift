@@ -284,6 +284,8 @@ final class PrototypeWaysIn: XCTestCase {
 
     /// Swipes down from the top right corner, as on an iPhone with no Home button.
     @MainActor private func openControlCenter(_ springboard: XCUIApplication) {
+        // On iOS 26.5 the Home Screen's Maps widget asked for the location, and its alert kept Control Center shut.
+        answerAlerts("alert-before-control-center")
         let from = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.0))
         let to = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.6))
         from.press(forDuration: 0.1, thenDragTo: to)
