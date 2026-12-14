@@ -82,8 +82,6 @@ final class PrototypeSafariExtension: XCTestCase {
         snap("2b-first-page-3-menu")
         tree("2b-first-page-3-menu", of: safari)
         mark("first page: the page menu", ["tapped": menu ?? "nothing found"])
-        _ = tapAny(["Manage Extensions"], in: safari, wait: 2)
-        Thread.sleep(forTimeInterval: 1.5)
         let item = tapAny(["boppin"], in: safari, wait: 4)
         Thread.sleep(forTimeInterval: 2)
         snap("2b-first-page-4-extension")
@@ -94,14 +92,26 @@ final class PrototypeSafariExtension: XCTestCase {
         snap("2b-first-page-5-allowed")
         tree("2b-first-page-5-allowed", of: safari)
         mark("first page: allowed", ["tapped": allowed ?? "nothing found"])
-        _ = tapAny(["Always Allow on Every Website", "Always Allow"], in: safari, wait: 2)
-        burst("2b-first-page-6-after", frames: 10, every: 0.5)
+        let second = tapAny(["Always Allow on Every Website", "Always Allow"], in: safari, wait: 2)
+        if second != nil {
+            snap("2b-first-page-5b-allowed-again")
+            tree("2b-first-page-5b-allowed-again", of: safari)
+        }
+        Self.allowedInSafari = allowed != nil
+        burst("2b-first-page-6-after", frames: 24, every: 0.5)
         mark("first page: ended", ["front": front()])
         endOthers()
     }
 
+    /// Whether Safari's own way allowed the extension on the page, so Settings needn't.
+    @MainActor private static var allowedInSafari = false
+
     /// Allows the extension on every site in Settings, in case Safari's own way above didn't.
     @MainActor func test2cAllowEverySite() {
+        guard !Self.allowedInSafari else {
+            mark("allow: Safari's own way allowed it, Settings is skipped")
+            return
+        }
         let settings = openExtensionSettings(step: "2c-allow")
         let row = tapAny(["All Websites", "Other Websites", "localhost"], in: settings, wait: 4)
         Thread.sleep(forTimeInterval: 2)
@@ -190,7 +200,7 @@ final class PrototypeSafariExtension: XCTestCase {
 
     /// The stand-in app as a chat: shows `page` as a link, which the test taps, then takes what follows. With `tap`,
     /// taps that link on the page Safari opened.
-    @MainActor private func fromChat(_ name: String, page: String, tap: String? = nil, frames: Int = 16, keep: Bool = false) {
+    @MainActor private func fromChat(_ name: String, page: String, tap: String? = nil, frames: Int = 30, keep: Bool = false) {
         let standIn = XCUIApplication(bundleIdentifier: Self.standInID)
         standIn.terminate()
         standIn.launchEnvironment["STAND_IN_LINK"] = page
@@ -220,11 +230,11 @@ final class PrototypeSafariExtension: XCTestCase {
         }
         burst("\(name)-1", frames: frames, every: 0.5)
         answerQuestions(name)
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 3)
         snap("\(name)-3-end")
         mark("\(name): ended", ["front": front(), "safari": safarisAddress()])
         if !keep {
-            endOthers()
+            endOthers(keepingSafari: true)
         }
     }
 
@@ -262,7 +272,9 @@ final class PrototypeSafariExtension: XCTestCase {
         let said = boppinSays("\(step)-1-boppin", tapping: "Open extension settings")
         mark("settings: the boppin app's call", ["said": said])
         if settings.wait(for: .runningForeground, timeout: 10) {
-            Thread.sleep(forTimeInterval: 3)
+            Thread.sleep(forTimeInterval: 4)
+            snap("\(step)-2a-where-the-call-landed-at-4s")
+            _ = settings.switches.firstMatch.waitForExistence(timeout: 10)
             snap("\(step)-2-where-the-call-landed")
             tree("\(step)-2-where-the-call-landed", of: settings)
             if settings.switches.firstMatch.waitForExistence(timeout: 3) {
@@ -343,7 +355,7 @@ final class PrototypeSafariExtension: XCTestCase {
             let texts = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
             let buttons = alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
             mark("\(name): asked", ["by": who, "texts": texts, "buttons": buttons])
-            let yes = alert.buttons.matching(NSPredicate(format: "label == 'Open' OR label BEGINSWITH 'Allow' OR label BEGINSWITH 'Always'")).firstMatch
+            let yes = alert.buttons.matching(NSPredicate(format: "label == 'Open' OR label == 'Continue' OR label BEGINSWITH 'Allow' OR label BEGINSWITH 'Always'")).firstMatch
             if yes.exists {
                 yes.tap()
                 burst("\(name)-2-after-answer", frames: 8, every: 0.5)
@@ -380,8 +392,10 @@ final class PrototypeSafariExtension: XCTestCase {
         return up.isEmpty ? "none of \(Self.apps.map(\.0).joined(separator: ", "))" : up.joined(separator: " + ")
     }
 
-    @MainActor private func endOthers() {
-        for (_, id) in Self.apps {
+    /// Ends the apps a test may end in. With `keepingSafari`, Safari stays running in the background, as on a phone
+    /// that used it a moment ago: its first launch took the page 15 s to load on the runner.
+    @MainActor private func endOthers(keepingSafari: Bool = false) {
+        for (name, id) in Self.apps where !(keepingSafari && name == "Safari") {
             let app = XCUIApplication(bundleIdentifier: id)
             if app.state != .notRunning {
                 app.terminate()

@@ -68,6 +68,7 @@ xcrun simctl install "$udid" "$boppin"
 cat "$OUT/products.txt"
 # Maps is the installed app that takes an https link: without this its first launch asks for the location.
 perl -e 'alarm 20; exec @ARGV' xcrun simctl privacy "$udid" grant location com.apple.Maps || true
+perl -e 'alarm 20; exec @ARGV' xcrun simctl privacy "$udid" grant contacts com.apple.Maps || true
 took "the apps are installed"
 
 xctestrun="$(find "$products" -name '*.xctestrun' | head -n 1)"

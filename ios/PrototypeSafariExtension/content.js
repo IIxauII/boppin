@@ -8,7 +8,7 @@ const at = asked.searchParams.get("at") ?? "load";
 const helper = "http://localhost:8788";
 
 const note = (what, more = {}) => {
-  const items = new URLSearchParams({ who: "content script", what, send, at, ms: String(Math.round(performance.now() - started)), ...more });
+  const items = new URLSearchParams({ who: "content script", what, send, when: at, ms: String(Math.round(performance.now() - started)), ...more });
   try {
     fetch(`${helper}/note?${items}`, { keepalive: true, mode: "no-cors" });
   } catch (error) {
