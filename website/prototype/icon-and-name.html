@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The icon on the first screen and the name of its page, prototype</title>
+<meta name="claude:search" content="A throwaway UI prototype for a music link site and its two phone apps: which icon sits in the top right corner of the first screen, and what the page it opens is called. Five icons (a gear, three lines, three dots, mixing desk faders, a record) can be paired with four names (Settings, Menu, More, About), and each pair is drawn at real size and on phone and desktop screens in black and white, in English and German, light and dark. Also called an icon and naming variant study or mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Pairs of an icon and a name for the page behind today's Settings gear, on boppin.de's landing page and both boppin
+  apps' Paste screens: any of five icons with any of four names, switchable with the bar, the arrow keys or #a to #e.
+  Drawn with boppin.de's own styles (website/src/styles.ts) and texts (libs/texts); the boppin apps' screens are drawn
+  in HTML by eye from ios/App and android/app, since nothing native builds on a Linux machine.
+  For https://github.com/IIxauII/boppin/issues/382. Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* VOICE: a working sheet for one owner's pick, plain and exact.
+   LAYOUT: the corner at real size first, then whole screens, the page under its title, every icon side by side,
+   where the name is said, then the recommendation.
+   COLOUR and TYPE: the earlier prototypes' (issue 303), so the sheets read as one set. */
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 60px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+a{color:inherit}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.page{max-width:1300px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin-top:10px;max-width:88ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+.page>h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:88ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.now{margin-top:18px;padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 28px}
+.now .head{grid-column:1/-1;margin-bottom:6px}
+.now h3{font-size:22px;letter-spacing:-.02em;line-height:1.25}
+.now .lede{margin-top:2px;color:var(--mut)}
+.badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:3px;letter-spacing:0}
+.now h4{margin:12px 0 4px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.now ul{padding-left:1.15em}
+.now li+li{margin-top:3px}
+.strip{display:flex;flex-wrap:wrap;align-items:flex-start;gap:22px 20px;margin-top:14px;padding:20px}
+.cell{flex:none;max-width:100%}
+.cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:402px}
+.cap b{display:block;color:var(--ink);font-weight:600}
+.crop{position:relative;overflow:hidden;border:1px solid var(--ln);border-radius:14px;max-width:100%}
+.crop>div{position:absolute}
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol{margin:10px 0 0;padding-left:1.3em;max-width:96ch}
+.rec li+li{margin-top:10px}
+.rec h3{margin-top:20px;font-size:15px}
+.rec p{margin-top:6px;max-width:96ch}
+.rec .muted{color:var(--mut)}
+table{border-collapse:collapse}
+.said{margin-top:14px;padding:6px 20px 12px;overflow-x:auto}
+.said table{width:100%;min-width:560px}
+.said th,.said td{padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.said tr:last-child th,.said tr:last-child td{border-bottom:0}
+.said th{width:250px;font-weight:600}
+.said td small{display:block;color:var(--mut);font-size:13px}
+.grid{margin-top:14px;padding:8px 20px 14px;overflow-x:auto}
+.grid th{padding:10px 14px 10px 0;font-size:13px;font-weight:600;color:var(--mut);text-align:left;vertical-align:bottom}
+.grid td{padding:6px 14px 6px 0;vertical-align:middle}
+.grid tr.cur td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.grid td:first-child{padding-left:12px;min-width:170px}
+.grid td:first-child button{border:0;background:none;padding:0;color:inherit;font:600 15px/1.3 inherit;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.grid td:first-child small{display:block;color:var(--mut);font-size:13px}
+.sw{display:flex;align-items:center;justify-content:center;width:84px;height:72px;border-radius:10px;border:1px solid var(--ln)}
+.sw.big{width:96px}
+.sw.on-record{background:#0b0b0b!important}
+
+.bar{margin:20px auto 0;width:max-content;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+@media (min-width:1000px) and (min-height:700px){
+  body{padding-bottom:150px}
+  .bar{position:fixed;left:50%;bottom:12px;z-index:50;transform:translateX(-50%);margin:0;max-width:calc(100vw - 16px)}
+}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:32px;padding:0 10px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:214px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---- The frames: two phones and a desktop window, drawn by eye. ---- */
+.fw{--s:.5;flex:none;overflow:hidden}
+.fw.web,.fw.ios{width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.fw.android{width:calc(427px*var(--s));height:calc(930px*var(--s))}
+.fw.desk{width:calc(1282px*var(--s));height:calc(802px*var(--s))}
+.fw>div{transform:scale(var(--s));transform-origin:0 0}
+.phone-body{width:418px;height:890px;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.fw.android .phone-body{width:427px;height:930px;border-radius:46px}
+.win{width:1282px;height:802px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#17171a}
+.win .chrome{height:40px;display:flex;align-items:center;gap:7px;padding:0 14px;background:color-mix(in srgb,var(--ink) 8%,var(--card));border-bottom:1px solid var(--ln)}
+.win .chrome i{width:11px;height:11px;border-radius:50%;background:var(--ln)}
+.win .chrome span{margin:0 auto;min-width:300px;padding:3px 20px;border-radius:8px;background:var(--card);color:var(--mut);font-size:13px;text-align:center}
+
+/* ---- Inside .bp everything is boppin.de's own look, copied from website/src/styles.ts. ---- */
+.bp{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --vinyl:#0b0b0b;--groove:rgba(255,255,255,.07);--rim:transparent;--label:#fff;--label-ink:#0b0b0b;
+  --ios-bg:#f2f2f7;--ios-cell:#fff;--ios-glass:rgba(255,255,255,.78);--ios-glass-line:rgba(0,0,0,.06);--kb:#d3d5db;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);--fill-solid:linear-gradient(var(--fill),var(--fill)),var(--paper);
+  background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+:root[data-theme="dark"] .bp{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --groove:rgba(255,255,255,.08);--rim:rgba(255,255,255,.2);
+  --ios-bg:#000;--ios-cell:#1c1c1e;--ios-glass:rgba(58,58,60,.72);--ios-glass-line:rgba(255,255,255,.14);--kb:#2a2b30;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen{position:relative;isolation:isolate;overflow:hidden}
+.screen.web,.screen.ios{width:402px;height:874px;border-radius:58px}
+.screen.android{width:411px;height:914px;border-radius:38px}
+.screen.desk{width:1280px;height:760px}
+.screen.ios.paged{background:var(--ios-bg)}
+.screen h1,.screen p{margin:0}
+.screen svg{display:block}
+.p{position:absolute}
+.disc{position:relative;isolation:isolate;width:100%;height:100%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle closest-side,var(--vinyl) 42%,transparent 42.4% 61%,var(--vinyl) 61.3% 62.4%,transparent 62.7% 79%,var(--vinyl) 79.3% 80.1%,transparent 80.4% 95.5%,var(--vinyl) 96%),
+    repeating-radial-gradient(circle closest-side,var(--groove) 0 1px,transparent 1px 3px),
+    var(--vinyl);
+  box-shadow:inset 0 0 0 1px var(--rim)}
+.disc::after{content:"";position:absolute;inset:48.6%;border-radius:50%;background:var(--vinyl)}
+.sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
+  background:conic-gradient(from -35deg,rgba(0,0,0,0) 0 2%,rgb(170,170,170) 8%,rgba(0,0,0,0) 15% 49%,rgb(150,150,150) 58%,rgba(0,0,0,0) 66% 100%);
+  -webkit-mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%);
+  mask:radial-gradient(closest-side,transparent 37%,#000 38% 95.5%,transparent 96%)}
+.disc-label{position:absolute;inset:32%;width:36%;height:36%;border-radius:50%;background:var(--label)}
+.lbl-bg{fill:var(--label)}
+.lbl-line{fill:none;stroke:var(--label-ink);stroke-width:2;stroke-linecap:round}
+.lbl-ring{fill:none;stroke:var(--label-ink);stroke-width:1;opacity:.25}
+.wm svg{width:100%;height:auto;fill:currentColor}
+.field{display:flex;align-items:center;padding:6px;background:var(--fill-solid);border:1px solid var(--line);border-radius:16px}
+.field .in{flex:1;min-width:0;height:52px;padding:0 6px 0 14px;font-size:17px;line-height:52px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.field.focus{border-color:var(--fg)}
+
+/* The three builds' buttons. boppin.de's is .gear.round; iOS's a 44 pt glass circle; Android's a bare 48 dp IconButton. */
+.rbtn,.ibtn,.abtn{display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%;color:var(--fg)}
+.rbtn{width:44px;height:44px;border:1px solid var(--line-strong);background:var(--paper)}
+.ibtn{width:44px;height:44px;background:var(--ios-glass);box-shadow:0 2px 12px rgba(0,0,0,.12),inset 0 0 0 1px var(--ios-glass-line);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.abtn{width:48px;height:48px}
+
+/* boppin.de's page: .settings, .group and .row. */
+.view{position:absolute;inset:0}
+.set{max-width:600px;margin:0 auto;padding:16px 20px 32px}
+.desk .set{padding-top:40px}
+.set .rbtn{margin-left:-4px}
+.set h1{margin-top:16px;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.group{margin-top:20px;border:1px solid var(--line-strong);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;font-size:17px;line-height:1.25}
+.row+.row{border-top:1px solid var(--line)}
+.row .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .val{flex:none;color:var(--muted)}
+.row .end{flex:none;width:18px;height:18px;margin-left:-6px;color:var(--muted)}
+/* The boppin apps' pages, by eye from ios/App/SettingsScreen.swift and android/.../Settings.kt. */
+.ios-nav{position:absolute;left:0;right:0;top:62px;height:44px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600}
+.ios-nav .ibtn{position:absolute;left:16px;top:0}
+.ios-list{position:absolute;left:16px;right:16px;top:134px}
+.ios-sec{border-radius:26px;background:var(--ios-cell);overflow:hidden}
+.ios-sec+.ios-sec{margin-top:34px}
+.ios-sec .row{padding:8px 20px;position:relative;border:0}
+.ios-sec .row+.row::before{content:"";position:absolute;left:20px;right:20px;top:0;border-top:1px solid var(--line)}
+.and-top{position:absolute;left:0;right:0;top:36px;min-height:64px;display:flex;align-items:center;padding:0 20px 0 4px}
+.and-top b{margin-left:8px;font-size:22px;font-weight:600}
+.and-list{position:absolute;left:0;right:0;top:100px}
+.and-list .row{min-height:56px;padding:8px 20px;border:0}
+.and-list hr{margin:0;border:0;border-top:1px solid var(--line)}
+
+/* The phones' own parts: drawn by eye, not boppin's. */
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:flex;justify-content:center;padding-top:10px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.status{z-index:8;top:0;left:0;right:0;height:54px;pointer-events:none}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.android .status .time{left:26px;top:12px;font-size:14px}
+.android .status .island{top:9px;width:20px;height:20px;margin-left:-10px;border-radius:50%}
+.android .status .batt{right:24px;top:13px;width:22px;height:11px;border-radius:3px}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85;pointer-events:none}
+.android .home{width:108px;margin-left:-54px;height:4px}
+.kb{z-index:7;left:0;right:0;bottom:0;background:var(--kb);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>Which icon opens the page behind today's Settings gear, and what is the page called?</h1>
+    <p>A gear sits top right on boppin.de's landing page and on both boppin apps' Paste screens, and opens a page named “Settings”.
+      One of that page's rows is a setting (“Open links in”); the rest are “How to share” and “Version” in the boppin apps, and links.
+      This sheet pairs <b>five icons</b> with <b>four names</b>. The bar picks a pair, or any icon with any name, and everything below redraws:
+      the corner at real size, the whole screens, the page under its title, and every sentence that says the name.
+      For <a href="https://github.com/IIxauII/boppin/issues/382">the ticket</a>; the recommendation is at the end.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. boppin.de's parts use its own styles and texts; the boppin apps' screens are drawn in HTML by eye from their code,
+      and Apple's symbols are redrawn by eye, not Apple's own files. The phones are 402 × 874 pt (iPhone) and 411 × 914 dp (Android), the window 1280 × 760 px.
+      The sentences for a new name are drafts written for this sheet.</p>
+  </header>
+
+  <nav class="bar" aria-label="Prototype controls">
+    <div class="grp"><button type="button" id="prev" aria-label="Previous pair">←</button><span class="vname" id="vname"></span><button type="button" id="next" aria-label="Next pair">→</button></div>
+    <div class="grp"><span class="lab">Icon</span><div class="seg" data-opt="icon"><button type="button" data-v="gear">gear</button><button type="button" data-v="lines">three lines</button><button type="button" data-v="dots">three dots</button><button type="button" data-v="faders">faders</button><button type="button" data-v="record">record</button></div></div>
+    <div class="grp"><span class="lab">Name</span><div class="seg" data-opt="name"><button type="button" data-v="settings">Settings</button><button type="button" data-v="menu">Menu</button><button type="button" data-v="more">More</button><button type="button" data-v="about">About boppin</button></div></div>
+    <div class="grp"><span class="lab">Page's title</span><div class="seg" data-opt="title"><button type="button" data-v="same">the name</button><button type="button" data-v="settings">“Settings” kept</button><button type="button" data-v="none">none</button></div></div>
+    <div class="grp"><span class="lab">Drawn</span><div class="seg" data-opt="draw"><button type="button" data-v="apple">iOS by Apple's symbol</button><button type="button" data-v="one">one drawing in all three</button></div></div>
+    <div class="grp"><span class="lab">Language</span><div class="seg" data-opt="lang"><button type="button" data-v="en">English</button><button type="button" data-v="de">German</button></div></div>
+    <div class="grp"><span class="lab">Look</span><div class="seg" data-opt="theme"><button type="button" data-v="light">light</button><button type="button" data-v="dark">dark</button></div></div>
+  </nav>
+
+  <section class="now card" id="now" aria-live="polite"></section>
+
+  <h2>The corner at real size</h2>
+  <p class="sub">One CSS pixel to the point. boppin.de's button is 44 px with a 21 px icon and the page's solid fill; the iPhone's is a 44 pt glass circle; Android's is a bare 48 dp button with a 22 dp icon.
+    With the keyboard up, the wordmark shrinks into the same row. At desktop width the record passes under the corner.</p>
+  <div class="strip card" id="crops"></div>
+
+  <h2>The first screens</h2>
+  <p class="sub">boppin.de on a phone, the two boppin apps' Paste screens, and boppin.de at desktop width with a mouse. Scaled down: judge the icon above, the whole here.</p>
+  <div class="strip card" id="firsts"></div>
+
+  <h2>The page under its title</h2>
+  <p class="sub">The rows are today's. boppin.de has three; the boppin apps have five.</p>
+  <div class="strip card" id="pages"></div>
+
+  <h2>Every icon, side by side</h2>
+  <p class="sub">At real size in each build's button, on the page and on the record, then enlarged three times to see the drawing. Click a name to pick it.</p>
+  <div class="grid card bp" id="grid" style="background:var(--card);color:var(--ink);font:inherit"></div>
+
+  <h2>Where the name is said</h2>
+  <p class="sub">A screen reader says the name where the eye sees the icon. The same word is boppin.de's tooltip, the boppin apps' Bop page footer link, and what the support page and the privacy policy send a reader to.</p>
+  <div class="said card" id="said"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>B · Three lines, named “Menu” (“Menü”)</b>, the same name everywhere it is said and as the page's title, in all three builds.</p>
+    <ol>
+      <li><b>Icon: three lines.</b> It says “the rest is here” without saying what the rest is, so none of the rows is out of place behind it: the setting, How to share, the two links, the version.
+        It is the plainest of the five drawings: three strokes stay clear at 21 px, on the record at desktop width, and beside the small wordmark, where the gear's teeth and the faders' caps start to close up.
+        Three dots say the same thing more quietly, and on both phones they usually open a small menu at the button, not a page. They are also the one icon the two platforms draw differently (on their side on iOS, upright on Android).
+        The faders are boppin's own and the best-looking fit beside a record, but a row of sliders is a common sign for settings: they change the drawing and keep the meaning, which was the complaint.
+        The record says nothing about what it opens, and a logo in a corner usually goes home.</li>
+      <li><b>Name: “Menu” / “Menü”.</b> True of every row, nearly the same word in both languages, and the only new name that reads well in a sentence:
+        “open the menu, then ‘Open links in’”. “More” is already said twice near it (a Bop page's “More apps” row, and How to share's “Don't see boppin? Tap More”, which means the share sheet's More) and reads weakly in the support page's sentence.
+        “About boppin” is true of four of the boppin apps' five rows but hides the fifth, the one the support page sends people to.</li>
+      <li><b>One name in all places.</b> The screen reader's name for the icon, boppin.de's tooltip, the page's title and the boppin apps' Bop page footer link all say “Menu”.
+        An icon called “Menu” that opens a page titled “Settings” makes a screen reader's user wonder whether they arrived where they meant to.</li>
+      <li><b>One drawing for boppin.de and Android; Apple's symbol on iOS.</b> Android's icons are already drawn in boppin.de's strokes, so its three lines are boppin.de's path as a vector drawable.
+        iOS keeps drawing Apple's symbol, as it does for the gear today: <code>line.3.horizontal</code> is the same three lines, and it keeps the weight of the system's back button beside it on the next screen.
+        Switch “Drawn” in the bar to see the difference: it is a hair of stroke weight. The faders or the record would need a drawn asset on iOS; three lines don't.</li>
+    </ol>
+    <h3>What it costs</h3>
+    <p><b>A rename.</b> The texts in English and German, the support page's and the privacy policy's sentences, the boppin apps' Bop page footer link and the glossary's “its Settings page” all change, in all three builds.
+      Whether boppin.de's address <code>/settings</code> changes with it is a choice of its own, for a later ticket.</p>
+    <p><b>A convention bent on Android.</b> There, three lines have long meant a drawer sliding in from the left, from a button top left. Here they sit top right and open a page. boppin.de on a phone does the same, as most sites do.</p>
+    <p><b>“Menu” is a page here.</b> It has a title and a way back; it does not open over the first screen. On boppin.de it stays a link, so a screen reader says “Menu, link”, not a button that opens a menu.</p>
+    <h3>If not B</h3>
+    <p><b>A, today's gear and “Settings”, is the pick that costs nothing</b>, and is defensible: most small apps keep their links and version under “Settings”, and it is the word a reader looks for when links open in the wrong music app.
+      <b>D, the faders with “Settings”,</b> is the pick if the wish is a mark of boppin's own more than a truer one: no rename, one drawn asset per build.</p>
+    <p class="muted">Not run: nothing was heard through a screen reader; what VoiceOver and TalkBack append to a name (“button”, “link”) is from how they usually speak. Apple's symbol names other than <code>gearshape</code>, which the code uses today, are from memory of SF Symbols and were not checked in Xcode.</p>
+  </section>
+</div>
+
+<script>
+{
+const LOGO = "<svg viewBox=\"0 -838 3030 988\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M308 12q-56 0-97-24-42-24-65-67l-3 79h-143v-710h150v250q21-37 62-62 41-26 96-26 68 0 118 35 50 34 78 97 27 63 27 148 0 85-27 148-28 63-78 98-50 34-118 34zm-42-115q50 0 81-43 30-44 30-122 0-78-30-121-30-44-80-44-37 0-63 20-27 19-40 56-14 37-14 89 0 51 14 88 13 37 40 57 26 20 62 20zm561 115q-82 0-143-34-61-35-95-98-34-63-34-148 0-85 34-147 34-63 95-98 61-35 143-35 82 0 143 35 61 35 95 98 34 62 34 147 0 85-34 148-34 63-95 98-61 34-143 34zm0-115q56 0 87-43 31-44 31-122 0-78-31-121-31-44-87-44-56 0-87 44-31 43-31 121 0 78 31 122 31 43 87 43zm325 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm321 253v-686h144l2 81q20-39 54-62 45-31 105-31 75 0 125 37 50 37 76 101 25 63 25 142 0 78-25 142-26 64-76 101-51 37-126 37-39 0-73-14-34-15-58-41-14-14-23-31v224zm263-253q53 0 84-44 30-44 30-121 0-77-30-121-31-44-84-44-35 0-60 19-26 18-39 55-14 37-14 91 0 54 14 91 13 37 39 56 25 18 60 18zm552 103v-536h135l3 87q7-17 17-31 24-36 61-52 37-16 81-16 58 0 99 25 40 25 62 71 21 45 21 107v345h-150v-295q0-43-7-73-7-30-25-45-18-16-50-16-47 0-72 35-25 34-25 99v295zm-231 0v-536h150v536z\"/><path fill-rule=\"evenodd\" d=\"M2275-718a120 120 0 1 0 240 0a120 120 0 1 0-240 0zm20 0a100 100 0 1 0 200 0a100 100 0 1 0-200 0zm6 0a94 94 0 1 0 188 0a94 94 0 1 0-188 0zm28 0a66 66 0 1 0 132 0a66 66 0 1 0-132 0zm8 0a58 58 0 1 0 116 0a58 58 0 1 0-116 0zm34 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0z\"/></svg>";
+const DISC = '<div class="disc"><svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/><circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg><div class="sheen"></div></div>';
+
+// A drawing: its view box, its stroke width and its shapes. Filled shapes say so themselves.
+const F = 'fill="currentColor" stroke="none"';
+const FEATHER_GEAR = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+// android/app/src/main/res/drawable/ic_settings.xml, which also stands in here for Apple's gearshape: eight teeth.
+const EIGHT_TEETH = '<path d="M8.66,3.95L8.90,1.67L11.10,1.67L11.34,3.95A6.2,6.2 0 0,1 13.33,4.77L15.11,3.34L16.66,4.89L15.23,6.67A6.2,6.2 0 0,1 16.05,8.66L18.33,8.90L18.33,11.10L16.05,11.34A6.2,6.2 0 0,1 15.23,13.33L16.66,15.11L15.11,16.66L13.33,15.23A6.2,6.2 0 0,1 11.34,16.05L11.10,18.33L8.90,18.33L8.66,16.05A6.2,6.2 0 0,1 6.67,15.23L4.89,16.66L3.34,15.11L4.77,13.33A6.2,6.2 0 0,1 3.95,11.34L1.67,11.10L1.67,8.90L3.95,8.66A6.2,6.2 0 0,1 4.77,6.67L3.34,4.89L4.89,3.34L6.67,4.77A6.2,6.2 0 0,1 8.66,3.95ZM12.6,10A2.6,2.6 0 1,1 7.4,10A2.6,2.6 0 1,1 12.6,10Z"/>';
+const RECORD = '<path ' + F + ' fill-rule="evenodd" d="M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0zm2.7 0a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0-14.6 0zm.5 0a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0-13.6 0zm3.4 0a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0-6.8 0zm2.3 0a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0-2.2 0z"/>';
+const ICONS = {
+  gear: {
+    label: "Gear", what: "today's",
+    web: { vb: 24, sw: 1.8, body: FEATHER_GEAR },
+    ios: { vb: 20, sw: 1.5, body: EIGHT_TEETH, symbol: "gearshape" },
+    android: { vb: 20, sw: 1.6, body: EIGHT_TEETH },
+    pro: ["The sign people know for it. The support page can say “Settings” and be understood.", "Apple has it as a symbol, and Android's is already drawn."],
+    con: ["It says the page holds settings. One of boppin.de's three rows is one, and one of the boppin apps' five.", "Three different gears today: boppin.de's, Apple's <code>gearshape</code>, and Android's own eight teeth.", "The busiest outline at 21 px with the faders."]
+  },
+  lines: {
+    label: "Three lines", what: "a menu",
+    web: { vb: 24, sw: 1.8, body: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/>' },
+    ios: { vb: 24, sw: 2.1, body: '<path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17"/>', symbol: "line.3.horizontal" },
+    pro: ["Says “the rest is here” without saying what: no row is out of place behind it.", "Three strokes: clear at 21 px, on the record, and beside the small wordmark.", "Apple has it as a symbol, so iOS needs no drawn asset."],
+    con: ["On Android three lines have meant a drawer from the left, from a button top left. Here they are top right and open a page.", "In an app it usually opens a list of places to go, over the screen. Here it opens one page."]
+  },
+  dots: {
+    label: "Three dots", what: "more",
+    web: { vb: 24, sw: 1.8, body: '<circle ' + F + ' cx="5" cy="12" r="1.7"/><circle ' + F + ' cx="12" cy="12" r="1.7"/><circle ' + F + ' cx="19" cy="12" r="1.7"/>' },
+    ios: { vb: 24, sw: 1.8, body: '<circle ' + F + ' cx="4.5" cy="12" r="2"/><circle ' + F + ' cx="12" cy="12" r="2"/><circle ' + F + ' cx="19.5" cy="12" r="2"/>', symbol: "ellipsis" },
+    pro: ["Says “more” and nothing else: fits a page of what is left over.", "The lightest drawing: it never fights the wordmark or the record."],
+    con: ["On both phones three dots usually open a small menu at the button, not a page.", "The quietest of the five, and this is the one way to the page before the first paste.", "The platforms draw them differently: on their side on iOS, upright on Android. One drawing is foreign to one of them."]
+  },
+  faders: {
+    label: "Faders", what: "boppin's own: a mixing desk",
+    web: { vb: 24, sw: 1.8, body: '<path d="M6 3.5v7.5M6 17.5v3M12 3.5v1.5M12 11.5v9M18 3.5v9M18 19v1.5"/><rect ' + F + ' x="3" y="12" width="6" height="4" rx="1.3"/><rect ' + F + ' x="9" y="6" width="6" height="4" rx="1.3"/><rect ' + F + ' x="15" y="13.5" width="6" height="4" rx="1.3"/>' },
+    ios: { vb: 24, sw: 1.9, body: '<path d="M5 3.5v8.2M5 17.3v3.2M12 3.5v1.7M12 10.8v9.7M19 3.5v6.2M19 15.3v5.2"/><circle cx="5" cy="14.5" r="2.4"/><circle cx="12" cy="8" r="2.4"/><circle cx="19" cy="12.5" r="2.4"/>', symbol: "slider.vertical.3" },
+    pro: ["boppin's own: a mixing desk belongs beside a record.", "Still understood: a row of sliders is a common sign for settings, so the name “Settings” can stay."],
+    con: ["It says settings again, in a different drawing. It does not say the page holds more.", "Apple's nearest symbol, <code>slider.vertical.3</code>, has round knobs: a desk's square caps are a drawn asset on iOS.", "Busy at 21 px: three lines and three caps."]
+  },
+  record: {
+    label: "Record", what: "boppin's own: the dot of the wordmark's i",
+    web: { vb: 24, sw: 1.8, body: RECORD },
+    pro: ["boppin's own mark, already in the wordmark."],
+    con: ["It says nothing about what it opens, and a logo in a corner usually goes home.", "The first screen already has the big record and the wordmark's dot. At desktop width this one sits on the record.", "No symbol of Apple's fits: a drawn asset on iOS."]
+  }
+};
+
+const NAMES = {
+  settings: {
+    en: "Settings", de: "Einstellungen",
+    pro: ["The word a reader looks for when links open in the wrong music app. The support page and the privacy policy say it today.", "Nothing to rename: the texts, <code>/settings</code> and the glossary stay."],
+    con: ["One row is a setting. The others are How to share, two links and the version."],
+    support: { en: "In the boppin app, go to Settings, then “Open links in”. In a browser, go to Settings on boppin.de, then “Open links in”, …", de: "Geh in der boppin-App zu Einstellungen, dann „Links öffnen in“. Im Browser geh auf boppin.de zu Einstellungen, dann „Links öffnen in“, …" },
+    privacy: { en: "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's Settings …", de: "Um das Cookie zu entfernen, wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“ …" },
+    today: true
+  },
+  menu: {
+    en: "Menu", de: "Menü",
+    pro: ["True of every row.", "Reads well in a sentence: “open the menu, then ‘Open links in’”.", "Nearly the same word in both languages."],
+    con: ["A menu usually opens over the screen. This is a page with a title and a way back.", "A rename: the texts in both languages, the support page, the privacy policy, the Bop page footer link and the glossary."],
+    support: { en: "In the boppin app, open the menu, then “Open links in”. In a browser, open the menu on boppin.de, then “Open links in”, …", de: "Öffne in der boppin-App das Menü, dann „Links öffnen in“. Im Browser öffne auf boppin.de das Menü, dann „Links öffnen in“, …" },
+    privacy: { en: "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's menu …", de: "Um das Cookie zu entfernen, wähl im Menü von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“ …" }
+  },
+  more: {
+    en: "More", de: "Mehr",
+    pro: ["True of every row. iOS names a tab of leftovers so."],
+    con: ["Already said twice nearby: a Bop page's “More apps” row, and How to share's “Don't see boppin? Tap More”, which means the share sheet's More.", "Weak in a sentence: “go to More”.", "A rename, as for “Menu”."],
+    support: { en: "In the boppin app, go to “More”, then “Open links in”. In a browser, go to “More” on boppin.de, then “Open links in”, …", de: "Geh in der boppin-App zu „Mehr“, dann „Links öffnen in“. Im Browser geh auf boppin.de zu „Mehr“, dann „Links öffnen in“, …" },
+    privacy: { en: "To remove the cookie, go to “More” on boppin.de and choose “Ask each time” under “Open links in” …", de: "Um das Cookie zu entfernen, geh auf boppin.de zu „Mehr“ und wähl unter „Links öffnen in“ „Jedes Mal fragen“ …" }
+  },
+  about: {
+    en: "About boppin", de: "Über boppin",
+    pro: ["True of four of the boppin apps' five rows: How to share, the two links, the version."],
+    con: ["Hides the setting: nobody looks under “About” to change where links open.", "The longest: as a footer link, a tooltip and a title.", "A rename, as for “Menu”."],
+    support: { en: "In the boppin app, go to “About boppin”, then “Open links in”. In a browser, go to “About boppin” on boppin.de, then “Open links in”, …", de: "Geh in der boppin-App zu „Über boppin“, dann „Links öffnen in“. Im Browser geh auf boppin.de zu „Über boppin“, dann „Links öffnen in“, …" },
+    privacy: { en: "To remove the cookie, go to “About boppin” on boppin.de and choose “Ask each time” under “Open links in” …", de: "Um das Cookie zu entfernen, geh auf boppin.de zu „Über boppin“ und wähl unter „Links öffnen in“ „Jedes Mal fragen“ …" }
+  }
+};
+// libs/texts/en.json and de.json.
+const TX = {
+  en: { menu: "Open links in", ask: "Ask each time", privacyWeb: "Privacy policy and terms", privacyApp: "Privacy and terms", source: "Source code", how: "How to share", version: "Version", ph: "Paste a link or search", back: "Back", link: "link", button: "button", button2: "button" },
+  de: { menu: "Links öffnen in", ask: "Jedes Mal fragen", privacyWeb: "Datenschutzerklärung und Nutzungsbedingungen", privacyApp: "Datenschutz und Nutzungsbedingungen", source: "Quellcode", how: "So teilst du", version: "Version", ph: "Link einfügen oder suchen", back: "Zurück", link: "Link", button: "Taste", button2: "Schaltfläche" }
+};
+const PAIRS = {
+  a: { icon: "gear", name: "settings", title: "A · Gear, “Settings”", note: "today" },
+  b: { icon: "lines", name: "menu", title: "B · Three lines, “Menu”", rec: true },
+  c: { icon: "dots", name: "more", title: "C · Three dots, “More”" },
+  d: { icon: "faders", name: "settings", title: "D · Faders, “Settings”" },
+  e: { icon: "record", name: "about", title: "E · Record, “About boppin”" }
+};
+const ORDER = ["a", "b", "c", "d", "e"];
+const opts = { icon: "lines", name: "menu", title: "same", draw: "apple", lang: "en", theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" };
+
+const stroke = (d, size, w) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+const I = { left: stroke('<path d="M15 5l-7 7 7 7"/>', 22), right: stroke('<path d="M9 5l7 7-7 7"/>', 18), down: stroke('<path d="M5 9l7 7 7-7"/>', 18), ext: stroke('<path d="M7 17L17 7M8 7h9v9"/>', 18), arrow: stroke('<path d="M20 12H5M11 6l-6 6 6 6"/>', 24) };
+
+// Which drawing a build shows: its own where "Drawn" says so and it has one, else boppin.de's.
+function drawing(id, build) {
+  const icon = ICONS[id];
+  return (opts.draw === "apple" && icon[build]) || icon.web;
+}
+function icon(id, build, size) {
+  const d = drawing(id, build);
+  return '<svg viewBox="0 0 ' + d.vb + " " + d.vb + '" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="' + d.sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d.body + "</svg>";
+}
+const nameText = () => NAMES[opts.name][opts.lang];
+const titleText = () => (opts.title === "none" ? "" : opts.title === "settings" ? NAMES.settings[opts.lang] : nameText());
+function button(build, id) {
+  const cls = build === "ios" ? "ibtn" : build === "android" ? "abtn" : "rbtn";
+  return '<span class="' + cls + '" title="' + nameText() + '">' + icon(id || opts.icon, build === "desk" ? "web" : build, build === "web" || build === "desk" ? 21 : 22) + "</span>";
+}
+const at = (o) => 'style="left:' + o.x + "px;top:" + o.y + "px" + (o.w ? ";width:" + o.w + "px" : "") + (o.h ? ";height:" + o.h + "px" : "") + '"';
+
+// Where a first screen's parts sit. boppin.de's phone layout is styles.ts's "phone's pick"; the boppin apps' follow it
+// (PasteScreenLayout), so one rule draws all three, each with its own insets. T: where the page starts, B: what the
+// bottom holds back, K: a keyboard's height. All by eye.
+const PHONES = { web: { W: 402, H: 874, T: 54, B: 84, K: 336 }, ios: { W: 402, H: 874, T: 62, B: 34, K: 336 }, android: { W: 411, H: 914, T: 36, B: 24, K: 300 } };
+function phoneGeo(build, kb) {
+  const g = PHONES[build], rest = 12 + g.B, boxTop = g.H - rest - 66;
+  const d = Math.max(280, Math.min(480, 1.3 * g.W, boxTop + 24 - g.H * 0.36));
+  const btn = build === "android" ? { x: g.W - 8 - 48, y: g.T, s: 48 } : { x: g.W - 16 - 44, y: g.T + (build === "web" ? 16 : 0), s: 44 };
+  const wmW = kb ? 110 : 231, wmH = wmW * 988 / 3030;
+  return {
+    g: g, btn: btn,
+    rec: { x: g.W / 2 + Math.min(300, g.W / 2) - d * 0.7, y: boxTop + 24 - d, w: d, h: d },
+    wm: { x: (g.W - wmW) / 2, y: kb ? btn.y + btn.s / 2 - wmH / 2 : g.T + Math.max(24, (g.H - g.T - g.B) * 0.19), w: wmW },
+    box: { x: 20, y: kb ? g.H - g.K - 8 - 66 : boxTop, w: g.W - 40, h: 66 }
+  };
+}
+function chrome(build, kb) {
+  const status = '<div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div>';
+  const keys = kb ? '<div class="p kb" style="height:' + PHONES[build].K + 'px">keyboard</div>' : "";
+  return status + keys + (build === "web" && !kb ? '<div class="p safari"><span>boppin.de</span></div>' : "") + '<div class="p home"></div>';
+}
+function firstPhone(build, kb) {
+  const o = phoneGeo(build, kb), T = TX[opts.lang];
+  return '<div class="p" ' + at(o.rec) + ">" + DISC + '</div><div class="p wm" ' + at(o.wm) + ">" + LOGO + "</div>" +
+    '<div class="p field' + (kb ? " focus" : "") + '" ' + at(o.box) + '><span class="in">' + T.ph + "</span></div>" +
+    '<div class="p" ' + at(o.btn) + ">" + button(build) + "</div>" + chrome(build, kb);
+}
+// styles.ts's wide page at 1280 x 760.
+const DESK = { rec: { x: 830, y: 15.2, w: 851, h: 851 }, wm: { x: 470.5, y: 252, w: 339 }, box: { x: 360, y: 395, w: 560, h: 66 }, btn: { x: 1280 - 24 - 44, y: 24 } };
+function firstDesk() {
+  return '<div class="p" ' + at(DESK.rec) + ">" + DISC + '</div><div class="p wm" ' + at(DESK.wm) + ">" + LOGO + "</div>" +
+    '<div class="p field focus" ' + at(DESK.box) + '><span class="in">' + TX[opts.lang].ph + "</span></div>" +
+    '<div class="p" ' + at(DESK.btn) + ">" + button("desk") + "</div>";
+}
+const row = (label, end, value) => '<div class="row"><span class="nm">' + label + "</span>" + (value ? '<span class="val">' + value + "</span>" : "") + (end ? '<span class="end">' + end + "</span>" : "") + "</div>";
+function pageWeb(build) {
+  const T = TX[opts.lang], title = titleText();
+  return '<div class="view"' + (build === "web" ? ' style="padding-top:54px"' : "") + '><div class="set"><span class="rbtn">' + I.left + "</span>" + (title ? "<h1>" + title + "</h1>" : "") +
+    '<div class="group">' + row(T.menu, I.down, T.ask) + '</div><div class="group">' + row(T.privacyWeb, I.right) + row(T.source, I.ext) + "</div></div></div>" + (build === "web" ? chrome("web", false) : "");
+}
+function pageIos() {
+  const T = TX[opts.lang];
+  return '<div class="ios-nav"><span class="ibtn">' + stroke('<path d="M14.5 5.5l-6.5 6.5 6.5 6.5"/>', 22, 2.4) + "</span>" + titleText() + "</div>" +
+    '<div class="ios-list"><div class="ios-sec">' + row(T.menu, I.right, T.ask) + '</div><div class="ios-sec">' + row(T.how) + '</div><div class="ios-sec">' + row(T.privacyApp, I.ext) + row(T.source, I.ext) + row(T.version, "", "1.0 (1)") + "</div></div>" + chrome("ios", false);
+}
+function pageAndroid() {
+  const T = TX[opts.lang];
+  return '<div class="and-top"><span class="abtn">' + I.arrow + "</span><b>" + titleText() + "</b></div>" +
+    '<div class="and-list">' + row(T.menu, "", T.ask) + "<hr>" + row(T.how) + row(T.privacyApp, I.ext) + row(T.source, I.ext) + row(T.version, "", "1.0") + "</div>" + chrome("android", false);
+}
+function screenHtml(build, view, kb) {
+  const inner = view === "page" ? (build === "ios" ? pageIos() : build === "android" ? pageAndroid() : pageWeb(build)) : build === "desk" ? firstDesk() : firstPhone(build, kb);
+  return '<div class="screen bp ' + build + (view === "page" ? " paged" : "") + '">' + inner + "</div>";
+}
+function frame(build, view, kb, scale) {
+  const address = view === "page" ? "boppin.de/settings" : "boppin.de";
+  const body = build === "desk" ? '<div class="win"><div class="chrome"><i></i><i></i><i></i><span>' + address + "</span></div>" + screenHtml(build, view, kb) + "</div>" : '<div class="phone-body">' + screenHtml(build, view, kb) + "</div>";
+  return '<div class="fw ' + build + '" style="--s:' + scale + '">' + body + "</div>";
+}
+const cell = (html, cap, sub) => '<div class="cell">' + html + '<p class="cap"><b>' + cap + "</b>" + (sub || "") + "</p></div>";
+// The top right corner of a screen at real size: w x h, starting y down. Anchored right, so a narrow window cuts the
+// left side, never the button.
+const crop = (build, kb, w, h, y) => '<div class="crop" style="width:' + w + "px;height:" + h + 'px"><div style="right:0;top:' + -y + 'px">' + screenHtml(build, "first", kb) + "</div></div>";
+
+function currentPair() { return ORDER.find((k) => PAIRS[k].icon === opts.icon && PAIRS[k].name === opts.name) || null; }
+const list = (items) => "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>";
+
+function render() {
+  document.documentElement.dataset.theme = opts.theme;
+  const pair = currentPair(), P = pair && PAIRS[pair], icn = ICONS[opts.icon], nm = NAMES[opts.name], T = TX[opts.lang], name = nameText(), title = titleText();
+  const heading = P ? P.title + (P.note ? " (" + P.note + ")" : "") : "Your own pair · " + icn.label + ", “" + nm.en + "”";
+  document.getElementById("vname").textContent = P ? P.title : "Your own pair";
+  const ios = drawing(opts.icon, "ios"), sharedIos = ios === icn.web;
+  const drawn = sharedIos ? (opts.draw === "apple" ? "No symbol of Apple's fits, so iOS shows the drawn asset: one drawing in all three." : "One drawing in all three builds: iOS shows boppin.de's as a drawn asset.") :
+    "iOS draws Apple's <code>" + ios.symbol + "</code> (redrawn here by eye)" + (opts.icon === "gear" ? ", and Android its own eight teeth, as today." : "; boppin.de and Android share one drawing.");
+  document.getElementById("now").innerHTML = '<div class="head"><h3>' + heading + (P && P.rec ? '<span class="badge">recommended</span>' : "") + "</h3>" +
+    '<p class="lede">The icon: ' + icn.label.toLowerCase() + " (" + icn.what + "). Its name: “" + name + "”. The page's title: " + (title ? "“" + title + "”" : "none") + ". " + drawn + "</p></div>" +
+    "<div><h4>For the icon</h4>" + list(icn.pro) + "</div><div><h4>Against the icon</h4>" + list(icn.con) + "</div><div><h4>For the name</h4>" + list(nm.pro) + "</div><div><h4>Against the name</h4>" + list(nm.con) + "</div>";
+
+  document.getElementById("crops").innerHTML =
+    cell(crop("web", false, 402, 150, 0), "boppin.de on a phone, at rest", "44 px button, 21 px icon, top right.") +
+    cell(crop("web", true, 402, 150, 0), "boppin.de on a phone, keyboard up", "The wordmark, 110 px wide, shares the row.") +
+    cell(crop("ios", true, 402, 150, 0), "The iOS boppin app, keyboard up", "44 pt glass circle.") +
+    cell(crop("android", true, 411, 150, 0), "The Android boppin app, keyboard up", "48 dp button, no circle, 22 dp icon.") +
+    cell(crop("desk", false, 402, 150, 0), "boppin.de at desktop width", "The corner of a 1280 × 760 window: the button's centre is 30 px inside the record's edge.");
+  document.getElementById("firsts").innerHTML =
+    cell(frame("web", "first", false, 0.56), "boppin.de on a phone") + cell(frame("ios", "first", false, 0.56), "The iOS Paste screen") + cell(frame("android", "first", false, 0.56), "The Android Paste screen") +
+    cell(frame("desk", "first", false, 0.75), "boppin.de at desktop width, with a mouse");
+  document.getElementById("pages").innerHTML =
+    cell(frame("web", "page", false, 0.56), "boppin.de on a phone", "Three rows.") + cell(frame("ios", "page", false, 0.56), "The iOS boppin app", "Five rows.") + cell(frame("android", "page", false, 0.56), "The Android boppin app", "Five rows.") +
+    cell(frame("desk", "page", false, 0.75), "boppin.de at desktop width");
+
+  const sw = (html, cls) => '<div class="sw bp ' + (cls || "") + '">' + html + "</div>";
+  const big = (id, build) => '<span style="color:var(--fg)">' + icon(id, build, 63) + "</span>";
+  document.getElementById("grid").innerHTML = "<table><thead><tr><th>Icon</th><th>boppin.de</th><th>boppin.de,<br>on the record</th><th>iOS</th><th>Android</th><th>boppin.de's drawing, × 3</th><th>iOS's drawing, × 3</th></tr></thead><tbody>" +
+    Object.keys(ICONS).map((id) => {
+      const ic = ICONS[id], own = drawing(id, "ios") !== ic.web;
+      return '<tr class="' + (id === opts.icon ? "cur" : "") + '"><td><button type="button" data-icon="' + id + '">' + ic.label + "</button><small>" + ic.what + "</small></td><td>" + sw(button("web", id)) + "</td><td>" + sw(button("web", id), "on-record") +
+        "</td><td>" + sw(button("ios", id)) + "</td><td>" + sw(button("android", id)) + "</td><td>" + sw(big(id, "web"), "big") + "</td><td>" + (own ? sw(big(id, "ios"), "big") : '<small style="color:var(--mut)">the same drawing</small>') + "</td></tr>";
+    }).join("") + "</tbody></table>";
+
+  const q = opts.lang === "de" ? ["„", "“"] : ["“", "”"], say = (s) => q[0] + s + q[1];
+  const rows = [
+    ["A screen reader, on the icon", say(name + ", " + T.link) + " on boppin.de · " + say(name + ", " + T.button) + " in VoiceOver · " + say(name + ", " + T.button2) + " in TalkBack", "What follows the name is how each usually speaks. Not heard."],
+    ["boppin.de's tooltip, for a mouse", say(name), "Hover an icon on this sheet to see it."],
+    ["The page's title", title ? say(title) : "none", title && title !== name ? "Not the icon's name: the icon says " + say(name) + ", the page " + say(title) + "." : title ? "On boppin.de, in the iOS navigation bar and in Android's top row." : "The icon's name is then said nowhere on the page."],
+    ["boppin.de's browser tab", say((title || name) + " · boppin"), ""],
+    ["The boppin apps' Bop page, footer links", say(name) + " · " + say(T.how) + " · " + say(T.privacyApp), "Three underlined links at the foot."],
+    ["The support page, when links open in the wrong music app", nm.support[opts.lang], nm.today ? "Today's text." : "A draft for this sheet."],
+    ["The privacy policy, on removing the cookie", nm.privacy[opts.lang], nm.today ? "Today's text." : "A draft for this sheet."],
+    ["The glossary, under “Saved music app”", "“… under ‘Open links in’ on its " + nm.en + " page”", nm.today ? "Today's text." : "Changes in the build's pull request."]
+  ];
+  document.getElementById("said").innerHTML = "<table><tbody>" + rows.map((r) => '<tr><th scope="row">' + r[0] + "</th><td>" + r[1] + (r[2] ? "<small>" + r[2] + "</small>" : "") + "</td></tr>").join("") + "</tbody></table>";
+
+  document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(opts[seg.dataset.opt] === b.dataset.v))));
+}
+
+function setPair(k) {
+  opts.icon = PAIRS[k].icon; opts.name = PAIRS[k].name;
+  try { if (location.hash !== "#" + k) location.hash = k; } catch (err) {}
+  render();
+}
+function step(by) {
+  const now = currentPair(), i = now ? ORDER.indexOf(now) : by > 0 ? -1 : 0;
+  setPair(ORDER[(i + by + ORDER.length) % ORDER.length]);
+}
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  opts[seg.dataset.opt] = b.dataset.v;
+  render();
+}));
+document.getElementById("grid").addEventListener("click", (e) => { const b = e.target.closest("[data-icon]"); if (b) { opts.icon = b.dataset.icon; render(); } });
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+});
+window.addEventListener("hashchange", () => { const k = location.hash.slice(1); if (PAIRS[k] && k !== currentPair()) setPair(k); });
+const first = location.hash.slice(1);
+if (PAIRS[first]) { opts.icon = PAIRS[first].icon; opts.name = PAIRS[first].name; }
+render();
+}
+</script>
+</body>
+</html>
