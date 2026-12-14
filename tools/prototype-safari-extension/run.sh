@@ -82,7 +82,7 @@ done
 xcrun simctl spawn "$udid" log stream --style compact > "$RUNNER_TEMP/system-log.txt" 2>&1 &
 stream=$!
 
-TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
+TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" TEST_RUNNER_QUICK="${QUICK:-NO}" \
   xcodebuild test-without-building \
   -xctestrun "$xctestrun" \
   -destination "id=$udid" \

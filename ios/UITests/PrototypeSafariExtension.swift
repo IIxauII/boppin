@@ -44,8 +44,10 @@ final class PrototypeSafariExtension: XCTestCase {
 
     /// Where the boppin app's own call opens Settings, and every step from there to the extension turned on.
     @MainActor func test2aTurnOn() {
-        let state = boppinSays("2a-turn-on-0-state-before", tapping: "State")
-        mark("turn on: the boppin app read the extension's state", ["said": state])
+        if !Self.quick {
+            let state = boppinSays("2a-turn-on-0-state-before", tapping: "State")
+            mark("turn on: the boppin app read the extension's state", ["said": state])
+        }
         let settings = openExtensionSettings(step: "2a-turn-on")
         let toggle = settings.switches.matching(NSPredicate(format: "label BEGINSWITH[c] 'Allow Extension' OR label ==[c] 'boppin'")).firstMatch
         if !toggle.waitForExistence(timeout: 5) {
@@ -61,6 +63,10 @@ final class PrototypeSafariExtension: XCTestCase {
         snap("2a-turn-on-9-switched")
         tree("2a-turn-on-9-switched", of: settings)
         mark("turn on: switched", ["value": "\(toggle.value ?? "nil")"])
+        guard !Self.quick else {
+            endOthers()
+            return
+        }
         let after = boppinSays("2a-turn-on-10-state-after", tapping: "State")
         mark("turn on: the boppin app read the extension's state", ["said": after])
         endOthers()
@@ -99,10 +105,13 @@ final class PrototypeSafariExtension: XCTestCase {
         tree("2b-first-page-5b-allowed-again", of: safari)
         mark("first page: the second question", ["tapped": second ?? "nothing found"])
         Self.allowedInSafari = allowed != nil
-        burst("2b-first-page-6-after", frames: 24, every: 0.5)
+        burst("2b-first-page-6-after", frames: Self.quick ? 6 : 24, every: 0.5)
         mark("first page: ended", ["front": front()])
         endOthers()
     }
+
+    /// QUICK=YES skips what earlier runs on this iOS answered: the boppin app's reads and its call into Settings.
+    private static var quick: Bool { ProcessInfo.processInfo.environment["QUICK"] == "YES" }
 
     /// Whether Safari's own way allowed the extension on the page, so Settings needn't.
     @MainActor private static var allowedInSafari = false
@@ -142,18 +151,25 @@ final class PrototypeSafariExtension: XCTestCase {
         for (name, items) in [
             ("page-script", ["page-sends": "\(maps)&by=page-script"]),
             ("bounce", ["send": "bounce", "to": "\(maps)&by=bounce"]),
-            ("tabs-update", ["send": "tabs", "to": "\(maps)&by=tabs-update"]),
-            ("rule-maps", ["send": "rule-maps"]),
-            ("rule-bounce", ["send": "rule-bounce"]),
         ] {
             fromChat("3d-\(name)", page: song(items), frames: 18)
         }
     }
 
+    @MainActor func test3eTabsAndRules() {
+        for (name, items) in [
+            ("tabs-update", ["send": "tabs", "to": "\(maps)&by=tabs-update"]),
+            ("rule-maps", ["send": "rule-maps"]),
+            ("rule-bounce", ["send": "rule-bounce"]),
+        ] {
+            fromChat("3e-\(name)", page: song(items), frames: 18)
+        }
+    }
+
     @MainActor func test3bScheme() {
-        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]))
-        fromChat("3b-scheme-2", page: song(["send": "location", "to": "\(scheme)?by=location-2"]))
-        fromChat("3b-scheme-rule", page: song(["send": "rule-scheme"]))
+        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]), frames: 18)
+        fromChat("3b-scheme-2", page: song(["send": "location", "to": "\(scheme)?by=location-2"]), frames: 18)
+        fromChat("3b-scheme-rule", page: song(["send": "rule-scheme"]), frames: 18)
     }
 
     /// A typed address and a link tapped on another site, against the link tapped in a chat above.
@@ -280,6 +296,9 @@ final class PrototypeSafariExtension: XCTestCase {
     @MainActor private func openExtensionSettings(step: String) -> XCUIApplication {
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         settings.terminate()
+        if Self.quick {
+            return openExtensionSettingsTheLongWay(settings, step: step)
+        }
         let said = boppinSays("\(step)-1-boppin", tapping: "Open extension settings")
         mark("settings: the boppin app's call", ["said": said])
         if settings.wait(for: .runningForeground, timeout: 10) {
@@ -293,6 +312,10 @@ final class PrototypeSafariExtension: XCTestCase {
             }
             mark("settings: the call landed on no page with a switch")
         }
+        return openExtensionSettingsTheLongWay(settings, step: step)
+    }
+
+    @MainActor private func openExtensionSettingsTheLongWay(_ settings: XCUIApplication, step: String) -> XCUIApplication {
         settings.terminate()
         settings.launch()
         _ = settings.cells.firstMatch.waitForExistence(timeout: 30)
@@ -376,7 +399,8 @@ final class PrototypeSafariExtension: XCTestCase {
 
     @MainActor private func safarisAddress() -> String {
         let safari = XCUIApplication.safari
-        guard safari.state == .runningForeground || safari.state == .runningBackground else { return "not running" }
+        // Asked of Safari behind Maps, the query timed out while Maps drew its globe, and failed the test.
+        guard safari.state == .runningForeground else { return "not in front" }
         let bar = safari.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'TabBarItemTitle' OR identifier == 'URL'")).firstMatch
         return bar.exists ? "\(bar.label) \(bar.value ?? "")" : "no address bar found"
     }
