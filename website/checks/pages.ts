@@ -1,7 +1,7 @@
 // The website's tests run no browser, so the checks are the only place the bop page's and the
 // landing page's scripts run before a deploy. Playwright routes stand in for the socket,
 // the links endpoint, the paste and suggest endpoints, and every address outside the site.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { expect, test as base, type BrowserContext, type BrowserContextOptions, 
 import type { LiveLink } from "@boppin/bop";
 import type { SuggestRefusal } from "@boppin/paste";
 import type { Song } from "./render";
+import type { StoreListing } from "../src/contact";
 
 export { expect };
 
@@ -241,6 +242,9 @@ interface Landing {
 
 export const LANDING = "https://boppin.test/";
 
+/** The files of public/ that openSite's server serves, by their path, with their content type. */
+const PUBLIC_FILES: Record<string, string> = { "/apple-touch-icon.png": "image/png" };
+
 interface SiteOptions {
   /** The Saved music app the browser has before the first page. */
   savedMusicApp?: string | null;
@@ -248,6 +252,13 @@ interface SiteOptions {
   viewport?: Viewport;
   /** The path of the first page opened. */
   at?: string;
+  /** The browser's user agent, which the server hands on to the page as the Worker does: Playwright's Chromium's when left out. */
+  userAgent?: string;
+  /** The browser's language, which it asks for in `Accept-Language`: Playwright's when left out. */
+  locale?: string;
+  colorScheme?: "light" | "dark";
+  /** The store listings Settings shows: today's when left out. */
+  storeListings?: readonly StoreListing[];
 }
 
 interface SitePages {
@@ -335,24 +346,29 @@ export const test = base.extend<Fixtures, { site: Site }>({
   // Secure cookie from http://localhost, so the browser's own cookie jar holds the Saved music app.
   openSite: async ({ newContext, site }, use) => {
     const servers: Server[] = [];
-    await use(async ({ savedMusicApp = null, script = true, viewport = PHONE, at = "/settings" } = {}) => {
-      const pages: Record<string, (url: string, cookie: string | null) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>> = {
+    await use(async ({ savedMusicApp = null, script = true, viewport = PHONE, at = "/settings", userAgent, locale, colorScheme = "light", storeListings } = {}) => {
+      const pages: Record<string, (url: string, headers: Record<string, string>) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>> = {
         "/": (url) => site.renderLanding(url),
-        "/settings": site.renderSettings,
-        "/change": site.renderChange,
+        "/settings": (url, headers) => site.renderSettings(url, headers, storeListings),
+        "/change": (url, headers) => site.renderChange(url, headers.cookie ?? null),
       };
       const serve = async (request: IncomingMessage, response: ServerResponse) => {
         const url = `http://${request.headers.host}${request.url}`;
-        const answer = await pages[new URL(url).pathname]?.(url, request.headers.cookie ?? null);
-        if (answer === undefined) return void response.writeHead(404).end();
-        response.writeHead(answer.status, answer.headers).end(answer.body);
+        const { pathname } = new URL(url);
+        // The request headers the pages read: the Worker hands each page the whole request.
+        const headers = Object.fromEntries((["cookie", "user-agent", "accept-language"] as const).flatMap((name) => (request.headers[name] === undefined ? [] : [[name, request.headers[name]]])));
+        const answer = await pages[pathname]?.(url, headers);
+        if (answer !== undefined) return void response.writeHead(answer.status, answer.headers).end(answer.body);
+        // The Worker serves public/ for every other path, Settings' app icon among it.
+        if (pathname in PUBLIC_FILES) return void response.writeHead(200, { "Content-Type": PUBLIC_FILES[pathname]! }).end(readFileSync(new URL(`../public${pathname}`, import.meta.url)));
+        response.writeHead(404).end();
       };
       const server = createServer((request, response) => void serve(request, response));
       servers.push(server);
       await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
       const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 
-      const context = await newContext({ javaScriptEnabled: script, viewport });
+      const context = await newContext({ javaScriptEnabled: script, viewport, userAgent, locale, colorScheme });
       await context.route((url) => url.origin !== origin, (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Elsewhere</title>" }));
       if (savedMusicApp !== null) await context.addCookies([{ name: "saved-music-app", value: savedMusicApp, url: origin, secure: true, httpOnly: true, sameSite: "Lax" }]);
       const page = await context.newPage();

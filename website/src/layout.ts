@@ -50,6 +50,8 @@ export interface PageOptions {
    * only. `awaits` is the id of an element the first frame waits for, so a transition finds it.
    */
   viewTransition?: { script: string; awaits?: string };
+  /** Request headers the page's HTML depends on beyond `Accept` and `Accept-Language`, for its `Vary`. */
+  variesOn?: string[];
 }
 
 // The pages' one rule that turns every animation off with Reduce Motion doesn't reach a view
@@ -153,7 +155,7 @@ export function pageResponse(options: PageOptions, status = 200): Response {
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   // Pages depend on the reader's cookie, so shared caches must not keep them.
   headers.set("Cache-Control", "private, no-store");
-  headers.set("Vary", "Accept, Accept-Language");
+  headers.set("Vary", ["Accept", "Accept-Language", ...(options.variesOn ?? [])].join(", "));
   const response = new Response(renderPage(options, nonce), { status, headers });
   PAGES.set(response, options);
   return response;

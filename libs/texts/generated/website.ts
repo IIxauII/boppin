@@ -11,6 +11,7 @@ export interface Texts {
   readonly orList: (values: { last: string; list: string }) => string;
   readonly andList: (values: { last: string; list: string }) => string;
   readonly boppinFor: (values: { phones: string }) => string;
+  readonly boppinAppLine: string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
   readonly musicAppNotAnswering: string;
@@ -110,6 +111,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " or " + values.last,
     andList: (values) => values.list + " and " + values.last,
     boppinFor: (values) => "boppin for " + values.phones,
+    boppinAppLine: "Share a song straight from your music app.",
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
@@ -207,6 +209,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     orList: (values) => values.list + " oder " + values.last,
     andList: (values) => values.list + " und " + values.last,
     boppinFor: (values) => "boppin für " + values.phones,
+    boppinAppLine: "Teile einen Song direkt aus deiner Musik-App.",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",

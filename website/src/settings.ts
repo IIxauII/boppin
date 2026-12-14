@@ -18,8 +18,28 @@ const icon = (path: string, className: string, size: number) =>
 const BACK = icon('<path d="M15 5l-7 7 7 7"/>', "chev-left", 22);
 const FOLDS = icon('<path d="M5 9l7 7 7-7"/>', "end folds", 18);
 const GOES = icon('<path d="M9 5l7 7-7 7"/>', "end", 18);
-const LEAVES = icon('<path d="M7 17L17 7M8 7h9v9"/>', "end leaves", 18);
+const LEAVES_PATH = '<path d="M7 17L17 7M8 7h9v9"/>';
+const LEAVES = icon(LEAVES_PATH, "end leaves", 18);
 const TICK = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', "tick", 20);
+const LEAVES_BUTTON = icon(LEAVES_PATH, "leaves", 18);
+
+/**
+ * The phone a reader's browser names, read from its user agent so the card needs no script. An iPad counts as an
+ * iPhone, since the iPhone app runs there. An iPad's Safari that calls itself a Mac reads as a computer, and a
+ * computer sees every store.
+ */
+function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
+  if (userAgent === null) return null;
+  if (/iPhone|iPod|iPad/.test(userAgent)) return "iPhone";
+  if (/Android/.test(userAgent)) return "Android";
+  return null;
+}
+
+/** The public listings a reader's phone can use, every public one on a computer, in the listings' own order. */
+function storesFor(request: Request, storeListings: readonly StoreListing[]): StoreListing[] {
+  const phone = readerPhone(request.headers.get("User-Agent"));
+  return storeListings.filter((listing) => listing.public && (phone === null || listing.phone === phone));
+}
 
 function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   const texts = TEXTS[language];
@@ -34,7 +54,14 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   return html`<details class="open-links"><summary class="row"><span class="name">${texts.changeMenuLabel}</span><span class="value">${named}</span>${FOLDS}</summary><ul aria-label="${texts.changeMenuLabel}">${choices}</ul></details>`;
 }
 
-function body(view: SettingsView, language: Language): SafeHtml {
+/** No card where no store serves the reader's phone, and nothing in its place. */
+function appCard(stores: readonly StoreListing[], language: Language): SafeHtml | "" {
+  if (stores.length === 0) return "";
+  const buttons = stores.map((listing) => html`<a class="btn primary" href="${listing.url[language]}">${listing.name}${LEAVES_BUTTON}</a>`);
+  return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${boppinFor(stores, language)}</h2><p>${TEXTS[language].boppinAppLine}</p><div class="stores">${buttons}</div></section>`;
+}
+
+function body(view: SettingsView, stores: readonly StoreListing[], language: Language): SafeHtml {
   const texts = TEXTS[language];
   return html`<main class="settings">
   <a class="back round" href="/" aria-label="${texts.back}" title="${texts.back}">${BACK}</a>
@@ -44,6 +71,7 @@ function body(view: SettingsView, language: Language): SafeHtml {
     <a class="row" href="/privacy"><span class="name">${texts.privacyTitle}</span>${GOES}</a>
     <a class="row" href="${SOURCE_CODE}"><span class="name">${texts.sourceCode}</span>${LEAVES}</a>
   </div>
+  ${appCard(stores, language)}
 </main>`;
 }
 
@@ -63,7 +91,8 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
 
 /**
  * The markdown stays English, as every page's does, and leaves the picks out: they only set a browser's cookie.
- * `storeListings` is an input, as the landing page's source music apps are, so a test can make one public.
+ * `storeListings` is an input, as the landing page's source music apps are, so a test can make one public. The card
+ * at the page's end shows only the stores the reader's phone can use, so the HTML varies on the user agent.
  */
 export function settingsPage(request: Request, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
   const language = readerLanguage(request.headers.get("Accept-Language"));
@@ -75,7 +104,8 @@ export function settingsPage(request: Request, storeListings: readonly StoreList
     description: TEXTS[language].sitePitch,
     bodyClass: "settings-page",
     noindex: true,
-    body: body(view, language),
+    body: body(view, storesFor(request, storeListings), language),
+    variesOn: ["User-Agent"],
     markdownMeta: { title: title(TEXTS.en), description: TEXTS.en.sitePitch },
     markdown: (origin) =>
       [
