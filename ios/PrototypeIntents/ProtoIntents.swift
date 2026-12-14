@@ -52,9 +52,10 @@ enum ProtoApp {
     /// The direct read, which iOS asks about when another app copied.
     @MainActor static func readClipboard() -> String {
         let started = Date.now
-        let text = UIPasteboard.general.string
+        let board = UIPasteboard.general
+        let text = board.string
         let took = String(format: "%.1f", Date.now.timeIntervalSince(started))
-        return "\(text ?? "nil") (answered after \(took) s)"
+        return "string=\(text ?? "nil") (answered after \(took) s) url=\(board.url?.absoluteString ?? "nil") types=\(board.types.joined(separator: ","))"
     }
 
     @MainActor static func state() -> String {

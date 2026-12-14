@@ -25,7 +25,7 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   STAND_IN: http://localhost:8787
   # The tests of ios/UITests/PrototypeWaysIn.swift this push runs: all of them don't fit a job's 20 minutes.
-  ONLY: test3WhatWasCopied test4Control test5Shortcuts
+  ONLY: test4Control test5Shortcuts
   OLDEST: "no"
 
 jobs:

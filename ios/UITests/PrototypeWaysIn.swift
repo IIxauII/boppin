@@ -100,16 +100,23 @@ final class PrototypeWaysIn: XCTestCase {
         read(app, step: "03-first-read", answer: "Allow Paste", keepTree: true)
         read(app, step: "04-second-read-of-the-same-copy", answer: "Allow Paste")
 
-        copy("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=second", in: standIn)
+        // The system's own paste button, which Apple says asks nothing.
+        app.buttons["Paste"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        snap("3-copied-05-paste-button")
+        mark("copied: the paste button was tapped", ["said": said(app)])
+
+        // A link copied as plain text alone.
+        copy("plain https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=second", in: standIn)
         app.activate()
         _ = app.wait(for: .runningForeground, timeout: 15)
-        read(app, step: "05-read-of-a-new-copy", answer: "Don")
-        read(app, step: "06-read-again-after-dont-allow", answer: "Allow Paste")
+        read(app, step: "06-read-of-a-plain-copy", answer: "Don")
 
         app.buttons["Settings"].tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
         _ = settings.wait(for: .runningForeground, timeout: 30)
-        Thread.sleep(forTimeInterval: 4)
+        _ = settings.cells.firstMatch.waitForExistence(timeout: 30)
+        Thread.sleep(forTimeInterval: 2)
         snap("3-copied-07-settings")
         tree("3-copied-07-settings", of: settings)
         guard tapAny(["Paste from Other Apps"], in: settings, wait: 5) != nil else {
@@ -219,7 +226,6 @@ final class PrototypeWaysIn: XCTestCase {
             Thread.sleep(forTimeInterval: 3)
             snap("\(step)-2-after-3s")
             tree(step, of: springboard)
-            answerOpenQuestion("\(step)-3-asked")
             for label in ["Allow Paste", "Continue", "Open"] {
                 let asked = springboard.buttons[label]
                 if asked.exists {
@@ -229,9 +235,10 @@ final class PrototypeWaysIn: XCTestCase {
                     snap("\(step)-4-after-\(label.replacingOccurrences(of: " ", with: "-"))")
                 }
             }
-            Thread.sleep(forTimeInterval: 3)
+            Thread.sleep(forTimeInterval: press.mode.contains("web") ? 12 : 3)
             snap("\(step)-5-end")
             mark("control: ended \(press.control)", ["mode": press.mode, "front": front()])
+            answerAlerts("\(step)-6-alert")
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: 1.5)
         }
@@ -251,29 +258,24 @@ final class PrototypeWaysIn: XCTestCase {
     @MainActor private func addControl(_ control: String, step: String, in springboard: XCUIApplication) -> Bool {
         openControlCenter(springboard)
         snap("\(step)-1-control-center")
-        tree("\(step)-1-control-center", of: springboard)
         if tapAny(["Edit Controls", "Edit", "Add Controls", "Add"], in: springboard, wait: 1.5) == nil {
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).press(forDuration: 1.5)
         }
         Thread.sleep(forTimeInterval: 1.5)
         snap("\(step)-2-editing")
-        tree("\(step)-2-editing", of: springboard)
         _ = tapAny(["Add a Control"], in: springboard, wait: 4)
         Thread.sleep(forTimeInterval: 2.5)
         snap("\(step)-3-gallery")
-        tree("\(step)-3-gallery", of: springboard)
         let search = springboard.searchFields.firstMatch
         if search.waitForExistence(timeout: 4) {
             search.tap()
             search.typeText("Proto")
             Thread.sleep(forTimeInterval: 2.5)
             snap("\(step)-4-searched")
-            tree("\(step)-4-searched", of: springboard)
-        }
+            }
         let found = tapAny([control], in: springboard, wait: 4) != nil
         Thread.sleep(forTimeInterval: 2.5)
         snap("\(step)-5-picked")
-        tree("\(step)-5-picked", of: springboard)
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 1.5)
         XCUIDevice.shared.press(.home)
@@ -302,13 +304,20 @@ final class PrototypeWaysIn: XCTestCase {
         snap("5-shortcuts-02-library")
         tree("5-shortcuts-02-library", of: shortcuts)
 
-        // The boppin app's App Shortcuts, which the Shortcuts app lists by app.
-        if tapAny(["Proto open link"], in: shortcuts, wait: 2) == nil, tapAny(["boppin"], in: shortcuts, wait: 3) != nil {
+        // The boppin app's App Shortcuts, which the Shortcuts app lists by app, one level up from All Shortcuts.
+        let back = shortcuts.buttons["BackButton"]
+        if back.waitForExistence(timeout: 3) {
+            back.tap()
             Thread.sleep(forTimeInterval: 2.5)
-            snap("5-shortcuts-03-boppin")
-            tree("5-shortcuts-03-boppin", of: shortcuts)
+        }
+        snap("5-shortcuts-03-root")
+        tree("5-shortcuts-03-root", of: shortcuts)
+        if tapAny(["boppin"], in: shortcuts, wait: 3) != nil {
+            Thread.sleep(forTimeInterval: 2.5)
+            snap("5-shortcuts-04-boppin")
+            tree("5-shortcuts-04-boppin", of: shortcuts)
         } else {
-            mark("shortcuts: the first look found Proto open link, or no boppin")
+            mark("shortcuts: no boppin among the App Shortcuts")
         }
         for (number, run) in [("Proto open link", "standin"), ("Proto open link", "maps"), ("Proto open link", "web"), ("Proto come forward", "standin"), ("Proto in the background", "standin")].enumerated() {
             let step = "5-shortcuts-run-\(number + 1)-\(run.0.replacingOccurrences(of: " ", with: "-"))-\(run.1)"
@@ -330,9 +339,10 @@ final class PrototypeWaysIn: XCTestCase {
             snap("\(step)-2-after-3s")
             tree(step, of: shortcuts)
             answerOpenQuestion("\(step)-3-asked")
-            Thread.sleep(forTimeInterval: 3)
+            Thread.sleep(forTimeInterval: run.1.contains("web") ? 12 : 3)
             snap("\(step)-4-end")
             mark("shortcuts: ended \(run.0)", ["mode": run.1, "front": front()])
+            answerAlerts("\(step)-5-alert")
         }
 
         // A person's own shortcut: Get Clipboard, the boppin app's intent, Open URLs.
@@ -341,8 +351,13 @@ final class PrototypeWaysIn: XCTestCase {
         shortcuts.launch()
         _ = shortcuts.wait(for: .runningForeground, timeout: 60)
         Thread.sleep(forTimeInterval: 3)
-        let create = tapAny(["Create Shortcut", "New Shortcut", "Add Shortcut", "Add", "plus"], in: shortcuts, wait: 2)
+        let create = tapAny(["main.button.newshortcut", "New Shortcut"], in: shortcuts, wait: 5)
         mark("shortcuts: creating one", ["tapped": create ?? "nothing found"])
+        Thread.sleep(forTimeInterval: 3)
+        snap("5-shortcuts-09-new-shortcut")
+        // iOS 27 opens a new shortcut on "describe a shortcut"; Editor in its bar is the list of actions.
+        let editor = tapAny(["Editor"], in: shortcuts, wait: 3)
+        mark("shortcuts: switching to the editor", ["tapped": editor ?? "no Editor button"])
         Thread.sleep(forTimeInterval: 3)
         snap("5-shortcuts-10-editor")
         tree("5-shortcuts-10-editor", of: shortcuts)
@@ -352,9 +367,10 @@ final class PrototypeWaysIn: XCTestCase {
             if !field.waitForExistence(timeout: 4) {
                 field = shortcuts.textFields.firstMatch
             }
-            guard field.waitForExistence(timeout: 2) else {
-                mark("shortcuts: no field to search actions in", ["action": action])
+            guard field.waitForExistence(timeout: 2), field.isHittable else {
+                mark("shortcuts: no field in reach to search actions in", ["action": action])
                 snap("\(step)-no-field")
+                tree("\(step)-no-field", of: shortcuts)
                 break
             }
             field.tap()
@@ -395,6 +411,23 @@ final class PrototypeWaysIn: XCTestCase {
         snap(name)
         mark("iOS asked whether to open the app: answered Open")
         open.tap()
+    }
+
+    /// Where a system alert stands over the screen, such as an app's first question, takes it and answers no.
+    @MainActor private func answerAlerts(_ name: String) {
+        let springboard = XCUIApplication.springboard
+        for _ in 1...3 {
+            let alert = springboard.alerts.firstMatch
+            guard alert.exists else { return }
+            snap(name)
+            let texts = alert.staticTexts.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
+            let buttons = alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: " | ")
+            mark("a system alert stood over the screen", ["texts": texts, "buttons": buttons])
+            let no = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Don' OR label == 'Cancel' OR label == 'Not Now' OR label == 'OK'")).firstMatch
+            guard no.exists else { return }
+            no.tap()
+            Thread.sleep(forTimeInterval: 1.5)
+        }
     }
 
     /// Taps the first element whose label or identifier is one of `labels`, and says which.

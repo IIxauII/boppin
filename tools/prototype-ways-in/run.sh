@@ -25,6 +25,8 @@ echo "On the $DEVICE, $runtime." | tee -a "$GITHUB_STEP_SUMMARY"
 app="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name StandInMusic.app -type d | head -n 1)"
 [ -n "$app" ] || { echo "::error::No StandInMusic.app in the products"; exit 1; }
 xcrun simctl install "$udid" "$app"
+# Maps is the installed app that takes an https link: without this its first launch asks for the location.
+xcrun simctl privacy "$udid" grant location com.apple.Maps || true
 xcrun simctl listapps "$udid" | grep -E 'CFBundleIdentifier' | sort > "$OUT/apps.txt" || true
 
 xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
@@ -34,8 +36,12 @@ for test in $ONLY; do
   chosen+=("-only-testing:UITests/PrototypeWaysIn/$test")
 done
 
-xcrun simctl io "$udid" recordVideo --codec=h264 --force "$OUT/screen.mov" > "$OUT/video.log" 2>&1 &
-video=$!
+# A recording of the whole run, for VIDEO=yes alone: ending and uploading its 110 MB took over a minute of the job's 20.
+video=""
+if [ "${VIDEO:-no}" = yes ]; then
+  xcrun simctl io "$udid" recordVideo --codec=h264 --force "$OUT/screen.mov" > "$OUT/video.log" 2>&1 &
+  video=$!
+fi
 
 status=0
 TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
@@ -49,11 +55,20 @@ TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
   -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" > "$OUT/xcodebuild.log" 2>&1 || status=$?
 grep -E "Test Case|error:|Executed|TEST " "$OUT/xcodebuild.log" | tail -60 || true
 
-kill -INT "$video" 2>/dev/null || true
-wait "$video" 2>/dev/null || true
+if [ -n "$video" ]; then
+  kill -INT "$video" 2>/dev/null || true
+  wait "$video" 2>/dev/null || true
+fi
 
 # Half size: a picture is for looking at, and some two hundred of them are the artifact.
-find "$OUT/looked-at" -name '*.png' -print0 | xargs -0 -n 50 sips -Z 1311 > /dev/null 2>&1 || true
+find "$OUT/looked-at" -name '*.png' -print0 | xargs -0 -n 1 sips -Z 1311 > /dev/null 2>&1 || true
+# What the system logged about the clipboard and about opening links, to read why a step did what it did.
+perl -e 'alarm 40; exec @ARGV' xcrun simctl spawn "$udid" log show --last 15m --style compact \
+  --predicate 'process == "pasted" OR subsystem CONTAINS[c] "pasteboard" OR eventMessage CONTAINS[c] "pasteboard"' 2> /dev/null \
+  | tail -n 1500 | cut -c1-600 > "$OUT/log-clipboard.txt" || true
+perl -e 'alarm 40; exec @ARGV' xcrun simctl spawn "$udid" log show --last 15m --style compact \
+  --predicate 'eventMessage CONTAINS[c] "standin-music" OR eventMessage CONTAINS[c] "OpenURLIntent" OR eventMessage CONTAINS[c] "ProtoDynamicIntent" OR eventMessage CONTAINS[c] "ProtoBackgroundIntent" OR eventMessage CONTAINS[c] "boppin.controls"' 2> /dev/null \
+  | tail -n 1500 | cut -c1-600 > "$OUT/log-intents.txt" || true
 ls "$OUT/looked-at" | wc -l
 cat "$OUT/notes.jsonl" 2>/dev/null | tail -150 || true
 exit "$status"

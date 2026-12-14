@@ -36,13 +36,20 @@ struct StandInApp: App {
             }
             .onAppear {
                 guard let link = ProcessInfo.processInfo.environment["STAND_IN_COPIES"], copied.isEmpty else { return }
-                var item: [String: Any] = [UTType.utf8PlainText.identifier: link]
-                if let url = URL(string: link) {
-                    item[UTType.url.identifier] = url
+                // "plain …" copies the rest as a text alone; else as a link with its text, as a chat app copies a link.
+                let board = UIPasteboard.general
+                if link.hasPrefix("plain ") {
+                    board.string = String(link.dropFirst("plain ".count))
+                } else {
+                    var item: [String: Any] = [UTType.utf8PlainText.identifier: link]
+                    if let url = URL(string: link) {
+                        item[UTType.url.identifier] = url
+                    }
+                    board.setItems([item])
                 }
-                UIPasteboard.general.setItems([item])
                 copied = link
                 say("copied", link)
+                say("read its own copy back", "string=\(board.string ?? "nil") url=\(board.url?.absoluteString ?? "nil") types=\(board.types.joined(separator: ","))")
             }
         }
     }
