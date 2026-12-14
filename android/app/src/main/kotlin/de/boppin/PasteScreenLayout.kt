@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
  * system bars and the display cutout, with no keyboard.
  *
  * At rest the box sits at the bottom across the record's lower edge. A keyboard on the screen carries the box, whole,
- * just above it, and the wordmark shrinks into the top row beside the Settings gear, or with the phone on its side
+ * just above it, and the wordmark shrinks into the top row beside the Settings button, or with the phone on its side
  * hides with the top row. The record stays at its rest. The Suggestions, a Song search's note or a refusal's note get
  * the room between the top row and the box, and scroll there where they don't fit. During a wait the box is at its rest
  * and the wordmark small in the top row, while the record waits in the middle ([RecordFlight]).
@@ -24,7 +24,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false) 
         /** Above the record. */
         Rest(220.dp),
 
-        /** Beside the gear, while the keyboard is up or a wait runs. */
+        /** Beside the Settings button, while the keyboard is up or a wait runs. */
         TopRow(110.dp),
         Hidden(110.dp),
     }
@@ -47,7 +47,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false) 
     val record: Record = record(screen)
 
     /** At rest a set distance above the record, as on the spec's iPhone, so a tall screen doesn't part them. */
-    val wordmarkCenter: Dp = if (wordmark == Wordmark.Rest) maxOf(WORDMARK_HIGHEST, record.y - WORDMARK_ABOVE_RECORD) else GEAR / 2
+    val wordmarkCenter: Dp = if (wordmark == Wordmark.Rest) maxOf(WORDMARK_HIGHEST, record.y - WORDMARK_ABOVE_RECORD) else SETTINGS_BUTTON / 2
 
     /**
      * From the safe area's bottom to the box's. It follows the keyboard as it rises and falls, and a bar too low to
@@ -68,9 +68,9 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false) 
     companion object {
         /** The box at the default text size: its 52 dp field, padded by 6 dp. */
         val BOX_HEIGHT = 64.dp
-        val GEAR = 48.dp
+        val SETTINGS_BUTTON = 48.dp
 
-        /** The gear and a gap under it. */
+        /** The Settings button and a gap under it. */
         val TOP_ROW = 56.dp
         val REST_GAP = 12.dp
         val KEYBOARD_GAP = 8.dp

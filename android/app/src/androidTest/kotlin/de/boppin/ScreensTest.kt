@@ -314,7 +314,7 @@ class ScreensTest {
     }
 
     /**
-     * The gear opens Settings before any paste, back returns to the Paste box, and the Saved music app set there leads
+     * The Settings button opens Settings before any paste, back returns to the Paste box, and the Saved music app set there leads
      * the next bop's music apps. Its screens are those of the test above.
      */
     @Test
