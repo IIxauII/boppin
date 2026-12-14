@@ -567,7 +567,8 @@ jobs:
               echo
             fi
             echo "**Re-run all jobs**, not the failed ones alone: the re-run asks App Store Connect for the build number"
-            echo "again, and Apple refuses build $BUILD once it has taken it."
+            echo "again, and Apple refuses build $BUILD once it has taken it. When Apple answered that build $BUILD is"
+            echo "already used, App Store Connect doesn't list it yet: re-run once TestFlight shows it."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Without store keys: marks the commit once Apple has taken the build, so a refused upload leaves no tag and the
