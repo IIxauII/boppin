@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { Screen } from "./pages";
-import { DESKTOP_WITH_A_MOUSE, KEYBOARD, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, REFUSED, SPOTIFY_LINK, expect, highlighted, lowerKeyboard, paste, raiseKeyboard, test, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, KEYBOARD, PAGE_COLOURS, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, REFUSED, SPOTIFY_LINK, expect, highlighted, lowerKeyboard, paste, raiseKeyboard, test, typeUntilSuggested } from "./pages";
 
 // Where the first screen puts the Paste box, the record and the wordmark, at rest and while typing,
 // on the four screens the landing page picks its layout for (#305's "The first screen, state by state").
@@ -309,7 +309,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await paste(page, SPOTIFY_LINK);
     await expect(page.locator("#error")).toBeVisible();
     const note = await colours(".error");
-    const [background, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
+    const { background, ink } = PAGE_COLOURS[colorScheme];
     expect({ page: pageColours, panel, box: box.ink, note }).toEqual({ page: { background, ink }, panel: { background, ink }, box: ink, note: { background, ink } });
   });
 }

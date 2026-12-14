@@ -26,8 +26,8 @@ export function landingContext(request: Request, url: URL, sourceMusicApps: Sour
 }
 
 /**
- * The faders: drawn for boppin, copied from no icon set. The boppin apps' Settings buttons copy this
- * drawing, so a change here is copied there.
+ * The faders: drawn for boppin and copied from no icon set, so under the repository's licence. It is the
+ * source the boppin apps' Settings buttons copy: a change here is copied there.
  */
 const FADERS = trusted(
   '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +

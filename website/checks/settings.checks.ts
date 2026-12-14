@@ -1,4 +1,4 @@
-import { DESKTOP, PHONE, expect, test } from "./pages";
+import { DESKTOP, PAGE_COLOURS, PHONE, expect, test } from "./pages";
 import type { Locator, Page } from "@playwright/test";
 
 const OPEN_LINKS_IN = ".open-links";
@@ -6,18 +6,18 @@ const firstRowSays = (page: Page) => page.locator(`${OPEN_LINKS_IN} summary .val
 const choice = (page: Page, name: string) => page.locator(`${OPEN_LINKS_IN} ul`).getByRole("link", { name, exact: true });
 const ticked = (page: Page) => page.locator(`${OPEN_LINKS_IN} a[aria-current="true"]:has(.tick) .name`);
 
-/** What the Settings button draws: the faders are three caps at different heights, each on its own stroke. */
+/** What the Settings button draws: the faders are three square caps at different heights, broken out of one stroked path. */
 const drawing = (button: Locator) =>
   button.evaluate((a) => {
     const svg = a.querySelector("svg")!;
-    const box = svg.getBoundingClientRect();
+    const size = (box: DOMRect) => [Math.round(box.width), Math.round(box.height)];
     const caps = [...svg.querySelectorAll("rect")].map((cap) => cap.getBoundingClientRect());
     return {
-      size: [Math.round(box.width), Math.round(box.height)],
+      iconSize: size(svg.getBoundingClientRect()),
+      buttonSize: size(a.getBoundingClientRect()),
       caps: caps.length,
       capsAtDifferentHeights: new Set(caps.map((cap) => Math.round(cap.y))).size === caps.length,
       strokes: svg.querySelectorAll("path").length,
-      button: [Math.round(a.getBoundingClientRect().width), Math.round(a.getBoundingClientRect().height)],
     };
   });
 
@@ -28,7 +28,7 @@ for (const viewport of [PHONE, DESKTOP]) {
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute("title", "Settings");
     expect(await page.locator("footer").count()).toBe(0);
-    expect(await drawing(button)).toEqual({ size: [21, 21], caps: 3, capsAtDifferentHeights: true, strokes: 1, button: [44, 44] });
+    expect(await drawing(button)).toEqual({ iconSize: [21, 21], buttonSize: [44, 44], caps: 3, capsAtDifferentHeights: true, strokes: 1 });
 
     const box = (await button.boundingBox())!;
     const inset = viewport === DESKTOP ? 24 : 16;
@@ -47,12 +47,11 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`in ${colorScheme} mode the faders are drawn in the page's text colour on the page's solid fill`, async ({ openLanding }) => {
     const { page } = await openLanding({ colorScheme, viewport: DESKTOP });
     const colours = await page.getByRole("link", { name: "Settings", exact: true }).evaluate((a) => ({
-      stroke: getComputedStyle(a.querySelector("svg")!).color,
-      fill: getComputedStyle(a).backgroundColor,
-      pageText: getComputedStyle(document.body).color,
-      pageFill: getComputedStyle(document.body).backgroundColor,
+      background: getComputedStyle(a).backgroundColor,
+      ink: getComputedStyle(a.querySelector("svg")!).color,
     }));
-    expect(colours).toEqual({ stroke: colours.pageText, fill: colours.pageFill, pageText: colorScheme === "light" ? "rgb(0, 0, 0)" : "rgb(255, 255, 255)", pageFill: colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)" });
+    // The page's own fill, so the record passing under the corner never shows through.
+    expect(colours).toEqual(PAGE_COLOURS[colorScheme]);
   });
 }
 
@@ -65,8 +64,9 @@ test("Settings shows no title: its level-one heading Settings is there for a scr
 
   const back = (await page.getByRole("link", { name: "Back", exact: true }).boundingBox())!;
   const firstGroup = (await page.locator(".settings .group").first().boundingBox())!;
-  expect(firstGroup.y - (back.y + back.height)).toBeGreaterThanOrEqual(0);
-  expect(firstGroup.y - (back.y + back.height)).toBeLessThanOrEqual(24);
+  const gap = firstGroup.y - (back.y + back.height);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(24);
 });
 
 test("without a script, Open links in unfolds in place, and a first Saved music app is saved there", async ({ openSite }) => {
