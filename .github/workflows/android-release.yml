@@ -1,4 +1,3 @@
-# Keep this file's name: build numbers count its runs, and a renamed file starts the count again.
 name: Android Release
 
 on:
@@ -29,8 +28,7 @@ env:
   APPLICATION_ID: de.boppin
 
 jobs:
-  # Whether this merge releases Android, and as which version and build number, Play's version code: the job both
-  # boppin apps' release workflows call. The build number counts this workflow's runs.
+  # Whether this merge releases Android, and as which version: the job both boppin apps' release workflows call.
   version:
     uses: ./.github/workflows/release-version.yml
     with:
@@ -85,11 +83,61 @@ jobs:
           esac
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # The build number, Play's version code: one past the highest Play holds for the app. Play refuses a version code it
+  # has taken once, and only Play knows them all: one a run sent before it failed has no tag. A re-run of all jobs asks
+  # again, so it never reuses one Play took. Google's login alone, and only fastlane's locked gems beside it: the build
+  # job that puts the number in the bundle holds no key.
+  build-number:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: google-play
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      build: ${{ steps.next.outputs.build }}
+    env:
+      FASTLANE_SKIP_UPDATE_CHECK: "1"
+      FASTLANE_HIDE_CHANGELOG: "1"
+      FASTLANE_OPT_OUT_USAGE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "3.4"
+          working-directory: android
+
+      # Frozen to Gemfile.lock, checksums checked: no gem reaches the login that wasn't locked in a reviewed PR.
+      - name: Install fastlane
+        working-directory: android
+        run: |
+          ruby --version
+          bundle --version
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle config set --local frozen true
+          bundle install
+
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Ask Play for the next version code
+        id: next
+        working-directory: android
+        run: bundle exec fastlane next_build
+
   # The checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in
   # any of them stops the run before anything is signed. The bundle this job makes is unsigned; the upload job signs
   # it.
   build:
-    needs: version
+    needs: [version, build-number]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -101,7 +149,7 @@ jobs:
     env:
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+      BUILD: ${{ needs.build-number.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,7 +242,7 @@ jobs:
   # Workload Identity Federation, and no Google key exists.
   upload:
     # No status function in its `if`: a gate job that fails, is cancelled or never gets a runner skips it.
-    needs: [version, submission, build, devices, live]
+    needs: [version, submission, build-number, build, devices, live]
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     # A submission also sends the listing's images and reads Play back for a few minutes.
@@ -206,7 +254,7 @@ jobs:
     env:
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+      BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.submission.outputs.submit }}
       FASTLANE_SKIP_UPDATE_CHECK: "1"
       FASTLANE_HIDE_CHANGELOG: "1"
@@ -380,15 +428,15 @@ jobs:
               echo "before re-running: the next releasing merge replaces it anyway."
               echo
             fi
-            echo "Any other failure: **re-run all jobs**, not the failed ones alone. Build $BUILD counts this attempt,"
-            echo "and Play refuses a version code it has taken once."
+            echo "Any other failure: **re-run all jobs**, not the failed ones alone: the re-run asks Play for the version"
+            echo "code again, and Play refuses $BUILD once it has taken it."
           } >> "$GITHUB_STEP_SUMMARY"
 
   # Without store keys: marks the commit once Play has the bundle on its internal track, and in review on production
   # when submission is on, so a refused upload or submission leaves no tag and the next run counts everything since the
   # last one again (#33). A release replaced in review keeps its tag and is never public.
   tag:
-    needs: [version, submission, upload]
+    needs: [version, submission, build-number, upload]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -396,7 +444,7 @@ jobs:
     env:
       SHA: ${{ needs.version.outputs.sha }}
       VERSION: ${{ needs.version.outputs.version }}
-      BUILD: ${{ needs.version.outputs.build }}
+      BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.submission.outputs.submit }}
     steps:
       # The token stays in the checkout, for the push.
