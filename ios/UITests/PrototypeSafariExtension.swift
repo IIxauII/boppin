@@ -158,7 +158,6 @@ final class PrototypeSafariExtension: XCTestCase {
 
     @MainActor func test3eTabsAndRules() {
         for (name, items) in [
-            ("tabs-update", ["send": "tabs", "to": "\(maps)&by=tabs-update"]),
             ("rule-maps", ["send": "rule-maps"]),
             ("rule-bounce", ["send": "rule-bounce"]),
         ] {
@@ -167,16 +166,15 @@ final class PrototypeSafariExtension: XCTestCase {
     }
 
     @MainActor func test3bScheme() {
-        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]), frames: 18)
-        fromChat("3b-scheme-2", page: song(["send": "location", "to": "\(scheme)?by=location-2"]), frames: 18)
-        fromChat("3b-scheme-rule", page: song(["send": "rule-scheme"]), frames: 18)
+        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]), frames: 12)
+        fromChat("3b-scheme-2-after-an-open", page: song(["send": "location", "to": "\(scheme)?by=location-2"]), frames: 12)
     }
 
     /// A typed address and a link tapped on another site, against the link tapped in a chat above.
     @MainActor func test3cOtherWaysToThePage() {
         typed("3c-typed", song(["send": "location", "to": "\(maps)&by=typed"]))
         let page = song(["send": "location", "to": "\(maps)&by=tapped-in-safari"])
-        fromChat("3c-tapped-in-safari", page: "http://127.0.0.1:8788/start?to=\(encoded(page))", tap: "The song link")
+        fromChat("3c-tapped-in-safari", page: "http://127.0.0.1:8788/start?to=\(encoded(page))", tap: "The song link", frames: 16)
     }
 
     // MARK: - Where it runs
@@ -194,7 +192,7 @@ final class PrototypeSafariExtension: XCTestCase {
         mark("sheet: opening the page in Safari's sheet")
         window("4-sheet", before: 2, after: 20)
         button.tap()
-        burst("4-sheet-1", frames: 20, every: 0.5)
+        burst("4-sheet-1", frames: 16, every: 0.5)
         snap("4-sheet-2-end")
         tree("4-sheet-2-end", of: standIn)
         mark("sheet: ended", ["front": front()])
@@ -215,8 +213,8 @@ final class PrototypeSafariExtension: XCTestCase {
         mark("saved: the boppin app kept it", ["said": app.staticTexts["proto-said"].label])
         app.terminate()
         mark("saved: the boppin app is ended", ["state": "\(app.state.rawValue)"])
-        fromChat("5-saved-2", page: song(["send": "native"]))
-        fromChat("5-saved-3-again", page: song(["send": "native"]))
+        fromChat("5-saved-2", page: song(["send": "native"]), frames: 18)
+        fromChat("5-saved-3-again", page: song(["send": "native"]), frames: 12)
     }
 
     // MARK: - Steps
@@ -395,6 +393,15 @@ final class PrototypeSafariExtension: XCTestCase {
                 burst("\(name)-2-after-answer", frames: 8, every: 0.5)
             }
         }
+        // Safari's question before it opens another app's scheme is no alert among its elements: found by its button.
+        let open = safari.buttons.matching(NSPredicate(format: "label == 'Open'")).firstMatch
+        if safari.state == .runningForeground, open.exists {
+            snap("\(name)-2-asked-to-open")
+            tree("\(name)-2-asked-to-open", of: safari)
+            mark("\(name): Safari asked to open another app: answered Open")
+            open.tap()
+            burst("\(name)-2-after-open", frames: 8, every: 0.5)
+        }
     }
 
     @MainActor private func safarisAddress() -> String {
@@ -471,8 +478,9 @@ final class PrototypeSafariExtension: XCTestCase {
         _ = ask("window", ["name": name, "before": "\(before)", "after": "\(after)"])
     }
 
+    /// Leaves the unreserved characters as they are: a redirect rule's filter matches the address as written.
     private func encoded(_ text: String) -> String {
-        text.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
+        text.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? ""
     }
 
     /// Asks the helper and waits for its answer, up to 6 s.
