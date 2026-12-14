@@ -85,9 +85,9 @@ TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
 tests=$!
 status=0
 while kill -0 "$tests" 2>/dev/null; do
-  if [ "$SECONDS" -ge "${BUDGET:-700}" ]; then
+  if [ "$SECONDS" -ge "${BUDGET:-780}" ]; then
     took "the tests are stopped: out of time"
-    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-700} s into the step, before the job's 20 minutes"
+    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-780} s into the step, before the job's 20 minutes"
     kill -INT "$tests" 2>/dev/null || true
     sleep 5
     kill -9 "$tests" 2>/dev/null || true
@@ -111,11 +111,15 @@ fi
 mkdir -p "$OUT/moments"
 grep -E 'pasted\[|standin-music|OpenURLIntent|Proto(Dynamic|Background|SendOn)Intent|continueInForeground' "$RUNNER_TEMP/system-log.txt" \
   | grep -v -E 'xpc:connection|containermanager|runningboard:' | tail -n 4000 | cut -c1-500 > "$OUT/system-log.txt" || true
-if [ -f "$OUT/windows.txt" ]; then
-  while IFS=$'\t' read -r name from to; do
-    awk -v from="$from" -v to="$to" '{ at = $1 " " $2 } at >= from && at <= to' "$RUNNER_TEMP/system-log.txt" \
-      | grep -v -E 'xpc:connection|containermanager|com.apple.network:|CFNetwork|boringssl' | head -n 12000 | cut -c1-500 > "$OUT/moments/$name.txt" || true
-  done < "$OUT/windows.txt"
+if [ -s "$OUT/windows.txt" ]; then
+  # One pass for every moment: a pass per moment took 30 s each. Without the processes that fill the log with
+  # nothing a test did.
+  awk -F'\t' -v out="$OUT/moments" '
+    NR == FNR { name[NR] = $1; from[NR] = $2; to[NR] = $3; n = NR; next }
+    / (apsd|amsengagementd|trustd|cfprefsd|financed|dasd)\[|xpc:connection|containermanager/ { next }
+    { at = substr($0, 1, 23)
+      for (i = 1; i <= n; i++) if (at >= from[i] && at <= to[i] && count[i]++ < 12000) print substr($0, 1, 500) > (out "/" name[i] ".txt") }
+  ' "$OUT/windows.txt" "$RUNNER_TEMP/system-log.txt" || true
 fi
 wc -l "$RUNNER_TEMP/system-log.txt" "$OUT"/moments/*.txt 2>/dev/null | tail -n 40 || true
 took "the system's log is cut"

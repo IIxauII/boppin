@@ -25,10 +25,10 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   STAND_IN: http://localhost:8787
   # The tests of ios/UITests/PrototypeWaysIn.swift this push runs: all of them don't fit a job's 20 minutes.
-  ONLY: test2ShareAction test3WhatWasCopied
+  ONLY: test3WhatWasCopied test5aAppShortcuts test5bOwnShortcut
   # OLDEST=yes adds the iOS 26 job, which runs the tests in ONLY_OLDEST.
   OLDEST: "yes"
-  ONLY_OLDEST: test4aAddControls test4bOpenControl test4cForwardControl test4dForwardControlReadsWhatWasCopied test4eBackgroundControl
+  ONLY_OLDEST: test2ShareAction test3WhatWasCopied
 
 jobs:
   newest:

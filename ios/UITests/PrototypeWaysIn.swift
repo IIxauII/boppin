@@ -62,7 +62,8 @@ final class PrototypeWaysIn: XCTestCase {
                 }
                 mark("share \(name): tapping Open in boppin", ["link": link])
                 action.tap()
-                burst("2-share-\(name)-2", frames: 10, every: 0.1)
+                // The action took 8 s to ask iOS on the runner: frames until well after that.
+                burst("2-share-\(name)-2", frames: 26, every: 0.4)
                 answerOpenQuestion("2-share-\(name)-3-asked")
                 Thread.sleep(forTimeInterval: 4)
                 snap("2-share-\(name)-4-end")
@@ -120,10 +121,26 @@ final class PrototypeWaysIn: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         snap("3-copied-07-settings")
         tree("3-copied-07-settings", of: settings)
-        guard tapAny(["Paste from Other Apps"], in: settings, wait: 5) != nil else {
-            mark("copied: no Paste from Other Apps in the boppin app's settings")
-            endOthers()
-            return
+        if tapAny(["Paste from Other Apps"], in: settings, wait: 4) == nil {
+            // The boppin app's button opened Settings on its first page: the long way, Apps, then boppin.
+            mark("copied: no Paste from Other Apps where the boppin app's button opened Settings")
+            for (number, row) in ["Apps", "boppin"].enumerated() {
+                let found = settings.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", row)).firstMatch
+                for _ in 1...5 where !(found.exists && found.isHittable) {
+                    settings.swipeUp()
+                    Thread.sleep(forTimeInterval: 1)
+                }
+                let tapped = tapAny([row], in: settings, wait: 3)
+                Thread.sleep(forTimeInterval: 2.5)
+                snap("3-copied-07-settings-\(number + 1)-\(row)")
+                tree("3-copied-07-settings-\(number + 1)-\(row)", of: settings)
+                mark("copied: in Settings", ["row": row, "tapped": tapped ?? "not found"])
+            }
+            guard tapAny(["Paste from Other Apps"], in: settings, wait: 4) != nil else {
+                mark("copied: no Paste from Other Apps in the boppin app's settings")
+                endOthers()
+                return
+            }
         }
         Thread.sleep(forTimeInterval: 2)
         snap("3-copied-08-paste-from-other-apps")
@@ -333,6 +350,14 @@ final class PrototypeWaysIn: XCTestCase {
             tree("5-shortcuts-04-boppin", of: shortcuts)
         } else {
             mark("shortcuts: no boppin among the App Shortcuts")
+            let search = shortcuts.searchFields.firstMatch
+            if search.waitForExistence(timeout: 3), search.isHittable {
+                search.tap()
+                search.typeText("Proto")
+                Thread.sleep(forTimeInterval: 3)
+                snap("5-shortcuts-04-searched-proto")
+                tree("5-shortcuts-04-searched-proto", of: shortcuts)
+            }
         }
         for (number, run) in [("Proto open link", "standin"), ("Proto open link", "maps"), ("Proto open link", "web"), ("Proto come forward", "standin"), ("Proto in the background", "standin")].enumerated() {
             let step = "5-shortcuts-run-\(number + 1)-\(run.0.replacingOccurrences(of: " ", with: "-"))-\(run.1)"
