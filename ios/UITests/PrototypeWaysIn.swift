@@ -365,9 +365,21 @@ final class PrototypeWaysIn: XCTestCase {
             back.tap()
             Thread.sleep(forTimeInterval: 2)
         }
-        if tapAny(["boppin"], in: shortcuts, wait: 4) == nil {
-            mark("shortcuts: no boppin among the App Shortcuts")
-            tree("\(step)-no-boppin", of: shortcuts)
+        // The Shortcuts app's first launch listed no app at all: the second did.
+        if tapAny(["boppin"], in: shortcuts, wait: 12) == nil {
+            mark("shortcuts: no boppin among the App Shortcuts, launching the Shortcuts app again")
+            shortcuts.terminate()
+            shortcuts.launch()
+            _ = shortcuts.wait(for: .runningForeground, timeout: 60)
+            Thread.sleep(forTimeInterval: 4)
+            if back.waitForExistence(timeout: 3) {
+                back.tap()
+                Thread.sleep(forTimeInterval: 2)
+            }
+            if tapAny(["boppin"], in: shortcuts, wait: 12) == nil {
+                mark("shortcuts: no boppin among the App Shortcuts")
+                tree("\(step)-no-boppin", of: shortcuts)
+            }
         }
         Thread.sleep(forTimeInterval: 2)
         snap("\(step)-0-boppins-app-shortcuts")
@@ -468,7 +480,6 @@ final class PrototypeWaysIn: XCTestCase {
                 tree("\(step)-2-added", of: shortcuts)
             }
             mark("shortcuts: searched an action", ["action": action, "listed within 20 s": "\(listed)"])
-            guard listed else { break }
         }
         let done = tapAny(["Done"], in: shortcuts, wait: 3)
         Thread.sleep(forTimeInterval: 3)

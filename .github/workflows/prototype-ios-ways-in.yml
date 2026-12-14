@@ -25,10 +25,10 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   STAND_IN: http://localhost:8787
   # The tests of ios/UITests/PrototypeWaysIn.swift this push runs: all of them don't fit a job's 20 minutes.
-  ONLY: test5aAppShortcutComesForward test5bAppShortcutInTheBackground test5cAppShortcutOpensALink test5dOwnShortcut
+  ONLY: test5aAppShortcutComesForward test5dOwnShortcut
   # OLDEST=yes adds the iOS 26 job, which runs the tests in ONLY_OLDEST.
   OLDEST: "yes"
-  ONLY_OLDEST: test4aAddControls test4bOpenControl test4cForwardControl test4dForwardControlReadsWhatWasCopied test4eBackgroundControl
+  ONLY_OLDEST: test3bANoThenTheSetting test5aAppShortcutComesForward test5bAppShortcutInTheBackground test5cAppShortcutOpensALink test5dOwnShortcut
 
 jobs:
   newest:
@@ -40,6 +40,8 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
       DEVICE: iPhone 17
       MAJOR: "27."
+      # Every background service on: the editor's list of actions stood nearly empty without them.
+      SERVICES: "on"
       OUT: ${{ github.workspace }}/out
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
