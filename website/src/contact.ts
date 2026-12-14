@@ -8,8 +8,8 @@ export const SOURCE_CODE = "https://github.com/IIxauII/boppin";
 export type StoreListing = { name: string; phone: string; url: Record<Language, string>; public: boolean };
 
 /**
- * The App Store first, as Apple asks of a page that names other stores beside it. A listing shows only once it is
- * public. The App Store's plain address shows Apple's United States page on a computer, so a German reader gets
+ * The App Store first, as Apple asks of its badge beside another store's. A listing shows only once it is public.
+ * The App Store's plain address shows Apple's United States page on a computer, so a German reader gets
  * Apple's German one; an iPhone opens either at the reader's own storefront.
  */
 export const STORE_LISTINGS: readonly StoreListing[] = [

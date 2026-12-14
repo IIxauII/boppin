@@ -47,10 +47,9 @@ function body(view: SettingsView, language: Language): SafeHtml {
 </main>`;
 }
 
-/** "boppin for iPhone", or for every phone of `listings`. */
-function boppinFor(listings: readonly StoreListing[], language: Language): string {
+function boppinFor(storeListings: readonly StoreListing[], language: Language): string {
   const texts = TEXTS[language];
-  const phones = listings.map((listing) => listing.phone);
+  const phones = storeListings.map((listing) => listing.phone);
   const last = phones.pop() ?? "";
   return texts.boppinFor({ phones: phones.length === 0 ? last : texts.andList({ list: phones.join(", "), last }) });
 }
