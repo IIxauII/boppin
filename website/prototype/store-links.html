@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How boppin.de's page shows its store links, prototype</title>
+<meta name="claude:search" content="A throwaway UI prototype for a music link site's settings page: four ways to show links to the site's phone app in the App Store and on Google Play (rows among the other links, a group of its own, the stores' badges, a card at the top). The page is drawn on a phone and in a desktop window in the site's black and white look, with switches for place, wording, who sees which store, one or two stores, English and German, light and dark. Also called a store link or app download link variant study or mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Four structures for the store links on boppin.de's page behind the gear (website/src/settings.ts), switchable with
+  the bar, the arrow keys or #a to #d, with switches for the place, a heading, the words, who sees which store, one
+  store or two, the phone, the list, the page's title, the language and the look.
+  Drawn with boppin.de's own styles (website/src/styles.ts) and texts (libs/texts); the store links' texts are drafts.
+  The badges are stand-ins drawn for this sheet, without the stores' logos: the real files are the stores' own.
+  For https://github.com/IIxauII/boppin/issues/384. Open the file in a browser: it needs nothing else.
+-->
+<style>
+/* VOICE: a working sheet for one owner's pick, plain and exact.
+   LAYOUT: the page on a phone and at desktop width first, then the block at real size, who sees what, the four
+   structures side by side, what the page says, what comes with it, then the recommendation.
+   COLOUR and TYPE: the earlier prototypes' (issues 303 and 382), so the sheets read as one set. */
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7;--warn:#8a4b00;--warn-bg:#fbead0}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f;--warn:#f1c27d;--warn-bg:#3a2a10}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 60px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+a{color:inherit}
+code{font:400 .92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:1px 4px;border-radius:5px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow-wrap:anywhere}
+.page{max-width:1300px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.top h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin-top:10px;max-width:88ch;color:var(--mut)}
+.top p b{color:var(--ink);font-weight:600}
+.page>h2{margin:44px 0 6px;font-size:21px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:88ch}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.now{margin-top:18px;padding:16px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 28px}
+.now .head{grid-column:1/-1;margin-bottom:6px}
+.now h3{font-size:22px;letter-spacing:-.02em;line-height:1.25}
+.now .lede{margin-top:2px;color:var(--mut);max-width:96ch}
+.badge{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:700;vertical-align:3px;letter-spacing:0}
+.now h4{margin:12px 0 4px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.now ul{padding-left:1.15em}
+.now li+li{margin-top:3px}
+.strip{display:flex;flex-wrap:wrap;align-items:flex-start;gap:22px 20px;margin-top:14px;padding:20px}
+.cell{flex:none;max-width:100%}
+.cap{margin-top:8px;font-size:13px;color:var(--mut);max-width:402px}
+.cap b{display:block;color:var(--ink);font-weight:600}
+.cap button{border:0;background:none;padding:0;color:var(--ink);font:600 13px/1.5 inherit;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#side .cell{width:214px}
+.cell.cur .fw{outline:3px solid var(--acc);outline-offset:4px;border-radius:36px}
+.rec{margin-top:16px;padding:22px 24px}
+.rec ol,.rec ul{margin:10px 0 0;padding-left:1.3em;max-width:96ch}
+.rec li+li{margin-top:10px}
+.rec h3{margin-top:20px;font-size:15px}
+.rec p{margin-top:6px;max-width:96ch}
+.rec .muted{color:var(--mut)}
+table{border-collapse:collapse}
+.said{margin-top:14px;padding:6px 20px 12px;overflow-x:auto}
+.said table{width:100%;min-width:640px}
+.said th,.said td{padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.said tr:last-child th,.said tr:last-child td{border-bottom:0}
+.said thead th{font-size:13px;font-weight:600;color:var(--mut)}
+.said tbody th{width:230px;font-weight:600}
+.said small{display:block;color:var(--mut);font-size:13px}
+.pill{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.none{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--mut)}
+.facts{margin-top:14px;padding:6px 20px 12px;overflow-x:auto}
+.facts table{width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+.facts th,.facts td{padding:8px 12px 8px 0;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.facts tr:last-child th,.facts tr:last-child td{border-bottom:0}
+.facts thead th{font-size:13px;font-weight:600;color:var(--mut)}
+.facts tbody th{font-weight:600}
+.facts .below{color:var(--warn);font-weight:600}
+
+.bar{margin:20px auto 0;width:max-content;max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;
+  padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+@media (min-width:1000px) and (min-height:760px){
+  body{padding-bottom:200px}
+  .bar{position:fixed;left:50%;bottom:12px;z-index:50;transform:translateX(-50%);margin:0;width:max-content;max-width:calc(100vw - 16px)}
+}
+.bar .grp{display:flex;align-items:center;gap:6px}
+.bar .lab{color:#a9abb6}
+.bar button{min-height:32px;padding:0 10px;border:1px solid #3a3c46;border-radius:10px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button:hover{background:#2c2f38}
+.bar button[aria-pressed="true"]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar button:disabled{opacity:.35;cursor:default}
+.bar .seg{display:flex}
+.bar .seg button{border-radius:0;margin-left:-1px}
+.bar .seg button:first-child{border-radius:10px 0 0 10px;margin-left:0}
+.bar .seg button:last-child{border-radius:0 10px 10px 0}
+.bar .vname{min-width:214px;text-align:center;font-weight:700;font-size:14px}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---- The frames: a phone and a desktop window, drawn by eye. ---- */
+.fw{--s:.5;flex:none;overflow:hidden}
+.fw.iphone{width:calc(418px*var(--s));height:calc(890px*var(--s))}
+.fw.android{width:calc(427px*var(--s));height:calc(930px*var(--s))}
+.fw.desk{width:calc(1282px*var(--s));height:calc(802px*var(--s))}
+.fw>div{transform:scale(var(--s));transform-origin:0 0}
+.phone-body{width:418px;height:890px;border:8px solid #17171a;border-radius:66px;background:#17171a}
+.fw.android .phone-body{width:427px;height:930px;border-radius:46px}
+.win{width:1282px;height:802px;border:1px solid var(--ln);border-radius:14px;overflow:hidden;background:#17171a}
+.win .chrome{height:40px;display:flex;align-items:center;gap:7px;padding:0 14px;background:color-mix(in srgb,var(--ink) 8%,var(--card));border-bottom:1px solid var(--ln)}
+.win .chrome i{width:11px;height:11px;border-radius:50%;background:var(--ln)}
+.win .chrome span{margin:0 auto;min-width:300px;padding:3px 20px;border-radius:8px;background:var(--card);color:var(--mut);font-size:13px;text-align:center}
+
+/* ---- Inside .bp everything is boppin.de's own look, copied from website/src/styles.ts. .lt and .dk hold one look. ---- */
+.bp{
+  --bg:#fff;--fg:#000;--muted:#6e6e6e;--line:rgba(0,0,0,.12);--line-strong:rgba(0,0,0,.28);--fill:rgba(0,0,0,.04);--fill-strong:rgba(0,0,0,.08);
+  --amazon:#0aa5b0;--qqmusic:#27a567;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.2 0 0 0 -0.067'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  --paper:var(--bg) var(--grain);
+  background:var(--bg) var(--grain);color:var(--fg);
+  font:400 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;text-align:left}
+:root[data-theme="dark"] .bp:not(.lt),.bp.dk{
+  --bg:#000;--fg:#fff;--muted:#9a9a9a;--line:rgba(255,255,255,.14);--line-strong:rgba(255,255,255,.32);--fill:rgba(255,255,255,.06);--fill-strong:rgba(255,255,255,.11);
+  --amazon:#25d1da;--qqmusic:#31c27c;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0.16 0 0 0 -0.053'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen{position:relative;isolation:isolate;overflow:hidden}
+.screen.iphone{width:402px;height:874px;border-radius:58px}
+.screen.android{width:411px;height:914px;border-radius:38px}
+.screen.desk{width:1280px;height:760px}
+.bp h1,.bp h2,.bp p{margin:0}
+.bp svg{display:block}
+.p{position:absolute}
+.view{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.rbtn{display:flex;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border:1px solid var(--line-strong);border-radius:50%;background:var(--paper);color:var(--fg)}
+
+/* boppin.de's page: .settings, .group and .row. */
+.set{max-width:600px;margin:0 auto;padding:16px 20px 32px}
+.desk .set{padding-top:40px}
+.set .rbtn{margin-left:-4px}
+.set h1{margin-top:16px;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.group{margin-top:20px;border:1px solid var(--line-strong);border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;min-height:52px;padding:8px 16px;font-size:17px;line-height:1.25;color:var(--fg)}
+.row+.row{border-top:1px solid var(--line)}
+.row .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.row .val{flex:none;color:var(--muted)}
+.row .end{flex:none;width:18px;height:18px;margin-left:-6px;color:var(--muted)}
+.row .ic{flex:none;width:24px;height:24px;color:var(--fg)}
+.row .ic-amazon{color:var(--amazon)}
+.row .ic-qqmusic{color:var(--qqmusic)}
+.row .tick{flex:none;width:20px;height:20px}
+.row.cur .nm{font-weight:600}
+.sum{cursor:pointer}
+.fold.open .sum{background:var(--fill)}
+.fold.open .sum .end{transform:rotate(180deg)}
+.fold .list{border-top:1px solid var(--line)}
+
+/* ---- New for the store links. Sizes are this prototype's guess. ---- */
+/* A group's heading: the page has none today. */
+.set .lab{margin:24px 4px -12px;font-size:14px;font-weight:400;line-height:1.4;color:var(--muted)}
+/* C: the badges, 40 px high, the clear space a quarter of that on every side. */
+.badges{margin-top:20px}
+.badges .lab{margin:4px 4px 0}
+.brow{display:flex;flex-wrap:wrap;gap:20px;padding:10px 0 10px 4px}
+/* A stand-in for a store's badge: its size, its black and its grey border, a dashed ring where the store's logo sits. */
+.sbadge{display:inline-flex;align-items:center;gap:7px;flex:none;height:40px;padding:0 9px;border:1px solid #a6a6a6;border-radius:7px;background:#000;color:#fff;
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1;white-space:nowrap;overflow:hidden}
+.sbadge.apple{width:120px}
+.sbadge.google{width:135px}
+.sbadge i{flex:none;width:22px;height:22px;border:1px dashed rgba(255,255,255,.7);border-radius:50%}
+.sbadge span{display:grid;gap:2px}
+.sbadge small{font-size:8.5px;letter-spacing:.01em}
+.sbadge b{font-size:16.5px;font-weight:600;letter-spacing:-.02em}
+.sbadge.google small{font-size:7.5px;letter-spacing:.05em;text-transform:uppercase}
+.sbadge.google b{font-size:15.5px;font-weight:500}
+/* D: the card. The button is the page's .btn.primary. */
+.appcard{margin-top:20px;padding:16px;border:1px solid var(--line-strong);border-radius:14px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 14px;align-items:center}
+.appcard .icon{grid-row:1/span 2;width:56px;height:56px;border-radius:13px;border:1px solid var(--line-strong);overflow:hidden}
+.appcard .icon svg{width:100%;height:100%}
+.appcard h2{align-self:end;font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.appcard p{align-self:start;font-size:15px;line-height:1.35;color:var(--muted)}
+.appcard .btns{grid-column:1/-1;display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 14px;border:1px solid var(--fg);border-radius:12px;background:var(--fg);color:var(--bg);
+  font-size:15px;font-weight:500;line-height:1.15;text-align:center}
+.btn svg{flex:none;width:16px;height:16px}
+
+/* The phones' own parts: drawn by eye, not boppin's. */
+.safari{z-index:6;left:0;right:0;bottom:0;height:84px;display:flex;justify-content:center;padding-top:10px;pointer-events:none;background:linear-gradient(transparent,color-mix(in srgb,var(--bg) 85%,transparent) 40%)}
+.safari span{height:46px;width:250px;border-radius:23px;display:flex;align-items:center;justify-content:center;font-size:16px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.status{z-index:8;top:0;left:0;right:0;height:54px;pointer-events:none;background:var(--bg)}
+.status .time{position:absolute;left:56px;top:22px;font:600 17px/1 inherit}
+.status .island{position:absolute;left:50%;top:11px;width:124px;height:36px;margin-left:-62px;border-radius:18px;background:#000;box-shadow:0 0 0 1px var(--line)}
+.status .batt{position:absolute;right:38px;top:23px;width:27px;height:13px;border-radius:4px;background:var(--fg);opacity:.9}
+.android .status{height:36px}
+.android .status .time{left:26px;top:12px;font-size:14px}
+.android .status .island{top:9px;width:20px;height:20px;margin-left:-10px;border-radius:50%}
+.android .status .batt{right:24px;top:13px;width:22px;height:11px;border-radius:3px}
+.cbar{z-index:7;left:0;right:0;top:36px;height:56px;display:flex;align-items:center;gap:14px;padding:0 16px 0 12px;background:var(--bg);border-bottom:1px solid var(--line);pointer-events:none}
+.cbar span{flex:1;height:40px;border-radius:20px;display:flex;align-items:center;padding:0 16px;font-size:15px;background:var(--fill-strong)}
+.cbar i{width:4px;height:18px;background:radial-gradient(circle,var(--fg) 1.6px,transparent 2px) 0 0/4px 7px repeat-y}
+.home{z-index:9;left:50%;bottom:8px;width:140px;height:5px;margin-left:-70px;border-radius:3px;background:var(--fg);opacity:.85;pointer-events:none}
+.android .home{width:108px;margin-left:-54px;height:4px}
+.real{width:402px;max-width:100%;border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.real .set{padding-top:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <span class="tag">Prototype · throwaway</span>
+    <h1>How does boppin.de's page show its store links, and who sees which?</h1>
+    <p>The page behind boppin.de's gear holds “Open links in”, “Privacy policy and terms” and “Source code”. It gets a link to boppin's App Store listing, and one to Google Play's once that listing is public:
+      they are how a browser's reader gets the boppin app. This sheet draws <b>four structures</b> for them. The bar picks one, and its place, its words, who sees which store, and one store or two; everything below redraws.
+      For <a href="https://github.com/IIxauII/boppin/issues/384">the ticket</a>; the recommendation is at the end.</p>
+    <p><b>How rough this is.</b> Nothing here ran on a phone or on boppin.de. The page uses boppin.de's own styles and texts; the store links' texts are drafts written for this sheet, in both languages.
+      The badges are <b>stand-ins</b> drawn at the badges' size and colour, with a dashed ring where the store's logo sits: the real files are the stores' own and are not in this repository.
+      The phones are 402 × 874 pt (iPhone, Safari) and 411 × 914 dp (Android, Chrome), the window 1280 × 760 px; the browsers' bars are drawn by eye. Tap “Open links in” on a drawn page to unfold the list.</p>
+  </header>
+
+  <nav class="bar" aria-label="Prototype controls">
+    <div class="grp"><button type="button" id="prev" aria-label="Previous structure">←</button><span class="vname" id="vname"></span><button type="button" id="next" aria-label="Next structure">→</button></div>
+    <div class="grp"><span class="lab">Place</span><div class="seg" data-opt="place"><button type="button" data-v="top">first</button><button type="button" data-v="middle">after the setting</button><button type="button" data-v="bottom">last</button></div></div>
+    <div class="grp"><span class="lab">Heading</span><div class="seg" data-opt="heading"><button type="button" data-v="off">none</button><button type="button" data-v="on">“Get the boppin app”</button></div></div>
+    <div class="grp"><span class="lab">Words name</span><div class="seg" data-opt="words"><button type="button" data-v="device">the phone</button><button type="button" data-v="store">the store</button><button type="button" data-v="badge">as the badge says</button></div></div>
+    <div class="grp"><span class="lab">Who sees which</span><div class="seg" data-opt="who"><button type="button" data-v="all">everyone, every store</button><button type="button" data-v="own">a phone, its own store</button></div></div>
+    <div class="grp"><span class="lab">Stores</span><div class="seg" data-opt="stores"><button type="button" data-v="one">App Store (today)</button><button type="button" data-v="two">and Google Play</button></div></div>
+    <div class="grp"><span class="lab">Phone</span><div class="seg" data-opt="phone"><button type="button" data-v="iphone">iPhone</button><button type="button" data-v="android">Android</button></div></div>
+    <div class="grp"><span class="lab">List</span><div class="seg" data-opt="list"><button type="button" data-v="folded">folded</button><button type="button" data-v="open">unfolded</button></div></div>
+    <div class="grp"><span class="lab">Page's title</span><div class="seg" data-opt="title"><button type="button" data-v="settings">Settings</button><button type="button" data-v="menu">Menu</button><button type="button" data-v="more">More</button><button type="button" data-v="about">About boppin</button></div></div>
+    <div class="grp"><span class="lab">Language</span><div class="seg" data-opt="lang"><button type="button" data-v="en">English</button><button type="button" data-v="de">German</button></div></div>
+    <div class="grp"><span class="lab">Look</span><div class="seg" data-opt="theme"><button type="button" data-v="light">light</button><button type="button" data-v="dark">dark</button></div></div>
+  </nav>
+
+  <section class="now card" id="now" aria-live="polite"></section>
+
+  <h2>The page</h2>
+  <p class="sub">On the phone the bar names, and in a 1280 × 760 window. Scaled down: judge the whole here and the block itself below. The page's title is today's until
+    <a href="https://github.com/IIxauII/boppin/issues/382">the icon and the name</a> are picked; the bar tries the other three names.</p>
+  <div class="strip card" id="pages"></div>
+
+  <h2>At real size, light and dark</h2>
+  <p class="sub">One CSS pixel to the point, at a phone's width, as that phone's reader sees it. A row is 52 px high with 17 px type; a badge is 40 px high, the smallest Apple allows on a screen.</p>
+  <div class="strip card" id="real"></div>
+
+  <h2>Where it leaves the page's rows</h2>
+  <p class="sub">Measured on the drawn pages, as this browser lays them out. The fold is the top of Safari's bar on the iPhone (790 pt down), the screen's foot on Android (890 dp) and the window's on a computer (760 px).
+    Today's page is the same page without store links.</p>
+  <div class="facts card" id="facts"></div>
+
+  <h2>Who sees what, and where a tap goes</h2>
+  <p class="sub">For the switches as they are. Where a tap goes is from
+    <a href="https://github.com/IIxauII/boppin/issues/383">the stores' rules and addresses</a>: the stores' servers were asked as each kind of browser, and nothing ran on a device.</p>
+  <div class="said card" id="who"></div>
+
+  <h2>The four structures, side by side</h2>
+  <p class="sub">Each with its own usual place, heading and words; the other switches as they are. Click a name to pick it.</p>
+  <div class="strip card" id="side"></div>
+
+  <h2>What the page says</h2>
+  <p class="sub">The new texts for the switches as they are, in both languages. All are drafts. “App Store”, “Google Play”, “iPhone” and “Android” stay as they are in German: the stores' rules ask for it.</p>
+  <div class="said card" id="says"></div>
+
+  <h2>Recommendation</h2>
+  <section class="rec card">
+    <p><b>B · A group of its own, with no heading, after “Open links in”</b>: one row a store, reading “boppin for iPhone” with “App Store” at its right and the mark for a link that leaves. <b>Every reader sees every public store's row.</b></p>
+    <ol>
+      <li><b>Structure: a group of its own.</b> The page then has the boppin apps' three groups: the setting, a middle group, the small print. Where the boppin apps' middle group says how to share, boppin.de's says where to get the boppin app.
+        It is set apart from the policy and the code, which A is not, and it is no louder than the setting, which D is.
+        It is text and the page's own arrow: no artwork, nothing loaded from a store, nothing to settle about a licence. A second store is a second row.</li>
+      <li><b>No heading.</b> A row that reads “boppin for iPhone” needs none, and the page has no group heading today. A heading earns its place only if the rows drop “boppin for”.</li>
+      <li><b>Words: the phone first, the store at the right.</b> “boppin for iPhone” · “App Store”, and later “boppin for Android” · “Google Play” (“boppin für iPhone”, “boppin für Android”).
+        A reader knows which phone they hold before they know the name of its store, and the row reads as “Open links in” · “Spotify” reads above it: what, then where.
+        “boppin for iPhone” is the form Apple's rules ask for, and the App Store's row comes first, as they also ask.</li>
+      <li><b>Place: after the setting.</b> “Open links in” stays the first row: it is what the support page and the privacy policy send a reader to. The store links come before the small print because more readers want the app than the source code.
+        The cost: while the list is unfolded they are below the fold, as “Privacy policy and terms” already is.</li>
+      <li><b>Who sees which: everyone sees every public store's row.</b> The rows name their phone, so nobody taps the wrong one, and the second row costs 53 px.
+        A reader on a computer, or one telling a friend, wants the other phone's row. Hiding rows means reading the browser's user agent, which calls an iPad a Mac, and a rule with tests to keep.
+        And on the day only one store is public, “a phone sees its own” shows an Android reader nothing, where “boppin for iPhone” at least says what there is.</li>
+      <li><b>Google Play: a second row on the day its listing is public</b>, not before, as the map's note has it. Flip “Stores” to see it.</li>
+    </ol>
+    <h3>What comes with it</h3>
+    <ul>
+      <li><b>A credit line for Apple</b>, once, on “Privacy policy and terms”, in both languages. Apple asks for it for a plain row too, and it lists every Apple trademark boppin.de names, so “Apple Music” as well as “iPhone” and “App Store”. A draft is in the table above.</li>
+      <li><b>Google's notice is open.</b> Its pages state none for a plain row, and its wording comes from a generator that could not be read. To check on the day the Google Play row is built.</li>
+      <li><b>The address</b>: <code>https://apps.apple.com/app/id6841894901</code> on the English page and <code>https://apps.apple.com/de/app/id6841894901</code> on the German one.
+        On an iPhone both open the App Store app at the reader's own storefront. Elsewhere they open Apple's web page for boppin, in English and in German.</li>
+      <li><b>Three or four new texts</b> in <code>libs/texts</code>, each in two languages, and the page's markdown gains the same links.</li>
+    </ul>
+    <h3>If not B</h3>
+    <p><b>A, rows among the links,</b> is the pick that adds least: 53 px a store and no new group. It files the boppin app under the small print.
+      <b>C, the badges,</b> is the pick if being recognised at a glance matters more than the page's look. It brings artwork that is not boppin's and may not be recoloured, a question about keeping the files in a public repository or loading them from the stores, a German file beside each English one, and a longer credit line.
+      <b>D, the card,</b> is the pick if the page behind the gear should sell the app. That is more than this map set out to do.</p>
+    <p class="muted">Not run: nothing ran on a phone or on boppin.de, and no link was tapped on a device. The fold figures are measured on these drawings in one browser; a phone's own font and bars will move them by a few points.
+      The badges are stand-ins, so C is judged for weight and place, not for the artwork's detail. Nothing was heard through a screen reader. The German texts are drafts by a non-native hand.</p>
+  </section>
+</div>
+
+<script>
+{
+// libs/catalog/src/marks.ts, as the earlier prototype (issue 303) copied them.
+const MARKS = {"spotify":{"fill":"#1ed760","body":"<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z\"/>"},"apple":{"fill":"#fa243c","body":"<path d=\"M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1c0 0-.1 0-.1 0h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2 0 0 0 .1 0 .1v12.2c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2 0-3.8 0-7.6 0-11.4zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5a.9.9 0 00 0-.2c0-1.8 0-3.6 0-5.4a.7.7 0 00 0-.2c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1-.8.2-1.5.3-2.3.5l-2.3.5-1.4.3c-.3.1-.4.2-.4.5 0 0 0 .1 0 .1 0 2.6 0 5.2 0 7.8 0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3.3-.1.6-.1.9-.2.4-.1.6-.3.6-.7v-.1c0-3 0-5.9 0-8.9 0-.1 0-.2 0-.4.1-.3.3-.4.5-.5.3-.1.5-.1.8-.2.7-.2 1.5-.3 2.2-.4l2.3-.5c.7-.1 1.3-.3 2-.4.2 0 .4-.1.7-.1.3 0 .5.2.6.5 0 .1 0 .1 0 .2 0 1.9 0 3.8 0 5.7z\"/>"},"deezer":{"fill":"#a238ff","body":"<path d=\"M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z\"/>"},"youtube":{"fill":"#f00","body":"<path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z\"/>"},"tidal":{"fill":"currentColor","body":"<path d=\"M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z\"/>"},"amazon":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#0aa5b0","dark":"#25d1da"}},"soundcloud":{"fill":"#f50","body":"<path d=\"M24 14.2c-.1 1.8-1.6 3.2-3.4 3.2h-8.2a.7.7 0 01-.7-.7v-8.8a.7.7 0 01 .5-.7s.8-.5 2.3-.5a5.4 5.4 0 01 2.8.8 5.4 5.4 0 01 2.6 3.5c.3-.1.6-.1.9-.1.9 0 1.7.4 2.3 1s.9 1.5.9 2.4zm-13.3-5.8c.2 3 .4 5.7 0 8.7a.3.3 0 01-.5 0c-.4-2.9-.2-5.7 0-8.7a.3.3 0 01 .5 0zm-1.6 1c.3 2.7.4 5 0 7.7a.3.3 0 01-.6 0c-.3-2.6-.3-5 0-7.7a.3.3 0 01 .6 0zm-1.7-.3c.3 2.7.4 5.2 0 7.9a.3.3 0 01-.5 0c-.4-2.7-.3-5.2 0-7.9a.3.3 0 01 .5 0zm-1.6.8a26.1 26.1 0 01 0 7.1.3.3 0 01-.5 0 28 28 0 01 0-7.1.3.3 0 01 .6 0zm-1.7 1.8c.4 1.9.2 3.5 0 5.4a.3.3 0 01-.5 0c-.2-1.9-.4-3.5 0-5.4a.3.3 0 01 .5 0zm-1.7-.3c.4 1.9.3 3.5 0 5.4 0 .3-.5.3-.5 0-.2-1.9-.3-3.5 0-5.4a.3.3 0 01 .6 0zm-1.7.9c.4 1.3.3 2.3 0 3.6a.3.3 0 01-.5 0c-.2-1.3-.4-2.3 0-3.6a.3.3 0 01 .6 0z\"/>"},"qobuz":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>"},"qqmusic":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#27a567","dark":"#31c27c"}},"bandcamp":{"fill":"#408294","body":"<path d=\"M0 18.8l7.4-13.5H24l-7.4 13.5H0z\"/>"},"audiomack":{"fill":"#ffa200","body":"<path d=\"M.3 11.4s.6-.1 .8 .1c.2 .3 .1 .7-.2 .7-.3 .1-.6 .1-.8-.1-.2-.2-.1-.6 .2-.7m5.9 3.3c0 0-.1 0-.2-.1-.3-.5-.5-2.4-.7-2.5-.1-.1-.8 1-2.1 .9-.6 0-1.2-.4-1.5-.6 0-.5 0-1.5 .9-1.1 .5 .2 1.3 .7 2.1-.3 .8-1 1.3-.7 1.6-.5 .2 .2 .1 1.4 .5 1.1 .4-.3 2.1-2.4 2.1-2.4s1.2-1.3 1.4 .1c.2 1.3 1.1 2.9 1.3 2.8 .2 0 2.8-5.3 3.2-5.7 .4-.3 1.6-.3 1.6 .6-.1 .9-.2 6.3-.2 6.3s-.2 1.6 .1 .7c.1-.3 .2-.6 .3-1 .7-2 1.7-5.5 2.3-7.3 .1-.5 .2-.8 .3-1.1l0 0a3.6 3.6 0 0 1 .1-.3c0-.2 .1-.3 .1-.3 0-.1 .1-.2 .2-.2 .1 0 .2-.1 .3-.1 .3 0 .7 .1 1 .2 .1 0 .2 0 .4 .1v0s0 0 0 0c0 0 0 0 0 0 0 0 0 0 .1 .1 0 0 0 0 0 0 0 0 0 0 0 .1 .2 .3 .3 .8 .2 1.7-.3 2.4-.5 7.2-.5 7.2s-.1 .2 .4-.8c0-.1 .1-.1 .1-.1 0 0 0-.1 .1-.1 .3-.4 1.1-.6 1.6-.6 .3 .1 .5 .1 .6 .2 .2 .3 .1 1.6 .1 1.6-.5 0-1.4 .2-1.7 .3-.3 0-.8 2.1-1.4 1.9-.7-.3-2.2-1.2-2.2-1.3 0-.1 .2-1.5 .2-1.8 0 0 0 0 0-.1a.2 .2 0 0 1 0 0l0 0c0-.3 0-.4-.1-.1-.1 .2-.6 1.7-1.1 3.4-.1 .1-1.1 3.1-1.2 3.5-.2 .4-.3 .7-.4 .9-.1 .2-.3 .3-.6 .2-.6-.2-1.4-1.1-1.5-1.3 0-1.2 .1-7.9-.2-7.4-.3 .6-2.7 4.6-2.7 4.6-.1 0-.1 0-.1 0-.2 0-.5-.1-.5-.3 0 0 0 0-.1 0 0 0 0 0 0 0 0-.1 0-.2 0-.3-.2-.4-.3-.9-.5-1.5-.3-.9-.6-1.8-.6-1.9-.1-.2-.2-.1-.4 0-.5 .5-1.7 2.5-2.7 2.6\"/>"}};
+// libs/catalog: countryOrder("DE"), all eleven.
+const APPS = ["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"];
+const APP_NAMES = { spotify: "Spotify", youtube: "YouTube Music", amazon: "Amazon Music", apple: "Apple Music", deezer: "Deezer", tidal: "Tidal", soundcloud: "SoundCloud", qobuz: "Qobuz", audiomack: "Audiomack", bandcamp: "Bandcamp", qqmusic: "QQ Music" };
+// website/public/favicon.svg, standing in for the boppin app's icon.
+const APP_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#fff"/><circle cx="32" cy="32" r="26" fill="#0b0b0b"/><g fill="none" stroke="#2a2a2a"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="16"/></g><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 24.5v3.5" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>';
+
+// libs/texts/en.json and de.json, then the drafts for the store links.
+const TX = {
+  en: { open: "Open links in", ask: "Ask each time", privacy: "Privacy policy and terms", source: "Source code", back: "Back",
+        heading: "Get the boppin app", pitch: "Share a song straight from your music app.", and: " and " },
+  de: { open: "Links öffnen in", ask: "Jedes Mal fragen", privacy: "Datenschutzerklärung und Nutzungsbedingungen", source: "Quellcode", back: "Zurück",
+        heading: "Hol dir die boppin-App", pitch: "Teile einen Song direkt aus deiner Musik-App.", and: " und " }
+};
+const TITLES = { settings: { en: "Settings", de: "Einstellungen" }, menu: { en: "Menu", de: "Menü" }, more: { en: "More", de: "Mehr" }, about: { en: "About boppin", de: "Über boppin" } };
+const STORES = {
+  apple: {
+    store: "App Store", device: "iPhone", phone: "iphone",
+    forDevice: { en: "boppin for iPhone", de: "boppin für iPhone" },
+    onStore: { en: "boppin on the App Store", de: "boppin im App Store" },
+    asBadge: { en: "Download on the App Store", de: "Laden im App Store" },
+    badge: { en: ["Download on the", "App Store"], de: ["Laden im", "App Store"] },
+    address: { en: "https://apps.apple.com/app/id6841894901", de: "https://apps.apple.com/de/app/id6841894901" },
+    opens: {
+      iphone: ["ok", "gets the app", "The App Store app, at the reader's own storefront. Measured: Apple's server sends Safari on an iPhone to the App Store app's own address. Not run on a device."],
+      android: ["warn", "a page about it", "Apple's web page for boppin, which says “Only for iPhone”. Nobody gets the app there."],
+      desk: ["warn", "a page about it", "Apple's web page for boppin. On a Mac it may offer to open the App Store app; not measured."]
+    }
+  },
+  google: {
+    store: "Google Play", device: "Android", phone: "android",
+    forDevice: { en: "boppin for Android", de: "boppin für Android" },
+    onStore: { en: "boppin on Google Play", de: "boppin bei Google Play" },
+    asBadge: { en: "Get it on Google Play", de: "Jetzt bei Google Play" },
+    badge: { en: ["Get it on", "Google Play"], de: ["Jetzt bei", "Google Play"] },
+    address: { en: "https://play.google.com/store/apps/details?id=de.boppin", de: "https://play.google.com/store/apps/details?id=de.boppin" },
+    opens: {
+      iphone: ["warn", "a page about it", "Google Play's web page for boppin, with nothing to install on that phone. Inferred."],
+      android: ["ok", "gets the app", "The Google Play Store app, on boppin's listing. Inferred from Google's page on linking; not run on a device."],
+      desk: ["ok", "can send it to a phone", "Google Play's web page, where a signed-in reader can send the install to their Android phone. Inferred."]
+    }
+  }
+};
+const READERS = { iphone: "An iPhone, in Safari", android: "An Android phone, in Chrome", desk: "A computer" };
+
+// Each structure with its usual place, heading and words: what the arrows and #a to #d set.
+const VARIANTS = {
+  a: { name: "A · Rows among the links", short: "A · Among the links", set: { place: "middle", heading: "off", words: "device" },
+    lede: "The store links are rows in the group that holds “Privacy policy and terms” and “Source code”: first in it or last. Nothing new on the page but the rows.",
+    pro: ["The least added: 53 px a store, no new group, no heading, no artwork.", "Reads as the page already reads: a name, where it goes at the right, the mark for a link that leaves."],
+    con: ["It files the boppin app under the small print, beside the policy and the code.", "With two stores the group is four rows of two kinds, told apart only by their words."] },
+  b: { name: "B · A group of its own", short: "B · A group of its own", rec: true, set: { place: "middle", heading: "off", words: "device" },
+    lede: "The store links get a group to themselves. After the setting it is the middle group, where the boppin apps' page has “How to share”: the setting, then more of boppin, then the small print.",
+    pro: ["Three groups, as the boppin apps' page has.", "Set apart from the small print without being louder than the setting.", "Text and the page's own arrow: no artwork, nothing loaded from a store.", "A second store is a second row."],
+    con: ["A whole group for a single row while only one store is public: 74 px.", "With the heading it brings the page's first group heading."] },
+  c: { name: "C · The stores' badges", short: "C · The stores' badges", set: { place: "bottom", heading: "on", words: "device" },
+    lede: "Each store's own badge, as the store made it: black, 40 px high, the App Store's first, the German one on the German page. No rows.",
+    pro: ["The sign people know from every app's website: it says “an app, in a store” without a word of boppin's.", "The stores' own call to download, in the stores' own translation."],
+    con: ["The only artwork on boppin.de that is neither boppin's nor a music app's mark, and it may not be recoloured: black slabs on a page of hairlines.",
+      "The files cannot be under the repository's licence. They are loaded from the store (the reader's browser then calls Apple when the page opens, and the page's image policy has to name the address) or kept under a notice of their own.",
+      "Whether Google's files download without an account at its Partner Marketing Hub is not established.",
+      "Four files for two stores in two languages. The credit line then credits Apple and the Apple logo too, and Google asks for a notice."] },
+  d: { name: "D · A card at the top", short: "D · A card at the top", set: { place: "top", heading: "off", words: "device" },
+    lede: "The boppin app introduced before anything else: its icon, a line on what it adds, and a button a store.",
+    pro: ["The one structure that says why to get the app, not only where.", "Hard to miss for a reader who came for something else."],
+    con: ["It makes the page behind the gear an advert first: “Open links in”, which the support page sends a reader to, starts lower by the card's height.",
+      "A new kind of block, a line of pitch to keep in two languages, and the page's only filled button.",
+      "Pointing at the boppin app elsewhere on boppin.de was ruled out of this map. This is the loudest way of doing it here."] }
+};
+const ORDER = ["a", "b", "c", "d"];
+const opts = Object.assign({ v: "b", who: "all", stores: "one", phone: "iphone", list: "folded", title: "settings", lang: "en",
+  theme: window.matchMedia && matchMedia("(prefers-color-scheme:dark)").matches ? "dark" : "light" }, VARIANTS.b.set);
+// What a switch can't change in a structure.
+const FIXED = { a: { heading: ["on"], place: ["top"] }, c: { words: ["device", "store", "badge"] }, d: { heading: ["on"] } };
+
+const stroke = (d, size, w) => '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="' + (w || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>";
+const I = { left: stroke('<path d="M15 5l-7 7 7 7"/>', 22), right: stroke('<path d="M9 5l7 7-7 7"/>', 18), down: stroke('<path d="M5 9l7 7 7-7"/>', 18), ext: stroke('<path d="M7 17L17 7M8 7h9v9"/>', 18), tick: stroke('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 20, 2.4) };
+const mark = (id) => '<svg class="ic ic-' + id + '" viewBox="0 0 24 24" fill="' + MARKS[id].fill + '" aria-hidden="true">' + MARKS[id].body + "</svg>";
+
+// The stores a reader sees: the public ones, and with "a phone, its own store" a phone only its own.
+function visible(reader, o) {
+  const pub = o.stores === "two" ? ["apple", "google"] : ["apple"];
+  return o.who === "own" && reader !== "desk" ? pub.filter((s) => STORES[s].phone === reader) : pub;
+}
+// A store's row: its name, and what stands at its right.
+function label(s, o, underHeading, lang) {
+  const S = STORES[s], L = lang || o.lang;
+  if (o.words === "badge") return [S.asBadge[L], ""];
+  if (o.words === "store") return [underHeading ? S.store : S.onStore[L], ""];
+  return [underHeading ? S.device : S.forDevice[L], S.store];
+}
+const row = (name, end, value, extra) => '<div class="row"' + (extra || "") + '><span class="nm">' + name + "</span>" + (value ? '<span class="val">' + value + "</span>" : "") + (end ? '<span class="end">' + end + "</span>" : "") + "</div>";
+const storeRow = (s, o, underHeading) => { const l = label(s, o, underHeading); return row(l[0], I.ext, l[1], ' data-m="store"'); };
+const badge = (s, lang) => { const b = STORES[s].badge[lang]; return '<span class="sbadge ' + s + '" role="img" aria-label="Stand-in for the ' + STORES[s].store + ' badge"><i></i><span><small>' + b[0] + "</small><b>" + b[1] + "</b></span></span>"; };
+function cardTitle(vis, o, lang) {
+  const L = lang || o.lang;
+  return o.words === "device" ? "boppin " + (L === "de" ? "für " : "for ") + vis.map((s) => STORES[s].device).join(TX[L].and) : TX[L].heading;
+}
+function block(vis, o) {
+  const T = TX[o.lang], headed = o.heading === "on";
+  if (o.v === "b") return (headed ? '<h2 class="lab">' + T.heading + "</h2>" : "") + '<div class="group">' + vis.map((s) => storeRow(s, o, headed)).join("") + "</div>";
+  if (o.v === "c") return '<div class="badges" data-m="store">' + (headed ? '<p class="lab">' + T.heading + "</p>" : "") + '<div class="brow">' + vis.map((s) => badge(s, o.lang)).join("") + "</div></div>";
+  return '<div class="appcard" data-m="store"><span class="icon">' + APP_ICON + "</span><h2>" + cardTitle(vis, o) + "</h2><p>" + T.pitch + '</p><div class="btns">' +
+    vis.map((s) => '<span class="btn">' + (o.words === "badge" ? STORES[s].asBadge[o.lang] : STORES[s].store) + I.ext + "</span>").join("") + "</div></div>";
+}
+function pageHtml(reader, o) {
+  const T = TX[o.lang], vis = o.v === "none" ? [] : visible(reader, o), open = o.list === "open";
+  const list = !open ? "" : '<div class="list">' + row(T.ask, "", "") + APPS.map((id) => '<div class="row' + (id === "spotify" ? " cur" : "") + '">' + mark(id) + '<span class="nm">' + APP_NAMES[id] + "</span>" + (id === "spotify" ? '<span class="tick">' + I.tick + "</span>" : "") + "</div>").join("") + "</div>";
+  const setting = '<div class="group fold' + (open ? " open" : "") + '"><div class="row sum" data-act="toggle" data-m="setting"><span class="nm">' + T.open + '</span><span class="val">Spotify</span><span class="end">' + I.down + "</span></div>" + list + "</div>";
+  const rows = o.v === "a" ? vis.map((s) => storeRow(s, o, false)).join("") : "";
+  const links = '<div class="group">' + (o.place !== "bottom" ? rows : "") + row(T.privacy, I.right, "", ' data-m="privacy"') + row(T.source, I.ext, "", ' data-m="source"') + (o.place === "bottom" ? rows : "") + "</div>";
+  const b = o.v === "a" || !vis.length ? "" : block(vis, o);
+  const parts = o.place === "top" ? b + setting + links : o.place === "middle" ? setting + b + links : setting + links + b;
+  return '<div class="set"><span class="rbtn" title="' + T.back + '">' + I.left + "</span><h1>" + TITLES[o.title][o.lang] + "</h1>" + parts + "</div>";
+}
+// T: where the page starts. fold: where the browser's own bar, or the screen, ends what is in view.
+const FR = { iphone: { W: 402, T: 54, B: 96, fold: 790, unit: "pt" }, android: { W: 411, T: 92, B: 32, fold: 890, unit: "dp" }, desk: { W: 1280, T: 0, B: 0, fold: 760, unit: "px" } };
+function screenHtml(reader, o, cls) {
+  const f = FR[reader];
+  const own = reader === "iphone" ? '<div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div><div class="p safari"><span>boppin.de</span></div><div class="p home"></div>' :
+    reader === "android" ? '<div class="p status"><span class="time">9:41</span><span class="island"></span><span class="batt"></span></div><div class="p cbar"><span>boppin.de/settings</span><i></i></div><div class="p home"></div>' : "";
+  return '<div class="screen bp ' + reader + " " + (cls || "") + '"><div class="view" style="padding:' + f.T + "px 0 " + f.B + 'px">' + pageHtml(reader, o) + "</div>" + own + "</div>";
+}
+function frame(reader, o, scale) {
+  const body = reader === "desk" ? '<div class="win"><div class="chrome"><i></i><i></i><i></i><span>boppin.de/settings</span></div>' + screenHtml(reader, o) + "</div>" : '<div class="phone-body">' + screenHtml(reader, o) + "</div>";
+  return '<div class="fw ' + reader + '" style="--s:' + scale + '">' + body + "</div>";
+}
+const cell = (html, cap, sub, cls) => '<div class="cell ' + (cls || "") + '">' + html + '<p class="cap"><b>' + cap + "</b>" + (sub || "") + "</p></div>";
+
+// Where the page's parts end, measured on a page drawn out of sight at full size.
+function measure(reader, o) {
+  const host = document.createElement("div");
+  host.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden";
+  host.innerHTML = screenHtml(reader, o);
+  document.body.appendChild(host);
+  const scr = host.firstElementChild, top = scr.getBoundingClientRect().top;
+  const edge = (sel, side) => { const els = [...scr.querySelectorAll(sel)]; return els.length ? Math[side === "top" ? "min" : "max"](...els.map((e) => e.getBoundingClientRect()[side] - top)) : null; };
+  const out = { store: edge('[data-m="store"]', "bottom"), setting: edge('[data-m="setting"]', "top"), privacy: edge('[data-m="privacy"]', "bottom"), end: edge(".set>*", "bottom") };
+  host.remove();
+  return out;
+}
+function against(y, reader) {
+  if (y === null) return "none";
+  const f = FR[reader], d = Math.round(y - f.fold);
+  return d <= 0 ? "in view, " + -d + " " + f.unit + " to spare" : '<span class="below">ends ' + d + " " + f.unit + " below the fold</span>";
+}
+const list = (items) => "<ul>" + items.map((i) => "<li>" + i + "</li>").join("") + "</ul>";
+const withSet = (v) => (v === opts.v ? opts : Object.assign({}, opts, { v: v }, VARIANTS[v].set));
+function describe(o) {
+  const place = o.v === "a" ? (o.place === "bottom" ? "last in the links' group" : "first in the links' group") : { top: "first on the page", middle: "after the setting", bottom: "last on the page" }[o.place];
+  const words = o.v === "c" ? "the stores' own" : { device: "name the phone", store: "name the store", badge: "as the badge says" }[o.words];
+  const heading = o.v === "a" ? "" : o.v === "d" ? "" : o.heading === "on" ? " Heading: “" + TX[o.lang].heading + "”." : " No heading.";
+  return "Place: " + place + ". Words: " + words + "." + heading + " " + (o.who === "all" ? "Everyone sees every public store's link." : "A phone sees its own store's link, a computer every public one.");
+}
+
+function render() {
+  document.documentElement.dataset.theme = opts.theme;
+  const V = VARIANTS[opts.v], phone = opts.phone;
+  document.getElementById("vname").textContent = V.short;
+  document.getElementById("now").innerHTML = '<div class="head"><h3>' + V.name + (V.rec ? '<span class="badge">recommended</span>' : "") + "</h3>" +
+    '<p class="lede">' + V.lede + " " + describe(opts) + "</p></div><div><h4>For</h4>" + list(V.pro) + "</div><div><h4>Against</h4>" + list(V.con) + "</div>";
+
+  const none = !visible(phone, opts).length;
+  document.getElementById("pages").innerHTML =
+    cell(frame(phone, opts, 0.8), READERS[phone], none ? "No store link: this phone's store has no public listing, and it sees only its own." : "") + cell(frame("desk", opts, 0.66), "A computer, 1280 × 760");
+  document.getElementById("real").innerHTML = ["lt", "dk"].map((look) =>
+    cell('<div class="real bp ' + look + '">' + pageHtml(phone, Object.assign({}, opts, { list: "folded" })) + "</div>", look === "lt" ? "Light" : "Dark", opts.v === "c" ? "The badges are stand-ins: black with a grey border in both looks, as Apple's black badge is." : "")).join("");
+
+  // The fold: today's page and this one, folded and unfolded, on the phone and in the window.
+  const cols = [[phone, "folded"], [phone, "open"], ["desk", "folded"], ["desk", "open"]];
+  const m = cols.map((c) => ({ reader: c[0], now: measure(c[0], Object.assign({}, opts, { list: c[1] })), today: measure(c[0], Object.assign({}, opts, { list: c[1], v: "none" })) }));
+  const line = (name, pick) => '<tr><th scope="row">' + name + "</th>" + m.map((x) => "<td>" + pick(x) + "</td>").join("") + "</tr>";
+  document.getElementById("facts").innerHTML = "<table><thead><tr><th></th><th>" + READERS[phone] + ", list folded</th><th>list unfolded</th><th>A computer, list folded</th><th>list unfolded</th></tr></thead><tbody>" +
+    line("The store links", (x) => against(x.now.store, x.reader)) +
+    line("“" + TX[opts.lang].privacy + "”", (x) => against(x.now.privacy, x.reader)) +
+    line("The same row on today's page", (x) => against(x.today.privacy, x.reader)) +
+    line("“" + TX[opts.lang].open + "” starts", (x) => Math.round(x.now.setting) + " " + FR[x.reader].unit + " down" + (Math.round(x.now.setting - x.today.setting) ? ", " + Math.round(x.now.setting - x.today.setting) + " lower than today" : ", as today")) +
+    line("The page is longer by", (x) => Math.round(x.now.end - x.today.end) + " " + FR[x.reader].unit) + "</tbody></table>";
+
+  document.getElementById("who").innerHTML = "<table><thead><tr><th>Reader</th><th>Sees</th><th>A tap on the App Store's</th><th>A tap on Google Play's</th></tr></thead><tbody>" + Object.keys(READERS).map((r) => {
+    const vis = visible(r, opts);
+    const tap = (s) => { if (!vis.includes(s)) return '<span class="pill none">not shown</span>' + (s === "google" && opts.stores === "one" ? "<small>No public listing yet.</small>" : ""); const t = STORES[s].opens[r]; return '<span class="pill ' + t[0] + '">' + t[1] + "</span><small>" + t[2] + "</small>"; };
+    return '<tr><th scope="row">' + READERS[r] + "</th><td>" + (vis.length ? vis.map((s) => STORES[s].store).join(", ") : '<span class="pill warn">no store link</span>') + "</td><td>" + tap("apple") + "</td><td>" + tap("google") + "</td></tr>";
+  }).join("") + "</tbody></table>";
+
+  document.getElementById("side").innerHTML = ORDER.map((v) => {
+    const o = withSet(v), at = measure(phone, o), un = measure(phone, Object.assign({}, o, { list: "open" }));
+    return cell(frame(phone, o, 0.5), '<button type="button" data-pick="' + v + '">' + VARIANTS[v].name + "</button>", "Store links, list folded: " + against(at.store, phone) + ". Unfolded: " + against(un.store, phone) + ".", v === opts.v ? "cur" : "");
+  }).join("");
+
+  // What the page says, in both languages.
+  const pub = opts.stores === "two" ? ["apple", "google"] : ["apple"], headed = opts.heading === "on", says = [];
+  const both = (name, f, note) => says.push([name, f("en"), f("de"), note || ""]);
+  if ((opts.v === "b" || opts.v === "c") && headed) both(opts.v === "b" ? "The group's heading" : "The line over the badges", (L) => TX[L].heading);
+  if (opts.v === "d") { both("The card's title", (L) => cardTitle(pub, opts, L)); both("The card's line", (L) => TX[L].pitch, "Its only job is to say why. The store listing's own first line would do as well."); }
+  pub.forEach((s) => {
+    const S = STORES[s];
+    if (opts.v === "c") both("The " + S.store + " badge", (L) => S.badge[L].join(" "), "The store's own words and translation: nothing of boppin's to keep. Read by a screen reader as the image's text.");
+    else if (opts.v === "d") both("The " + S.store + " button", (L) => (opts.words === "badge" ? S.asBadge[L] : S.store));
+    else both("The " + S.store + " row", (L) => { const l = label(s, opts, opts.v === "b" && headed, L); return l[0] + (l[1] ? " · " + l[1] : ""); }, "A screen reader says the row as one link.");
+    says.push([S.store + ": the address", "<code>" + S.address.en + "</code>", "<code>" + S.address.de + "</code>", s === "apple" ? "On an iPhone both open the reader's own storefront. Elsewhere the first shows Apple's United States page in English, the second the German one." : "One address for every country, in the browser's language. It answers 404 today."]);
+  });
+  const withBadge = opts.v === "c";
+  says.push(["Apple's credit line, on “Privacy policy and terms”",
+    (withBadge ? "Apple and the Apple logo are trademarks of Apple Inc., registered in the U.S. and other countries. " : "iPhone is a trademark of Apple Inc., registered in the U.S. and other countries. ") + "App Store is a service mark of Apple Inc., registered in the U.S. and other countries.",
+    (withBadge ? "Apple und das Apple-Logo sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. " : "iPhone ist eine Marke der Apple Inc., die in den USA und weiteren Ländern eingetragen ist. ") + "App Store ist eine Dienstleistungsmarke der Apple Inc., die in den USA und weiteren Ländern eingetragen ist.",
+    "Apple asks for it once on the site, for a plain row too. Put together from Apple's format; it also has to list the other Apple trademarks boppin.de names, such as Apple Music."]);
+  if (opts.stores === "two") says.push(["Google's notice", "Google Play is a trademark of Google LLC.", "Google Play ist eine Marke von Google LLC.",
+    withBadge ? "Google asks for a notice with the badge. Its own wording comes from its legal line generator, which could not be read: this line is a guess at it." : "Google's pages state no notice for a plain row. This line is a guess at its wording, should one be wanted."]);
+  document.getElementById("says").innerHTML = "<table><thead><tr><th></th><th>English</th><th>German</th></tr></thead><tbody>" + says.map((r) => '<tr><th scope="row">' + r[0] + (r[3] ? "<small>" + r[3] + "</small>" : "") + "</th><td>" + r[1] + "</td><td>" + r[2] + "</td></tr>").join("") + "</tbody></table>";
+
+  const fixed = FIXED[opts.v] || {};
+  document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.querySelectorAll("button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(opts[seg.dataset.opt] === b.dataset.v));
+    b.disabled = (fixed[seg.dataset.opt] || []).includes(b.dataset.v);
+  }));
+}
+
+function setVariant(v) {
+  Object.assign(opts, { v: v }, VARIANTS[v].set);
+  try { if (location.hash !== "#" + v) location.hash = v; } catch (err) {}
+  render();
+}
+const step = (by) => setVariant(ORDER[(ORDER.indexOf(opts.v) + by + ORDER.length) % ORDER.length]);
+document.getElementById("prev").addEventListener("click", () => step(-1));
+document.getElementById("next").addEventListener("click", () => step(1));
+document.querySelectorAll(".bar [data-opt]").forEach((seg) => seg.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  opts[seg.dataset.opt] = b.dataset.v;
+  render();
+}));
+document.addEventListener("click", (e) => {
+  const pick = e.target.closest("[data-pick]");
+  if (pick) return setVariant(pick.dataset.pick);
+  if (e.target.closest('[data-act="toggle"]')) { opts.list = opts.list === "open" ? "folded" : "open"; render(); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input,textarea,[contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+});
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VARIANTS[v] && v !== opts.v) setVariant(v); });
+const first = location.hash.slice(1);
+if (VARIANTS[first]) Object.assign(opts, { v: first }, VARIANTS[first].set);
+render();
+}
+</script>
+</body>
+</html>
