@@ -166,8 +166,8 @@ final class PrototypeSafariExtension: XCTestCase {
     }
 
     @MainActor func test3bScheme() {
-        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]), frames: 12)
-        fromChat("3b-scheme-2-after-an-open", page: song(["send": "location", "to": "\(scheme)?by=location-2"]), frames: 12)
+        fromChat("3b-scheme-1", page: song(["send": "location", "to": "\(scheme)?by=location-1"]), frames: 20)
+        fromChat("3b-scheme-2-after-an-open", page: song(["send": "location", "to": "\(scheme)?by=location-2"]), frames: 20)
     }
 
     /// A typed address and a link tapped on another site, against the link tapped in a chat above.
@@ -192,8 +192,9 @@ final class PrototypeSafariExtension: XCTestCase {
         mark("sheet: opening the page in Safari's sheet")
         window("4-sheet", before: 2, after: 20)
         button.tap()
-        burst("4-sheet-1", frames: 16, every: 0.5)
+        burst("4-sheet-1", frames: 30, every: 0.5)
         snap("4-sheet-2-end")
+        mark("sheet: the extension's line on the page", ["shown": "\(standIn.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'boppin'")).firstMatch.exists)"])
         tree("4-sheet-2-end", of: standIn)
         mark("sheet: ended", ["front": front()])
         endOthers()
@@ -239,9 +240,10 @@ final class PrototypeSafariExtension: XCTestCase {
         mark("\(name): tapping the link in the chat", ["page": page])
         window(name, before: 2, after: 24)
         link.tap()
+        // Safari launched cold took 18 s to load the page on the runner: the frames start once it is in front.
+        _ = XCUIApplication.safari.wait(for: .runningForeground, timeout: 20)
         if let tap {
             let safari = XCUIApplication.safari
-            _ = safari.wait(for: .runningForeground, timeout: 20)
             dismissSafarisFirstLaunch(safari)
             let onPage = safari.links[tap]
             if onPage.waitForExistence(timeout: 15) {
