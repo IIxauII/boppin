@@ -1,6 +1,6 @@
 # The version job of both boppin apps' release workflows (ios-release.yml, android-release.yml): whether the
-# newest main releases the app, and as which version and build number. It reads only and holds no key.
-# A called run's github context is its caller's, so the build number counts the calling workflow's runs.
+# newest main releases the app, and as which version. It reads only and holds no key: the build number is the
+# store's to give, and each app's workflow asks its store for it.
 name: Release Version
 
 on:
@@ -29,9 +29,6 @@ on:
       version:
         description: "The version to release, such as 0.4.1"
         value: ${{ jobs.version.outputs.version }}
-      build:
-        description: "The build number: the calling workflow's run number × 100 + the attempt"
-        value: ${{ jobs.version.outputs.build }}
       sha:
         description: "The commit of main the answer is for"
         value: ${{ jobs.version.outputs.sha }}
@@ -59,7 +56,6 @@ jobs:
     outputs:
       release: ${{ steps.version.outputs.release }}
       version: ${{ steps.version.outputs.version }}
-      build: ${{ steps.version.outputs.build }}
       sha: ${{ steps.version.outputs.sha }}
     steps:
       # The newest main, not the commit that started this run, with its history and tags.
@@ -147,14 +143,13 @@ jobs:
           fi
 
           if [ -n "$version" ]; then
-            build=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
-            printf 'release=true\nversion=%s\nbuild=%s\n' "$version" "$build" >> "$GITHUB_OUTPUT"
+            printf 'release=true\nversion=%s\n' "$version" >> "$GITHUB_OUTPUT"
             if [ -n "$VERSION_BY_HAND" ]; then
               version_from="set by hand; semantic-release's answer: $dry_run_answer"
             else
               version_from="from semantic-release; the last release is $last"
             fi
-            log_to_summary "**Releases $APP $version, build $build**, from $sha. Version $version_from. Build: run $GITHUB_RUN_NUMBER × 100 + attempt $GITHUB_RUN_ATTEMPT."
+            log_to_summary "**Releases $APP $version**, from $sha. Version $version_from."
           else
             echo "release=false" >> "$GITHUB_OUTPUT"
             log_to_summary "**No $APP release** at $sha: $dry_run_answer."

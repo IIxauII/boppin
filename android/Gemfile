@@ -1,7 +1,8 @@
-# fastlane for the Android Release workflow's upload job (../.github/workflows/android-release.yml) and the Android
-# Listing workflow (../.github/workflows/android-listing.yml) only: it uploads, and never builds. Gemfile.lock holds
-# every gem's version and checksum, so the jobs that hold Google's login run no gem they didn't run before. The same
-# fastlane and lock as ../ios/Gemfile; rewrite the lock with the Ruby and Bundler those jobs set up:
+# fastlane for the Android Release workflow's build-number and upload jobs (../.github/workflows/android-release.yml)
+# and the Android Listing workflow (../.github/workflows/android-listing.yml) only: it asks for the build number,
+# uploads, and never builds. Gemfile.lock holds every gem's version and checksum, so the jobs that hold Google's login
+# run no gem they didn't run before. The same fastlane and lock as ../ios/Gemfile; rewrite the lock with the Ruby and
+# Bundler those jobs set up:
 # `bundle lock --add-checksums --add-platform x86_64-linux`.
 source "https://rubygems.org"
 

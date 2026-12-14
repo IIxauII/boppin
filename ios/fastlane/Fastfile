@@ -1,5 +1,5 @@
-# The iOS Release workflow's upload job runs this (../../.github/workflows/ios-release.yml) with the App Store
-# Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
+# The iOS Release workflow's build-number and upload jobs run this (../../.github/workflows/ios-release.yml) with the
+# App Store Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
 # 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
 # only uploads and submits.
 default_platform(:ios)
@@ -89,6 +89,26 @@ def take_out_of_review(app, platform, version)
 end
 
 platform :ios do
+  # The build-number job: one past the highest build number App Store Connect lists for the app, written to the
+  # job's output. Every version's builds count, expired, invalid and still processing ones too: Apple refuses a
+  # number it has taken once.
+  lane :next_build do
+    app_store_connect_api_key
+    bundle_id = ENV.fetch("BUNDLE_ID")
+    app = Spaceship::ConnectAPI::App.find(bundle_id)
+    by_hand("make the app record for the bundle ID #{bundle_id} in App Store Connect.") unless app
+
+    taken = Spaceship::ConnectAPI::Build.all(app_id: app.id, includes: nil, limit: 200).map do |build|
+      Integer(build.version, 10)
+    rescue ArgumentError, TypeError
+      UI.user_error!("App Store Connect lists build \"#{build.version}\", which is no whole number")
+    end
+    highest = taken.max
+    build_number = (highest || 0) + 1
+    File.write(ENV.fetch("GITHUB_OUTPUT"), "build=#{build_number}\n", mode: "a")
+    say("Build #{build_number}: #{highest ? "one past #{highest}, the highest of the #{taken.size} builds App Store Connect lists" : 'App Store Connect lists no build yet'}.")
+  end
+
   # No notes for testers: the owner is the only one. Returns once Apple has processed the build, so the tag that
   # follows marks a build Apple took.
   lane :testers do
