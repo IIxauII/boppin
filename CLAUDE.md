@@ -19,6 +19,10 @@ Screenshots never go on `main`. They live on the orphan `screenshots` branch, on
 says how to add files without checking it out, and how to link them:
 `git show origin/screenshots:CLAUDE.md`.
 
+### DRY
+
+Always follow DRY principles.
+
 ### Rule cases
 
 `libs/<subject>/cases/` pins rules that boppin.de and the boppin apps share: each build's tests read the cases of the rules it follows.
