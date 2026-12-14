@@ -179,14 +179,14 @@ final class PrototypeWaysIn: XCTestCase {
 
     // MARK: - A control
 
-    @MainActor func test4Control() {
+    /// The three controls stay in Control Center for the tests after this one, which a run names with it.
+    @MainActor func test4aAddControls() {
         let app = XCUIApplication()
         app.launch()
         Thread.sleep(forTimeInterval: 6)
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
         let springboard = XCUIApplication.springboard
-
         var added: [String] = []
         for (index, control) in ["Proto open", "Proto forward", "Proto background"].enumerated() {
             if addControl(control, step: "4-control-add-\(index + 1)", in: springboard) {
@@ -196,53 +196,70 @@ final class PrototypeWaysIn: XCTestCase {
             }
         }
         mark("control: added", ["controls": added.joined(separator: ", ")])
-        guard !added.isEmpty else { return }
+    }
 
-        let presses: [(control: String, mode: String)] = [
-            ("Proto open", "standin"), ("Proto open", "maps"), ("Proto open", "web"),
-            ("Proto forward", "standin"), ("Proto forward", "confirm standin"), ("Proto forward", "stay"),
-            ("Proto forward", "read standin"), ("Proto background", "standin"),
-        ]
-        for (number, press) in presses.enumerated() where added.contains(press.control) {
-            let step = "4-control-press-\(number + 1)-\(press.control.replacingOccurrences(of: " ", with: "-"))-\(press.mode.replacingOccurrences(of: " ", with: "-"))"
-            if press.mode.contains("read") {
-                copy("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=control", in: XCUIApplication(bundleIdentifier: Self.standInID))
-            }
-            endOthers(keeping: "boppin")
-            setMode(press.mode)
-            openControlCenter(springboard)
-            Thread.sleep(forTimeInterval: 1.5)
-            let button = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", press.control)).firstMatch
-            guard button.waitForExistence(timeout: 5) else {
-                mark("control: \(press.control) isn't in Control Center")
-                snap("\(step)-0-not-found")
-                XCUIDevice.shared.press(.home)
-                continue
-            }
-            snap("\(step)-0-before")
-            mark("control: pressing \(press.control)", ["mode": press.mode])
-            button.tap()
-            burst("\(step)-1", frames: 10, every: 0.1)
-            Thread.sleep(forTimeInterval: 3)
-            snap("\(step)-2-after-3s")
-            tree(step, of: springboard)
-            for label in ["Allow Paste", "Continue", "Open"] {
-                let asked = springboard.buttons[label]
-                if asked.exists {
-                    mark("control: answered a question", ["button": label])
-                    asked.tap()
-                    Thread.sleep(forTimeInterval: 2)
-                    snap("\(step)-4-after-\(label.replacingOccurrences(of: " ", with: "-"))")
-                }
-            }
-            Thread.sleep(forTimeInterval: press.mode.contains("web") ? 12 : 3)
-            snap("\(step)-5-end")
-            mark("control: ended \(press.control)", ["mode": press.mode, "front": front()])
-            answerAlerts("\(step)-6-alert")
+    @MainActor func test4bOpenControl() {
+        press("Proto open", mode: "standin", step: "4b-1")
+        press("Proto open", mode: "maps", step: "4b-2")
+        press("Proto open", mode: "web", step: "4b-3")
+    }
+
+    @MainActor func test4cForwardControl() {
+        press("Proto forward", mode: "standin", step: "4c-1")
+        press("Proto forward", mode: "confirm standin", step: "4c-2")
+        press("Proto forward", mode: "stay", step: "4c-3")
+    }
+
+    @MainActor func test4dForwardControlReadsWhatWasCopied() {
+        copy("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=control", in: XCUIApplication(bundleIdentifier: Self.standInID))
+        press("Proto forward", mode: "read standin", step: "4d-1")
+    }
+
+    @MainActor func test4eBackgroundControl() {
+        copy("https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=background", in: XCUIApplication(bundleIdentifier: Self.standInID))
+        press("Proto background", mode: "standin", step: "4e-1")
+    }
+
+    /// Presses one control in Control Center with the helper's mode set, and takes what follows.
+    @MainActor private func press(_ control: String, mode: String, step number: String) {
+        let springboard = XCUIApplication.springboard
+        let step = "\(number)-\(control.replacingOccurrences(of: " ", with: "-"))-\(mode.replacingOccurrences(of: " ", with: "-"))"
+        endOthers(keeping: "boppin")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
+        setMode(mode)
+        openControlCenter(springboard)
+        let button = springboard.buttons[control]
+        guard button.waitForExistence(timeout: 5) else {
+            mark("control: \(control) isn't in Control Center")
+            snap("\(step)-0-not-found")
+            tree("\(step)-0-not-found", of: springboard)
             XCUIDevice.shared.press(.home)
-            Thread.sleep(forTimeInterval: 1.5)
+            return
         }
-        endOthers()
+        snap("\(step)-0-before")
+        mark("control: pressing \(control)", ["mode": mode, "the boppin app before": "\(XCUIApplication().state.rawValue) (1 not running, 3 in the background, 4 in front)"])
+        button.tap()
+        burst("\(step)-1", frames: 10, every: 0.1)
+        Thread.sleep(forTimeInterval: 2)
+        snap("\(step)-2-after-2s")
+        tree(step, of: springboard)
+        let asked = springboard.alerts.firstMatch.exists
+        for label in ["Allow Paste", "Continue", "Open"] {
+            let yes = springboard.buttons[label]
+            if yes.exists {
+                mark("control: answered a question", ["button": label])
+                yes.tap()
+                Thread.sleep(forTimeInterval: 2.5)
+                snap("\(step)-3-after-\(label.replacingOccurrences(of: " ", with: "-"))")
+            }
+        }
+        Thread.sleep(forTimeInterval: mode.contains("web") ? 12 : 3)
+        snap("\(step)-4-end")
+        mark("control: ended \(control)", ["mode": mode, "front": front(), "an alert stood after the press": "\(asked)"])
+        answerAlerts("\(step)-5-alert")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
     }
 
     /// Swipes down from the top right corner, as on an iPhone with no Home button.
@@ -257,35 +274,30 @@ final class PrototypeWaysIn: XCTestCase {
     /// from here: each step takes the screen and the elements, for the next run to find what this one missed.
     @MainActor private func addControl(_ control: String, step: String, in springboard: XCUIApplication) -> Bool {
         openControlCenter(springboard)
-        snap("\(step)-1-control-center")
-        if tapAny(["Edit Controls", "Edit", "Add Controls", "Add"], in: springboard, wait: 1.5) == nil {
-            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).press(forDuration: 1.5)
-        }
-        Thread.sleep(forTimeInterval: 1.5)
-        snap("\(step)-2-editing")
+        _ = tapAny(["Add Controls"], in: springboard, wait: 4)
+        Thread.sleep(forTimeInterval: 1)
         _ = tapAny(["Add a Control"], in: springboard, wait: 4)
-        Thread.sleep(forTimeInterval: 2.5)
-        snap("\(step)-3-gallery")
+        Thread.sleep(forTimeInterval: 1.5)
         let search = springboard.searchFields.firstMatch
         if search.waitForExistence(timeout: 4) {
             search.tap()
             search.typeText("Proto")
-            Thread.sleep(forTimeInterval: 2.5)
-            snap("\(step)-4-searched")
-            }
+            Thread.sleep(forTimeInterval: 2)
+            snap("\(step)-1-gallery")
+        }
         let found = tapAny([control], in: springboard, wait: 4) != nil
-        Thread.sleep(forTimeInterval: 2.5)
-        snap("\(step)-5-picked")
+        Thread.sleep(forTimeInterval: 2)
+        snap("\(step)-2-picked")
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 1)
         XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 1.5)
+        Thread.sleep(forTimeInterval: 1)
         return found
     }
 
     // MARK: - App Shortcuts and a person's own shortcut
 
-    @MainActor func test5Shortcuts() {
+    @MainActor func test5aAppShortcuts() {
         let app = XCUIApplication()
         app.launch()
         Thread.sleep(forTimeInterval: 6)
@@ -344,13 +356,23 @@ final class PrototypeWaysIn: XCTestCase {
             mark("shortcuts: ended \(run.0)", ["mode": run.1, "front": front()])
             answerAlerts("\(step)-5-alert")
         }
-
-        // A person's own shortcut: Get Clipboard, the boppin app's intent, Open URLs.
-        shortcuts.terminate()
         endOthers()
+    }
+
+    /// A person's own shortcut: Get Clipboard, the boppin app's intent, Open URLs.
+    @MainActor func test5bOwnShortcut() {
+        let app = XCUIApplication()
+        app.launch()
+        Thread.sleep(forTimeInterval: 4)
+        endOthers()
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
         shortcuts.launch()
-        _ = shortcuts.wait(for: .runningForeground, timeout: 60)
+        _ = shortcuts.wait(for: .runningForeground, timeout: 90)
         Thread.sleep(forTimeInterval: 3)
+        for _ in 1...3 {
+            guard tapAny(["Continue", "Not Now"], in: shortcuts, wait: 1.5) != nil else { break }
+            Thread.sleep(forTimeInterval: 2)
+        }
         let create = tapAny(["main.button.newshortcut", "New Shortcut"], in: shortcuts, wait: 5)
         mark("shortcuts: creating one", ["tapped": create ?? "nothing found"])
         Thread.sleep(forTimeInterval: 3)

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # PROTOTYPE for #386, never merged: what both of the workflow's jobs do once the products are in
-# $RUNNER_TEMP/DerivedData. Boots a simulator of iOS $MAJOR with every background service on (the intents, Shortcuts
-# and Control Center need them), installs the stand-in music app, records the screen, runs the tests in $ONLY and
-# halves the pictures.
+# $RUNNER_TEMP/DerivedData. Boots a simulator of iOS $MAJOR, installs the stand-in music app, runs the tests in $ONLY
+# and halves the pictures. The tests are stopped $BUDGET seconds into this script: a run that reached the job's 20
+# minutes saved nothing at all.
 set -euo pipefail
+
+took() { echo "$SECONDS s: $1" | tee -a "$OUT/timing.txt"; }
 
 xcodebuild -version | tee "$OUT/xcode.txt"
 xcrun simctl list runtimes -j > "$RUNNER_TEMP/runtimes.json"
@@ -15,8 +17,32 @@ runtime="$(jq -r --arg device "$DEVICE" --arg major "$MAJOR" \
 jq -r '.runtimes[] | select(.platform == "iOS") | "\(.name) \(.buildversion) available=\(.isAvailable)"' "$RUNNER_TEMP/runtimes.json" | tee "$OUT/runtimes.txt"
 echo "$runtime" | tee "$OUT/runtime.txt"
 udid="$(xcrun simctl create boppin-prototype "$DEVICE" "$runtime")"
+
+# As iOS Screens boots its simulator: without the background services ios/simulator-services-off.txt names, which
+# index, sync and draw on the runner's three cores. But for the ones an intent, a control, a shortcut, Maps or a
+# search may need, which stay on here.
+kept='chronod|linkd|liveactivitiesd|siri|assistant|intelligence|generativeexperiencesd|model|mlhostd|mlruntimed|mobileassetd|triald|searchd|searchtoold|spotlight|suggestd|proactive|parsec|Maps|maps|navd|geo|textunderstandingd|naturallanguaged|knowledgeconstructiond'
+store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
+mkdir -p "$store"
+chmod 700 "$store"
+{
+  echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
+  echo '<plist version="1.0">'
+  echo '<dict>'
+  grep -v -E "$kept" ios/simulator-services-off.txt | while read -r label; do
+    [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
+  done
+  echo '</dict>'
+  echo '</plist>'
+} > "$store/disabled.plist"
+plutil -lint "$store/disabled.plist"
+grep -v -E "$kept" ios/simulator-services-off.txt > "$OUT/services-off.txt"
+grep -E "$kept" ios/simulator-services-off.txt > "$OUT/services-kept-on.txt"
+
 xcrun simctl boot "$udid"
-xcrun simctl bootstatus "$udid" -b
+xcrun simctl bootstatus "$udid" -b > /dev/null
+took "the simulator has booted"
 xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
   --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
 xcrun simctl ui "$udid" appearance light
@@ -26,8 +52,9 @@ app="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name StandInMusic.app -ty
 [ -n "$app" ] || { echo "::error::No StandInMusic.app in the products"; exit 1; }
 xcrun simctl install "$udid" "$app"
 # Maps is the installed app that takes an https link: without this its first launch asks for the location.
-xcrun simctl privacy "$udid" grant location com.apple.Maps || true
+perl -e 'alarm 20; exec @ARGV' xcrun simctl privacy "$udid" grant location com.apple.Maps || true
 xcrun simctl listapps "$udid" | grep -E 'CFBundleIdentifier' | sort > "$OUT/apps.txt" || true
+took "the stand-in music app is installed"
 
 xctestrun="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name '*.xctestrun' | head -n 1)"
 [ -n "$xctestrun" ] || { echo "::error::No .xctestrun in the products"; exit 1; }
@@ -36,39 +63,59 @@ for test in $ONLY; do
   chosen+=("-only-testing:UITests/PrototypeWaysIn/$test")
 done
 
-# A recording of the whole run, for VIDEO=yes alone: ending and uploading its 110 MB took over a minute of the job's 20.
+# What the system says about the clipboard, opening links and the intents while the tests run, to a file of its own.
+xcrun simctl spawn "$udid" log stream --style compact \
+  --predicate 'process == "pasted" OR eventMessage CONTAINS[c] "standin-music" OR eventMessage CONTAINS[c] "OpenURLIntent" OR eventMessage CONTAINS[c] "ProtoDynamicIntent" OR eventMessage CONTAINS[c] "ProtoBackgroundIntent" OR eventMessage CONTAINS[c] "ProtoSendOnIntent" OR (eventMessage CONTAINS[c] "boppin" AND (eventMessage CONTAINS[c] "paste" OR eventMessage CONTAINS[c] "foreground" OR eventMessage CONTAINS[c] "openURL"))' \
+  > "$OUT/system-log.txt" 2>&1 &
+stream=$!
+
 video=""
 if [ "${VIDEO:-no}" = yes ]; then
   xcrun simctl io "$udid" recordVideo --codec=h264 --force "$OUT/screen.mov" > "$OUT/video.log" 2>&1 &
   video=$!
 fi
 
-status=0
 TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" \
   xcodebuild test-without-building \
   -xctestrun "$xctestrun" \
   -destination "id=$udid" \
   "${chosen[@]}" \
   -test-timeouts-enabled YES \
-  -default-test-execution-time-allowance 480 \
-  -maximum-test-execution-time-allowance 480 \
-  -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" > "$OUT/xcodebuild.log" 2>&1 || status=$?
+  -default-test-execution-time-allowance 300 \
+  -maximum-test-execution-time-allowance 300 \
+  -resultBundlePath "$RUNNER_TEMP/Prototype.xcresult" > "$OUT/xcodebuild.log" 2>&1 &
+tests=$!
+status=0
+while kill -0 "$tests" 2>/dev/null; do
+  if [ "$SECONDS" -ge "${BUDGET:-840}" ]; then
+    took "the tests are stopped: out of time"
+    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-840} s into the step, before the job's 20 minutes"
+    kill -INT "$tests" 2>/dev/null || true
+    sleep 5
+    kill -9 "$tests" 2>/dev/null || true
+    status=124
+    break
+  fi
+  sleep 5
+done
+[ "$status" -ne 0 ] || wait "$tests" || status=$?
+took "the tests have ended with $status"
 grep -E "Test Case|error:|Executed|TEST " "$OUT/xcodebuild.log" | tail -60 || true
 
+kill "$stream" 2>/dev/null || true
+pkill -f "log stream" 2>/dev/null || true
 if [ -n "$video" ]; then
   kill -INT "$video" 2>/dev/null || true
-  wait "$video" 2>/dev/null || true
+  sleep 10
+  kill -9 "$video" 2>/dev/null || true
 fi
+# No more than 3000 lines of the system's log, each cut at 500 characters.
+tail -n 3000 "$OUT/system-log.txt" | cut -c1-500 > "$OUT/system-log-end.txt" || true
+rm -f "$OUT/system-log.txt"
 
 # Half size: a picture is for looking at, and some two hundred of them are the artifact.
 find "$OUT/looked-at" -name '*.png' -print0 | xargs -0 -n 1 sips -Z 1311 > /dev/null 2>&1 || true
-# What the system logged about the clipboard and about opening links, to read why a step did what it did.
-perl -e 'alarm 40; exec @ARGV' xcrun simctl spawn "$udid" log show --last 15m --style compact \
-  --predicate 'process == "pasted" OR subsystem CONTAINS[c] "pasteboard" OR eventMessage CONTAINS[c] "pasteboard"' 2> /dev/null \
-  | tail -n 1500 | cut -c1-600 > "$OUT/log-clipboard.txt" || true
-perl -e 'alarm 40; exec @ARGV' xcrun simctl spawn "$udid" log show --last 15m --style compact \
-  --predicate 'eventMessage CONTAINS[c] "standin-music" OR eventMessage CONTAINS[c] "OpenURLIntent" OR eventMessage CONTAINS[c] "ProtoDynamicIntent" OR eventMessage CONTAINS[c] "ProtoBackgroundIntent" OR eventMessage CONTAINS[c] "boppin.controls"' 2> /dev/null \
-  | tail -n 1500 | cut -c1-600 > "$OUT/log-intents.txt" || true
+took "the pictures are halved"
 ls "$OUT/looked-at" | wc -l
-cat "$OUT/notes.jsonl" 2>/dev/null | tail -150 || true
+tail -n 150 "$OUT/notes.jsonl" 2>/dev/null || true
 exit "$status"
