@@ -22,6 +22,8 @@ udid="$(xcrun simctl create boppin-prototype "$DEVICE" "$runtime")"
 # index, sync and draw on the runner's three cores. But for the ones an intent, a control, a shortcut, Maps or a
 # search may need, which stay on here.
 kept='chronod|linkd|liveactivitiesd|siri|assistant|intelligence|generativeexperiencesd|model|mlhostd|mlruntimed|mobileassetd|triald|searchd|searchtoold|spotlight|suggestd|proactive|parsec|Maps|maps|navd|geo|textunderstandingd|naturallanguaged|knowledgeconstructiond'
+# SERVICES=on keeps every one of them on, to see whether a screen that stood empty is empty for want of one.
+[ "${SERVICES:-off}" != on ] || kept='.'
 store="/private/var/tmp/com.apple.CoreSimulator.SimDevice.$udid"
 mkdir -p "$store"
 chmod 700 "$store"
@@ -30,14 +32,14 @@ chmod 700 "$store"
   echo '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">'
   echo '<plist version="1.0">'
   echo '<dict>'
-  grep -v -E "$kept" ios/simulator-services-off.txt | while read -r label; do
+  { grep -v -E "$kept" ios/simulator-services-off.txt || true; } | while read -r label; do
     [ -z "$label" ] || printf '\t<key>%s</key>\n\t<true/>\n' "$label"
   done
   echo '</dict>'
   echo '</plist>'
 } > "$store/disabled.plist"
 plutil -lint "$store/disabled.plist"
-grep -v -E "$kept" ios/simulator-services-off.txt > "$OUT/services-off.txt"
+grep -v -E "$kept" ios/simulator-services-off.txt > "$OUT/services-off.txt" || true
 grep -E "$kept" ios/simulator-services-off.txt > "$OUT/services-kept-on.txt"
 
 xcrun simctl boot "$udid"
