@@ -18,9 +18,14 @@ struct ProtoClipboardScreen: View {
             Button("Probe") {
                 tell("probe: \(ProtoApp.probeClipboard())")
             }
+            // A moment after the tap: the read holds the main thread while iOS asks, and a UI test's tap that ends
+            // inside it waited a minute for the app to come back.
             Button("Read") {
-                reads += 1
-                tell("read \(reads): \(ProtoApp.readClipboard())")
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(1.5))
+                    reads += 1
+                    tell("read \(reads): \(ProtoApp.readClipboard())")
+                }
             }
             PasteButton(payloadType: String.self) { strings in
                 tell("paste button: \(strings.first ?? "nil")")

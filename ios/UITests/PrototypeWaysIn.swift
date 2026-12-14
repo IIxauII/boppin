@@ -108,11 +108,23 @@ final class PrototypeWaysIn: XCTestCase {
         window("3-copied-05-paste-button")
         mark("copied: the paste button was tapped", ["said": said(app)])
 
+        endOthers()
+    }
+
+    /// A no to the question, the read after that no, and the Paste from Other Apps setting.
+    @MainActor func test3bANoThenTheSetting() {
+        let standIn = XCUIApplication(bundleIdentifier: Self.standInID)
         // A link copied as plain text alone.
         copy("plain https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT?si=second", in: standIn)
-        app.activate()
-        _ = app.wait(for: .runningForeground, timeout: 15)
-        read(app, step: "06-read-of-a-plain-copy", answer: "Don")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_PROTO"] = "clipboard"
+        app.launch()
+        guard app.buttons["Read"].waitForExistence(timeout: 30) else {
+            mark("copied: the prototype's screen didn't show")
+            return
+        }
+        read(app, step: "06-read-of-a-plain-copy", answer: "Don", keepTree: true)
+        read(app, step: "06b-read-again-after-the-no", answer: "Don")
 
         app.buttons["Settings"].tap()
         let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
@@ -166,7 +178,7 @@ final class PrototypeWaysIn: XCTestCase {
     @MainActor private func read(_ app: XCUIApplication, step: String, answer: String, keepTree: Bool = false) {
         let springboard = XCUIApplication.springboard
         app.buttons["Read"].tap()
-        Thread.sleep(forTimeInterval: 2)
+        Thread.sleep(forTimeInterval: 3.5)
         snap("3-copied-\(step)-1-after-read")
         window("3-copied-\(step)")
         let wanted = NSPredicate(format: "label BEGINSWITH %@", answer)
