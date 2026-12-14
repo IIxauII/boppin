@@ -340,6 +340,14 @@ ${SHADES}
 .open-links[open] .folds{transform:rotate(180deg)}
 .open-links ul{margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .open-links li+li{border-top:1px solid var(--line)}
+/* The card for the boppin app ends the page: the icon beside its title and line, its store buttons sharing a line under them. */
+.app-card{margin-top:20px;padding:16px;border:1px solid var(--line-strong);border-radius:14px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:2px 14px;align-items:center}
+.app-card .icon{grid-row:1/span 2;display:block;width:56px;height:56px;border-radius:13px;border:1px solid var(--line-strong)}
+.app-card h2{align-self:end;font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.app-card p{align-self:start;font-size:15px;line-height:1.35;color:var(--muted)}
+.app-card .stores{grid-column:1/-1;display:flex;gap:8px;margin-top:12px}
+.app-card .btn{flex:1;padding:0 14px}
+.app-card .btn svg{flex:none}
 @media (min-width:880px){.settings{padding-top:40px}}
 
 .doc-wrap{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 24px}

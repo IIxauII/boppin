@@ -8,6 +8,7 @@
   "orList": { "builds": ["website"], "text": "{list} oder {last}" },
   "andList": { "builds": ["website"], "text": "{list} und {last}" },
   "boppinFor": { "builds": ["website"], "text": "boppin für {phones}" },
+  "boppinAppLine": { "builds": ["website"], "text": "Teile einen Song direkt aus deiner Musik-App." },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
   "pageMissingTitle": { "builds": ["worker"], "text": "404" },

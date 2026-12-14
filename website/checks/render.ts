@@ -7,6 +7,7 @@ import { suggestAnswer } from "../src/suggestions";
 import { songSearchWords, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { arrivalUrl, changeDecision } from "../src/saved-music-app";
 import { settingsPage } from "../src/settings";
+import { STORE_LISTINGS, type StoreListing } from "../src/contact";
 import { pasteFailedPage } from "../src/landing-route";
 import type { PasteAnswer } from "../src/paste-box";
 import { CATALOG, type MusicAppId, type MusicAppInfo } from "@boppin/catalog";
@@ -84,9 +85,9 @@ export function renderLanding(url: string): Promise<Fulfilment> {
   return fulfilment(landingPage(landingContext(new Request(url), new URL(url), SOURCE_MUSIC_APPS, { shows: "paste-box" })));
 }
 
-/** The Settings page for the browser's Saved music app cookie. */
-export function renderSettings(url: string, cookie: string | null): Promise<Fulfilment> {
-  return fulfilment(settingsPage(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } })));
+/** The Settings page for the browser's request headers (its cookie, user agent and languages), with these store listings. */
+export function renderSettings(url: string, headers: Record<string, string>, storeListings: readonly StoreListing[] = STORE_LISTINGS): Promise<Fulfilment> {
+  return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
 }
 
 /** A pick on Settings or a bop page's Stop auto-opening: the redirect, and the cookie it sets. */
