@@ -8,10 +8,25 @@ const ORIGIN = "https://boppin.test";
 const USER_AGENTS = {
   "Safari on an iPhone":
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
+  "Chrome on an iPhone":
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/137.0.7151.79 Mobile/15E148 Safari/604.1",
+  "an in-app browser on an iPhone":
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22F76 Instagram 385.0.0.25.84 (iPhone15,3; iOS 18_5; en_US; en; scale=3.00; 1290x2796; 731826390)",
+  "Safari on an iPad calling itself a Mac":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
+  "an iPad naming itself":
+    "Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1",
   "Chrome on Android":
     "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36",
+  "Samsung Internet on Android":
+    "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36",
+  "an Android tablet":
+    "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
   "Chrome on a computer":
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+  "Firefox on a computer": "Mozilla/5.0 (X11; Linux x86_64; rv:139.0) Gecko/20100101 Firefox/139.0",
+  "Safari on a Mac":
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
   "no user agent": null,
 } as const;
 
@@ -27,7 +42,7 @@ async function markdown(userAgent: string | null, listings: readonly StoreListin
 
 describe("the Settings page's markdown", () => {
   describe.each(Object.entries(USER_AGENTS))("for %s", (_, userAgent) => {
-    it("lists the App Store, today's one public store listing, after Source code", async () => {
+    it("lists the App Store, while it is the one public store listing, after Source code", async () => {
       expect(await markdown(userAgent, ONE_PUBLIC)).toMatch(
         /\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n\n## boppin for iPhone\n\n- \[App Store\]\(https:\/\/apps\.apple\.com\/app\/id6841894901\)\n$/,
       );
@@ -53,7 +68,7 @@ describe("the Settings page's markdown", () => {
 });
 
 describe("the store listings", () => {
-  it("are today the App Store, public, then Google Play, not public yet", () => {
+  it("are the App Store, public, then Google Play, not public yet", () => {
     expect(STORE_LISTINGS.map(({ name, phone, public: isPublic }) => ({ name, phone, public: isPublic }))).toEqual([
       { name: "App Store", phone: "iPhone", public: true },
       { name: "Google Play", phone: "Android", public: false },

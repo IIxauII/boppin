@@ -9,8 +9,7 @@ export type StoreListing = { name: string; phone: string; url: Record<Language, 
 
 /**
  * The App Store first, as Apple asks of a page that names other stores beside it. A listing shows only once it is
- * public: Google Play's goes public in a PR of its own, which also settles Google's notice on "Privacy policy and
- * terms". The App Store's plain address shows Apple's United States page on a computer, so a German reader gets
+ * public. The App Store's plain address shows Apple's United States page on a computer, so a German reader gets
  * Apple's German one; an iPhone opens either at the reader's own storefront.
  */
 export const STORE_LISTINGS: readonly StoreListing[] = [
