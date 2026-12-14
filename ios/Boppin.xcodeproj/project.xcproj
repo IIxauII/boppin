@@ -86,6 +86,41 @@
       ],
     }, {
       "kind": "folder",
+      "path": "PrototypeIntents",
+      "target-membership": [
+        "Boppin",
+        "ProtoControls",
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeControls",
+      "target-membership": [
+        "ProtoControls",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "ProtoControls",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
+      "path": "PrototypeStandIn",
+      "target-membership": [
+        "StandInMusic",
+      ],
+      "membership-exceptions": [
+        {
+          "target": "StandInMusic",
+          "exclusions": [
+            "Info.plist",
+          ],
+        },
+      ],
+    }, {
+      "kind": "folder",
       "path": "UITests",
       "target-membership": [
         "UITests",
@@ -98,6 +133,8 @@
         { "path": "<PRODUCTS>/Share.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/ShareLink.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
         { "path": "<PRODUCTS>/Open.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/ProtoControls.appex", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Boppin/copy/Embed Foundation Extensions", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/StandInMusic.app", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/UITests.xctest", "type": "wrapper.cfbundle", "index": false },
       ],
     },
@@ -112,6 +149,7 @@
         "Share",
         "ShareLink",
         "Open",
+        "ProtoControls",
       ],
       "build-phases": [
         "compile-sources",
@@ -205,6 +243,43 @@
         "SKIP_INSTALL": "YES",
       },
     }, {
+      "name": "ProtoControls",
+      "id": "B0BB1E000000000000000020",
+      "product": "Products/ProtoControls.appex",
+      "product-type": "app-extension",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "APPLICATION_EXTENSION_API_ONLY": "YES",
+        "INFOPLIST_FILE": "PrototypeControls/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(BOPPIN_BUNDLE_ID).controls",
+        "PRODUCT_NAME": "ProtoControls",
+        "SKIP_INSTALL": "YES",
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "DEBUG PROTO_WIDGET",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
+      "name": "StandInMusic",
+      "id": "B0BB1E000000000000000021",
+      "product": "Products/StandInMusic.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "INFOPLIST_FILE": "PrototypeStandIn/Info.plist",
+        "PRODUCT_BUNDLE_IDENTIFIER": "standin.music",
+        "PRODUCT_NAME": "StandInMusic",
+        "SWIFT_VERSION": "5.0",
+        "SWIFT_STRICT_CONCURRENCY": "minimal",
+      },
+    }, {
       "name": "UITests",
       "id": "B0BB1E000000000000000003",
       "product": "Products/UITests.xctest",
@@ -212,6 +287,7 @@
       "test-host-target": "Boppin",
       "dependencies": [
         "Boppin",
+        "StandInMusic",
       ],
       "build-phases": [
         "compile-sources",

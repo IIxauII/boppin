@@ -16,7 +16,9 @@ struct BoppinApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
-                if let shows = ShareCardForScreens.named {
+                if ProtoClipboardScreen.asked {
+                    ProtoClipboardScreen()
+                } else if let shows = ShareCardForScreens.named {
                     ShareCardForScreens(shows: shows)
                 } else {
                     PasteScreen(box: pasteBox)
