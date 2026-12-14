@@ -4,7 +4,7 @@ import Foundation
 /// screen, a hardware keyboard or none. Places are in points down from the screen's top.
 ///
 /// At rest the box sits at the bottom across the record's lower edge. A keyboard on the screen carries the box, whole,
-/// just above it, and the wordmark shrinks into the top row beside the Settings gear, or with the phone on its side
+/// just above it, and the wordmark shrinks into the top row beside the Settings button, or with the phone on its side
 /// hides with the top row. The record stays at its rest. The Suggestions, a Song search's note or a refusal's note
 /// get the room between the top row and the box, and scroll there where they don't fit. While a wait runs the
 /// wordmark is in the top row and the record in the middle of the screen, where the Bop page's sleeve will take it.
@@ -28,7 +28,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
     public enum Wordmark: Equatable, Sendable {
         /// Above the record.
         case rest
-        /// Beside the gear.
+        /// Beside the Settings button.
         case topRow
         case hidden
 
@@ -67,8 +67,8 @@ public struct PasteScreenLayout: Equatable, Sendable {
 
     /// The box at the default text size; it grows with the text.
     public static let boxHeight = 64.0
-    public static let gear = 44.0
-    /// The gear and a gap under it.
+    public static let settingsButton = 44.0
+    /// The Settings button and a gap under it.
     public static let topRowHeight = 56.0
     static let restGap = 12.0
     static let keyboardGap = 8.0
@@ -115,7 +115,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
 
         // Landscape keeps the box and a Suggestion in what the keyboard leaves.
         wordmark = keyboardUp ? (screen.width > screen.height ? .hidden : .topRow) : waiting ? .topRow : .rest
-        wordmarkCenter = screen.top + (wordmark == .rest ? Self.wordmarkAtRest : Self.gear / 2)
+        wordmarkCenter = screen.top + (wordmark == .rest ? Self.wordmarkAtRest : Self.settingsButton / 2)
         suggestionsTop = screen.top + (wordmark == .hidden ? Self.suggestionsGap : Self.topRowHeight)
         suggestionsBottom = boxBottom - Self.boxHeight - Self.suggestionsGap
         record = Self.record(on: screen)
