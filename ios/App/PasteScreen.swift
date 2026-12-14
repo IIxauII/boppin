@@ -2,14 +2,14 @@ import BoppinKit
 import SwiftUI
 
 /// The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the
-/// wordmark and the Settings gear. The keyboard's safe area carries the box, and the Suggestions, a Song search's note
-/// or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste's wait shows no words: the
+/// wordmark and the Settings button. The keyboard's safe area carries the box, and the Suggestions, a Song search's
+/// note or a refusal's note open above it; `PasteScreenLayout` says where each goes. A paste's wait shows no words: the
 /// keyboard drops, the box rests holding the paste greyed, the wordmark shrinks into the top row, the record rises to
 /// the middle of the screen and turns fast, and VoiceOver alone is told. It lands the Maker on the bop's Bop page,
 /// never Auto-opened, the record handed to its sleeve (`RecordHandOver`). A Claimed link's wait is the same, under the
 /// link's screen: the record rises above the push, and is handed to the Receiver's Bop page as it grows in that screen;
-/// a refusal closes the screen and the record flies back. The gear top-right opens Settings: the one way there, so the
-/// Bop page stays boppin.de's.
+/// a refusal closes the screen and the record flies back. The Settings button top-right opens Settings: the one way
+/// there, so the Bop page stays boppin.de's.
 struct PasteScreen: View {
     @Bindable var box: PasteBox
     /// Where the record is going and since when; it slides in from the right at launch as on boppin.de.
@@ -245,9 +245,9 @@ struct PasteScreen: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// The wordmark, at its rest above the record or small beside the gear, and the gear; both hidden with the phone
-    /// on its side while the keyboard is up. Over the corner, not in a toolbar: a toolbar gives the screen a
-    /// navigation bar, whose height pushes everything under it down.
+    /// The wordmark, at its rest above the record or small beside the Settings button, and the Settings button; both
+    /// hidden with the phone on its side while the keyboard is up. Over the corner, not in a toolbar: a toolbar gives
+    /// the screen a navigation bar, whose height pushes everything under it down.
     private func topRow(_ layout: PasteScreenLayout, screen: PasteScreenLayout.Screen, width: Double) -> some View {
         ZStack(alignment: .topTrailing) {
             Image("Wordmark")
@@ -266,15 +266,19 @@ struct PasteScreen: View {
                     settingsOpen.wrappedValue = true
                 } label: {
                     // The back button's size and glass: `.buttonStyle(.glass)` pads it to 57 pt.
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 20, weight: .medium))
+                    // The drawing's 24 pt box at 26 pt stands the faders about 20 pt tall in the circle.
+                    Image("Faders")
+                        .resizable()
+                        .frame(width: 26, height: 26)
                         .foregroundStyle(.primary)
-                        .frame(width: PasteScreenLayout.gear, height: PasteScreenLayout.gear)
+                        .frame(width: PasteScreenLayout.settingsButton, height: PasteScreenLayout.settingsButton)
                         .glassEffect(.regular.interactive(), in: .circle)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(Texts.settings))
-                .accessibilityShowsLargeContentViewer()
+                .accessibilityShowsLargeContentViewer {
+                    Label { Text(Texts.settings) } icon: { Image("Faders") }
+                }
                 .padding(.trailing, 16)
             }
         }

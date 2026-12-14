@@ -40,7 +40,21 @@ struct SettingsScreen: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        // No title in sight, as on boppin.de, whose heading only a screen reader hears. The principal item takes the
+        // title's place in the bar, holding nothing to see but a heading VoiceOver reads there; the title itself
+        // still names the screen in the back button's menu on Open links in.
         .navigationTitle(Text(Texts.settings))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel(Text(Texts.settings))
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         .task { await list.loadOnce() }
         .howToShare(isPresented: $howToShare)
     }

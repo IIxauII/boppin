@@ -14,6 +14,9 @@
   apps' marks (the Catalog) and the app icon (the record in `../website/public/favicon.svg`).
 - The wordmark in the asset catalog is a copy of `LOGO` in `../website/src/layout.ts`: a change there is
   copied here.
+- The faders in the asset catalog, the Settings button's drawing, are a copy of `FADERS` in
+  `../website/src/landing.ts`, its `currentColor` written as black, which a template image ignores: a change
+  there is copied here.
 - **What the Share entry, Share boppin link, Open in boppin or a screen does lives in BoppinKit**, where unit
   tests reach it; `App/` holds the boppin app's views, `Share/` only the Share entry's entry point and
   `ShareLink/` only Share boppin link's, each a subclass of BoppinKit's `ShareCardController`, which shows the

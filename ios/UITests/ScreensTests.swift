@@ -348,9 +348,9 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-more-apps", of: app)
     }
 
-    /// Settings from the Paste screen's gear: the Saved music app set there moves to the front of the Bop page's
-    /// music apps, and Ask each time clears it. A Screens run starts each launch with none saved (`BoppinApp`), so
-    /// the second Bop page is pasted in the same launch.
+    /// Settings from the Paste screen's Settings button: the Saved music app set there moves to the front of the Bop
+    /// page's music apps, and Ask each time clears it. A Screens run starts each launch with none saved
+    /// (`BoppinApp`), so the second Bop page is pasted in the same launch.
     @MainActor func testSettingsSetsAndClearsTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Settings is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
@@ -369,6 +369,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(openLinksIn.label.contains("Ask each time"), "a Saved music app before one was set: \(openLinksIn.label)")
         XCTAssertTrue(link("Privacy and terms", in: app).exists, "no Privacy and terms in Settings")
         XCTAssertTrue(link("Source code", in: app).exists, "no Source code in Settings")
+        XCTAssertTrue(app.navigationBars.descendants(matching: .any)["Settings"].exists, "VoiceOver isn't told it is on Settings")
         capture("settings", of: app)
 
         openOpenLinksIn(openLinksIn, in: app)
@@ -828,7 +829,7 @@ final class ScreensTests: XCTestCase {
 
     @MainActor private func openSettings(in app: XCUIApplication) {
         let settings = app.buttons["Settings"]
-        XCTAssertTrue(settings.appears(within: 5), "no Settings gear on the Paste screen")
+        XCTAssertTrue(settings.appears(within: 5), "no Settings button on the Paste screen")
         tap(settings, until: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Open links in'")).firstMatch)
     }
 
