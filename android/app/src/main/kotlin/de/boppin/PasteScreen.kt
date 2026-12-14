@@ -129,10 +129,10 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
 
 /**
  * The first screen: the Paste box at the bottom across the record's lower edge, in a thumb's reach, under the wordmark
- * and the Settings button. The box rides the keyboard, and the Suggestions, a Song search's note or a refusal's note open
- * above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
- * Auto-opened, and back returns to an empty box. The Settings button top-right opens Settings, as the Bop page's footer does. On
- * the first open the slides come first.
+ * and the Settings button. The box rides the keyboard, and the Suggestions, a Song search's note or a refusal's note
+ * open above it; [PasteScreenLayout] says where each goes. A paste lands the Maker on the bop's Bop page, never
+ * Auto-opened, and back returns to an empty box. The Settings button top-right opens Settings, as the Bop page's footer
+ * does. On the first open the slides come first.
  *
  * The record is the wait and then the Bop page's record ([RecordFlight]): it rises to wait in the middle, and the Bop
  * page arrives around it as it lands half out of the sleeve, where the page's own record takes over. It is drawn once,

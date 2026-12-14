@@ -208,8 +208,9 @@ private fun MusicAppsRefused(refusal: Refusal, tryAgain: () -> Unit) {
 }
 
 /**
- * A page of Settings: back and the title on top, then its rows, as wide as a phone's at most. A page whose title isn't
- * shown, as the one behind the Settings button, keeps it as its pane title, which TalkBack announces as it opens.
+ * A page of Settings: back on top, beside the title where it is shown, then its rows, as wide as a phone's at most. A
+ * page whose title isn't shown, as the one behind the Settings button, keeps it as its pane title, which TalkBack
+ * announces as it opens.
  */
 @Composable
 private fun SettingsPage(title: String, onBack: () -> Unit, titleShown: Boolean = true, rows: @Composable ColumnScope.() -> Unit) {
