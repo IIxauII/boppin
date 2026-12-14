@@ -5,7 +5,7 @@
 import { musicAppName } from "@boppin/catalog";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { readerLanguage } from "./accept";
-import { SOURCE_CODE } from "./contact";
+import { SOURCE_CODE, STORE_LISTINGS, type StoreListing } from "./contact";
 import { html, trusted, type SafeHtml } from "./html";
 import { pageResponse, SITE_NAME } from "./layout";
 import { mdLink, mdText } from "./markdown";
@@ -47,8 +47,26 @@ function body(view: SettingsView, language: Language): SafeHtml {
 </main>`;
 }
 
-/** The markdown stays English, as every page's does, and leaves the picks out: they only set a browser's cookie. */
-export function settingsPage(request: Request): Response {
+/** "boppin for iPhone", or for every phone of `listings`. */
+function boppinFor(listings: readonly StoreListing[], language: Language): string {
+  const texts = TEXTS[language];
+  const phones = listings.map((listing) => listing.phone);
+  const last = phones.pop() ?? "";
+  return texts.boppinFor({ phones: phones.length === 0 ? last : texts.andList({ list: phones.join(", "), last }) });
+}
+
+/** Every public store listing, for every reader: an agent reading the markdown poses as no phone. */
+function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
+  const shown = storeListings.filter((listing) => listing.public);
+  if (shown.length === 0) return [];
+  return [`## ${mdText(boppinFor(shown, "en"))}`, shown.map((listing) => `- ${mdLink(listing.name, listing.url.en)}`).join("\n")];
+}
+
+/**
+ * The markdown stays English, as every page's does, and leaves the picks out: they only set a browser's cookie.
+ * `storeListings` is an input, as the landing page's source music apps are, so a test can make one public.
+ */
+export function settingsPage(request: Request, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
   const language = readerLanguage(request.headers.get("Accept-Language"));
   const view = settingsDecision(request, readerCountry(request));
   const title = (texts: (typeof TEXTS)[Language]) => `${texts.settings} · ${SITE_NAME}`;
@@ -66,6 +84,7 @@ export function settingsPage(request: Request): Response {
         `${mdText(TEXTS.en.changeMenuLabel)}: ${mdText(view.savedMusicApp === null ? TEXTS.en.askEachTime : musicAppName(view.savedMusicApp))}`,
         mdLink(TEXTS.en.privacyTitle, `${origin}/privacy`),
         mdLink(TEXTS.en.sourceCode, SOURCE_CODE),
+        ...storesMarkdown(storeListings),
       ].join("\n\n"),
   });
 }

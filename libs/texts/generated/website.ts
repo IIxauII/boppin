@@ -9,6 +9,8 @@ export interface Texts {
   readonly convertSongLink: string;
   readonly landingDescription: (values: { musicApps: string }) => string;
   readonly orList: (values: { last: string; list: string }) => string;
+  readonly andList: (values: { last: string; list: string }) => string;
+  readonly boppinFor: (values: { phones: string }) => string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
   readonly musicAppNotAnswering: string;
@@ -85,6 +87,7 @@ export interface Texts {
   readonly privacyTermsHeading: string;
   readonly privacyTermsWhat: (values: { youtubeTerms: string }) => string;
   readonly privacyYoutubeTermsLink: string;
+  readonly privacyAppleCredit: string;
   readonly supportTitle: string;
   readonly supportDescription: string;
   readonly supportShareSheetHeading: string;
@@ -106,6 +109,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     convertSongLink: "Convert a song link",
     landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or search for a song, and get one short link that opens in every music app.",
     orList: (values) => values.list + " or " + values.last,
+    andList: (values) => values.list + " and " + values.last,
+    boppinFor: (values) => "boppin for " + values.phones,
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
@@ -182,6 +187,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyTermsHeading: "Terms",
     privacyTermsWhat: (values) => "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the " + values.youtubeTerms + ".",
     privacyYoutubeTermsLink: "YouTube Terms of Service",
+    privacyAppleCredit: "Apple Music and iPhone are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc., registered in the U.S. and other countries.",
     supportTitle: "Support",
     supportDescription: "Help with boppin, and how to reach it.",
     supportShareSheetHeading: "boppin isn't in the share sheet",
@@ -201,6 +207,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     convertSongLink: "Songlink umwandeln",
     landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     orList: (values) => values.list + " oder " + values.last,
+    andList: (values) => values.list + " und " + values.last,
+    boppinFor: (values) => "boppin für " + values.phones,
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",
@@ -277,6 +285,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyTermsHeading: "Nutzungsbedingungen",
     privacyTermsWhat: (values) => "boppin ist kostenlos und wird so bereitgestellt, wie es ist: Ein Link, den es findet, kann falsch sein oder nicht mehr funktionieren. Wenn du boppin nutzt, stimmst du diesen Bedingungen zu, und weil boppin die YouTube API Services nutzt, stimmst du zu, an die " + values.youtubeTerms + " gebunden zu sein.",
     privacyYoutubeTermsLink: "Nutzungsbedingungen von YouTube",
+    privacyAppleCredit: "Apple Music und iPhone sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc., die in den USA und weiteren Ländern eingetragen ist.",
     supportTitle: "Hilfe",
     supportDescription: "Hilfe zu boppin, und wie du boppin erreichst.",
     supportShareSheetHeading: "boppin fehlt im Teilen-Menü",

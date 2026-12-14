@@ -63,6 +63,7 @@ function body(language: Language): SafeHtml {
 
   <h2 id="terms">${t.privacyTermsHeading}</h2>
   <p>${withMarkup(t.privacyTermsWhat, { youtubeTerms: link("https://www.youtube.com/t/terms", t.privacyYoutubeTermsLink) })}</p>
+  <p>${t.privacyAppleCredit}</p>
 </main>
 <footer class="foot">
   ${wordmark(language)}
