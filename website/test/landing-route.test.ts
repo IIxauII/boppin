@@ -22,6 +22,12 @@ describe("landingRoute: GET /", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<form class="convert"');
   });
+
+  it("takes at most 2048 characters in the box without the page's script, and the script lifts that", async () => {
+    const page = await visit("/").text();
+    expect(page).toContain('maxlength="2048"');
+    expect(page).toContain('form.elements.url.removeAttribute("maxlength")');
+  });
 });
 
 describe("pasteFailedPage", () => {
