@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 export const addresses = (target) =>
   target === "firefox-android"
-    ? { senders: ["http://10.0.2.2:8787"], boppin: "http://localhost:8788", saved: "https://example.com/song/1?c=rule-direct" }
+    ? { senders: ["http://10.0.2.2"], boppin: "http://localhost:8788", saved: "https://example.com/song/1?c=rule-direct" }
     : { senders: ["https://open.sender.test", "https://play.second-sender.test"], boppin: "https://go.boppin-like.test", saved: "https://song.saved.test/song/1?c=rule-direct" };
 
 export const build = (target, out, direct) => {

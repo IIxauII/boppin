@@ -71,6 +71,7 @@ jobs:
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/firefox.apk" "https://archive.mozilla.org/pub/fenix/releases/$FIREFOX/android/$name"
           node tools/prototype-390/build.mjs firefox-android "$RUNNER_TEMP/extension"
           (cd "$RUNNER_TEMP/extension" && zip -q -r ../extension.xpi .)
+          curl -fsSL --retry 5 -o "$RUNNER_TEMP/nightly.apk" https://archive.mozilla.org/pub/fenix/nightly/2026/12/2026-12-14-21-56-36-fenix-164.0a1-android-x86_64/fenix-164.0a1.multi.android-x86_64.apk
 
       - name: Ready the emulator
         timeout-minutes: 14
@@ -86,8 +87,9 @@ jobs:
       - name: Drive it
         timeout-minutes: 40
         run: |
-          node tools/prototype-390/helper.mjs "$OUT" &
-          python3 -u tools/prototype-390/android/drive.py "$OUT" "$CASES" "$RUNNER_TEMP/extension.xpi"
+          sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80
+          PORT_80=1 XPI="$RUNNER_TEMP/extension.xpi" node tools/prototype-390/helper.mjs "$OUT" &
+          python3 -u tools/prototype-390/android/drive.py "$OUT" "$CASES" "$RUNNER_TEMP/extension.xpi" "$RUNNER_TEMP/nightly.apk"
 
       - name: Save what was seen
         if: always()

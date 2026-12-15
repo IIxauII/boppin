@@ -63,6 +63,9 @@ export const startHelper = (out, certificates, link = (c) => "https://song.saved
         keep({ who: "boppin.de stand-in", what: saved ? "answers 302" : "shows the Bop page", c: at, cookie: saved ?? "none" });
         return saved ? send(302, "", { Location: link(at) }) : send(200, page("boppin.de stand-in", "Bop page", "<h1>The boppin.de stand-in's Bop page</h1><p>No Saved music app here yet.", "#ffd9a8"));
       }
+      case "/boppin.xpi":
+        response.writeHead(200, { "Content-Type": "application/x-xpinstall" });
+        return response.end(readFileSync(process.env.XPI));
       case "/settings":
         return send(200, page("boppin.de stand-in", "Settings", "<h1>The boppin.de stand-in: Saved music app picked</h1>", "#ffd9a8"), { "Set-Cookie": "saved-music-app=saved; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax" });
       case "/api": {
@@ -78,6 +81,8 @@ export const startHelper = (out, certificates, link = (c) => "https://song.saved
     }
   };
   for (const port of [8787, 8788]) createServer(serve).listen(port);
+  // Firefox's match patterns take no port, so the emulator's pages are on 80.
+  if (process.env.PORT_80) createServer(serve).listen(80);
   if (certificates) createSecure({ key: readFileSync(join(certificates, "key.pem")), cert: readFileSync(join(certificates, "cert.pem")) }, serve).listen(443);
   return { notes, keep };
 };

@@ -8,7 +8,8 @@ const c = asked.get("c") ?? "";
 
 const note = (what, more = {}) => {
   const items = new URLSearchParams({ who: "content script", what, c, ms: String(Date.now()), ...more });
-  fetch(location.origin + "/note?" + items, { keepalive: true, mode: "no-cors" }).catch(() => {});
+  // Firefox holds a content script's own fetch back; the page's does the same here.
+  (globalThis.content?.fetch ?? fetch)(location.origin + "/note?" + items, { keepalive: true, mode: "no-cors" }).catch(() => {});
 };
 
 const link = async () => {

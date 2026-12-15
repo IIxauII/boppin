@@ -11,7 +11,7 @@ from emulator import *  # noqa: F403
 XPI = Path(sys.argv[3])
 FIREFOX = "org.mozilla.firefox"
 NOTES = OUT / "notes.jsonl"
-SENDER = "http://10.0.2.2:8787"
+SENDER = "http://10.0.2.2"
 BOPPIN = "http://localhost:8788"
 
 
@@ -66,6 +66,19 @@ def heard(c):
     return [n for n in map(json.loads, NOTES.read_text().splitlines()) if n.get("c") == c]
 
 
+def welcome(c):
+    """Firefox's own first screens, answered with the least."""
+    for i in range(12):
+        nodes = c.look(f"3-welcome-{i}")
+        c.picture(f"3-welcome-{i}")
+        node = next((n for n in (find(nodes, w) for w in (r"^OK$", r"(?i)^(not now|skip|no thanks|maybe later)$", r"(?i)^(continue|save and continue|start browsing|save and start browsing|get started|done|close|got it)$")) if n), None)
+        c.facts.setdefault("welcome", []).append(label(node) if node else [label(n)[:40] for n in nodes if label(n) and "systemui" not in n["pkg"]][:12])
+        if not node:
+            return
+        tap(node)
+        time.sleep(2.5)
+
+
 def setup():
     sh("settings put global hide_error_dialogs 1")
     sh("settings put system screen_off_timeout 1800000")
@@ -96,6 +109,7 @@ def setup():
         # The rest is driven from outside, with no remote session open.
         firefox.send("WebDriver:DeleteSession")
         firefox.socket.close()
+        welcome(c)
     print(sh("pm list packages -f org.mozilla"), sh(f"dumpsys package {FIREFOX} | grep version"))
 
 
@@ -178,7 +192,7 @@ def settings_screen():
     with Case("settings") as at:
         sh(f"am start -W -n {FIREFOX}/org.mozilla.fenix.HomeActivity")
         time.sleep(3)
-        for i, word in enumerate([r"(?i)^(more options|menu|main menu)$|^Menu", r"(?i)^settings$"]):
+        for i, word in enumerate([r"(?i)more options|^(main )?menu|^highlighted", r"(?i)^settings$"]):
             node, nodes = wait_to_find(word, 8)
             at.look(f"1-{i}")
             at.picture(f"1-{i}")
@@ -195,6 +209,12 @@ def settings_screen():
                 time.sleep(2)
                 at.look("3-open-links")
                 at.picture("3-open-links")
+                always, _ = wait_to_find(r"(?i)^always", 4)
+                tap(always)
+                time.sleep(1)
+                at.look("4-always")
+                at.picture("4-always")
+                key("KEYCODE_HOME")
                 return
             sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 3} 500")
             time.sleep(1)
@@ -226,3 +246,37 @@ case("chat-tab-own", "/track/1", {"how": "own", "wait": 1500}, button="^Open in 
 case("chat-tab-rule-boppin", "/bounced/1", {"wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
 case("song-link-itself", song("song-link-itself"))
 settings_screen()
+# With Firefox's own setting on Always, which a person has to change themselves.
+case("always-known-start", "/track/1", known("always-known-start"))
+case("always-own-start", "/track/1", {"how": "own", "wait": 1500}, wait=9)
+case("always-own-tabs", "/track/1", {"how": "own", "wait": 1500, "by": "tabs"}, wait=9)
+case("always-content-boppin", "/track/1", {"how": "via-boppin", "wait": 1500}, wait=9)
+case("always-scheme-content", "/track/1", known("always-scheme-content", "standin-music://song/8"))
+
+
+def install_prompt():
+    """What a person is asked when they add the extension: in Firefox Nightly, which can take an unsigned one."""
+    if not ONLY.search("install-prompt") or len(sys.argv) < 5:
+        return
+    nightly = "org.mozilla.fenix"
+    with Case("install-prompt") as at:
+        print(run(["adb", "install", "-r", "-g", sys.argv[4]], 180))
+        config = OUT / "nightly.yaml"
+        config.write_text("args: []\nprefs:\n  xpinstall.signatures.required: false\n  extensions.langpacks.signatures.required: false\n")
+        run(["adb", "push", str(config), f"/data/local/tmp/{nightly}-geckoview-config.yaml"])
+        sh(f"am set-debug-app --persistent {nightly}")
+        sh(f"am start -W -a android.intent.action.VIEW -d {SENDER}/track/1 -p {nightly}")
+        time.sleep(12)
+        welcome(at)
+        sh(f"am start -W -a android.intent.action.VIEW -d {SENDER}/boppin.xpi -p {nightly}")
+        for i in range(5):
+            time.sleep(4)
+            nodes = at.look(f"5-asked-{i}")
+            at.picture(f"5-asked-{i}")
+            node = find(nodes, r"(?i)^(continue to installation|allow|add|ok)$")
+            at.facts.setdefault("asked", []).append([label(n) for n in nodes if label(n) and "systemui" not in n["pkg"]][:30])
+            if node:
+                tap(node)
+
+
+install_prompt()

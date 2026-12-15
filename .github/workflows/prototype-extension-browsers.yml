@@ -5,6 +5,7 @@ name: Prototype extension browsers
 on:
   push:
     branches: [worktree-prototype-extension-browsers-390]
+    paths: [tools/prototype-390/desktop.mjs, tools/prototype-390/safari.mjs, tools/prototype-390/ui.ps1, tools/prototype-390/ax.swift]
 
 permissions:
   contents: read
