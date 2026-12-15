@@ -6,7 +6,7 @@ import { refusalText } from "../src/refusal-text";
 interface SentenceCase {
   builds: string[];
   code: string;
-  values: Record<string, string>;
+  values: Partial<Record<string, string>>;
   pasteInstead: { kind: string; musicApps: { id: string; name: string }[] } | null;
   en: string;
   de: string;
@@ -14,7 +14,7 @@ interface SentenceCase {
 
 const cases = (refusalSentences.cases as SentenceCase[]).filter(({ builds }) => builds.includes("worker"));
 
-function refusal(code: string, values: Record<string, string> = {}): Refusal {
+function refusal(code: string, values: Partial<Record<string, string>> = {}): Refusal {
   return new Refusal({ code, values } as RefusalFacts);
 }
 
