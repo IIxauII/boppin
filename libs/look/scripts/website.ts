@@ -1,6 +1,7 @@
 // boppin.de's look: website/src/look.ts, a module of plain values, as the website imports no library its
 // package.json doesn't declare.
 import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { RULES } from "../src/rules.ts";
 import type { Rgba, Value } from "../src/values.ts";
 import { about, camelToKebab, doc, header } from "./common.ts";
 
@@ -62,6 +63,7 @@ export function websiteLook(): string {
     "",
     ...values("MEASURES", "Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window.", MEASURES),
     ...values("TIMES", "Times in milliseconds.", TIMES),
+    ...values("RULES", "The numbers the rule cases pin: times in milliseconds, turns a minute.", RULES),
     ...doc("The turning record: fractions of its radius unless a value says otherwise.", "", "/**"),
     "export const RECORD = {",
     ...doc("Where the grooves show: plain vinyl inside fadeIn, grooves from from to to, plain again after fadeOut.", "  ", "/**"),

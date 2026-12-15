@@ -1,3 +1,5 @@
+import { RULES } from "./look";
+
 // The wait's rule, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/the-wait.json`.
 
 interface WaitInputs {
@@ -123,7 +125,7 @@ export function waitRules(inputs: WaitInputs): WaitRules {
   return rules;
 }
 
-const INPUTS: WaitInputs = { takingAWhileMs: 2000, giveUpMs: 10_000 };
+const INPUTS: WaitInputs = { takingAWhileMs: RULES.takingAWhile, giveUpMs: RULES.giveUp };
 
 export const WAIT_RULES = waitRules(INPUTS);
 

@@ -2,8 +2,8 @@
 // written into each build by `mise run //libs/look:write`, and `mise run check` fails until it is.
 //
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
-// with why; every other value is the same in all three. The waits themselves (the give-up, takingAWhile,
-// Auto-open's, Live links', how fast the record turns) are the rule cases' in libs/*/cases/, not here.
+// with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
+// limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
 import { black, differs, hex, over, white, type Colour, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
 
 const length = (about: string, value: Value["value"]): Value => ({ kind: "length", about, value });
@@ -140,6 +140,8 @@ export const MEASURES = {
   tryAgain: length("Try again's height, wherever it shows.", 48),
   tryAgainGap: length("Between a note's words and Try again.", 12),
   tryAgainText: text("Try again's words.", 15),
+  tryAgainEdge: length("Try again's edge.", 1),
+  tryAgainPaddingHorizontal: length("Beside Try again's words.", 20),
   buttonRadius: length("A button's corners: Try again, the Share card's buttons.", 12),
 
   // The Bop page.
@@ -211,6 +213,12 @@ export const MEASURES = {
   copiedAboveCopy: length("Copied over Copy: from Copy's top.", 8),
   copiedRise: length("How far Copied rises as it shows.", 6),
 
+  // The first-open slides.
+  slideStepMark: length(
+    "A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the Android boppin app alone, as the iOS boppin app's slides show no steps.",
+    44,
+  ),
+
   // The Share card, in the boppin apps alone.
   shareCardCorner: length("The Share card's corners.", 38),
   shareCardMost: length("The Share card at its widest.", 520),
@@ -256,9 +264,6 @@ export const TIMES = {
   ),
   landingBounce: time("The record's bounce as it lands: a little further into the sleeve and back out.", 650),
   realLinkFade: time("A real link's mark fading in where its search link's was.", 300),
-  sleeveCoverTries: count("How many times the sleeve's cover is tried.", 2),
-  sleeveCoverApart: time("Between two tries of the sleeve's cover.", 2000),
-  suggestionCoverTries: count("How many times a Suggestion's cover is tried.", 1),
   suggestionsPause: time("After the last letter typed, before the Suggestions are asked for.", 300),
   copied: time("How long Copied shows.", 1600),
   copiedIn: time("Copied rising as it shows.", 200),

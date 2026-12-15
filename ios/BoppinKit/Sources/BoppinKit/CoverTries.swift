@@ -17,8 +17,8 @@ public enum CoverTries {
 
     public static func tries(_ place: Place) -> Int {
         switch place {
-        case .suggestion: Look.Times.suggestionCoverTries
-        case .sleeve: Look.Times.sleeveCoverTries
+        case .suggestion: Look.Rules.suggestionCoverTries
+        case .sleeve: Look.Rules.sleeveCoverTries
         }
     }
 
@@ -40,7 +40,7 @@ public enum CoverTries {
         for attempt in 0..<tries(place) {
             if attempt > 0 {
                 do {
-                    try await sleep(.seconds(Look.Times.sleeveCoverApart))
+                    try await sleep(.seconds(Look.Rules.sleeveCoverApart))
                 } catch {
                     return nil
                 }

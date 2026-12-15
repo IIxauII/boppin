@@ -1,4 +1,4 @@
-import { LOOK_LOCK_MS } from "@boppin/bop";
+import { RULES } from "./look";
 
 // Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
 
@@ -68,8 +68,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
 // shape. test/catalog.test.ts holds every Catalog id to it.
 export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
 
-// Later than autoOpenMs, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
-const INPUTS: RuleInputs = { listenMs: LOOK_LOCK_MS, autoOpenMs: 10 * 1000, musicAppId: MUSIC_APP_ID_PATTERN };
+const INPUTS: RuleInputs = { listenMs: RULES.liveLinksFor, autoOpenMs: RULES.autoOpenWithin, musicAppId: MUSIC_APP_ID_PATTERN };
 
 export const BOP_PAGE_RULES = bopPageRules(INPUTS);
 

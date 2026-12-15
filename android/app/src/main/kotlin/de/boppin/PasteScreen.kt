@@ -745,13 +745,13 @@ private fun RefusalNote(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> 
 }
 
 @Composable
-private fun TryAgainButton(tryAgain: () -> Unit, modifier: Modifier = Modifier) {
+fun TryAgainButton(tryAgain: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Look.Colours.current
     OutlinedButton(
         onClick = tryAgain,
         shape = RoundedCornerShape(Look.Measures.buttonRadius),
-        border = BorderStroke(1.dp, colours.tryAgainEdge),
-        contentPadding = PaddingValues(horizontal = 20.dp),
+        border = BorderStroke(Look.Measures.tryAgainEdge, colours.tryAgainEdge),
+        contentPadding = PaddingValues(horizontal = Look.Measures.tryAgainPaddingHorizontal),
         modifier = modifier.heightIn(min = Look.Measures.tryAgain).testTag("try-again"),
     ) {
         Text(stringResource(R.string.tryAgain), color = colours.fg, fontSize = Look.Measures.tryAgainText, fontWeight = FontWeight.Medium)

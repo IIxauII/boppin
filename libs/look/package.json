@@ -6,7 +6,8 @@
   "type": "module",
   "description": "boppin's look in one file: colours, measures, times, the drawn record and the paper grain, and the script that writes them into boppin.de and both boppin apps.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./rules": "./src/rules.ts"
   },
   "scripts": {
     "test": "vitest run",

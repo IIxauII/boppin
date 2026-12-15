@@ -15,7 +15,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 
 /** A real link a look found, as the Live links socket sends it: the music app by `id`, as a bop names it. */
@@ -92,8 +92,7 @@ class LiveLinks(bop: Bop) {
     }
 
     companion object {
-        /** A paste's request lives up to 30 s after its answer, and the look's lock a little longer (`LOOK_LOCK_MS` in `../libs/bop/src/live-links.ts`). */
-        val LISTEN_FOR: Duration = 35.seconds
+        val LISTEN_FOR: Duration = Look.Rules.liveLinksFor.milliseconds
     }
 }
 

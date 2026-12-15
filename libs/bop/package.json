@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@boppin/catalog": "workspace:*"
+    "@boppin/catalog": "workspace:*",
+    "@boppin/look": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

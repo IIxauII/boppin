@@ -74,7 +74,7 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                         key(song.link) {
                             SuggestionRow(onClick = { pick(song) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
                                 // Tried once: the empty sleeve while it loads, the drawn record with none or after a failure.
-                                Sleeve(coverLoad(song.cover, Look.Times.suggestionCoverTries, ROW_COVER_PIXELS), Modifier.size(Look.Measures.suggestionCover))
+                                Sleeve(coverLoad(song.cover, Look.Rules.suggestionCoverTries, ROW_COVER_PIXELS), Modifier.size(Look.Measures.suggestionCover))
                                 RowText(song.title, song.artist, song.album)
                             }
                         }

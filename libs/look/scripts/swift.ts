@@ -1,5 +1,6 @@
 // The iOS boppin app's look: ios/BoppinKit/Sources/BoppinKit/Look.swift, in BoppinKit so the Share card has it too.
 import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { RULES } from "../src/rules.ts";
 import type { Rgba, Value } from "../src/values.ts";
 import { about, doc, header } from "./common.ts";
 
@@ -66,6 +67,11 @@ export function swiftLook(): string {
     "    /// Times in seconds.",
     "    public enum Times {",
     ...constants(TIMES, "        "),
+    "    }",
+    "",
+    "    /// The numbers the rule cases pin: times in seconds, turns a minute.",
+    "    public enum Rules {",
+    ...constants(RULES, "        "),
     "    }",
     "",
     "    /// The turning record: fractions of its radius unless a value says otherwise.",

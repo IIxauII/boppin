@@ -2,12 +2,10 @@ package de.boppin
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,14 +18,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -241,17 +237,7 @@ private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -
         if (saysWhy) {
             Text(Texts.says(refusal, LocalResources.current), fontSize = Look.Measures.noteText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-        if (tryAgain != null) {
-            OutlinedButton(
-                onClick = tryAgain,
-                shape = RoundedCornerShape(Look.Measures.buttonRadius),
-                border = BorderStroke(1.dp, Look.Colours.current.tryAgainEdge),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                modifier = Modifier.heightIn(min = Look.Measures.tryAgain),
-            ) {
-                Text(stringResource(R.string.tryAgain), color = MaterialTheme.colorScheme.onBackground, fontSize = Look.Measures.tryAgainText, fontWeight = FontWeight.Medium)
-            }
-        }
+        if (tryAgain != null) TryAgainButton(tryAgain)
     }
 }
 

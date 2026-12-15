@@ -19,6 +19,7 @@
   "dependencies": {
     "@boppin/bop": "workspace:*",
     "@boppin/catalog": "workspace:*",
+    "@boppin/look": "workspace:*",
     "@boppin/texts": "workspace:*"
   },
   "devDependencies": {

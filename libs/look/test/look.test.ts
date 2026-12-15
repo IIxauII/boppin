@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COLOURS, EMPTY_SLEEVE, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
-import { contrast, over } from "../src/values.ts";
+import { RULES } from "../src/rules.ts";
+import { contrast, over, type Value } from "../src/values.ts";
 
 describe("the artist on the highlighted Suggestion", () => {
   // The row is fillStrong over the page; the grain under it is left out, as a contrast check leaves it out.
@@ -18,7 +19,7 @@ describe("the artist on the highlighted Suggestion", () => {
 });
 
 it("gives every value that differs on purpose a why and a number for each boppin app", () => {
-  for (const [name, value] of Object.entries({ ...MEASURES, ...TIMES, ...RECORD.values, ...EMPTY_SLEEVE })) {
+  for (const [name, value] of Object.entries({ ...MEASURES, ...TIMES, ...RULES, ...RECORD.values, ...EMPTY_SLEEVE }) as [string, Value][]) {
     if (typeof value.value === "number") continue;
     expect(value.value.why, name).not.toBe("");
     expect(typeof value.value.ios, name).toBe("number");
@@ -37,7 +38,7 @@ it("names a colour for every role", () => {
 const KEYWORDS = ["as", "break", "case", "class", "default", "do", "else", "for", "fun", "if", "in", "is", "object", "operator", "return", "self", "super", "switch", "throw", "try", "type", "typealias", "val", "var", "when", "while"];
 
 it("names nothing as Swift or Kotlin can't", () => {
-  const names = Object.keys({ ...COLOURS, ...ROLES, ...MEASURES, ...TIMES, ...RECORD.values, ...EMPTY_SLEEVE });
+  const names = Object.keys({ ...COLOURS, ...ROLES, ...MEASURES, ...TIMES, ...RULES, ...RECORD.values, ...EMPTY_SLEEVE });
   for (const name of names) {
     expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/);
     expect(KEYWORDS).not.toContain(name);

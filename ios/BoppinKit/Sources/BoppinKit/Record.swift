@@ -54,9 +54,9 @@ public struct Dust: Equatable, Sendable {
 /// a frame.
 public final class Turntable {
     /// In turns a minute.
-    public static let idle = 2.0
-    public static let playing = 16.0
-    public static let waiting = 25.0
+    public static let idle = Look.Rules.turnsAtRest
+    public static let playing = Look.Rules.turnsTapped
+    public static let waiting = Look.Rules.turnsWaiting
 
     /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's. With Reduce Motion it stands
     /// still.

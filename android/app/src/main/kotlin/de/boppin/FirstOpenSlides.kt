@@ -82,7 +82,7 @@ fun HowToShareSlide(button: String, action: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
             Step(stringResource(R.string.howToShareTapMore)) { StepIcon(R.drawable.ic_more) }
-            Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(tappable = false, modifier = Modifier.size(44.dp)) }
+            Step(stringResource(R.string.howToShareTapBoppin)) { TurningRecord(tappable = false, modifier = Modifier.size(Look.Measures.slideStepMark)) }
             Step(stringResource(R.string.howToShareOpenInBoppin, stringResource(R.string.openInBoppinTitle))) { StepIcon(R.drawable.ic_open) }
         }
     }
@@ -162,7 +162,7 @@ private fun Step(text: String, icon: @Composable () -> Unit) {
 /** Drawn as a share screen draws its button, in a ring, so the person knows it when they see it. */
 @Composable
 private fun StepIcon(icon: Int) {
-    Box(Modifier.size(44.dp).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(Look.Measures.slideStepMark).border(BorderStroke(1.dp, Look.Colours.current.lineStrong), CircleShape), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(20.dp))
     }
 }

@@ -1,4 +1,5 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
+import { RULES } from "@boppin/look/rules";
 import { musicAppName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl, type LinkUrl } from "./link-url";
@@ -50,7 +51,7 @@ function unknownSite(): Refusal {
 const BARE_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 
 /** The longest text boppin takes, in UTF-16 code units counted before any trimming (`cases/longest-paste.json`). */
-export const LONGEST_PASTE = 2048;
+export const LONGEST_PASTE = RULES.longestPaste.value;
 
 /** `name` is a music app boppin knows but takes no paste from, now or at all: what to paste instead names only switched-on source music apps, so never `name`. */
 export function notASourceMusicApp(name: string): Refusal {

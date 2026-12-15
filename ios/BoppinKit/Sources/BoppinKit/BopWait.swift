@@ -5,8 +5,8 @@ import Synchronization
 /// (`../libs/paste/cases/the-wait.json`): a screen reader hears it is taking a while 2 s in, and the wait gives up at
 /// 10 s (#411), so a person is never stuck. The request's own limit is longer: its answer after the give-up is dropped.
 enum BopWait {
-    static let takingAWhileAfter = Duration.seconds(2)
-    static let givesUpAfter = Duration.seconds(10)
+    static let takingAWhileAfter = Duration.seconds(Look.Rules.takingAWhile)
+    static let givesUpAfter = Duration.seconds(Look.Rules.giveUp)
 
     /// Giving up says what an answer that isn't boppin's says: the music app isn't answering, and trying again can help.
     static let gaveUp = PasteOutcome.refused(.notBoppinsAnswer)

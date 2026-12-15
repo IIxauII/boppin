@@ -51,9 +51,7 @@ public enum LiveMessage: Equatable, Sendable {
 /// The Live links rule boppin.de's bop page follows (`../libs/bop/cases/live-links.json`, `bopPageRules` in
 /// `../website/src/bop-page-rules.ts`). Times are seconds since the page started loading.
 public struct LiveLinks: Equatable, Sendable {
-    /// A paste's request lives up to 30 s after its answer, and the look's lock a little longer (`LOOK_LOCK_MS` in
-    /// `../libs/bop/src/live-links.ts`).
-    public static let listenFor: TimeInterval = 35
+    public static let listenFor: TimeInterval = Look.Rules.liveLinksFor
 
     public private(set) var bop: Bop
     public private(set) var doneAt: TimeInterval?
