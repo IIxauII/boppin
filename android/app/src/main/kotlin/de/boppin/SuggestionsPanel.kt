@@ -3,7 +3,6 @@ package de.boppin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,14 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -37,7 +34,6 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -48,7 +44,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
 /** A row's cover, 44 dp, at a phone's densest screens. */
 private const val ROW_COVER_PIXELS = 176
@@ -61,13 +56,14 @@ private const val ROW_COVER_PIXELS = 176
 @Composable
 fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink: (String) -> Unit, modifier: Modifier = Modifier) {
     if (panel == PasteBox.Panel.None) return
-    val shape = RoundedCornerShape(16.dp)
+    val colours = Look.Colours.current
+    val shape = RoundedCornerShape(Look.Measures.suggestionsRadius)
     Box(
         modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background, shape)
-            .border(BorderStroke(1.dp, BoppinColors.lineStrong), shape)
-            .padding(6.dp),
+            .background(colours.bg, shape)
+            .border(BorderStroke(Look.Measures.suggestionsEdge, colours.suggestionsEdge), shape)
+            .padding(Look.Measures.suggestionsPadding),
     ) {
         when (panel) {
             PasteBox.Panel.None -> {}
@@ -77,7 +73,8 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                     for ((index, song) in drawn.withIndex()) {
                         key(song.link) {
                             SuggestionRow(onClick = { pick(song) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
-                                Sleeve(loadedCover(song.cover, ROW_COVER_PIXELS), Modifier.size(44.dp))
+                                // Tried once: the empty sleeve while it loads, the drawn record with none or after a failure.
+                                Sleeve(coverLoad(song.cover, Look.Times.suggestionCoverTries, ROW_COVER_PIXELS), Modifier.size(Look.Measures.suggestionCover))
                                 RowText(song.title, song.artist, song.album)
                             }
                         }
@@ -89,8 +86,8 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                         Icon(
                             painterResource(R.drawable.ic_link),
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(44.dp).wrapContentSize(),
+                            tint = colours.fg,
+                            modifier = Modifier.size(Look.Measures.suggestionCover).wrapContentSize(),
                         )
                         RowText(stringResource(if (panel.isrc) R.string.songSearchIsrcRow else R.string.songSearchLinkRow), panel.link, album = null)
                     }
@@ -126,20 +123,18 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** boppin.de's `.song`, with the pressed look Android's own ripple gives. */
+/** boppin.de's `.song`, the same grey while pressed as in every build. */
 @Composable
 private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
     Row(
         modifier =
             Modifier
                 .semantics { traversalIndex = readingIndex }
                 .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(shape)
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .heightIn(min = Look.Measures.suggestionRow)
+                .tappableRow(RoundedCornerShape(Look.Measures.suggestionRowRadius), onClick = onClick)
+                .padding(horizontal = Look.Measures.suggestionRowPaddingHorizontal, vertical = Look.Measures.suggestionRowPaddingVertical),
+        horizontalArrangement = Arrangement.spacedBy(Look.Measures.suggestionRowGap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -149,33 +144,40 @@ private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content
 @Composable
 private fun RowScope.RowText(title: String, artist: String, album: String?) {
     // boppin.de's line heights: Material's own would make each row taller, and fewer of them fit above the keyboard.
+    val muted = Look.Colours.current.muted
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(title, fontSize = 16.sp, lineHeight = 1.3.em, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.16).sp)
-        Text(artist, fontSize = 14.sp, lineHeight = 1.35.em, color = BoppinColors.muted)
-        if (album != null) Text(album, fontSize = 13.sp, lineHeight = 1.35.em, fontStyle = FontStyle.Italic, color = BoppinColors.muted)
+        Text(
+            title,
+            fontSize = Look.Measures.suggestionTitle,
+            lineHeight = 1.3.em,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = Look.Measures.suggestionTitleTracking.em,
+        )
+        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = 1.35.em, color = muted)
+        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = 1.35.em, fontStyle = FontStyle.Italic, color = muted)
     }
 }
 
 /** boppin.de's `.suggest .note`, read out as its status region is. */
 @Composable
 private fun NoteText(note: PasteBox.Note) {
-    val muted = BoppinColors.muted
+    val muted = Look.Colours.current.muted
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().padding(horizontal = Look.Measures.suggestionsNotePaddingHorizontal, vertical = Look.Measures.suggestionsNotePaddingVertical),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             Texts.says(note, LocalResources.current),
             color = muted,
-            fontSize = 15.sp,
+            fontSize = Look.Measures.suggestionsNote,
             lineHeight = 1.4.em,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
         )
         // Not in a Screens run, where nothing moves on its own.
         if (note == PasteBox.Note.Finding && !BuildConfig.SCREENS_RUN) {
-            CircularProgressIndicator(Modifier.size(14.dp), color = muted, strokeWidth = 2.dp)
+            CircularProgressIndicator(Modifier.size(Look.Measures.spinner), color = muted, strokeWidth = Look.Measures.spinnerStroke)
         }
     }
 }

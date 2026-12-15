@@ -10,10 +10,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -228,5 +231,48 @@ class PasteScreenTest {
         assertFalse("boppin was left", compose.activity.isFinishing)
         assertEquals(PasteBox.State.Ready, box.state.value)
         compose.onNodeWithTag("paste-box").assert(hasText(LINK))
+    }
+
+    /** A screen reader still hears what the box is for once it holds text and its placeholder is gone. */
+    @Test
+    fun theBoxKeepsItsNameWhileItHoldsText() {
+        showPasteScreen()
+        typeWords()
+        val name = compose.activity.getString(R.string.pasteBoxPlaceholder)
+        compose.onNodeWithTag("paste-box").assert(SemanticsMatcher.expectValue(SemanticsProperties.HintText, name))
+    }
+
+    @Test
+    fun theClearButtonShowsOnceTheBoxHoldsTextAndEmptiesIt() {
+        showPasteScreen()
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+        typeWords()
+        compose.onNodeWithTag("clear").assert(hasContentDescription("Clear")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paste-box").assert(hasText(""))
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+        compose.onNode(hasText(ARTISTS.first(), substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theClearButtonIsHiddenDuringAWait() {
+        val (box, clock) = showAWaitThatNeverEnds()
+        compose.runOnIdle { box.changed(LINK) }
+        clock.runCurrent()
+        compose.waitForIdle()
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+    }
+
+    /** No answer has no sentence: Try again shows alone, and a screen reader is told it as it shows. */
+    @Test
+    fun noAnswerShowsTryAgainAlone() {
+        val noAnswer = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Refused(Refusal.noConnection) }, liveBop = { _, _ -> emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(noAnswer, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.onNodeWithTag("paste-box").performTextInput(LINK)
+        compose.waitUntilAtLeastOneExists(hasTestTag("try-again"), 5_000)
+        compose.onNodeWithTag("refusal").assertDoesNotExist()
+        compose.onNodeWithTag("try-again").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val note = compose.onNodeWithTag("try-again").getUnclippedBoundsInRoot()
+        assertTrue("Try again, ending at ${note.bottom}, is above the box at ${box.top}", note.bottom <= box.top - 8.dp)
     }
 }

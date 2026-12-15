@@ -116,6 +116,19 @@ class ShareCardTest {
         assertEquals(1, triedAgain)
     }
 
+    /** No answer has no reason: Try again and Close show alone, and a screen reader is told Try again as it shows. */
+    @Test
+    fun noAnswerShowsTryAgainAndCloseAlone() {
+        show(ShareEntry.State.Refused(Refusal.noConnection))
+        compose.onNodeWithTag("refusal").assertDoesNotExist()
+        compose.onNodeWithText("Try again")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+            .performClick()
+        assertEquals(1, triedAgain)
+        compose.onNodeWithText("Close").performClick()
+        assertEquals(1, closed)
+    }
+
     /** Until the Second share sheet takes the card's place, the record stays, its words gone with the wait. */
     @Test
     fun aHandOverEndsTheWaitsWords() {

@@ -15,7 +15,13 @@
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
 - **Written by a script, changed at its source, never here:** `app/src/main/res/values*/strings.xml`
-  (the texts files).
+  and `app/src/main/kotlin/de/boppin/RefusalTexts.kt` (the texts files, `mise run //libs/texts:generate`).
+- **Written by a script, changed at its source, never here:** `app/src/main/kotlin/de/boppin/Look.kt` and the
+  paper grain's tile in `app/src/main/res/drawable{,-night}/paper_grain.png` (the look, `../libs/look/src/look.ts`,
+  `mise run //libs/look:write`).
+- **Written by a script, changed at its source, never here:** `app/src/main/kotlin/de/boppin/BoppinLinkAddresses.kt`
+  and the claim on boppin.de between its marker comments in `app/src/main/AndroidManifest.xml` (the boppin link
+  addresses, `../libs/bop/src/boppin-link-addresses.ts`, `mise run //libs/bop:addresses`).
 - **Written by a script, changed at its source, never here:** the music apps' marks,
   `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only

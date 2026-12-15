@@ -1,5 +1,6 @@
 package de.boppin
 
+import android.content.res.Configuration
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -43,7 +44,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +73,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -86,6 +88,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -100,7 +103,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -212,12 +214,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = 1000, delayMillis = 100, easing = slideEasing)) }
+    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = slideEasing)) }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
     // as it rises, and only the box moves with it: the record stays where it rests.
     val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
+    val hardwareKeyboard = LocalConfiguration.current.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
     var safeArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The Bop page's sleeve, in the safe area, once the page is laid out.
     var sleeve by remember { mutableStateOf<SleeveSizes.Place?>(null) }
@@ -296,7 +299,8 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
             ) {
                 val screen = PasteScreenLayout.Screen(maxWidth, maxHeight)
                 // The back gesture shows the first screen as it leads there: at rest, with an empty box.
-                val layout = PasteScreenLayout(screen, if (previewingBack) 0.dp else keyboard, waiting = !previewingBack && (waiting || made != null))
+                val layout =
+                    PasteScreenLayout(screen, if (previewingBack) 0.dp else keyboard, waiting = !previewingBack && (waiting || made != null), hardwareKeyboard = hardwareKeyboard)
                 val places = { place: RecordGoal.Place ->
                     when (place) {
                         RecordGoal.Place.Rest -> layout.record
@@ -392,7 +396,7 @@ private fun FlyingRecordView(
                     Color.Black,
                     topLeft = Offset((behind.left - place.x).toPx(), (behind.top - place.y).toPx()),
                     size = Size(behind.side.toPx(), behind.side.toPx()),
-                    cornerRadius = CornerRadius(4.dp.toPx()),
+                    cornerRadius = CornerRadius(Look.Measures.sleeveRadius.toPx()),
                     alpha = cutOut(),
                     blendMode = BlendMode.DstOut,
                 )
@@ -538,7 +542,7 @@ private fun ClaimedLinkScreen(
                 if (claimedScreen.still) alpha = claimedScreen.fraction else translationX = (1f - claimedScreen.fraction) * size.width
                 alpha *= 1f - pageAlpha()
             }
-            .background(MaterialTheme.colorScheme.background)
+            .paperGrain()
             .testTag("claimed-link"),
     )
 }
@@ -559,16 +563,16 @@ private fun FirstScreenForeground(
             Wordmark(layout)
             // Over the corner, as on iOS, so Settings is there before the first paste.
             IconButton(onClick = openSettings, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.SETTINGS_BUTTON)) {
-                Icon(painterResource(R.drawable.ic_faders), contentDescription = stringResource(R.string.settings), tint = MaterialTheme.colorScheme.onBackground)
+                Icon(painterResource(R.drawable.ic_faders), contentDescription = stringResource(R.string.settings), tint = Look.Colours.current.fg)
             }
         }
         Column(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = Look.Measures.column)
                     .fillMaxSize()
-                    .padding(start = 20.dp, end = 20.dp, top = layout.suggestionsTop, bottom = layout.boxPadding)
+                    .padding(start = Look.Measures.columnPadding, end = Look.Measures.columnPadding, top = layout.suggestionsTop, bottom = layout.boxPadding)
                     // Read after the wordmark and the Settings button, though it starts above the resting wordmark.
                     .semantics {
                         isTraversalGroup = true
@@ -582,7 +586,11 @@ private fun FirstScreenForeground(
                 // #305: it fades in, after a Claimed link's refusal once the record flying back is out of its way.
                 val noteIn = remember(refused) { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
                 LaunchedEffect(noteIn) {
-                    noteIn.animate(1f, tween(durationMillis = 220, delayMillis = if (refused.claimedLink) 250 else 0, easing = EaseOut), still = animationsOff(context))
+                    noteIn.animate(
+                        1f,
+                        tween(durationMillis = Look.Times.noteFadeIn, delayMillis = if (refused.claimedLink) Look.Times.noteAfterClaimedLink else 0, easing = EaseOut),
+                        still = animationsOff(context),
+                    )
                 }
                 // Scrolls where it doesn't fit, its end next to the box.
                 Box(Modifier.weight(1f, fill = false).graphicsLayer { alpha = noteIn.value }.verticalScroll(rememberScrollState(), reverseScrolling = true)) {
@@ -597,6 +605,7 @@ private fun FirstScreenForeground(
                 held = state is PasteBox.State.Waiting || state is PasteBox.State.Made,
                 onChange = box::changed,
                 onGo = box::submit,
+                onClear = box::clear,
                 // TalkBack reads the box, then the best match next to it, going up.
                 modifier =
                     Modifier.semantics {
@@ -611,7 +620,7 @@ private fun FirstScreenForeground(
 /** The wordmark, at its rest above the record or small in the top row beside the Settings button while the keyboard is up or a wait runs. */
 @Composable
 private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
-    val motion = tween<Dp>(durationMillis = 450, easing = slideEasing)
+    val motion = tween<Dp>(durationMillis = Look.Times.wordmarkMove, easing = slideEasing)
     val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
     val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")
     Image(
@@ -624,7 +633,7 @@ private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
                 .centredAt(center)
                 .testTag("wordmark")
                 .semantics { heading() },
-        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onBackground),
+        colorFilter = ColorFilter.tint(Look.Colours.current.fg),
     )
 }
 
@@ -635,28 +644,41 @@ private fun Modifier.centredAt(y: Dp): Modifier =
         layout(placeable.width, placeable.height) { placeable.place(0, y.roundToPx() - placeable.height / 2) }
     }
 
-/** boppin.de's `.field`: the box. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no edit. */
+/**
+ * boppin.de's `.field`: the box, its edge in full ink while it has the focus, and the clear button (×) once it holds
+ * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no edit.
+ */
 @Composable
-private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val shape = RoundedCornerShape(16.dp)
+private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
+    val colours = Look.Colours.current
+    val ink = colours.fg
+    val shape = RoundedCornerShape(Look.Measures.pasteBoxRadius)
+    val name = stringResource(R.string.pasteBoxPlaceholder)
+    var focused by remember { mutableStateOf(false) }
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
-                .background(MaterialTheme.colorScheme.background, shape)
-                .background(BoppinColors.fill, shape)
-                .border(BorderStroke(1.dp, BoppinColors.line), shape)
-                .padding(6.dp),
+                .background(colours.pasteBoxFill, shape)
+                .border(BorderStroke(Look.Measures.pasteBoxEdge, if (focused) colours.pasteBoxFocusedEdge else colours.pasteBoxEdge), shape)
+                .padding(Look.Measures.pasteBoxPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
             value = text,
             onValueChange = onChange,
             readOnly = held,
-            modifier = Modifier.weight(1f).heightIn(min = 52.dp).padding(start = 14.dp).testTag("paste-box"),
-            textStyle = TextStyle(color = if (held) BoppinColors.muted else ink, fontSize = 17.sp),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = Look.Measures.pasteBoxField)
+                    .padding(start = Look.Measures.pasteBoxTextInset)
+                    .onFocusChanged { focused = it.isFocused }
+                    .testTag("paste-box")
+                    // The placeholder names the box while it is empty; once it holds text, the hint keeps the name.
+                    .semantics { if (text.isNotEmpty()) hintText = name },
+            textStyle = TextStyle(color = if (held) colours.muted else ink, fontSize = Look.Measures.pasteBoxText),
             singleLine = true,
             // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
             cursorBrush = SolidColor(if (BuildConfig.SCREENS_RUN) Color.Transparent else ink),
@@ -670,46 +692,64 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
             keyboardActions = KeyboardActions(onGo = { onGo() }),
             decorationBox = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (text.isEmpty()) Text(stringResource(R.string.pasteBoxPlaceholder), color = BoppinColors.muted, fontSize = 17.sp)
+                    if (text.isEmpty()) Text(name, color = colours.muted, fontSize = Look.Measures.pasteBoxText)
                     field()
                 }
             },
         )
+        if (PasteBoxRules.showsClearButton(text, held)) {
+            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.pasteBoxField).testTag("clear")) {
+                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.pasteBoxClear), tint = ink)
+            }
+        }
     }
 }
 
-/** boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help. */
+/**
+ * boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help. With no
+ * answer there is no sentence: Try again shows alone, and a screen reader is told it as it shows.
+ */
 @Composable
 private fun RefusalNote(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> Unit) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val shape = RoundedCornerShape(12.dp)
+    val colours = Look.Colours.current
+    if (refusal.isNoAnswer) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            TryAgainButton(tryAgain, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        return
+    }
+    val shape = RoundedCornerShape(Look.Measures.noteRadius)
     Column(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background, shape)
-                .border(BorderStroke(1.dp, ink), shape)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .background(colours.bg, shape)
+                .border(BorderStroke(Look.Measures.noteEdge, colours.refusalNoteEdge), shape)
+                .padding(horizontal = Look.Measures.notePaddingHorizontal, vertical = Look.Measures.notePaddingVertical),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap),
     ) {
         Text(
             Texts.says(refusal, LocalResources.current),
-            color = ink,
-            fontSize = 15.sp,
+            color = colours.fg,
+            fontSize = Look.Measures.noteText,
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
         )
-        if (canTryAgain) {
-            OutlinedButton(
-                onClick = tryAgain,
-                shape = shape,
-                border = BorderStroke(1.dp, BoppinColors.lineStrong),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.tryAgain), color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
-        }
+        if (canTryAgain) TryAgainButton(tryAgain)
+    }
+}
+
+@Composable
+private fun TryAgainButton(tryAgain: () -> Unit, modifier: Modifier = Modifier) {
+    val colours = Look.Colours.current
+    OutlinedButton(
+        onClick = tryAgain,
+        shape = RoundedCornerShape(Look.Measures.buttonRadius),
+        border = BorderStroke(1.dp, colours.tryAgainEdge),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        modifier = modifier.heightIn(min = Look.Measures.tryAgain).testTag("try-again"),
+    ) {
+        Text(stringResource(R.string.tryAgain), color = colours.fg, fontSize = Look.Measures.tryAgainText, fontWeight = FontWeight.Medium)
     }
 }

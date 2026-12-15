@@ -94,7 +94,7 @@ class ScreensTest {
      * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, the wordmark small in the top row and
      * no words on the screen; the record waits in the middle, just under the top row, and tells a screen reader
      * "bopping". In a large window it waits in the middle of the window, at the sleeve's height. The stand-in holds the
-     * answer 20 s, so the picture is taken well before the give-up at 15 s. The system's Back then stops the wait and
+     * answer 20 s, so the picture is taken well before the give-up at 10 s. The system's Back then stops the wait and
      * stays in boppin, the paste back in full ink.
      */
     @Test
@@ -192,8 +192,8 @@ class ScreensTest {
     }
 
     /**
-     * A Claimed link with no answer at all: its screen goes by itself, and the first screen's note says there is no
-     * connection, with Try again, above the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
+     * A Claimed link with no answer at all: its screen goes by itself, and Try again shows alone, with no sentence, above
+     * the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
      */
     @Test
     @LargestText

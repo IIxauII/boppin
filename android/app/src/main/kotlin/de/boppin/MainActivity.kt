@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,7 +30,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BoppinTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                // boppin.de's paper grain behind every screen that draws no ground of its own.
+                Surface(modifier = Modifier.fillMaxSize().paperGrain(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
                     PasteScreen(pasteBox.box, settings)
                 }
             }

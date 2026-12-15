@@ -23,7 +23,7 @@ class ShareEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-        if (text.isNullOrBlank()) {
+        if (text == null || !ShareEntry.takes(text)) {
             finish()
             return
         }

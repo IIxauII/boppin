@@ -69,6 +69,17 @@ class RecordGoalTest {
             assertEquals("still, once it is taking a while", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
         }
 
+    /** The pick's cover is the one already loaded, so the label doesn't blank while the bop's own loads. */
+    @Test
+    fun aPickedSuggestionsCoverStaysTheLabelUntilTheBopPageIsThere() =
+        runTest {
+            val box = pasteBox()
+            pickTheBestMatch(box)
+            answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
+            runCurrent()
+            assertEquals(RecordGoal(RecordGoal.Place.Sleeve, label = PICKED_COVER), box.goal())
+        }
+
     @Test
     fun aRefusalTakesThePickedCoverOffAndTheRecordBackToItsRest() =
         runTest {

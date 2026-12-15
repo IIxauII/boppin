@@ -1,5 +1,6 @@
 package de.boppin
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
@@ -7,6 +8,13 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -275,4 +283,94 @@ class SongSearchTest {
             assertEquals(PasteBox.Panel.None, box.panel.value)
             assertEquals(PasteBox.State.Ready, box.state.value)
         }
+
+    /**
+     * The Suggestions' rule cases, step by step. Songs are the saved answer for words, none found its own; a refusal of a
+     * pick's wait is a Tidal link's. Typed text arrives in one edit, or, for a link that must arrive typed, a letter at a
+     * time after deleting back to what it shares with the box.
+     */
+    @Test
+    fun theSuggestionsFollowTheirRuleCases() {
+        val cases = RuleCases.android("paste/cases/suggestions.json")
+        assertTrue(cases.size > 15)
+        for (case in cases) followsTheSuggestionsCase(case)
+    }
+
+    private fun followsTheSuggestionsCase(case: JsonObject) =
+        runTest {
+            val askedFor = mutableListOf<String>()
+            val answered = mutableListOf<CompletableDeferred<SuggestionsOutcome>>()
+            val bops = mutableListOf<CompletableDeferred<PasteOutcome>>()
+            val box =
+                PasteBox(
+                    this,
+                    makeBop = { CompletableDeferred<PasteOutcome>().also { bops += it }.await() },
+                    liveBop = { _, _ -> emptyFlow() },
+                    suggest = { words ->
+                        askedFor += words
+                        CompletableDeferred<SuggestionsOutcome>().also { answered += it }.await()
+                    },
+                )
+            val steps = case.getValue("then").jsonArray.map { it.jsonObject }
+            for (step in steps) {
+                when (val comes = step.getValue("comes").jsonPrimitive.content) {
+                    "typed" -> type(step.getValue("text").jsonPrimitive.content, box)
+                    "pasted" -> box.changed(step.getValue("text").jsonPrimitive.content)
+                    "the pause" -> advanceTimeBy(PAUSE + 1.milliseconds)
+                    "songs" -> answered.last().complete(suggestions("words.json"))
+                    "no songs" -> answered.last().complete(suggestions("none-found.json"))
+                    "no answer" -> answered.last().complete(SuggestionsOutcome.Refused(Refusal.noConnection))
+                    "a pick" ->
+                        when (val shown = box.panel.value) {
+                            is PasteBox.Panel.Songs -> box.pick(shown.songs.first())
+                            is PasteBox.Panel.LinkRow -> box.pick(shown.link)
+                            else -> error("nothing to pick: $shown")
+                        }
+                    "a refusal" -> bops.last().complete(Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json"))
+                    "Enter" -> box.submit()
+                    "the clear button" -> box.clear()
+                    else -> error("no step $comes")
+                }
+                runCurrent()
+            }
+            val shows =
+                when (val panel = box.panel.value) {
+                    PasteBox.Panel.None -> "nothing"
+                    is PasteBox.Panel.Songs -> "songs"
+                    is PasteBox.Panel.LinkRow -> if (panel.isrc) "isrc row" else "link row"
+                    is PasteBox.Panel.Note ->
+                        when (panel.note) {
+                            PasteBox.Note.Finding -> "songSearchFinding"
+                            PasteBox.Note.NoneFound -> "songSearchNone"
+                            PasteBox.Note.KeepTyping -> "songSearchShort"
+                            PasteBox.Note.EmptyBox -> "songSearchEmpty"
+                            is PasteBox.Note.Refused -> "the reason"
+                        }
+                }
+            val actual =
+                JsonObject(
+                    mapOf(
+                        "shows" to JsonPrimitive(shows),
+                        "note" to (if (box.state.value is PasteBox.State.Refused) JsonPrimitive("the reason") else JsonNull),
+                        "box" to JsonPrimitive(box.text),
+                        "asked" to JsonArray(askedFor.map(::JsonPrimitive)),
+                    ),
+                )
+            assertEquals(steps.joinToString { it.toString() }, JsonObject(case - setOf("builds", "then")), actual)
+            // Nothing left asking, so the test's clock can end.
+            box.back()
+            box.clear()
+            (answered + bops).forEach { it.cancel() }
+        }
+
+    /** `text` typed into the box: in one edit where that arrives typed or holds no link; else a letter at a time. */
+    private fun type(text: String, into: PasteBox) {
+        if (!PasteBoxRules.arrivedPasted(into.text, text) || PasteBoxRules.onArrival(text, pasted = false) == PasteBoxRules.OnArrival.NoRow) {
+            into.changed(text)
+            return
+        }
+        val kept = into.text.commonPrefixWith(text)
+        while (into.text.length > kept.length) into.changed(into.text.dropLast(1))
+        for (end in kept.length + 1..text.length) into.changed(text.take(end))
+    }
 }
