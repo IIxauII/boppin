@@ -6,6 +6,7 @@ import { TEXTS, type Language } from "@boppin/texts/website";
 import { prefersMarkdown } from "./accept";
 import { html, trusted, type SafeHtml } from "./html";
 import { markdownResponse, mdLink, mdText } from "./markdown";
+import { COLOURS, RECORD } from "./look";
 import { STYLES } from "./styles";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "./wordmark";
 
@@ -70,9 +71,10 @@ export function wordmark(language: Language): SafeHtml {
 }
 
 // The short line is what shows the label turning.
+const MIDDLE = RECORD.labelUnits / 2;
 export const RECORD_LABEL = trusted(
-  '<svg class="disc-label" viewBox="0 0 200 200"><circle class="lbl-bg" cx="100" cy="100" r="100"/>' +
-    '<circle class="lbl-ring" cx="100" cy="100" r="84"/><path class="lbl-line" d="M100 30v34"/></svg>',
+  `<svg class="disc-label" viewBox="0 0 ${RECORD.labelUnits} ${RECORD.labelUnits}"><circle class="lbl-bg" cx="${MIDDLE}" cy="${MIDDLE}" r="${MIDDLE}"/>` +
+    `<circle class="lbl-ring" cx="${MIDDLE}" cy="${MIDDLE}" r="${RECORD.labelRing}"/><path class="lbl-line" d="M${MIDDLE} ${MIDDLE - RECORD.labelLineFrom}v${RECORD.labelLineFrom - RECORD.labelLineTo}"/></svg>`,
 );
 
 // The sheen stays still over the turning platter so the dust the script draws glints as it passes,
@@ -102,8 +104,8 @@ export function renderPage(options: PageOptions, nonce: string): string {
 <title>${options.title}</title>
 <meta name="description" content="${options.description}">
 ${options.noindex === true ? trusted('<meta name="robots" content="noindex">') : ""}
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="${COLOURS.light.bg}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="${COLOURS.dark.bg}" media="(prefers-color-scheme: dark)"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${

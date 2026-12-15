@@ -111,17 +111,38 @@ test("back from the bop page shows the landing page at rest: the paste box empty
   expect({ now: page.url(), back, record, rows: (await shownRows(page)).length, suggests, problems }).toEqual({ now: LANDING, back: { text: "", busy: false, errors: 0 }, record: rest, rows: 5, suggests: ["blinding lig"], problems: [] });
 });
 
-test("a paste whose post fails is submitted again as a plain form, and ends on the bop page", async ({ openLanding, site }) => {
-  const { page, posts } = await openLanding({ answer: "fail-fetch" });
+/** The note when a paste had no answer: Try again alone, its sentence there only for a screen reader. */
+const noAnswerNote = (page: Page) =>
+  page.evaluate(() => {
+    const note = document.querySelector<HTMLElement>(".error");
+    if (note === null) return null;
+    const sentence = note.querySelector("p")!;
+    return { alone: note.classList.contains("alone"), tryAgain: note.querySelector<HTMLElement>(".try-again")!.innerText.trim(), sentenceSeen: sentence.getBoundingClientRect().height > 1 };
+  });
+
+test("a paste without an answer shows Try again alone, posts no plain form, and Try again asks once more", async ({ openLanding }) => {
+  const { page, posts, problems } = await openLanding({ answer: "fail-fetch" });
   await paste(page, SPOTIFY_LINK);
-  await expect.poll(() => posts).toEqual([{ by: "script", url: SPOTIFY_LINK }, { by: "form", url: SPOTIFY_LINK }]);
-  await expect(page).toHaveURL(site.PAGE);
+  await expect(page.locator(".error .try-again")).toBeVisible();
+  const note = await noAnswerNote(page);
+  await page.click(".error .try-again");
+  await expect.poll(() => posts.length).toBe(2);
+  expect({ note, posts, now: page.url(), problems: problems.filter((problem) => !problem.includes("net::")) }).toEqual({
+    note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
+    posts: [{ by: "script", url: SPOTIFY_LINK }, { by: "script", url: SPOTIFY_LINK }],
+    now: LANDING,
+    problems: [],
+  });
 });
 
-test("a picked song whose post fails is submitted as a plain form, with its link put in the box", async ({ openLanding, site }) => {
+test("a picked song without an answer shows Try again alone, the words kept in the box, posts no plain form, and Try again asks for the song once more", async ({ openLanding, site }) => {
   const { page, posts } = await openLanding({ answer: "fail-fetch" });
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
   const link = site.SUGGESTED_ROWS[0]!.link;
-  await expect.poll(() => posts).toEqual([{ by: "script", url: link }, { by: "form", url: link }]);
+  await expect(page.locator(".error .try-again")).toBeVisible();
+  const note = await noAnswerNote(page);
+  await page.click(".error .try-again");
+  await expect.poll(() => posts.length).toBe(2);
+  expect({ note, box: await page.inputValue("#url"), posts }).toEqual({ note: { alone: true, tryAgain: "Try again", sentenceSeen: false }, box: "blinding lig", posts: [{ by: "script", url: link }, { by: "script", url: link }] });
 });

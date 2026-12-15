@@ -171,14 +171,10 @@ test('"More apps" without the page\'s script', async ({ openBopPage }) => {
   });
 });
 
-test('the Saved music app is first, with "Saved" right after its name', async ({ openBopPage }) => {
+test("the Saved music app is first, with no tag beside its name", async ({ openBopPage }) => {
   const { page } = await openBopPage({ country: "DE", cookie: "saved-music-app=tidal", looking: false });
   const first = page.locator("a.music-app").first();
-  const gap = await first.evaluate((a) => a.querySelector(".tag")!.getBoundingClientRect().left - a.querySelector(".name")!.getBoundingClientRect().right);
-  expect(await first.getAttribute("data-music-app")).toBe("tidal");
-  expect(await first.locator(".tag").innerText()).toBe("Saved");
-  expect(gap).toBeGreaterThanOrEqual(0);
-  expect(gap).toBeLessThanOrEqual(12);
+  expect({ first: await first.getAttribute("data-music-app"), tags: await page.locator(".music-app .tag").count() }).toEqual({ first: "tidal", tags: 0 });
 });
 
 test("with reduced motion it changes without the fade", async ({ openBopPage, site }) => {
