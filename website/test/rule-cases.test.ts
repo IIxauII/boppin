@@ -29,12 +29,14 @@ it("reads every rule case in the libraries", () => {
 
 interface Rule<Case> {
   rule: string;
-  cases: Case[];
+  cases: (Case & { builds: string[] })[];
 }
 
 const quoted = (value: unknown): string => JSON.stringify(value);
 
-function eachCase<Case>({ rule, cases }: Rule<Case>, says: (one: Case) => string, check: (one: Case) => void): void {
+// Each case names the builds that follow it: boppin.de runs only its own.
+function eachCase<Case>({ rule, cases: all }: Rule<Case>, says: (one: Case) => string, check: (one: Case) => void): void {
+  const cases = all.filter(({ builds }) => builds.includes("website"));
   describe(rule, () => {
     it("has cases", () => {
       expect(cases.length).toBeGreaterThan(0);
@@ -100,13 +102,11 @@ type WaitCase = {
 };
 
 // The cases name what the box holds and what a wait asks for, and those words are the texts here.
-// boppin.de has no Claimed-link wait: a short link is answered with the Bop page itself.
 const REASON = "the reason";
-const { rule: waitRule, cases: waitCases } = theWait as Rule<WaitCase>;
 eachCase(
-  { rule: waitRule, cases: waitCases.filter((one) => one.starts === null || one.starts === "paste" || one.starts === "pick") },
+  theWait as Rule<WaitCase>,
   ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
-  ({ starts, then, atS, ...holds }) => {
+  ({ starts, then, atS, builds: _, ...holds }) => {
     let wait = WAIT_RULES.atRest("");
     if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste");
     if (starts === "pick") wait = WAIT_RULES.start(WAIT_RULES.atRest("the typed words"), 0, "the typed words", "the pick");

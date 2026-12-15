@@ -116,7 +116,7 @@ export function waitRules(inputs: WaitInputs): WaitRules {
   return rules;
 }
 
-const INPUTS: WaitInputs = { takingAWhileMs: 2000, giveUpMs: 15_000 };
+const INPUTS: WaitInputs = { takingAWhileMs: 2000, giveUpMs: 10_000 };
 
 export const WAIT_RULES = waitRules(INPUTS);
 
