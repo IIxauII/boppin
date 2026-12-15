@@ -1,10 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The debug build alone, which the Android Screens workflow runs: release builds never allow plain http. -->
+<!-- PROTOTYPE for #388, never merged. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- The stand-in is on the emulator's local network, which Android 17 closes to an app targeting it unless this
-         runtime permission is granted: the UI tests grant it (ScreensTest.kt). The boppin app asks only boppin.de. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
-    <application android:networkSecurityConfig="@xml/stand_in" />
+    <application android:networkSecurityConfig="@xml/stand_in">
+        <activity
+            android:name=".SeeThroughTile388"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SeeThrough388" />
+        <activity
+            android:name=".SeeThroughShare388"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="Open in my music app"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SeeThrough388">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".SeeThroughText388"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="boppin"
+            android:taskAffinity=""
+            android:theme="@style/Theme.SeeThrough388">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".ComposeText388" android:exported="true" />
+        <receiver android:name=".LateStart388" android:exported="true" />
+        <service
+            android:name=".TileStart388"
+            android:exported="true"
+            android:icon="@drawable/ic_link"
+            android:label="boppin start"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".TileLaunch388"
+            android:exported="true"
+            android:icon="@drawable/ic_link"
+            android:label="boppin launch"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+    </application>
 </manifest>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PROTOTYPE for #388, never merged: the app a song link was sent in, and the Saved music app. An app of its own, so
+     Android treats it as it would any other. It asks to see the apps that take selected text, as AndroidX's text does. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+    <application android:label="Stand-in">
+        <activity
+            android:name=".Chat"
+            android:exported="true"
+            android:label="Stand-in chat"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+        <activity
+            android:name=".Web"
+            android:exported="true"
+            android:label="Stand-in web view"
+            android:taskAffinity="de.standin.web"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+        <activity
+            android:name=".Music"
+            android:exported="true"
+            android:label="Stand-in music"
+            android:taskAffinity="de.standin.music"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="music.example.com" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
