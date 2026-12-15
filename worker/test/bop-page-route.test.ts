@@ -20,15 +20,15 @@ const EVERY_MUSIC_APP: readonly MusicAppId[] = ["spotify", "apple", "deezer", "y
 const FULL_BOP: Bop = { ...BOP, links: EVERY_MUSIC_APP.map((musicApp) => BOP.links.find((link) => link.musicApp === musicApp) ?? searchLink(musicApp, BOP.recording)) };
 
 function store(looking = false, bop: Bop = BOP) {
-  const asked: Array<{ id: string; byPerson: boolean }> = [];
-  return { asked, open: async (id: string, byPerson: boolean) => (asked.push({ id, byPerson }), id === ID ? { bop, looking } : null) };
+  return { open: async (id: string) => (id === ID ? { bop, looking } : null) };
 }
 
 type Visit = RequestInit & { query?: string; country?: string | null };
 
-function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
+/** The ID is opened as `src/paste-and-open.ts` opens it, which says which IDs are asked for and how. */
+async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
-  return bopPageRoute(request, new URL(request.url), id, open);
+  return bopPageRoute(request, new URL(request.url), await open(id));
 }
 
 /** The data attributes the page's script reads. */
@@ -134,22 +134,6 @@ describe("bopPageRoute: the music apps of a bop page", () => {
 });
 
 describe("bopPageRoute: GET /s/<id>", () => {
-  it("asks the bop store only for a well-formed id, and only once", async () => {
-    const { open, asked } = store();
-    for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"]) await visit(id, open);
-    expect(asked).toEqual([]);
-    await visit(ID, open);
-    await visit("AAAAAAAA", open);
-    expect(asked.map((one) => one.id)).toEqual([ID, "AAAAAAAA"]);
-  });
-
-  it("opens the bop as a person's opening, and a Preview bot's as not", async () => {
-    const { open, asked } = store();
-    await visit(ID, open);
-    await visit(ID, open, { headers: { "User-Agent": "Slackbot-LinkExpanding 1.0" } });
-    expect(asked.map((one) => one.byPerson)).toEqual([true, false]);
-  });
-
   it.each(["AAAAAAAA", "nope", "%3Cscript%3E"])("answers the id %s with a 404 saying the link doesn't exist", async (id) => {
     const response = await visit(id, store().open);
     expect(response.status).toBe(404);
@@ -208,11 +192,6 @@ describe("bopPageRoute: GET /s/<id>", () => {
     const response = await visit(ID, store().open, init);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
-  });
-
-  it("passes on a bop store that fails, for the router's 500", async () => {
-    const broken = new Error("D1 is down");
-    await expect(visit(ID, () => Promise.reject(broken))).rejects.toBe(broken);
   });
 });
 

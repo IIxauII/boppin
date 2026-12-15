@@ -1,11 +1,12 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
-import { inReaderOrder, isPreviewBot, readerCountry } from "@boppin/website";
+import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
+import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
-import { pastedHeaders, pasteRefusal, type Looks } from "./looks";
+import type { Looks } from "./looks";
+import { pasteAndOpen, type PasteAndOpen } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
 
 export interface MusicAppsAnswer {
@@ -67,7 +68,7 @@ export interface AppParts {
 
 interface AppCall {
   url: URL;
-  ctx: ExecutionContext;
+  bops: PasteAndOpen;
   parts: AppParts;
   /** The browser's song search, under the same Visitor limit: boppin apps and browsers are treated alike. */
   suggest: SongSuggest;
@@ -161,18 +162,10 @@ async function pastedText(request: Request): Promise<string> {
   }
 }
 
-async function makeBop(request: Request, { url, ctx, parts }: AppCall): Promise<Response> {
-  try {
-    const pasting = parts.looks.paste(await pastedText(request), url.hostname);
-    // The share entry gives up after 15 s: the paste carries on without it, so Try again finds the bop.
-    ctx.waitUntil(pasting.then((pasted) => pasted.look ?? undefined, () => undefined));
-    const pasted = await pasting;
-    // Another paste's or opening's look may hold the lock: only the bop's object knows.
-    const looking = pasted.look !== null || ((await parts.store.open(pasted.bop.recording.id))?.looking ?? false);
-    return Response.json(bopAnswer(pasted.bop, looking, url.origin, readerCountry(request)), { headers: { ...PRIVATE, ...pastedHeaders(pasted) } });
-  } catch (error) {
-    return refusalAnswer(pasteRefusal(error), parts.sourceMusicApps);
-  }
+async function makeBop(request: Request, { url, bops }: AppCall): Promise<Response> {
+  const pasted = await bops.paste(await pastedText(request), url.hostname, notALink());
+  if (pasted instanceof Refusal) throw pasted;
+  return Response.json(bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request)), { headers: { ...PRIVATE, ...pasted.headers } });
 }
 
 const READ = ["GET", "HEAD"];
@@ -189,11 +182,10 @@ const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = 
   [/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })],
 ];
 
-/** Opens the bop as its page does (`bopPageRoute`), so a Claimed link starts the same re-check boppin.de would. */
-async function readBop(request: Request, { url, ctx, parts }: AppCall, id: string): Promise<Response> {
-  const opened = SHARE_ID_PATTERN.test(id) ? await parts.looks.open(id, !isPreviewBot(request.headers.get("User-Agent"))) : null;
-  if (opened === null) throw refused("noSuchBop");
-  if (opened.look !== null) ctx.waitUntil(opened.look);
+/** Opens the bop as its page does, so a Claimed link starts the same re-check boppin.de would. */
+async function readBop(request: Request, { url, bops }: AppCall, id: string): Promise<Response> {
+  const opened = await bops.open(request, id);
+  if (opened instanceof Refusal) throw opened;
   return Response.json(bopAnswer(opened.bop, opened.looking, url.origin, readerCountry(request)), { headers: PRIVATE });
 }
 
@@ -239,7 +231,7 @@ export async function appEndpoint(
     return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
   }
   try {
-    return await endpoint.answer(request, { url: new URL(request.url), ctx, parts, suggest });
+    return await endpoint.answer(request, { url: new URL(request.url), bops: pasteAndOpen(parts, ctx), parts, suggest });
   } catch (error) {
     if (error instanceof Refusal) return refusalAnswer(error, sourceMusicApps);
     throw error;
