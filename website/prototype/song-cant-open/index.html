@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the song can't open straight away</title>
+<meta name="claude:search" content="A throwaway interaction prototype for a music link app: what a phone shows when a shared or tapped song link can't open in the person's own music app at once. Three alternatives on a phone with a timeline, for four entry points and eight cases such as a slow answer, no saved app, a wrong link or a time-out, then a grid of every case. Also called an error-state, loading-state or edge-case mock-up.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  Picked 2026-12-15: B, the card at once, words with no link end without a word, caught on the iPhone the record alone,
+  and the Bop page on both phones when there is a song but no place to send it.
+  Three answers (A, B, C; bar at the bottom, arrow keys, or #a #b #c) to what a Receiver sees when Open in my music app
+  or Catching can't open the song straight away. For https://github.com/IIxauII/boppin/issues/364.
+  boppin's full screens are the Screens references (ios 831b092, android c4f64b9); the Share card is redrawn from them.
+  Other apps, the share sheet, the pages and all times but the 2 s and 10 s are drawn by eye. Open index.html in a browser.
+-->
+<style>
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#5d5e65;--ln:#d8d8d3;--acc:#3646c4;--acc-ink:#fff;--ok:#0c6b3f;--ok-bg:#dff3e7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f}}
+:root[data-theme="dark"]{color-scheme:dark;--pg:#101114;--card:#1a1b1f;--ink:#f0f0f2;--mut:#a3a4ab;--ln:#32343a;--acc:#97a3ff;--acc-ink:#0d0e19;--ok:#7fdcaa;--ok-bg:#12331f}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 110px;background:var(--pg);color:var(--ink);font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ul{margin:0}h1,h2,h3{text-wrap:balance;line-height:1.2}
+a{color:var(--acc)}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.page{max-width:1240px;margin:0 auto;padding:28px 16px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);font-size:12px;color:var(--mut)}
+header h1{margin:10px 0 8px;font-size:28px;letter-spacing:-.02em}html{scroll-padding:12px}
+header p{max-width:78ch;margin-top:8px}.mut{color:var(--mut)}
+.stage{display:grid;grid-template-columns:minmax(230px,300px) 342px minmax(260px,1fr);gap:28px;margin-top:24px;align-items:start}
+@media (max-width:980px){.stage{grid-template-columns:1fr}.phonecol{justify-self:center}}
+.lab{margin:0 0 6px;font-size:12px;font-weight:650;color:var(--mut)}
+.opts{display:grid;gap:6px;margin-bottom:20px}
+.opts button,.seg button{min-height:40px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--card);text-align:left;line-height:1.3}
+.opts button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--ink);color:var(--pg);border-color:var(--ink)}
+.opts button:disabled{opacity:.45;cursor:default}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{text-align:center}
+.info h2{font-size:21px}.info p{margin-top:8px}.info h3{margin-top:18px;font-size:14px}.info ul{padding-left:18px;margin-top:4px}.info li{margin-top:4px}
+.rec{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:var(--ok-bg);color:var(--ok);font-size:12px;font-weight:600;vertical-align:3px}
+.now{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--ln);min-height:112px}
+.now b{display:block}.now .sr{margin-top:6px;font-size:13px;color:var(--mut)}
+.tl{display:flex;align-items:center;gap:10px;margin-top:12px}.tl input{flex:1;min-width:0;accent-color:var(--acc)}
+.tl button{min-width:64px;min-height:40px;border:1px solid var(--ln);border-radius:10px;background:var(--card)}
+.tl output{font-variant-numeric:tabular-nums;min-width:46px;text-align:right}
+
+/* A phone: drawn at 402 wide, scaled by --s. */
+.ph{position:relative;width:calc(402px*var(--s));height:calc(880px*var(--s));overflow:hidden;border-radius:calc(48px*var(--s));box-shadow:0 0 0 1px var(--ln),0 0 0 calc(9px*var(--s)) #222;background:#fff}
+.scr{position:absolute;left:0;top:0;width:402px;height:880px;transform:scale(var(--s));transform-origin:0 0;color:#000;font:400 16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff;overflow:hidden}
+.scr>*{position:absolute}.base{inset:0;overflow:hidden}.base>*{position:absolute}
+.base img{left:0;top:0;width:402px;height:auto}.base img.low{top:auto;bottom:0}
+.live .base{animation:in .28s ease-out}.live .slide{animation:slide .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0}}@keyframes slide{from{transform:translateX(402px)}}@keyframes up{from{transform:translateY(240px)}}@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.live *{animation:none!important}}
+.st{left:40px;top:20px;font-weight:600;font-size:17px;z-index:3}
+.pl{inset:0}.pl>*{position:absolute}
+.art{border-radius:10px}.art.g{background:linear-gradient(135deg,#e0a458,#b8475b 55%,#2c3e66)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.35)}.bar::after{content:"";display:block;width:34%;height:4px;border-radius:2px;background:#fff}
+.sheet{left:0;right:0;bottom:0;height:560px;border-radius:34px 34px 0 0;background:#f2f2f7;padding:24px 16px}
+.sheet .hd{display:flex;gap:12px;align-items:center;margin-bottom:18px}.sheet .hd .art{width:46px;height:46px}
+.sheet .apps{display:flex;justify-content:space-between;margin:0 4px 18px;font-size:11px;text-align:center}.sheet .apps i{display:block;width:58px;height:58px;border-radius:14px;background:#c9cad1;margin-bottom:5px}
+.sheet .apps i.bp{background:#000;box-shadow:inset 0 0 0 19px #000,inset 0 0 0 24px #fff}
+.sheet .rows{background:#fff;border-radius:14px}.sheet .rows div{padding:13px 16px;border-bottom:1px solid #e6e6ea}.sheet .rows div:last-child{border:0}.sheet .rows .hit{background:#dfe4ff;font-weight:600}
+.bub{max-width:290px;padding:12px 14px;border-radius:20px;background:#e9e9ee;font-size:16px}.bub u{color:#1c4fd8;word-break:break-all}.bub.hit{box-shadow:0 0 0 3px #b9c4ff}
+.web{left:0;right:0;top:58px;bottom:84px;padding:20px;background:#fff}
+.web .hdr{display:flex;justify-content:space-between;font-weight:700;margin-bottom:22px}.web .hdr span{font-weight:500;font-size:13px;border:1px solid #bbb;border-radius:99px;padding:3px 12px}
+.web .art{width:250px;height:250px;margin:0 auto 20px}.web h4{margin:0;font-size:24px;line-height:1.2}.web .go{display:inline-block;margin-top:16px;padding:12px 26px;border-radius:99px;background:#222;color:#fff}
+.url{left:16px;right:16px;bottom:26px;height:46px;border-radius:23px;background:#ececf0;text-align:center;line-height:46px;font-size:15px}
+.url.top{bottom:auto;top:52px}
+.rcd{left:71px;top:200px;width:259px;height:259px;border-radius:50%;overflow:hidden}.base .rcd img{position:absolute;left:-71.5px;top:-151.5px}.live .rcd{animation:spin 2.4s linear infinite}
+.dim{inset:0;background:rgba(0,0,0,.25)}
+.sc{left:10px;right:10px;bottom:10px;border-radius:38px;background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.2)}.an .sc{border-radius:28px;bottom:26px}
+.live .sc{animation:up .25s ease-out}
+.sc .w{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 20px 22px}
+.disc{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle closest-side,#0b0b0b 5%,#fff 6% 35%,#0b0b0b 36%);position:relative}
+.disc::after{content:"";position:absolute;left:27px;top:20px;width:2px;height:5px;background:#000}.live .disc{animation:spin 2.4s linear infinite}
+.x{width:44px;height:44px;border-radius:50%;background:#ebebeb;display:grid;place-items:center;font-weight:700}
+.sc .r{padding:26px 22px 22px;font-size:17px}.btns{display:flex;gap:10px;margin-top:20px}.btns span{flex:1;min-height:48px;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(0,0,0,.28);font-size:15px;font-weight:500}.btns .f{background:#000;color:#fff}
+.sc .l{padding:22px 20px 20px}.sc .l b{font-size:19px}.sc .l .ma{display:flex;justify-content:space-between;margin-top:8px;padding:13px 16px;border:1px solid rgba(0,0,0,.2);border-radius:12px;font-weight:600}.sc .l .ma i{font-style:normal;font-weight:400;color:#6e6e6e}
+.nt{left:20px;width:362px;min-height:118px;padding:11px 18px;border:1px solid #000;border-radius:12px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;font-size:15px;line-height:1.35}
+.nt span{padding:9px 20px;border:1px solid rgba(0,0,0,.28);border-radius:12px;font-weight:500}
+.back{left:12px;top:44px;font-size:13px;color:#333;z-index:4}
+
+.gridwrap{overflow-x:auto;margin-top:14px;padding:6px 4px 12px}
+.grid{display:grid;grid-template-columns:150px repeat(4,200px);gap:26px 22px;min-width:1040px}
+.grid .ch{font-weight:650}.grid .rh b{display:block}.grid .rh{font-size:14px}
+.cell{align-self:start;border:0;background:none;padding:0;text-align:left;font-size:13px;line-height:1.4}.cell .ph{margin:9px 9px 18px}.cell p{padding:0 4px}
+.cell.na{padding:9px;color:var(--mut)}
+h2.sec{margin-top:52px;font-size:22px}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;min-width:760px}.cmp th,.cmp td{padding:9px 12px 9px 0;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+.sw{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:4px;padding:6px;border-radius:99px;background:#111;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:calc(100vw - 16px)}
+.sw button{min-width:44px;min-height:44px;border:0;border-radius:99px;background:none;color:#fff;font-size:18px}.sw span{min-width:min(270px,56vw);text-align:center;font-weight:600;font-size:14px}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <span class="tag">Prototype, throwaway</span>
+  <h1>When the song can't open straight away</h1>
+  <p>Someone was sent a Deezer link and wants it in their own music app. Usually it just opens there. This is about the other times: boppin is still trying, there is no Saved music app, or no song comes of it.</p>
+  <p class="mut">boppin's own full screens are real ones from the Screens runs. The other apps, the share sheet and the card's surroundings are drawn by eye, and every time except the 2 s and the 10 s is made up. Nothing here ran on a phone.</p>
+</header>
+<section class="stage">
+  <div>
+    <p class="lab">How the link reached boppin</p><div class="opts" id="ways"></div>
+    <p class="lab">What happens</p><div class="opts" id="cases"></div>
+  </div>
+  <div class="phonecol">
+    <div id="live"></div>
+    <div class="tl"><button id="play">Pause</button><input id="t" type="range" min="-1" max="13" step="0.05" aria-label="Seconds since boppin got the link"><output id="tv"></output></div>
+    <div class="now" id="now" style="max-width:342px"></div>
+  </div>
+  <div class="info" id="info"></div>
+</section>
+<h2 class="sec">Every case, under answer <span id="gv"></span></h2>
+<p class="mut">Where each one ends, except “Still trying”, which shows 5 s in. Click one to play it above.</p>
+<div class="gridwrap"><div class="grid" id="grid"></div></div>
+<h2 class="sec">The three side by side</h2>
+<div class="gridwrap"><table class="cmp"><thead><tr><th></th><th>A · On a card</th><th>B · Shared: says why. Caught: steps aside</th><th>C · In the boppin app</th></tr></thead><tbody>
+<tr><th>While it tries</th><td>Card at once, every time</td><td>Card at once. Caught on the iPhone: boppin's record in the page's place</td><td>Nothing for 2 s, then the boppin app</td></tr>
+<tr><th>No Saved music app</th><td>Music apps listed on the card</td><td>The boppin app's Bop page</td><td>The boppin app's Bop page</td></tr>
+<tr><th>Only a Search link at 10 s</th><td>Music apps listed on the card</td><td>The boppin app's Bop page</td><td>The Bop page, there since 2 s</td></tr>
+<tr><th>No song comes of it</th><td>The card says why</td><td>Shared: the card says why, but words with no link end without a word. Caught: the link opens as if boppin weren't there</td><td>boppin's first screen says why</td></tr>
+<tr><th>New to build</th><td>A list of music apps on the card, and the card again inside a web page</td><td>An address that opens a Receiver's Bop page from the iPhone's share sheet</td><td>The same address, for the wait and the refusals too</td></tr>
+</tbody></table></div>
+</div>
+<nav class="sw" aria-label="Answers"><button id="prev" aria-label="Previous answer">←</button><span id="swl"></span><button id="next" aria-label="Next answer">→</button></nav>
+<script>
+var WAYS=[['is','iPhone, shared','Open in my music app, tapped in Deezer’s share sheet'],['as','Android, shared','Open in my music app, tapped in Deezer’s share sheet'],['ic','iPhone, caught','Tapped in a chat, Deezer not installed: Safari opens, with boppin’s extension'],['ac','Android, caught','Tapped in a chat, Deezer not installed: the link comes to boppin']];
+var CASES=[['ok','It just opens','For comparison: found after 1.2 s'],['slow','Still trying','The link for the Saved music app comes after 7 s'],['none','No Saved music app','“Ask each time” is chosen, or nothing yet'],['search','Only a Search link','The song isn’t found in Amazon Music within 10 s'],['nolink','Not a link','Some words were shared'],['album','Not a song','An album’s link'],['refused','A Refusal','The song can’t be found, after 3 s'],['late','10 s and no bop','No answer came']];
+var V={a:{n:'A · On a card',h:'Everything happens on boppin’s small card, over the app the person was in. The boppin app never opens.',p:['One place for every case, on every way in.','The person never leaves the app they were in.'],m:['boppin shows every time, also when the song opens after a second.','The card becomes a second, smaller Bop page: a list of music apps with its own rules.','On the iPhone the extension has to draw the card inside Deezer’s web page.','An album’s link tapped in a chat gets a card to dismiss before it opens.']},
+b:{n:'B · Shared: says why. Caught: steps aside',rec:1,h:'The card comes up at once while boppin tries. How it ends depends on whether the person asked boppin for this. Who shared the link to boppin gets an answer on the card. Who only tapped a link in a chat gets that link, as if boppin weren’t there.',p:['Every tap gets a reaction at once.','Catching never makes a tap worse than it was without boppin: an album opens, a failed look opens Deezer’s page.','The card, its record and its refusals are the ones boppin has.','With a song but no place to send it, the person lands on the Bop page, where every music app is.'],m:['The card also comes up for a song that opens after a second.','Catching says nothing when it fails, so the person can’t tell why this one didn’t open in their music app.','Caught on the iPhone, Deezer’s page is hidden for up to 10 s, with ✕ as the way to it.']},
+c:{n:'C · In the boppin app',h:'After 2 s the boppin app comes to the front and does what it does for a boppin link today: the record waits, the Bop page grows around it, and the song opens from there.',p:['One behaviour for boppin links and music apps’ links.','The Bop page shows as soon as there is a song, so the wait has something to read.'],m:['The most boppin of the three. The person is moved out of their app, then moved again.','An album’s link tapped in a chat ends on boppin’s first screen, not at the album.','A slow song leaves the boppin app behind to go back through.']}};
+var S={v:'b',w:'is',c:'slow',t:-1,play:true,from:0,cov:'cover'};
+var REF={nolink:"That doesn't look like a link.",album:"boppin converts single songs for now, not albums, playlists or artists.",refused:"boppin couldn't find this song.",late:"A music service isn't answering right now. Try again in a minute."};
+function steps(v,w,c){
+  var sh=w[1]=='s',io=w[0]=='i',ic=w=='ic',ac=w=='ac',o=[],saved=c=='search'?'Amazon Music':'Spotify';
+  function at(t,b,k,n,s){o.push({t:t,b:b,k:k,n:n,s:s})}
+  var home=w=='is'?'sheet':w=='as'?'sender':ic?'page':'chat';
+  var pre={is:'The person taps Open in my music app.',as:'The person taps Open in my music app; Android closes the share sheet.',ic:'The person taps the link in a chat. Safari opens.',ac:'The person taps the link in the chat.'}[w];
+  at(-1,ic?'chat':w=='as'?'sheet':home,null,pre);
+  var told=c=='none'?'bopping':'Opening in '+saved,quiet={is:'The share sheet stays as it was. Nothing of boppin’s shows.',as:'Back in Deezer. Nothing of boppin’s shows.',ic:'Deezer’s page loads as always. Nothing of boppin’s shows.',ac:'The chat stays. Nothing of boppin’s shows.'}[w];
+  var miss=ic?'Deezer’s page stays. Nothing of boppin’s shows.':'The link opens in the browser, as if boppin weren’t there.';
+  var open=saved+' opens with the song.';
+  if(v=='a'){at(0,home,'wait','The card comes up at once, with the record turning.',told)}
+  else if(v=='b'&&S.from===0&&!ic&&c!='none'&&c!='nolink')at(0,home,'wait','The card comes up at once, with the record turning. ✕ stops it.',told);
+  else if(v=='b'&&ic&&S.cov!='none'&&c!='album'){
+    var cb=S.cov=='cover'?'cover':'page',ck=S.cov=='cover'?null:'wait';
+    at(0,cb,ck,S.cov=='cover'?'Safari opens on boppin’s record. Deezer’s page loads unseen behind it. ✕ shows the page.':'Safari opens, with boppin’s card over Deezer’s page. ✕ closes it.',told);
+    if(c=='ok'){at(1.2,'saved',null,open);return o}
+    if(c=='none'){at(1.5,'bop',null,'The Bop page in the boppin app: the person picks a music app.');return o}
+    at(2,cb,ck,'boppin is still looking.','A music app is taking a while.');
+    if(c=='slow')at(7,'saved',null,open);
+    if(c=='search')at(10,'bop',null,'Time is up. The boppin app opens on the Bop page, with Amazon Music’s search and every other music app.');
+    if(c=='refused')at(3,'page',null,'No song. boppin goes away and Deezer’s page is there.');
+    if(c=='late')at(10,'page',null,'Time is up. boppin goes away and Deezer’s page is there.');
+    return o;
+  }
+  else at(0,home,null,ic&&c=='album'&&v=='b'?'An album’s address: boppin leaves the page alone.':quiet,ic||(v=='b'&&c=='nolink')?null:told);
+  if(c=='ok'){at(1.2,'saved',null,open);return o}
+  if(v=='a'){
+    if(c=='slow'){at(2,home,'wait','Still the card.','A music app is taking a while.');at(7,'saved',null,open)}
+    if(c=='none')at(1.5,home,'list','The card lists the music apps for the song.');
+    if(c=='search'){at(2,home,'wait','Still the card.','A music app is taking a while.');at(10,home,'lists','The card lists the music apps, Amazon Music’s search first.')}
+    if(c=='nolink'||c=='album')at(.4,home,ac?'refb':'ref','The card says why.',REF[c]);
+    if(c=='refused'){at(2,home,'wait','Still the card.','A music app is taking a while.');at(3,home,ac?'refb':'ref','The card says why.',REF[c])}
+    if(c=='late'){at(2,home,'wait','Still the card.','A music app is taking a while.');at(10,home,'reft','The card gives up, with Try again.',REF[c])}
+  }
+  if(v=='b'){
+    var wait=function(){if(!ic&&S.from<99)at(2,home,'wait',S.from?'Nothing for 2 s, then the card, with the record turning. ✕ stops it.':'The card, with the record turning. ✕ stops it.','A music app is taking a while.')};
+    if(c=='slow'){wait();at(7,'saved',null,open+(ic?' Deezer’s page was readable until now.':''))}
+    if(c=='none'){if(ic)at(1.5,'bop',null,'The boppin app opens on the Bop page, as “Ask each time” does for a boppin link.');else{at(.3,'wait',null,'No place to send it, so the boppin app opens right away and waits there.','bopping');at(1.5,'bop',null,'The Bop page: the person picks a music app.')}}
+    if(c=='search'){wait();if(ic)at(10,home,null,'Time is up. Deezer’s page stays.');else at(10,'bop',null,'Time is up. The boppin app opens on the Bop page, with Amazon Music’s search and every other music app.')}
+    if(c=='nolink')at(.4,w=='is'?'sender':home,null,'boppin closes without a word. Nothing else happens.');
+    if(c=='album'){if(sh)at(.4,home,'ref','The card says why.',REF[c]);else at(.4,ic?home:'browser',null,miss)}
+    if(c=='refused'){wait();if(sh)at(3,home,'ref','The card says why.',REF[c]);else at(3,ic?home:'browser',null,miss)}
+    if(c=='late'){wait();if(sh)at(10,home,'reft','The card gives up, with Try again.',REF[c]);else at(10,ic?home:'browser',null,miss)}
+  }
+  if(v=='c'){
+    if(c=='slow'){at(2,'bop',null,'The boppin app comes to the front on the Bop page.','A music app is taking a while.');at(7,'saved',null,open+' The boppin app stays behind it.')}
+    if(c=='none'){at(.3,'wait',null,'The boppin app opens right away and waits there.');at(1.5,'bop',null,'The Bop page: the person picks a music app.')}
+    if(c=='search')at(2,'bop',null,'The Bop page, with Amazon Music’s search. If its link still comes before 10 s, Amazon Music opens.','A music app is taking a while.');
+    if(c=='nolink'||c=='album')at(.4,'first','note','boppin’s first screen says why.',REF[c]);
+    if(c=='refused'){at(2,'wait',null,'The boppin app comes to the front, the record waiting.','A music app is taking a while.');at(3,'first','note','boppin’s first screen says why.',REF[c])}
+    if(c=='late'){at(2,'wait',null,'The boppin app comes to the front, the record waiting.','A music app is taking a while.');at(10,'first','notet','boppin’s first screen says why, with Try again.',REF[c])}
+  }
+  return o;
+}
+function now(v,w,c,t){var s=steps(v,w,c),r=s[0];s.forEach(function(x){if(x.t<=t)r=x});return r}
+function player(app,song,bg){return '<div class="pl" style="background:'+bg+';color:#fff"><b style="left:31px;top:74px;font-size:15px;opacity:.8">'+app+'</b><div class="art g" style="left:31px;top:120px;width:340px;height:340px"></div><b style="left:31px;top:486px;font-size:24px">'+song+'</b><span style="left:31px;top:522px;font-size:18px;opacity:.75">Rick Astley</span><div class="bar" style="left:31px;right:31px;top:580px"></div></div>'}
+function screen(w,c,st){
+  var io=w[0]=='i',b=st.b,h='',saved=c=='search'?'Amazon Music':'Spotify',song=c=='album'?'Whenever You Need Somebody':'Never Gonna Give You Up',p=io?'i':'a';
+  var snd=player('Deezer',song,'linear-gradient(#49306b,#171022 75%)');
+  var web='<div class="web"><div class="hdr">Deezer<span>Get the app</span></div><div class="art g"></div><h4>'+song+'</h4><div style="color:#666">Rick Astley</div><div class="go">Play</div></div>';
+  if(b=='sender')h=snd;
+  if(b=='sheet')h=snd+'<div class="dim"></div><div class="sheet"><div class="hd"><div class="art g"></div><div><b>'+(c=='nolink'?'“that song from the party”':song)+'</b><div style="font-size:13px;color:#777">'+(c=='nolink'?'Text':'deezer.com')+'</div></div></div><div class="apps">'+(io?'<div><i></i>AirDrop</div><div><i></i>Messages</div><div><i class="bp"></i>boppin</div><div><i></i>Mail</div><div><i></i>Notes</div>':'<div><i></i>Nearby</div><div><i></i>Messages</div><div><i class="bp"></i>boppin</div><div><i></i>Drive</div><div><i></i>Gmail</div>')+'</div><div class="rows">'+(io?'<div>Copy</div><div>Share boppin link</div><div>Open in boppin</div><div class="hit">Open in my music app</div>':'<div>Copy link</div><div>boppin</div><div class="hit">boppin · Open in my music app</div>')+'</div></div>';
+  if(b=='chat')h='<div class="pl" style="background:#fff"><b style="left:0;right:0;top:66px;text-align:center">Sam</b><div class="bub" style="left:16px;top:130px">you have to hear this</div><div class="bub hit" style="left:16px;top:190px"><u>https://www.deezer.com/'+(c=='album'?'album/6237061':'track/908604612')+'</u></div><div class="url" style="text-align:left;padding-left:18px;color:#777">Message</div></div>';
+  if(b=='page')h=web+'<div class="url">deezer.com</div>';
+  if(b=='cover')h='<div class="pl" style="background:#fff"><div class="rcd"><img alt="" src="i_cl.webp"></div><div class="x" style="right:20px;top:66px">✕</div><div class="url">deezer.com</div></div>';
+  if(b=='browser')h='<div class="pl" style="background:#fff"></div>'+web.replace('class="web"','class="web" style="top:108px;bottom:0"')+'<div class="url top">deezer.com</div>';
+  if(b=='saved')h=player(saved,song,saved=='Spotify'?'linear-gradient(#1f6b45,#0d1a13 75%)':'linear-gradient(#1b5c78,#0a1a22 75%)');
+  if(b=='wait')h='<img alt="The boppin app, the record waiting" src="'+p+'_cl.webp">';
+  if(b=='bop')h='<img alt="The Bop page in the boppin app" src="'+p+'_bop.webp">';
+  if(b=='first')h='<img class="low" alt="The boppin app’s first screen" src="'+p+'_clref.webp">';
+  var out='<div class="base'+(/wait|bop|first|saved|browser/.test(b)?' slide':'')+'">'+h+'</div>'+(/wait|bop|first/.test(b)?'':'<div class="st" style="color:'+(/sender|saved|sheet/.test(b)?'#fff':'#000')+'">9:41</div>');
+  var k=st.k,r=REF[c];
+  if(k&&k.slice(0,4)=='note')out+='<div class="nt" style="bottom:'+(io?120:107)+'px;min-height:'+(io?118:128)+'px">'+r+(k=='notet'?'<span>Try again</span>':'')+'</div>';
+  else if(k){
+    var i='';
+    if(k=='wait')i='<div class="w"><div class="disc"></div><div class="x">✕</div></div>';
+    if(k=='ref')i='<div class="r">'+r+'<div class="btns"><span>Close</span></div></div>';
+    if(k=='refb')i='<div class="r">'+r+'<div class="btns"><span class="f">Open in browser</span><span>Close</span></div></div>';
+    if(k=='reft')i='<div class="r">'+r+'<div class="btns"><span class="f">Try again</span><span>Close</span></div></div>';
+    if(k=='list'||k=='lists')i='<div class="l"><b>'+song+'</b><div style="color:#6e6e6e">Rick Astley</div>'+(k=='lists'?[['Amazon Music','search'],['Spotify','open'],['Apple Music','open'],['More apps','']]:[['Spotify','open'],['YouTube Music','search'],['Apple Music','open'],['More apps','']]).map(function(m){return '<div class="ma">'+m[0]+'<i>'+m[1]+'</i></div>'}).join('')+'<div class="btns" style="margin-top:12px"><span>Close</span></div></div>';
+    out+='<div class="dim"></div><div class="sc">'+i+'</div>';
+  }
+  return out;
+}
+function phone(w,c,st,s,live){return '<div class="ph" style="--s:'+s+'"><div class="scr '+(live?'live ':'')+(w[0]=='a'?'an':'')+'">'+screen(w,c,st)+'</div></div>'}
+function $(i){return document.getElementById(i)}
+var key='';
+function drawLive(){
+  var st=now(S.v,S.w,S.c,S.t),k=[S.v,S.w,S.c,st.b,st.k].join();
+  if(k!=key){$('live').innerHTML=phone(S.w,S.c,st,.85,true);key=k}
+  var said=steps(S.v,S.w,S.c).filter(function(x){return x.s&&x.t<=S.t}).pop();
+  var txt='<b></b><p class="sr"></p>';
+  if(!$('now').firstChild)$('now').innerHTML=txt;
+  $('now').children[0].textContent=st.n;
+  $('now').children[1].textContent=said?'A screen reader was last told: “'+said.s+'”':'A screen reader is told nothing.';
+  $('t').value=S.t;$('tv').textContent=S.t<0?'tap':S.t.toFixed(1)+' s';$('play').textContent=S.play?'Pause':'Play';
+}
+function btns(id,list,cur,set,dis){$(id).innerHTML='';list.forEach(function(x){var b=document.createElement('button');b.innerHTML='<b>'+x[1]+'</b><br><span style="font-size:13px;opacity:.8">'+x[2]+'</span>';b.setAttribute('aria-pressed',x[0]==cur);b.disabled=dis&&dis(x[0]);b.onclick=function(){set(x[0])};$(id).appendChild(b)})}
+function draw(){
+  if(S.w[1]=='c'&&S.c=='nolink')S.c='slow';
+  btns('ways',WAYS,S.w,function(x){S.w=x;restart()});
+  btns('cases',CASES,S.c,function(x){S.c=x;restart()},function(x){return x=='nolink'&&S.w[1]=='c'});
+  var v=V[S.v],h='<h2>'+v.n+(v.rec?'<span class="rec">Picked</span>':'')+'</h2><p>'+v.h+'</p><h3>For it</h3><ul><li>'+v.p.join('</li><li>')+'</li></ul><h3>Against it</h3><ul><li>'+v.m.join('</li><li>')+'</li></ul>';
+  if(S.v=='b')h+='<h3>The card comes up</h3><div class="seg" style="margin-top:6px">'+[[0,'at once'],[2,'after 2 s'],[99,'never while it tries']].map(function(x){return '<button data-f="'+x[0]+'" aria-pressed="'+(S.from==x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+  if(S.v=='b')h+='<h3>Caught on the iPhone, while it looks</h3><div class="seg" style="margin-top:6px">'+[['cover','the record, page hidden'],['card','the card over the page'],['none','nothing, page shows']].map(function(x){return '<button data-k="'+x[0]+'" aria-pressed="'+(S.cov==x[0])+'">'+x[1]+'</button>'}).join('')+'</div>';
+  $('info').innerHTML=h;
+  [].forEach.call($('info').querySelectorAll('[data-k]'),function(b){b.onclick=function(){S.cov=b.dataset.k;S.w='ic';restart()}});
+  [].forEach.call($('info').querySelectorAll('[data-f]'),function(b){b.onclick=function(){S.from=+b.dataset.f;restart()}});
+  $('swl').textContent=v.n;$('gv').textContent=v.n;
+  var g='<div></div>'+WAYS.map(function(w){return '<div class="ch">'+w[1]+'</div>'}).join('');
+  CASES.forEach(function(c){g+='<div class="rh"><b>'+c[1]+'</b><span class="mut">'+c[2]+'</span></div>';WAYS.forEach(function(w){
+    if(c[0]=='nolink'&&w[0][1]=='c'){g+='<div class="cell na">Can’t happen: what is caught is always a link.</div>';return}
+    var st=now(S.v,w[0],c[0],c[0]=='slow'?5:13);g+='<button class="cell" data-w="'+w[0]+'" data-c="'+c[0]+'">'+phone(w[0],c[0],st,.45,false)+'<p>'+st.n+'</p></button>'})});
+  $('grid').innerHTML=g;
+  [].forEach.call($('grid').querySelectorAll('button'),function(b){b.onclick=function(){S.w=b.dataset.w;S.c=b.dataset.c;restart();scrollTo({top:document.querySelector('.stage').offsetTop-12,behavior:'smooth'})}});
+  key='';drawLive();
+}
+function restart(){S.t=-1;S.play=true;draw()}
+function go(d){var k='abc';S.v=k[(k.indexOf(S.v)+d+3)%3];try{history.replaceState(null,'','#'+S.v)}catch(e){}restart()}
+$('prev').onclick=function(){go(-1)};$('next').onclick=function(){go(1)};
+addEventListener('keydown',function(e){if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key=='ArrowLeft')go(-1);if(e.key=='ArrowRight')go(1)});
+$('play').onclick=function(){if(S.t>=13)S.t=-1;S.play=!S.play;drawLive()};
+$('t').oninput=function(){S.t=+this.value;S.play=false;drawLive()};
+function hash(){var h=location.hash.slice(1);if(V[h])S.v=h}
+addEventListener('hashchange',function(){hash();restart()});hash();draw();
+var last=performance.now();setInterval(function(){var n=performance.now(),d=(n-last)/1000;last=n;if(S.play){S.t=Math.min(13,S.t+Math.min(d,.3));if(S.t>=13)S.play=false;drawLive()}},50);
+</script>
+</body>
+</html>
