@@ -1,0 +1,20 @@
+{
+  "rule": "A cover is tried at the address the bop or the Suggestion gives. A Suggestion's cover is tried once: while it loads the empty sleeve shows, and with no address, or after the try failed, the drawn record. The sleeve's cover on the Bop page is tried twice, the second try 2 s after the first failed; meanwhile, after both failed, and with no address, the drawn record shows. `for` is the cover's place, \"Suggestion\" or \"sleeve\"; `address` whether there is one; `then` the answers to its tries, in order, `atS` seconds after the first try started. At `atS`, `shows` is what shows, \"the empty sleeve\", \"the drawn record\" or \"the cover\", and `tries` how many tries have started. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": false, "then": [], "atS": 0, "shows": "the drawn record", "tries": 0 },
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": true, "then": [], "atS": 0, "shows": "the empty sleeve", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": true, "then": [], "atS": 5, "shows": "the empty sleeve", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": true, "then": [{ "atS": 1, "comes": "the cover" }], "atS": 1, "shows": "the cover", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": true, "then": [{ "atS": 1, "comes": "a failure" }], "atS": 1, "shows": "the drawn record", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "Suggestion", "address": true, "then": [{ "atS": 1, "comes": "a failure" }], "atS": 10, "shows": "the drawn record", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": false, "then": [], "atS": 0, "shows": "the drawn record", "tries": 0 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [], "atS": 0, "shows": "the drawn record", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "the cover" }], "atS": 1, "shows": "the cover", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }], "atS": 1, "shows": "the drawn record", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }], "atS": 2.9, "shows": "the drawn record", "tries": 1 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }], "atS": 3, "shows": "the drawn record", "tries": 2 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }, { "atS": 4, "comes": "the cover" }], "atS": 4, "shows": "the cover", "tries": 2 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }, { "atS": 4, "comes": "a failure" }], "atS": 4, "shows": "the drawn record", "tries": 2 },
+    { "builds": ["website", "ios", "android"], "for": "sleeve", "address": true, "then": [{ "atS": 1, "comes": "a failure" }, { "atS": 4, "comes": "a failure" }], "atS": 30, "shows": "the drawn record", "tries": 2 }
+  ]
+}
