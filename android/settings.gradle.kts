@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "boppin"
 include(":app")
+// PROTOTYPE for #389, never merged.
+include(":standin", ":player", ":eyes")

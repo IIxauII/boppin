@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PROTOTYPE for #389, never merged: lists what is in every window on screen, the menu over selected text too, which
+     `uiautomator dump` leaves out on Android 8. It instruments itself alone, so no other app gains its rights. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Eyes" />
+    <instrumentation android:name=".Eyes" android:targetPackage="de.eyes" />
+</manifest>
