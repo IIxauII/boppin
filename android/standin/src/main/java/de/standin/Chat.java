@@ -58,7 +58,8 @@ public class Chat extends Noted {
         view.setText(text);
         view.setTextSize(16);
         view.setTextColor(0xFF111111);
-        view.setTag(name);
+        // Android leaves the apps that take selected text out of the menu of a view with no ID.
+        view.setId(TextView.generateViewId());
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         rows.addView(view, size);
     }

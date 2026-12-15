@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.SeeThrough388" parent="android:Theme.Translucent.NoTitleBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Not Theme.Translucent.NoTitleBar: it paints the status bar black, and on Android 17 the navigation bar too
+         (run 49487687070). Material's themes draw the bars' backgrounds themselves, here with nothing. -->
+    <style name="Theme.SeeThrough388" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:enforceStatusBarContrast" tools:targetApi="29">false</item>
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
 </resources>

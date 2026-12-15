@@ -24,21 +24,27 @@ public class Eyes extends Instrumentation {
         try {
             UiAutomation automation = getUiAutomation();
             AccessibilityServiceInfo info = automation.getServiceInfo();
-            info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+            info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS | AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
             automation.setServiceInfo(info);
             JSONArray nodes = new JSONArray();
+            // A window just opened may have no root yet: the fullest of some looks is taken.
+            JSONArray fullest = nodes;
             for (int i = 0; i < 15; i++) {
                 nodes = new JSONArray();
-                boolean whole = true;
+                boolean whole = true, app = false;
                 List<AccessibilityWindowInfo> windows = automation.getWindows();
                 for (AccessibilityWindowInfo window : windows) {
                     AccessibilityNodeInfo root = window.getRoot();
-                    if (root == null) whole = false; else list(root, window, nodes);
+                    if (root == null) { whole = false; continue; }
+                    int had = nodes.length();
+                    list(root, window, nodes);
+                    app |= window.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && nodes.length() - had > 2;
                 }
-                if (whole && nodes.length() > 0 && i > 0) break;
+                if (nodes.length() > fullest.length()) fullest = nodes;
+                if (whole && app && i > 0) break;
                 Thread.sleep(200);
             }
-            result.putString("eyes", Base64.encodeToString(nodes.toString().getBytes("UTF-8"), Base64.NO_WRAP));
+            result.putString("eyes", Base64.encodeToString(fullest.toString().getBytes("UTF-8"), Base64.NO_WRAP));
         } catch (Throwable wrong) {
             result.putString("wrong", wrong.toString());
         }

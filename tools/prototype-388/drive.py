@@ -42,6 +42,17 @@ def eyes():
     return []
 
 
+def read(picture, pattern):
+    """Where a picture shows a word, for a window whose elements Android doesn't list."""
+    said = run(["tesseract", str(picture), "-", "--psm", "11", "tsv"], 90)
+    for line in said.split("\n"):
+        cells = line.split("\t")
+        if len(cells) == 12 and re.search(pattern, cells[11]):
+            l, t, w, h = map(int, cells[6:10])
+            return {"text": cells[11], "pkg": "picture", "cls": "picture", "b": [l, t, l + w, t + h]}
+    return None
+
+
 def label(node):
     return node.get("text") or node.get("desc") or ""
 
@@ -166,8 +177,8 @@ class Case:
             run(["adb", "pull", "/sdcard/388.mp4", str(self.folder / "film.mp4")])
         log = run(["adb", "logcat", "-d", "-v", "epoch"])
         (self.folder / "logcat.txt").write_text(log)
-        self.facts["notes"] = [l for l in log.split("\n") if "WaysIn388" in l]
-        self.facts["system"] = [l[:400] for l in log.split("\n") if SYSTEM.search(l) and "WaysIn388" not in l][:60]
+        self.facts["notes"] = [l for l in log.split("\n") if " WaysIn388: " in l]
+        self.facts["system"] = [l[:400] for l in log.split("\n") if SYSTEM.search(l) and "WaysIn388" not in l and "adbd" not in l][:60]
         results.append(self.facts)
         (OUT / "results.json").write_text(json.dumps(results, indent=1))
         print(json.dumps({k: v for k, v in self.facts.items() if k != "system"}, indent=1)[:6000])
@@ -284,13 +295,27 @@ def share_case(name, wait=6000, more="", cold=False, during=None, entry="Open in
         c.after_the_music()
 
 
-def pick_from_the_menu(c, word="^boppin$"):
+def pick_from_the_menu(c, word="(?i)^boppin$"):
     """The menu over selected text is up: boppin in it, or in its overflow."""
     nodes = c.look("1-menu")
     c.picture("1-menu")
+    c.facts["menu read from"] = "elements"
     c.facts["menu"] = [label(n) for n in nodes if label(n) and re.search("(?i)copy|paste|share|select all|boppin|open|web search|translate|more options|cut|read aloud", label(n)) and len(label(n)) < 40]
+    shot = c.folder / "1-menu.png"
     node = find(nodes, word)
-    more = find(nodes, "(?i)^more options$|^More$|overflow")
+    if not node and not find(nodes, "(?i)^(copy|copy text)$"):
+        c.facts["menu read from"] = "picture"
+        node = read(shot, word)
+    # The app's own bar may have a button of the same name: the menu's is the one nearest the selection.
+    dots = [n for n in nodes if re.search("(?i)^more options$|^More$|overflow", label(n))]
+    more = dots[0] if dots else None
+    copy_ = find(nodes, "(?i)^(copy|copy text)$")
+    if dots and copy_:
+        more = min(dots, key=lambda n: abs(middle(n)[1] - middle(copy_)[1]))
+    elif c.facts["menu read from"] == "picture":
+        near = read(shot, "(?i)^(copy|share)$")
+        # The three dots, which no text shows: at the menu's right end.
+        more = {"b": [c.dots[0] - 20, middle(near)[1] - 20, c.dots[0] + 20, middle(near)[1] + 20], "text": "dots"} if near and getattr(c, "dots", None) else None
     if not node and more:
         c.facts["in the overflow"] = True
         tap(more)
@@ -299,7 +324,7 @@ def pick_from_the_menu(c, word="^boppin$"):
             nodes = c.look(f"1-overflow-{step}")
             c.picture(f"1-overflow-{step}")
             c.facts.setdefault("overflow", []).append([label(n) for n in nodes if label(n) and len(label(n)) < 40][-25:])
-            node = find(nodes, word)
+            node = find(nodes, word) or read(c.folder / f"1-overflow-{step}.png", word)
             if node:
                 break
             l = [n for n in nodes if n.get("scrolls") and re.search("List|Scroll", n["cls"])]
@@ -317,7 +342,7 @@ def hold(x, y):
     time.sleep(2)
 
 
-def text_case(name, start, spot, setup=None, backs=2):
+def text_case(name, start, spot, setup=None, backs=2, dots=None):
     """start opens the app, spot finds where to hold, then boppin is picked from the menu over the selection."""
     if not ONLY.search(name):
         return
@@ -327,7 +352,12 @@ def text_case(name, start, spot, setup=None, backs=2):
         nodes = c.look("0-before")
         c.picture("0-before")
         c.film()
+        c.dots = dots
         where = spot(nodes)
+        if not where:
+            shown = read(c.folder / "0-before.png", "song.example|example.com")
+            c.facts["held by"] = "picture"
+            where = (shown["b"][0] + (shown["b"][2] - shown["b"][0]) // 2, middle(shown)[1]) if shown else None
         if not where:
             raise RuntimeError("nothing to hold")
         hold(*where)
@@ -356,7 +386,7 @@ def words(pattern, nth=0):
         if len(found) <= nth:
             return None
         l, t, r, b = found[nth]["b"]
-        return l + min((r - l) // 3, 260), t + min((b - t) // 2, 60)
+        return l + min((r - l) * 2 // 5, 290), t + min((b - t) // 2, 60)
     return spot
 
 
@@ -392,7 +422,10 @@ def setup():
     print(sh("am start -W -n de.boppin/.MainActivity"))
     time.sleep(4)
     was = sh("settings get secure sysui_qs_tiles").strip()
-    if "de.boppin" not in was:
+    if SDK >= 34:
+        # Android 17 keeps its own list and drops a change to the setting.
+        print(sh("cmd statusbar set-tiles 'custom(de.boppin/.TileStart388),custom(de.boppin/.TileLaunch388),wifi,bt,cell,dnd,airplane,flashlight'"))
+    elif "de.boppin" not in was:
         own = "custom(de.boppin/.TileStart388),custom(de.boppin/.TileLaunch388)"
         rest = was if was and was != "null" else "internet,bt,flashlight,dnd"
         sh(f"settings put secure sysui_qs_tiles '{own},{rest}'")
@@ -409,6 +442,12 @@ def open_sms():
     time.sleep(4)
     print(sh("am start -W -a android.intent.action.SENDTO -d sms:5551234"))
     time.sleep(8)
+
+
+def open_mail():
+    fresh()
+    print(sh("am start -W -a android.intent.action.VIEW -d content://de.standin.mail/song.eml -t message/rfc822 com.google.android.gm"))
+    time.sleep(10)
 
 
 def open_chrome():
@@ -494,10 +533,11 @@ def main():
     text_case("text-selectable-same-task", chat_("&t=same"), words("song.example.com", 1))
     text_case("text-field", chat_(), words("song.example.com", 2))
     text_case("text-plain-message", chat_(), words("song.example.com", 0))
-    text_case("text-web-view", lambda: (fresh(), sh(f"am start -W -n de.standin/.Web --es link '{link()}'")), words("song.example.com"))
+    text_case("text-web-view", lambda: (fresh(), sh(f"am start -W -n de.standin/.Web --es link '{link()}'")), words("song.example.com"), dots=(734, 0))
     text_case("text-compose", lambda: (fresh(), sh(f"am start -W -n de.boppin/.ComposeText388 --es link '{link()}'")), words("song.example.com"))
     text_case("text-chrome", open_chrome, words("song.example.com", 0))
     text_case("text-messages", open_sms, words("song.example.com", 0))
+    text_case("text-mail", open_mail, words("song.example.com", 0))
     control_case("control-no-window")
     locked_case("tile-start-locked", "start")
     if SDK >= 34:

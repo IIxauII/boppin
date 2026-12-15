@@ -16,10 +16,6 @@ defaults:
   run:
     shell: bash
 
-env:
-  # Which cases run, as a regex; empty runs all.
-  CASES: ""
-
 jobs:
   drive:
     name: ${{ matrix.name }}
@@ -29,16 +25,19 @@ jobs:
         include:
           - name: android-8
             image: system-images;android-26;google_apis;x86_64
-          - name: android-8-play
-            image: system-images;android-26;google_apis_playstore;x86
+            cases: tile-start-cold|share-cold|text|locked
+          - name: android-13
+            image: system-images;android-33;google_apis;x86_64
+            cases: ""
           - name: android-17
             image: system-images;android-37.0;google_apis;x86_64
-          - name: android-17-play
-            image: system-images;android-37.0;google_apis_playstore;x86_64
+            cases: ""
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
       IMAGE: ${{ matrix.image }}
+      # Which cases run, as a regex; empty runs all.
+      CASES: ${{ matrix.cases }}
       OUT: ${{ github.workspace }}/out
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
@@ -94,7 +93,7 @@ jobs:
           echo '<meta name=viewport content="width=device-width"><body style="font:18px sans-serif;padding:60px 16px"><p>https://song.example.com/1?w=6000</p><p>An ordinary page.</p>' > page/page.html
           python3 -m http.server 8788 --directory page > /dev/null 2>&1 &
           sudo apt-get update -q > /dev/null
-          sudo apt-get install -y -q --no-install-recommends ffmpeg python3-pil > /dev/null
+          sudo apt-get install -y -q --no-install-recommends ffmpeg python3-pil tesseract-ocr > /dev/null
 
       - name: Drive it
         id: drive
