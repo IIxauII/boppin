@@ -201,6 +201,37 @@ describe("changeDecision: /change", () => {
     const { request: req, url } = request(`/change${query}`, cookie, who);
     expect(outcome(changeDecision(req, url))).toEqual(expected);
   });
+
+  it.each<[string, string | null, Who, string | null]>([
+    ["no music app: remembered in the same cookie", null, "person", SAVE_COOKIE("asked")],
+    ["an unknown music app saved: remembered", "saved-music-app=napster", "person", SAVE_COOKIE("asked")],
+    ["already asked: nothing to write", "saved-music-app=asked", "person", null],
+    ["Deezer saved: Deezer stays saved", "saved-music-app=deezer", "person", null],
+    ["a Preview bot: nothing", null, "bot", null],
+  ])("the page asked its question, %s", (_name, cookie, who, setCookie) => {
+    const { request: req, url } = request("/change?asked=1", cookie, who);
+    const answer = changeDecision(req, url);
+    expect({ status: answer.status, setCookie: answer.headers.get("Set-Cookie"), cache: answer.headers.get("Cache-Control") }).toEqual({ status: 204, setCookie, cache: "private, no-store" });
+  });
+});
+
+describe("the page asks its question once (next-time.json)", () => {
+  const asks = (cookie: string | null, who: Who) => {
+    const { request: req, url } = request(`/s/${ID}?show=1`, cookie, who);
+    return (bopPageDecision(req, url, BOP) as BopPageView).asks;
+  };
+  it.each<[string, string | null, Who, boolean]>([
+    ["no music app: asks", null, "person", true],
+    ["asked before: asks no more", "saved-music-app=asked", "person", false],
+    ["a music app saved: never asks", "saved-music-app=deezer", "person", false],
+    ["a Preview bot: never asks", null, "bot", false],
+  ])("%s", (_name, cookie, who, expected) => {
+    expect(asks(cookie, who)).toBe(expected);
+  });
+  it("treats an asked cookie as no Saved music app", () => {
+    const { request: req, url } = request(`/s/${ID}`, "saved-music-app=asked", "person");
+    expect(outcome(bopPageDecision(req, url, BOP))).toEqual(show(null));
+  });
 });
 
 describe("settingsDecision: /settings", () => {

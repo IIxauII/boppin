@@ -63,7 +63,7 @@ export const wire = {
   links: (links: readonly LiveLink[] = []): string => JSON.stringify({ links: [...links] } satisfies LinksAnswer),
 };
 
-export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album">>;
+export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
 export async function render(
   url: string,

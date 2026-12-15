@@ -1,9 +1,10 @@
-import { ISRC_PATTERN, LINK_PATTERN, SUGGEST_MIN_CHARS } from "@boppin/paste";
+import { ISRC_PATTERN, LINK_PATTERN, LONGEST_PASTE, SUGGEST_MIN_CHARS } from "@boppin/paste";
 
 // Rules the Paste box shares with the boppin apps, pinned by the rule cases in `@boppin/paste/cases/`.
 
 interface RuleInputs {
   minLetters: number;
+  longest: number;
   link: RegExp;
   isrc: RegExp;
 }
@@ -14,6 +15,8 @@ export type Arrived = "typed" | "pasted";
 export type OnArrival = "bop" | "link row" | "isrc row" | "no row";
 
 export interface PasteBoxRules {
+  /** Longer text stays in the box and nothing happens (`@boppin/paste/cases/longest-paste.json`). */
+  takes(text: string): boolean;
   isLink(text: string): boolean;
   songsAskedFor(text: string): string | null;
   onArrival(text: string, arrived: Arrived): OnArrival;
@@ -26,6 +29,9 @@ export interface PasteBoxRules {
  */
 export function pasteBoxRules(inputs: RuleInputs): PasteBoxRules {
   const rules: PasteBoxRules = {
+    takes(text) {
+      return text.length <= inputs.longest;
+    },
     // A bare host and path is not a link here: telling a known host from will.i.am takes the
     // server's list, so it goes as words and the server's answer may still give it the link's row.
     isLink(text) {
@@ -34,11 +40,11 @@ export function pasteBoxRules(inputs: RuleInputs): PasteBoxRules {
     // The server holds a call to the same letters: this only saves the request.
     songsAskedFor(text) {
       const words = text.trim();
-      return Array.from(words).length < inputs.minLetters || rules.isLink(words) ? null : words;
+      return !rules.takes(text) || Array.from(words).length < inputs.minLetters || rules.isLink(words) ? null : words;
     },
     onArrival(text, arrived) {
       const trimmed = text.trim();
-      if (!rules.isLink(trimmed)) return "no row";
+      if (!rules.takes(text) || !rules.isLink(trimmed)) return "no row";
       if (arrived === "pasted") return "bop";
       return inputs.isrc.test(trimmed) ? "isrc row" : "link row";
     },
@@ -46,7 +52,7 @@ export function pasteBoxRules(inputs: RuleInputs): PasteBoxRules {
   return rules;
 }
 
-const INPUTS: RuleInputs = { minLetters: SUGGEST_MIN_CHARS, link: LINK_PATTERN, isrc: ISRC_PATTERN };
+const INPUTS: RuleInputs = { minLetters: SUGGEST_MIN_CHARS, longest: LONGEST_PASTE, link: LINK_PATTERN, isrc: ISRC_PATTERN };
 
 export const PASTE_BOX_RULES = pasteBoxRules(INPUTS);
 

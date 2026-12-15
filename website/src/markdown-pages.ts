@@ -3,7 +3,7 @@
 
 import { musicAppName } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
-import { isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
+import { bopPagePath, isRealMatch, LOOK_LOCK_MS, type Bop } from "@boppin/bop";
 import type { LandingContext } from "./landing";
 import { TEXTS } from "@boppin/texts/website";
 import { SITE_NAME } from "./layout";
@@ -43,7 +43,7 @@ export function bopPageMarkdown(bop: Bop, context: BopPageContext): string {
     recording.album === null ? null : `Album: ${mdText(recording.album)}`,
     recording.durationMs === null ? null : `Length: ${duration(recording.durationMs)}`,
     recording.isrc === null ? null : `ISRC: ${mdText(recording.isrc)}`,
-    `Short link: ${context.origin}/s/${recording.id}`,
+    `Short link: ${context.origin}${bopPagePath(recording.id)}`,
   ]
     .filter((fact) => fact !== null)
     .map((fact) => `- ${fact}`);

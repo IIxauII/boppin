@@ -76,14 +76,14 @@ test("without a script, Open links in unfolds in place, and a first Saved music 
   await expect(choice(page, "Deezer")).toBeHidden();
 
   await test.step("the row unfolds the list under it, Ask each time first and ticked, every music app with its mark", async () => {
-    const privacyBefore = (await page.getByRole("link", { name: "Privacy policy and terms" }).boundingBox())!.y;
+    const privacyBefore = (await page.getByRole("link", { name: "Privacy and terms" }).boundingBox())!.y;
     await page.locator(`${OPEN_LINKS_IN} summary`).click();
     await expect(choice(page, "Deezer")).toBeVisible();
     expect(await page.locator(`${OPEN_LINKS_IN} ul .name`).first().textContent()).toBe("Ask each time");
     await expect(ticked(page)).toHaveText(["Ask each time"]);
     expect(await page.locator(`${OPEN_LINKS_IN} ul svg.ic`).count()).toBe(11);
     // In place: it pushes the rows under it down instead of floating over them.
-    expect((await page.getByRole("link", { name: "Privacy policy and terms" }).boundingBox())!.y).toBeGreaterThan(privacyBefore);
+    expect((await page.getByRole("link", { name: "Privacy and terms" }).boundingBox())!.y).toBeGreaterThan(privacyBefore);
   });
 
   await test.step("a pick saves it and comes back to Settings, folded, the first row naming it", async () => {

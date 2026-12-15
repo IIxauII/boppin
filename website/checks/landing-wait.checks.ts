@@ -95,20 +95,20 @@ test("during a wait", async ({ openLanding }) => {
   });
 });
 
-test("the give-up at 15 s", async ({ openLanding, site }) => {
+test("the give-up at 10 s", async ({ openLanding, site }) => {
   // The first post's bop comes only after the give-up; Try again's post gets its bop at once.
   const late = held();
   const { page, posts, loads, problems } = await openLanding({ held: late.until });
   const start = await now(page);
   await paste(page, SPOTIFY_LINK);
-  await runClockTo(page, start + 1 + 14_900);
-  const at14_9 = await holds(page);
-  await runClockTo(page, start + 1 + 15_000);
-  const at15 = await holds(page);
-  await test.step("the wait gives up 15 s in with its refusal and Try again, the paste in the box in full ink", async () => {
-    expect.soft({ at14_9, at15, role: await page.locator("#error").getAttribute("role") }).toEqual({
-      at14_9: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
-      at15: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
+  await runClockTo(page, start + 1 + 9_900);
+  const at9_9 = await holds(page);
+  await runClockTo(page, start + 1 + 10_000);
+  const at10 = await holds(page);
+  await test.step("the wait gives up 10 s in with its refusal and Try again, the paste in the box in full ink", async () => {
+    expect.soft({ at9_9, at10, role: await page.locator("#error").getAttribute("role") }).toEqual({
+      at9_9: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
+      at10: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
       role: "alert",
     });
   });
@@ -166,6 +166,17 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
   await test.step("the note stays when the box is tapped, and goes at the first change to it", async () => {
     expect.soft({ tapped, errors: await page.locator(".error").count(), describedBy: await page.locator("#url").getAttribute("aria-describedby"), problems }).toEqual({ tapped: 1, errors: 0, describedBy: null, problems: [] });
   });
+});
+
+test("a refusal's note fades in over 0.22 s, and shows at once with Reduce Motion, never with the link's row", async ({ openLanding }) => {
+  const fade = async (reducedMotion: "no-preference" | "reduce") => {
+    const { page } = await openLanding({ answer: "refused", reducedMotion });
+    await paste(page, "https://example.com/x");
+    await expect(page.locator("#error")).toHaveText(REFUSED);
+    const note = await page.locator(".error").evaluate((shown) => ({ name: getComputedStyle(shown).animationName, duration: getComputedStyle(shown).animationDuration }));
+    return { ...note, linkRow: await page.locator(".suggest").isVisible() };
+  };
+  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: { name: "note-in", duration: "0.22s", linkRow: false }, still: { name: "none", duration: "0s", linkRow: false } });
 });
 
 test("a refused pick leaves the typed words in the box, and Try again asks for the pick again", async ({ openLanding, site }) => {

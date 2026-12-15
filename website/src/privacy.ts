@@ -11,7 +11,7 @@ import { html, link, withMarkup, type SafeHtml } from "./html";
 import { pageResponse, privacyLink, SITE_NAME, wordmark } from "./layout";
 import { docMarkdown } from "./markdown";
 
-const LAST_UPDATED = new Date("2026-12-10T00:00:00Z");
+const LAST_UPDATED = new Date("2026-12-15T00:00:00Z");
 
 // en-GB for "2 December 2026": plain "en" writes the American "December 2, 2026".
 const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
@@ -40,6 +40,7 @@ function body(language: Language): SafeHtml {
 
   <h3 id="saved-music-app">${t.privacyCookieHeading}</h3>
   <p>${withMarkup(t.privacyCookieWhat, { cookieName: html`<code>saved-music-app</code>` })}</p>
+  <p>${withMarkup(t.privacyCookieAsked, { asked: html`<code>asked</code>` })}</p>
   <p>${t.privacyCookieRemove}</p>
 
   <h3 id="pasted">${t.privacyPastedHeading}</h3>

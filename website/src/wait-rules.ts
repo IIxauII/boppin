@@ -8,7 +8,10 @@ interface WaitInputs {
 }
 
 /** What a screen reader has been told, by the texts' names; a refusal's own message is "the reason". */
-export type Told = "pasteBoxBopping" | "takingAWhile" | "musicAppNotAnswering" | "the reason";
+export type Told = "pasteBoxBopping" | "takingAWhile" | "musicAppNotAnswering" | "the reason" | "tryAgain";
+
+/** What a refusal's note says: the refusal's own message, the give-up's, or nothing but Try again after no answer. */
+export type NoteSays = { reason: string } | "musicAppNotAnswering" | null;
 
 export interface Wait {
   is: "at rest" | "waiting" | "landed" | "refused";
@@ -19,13 +22,13 @@ export interface Wait {
   box: string;
   /** What the wait asks for, or what was refused: Try again asks for it again. */
   asksFor: string | null;
-  /** The note's message: a refusal's own, or the give-up's. */
-  note: { message: string | null; tryAgain: boolean } | null;
+  note: { says: NoteSays; tryAgain: boolean } | null;
   saidTakingAWhile: boolean;
   told: Told[];
 }
 
-export type Answer = { bop: true } | { refused: string; canRetry: boolean };
+/** `noAnswer`: no connection, or an answer that is none of the others. */
+export type Answer = { bop: true } | { refused: string; canRetry: boolean } | { noAnswer: true };
 
 /** What the first screen draws of a wait. */
 export interface Shows {
@@ -36,6 +39,8 @@ export interface Shows {
   /** What the status line says, hidden from sight: the wait's latest words, by the texts' names. */
   statusLine: "pasteBoxBopping" | "takingAWhile" | null;
   note: Wait["note"];
+  /** The clear button (×): once the box holds text, never during a wait. */
+  clearButton: boolean;
 }
 
 export interface WaitRules {
@@ -77,7 +82,7 @@ export function waitRules(inputs: WaitInputs): WaitRules {
         at = Object.assign({}, at, { saidTakingAWhile: true, told: at.told.concat(["takingAWhile"]) });
       }
       if (at.is === "waiting" && now >= at.startedAt + inputs.giveUpMs) {
-        at = Object.assign({}, at, { is: "refused", note: { message: null, tryAgain: true }, told: at.told.concat(["musicAppNotAnswering"]) });
+        at = Object.assign({}, at, { is: "refused", note: { says: "musicAppNotAnswering", tryAgain: true }, told: at.told.concat(["musicAppNotAnswering"]) });
       }
       return at;
     },
@@ -85,7 +90,8 @@ export function waitRules(inputs: WaitInputs): WaitRules {
       const at = rules.clock(wait, now);
       if (at.is !== "waiting" || to !== at.wait) return at;
       if ("bop" in answer) return Object.assign({}, at, { is: "landed", note: null });
-      return Object.assign({}, at, { is: "refused", note: { message: answer.refused, tryAgain: answer.canRetry }, told: at.told.concat(["the reason"]) });
+      if ("noAnswer" in answer) return Object.assign({}, at, { is: "refused", note: { says: null, tryAgain: true }, told: at.told.concat(["tryAgain"]) });
+      return Object.assign({}, at, { is: "refused", note: { says: { reason: answer.refused }, tryAgain: answer.canRetry }, told: at.told.concat(["the reason"]) });
     },
     tryAgain(wait, now) {
       const at = rules.clock(wait, now);
@@ -110,6 +116,7 @@ export function waitRules(inputs: WaitInputs): WaitRules {
         waiting,
         statusLine: waiting && (latest === "pasteBoxBopping" || latest === "takingAWhile") ? latest : null,
         note: wait.is === "refused" ? wait.note : null,
+        clearButton: !waiting && wait.is !== "landed" && wait.box !== "",
       };
     },
   };

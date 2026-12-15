@@ -1,3 +1,4 @@
+import { LONGEST_PASTE } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, type SafeHtml } from "./html";
 import { pasteBoxRulesScript } from "./paste-box-rules";
@@ -14,7 +15,7 @@ export function pasteBox({ language, value, error }: { language: Language; value
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
-      <input id="url" name="url" type="text" maxlength="2048" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
+      <input id="url" name="url" type="text" maxlength="${LONGEST_PASTE}" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
       <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
@@ -45,7 +46,7 @@ function pageSays(name) {
 
 // The other parts hook in here: each setup hook gets the form once, and the clear hooks run when
 // the box is submitted, pasted into or cleared. A submit hook that answers true has taken the
-// submit (Enter) itself, and nothing is posted.
+// submit (Enter) itself, and nothing is posted; it is told whether a refusal's note shows.
 var pasteBoxHooks = { setup: [], clear: [], submit: [] };
 
 function setup() {
@@ -79,6 +80,7 @@ function scriptPasteBox(form) {
   told.setAttribute("role", "status");
   form.querySelector("button[type=submit]").replaceWith(told);
   wait = waitRules.atRest(form.elements.url.value);
+  form.classList.toggle("clearable", waitRules.shows(wait).clearButton);
   ownLabel = document.querySelector(".deck .disc-label");
 }
 
@@ -108,13 +110,14 @@ function drawWait(form) {
   form.classList.toggle("busy", shows.boxHeld);
   input.readOnly = shows.boxHeld;
   form.querySelector(".bopping").textContent = shows.statusLine === null ? "" : pageSays(STATUS_LINE[shows.statusLine]);
+  form.classList.toggle("clearable", shows.clearButton);
   // The record waits up, by CSS, while the box is held, and stays up for the landing (record-landing.ts).
   document.body.classList.toggle("record-waits", shows.boxHeld);
   document.body.classList.toggle("record-lands", wait.is === "landed");
   labelRecord(shows.boxHeld ? waitCover : null);
   turnRecords(shows.waiting);
-  if (shows.note) showError(form, shows.note.message === null ? pageSays("give-up") : shows.note.message, shows.note.tryAgain);
-  else clearError(input);
+  if (!shows.note) clearError(input);
+  else showError(form, shows.note.says === null ? null : shows.note.says === "musicAppNotAnswering" ? pageSays("give-up") : shows.note.says.reason, shows.note.tryAgain);
 }
 
 function moveWait(form, next) {
@@ -132,27 +135,25 @@ function moveWait(form, next) {
 }
 
 // The answer says where to go rather than being the page, so the bop page is opened once, by a
-// plain navigation. An answer to a wait that is over is dropped.
+// plain navigation. An answer to a wait that is over is dropped. No connection, or an answer that is
+// none of these, is no answer: Try again shows alone.
 function post(form) {
-  var asked = wait.wait, asksFor = wait.asksFor, call = new AbortController();
+  var asked = wait.wait, call = new AbortController();
   waitPost = call;
-  fetch(form.action, { method: "POST", body: new URLSearchParams({ url: asksFor }), headers: { Accept: "application/json" }, signal: call.signal })
+  fetch(form.action, { method: "POST", body: new URLSearchParams({ url: wait.asksFor }), headers: { Accept: "application/json" }, signal: call.signal })
     .then(function (response) { return response.json(); })
     .then(function (answer) {
-      if (call.signal.aborted) return;
       var bop = answer && typeof answer.to === "string" && /^\\/[^\\/\\\\]/.test(answer.to);
-      if (!bop && (!answer || typeof answer.error !== "string")) throw new Error("unexpected answer");
-      waitPost = null;
-      moveWait(form, waitRules.answer(wait, asked, performance.now(), bop ? { bop: true } : { refused: answer.error, canRetry: answer.canRetry === true }));
-      if (bop && wait.is === "landed") location.assign(answer.to);
+      if (bop) return { bop: true, to: answer.to };
+      if (answer && typeof answer.error === "string") return { refused: answer.error, canRetry: answer.canRetry === true };
+      return { noAnswer: true };
     })
-    // A post that fails outright goes again as a plain form, as without this script, while its wait
-    // runs. A plain post can't give up, so the clock stops: no note may stand over the page it opens.
-    .catch(function () {
-      if (call.signal.aborted || wait.is !== "waiting" || wait.wait !== asked) return;
-      clearTimeout(waitTimer);
-      form.elements.url.value = asksFor;
-      form.submit();
+    .catch(function () { return { noAnswer: true }; })
+    .then(function (answer) {
+      if (call.signal.aborted) return;
+      waitPost = null;
+      moveWait(form, waitRules.answer(wait, asked, performance.now(), answer));
+      if (answer.bop && wait.is === "landed") location.assign(answer.to);
     });
 }
 
@@ -164,15 +165,22 @@ function clearError(input) {
 }
 
 // The server writes a failed plain post's note as one line, with no Try again: a form post can't
-// give up. Here the reason has a line of its own, and Try again goes under it, read next.
+// give up. Here the reason has a line of its own, and Try again goes under it, read next. With no
+// reason, Try again shows alone, and the alert, hidden from sight, says it. A note already showing
+// stays as it is, so it fades in once.
 function showError(form, message, tryAgain) {
+  var shown = form.querySelector(".field + .error");
+  var says = message === null ? pageSays("try-again") : message;
+  if (shown && shown.getAttribute("data-says") === says && !!shown.querySelector(".try-again") === tryAgain) return;
   clearError(form.elements.url);
   var note = document.createElement("div");
-  note.className = "error";
+  note.className = message === null ? "error alone" : "error";
+  note.setAttribute("data-says", says);
   var reason = document.createElement("p");
   reason.id = "error";
   reason.setAttribute("role", "alert");
-  reason.textContent = message;
+  if (message === null) reason.className = "sr-only";
+  reason.textContent = says;
   note.appendChild(reason);
   if (tryAgain) {
     var again = document.createElement("button");
@@ -187,8 +195,7 @@ function showError(form, message, tryAgain) {
 
 document.addEventListener("input", function (event) {
   if (event.target.id !== "url" || boxHeld()) return;
-  wait = waitRules.changed(wait, event.target.value);
-  clearError(event.target);
+  moveWait(event.target.form, waitRules.changed(wait, event.target.value));
 });
 
 // A page the bfcache brings back was left during its wait, or for its bop page. Back stops a wait
@@ -196,6 +203,8 @@ document.addEventListener("input", function (event) {
 // It shows at rest at once, not the record flying back.
 window.addEventListener("pageshow", function (event) {
   var input = document.getElementById("url");
+  // On a fresh back/forward load the browser may have put text back in the box, with no input event.
+  if (input && !event.persisted && !boxHeld() && input.value !== wait.box) moveWait(input.form, waitRules.changed(wait, input.value));
   if (!input || !event.persisted || (wait.is !== "waiting" && wait.is !== "landed")) return;
   var body = document.body;
   body.classList.add("at-once");
@@ -231,7 +240,8 @@ document.addEventListener("submit", function (event) {
   if (!pasteBox || event.target !== pasteBox) return;
   event.preventDefault();
   if (pasteBox.classList.contains("busy")) return;
-  if (pasteBoxHooks.submit.some(function (hook) { return hook(pasteBox); })) return;
+  var noteShows = waitRules.shows(wait).note !== null;
+  if (pasteBoxHooks.submit.some(function (hook) { return hook(pasteBox, noteShows); })) return;
   clearHooks();
   convert(pasteBox);
 });
@@ -253,8 +263,7 @@ document.addEventListener("click", function (event) {
   if (!event.target.closest("[data-clear]") || boxHeld()) return;
   var input = document.getElementById("url");
   input.value = "";
-  wait = waitRules.changed(wait, "");
-  clearError(input);
+  moveWait(input.form, waitRules.changed(wait, ""));
   clearHooks();
   input.focus();
 });
