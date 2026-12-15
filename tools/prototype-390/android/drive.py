@@ -152,10 +152,14 @@ def inside(c, link, answers=None, wait=8):
         if node:
             tap(node)
             time.sleep(2.5)
-        node, _ = wait_to_find(r"(?i)search or enter address", 8)
-        if node:
-            tap(node)
-            time.sleep(2)
+        # The field itself, level with the tabs button: its label also covers the search engines' menu.
+        node, nodes = wait_to_find(r"(?i)tabs open", 8)
+        at.look("0-new-tab")
+        if not node:
+            key("KEYCODE_BACK")
+            node, nodes = wait_to_find(r"(?i)tabs open", 8)
+        tap((WIDTH * 2 // 5, middle(node)[1]))
+        time.sleep(2.5)
         for letter in "10.0.2.2/links":
             sh(f"input text '{letter}'")
         time.sleep(1)
@@ -330,6 +334,8 @@ case("chat-tab-own", "/track/1", {"how": "own", "wait": 1500}, button="^Open in 
 case("chat-tab-rule-boppin", "/bounced/1", {"wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
 case("song-link-itself", song("song-link-itself"))
 inside("inside-rule-cancel", "rule", [CANCEL])
+if not (results and results[-1].get("tops")):
+    sys.exit("the page of links didn't open, so nothing more is tried")
 for name, link in INSIDE:
     inside(f"inside-{name}", link, [OPEN])
 settings_screen()
