@@ -1,6 +1,7 @@
 package de.boppin
 
 import android.content.Intent
+import android.os.Build
 import android.util.Log
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
@@ -55,7 +56,20 @@ class ShareSheet(private val tag: String) {
             // The sheet rebuilds its rows as it fills in, with boppin where it stood (run 49039969946).
             (boppin() ?: failShowingTheSheet("boppin left the share sheet")).click()
         }
+        pickTheShareEntry()
         if (device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) != true) failShowingTheSheet("the share sheet stayed after the tap on boppin")
+    }
+
+    /**
+     * From Android 17 the sheet folds the Share entry and Open in boppin under one boppin, which asks which until one
+     * has been used (#388): the Share entry, labelled boppin, is picked there. An older sheet lists them apart, and
+     * its own Open in boppin row must not be taken for the fold's.
+     */
+    private fun pickTheShareEntry() {
+        if (Build.VERSION.SDK_INT < ANDROID_17) return
+        val openInBoppin = instrumentation.targetContext.getString(R.string.openInBoppinTitle)
+        if (device.wait(Until.hasObject(By.text(openInBoppin)), 3_000) != true) return
+        (device.findObject(By.text(Boppin.NAME)) ?: failShowingTheSheet("the folded boppin offers no Share entry")).click()
     }
 
     /**
@@ -103,3 +117,6 @@ class ShareSheet(private val tag: String) {
         return null
     }
 }
+
+/** Android 17's API level, which folds an app's share targets under one entry. */
+private const val ANDROID_17 = 37

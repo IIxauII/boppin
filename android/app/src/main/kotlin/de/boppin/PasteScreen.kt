@@ -42,6 +42,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -744,12 +745,14 @@ private fun RefusalNote(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> 
     }
 }
 
+/** Filled with the page's colour: alone, with no note around it, it may lie over the record. */
 @Composable
 fun TryAgainButton(tryAgain: () -> Unit, modifier: Modifier = Modifier) {
     val colours = Look.Colours.current
     OutlinedButton(
         onClick = tryAgain,
         shape = RoundedCornerShape(Look.Measures.buttonRadius),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = colours.bg),
         border = BorderStroke(Look.Measures.tryAgainEdge, colours.tryAgainEdge),
         contentPadding = PaddingValues(horizontal = Look.Measures.tryAgainPaddingHorizontal),
         modifier = modifier.heightIn(min = Look.Measures.tryAgain).testTag("try-again"),
