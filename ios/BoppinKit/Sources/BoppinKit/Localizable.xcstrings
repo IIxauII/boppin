@@ -743,6 +743,23 @@
         }
       }
     },
+    "pasteBoxClear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "pasteBoxPlaceholder" : {
       "extractionState" : "manual",
       "localizations" : {

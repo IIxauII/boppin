@@ -44,6 +44,7 @@
     <string name="musicAppsOr">%2$s or %1$s</string>
     <string name="pasteBoxPlaceholder">Paste a link or search</string>
     <string name="pasteBoxBopping">bopping</string>
+    <string name="pasteBoxClear">Clear</string>
     <string name="songSearchListLabel">Songs</string>
     <string name="songSearchFinding">Finding songs</string>
     <string name="songSearchNone">No song found. Try other words, or paste a link.</string>
