@@ -9,7 +9,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerBladeRunnerBluesJson from "./fixtures/deezer-track-blade-runner-blues.json?raw";
 import itunesBladeRunnerBluesJson from "./fixtures/itunes-search-blade-runner-blues.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { HEALTHY, keptContext, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 
@@ -181,8 +181,7 @@ describe("POST /api/v1/bops", () => {
   it("keeps the paste alive past a caller that hangs up, so trying again finds the bop at once", async () => {
     const spotify = held("https://open.spotify.com/");
     const router = testRouter(spotify.fetch);
-    const kept: Promise<unknown>[] = [];
-    const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+    const { ctx, kept } = keptContext();
     const post = (context: ExecutionContext) => router.fetch(bopsRequest(textBody(SPOTIFY_LINK)), env, context);
 
     // Never awaited, as a share entry that gave up never reads it.

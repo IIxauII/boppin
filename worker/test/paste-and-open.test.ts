@@ -3,6 +3,7 @@ import type { Bop } from "@boppin/bop";
 import { notALink, Refusal, refused } from "@boppin/paste";
 import type { Looks, Opened, Pasted } from "../src/looks";
 import { pasteAndOpen, type BopParts } from "../src/paste-and-open";
+import { keptContext } from "./helpers";
 
 const ID = "Ab3dE9xZ";
 const HOST = "boppin.test";
@@ -18,8 +19,7 @@ const unasked = (): never => {
 
 /** `kept` is what the request was asked to keep running after its answer. */
 function setup(looks: Partial<Looks>, store: BopParts["store"] = { open: unasked }) {
-  const kept: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+  const { ctx, kept } = keptContext();
   const parts: BopParts = { looks: { paste: unasked, open: unasked, ...looks }, store };
   return { bops: pasteAndOpen(parts, ctx), kept };
 }

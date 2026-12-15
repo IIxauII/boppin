@@ -7,7 +7,7 @@ import theWait from "@boppin/paste/cases/the-wait.json";
 import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
 import type { Fetcher } from "../src/types";
 import { resetBops } from "./bops";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { HEALTHY, keptContext, recordedFetcher, testRouter, type Recorded } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const SPOTIFY_TRACK = "https://open.spotify.com/track/";
@@ -116,8 +116,7 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
     it.each(triedAgain)("keeps a paste running after its caller gave up, so Try again finds its bop at once ($is at $atS s)", async (one) => {
       const spotify = spotifyHeld();
       const router = testRouter(spotify.fetch);
-      const kept: Promise<unknown>[] = [];
-      const gaveUpOn = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+      const { ctx: gaveUpOn, kept } = keptContext();
       const text = `${SPOTIFY_TRACK}4uLU6hMCjMI75M1A2tKUQC`;
 
       // Never read, as by a caller that gave up.

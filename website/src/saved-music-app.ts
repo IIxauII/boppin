@@ -11,7 +11,8 @@ import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 const COOKIE = "saved-music-app";
 /**
  * The cookie's value once the bop page asked its question with nothing saved (../libs/catalog/cases/next-time.json):
- * no second cookie, so boppin.de keeps one. Ask each time and Stop auto-opening still remove the cookie.
+ * no second cookie, so boppin.de keeps one. Ask each time and Stop auto-opening still remove the cookie, as the privacy
+ * page promises, so the question may come once more after them.
  */
 const ASKED = "asked";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;

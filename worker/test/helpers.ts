@@ -136,3 +136,10 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
     },
   };
 }
+
+/** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */
+export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[] } {
+  const kept: Promise<unknown>[] = [];
+  const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+  return { ctx, kept };
+}
