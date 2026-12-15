@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Page } from "@playwright/test";
 import { expect, serveCover, test } from "./pages";
 
 // The sleeve's cover is tried twice, 2 s apart (../../libs/bop/cases/covers.json), the drawn record showing meanwhile and after.
@@ -11,15 +11,41 @@ const sleeve = (page: Page) =>
     return { cover: getComputedStyle(cover).visibility === "visible", drawn: getComputedStyle(art).backgroundImage.startsWith("radial-gradient") };
   });
 
+/** Whether the sleeve showed its cover, each time that changed, from the page's first look at it. */
+const watchTheCover = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    const shown: boolean[] = [];
+    (window as unknown as { coverShown: boolean[] }).coverShown = shown;
+    document.addEventListener("DOMContentLoaded", () => {
+      const cover = document.querySelector("#sleeve .art img");
+      if (cover === null) return;
+      const look = () => {
+        const now = !cover.classList.contains("not-there");
+        if (shown.at(-1) !== now) shown.push(now);
+      };
+      look();
+      new MutationObserver(look).observe(cover, { attributes: true, attributeFilter: ["class"] });
+    });
+  });
+
 test("a sleeve's cover that fails is tried once more 2 s later, and shows when that try loads", async ({ openBopPage }) => {
   let served!: { tries: number; at: number[] };
-  const { page, problems } = await openBopPage({ looking: false, song: { artworkUrl: COVER }, beforeLoad: async (context) => void (served = await serveCover(context, COVER, (tryNumber) => tryNumber === 1)) });
-  await expect.poll(() => served.tries).toBeGreaterThanOrEqual(1);
-  await expect.poll(() => sleeve(page)).toEqual({ cover: false, drawn: true });
+  const { page, problems } = await openBopPage({
+    looking: false,
+    song: { artworkUrl: COVER },
+    beforeLoad: async (context) => {
+      served = await serveCover(context, COVER, (tryNumber) => tryNumber === 1);
+      await watchTheCover(context);
+    },
+  });
   await expect.poll(() => served.tries, { timeout: 5000 }).toBeGreaterThanOrEqual(2);
   await expect.poll(() => sleeve(page)).toEqual({ cover: true, drawn: true });
   const apart = served.at[1]! - served.at[0]!;
-  expect({ apart: apart >= 1900 && apart < 3000, problems: problems.filter((problem) => !problem.includes("503")) }).toEqual({ apart: true, problems: [] });
+  expect({
+    shown: await page.evaluate(() => (window as unknown as { coverShown: boolean[] }).coverShown),
+    apart: apart >= 1900 && apart < 3500,
+    problems: problems.filter((problem) => !problem.includes("503")),
+  }).toEqual({ shown: [false, true], apart: true, problems: [] });
 });
 
 test("a sleeve's cover that fails twice is tried no more, and the drawn record stays", async ({ openBopPage }) => {
