@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""PROTOTYPE for #390, never merged. Firefox for Android with the throwaway extension in it: a song link is tapped in
+the stand-in chat, and what becomes of it is written down. usage: drive.py <out folder> <regex of cases> <extension.xpi>"""
+import base64, json, re, socket, sys, time
+from pathlib import Path
+from urllib.parse import urlencode
+
+sys.argv[2:] = sys.argv[2:] or ["."]
+from emulator import *  # noqa: F403
+
+XPI = Path(sys.argv[3])
+FIREFOX = "org.mozilla.firefox"
+NOTES = OUT / "notes.jsonl"
+SENDER = "http://10.0.2.2:8787"
+BOPPIN = "http://localhost:8788"
+
+
+class Marionette:
+    """Firefox's own remote protocol, only to add the extension."""
+    def __init__(self, seconds=90):
+        end = time.time() + seconds
+        while True:
+            try:
+                self.socket = socket.create_connection(("127.0.0.1", 2828), 5)
+                self.socket.settimeout(30)
+                self.rest = b""
+                print("marionette:", self.read())
+                break
+            except Exception as wrong:
+                if time.time() > end:
+                    raise
+                print("waiting for marionette:", wrong)
+                time.sleep(2)
+        self.last = 0
+
+    def read(self):
+        while b":" not in self.rest:
+            self.more()
+        size, self.rest = self.rest.split(b":", 1)
+        while len(self.rest) < int(size):
+            self.more()
+        said, self.rest = self.rest[:int(size)], self.rest[int(size):]
+        return json.loads(said)
+
+    def more(self):
+        data = self.socket.recv(65536)
+        if not data:
+            raise RuntimeError("marionette closed")
+        self.rest += data
+
+    def send(self, name, parameters=None):
+        self.last += 1
+        body = json.dumps([0, self.last, name, parameters or {}]).encode()
+        self.socket.sendall(str(len(body)).encode() + b":" + body)
+        while True:
+            said = self.read()
+            if isinstance(said, list) and said[1] == self.last:
+                if said[2]:
+                    raise RuntimeError(f"{name}: {said[2]}")
+                return said[3]
+
+
+def heard(c):
+    if not NOTES.exists():
+        return []
+    return [n for n in map(json.loads, NOTES.read_text().splitlines()) if n.get("c") == c]
+
+
+def setup():
+    sh("settings put global hide_error_dialogs 1")
+    sh("settings put system screen_off_timeout 1800000")
+    sh("settings put global stay_on_while_plugged_in 3")
+    sh("logcat -G 8M")
+    sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    run(["adb", "reverse", "tcp:8788", "tcp:8788"])
+    run(["adb", "forward", "tcp:2828", "tcp:2828"])
+    if SDK >= 31:
+        print(sh("pm set-app-links --package de.standin 2 example.com"), sh("pm get-app-links de.standin"))
+    print(sh(f"cmd role add-role-holder android.app.role.BROWSER {FIREFOX} 0"), sh("cmd role get-role-holders android.app.role.BROWSER"))
+    config = OUT / "config.yaml"
+    config.write_text("args:\n  - --marionette\n  - -remote-allow-system-access\nprefs:\n  marionette.port: 2828\n  remote.prefs.recommended: false\n")
+    run(["adb", "push", str(config), f"/data/local/tmp/{FIREFOX}-geckoview-config.yaml"])
+    print(sh(f"am set-debug-app --persistent {FIREFOX}"))
+    print(sh(f"am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d {SENDER}/ready -p {FIREFOX}"))
+    time.sleep(15)
+    with Case("setup") as c:
+        c.picture("1-first-page")
+        c.look("1-first-page")
+        firefox = Marionette()
+        session = firefox.send("WebDriver:NewSession", {})
+        c.facts["browser"] = session["capabilities"].get("browserVersion")
+        c.facts["added"] = firefox.send("Addon:Install", {"addon": base64.b64encode(XPI.read_bytes()).decode(), "temporary": True})
+        time.sleep(4)
+        c.picture("2-added")
+        c.look("2-added")
+        # The rest is driven from outside, with no remote session open.
+        firefox.send("WebDriver:DeleteSession")
+        firefox.socket.close()
+    print(sh("pm list packages -f org.mozilla"), sh(f"dumpsys package {FIREFOX} | grep version"))
+
+
+QUESTION = r"(?i)another app|leave|open in|would you like|external|confirm"
+
+
+def case(c, path, more=None, button="^Open link$", answers=None, backs=1, wait=7, typed=False, tap_page=None):
+    """answers: what to press, one after the other, on what Firefox asks."""
+    if not ONLY.search(c):
+        return
+    with Case(c) as at:
+        url = path if path.startswith("http") else f"{SENDER}{path}?{urlencode({'c': c, **(more or {})})}"
+        at.facts["url"] = url
+        key("KEYCODE_HOME")
+        time.sleep(1)
+        sh("am force-stop de.standin")
+        if not typed:
+            sh(f"am start -W -n de.standin/.Chat --es link '{url}'")
+            node, _ = wait_to_find(button, 15)
+            at.picture("0-chat")
+        at.film()
+        if typed:
+            sh(f"am start -W -n {FIREFOX}/org.mozilla.fenix.HomeActivity")
+            time.sleep(3)
+            node, _ = wait_to_find(r"(?i)search or enter address|10\.0\.2\.2|localhost|example\.com", 10)
+            tap(node)
+            time.sleep(2)
+            sh(f"input text '{url}'")
+            time.sleep(1)
+            at.picture("0-typed")
+            key("KEYCODE_ENTER")
+        else:
+            tap(node)
+        began = time.time()
+        for i in range(1, 5):
+            at.picture(f"1-{i}")
+            time.sleep(0.4)
+        if tap_page:
+            node, _ = wait_to_find(tap_page, 12)
+            tap(node)
+        time.sleep(max(0, wait - (time.time() - began)))
+        at.picture("2-settled")
+        at.where("settled")
+        nodes = at.look("2-settled")
+        for i, answer in enumerate(answers or []):
+            node = find(nodes, answer)
+            at.facts.setdefault("pressed", []).append([answer, label(node) if node else "not there"])
+            if not node:
+                break
+            tap(node)
+            time.sleep(3.5)
+            at.picture(f"3-answered-{i + 1}")
+            at.where(f"after {label(node)}")
+            nodes = at.look(f"3-answered-{i + 1}")
+        at.facts["opened"] = wait_to_hear("MUSIC opened", 1)
+        for i in range(backs):
+            key("KEYCODE_BACK")
+            time.sleep(3)
+            at.picture(f"4-back-{i + 1}")
+            at.where(f"back {i + 1}")
+            at.look(f"4-back-{i + 1}")
+        at.facts["heard"] = heard(c)
+
+
+def song(c):
+    return f"https://example.com/song/1?c={c}"
+
+
+def known(c, to=None, **more):
+    return {"how": "known", "to": to or song(c), **more}
+
+
+OPEN, CANCEL = r"(?i)^open( in .*)?$|^leave", r"(?i)^cancel$|^stay"
+
+
+def settings_screen():
+    """What Open links in apps says, as Firefox comes."""
+    if not ONLY.search("settings"):
+        return
+    with Case("settings") as at:
+        sh(f"am start -W -n {FIREFOX}/org.mozilla.fenix.HomeActivity")
+        time.sleep(3)
+        for i, word in enumerate([r"(?i)^(more options|menu|main menu)$|^Menu", r"(?i)^settings$"]):
+            node, nodes = wait_to_find(word, 8)
+            at.look(f"1-{i}")
+            at.picture(f"1-{i}")
+            if not node:
+                raise RuntimeError(f"no {word}")
+            tap(node)
+            time.sleep(2)
+        for i in range(8):
+            nodes = at.look(f"2-{i}")
+            at.picture(f"2-{i}")
+            node = find(nodes, r"(?i)open links in apps")
+            if node:
+                tap(node)
+                time.sleep(2)
+                at.look("3-open-links")
+                at.picture("3-open-links")
+                return
+            sh(f"input swipe {WIDTH // 2} {HEIGHT * 3 // 4} {WIDTH // 2} {HEIGHT // 3} 500")
+            time.sleep(1)
+
+
+setup()
+case("none", "/track/1")
+case("known-start", "/track/1", known("known-start"), answers=[OPEN])
+case("known-start-cancel", "/track/1", known("known-start-cancel"), answers=[CANCEL])
+case("known-load", "/track/1", known("known-load", at="load"), answers=[OPEN])
+case("own-start", "/track/1", {"how": "own", "wait": 1500}, answers=[OPEN], wait=9)
+case("own-href", "/track/1", {"how": "own", "wait": 1500, "by": "href"}, answers=[OPEN], wait=9)
+case("own-tabs", "/track/1", {"how": "own", "wait": 1500, "by": "tabs"}, answers=[OPEN], wait=9)
+case("page-own-script", "/track/1", {"own": song("page-own-script")}, answers=[OPEN])
+case("page-tapped", "/track/1", {"tap": song("page-tapped")}, answers=[OPEN], tap_page="^Open the link$")
+case("rule-direct", "/direct/1", answers=[OPEN])
+case("rule-boppin-no-cookie", "/bounced/1", {"wait": 1500}, wait=9)
+case("picked", f"{BOPPIN}/settings?c=picked")
+case("rule-boppin", "/bounced/1", {"wait": 1500}, answers=[OPEN], wait=9)
+case("content-boppin", "/track/1", {"how": "via-boppin", "wait": 1500}, answers=[OPEN], wait=9)
+case("mine", "/track/1", {"how": "mine", "wait": 1500}, answers=[OPEN], wait=9)
+case("scheme-content", "/track/1", known("scheme-content", "standin-music://song/1"), answers=[OPEN])
+case("scheme-tabs", "/track/1", known("scheme-tabs", "standin-music://song/2", by="tabs"), answers=[OPEN])
+case("scheme-missing", "/track/1", known("scheme-missing", "nothere-music://song/3"))
+case("typed", "/track/1", known("typed"), answers=[OPEN], typed=True)
+case("chat-tab-none", "/track/1", button="^Open in a tab")
+case("chat-tab-known", "/track/1", known("chat-tab-known"), button="^Open in a tab", answers=[OPEN], backs=2)
+case("chat-tab-own", "/track/1", {"how": "own", "wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
+case("chat-tab-rule-boppin", "/bounced/1", {"wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
+case("song-link-itself", song("song-link-itself"))
+settings_screen()

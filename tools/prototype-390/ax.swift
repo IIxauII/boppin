@@ -28,6 +28,17 @@ if arguments.count < 2 || arguments[1] == "front" {
     print(NSWorkspace.shared.frontmostApplication?.localizedName ?? "none")
     exit(0)
 }
+func click(_ middle: CGPoint) {
+    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: middle, mouseButton: .left)?.post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
+}
+if arguments[1] == "at" {
+    click(CGPoint(x: Double(arguments[2])!, y: Double(arguments[3])!))
+    print("clicked")
+    exit(0)
+}
 for app in NSWorkspace.shared.runningApplications where app.localizedName == arguments[2] {
     let element = AXUIElementCreateApplication(app.processIdentifier)
     AXUIElementSetAttributeValue(element, "AXManualAccessibility" as CFString, kCFBooleanTrue)
@@ -47,11 +58,7 @@ guard let hit = nodes.first(where: { node in matches(roles, node.role) && node.t
     exit(0)
 }
 if arguments[1] == "click" || AXUIElementPerformAction(hit.element, kAXPressAction as CFString) != .success {
-    let middle = CGPoint(x: hit.frame.midX, y: hit.frame.midY)
-    for type in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
-        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: middle, mouseButton: .left)?.post(tap: .cghidEventTap)
-        usleep(80_000)
-    }
+    click(CGPoint(x: hit.frame.midX, y: hit.frame.midY))
     print("clicked \(hit.role) \(hit.text)")
 } else {
     print("pressed \(hit.role) \(hit.text)")

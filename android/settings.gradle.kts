@@ -15,3 +15,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "boppin"
 include(":app")
+include(":standin")
+include(":eyes")

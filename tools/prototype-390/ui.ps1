@@ -3,7 +3,7 @@
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public class Front { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint p); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); }
+public class Front { [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out uint p); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); }
 "@
 [Front]::SetProcessDPIAware() | Out-Null
 $ErrorActionPreference = "Stop"
@@ -49,6 +49,12 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
           else { $hit.node.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait(" ") }
           "pressed " + $hit.type + " " + $hit.name
         }
+      }
+      "click" {
+        $x, $y = $argument.Split(" ")
+        [Front]::SetCursorPos([int]$x, [int]$y) | Out-Null; Start-Sleep -Milliseconds 100
+        [Front]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Front]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+        "clicked"
       }
       "keys" { [System.Windows.Forms.SendKeys]::SendWait($argument); "ok" }
       "front" { $p = 0; [void][Front]::GetWindowThreadProcessId([Front]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName }

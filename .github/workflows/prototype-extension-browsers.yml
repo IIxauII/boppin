@@ -62,12 +62,9 @@ jobs:
           bash tools/prototype-390/certificate.sh "$RUNNER_TEMP/certificates"
           bash tools/prototype-390/standin/install.sh
           swiftc -O -o "$RUNNER_TEMP/ax" tools/prototype-390/ax.swift
-          node tools/prototype-390/build.mjs safari "$RUNNER_TEMP/extension-safari"
       - name: Drive it
-        run: |
-          node -e 'import(process.argv[1]).then((m) => m.startHelper("out", process.argv[2]))' "$PWD/tools/prototype-390/helper.mjs" "$RUNNER_TEMP/certificates" &
-          sleep 2
-          bash tools/prototype-390/safari-explore.sh out
+        timeout-minutes: 18
+        run: node tools/prototype-390/safari.mjs out "$RUNNER_TEMP/certificates"
       - name: Save what was seen
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

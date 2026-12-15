@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PROTOTYPE for #390, never merged: the app a song link was sent in, and the Saved music app, which takes https
+     links on example.com and its own scheme. An app of its own, so Android treats it as it would any other. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Stand-in">
+        <activity
+            android:name=".Chat"
+            android:exported="true"
+            android:label="Stand-in chat"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+        <activity
+            android:name=".Music"
+            android:exported="true"
+            android:label="Stand-in music"
+            android:taskAffinity="de.standin.music"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="example.com" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="standin-music" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

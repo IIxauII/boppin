@@ -45,7 +45,7 @@ const ui = (() => {
       shot: async (path) => run("screencapture", ["-x", path]),
       dump: async (name = program.mac) => run(ax, ["dump", name]),
       press: async (pattern, name = program.mac) => run(ax, ["press", name, pattern]),
-      back: async () => run("osascript", ["-e", 'tell application "System Events" to keystroke "[" using command down']),
+      click: async (x, y) => run(ax, ["at", String(x), String(y)]),
       front: async () => run(ax, ["front"]),
       endStandIn: () => run("pkill", ["-f", "Stand-in music.app"]),
       end: () => {},
@@ -73,7 +73,7 @@ const ui = (() => {
     shot: (path) => ask("shot", "", path.replaceAll("/", "\\")),
     dump: async (name = program.process) => (await ask("dump", name)).replaceAll("~~", "\n"),
     press: (pattern, name = program.process) => ask("press", name, pattern),
-    back: () => ask("keys", "", "%{LEFT}"),
+    click: (x, y) => ask("click", "", x + " " + y),
     front: () => ask("front"),
     endStandIn: () => {
       try {
@@ -87,8 +87,8 @@ const ui = (() => {
 })();
 
 const startChromium = async () => {
-  const child = spawn(binary, ["--user-data-dir=" + profile, "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "--no-first-run", "--no-default-browser-check", "--window-size=1000,700", "--window-position=10,30", "about:blank"], { stdio: ["ignore", "pipe", "pipe", "pipe", "pipe"] });
-  child.stderr.pipe(createWriteStream(join(out, "browser.log")));
+  const child = spawn(binary, ["--enable-logging=stderr", "--user-data-dir=" + profile, "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "--no-first-run", "--no-default-browser-check", "--window-size=1000,700", "--window-position=10,30", "about:blank"], { stdio: ["ignore", "pipe", "pipe", "pipe", "pipe"] });
+  child.stderr.pipe(createWriteStream(join(out, "browser.log"), { flags: "a" }));
   let buffered = "";
   let last = 0;
   const asked = new Map();
@@ -133,7 +133,12 @@ const startChromium = async () => {
       await send("Target.detachFromTarget", { sessionId });
       return entries.map((entry, i) => (i === currentIndex ? "* " : "") + entry.url);
     },
-    end: () => child.kill(),
+    end: async () => {
+      const gone = new Promise((done) => child.once("exit", done));
+      await Promise.race([send("Browser.close").catch(() => {}), sleep(3000)]);
+      await Promise.race([gone, sleep(10000)]);
+      child.kill();
+    },
   };
 };
 
@@ -145,9 +150,9 @@ const startFirefox = async () => {
     "termsofuse.bypassNotification": true, "app.update.disabledForTesting": true, "browser.sessionstore.resume_from_crash": false,
   };
   writeFileSync(join(profile, "user.js"), Object.entries(prefs).map(([name, value]) => "user_pref(" + JSON.stringify(name) + ", " + JSON.stringify(value) + ");").join("\n"));
-  const child = spawn(binary, ["-profile", profile, "-marionette", "-remote-allow-system-access", "about:blank"], { stdio: ["ignore", "pipe", "pipe"] });
-  child.stderr.pipe(createWriteStream(join(out, "browser.log")));
-  const { send } = await marionette();
+  const child = spawn(binary, ["-profile", profile, "-marionette", "-remote-allow-system-access", "about:blank"], { stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" } });
+  child.stderr.pipe(createWriteStream(join(out, "browser.log"), { flags: "a" }));
+  const { send, end } = await marionette();
   const session = await send("WebDriver:NewSession", { acceptInsecureCerts: true });
   const { value: id } = await send("Addon:Install", { path: mac ? extension : extension.replaceAll("/", "\\"), temporary: true });
   await send("Marionette:SetContext", { value: "chrome" });
@@ -157,15 +162,26 @@ const startFirefox = async () => {
     tabs: () => script("return gBrowser.tabs.map((tab) => tab.linkedBrowser.currentURI.spec)"),
     fresh: () => script("while (gBrowser.tabs.length > 1) gBrowser.removeTab(gBrowser.tabs[gBrowser.tabs.length - 1], { animate: false, skipPermitUnload: true }); return gBrowser.tabs.length"),
     history: () => script("const h = gBrowser.selectedBrowser.browsingContext.sessionHistory; if (!h) return []; return Array.from({ length: h.count }, (_, i) => (i === h.index ? '* ' : '') + h.getEntryAtIndex(i).URI.spec)"),
-    end: () => child.kill(),
+    end: async () => {
+      const gone = new Promise((done) => child.once("exit", done));
+      await send("Marionette:Quit", { flags: ["eForceQuit"] }).catch((wrong) => console.log("quit:", String(wrong)));
+      await Promise.race([gone, sleep(15000)]);
+      end();
+      child.kill();
+      await sleep(2000);
+    },
   };
 };
 
 const results = [];
 const save = () => writeFileSync(join(out, "results.json"), JSON.stringify(results, null, 1));
-const browser = await (which === "firefox" ? startFirefox() : startChromium());
-console.log(which, browser.version, "extension", browser.id);
-await sleep(3000);
+const start = async () => {
+  const started = await (which === "firefox" ? startFirefox() : startChromium());
+  console.log(which, started.version, "extension", started.id);
+  await sleep(2500);
+  return started;
+};
+let browser = await start();
 await ui.shot(join(out, "ready.png"));
 writeFileSync(join(out, "ready.txt"), await ui.dump());
 
@@ -180,7 +196,7 @@ const second = "https://play.second-sender.test";
 const player = (c) => "https://song.saved.test/song/1?c=" + c;
 
 // One case: the sender's link is opened, then pictures until nothing more comes; then each step of "then".
-const run = async (c, path, more = {}, { origin = sender, watch = 5500, then = [], dialog = false } = {}) => {
+const run = async (c, path, more = {}, { origin = sender, watch = 5500, then = [], dialog = false, restart = false, click = false } = {}) => {
   if (!new RegExp(only).test(c)) return;
   console.log("::group::" + c);
   const folder = join(out, c);
@@ -188,6 +204,15 @@ const run = async (c, path, more = {}, { origin = sender, watch = 5500, then = [
   const facts = { case: c, steps: [] };
   try {
     ui.endStandIn();
+    if (restart) {
+      await browser.end();
+      browser = await start();
+    }
+    if (click) {
+      // A person's own click on the page that is open, before the next link comes.
+      facts.clicked = await ui.click(400, 560);
+      await sleep(500);
+    }
     await browser.fresh();
     await sleep(800);
     const from = notes.length;
@@ -209,7 +234,7 @@ const run = async (c, path, more = {}, { origin = sender, watch = 5500, then = [
     facts.history = await browser.history().catch((wrong) => String(wrong));
     for (const [i, step] of then.entries()) {
       const name = 3 + i + "-" + step.replace(/[^a-z]+/gi, "-").slice(0, 24);
-      const did = step === "back" ? await ui.back() : await ui.press(step);
+      const did = await ui.press(step === "back" ? "^Back$" : step);
       facts.steps.push({ did: step, said: did });
       await sleep(3500);
       await look(name, dialog || step !== "back");
@@ -248,22 +273,36 @@ await run("web-rule-boppin", "/bounced/1", { wait: 1500 }, { watch: 7000, then: 
 await run("web-content-boppin", "/track/1", { how: "via-boppin", wait: 1500 }, { watch: 7000, then: ["back"] });
 await run("web-mine", "/track/1", { how: "mine", wait: 1500 }, { watch: 7000 });
 
-// To the desktop app.
+// To the desktop app. Whether the browser was just started, and whether the person clicked in it since the last such
+// link, may decide, so each case says both.
+const to = (n, more = {}) => ({ how: "known", to: scheme(n), ...more });
 const asks = { dialog: true };
-await run("app-missing", "/track/1", { how: "known", to: "nothere-music://song/1" }, asks);
-await run("app-page-own-script", "/track/1", { own: scheme(1) }, { ...asks, then: [CANCEL] });
-await run("app-content-cancel", "/track/1", { how: "known", to: scheme(2) }, { ...asks, then: [CANCEL] });
-await run("app-content-open", "/track/1", { how: "known", to: scheme(3) }, { ...asks, then: [OPEN] });
-await run("app-tabs-cancel", "/track/1", { how: "known", by: "tabs", to: scheme(4) }, { ...asks, then: [CANCEL] });
-await run("app-tabs-open", "/track/1", { how: "known", by: "tabs", to: scheme(5) }, { ...asks, then: [OPEN] });
-await run("app-content-always", "/track/1", { how: "known", to: scheme(6) }, { ...asks, then: [ALWAYS, OPEN] });
-await run("app-content-after-always", "/track/1", { how: "known", to: scheme(7) }, asks);
-await run("app-tabs-after-always", "/track/1", { how: "known", by: "tabs", to: scheme(8) }, asks);
-await run("app-second-site-after-always", "/track/1", { how: "known", to: scheme(9) }, { ...asks, origin: second });
+const first = { ...asks, restart: true };
+await run("app-missing-content", "/track/1", { how: "known", to: "nothere-music://song/1" }, first);
+await run("app-missing-tabs", "/track/1", { how: "known", by: "tabs", to: "nothere-music://song/1" }, asks);
+await run("app-page-own-script", "/track/1", { own: scheme(1) }, { ...first, then: [CANCEL] });
+await run("app-content-start", "/track/1", to(2), { ...first, then: [CANCEL] });
+await run("app-content-start-again", "/track/1", to(3), { ...asks, then: [CANCEL] });
+await run("app-content-start-clicked", "/track/1", to(4), { ...asks, click: true, then: [CANCEL] });
+await run("app-content-load", "/track/1", to(5, { at: "load" }), { ...first, then: [CANCEL] });
+await run("app-content-load-clicked", "/track/1", to(6, { at: "load" }), { ...asks, click: true, then: [OPEN] });
+await run("app-content-open-again", "/track/1", to(7, { at: "load" }), { ...first, then: [OPEN] });
+await run("app-content-always", "/track/1", to(8, { at: "load" }), { ...first, then: [ALWAYS, OPEN] });
+await run("app-content-after-always", "/track/1", to(9, { at: "load" }), asks);
+await run("app-content-after-always-clicked", "/track/1", to(10, { at: "load" }), { ...asks, click: true });
+await run("app-content-after-always-restarted", "/track/1", to(11, { at: "load" }), first);
+await run("app-content-after-always-start", "/track/1", to(12), first);
+await run("app-second-site-after-always", "/track/1", to(13, { at: "load" }), { ...first, origin: second, then: [CANCEL] });
+await run("app-tabs-cancel", "/track/1", to(14, { by: "tabs" }), { ...first, then: [CANCEL] });
+await run("app-tabs-again", "/track/1", to(15, { by: "tabs" }), { ...asks, then: [OPEN] });
+await run("app-tabs-always", "/track/1", to(16, { by: "tabs" }), { ...asks, then: [ALWAYS, OPEN] });
+await run("app-tabs-after-always", "/track/1", to(17, { by: "tabs" }), asks);
+await run("app-tabs-after-always-again", "/track/1", to(18, { by: "tabs" }), asks);
+await run("app-tabs-after-always-second-site", "/track/1", to(19, { by: "tabs" }), { ...asks, origin: second });
 
 save();
 ui.endStandIn();
-browser.end();
+await browser.end();
 ui.end();
 keep({ who: "driver", what: "done" });
 process.exit(0);
