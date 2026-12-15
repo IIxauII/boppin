@@ -641,7 +641,8 @@ def android_8_to_11():
         c.picture("settings-4-choice")
         nodes = c.look("settings-4-choice")
         c.facts["the choice"] = [label(n) for n in nodes if label(n) and "systemui" not in n["pkg"]]
-        tap(find(nodes, "(?i)^(open in this app|allow app to open supported links)$"))
+        # Android 8's popup is in no list of elements: its first row, where the picture shows it.
+        tap(find(nodes, "^(Open in this app|Allow app to open supported links)$") or (WIDTH // 3, 682))
         time.sleep(1.5)
         c.picture("settings-5-chosen")
         c.look("settings-5-chosen")
@@ -654,6 +655,19 @@ def android_8_to_11():
         install("music")
         c.facts["music verified again after"] = wait_verified(MUSIC, "music.example.com", 60)
         tap_link(c, MUSIC_LINK, "music app installed anew")
+
+    @case("mixed-and-music")
+    def _(c):
+        """boppin verified with the music apps' addresses kept out of the check, and the music app verified too."""
+        for first, then in (("music", "boppin-mixed"), ("boppin-mixed", "music")):
+            remove(BOPPIN, MUSIC)
+            for name in (first, then):
+                install(name)
+                package, host = (MUSIC, "music.example.com") if name == "music" else (BOPPIN, "boppin.de")
+                c.facts[f"{first} first: {name} verified after"] = wait_verified(package, host, 60)
+                time.sleep(2)
+            tap_link(c, MUSIC_LINK, f"{first} first")
+            tap_link(c, CLAIMED, f"{first} first, claimed link")
 
     @case("music-then-always")
     def _(c):

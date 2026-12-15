@@ -66,17 +66,9 @@ jobs:
       matrix:
         include:
           # AOSP's images check an address themselves, here against the runner's own server.
-          - { name: aosp-8, image: "system-images;android-26;default;x86_64", cases: "settings|music-then|scheme" }
-          - { name: aosp-9, image: "system-images;android-28;default;x86_64", cases: "claim|settings|music-then" }
-          - { name: aosp-10, image: "system-images;android-29;default;x86_64", cases: "claim|settings|music-then" }
-          - { name: aosp-11, image: "system-images;android-30;default;x86_64", cases: "settings|music-then|scheme" }
-          - { name: aosp-12, image: "system-images;android-31;default;x86_64", cases: "walk$|claim|installed|own" }
-          - { name: aosp-13, image: "system-images;android-33;default;x86_64", cases: "claim" }
-          - { name: aosp-17, image: "system-images;android-37.0;default;x86_64", cases: "claim" }
-          # Google's have the Settings app and the apps a phone has.
-          - { name: google-8, image: "system-images;android-26;google_apis;x86_64", cases: "apps" }
-          - { name: google-13, image: "system-images;android-33;google_apis;x86_64", cases: "scheme|apps" }
-          - { name: google-17, image: "system-images;android-37.0;google_apis;x86_64", cases: "scheme|apps" }
+          - { name: aosp-8, image: "system-images;android-26;default;x86_64", cases: "settings|mixed-and" }
+          - { name: aosp-10, image: "system-images;android-29;default;x86_64", cases: "settings|mixed-and" }
+          - { name: aosp-11, image: "system-images;android-30;default;x86_64", cases: "settings" }
     runs-on: ubuntu-latest
     timeout-minutes: 80
     env:
