@@ -249,8 +249,17 @@ final class PrototypeSafariExtension: XCTestCase {
         covered([
             Case("away-at-3", ["way": "strips", "wait": "3000"], use: true),
             Case("away-at-10", ["way": "paint", "wait": "10000"], use: true),
-            Case("closed", ["way": "paint", "wait": "20000"], use: true, closes: true),
         ])
+        test6gClosed()
+    }
+
+    @MainActor func test6gClosed() {
+        covered([Case("closed", ["way": "paint", "wait": "20000"], use: true, closes: true)])
+    }
+
+    /// A cover exactly as large as the viewport: whether Safari colours its bars by it with no strips.
+    @MainActor func test6fFit() {
+        covered([Case("wait-9.9-fit", ["way": "fit", "wait": "9900"], goes: true)])
     }
 
     /// A page with nothing to draw for its first 3 s: when the cover is first seen, without words in it and with.
@@ -331,12 +340,11 @@ final class PrototypeSafariExtension: XCTestCase {
         if one.goes {
             _ = hear("setting the location", in: name, within: 45)
             let sent = Date()
+            // Maps' own state never changed while the test slept, so the tab tells when it went behind.
+            let behind = hear("the tab is hidden", in: name, within: 20)
             let app = XCUIApplication(bundleIdentifier: "com.apple.Maps")
-            while app.state != .runningForeground, Date().timeIntervalSince(sent) < 20 {
-                Thread.sleep(forTimeInterval: 0.2)
-            }
-            mark("\(name): Maps", ["front": "\(app.state == .runningForeground)", "after": String(format: "%.1f s", Date().timeIntervalSince(sent))])
-            Thread.sleep(forTimeInterval: 1)
+            mark("\(name): the tab went behind", ["": behind, "after": String(format: "%.1f s", Date().timeIntervalSince(sent))])
+            Thread.sleep(forTimeInterval: 2)
             snap("6-\(name)-2-sent")
             _ = ask("record-stop", [:], timeout: 12)
             if app.state != .runningForeground {

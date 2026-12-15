@@ -65,7 +65,7 @@ const go = async () => {
  * started: `then=go` sends the tab on to `to`, `then=away` takes the cover away. Its ✕ takes it away at any time.
  * `way` is how the cover hides the page: `inset` (a fixed box as large as the viewport, in the top layer), `tall`
  * (the same, reaching past the viewport at both ends), `hide` (`inset`, and the page's body not painted at all),
- * `strips` (`inset`, with a thin white strip of its own along the top and the bottom edge, for Safari to colour its bars
+ * `fit` (exactly the viewport's size, where `inset` is as tall as the viewport with Safari's bars away), `strips` (`inset`, with a thin white strip of its own along the top and the bottom edge, for Safari to colour its bars
  * by), `paint` (`inset`, with the page's own background painted white meanwhile, for the same), `none` (no cover: the
  * page as it is, to compare with). `text=1` adds a paragraph nobody sees to the cover, so Safari has something to draw
  * before the page has anything. `through=background` has the background script do the
@@ -93,7 +93,7 @@ const coverThePage = () => {
 
   if (way !== "none") {
     host = document.createElement("div");
-    const size = way === "tall" ? "top:-300px;left:0;width:100vw;height:calc(100lvh + 600px)" : "inset:0;width:100vw;height:100lvh";
+    const size = way === "fit" ? "inset:0;width:auto;height:auto" : way === "tall" ? "top:-300px;left:0;width:100vw;height:calc(100lvh + 600px)" : "inset:0;width:100vw;height:100lvh";
     host.setAttribute("style", `all:initial;position:fixed;${size};max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;z-index:2147483647;touch-action:none`.replaceAll(";", "!important;") + "!important");
     host.popover = "manual";
     const root = host.attachShadow({ mode: "open" });
