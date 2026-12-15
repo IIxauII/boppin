@@ -1,0 +1,12 @@
+{
+  "rule": "A Saved music app counts only while the Worker's list of music apps holds it: one the list no longer holds counts as Ask each time, in Settings, for Auto-open and for Next time?, and stays stored, so it counts again once the list holds it again. A list that couldn't be read changes nothing. `list` is the Worker's list by ids, or null where it couldn't be read; `counts` is the Saved music app that counts, null for Ask each time. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": ["spotify", "deezer", "apple"], "counts": "deezer" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": ["spotify", "apple"], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": null, "counts": "deezer" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": [], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": null, "list": ["spotify", "deezer"], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": null, "list": null, "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "a-new-music-app", "list": ["spotify", "a-new-music-app"], "counts": "a-new-music-app" }
+  ]
+}
