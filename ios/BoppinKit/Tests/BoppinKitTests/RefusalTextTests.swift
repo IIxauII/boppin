@@ -63,8 +63,3 @@ private struct RefusalSentenceCases: Decodable {
     let refusal = try await Answers.refusal("paste/answers/by-hand/v1/app-too-old.json")
     #expect(Texts.says(refusal, locale: english) == "This version of boppin no longer works. Update boppin to keep using it.")
 }
-
-@Test func noConnectionSaysToCheckTheConnection() {
-    #expect(Texts.says(.noConnection, locale: english) == "No connection. Check that you're online, then try again.")
-    #expect(Texts.says(.noConnection, locale: german) == "Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal.")
-}

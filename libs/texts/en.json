@@ -35,7 +35,6 @@
   "lookFailed": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "A music service didn't answer. Try again in a minute." },
   "noSuchEndpoint": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin can't answer that. Updating boppin may help." },
   "appTooOld": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "This version of boppin no longer works. Update boppin to keep using it." },
-  "noConnection": { "builds": ["ios", "android"], "refusal": true, "text": "No connection. Check that you're online, then try again." },
   "tryAgain": { "builds": ["website", "ios", "android"], "text": "Try again" },
   "close": { "builds": ["ios", "android"], "text": "Close" },
   "takingAWhile": { "builds": ["website", "ios", "android"], "text": "A music app is taking a while." },

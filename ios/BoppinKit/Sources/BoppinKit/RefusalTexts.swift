@@ -20,7 +20,6 @@ extension Texts {
         "lookFailed": [],
         "noSuchEndpoint": [],
         "appTooOld": [],
-        "noConnection": [],
         "songSearchShort": ["letters"],
         "songSearchLimit": [],
         "songSearchDown": [],

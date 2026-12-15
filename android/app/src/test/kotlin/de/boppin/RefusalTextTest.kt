@@ -100,11 +100,4 @@ class RefusalTextTest {
     fun updateBoppinSaysSo() {
         val refusal = Answers.refusal("paste/answers/by-hand/v1/app-too-old.json")
         assertEquals("This version of boppin no longer works. Update boppin to keep using it.", Texts.says(refusal, english))
-    }
-
-    @Test
-    fun noConnectionSaysToCheckTheConnection() {
-        assertEquals("No connection. Check that you're online, then try again.", Texts.says(Refusal.noConnection, english))
-        assertEquals("Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal.", Texts.says(Refusal.noConnection, german))
-    }
-}
+    }}

@@ -25,7 +25,6 @@
     <string name="lookFailed">A music service didn\'t answer. Try again in a minute.</string>
     <string name="noSuchEndpoint">boppin can\'t answer that. Updating boppin may help.</string>
     <string name="appTooOld">This version of boppin no longer works. Update boppin to keep using it.</string>
-    <string name="noConnection">No connection. Check that you\'re online, then try again.</string>
     <string name="tryAgain">Try again</string>
     <string name="close">Close</string>
     <string name="takingAWhile">A music app is taking a while.</string>

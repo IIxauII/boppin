@@ -24,7 +24,6 @@ internal val refusalTexts: Map<String, Pair<Int, List<String>>> =
         "lookFailed" to (R.string.lookFailed to emptyList()),
         "noSuchEndpoint" to (R.string.noSuchEndpoint to emptyList()),
         "appTooOld" to (R.string.appTooOld to emptyList()),
-        "noConnection" to (R.string.noConnection to emptyList()),
         "songSearchShort" to (R.string.songSearchShort to listOf("letters")),
         "songSearchLimit" to (R.string.songSearchLimit to emptyList()),
         "songSearchDown" to (R.string.songSearchDown to emptyList()),
