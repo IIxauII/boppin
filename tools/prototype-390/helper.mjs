@@ -74,6 +74,21 @@ export const startHelper = (out, certificates, link = (c) => "https://song.saved
         const mine = cookie(request);
         return send(200, JSON.stringify(url.pathname === "/api/mine" ? { saved: mine ?? null, link: mine ? links[mine] : null } : { links }), { "Content-Type": "application/json" });
       }
+      case "/links": {
+        // A page inside Firefox with a link for each case, so that no other app opened the tab.
+        const app = (c) => encodeURIComponent("https://example.com/song/1?c=" + c);
+        const links = [
+          ["app link", "https://example.com/song/1?c=inside-app-link"],
+          ["rule", "/direct/1?c=inside-rule"],
+          ["rule through boppin", "/bounced/1?wait=1500&c=inside-rule-boppin"],
+          ["content script", "/track/1?how=known&c=inside-content&to=" + app("inside-content")],
+          ["background script", "/track/1?how=known&by=tabs&c=inside-tabs&to=" + app("inside-tabs")],
+          ["through boppin", "/track/1?how=via-boppin&wait=1500&c=inside-content-boppin"],
+          ["content scheme", "/track/1?how=known&c=inside-scheme&to=" + encodeURIComponent("standin-music://song/1")],
+          ["background scheme", "/track/1?how=known&by=tabs&c=inside-scheme-tabs&to=" + encodeURIComponent("standin-music://song/2")],
+        ];
+        return send(200, page("links", "Links", links.map(([name, to]) => "<p><a href=\"" + safe(to) + "\">" + name + "</a></p>").join(""), "#e6ecf3"));
+      }
       case "/start":
         return send(200, page("another site", "A page with a link", "<h1>Another site</h1><p><a id=tap href=\"" + safe(p.get("to") ?? "") + "\">The song link</a>", "#dfe9ff"));
       default:

@@ -139,6 +139,66 @@ def setup():
 QUESTION = r"(?i)another app|leave|open in|would you like|external|confirm"
 
 
+def inside(c, link, answers=None, wait=8):
+    """A link tapped on a page of a tab that Firefox itself opened."""
+    if not ONLY.search(c):
+        return
+    with Case(c) as at:
+        sh("am force-stop de.standin")
+        key("KEYCODE_HOME")
+        sh(f"am start -W -n {FIREFOX}/org.mozilla.fenix.HomeActivity")
+        time.sleep(3)
+        node, _ = wait_to_find("^New tab$", 8)
+        if node:
+            tap(node)
+            time.sleep(2.5)
+        node, _ = wait_to_find(r"(?i)search or enter address", 8)
+        if node:
+            tap(node)
+            time.sleep(2)
+        for letter in "10.0.2.2/links":
+            sh(f"input text '{letter}'")
+        time.sleep(1)
+        at.picture("0-typed")
+        key("KEYCODE_ENTER")
+        node, nodes = wait_to_find(f"^{link}$", 15)
+        at.picture("0-links")
+        if not node:
+            at.look("0-links")
+            raise RuntimeError("no page of links")
+        at.film()
+        tap(node)
+        began = time.time()
+        for i in range(1, 5):
+            at.picture(f"1-{i}")
+            time.sleep(0.4)
+        time.sleep(max(0, wait - (time.time() - began)))
+        at.picture("2-settled")
+        at.where("settled")
+        nodes = at.look("2-settled")
+        for i, answer in enumerate(answers or []):
+            node = find(nodes, answer)
+            at.facts.setdefault("pressed", []).append([answer, label(node) if node else "not there"])
+            if not node:
+                break
+            tap(node)
+            time.sleep(3.5)
+            at.picture(f"3-answered-{i + 1}")
+            at.where(f"after {label(node)}")
+            nodes = at.look(f"3-answered-{i + 1}")
+        at.facts["opened"] = wait_to_hear("MUSIC opened", 1)
+        key("KEYCODE_BACK")
+        time.sleep(3)
+        at.picture("4-back-1")
+        at.where("back 1")
+        at.look("4-back-1")
+        at.facts["heard"] = heard(c)
+
+
+INSIDE = [("app-link", "app link"), ("rule", "rule"), ("rule-boppin", "rule through boppin"), ("content", "content script"), ("tabs", "background script"),
+          ("content-boppin", "through boppin"), ("scheme", "content scheme"), ("scheme-tabs", "background scheme")]
+
+
 def case(c, path, more=None, button="^Open link$", answers=None, backs=1, wait=7, typed=False, tap_page=None):
     """answers: what to press, one after the other, on what Firefox asks."""
     if not ONLY.search(c):
@@ -269,7 +329,12 @@ case("chat-tab-known", "/track/1", known("chat-tab-known"), button="^Open in a t
 case("chat-tab-own", "/track/1", {"how": "own", "wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
 case("chat-tab-rule-boppin", "/bounced/1", {"wait": 1500}, button="^Open in a tab", answers=[OPEN], backs=2, wait=9)
 case("song-link-itself", song("song-link-itself"))
+inside("inside-rule-cancel", "rule", [CANCEL])
+for name, link in INSIDE:
+    inside(f"inside-{name}", link, [OPEN])
 settings_screen()
+for name, link in INSIDE:
+    inside(f"always-inside-{name}", link)
 # With Firefox's own setting on Always, which a person has to change themselves.
 case("always-known-start", "/track/1", known("always-known-start"))
 case("always-own-start", "/track/1", {"how": "own", "wait": 1500}, wait=9)

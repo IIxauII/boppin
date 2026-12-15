@@ -35,7 +35,7 @@ jobs:
       IMAGE: ${{ matrix.image }}
       FIREFOX: "162.0"
       # Which cases run, as a regex.
-      CASES: .
+      CASES: ^(inside|always-inside|settings|picked)
       OUT: ${{ github.workspace }}/out
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
