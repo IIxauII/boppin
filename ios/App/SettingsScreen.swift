@@ -5,7 +5,8 @@ import SwiftUI
 /// browser, which would cost the boppin app its 4+ rating.
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
-    @State private var list = MusicAppsList()
+    // A new screen each time Settings opens, so each opening reads the list anew.
+    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
     @State private var howToShare = false
 
     var body: some View {
@@ -40,6 +41,8 @@ struct SettingsScreen: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { PaperGrain().ignoresSafeArea() }
         // No title in sight, as on boppin.de, whose heading only a screen reader hears. The principal item takes the
         // title's place in the bar, holding nothing to see but a heading VoiceOver reads there; the title itself
         // still names the screen in the back button's menu on Open links in.
@@ -55,22 +58,32 @@ struct SettingsScreen: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .task { await list.loadOnce() }
+        // Once for the screen, not again on coming back from Open links in, which shows the same list; in a task of its
+        // own, which opening Open links in doesn't cancel.
+        .onAppear {
+            guard list.reads == 0 else { return }
+            Task { await list.load() }
+        }
+        .tellsSavedMusicApp(list)
         .howToShare(isPresented: $howToShare)
     }
 }
 
-/// The Worker's music apps for the picker and the first-open slides' slide 2, read once either opens and again on Try
-/// again. An object, not a value, so a picker already open sees the answer land.
-@MainActor @Observable final class MusicAppsList {
-    private(set) var listed: Result<MusicApps, Refusal>?
-
-    func loadOnce() async {
-        if listed == nil { await load() }
+extension View {
+    /// Tells the Saved music app each list of music apps read: it counts only while the list holds it.
+    func tellsSavedMusicApp(_ list: MusicAppsList) -> some View {
+        modifier(TellsSavedMusicApp(list: list))
     }
+}
 
-    func load() async {
-        listed = await BoppinAPI(base: BuildSettings.main.apiBase).musicApps()
+private struct TellsSavedMusicApp: ViewModifier {
+    let list: MusicAppsList
+    @Environment(SavedMusicApp.self) private var saved
+
+    func body(content: Content) -> some View {
+        content.onChange(of: list.listed) { _, listed in
+            if case .success(let musicApps)? = listed { saved.listed(musicApps) }
+        }
     }
 }
 
@@ -115,7 +128,7 @@ struct MusicAppPicker: View {
     let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
 
     var body: some View {
         List {
@@ -127,35 +140,37 @@ struct MusicAppPicker: View {
                 case .success(let musicApps)?:
                     ForEach(musicApps.musicApps, id: \.id) { musicApp in
                         row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp) }) {
-                            HStack(spacing: 14) {
+                            HStack(spacing: Look.Measures.musicAppGap) {
                                 MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
                                 Text(verbatim: musicApp.name)
                             }
                         }
                     }
-                case .failure(let refusal)?:
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(Texts.says(refusal, withHint: false))
-                            .fixedSize(horizontal: false, vertical: true)
-                        if refusal.canRetry {
+                case .failure?:
+                    // With no answer, Try again alone.
+                    VStack(alignment: .leading, spacing: Look.Measures.tryAgainGap) {
+                        if let reason = list.reason {
+                            Text(Texts.says(reason, withHint: false))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if list.canTryAgain {
                             Button {
                                 Task { await list.load() }
                             } label: {
-                                Text(Texts.tryAgain).frame(minHeight: 44)
+                                Text(Texts.tryAgain).frame(minHeight: Look.Measures.tryAgain)
                             }
                         }
                     }
-                    .scaledFont(size: 15, relativeTo: .subheadline)
+                    .scaledFont(size: Look.Measures.tryAgainText, relativeTo: .subheadline)
                     .padding(.vertical, 4)
                 case nil:
+                    // Being read, after Try again too.
                     ProgressView().frame(maxWidth: .infinity)
                 }
-            } footer: {
-                Text(Texts.savedMusicAppKept)
-                    .scaledFont(size: 13, relativeTo: .footnote)
-                    .foregroundStyle(.muted)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { PaperGrain().ignoresSafeArea() }
         .navigationTitle(Text(Texts.changeMenuLabel))
     }
 

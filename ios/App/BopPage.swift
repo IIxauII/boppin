@@ -4,7 +4,8 @@ import UIKit
 
 /// A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album
 /// beside Copy and Share, then the music apps, the Saved music app first, cut at `shown`, the rest behind More apps.
-/// While a look runs, each real link replaces its search link as it is found.
+/// While a look runs, each real link replaces its search link as it is found, and coming back to boppin asks for the
+/// links found meanwhile (`LiveBop`).
 struct BopPage: View {
     @State private var liveBop: LiveBop
     /// Copy is filled for the Maker, who came to copy the link.
@@ -15,7 +16,9 @@ struct BopPage: View {
     /// The cover the sleeve shows, once loaded, for Share's preview.
     @State private var shownCover: Image?
     @Environment(SavedMusicApp.self) private var saved
+    @Environment(FirstOpen.self) private var firstOpen
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.scenePhase) private var scenePhase
 
     init(bop: Bop, looking: Bool, maker: Bool, landing: Bool = false) {
         self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker, landing: landing)
@@ -34,56 +37,68 @@ struct BopPage: View {
         let order = MusicAppOrder(bop, saved: saved.id)
         // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
         let meta = textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-            : AnyLayout(HStackLayout(spacing: 14))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.Measures.roundButtonsLeading))
+            : AnyLayout(HStackLayout(spacing: Look.Measures.roundButtonsLeading))
         ScrollView {
             VStack(spacing: 0) {
                 CoverAndRecord(bop: bop, passOn: passOn, landing: landing, shown: $shownCover)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, Look.Measures.bopPageGap)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(bop.title)
-                        .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                        .tracking(-1.2)
+                        .scaledFont(size: Look.Measures.title, weight: .bold, relativeTo: .largeTitle)
+                        .tracking(Look.Measures.title * Look.Measures.titleTracking)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     meta {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: Look.Measures.albumGap) {
                             if !bop.artist.isEmpty {
-                                Text(bop.artist).scaledFont(size: 19, relativeTo: .title3)
+                                Text(bop.artist).scaledFont(size: Look.Measures.artist, relativeTo: .title3)
                             }
                             if let album = bop.album {
-                                Text(album).scaledFont(size: 15, relativeTo: .subheadline).foregroundStyle(.muted)
+                                Text(album).scaledFont(size: Look.Measures.album, relativeTo: .subheadline).foregroundStyle(.muted)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         PassOnButtons(passOn: passOn, cover: shownCover, copyFilled: maker)
                     }
-                    .padding(.top, 8)
-                    .padding(.bottom, 20)
-                    Divider()
-                    VStack(spacing: 8) {
+                    .padding(.top, Look.Measures.artistGap)
+                    .padding(.bottom, Look.Measures.metaRulePadding)
+                    Rectangle()
+                        .fill(Look.Colours.metaRule)
+                        .frame(height: Look.Measures.metaRule)
+                        .accessibilityHidden(true)
+                    VStack(spacing: Look.Measures.musicAppsGap) {
                         ForEach(order.shown, id: \.id) { MusicAppRow(link: $0) }
                         if !order.more.isEmpty {
                             MoreMusicApps(links: order.more)
                         }
                     }
-                    .padding(.top, 20)
+                    .padding(.top, Look.Measures.musicAppsTop)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(Text(Texts.listenOn))
                 }
                 BopPageFooter()
                     .padding(.top, 28)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 28)
-            .frame(maxWidth: 468)
+            .padding(.horizontal, Look.Measures.bopPagePaddingHorizontal)
+            .padding(.top, Look.Measures.bopPagePaddingTop)
+            .frame(maxWidth: Look.Measures.bopPage)
             .frame(maxWidth: .infinity)
         }
+        .background { PaperGrain().ignoresSafeArea() }
         .safeAreaInset(edge: .bottom) {
-            NextTimeCard().frame(maxWidth: 468)
+            NextTimeCard().frame(maxWidth: Look.Measures.bopPage)
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await liveBop.listen() }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: liveBop.wentAway()
+            case .active: Task { await liveBop.cameBack() }
+            default: break
+            }
+        }
+        .onDisappear { firstOpen.leftBopPage() }
     }
 }
 
@@ -118,85 +133,55 @@ private struct CoverAndRecord: View {
     }
 
     var body: some View {
-        RetryingCover(url: bop.cover) { loaded in
-            // Loading since the bop's answer, so the cover shows from the page's first frame, not after the push.
-            let art = loaded ?? (landing && !BuildSettings.main.screensRun ? covers?.image(bop.cover) : nil)
-            GeometryReader { geometry in
-                let side = geometry.size.width
-                let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
-                let record = inSleeve.diameter
-                ZStack(alignment: .topLeading) {
-                    let face = TurningRecord(playing: spinning, label: art, turntable: landing ? handOver?.turntable : nil)
-                    Group {
-                        if landing, let handOver {
-                            LandingRecord(handOver: handOver, record: face)
-                        } else {
-                            face
-                        }
+        // Loading since the bop's answer after a landing, so the cover shows from the page's first frame, not after the
+        // push. Meanwhile, and once its tries failed, the drawn record shows. A Screens run shows the drawn record
+        // alone: covers come from the music apps' servers, not the stand-in, and a UI test waiting for one failed
+        // whenever the runner's connection did.
+        let art = BuildSettings.main.screensRun ? nil : covers?.image(bop.cover)
+        GeometryReader { geometry in
+            let side = geometry.size.width
+            let inSleeve = PasteScreenLayout.fullyIn(PasteScreenLayout.Square(x: 0, y: 0, side: side))
+            let record = inSleeve.diameter
+            ZStack(alignment: .topLeading) {
+                let face = TurningRecord(playing: spinning, label: art, turntable: landing ? handOver?.turntable : nil)
+                Group {
+                    if landing, let handOver {
+                        LandingRecord(handOver: handOver, record: face)
+                    } else {
+                        face
                     }
-                    .frame(width: record, height: record)
-                    .offset(x: inSleeve.x + record * (spinning ? 0.42 : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
-                    .allowsHitTesting(false)
-                    Sleeve(art: art)
-                        .frame(width: side, height: side)
                 }
-                .copiedFlash(after: copies, alignment: .bottom, y: -14)
-                .contentShape(Rectangle())
-                .onTapGesture(perform: tapped)
-                .offset(x: -side * 0.1)
+                .frame(width: record, height: record)
+                .offset(x: inSleeve.x + record * (spinning ? Look.Measures.recordOutTapped : recordOut ? PasteScreenLayout.halfOutShare : 0), y: inSleeve.y)
+                .allowsHitTesting(false)
+                Sleeve(art: art)
+                    .frame(width: side, height: side)
             }
-            .aspectRatio(1, contentMode: .fit)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(bop.album.map { Texts.coverOf(album: $0) } ?? Texts.coverArtFor(song: bop.title))
-            .accessibilityAddTraits(.isImage)
-            .accessibilityAction(named: Text(Texts.copyLink), tapped)
-            .accessibilityHidden(bop.cover == nil)
-            .task(id: art != nil) { shown = art }
+            .copiedFlash(after: copies, place: .overSleeve)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: tapped)
+            .offset(x: -side * Look.Measures.sleeveLeftOfMiddle)
         }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bop.album.map { Texts.coverOf(album: $0) } ?? Texts.coverArtFor(song: bop.title))
+        .accessibilityAddTraits(.isImage)
+        .accessibilityAction(named: Text(Texts.copyLink), tapped)
+        .accessibilityHidden(bop.cover == nil)
+        .task(id: art != nil) { shown = art }
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
-            if landing { covers?.load(bop.cover) }
-            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9).delay(0.15)) { recordOut = true }
+            covers?.load(bop.cover, for: .sleeve)
+            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
+                recordOut = true
+            }
         }
     }
 
     private func tapped() {
         copy(passOn)
-        withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.5)) { spinning.toggle() }
+        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.tap)) { spinning.toggle() }
         copies += 1
-    }
-}
-
-/// The cover from the music app's server, `nil` until it lands. `AsyncImage` asks once: a load that fails, as when the
-/// server breaks off the TLS handshake, would leave the cover missing until the page opens again. It is asked again,
-/// a few times, a little apart. A Screens run shows the drawn record alone: covers come from the music apps' servers,
-/// not the stand-in, and a UI test waiting for one failed whenever the runner's connection did.
-private struct RetryingCover<Content: View>: View {
-    let url: URL?
-    @ViewBuilder let content: (Image?) -> Content
-    @State private var attempt = 0
-    private let attempts = 4
-
-    var body: some View {
-        if BuildSettings.main.screensRun {
-            content(nil)
-        } else {
-            loading
-        }
-    }
-
-    private var loading: some View {
-        AsyncImage(url: url) { phase in
-            content(phase.image)
-                .task(id: phase.error != nil) {
-                    guard phase.error != nil, attempt < attempts - 1 else { return }
-                    try? await Task.sleep(for: .seconds(2))
-                    guard !Task.isCancelled else { return }
-                    attempt += 1
-                }
-        }
-        // A new identity is a new AsyncImage, which loads again.
-        .id(attempt)
     }
 }
 
@@ -206,7 +191,7 @@ struct Sleeve: View {
     let art: Image?
 
     var body: some View {
-        Color.sleeve
+        Look.Colours.sleeve
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let art {
@@ -215,15 +200,15 @@ struct Sleeve: View {
                     GeometryReader { geometry in
                         let side = min(geometry.size.width, geometry.size.height)
                         ZStack {
-                            Circle().fill(Color.vinyl).frame(width: side * 0.84)
-                            Circle().fill(Color.white).frame(width: side * 0.6)
-                            Circle().fill(Color.vinyl).frame(width: side * 0.052)
+                            Circle().fill(Look.Colours.emptySleeveRecord).frame(width: side * Look.EmptySleeve.record)
+                            Circle().fill(Look.Colours.emptySleeveLabel).frame(width: side * Look.EmptySleeve.label)
+                            Circle().fill(Look.Colours.emptySleeveRecord).frame(width: side * Look.EmptySleeve.spindle)
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: Look.Measures.sleeveRadius))
     }
 }
 
@@ -231,8 +216,9 @@ struct Sleeve: View {
 /// the link, in the music app when it claims the address.
 private struct MusicAppRow: View {
     let link: MusicAppLink
-    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(FirstOpen.self) private var firstOpen
 
     var body: some View {
@@ -250,21 +236,21 @@ private struct MusicAppRow: View {
                         name
                     }
                 } else {
-                    HStack(spacing: 14) {
+                    HStack(spacing: Look.Measures.musicAppGap) {
                         markView
                         name.frame(maxWidth: .infinity, alignment: .leading)
                         arrow
                     }
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 16)
+            .padding(.leading, Look.Measures.musicAppPaddingLeading)
+            .padding(.trailing, Look.Measures.musicAppPaddingTrailing)
             .padding(.vertical, textSize.isAccessibilitySize ? 12 : 0)
-            .frame(minHeight: 56)
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong))
+            .frame(minHeight: Look.Measures.musicAppRow)
+            .contentShape(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius))
+            .overlay(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Look.Colours.fg)
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(\.openURL, OpenURLAction { url in
@@ -278,12 +264,25 @@ private struct MusicAppRow: View {
     }
 
     private var name: some View {
-        Text(link.name).scaledFont(size: 17, weight: .semibold, relativeTo: .body)
+        Text(link.name).scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
     }
 
+    /// A real link's arrow fades in where its search link's magnifier was, as on boppin.de.
     private var arrow: some View {
-        Image(systemName: link.real ? "arrow.up.right" : "magnifyingglass")
-            .scaledFont(size: 15, weight: .semibold, relativeTo: .body)
+        ZStack {
+            if link.real {
+                endMark("arrow.up.right")
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: Look.Measures.endMarkFadeScale)))
+            } else {
+                endMark("magnifyingglass").transition(.identity)
+            }
+        }
+        .animation(.easeOut(duration: Look.Times.realLinkFade), value: link.real)
+    }
+
+    private func endMark(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .scaledFont(size: Look.Measures.endMark, weight: .semibold, relativeTo: .body)
             .foregroundStyle(.muted)
     }
 }
@@ -306,7 +305,7 @@ struct MusicAppMark: View {
                 // The initial is a symbol, not text: text would be read and audited as its own element, at a size
                 // set by the mark's, not the person's.
                 Circle()
-                    .fill(Color.primary.opacity(0.08))
+                    .fill(Look.Colours.unknownMark)
                     .overlay(Image(systemName: initialSymbol).resizable().scaledToFit().fontWeight(.medium))
             }
         }
@@ -326,53 +325,59 @@ struct MusicAppMark: View {
 private struct MoreMusicApps: View {
     let links: [MusicAppLink]
     @State private var open = false
-    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 22
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.moreAppsMark
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let marksShown = 4
     // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
     private static let neverStacked: Set<String> = ["tidal"]
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Look.Measures.musicAppsGap) {
             Button {
-                withAnimation(.easeOut(duration: 0.2)) { open.toggle() }
+                withAnimation(reduceMotion ? nil : .easeOut(duration: Look.Times.moreAppsChevron)) { open.toggle() }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: Look.Measures.moreAppsGap) {
                     // At the accessibility text sizes the marks go above the text, as in a music app's row.
                     let marksAndText = textSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                        : AnyLayout(HStackLayout(spacing: 12))
+                        : AnyLayout(HStackLayout(spacing: Look.Measures.moreAppsGap))
                     marksAndText {
-                        HStack(spacing: -6) {
+                        HStack(spacing: -Look.Measures.moreAppsMarkOverlap) {
                             ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
-                                    .background(Circle().fill(Color(uiColor: .systemBackground)))
-                                    .padding(2)
-                                    .background(Circle().fill(Color(uiColor: .systemBackground)))
+                                    .background(Circle().fill(Look.Colours.bg))
+                                    .padding(Look.Measures.moreAppsMarkRing)
+                                    .background(Circle().fill(Look.Colours.bg))
                             }
                         }
                         .padding(.leading, 4)
                         Text(Texts.moreMusicApps)
-                            .scaledFont(size: 16, weight: .medium, relativeTo: .body)
+                            .scaledFont(size: Look.Measures.moreAppsText, weight: .medium, relativeTo: .body)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(links.count, format: .number)
-                        .scaledFont(size: 14, relativeTo: .subheadline)
+                        .scaledFont(size: Look.Measures.moreAppsCount, relativeTo: .subheadline)
                         .foregroundStyle(.muted)
                     Image(systemName: "chevron.down")
-                        .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                        .scaledFont(size: Look.Measures.moreAppsChevron, weight: .semibold, relativeTo: .subheadline)
                         .foregroundStyle(.muted)
                         .rotationEffect(.degrees(open ? 180 : 0))
                 }
-                .padding(.leading, 14)
-                .padding(.trailing, 16)
+                .padding(.leading, Look.Measures.musicAppPaddingLeading)
+                .padding(.trailing, Look.Measures.musicAppPaddingTrailing)
                 .padding(.vertical, textSize.isAccessibilitySize ? 12 : 0)
-                .frame(minHeight: 52)
-                .contentShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                .frame(minHeight: Look.Measures.moreApps)
+                .contentShape(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(
+                        Look.Colours.musicAppEdge,
+                        style: StrokeStyle(lineWidth: 1, dash: [Look.Measures.moreAppsDash, Look.Measures.moreAppsDashGap])
+                    )
+                )
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(Look.Colours.fg)
             .accessibilityLabel(Text(Texts.moreMusicApps))
             // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
             .accessibilityValue(Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
@@ -392,10 +397,10 @@ private struct BopPageFooter: View {
             HStack(spacing: 6) { links }
             VStack(spacing: 0) { links }
         }
-        .scaledFont(size: 13, relativeTo: .footnote)
+        .scaledFont(size: Look.Measures.footerText, relativeTo: .footnote)
         .foregroundStyle(.muted)
         .frame(maxWidth: .infinity)
-        .padding(.bottom, 14)
+        .padding(.bottom, Look.Measures.footerBottom)
         .howToShare(isPresented: $howToShare)
     }
 
@@ -413,8 +418,8 @@ private struct BopPageFooter: View {
     private func footerLink(_ text: LocalizedStringResource) -> some View {
         Text(text)
             .underline()
-            .padding(.horizontal, 8)
-            .frame(minHeight: 44)
+            .padding(.horizontal, Look.Measures.footerLinkPadding)
+            .frame(minHeight: Look.Measures.footerLink)
     }
 }
 
@@ -427,12 +432,12 @@ private struct PassOnButtons: View {
     @State private var copies = 0
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Look.Measures.roundButtonGap) {
             Button(action: tapped) {
                 RoundFace(symbol: "doc.on.doc", filled: copyFilled)
             }
             .accessibilityLabel(Text(Texts.copyLink))
-            .copiedFlash(after: copies, alignment: .top, y: -40)
+            .copiedFlash(after: copies, place: .aboveCopy)
             share
                 .accessibilityLabel(Text(Texts.share))
         }
@@ -455,24 +460,33 @@ private struct PassOnButtons: View {
     }
 }
 
+/// Where "Copied" shows: over the sleeve's bottom, or above Copy.
+private enum CopiedPlace {
+    case overSleeve, aboveCopy
+}
+
 /// "Copied" for a moment after each copy; a copy while it shows starts the moment again.
 private struct CopiedFlash: ViewModifier {
     let copies: Int
-    let alignment: Alignment
-    let y: CGFloat
+    let place: CopiedPlace
     @State private var shown = false
 
     func body(content: Content) -> some View {
         content
-            .overlay(alignment: alignment) {
+            .overlay(alignment: place == .overSleeve ? .bottom : .top) {
                 if shown {
-                    CopiedBubble().offset(y: y)
+                    switch place {
+                    case .overSleeve:
+                        CopiedBubble().offset(y: -Look.Measures.copiedAboveSleeve)
+                    case .aboveCopy:
+                        CopiedBubble().alignmentGuide(.top) { $0[.bottom] + Look.Measures.copiedAboveCopy }
+                    }
                 }
             }
             .task(id: copies) {
                 guard copies > 0 else { return }
-                withAnimation(.easeOut(duration: 0.2)) { shown = true }
-                try? await Task.sleep(for: .seconds(1.6))
+                withAnimation(.easeOut(duration: Look.Times.copiedIn)) { shown = true }
+                try? await Task.sleep(for: .seconds(Look.Times.copied))
                 guard !Task.isCancelled else { return }
                 withAnimation { shown = false }
             }
@@ -480,21 +494,21 @@ private struct CopiedFlash: ViewModifier {
 }
 
 private extension View {
-    func copiedFlash(after copies: Int, alignment: Alignment, y: CGFloat) -> some View {
-        modifier(CopiedFlash(copies: copies, alignment: alignment, y: y))
+    func copiedFlash(after copies: Int, place: CopiedPlace) -> some View {
+        modifier(CopiedFlash(copies: copies, place: place))
     }
 }
 
 private struct CopiedBubble: View {
     var body: some View {
         Text(Texts.copied)
-            .scaledFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-            .foregroundStyle(Color(uiColor: .systemBackground))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(Capsule().fill(Color.primary))
+            .scaledFont(size: Look.Measures.copiedText, weight: .semibold, relativeTo: .subheadline)
+            .foregroundStyle(Look.Colours.bg)
+            .padding(.horizontal, Look.Measures.copiedPaddingHorizontal)
+            .padding(.vertical, Look.Measures.copiedPaddingVertical)
+            .background(Capsule().fill(Look.Colours.fg))
             .fixedSize()
-            .transition(.opacity.combined(with: .offset(y: 6)))
+            .transition(.opacity.combined(with: .offset(y: Look.Measures.copiedRise)))
             .accessibilityHidden(true)
     }
 }
@@ -506,17 +520,10 @@ private struct RoundFace: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 18, weight: .medium))
-            .frame(width: 48, height: 48)
-            .foregroundStyle(filled ? Color(uiColor: .systemBackground) : .primary)
-            .background(Circle().fill(filled ? Color.primary : .clear))
-            .overlay(Circle().strokeBorder(filled ? Color.primary : Color.lineStrong))
+            .font(.system(size: Look.Measures.roundButtonIcon, weight: .medium))
+            .frame(width: Look.Measures.roundButton, height: Look.Measures.roundButton)
+            .foregroundStyle(filled ? Look.Colours.bg : Look.Colours.fg)
+            .background(Circle().fill(filled ? Look.Colours.fg : Color.clear))
+            .overlay(Circle().strokeBorder(filled ? Look.Colours.fg : Look.Colours.roundButtonEdge, lineWidth: Look.Measures.roundButtonEdge))
     }
-}
-
-extension Color {
-    /// boppin.de's `--line-strong`.
-    static let lineStrong = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.32) : UIColor(white: 0, alpha: 0.28) })
-    /// boppin.de's `--sleeve`, behind a cover.
-    static let sleeve = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0x16 / 255, alpha: 1) : UIColor(white: 0xF2 / 255, alpha: 1) })
 }

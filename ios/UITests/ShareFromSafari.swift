@@ -139,7 +139,7 @@ extension XCTestCase {
         safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'boppin.de'")).firstMatch
     }
 
-    /// The Second share sheet up within `wait`, its header naming `song` ("title · artist"), and no waiting Share card
+    /// The Second share sheet up within `wait`, its header naming `song` ("title – artist"), and no waiting Share card
     /// left under it.
     @MainActor func expectTheSecondShareSheet(naming song: String, within wait: TimeInterval, in safari: XCUIApplication) {
         XCTAssertTrue(secondShareSheet(in: safari).waitForExistence(timeout: wait), "no Second share sheet with the short link")
@@ -147,7 +147,7 @@ extension XCTestCase {
         XCTAssertFalse(waitingShareCard(in: safari).exists, "the waiting Share card stands under the Second share sheet")
     }
 
-    /// A share sheet's header naming `song` ("title · artist"), the Bop page's or the Second share sheet's: no screen
+    /// A share sheet's header naming `song` ("title – artist"), the Bop page's or the Second share sheet's: no screen
     /// of boppin's own writes the two on one line.
     @MainActor func shareSheetHeader(naming song: String, in app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", song)).firstMatch

@@ -103,15 +103,15 @@ final class ScreensTests: XCTestCase {
         capture("bop-page-maker", of: app)
     }
 
-    /// The Bop page's Share opens the system share sheet, its header naming the song with "·": boppin.de's page,
-    /// which iOS would fetch for a header, names it with "–".
+    /// The Bop page's Share opens the system share sheet, its header naming the song in one line, as every build writes
+    /// it (`../libs/bop/cases/song-line.json`).
     @MainActor func testTheBopPagesShareSheetNamesTheSong() throws {
         try XCTSkipIf(largestText, "The system's share sheet is left out of the largest text size pass")
         let app = paste("bop/v1/bops/new-song")
         let share = app.buttons["Share"]
         XCTAssertTrue(share.appears(within: answered), "no Share on the Bop page")
         share.tap()
-        let header = shareSheetHeader(naming: "Never Gonna Give You Up · Rick Astley", in: app)
+        let header = shareSheetHeader(naming: "Never Gonna Give You Up – Rick Astley", in: app)
         XCTAssertTrue(header.appears(within: 10), "the share sheet's header doesn't name the song")
         lookAt("bop-page-share-sheet")
     }
@@ -167,7 +167,7 @@ final class ScreensTests: XCTestCase {
             tapTheShareEntry(entry, in: safari)
             // The stand-in answers at once, so the card may already have made way.
             lookAt("share-card")
-            expectTheSecondShareSheet(naming: "Never Gonna Give You Up · Rick Astley", within: answered, in: safari)
+            expectTheSecondShareSheet(naming: "Never Gonna Give You Up – Rick Astley", within: answered, in: safari)
             lookAt("share-second-sheet")
         }
     }
@@ -186,7 +186,7 @@ final class ScreensTests: XCTestCase {
             XCTAssertTrue(action.isHittable, "Share boppin link wasn't scrolled to in Safari's action list")
             tapTheAction(action, in: safari)
             lookAt("share-link-card")
-            expectTheSecondShareSheet(naming: "Never Gonna Give You Up · Rick Astley", within: answered, in: safari)
+            expectTheSecondShareSheet(naming: "Never Gonna Give You Up – Rick Astley", within: answered, in: safari)
             lookAt("share-link-second-sheet")
         }
     }
@@ -438,6 +438,35 @@ final class ScreensTests: XCTestCase {
         app.buttons["Not now"].tap()
         XCTAssertTrue(app.staticTexts["Where should boppin links open?"].waitForNonExistence(timeout: 5), "Not now didn't close the slides")
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
+    }
+
+    /// The system ends the boppin app in the background while slide 2 shows: it comes back on slide 2, as SwiftUI's
+    /// scene storage restores it. XCTest's terminate after a while in the background stands in for the system's; a
+    /// person closing the boppin app from the app switcher would start past the slides.
+    @MainActor func testTheSlidesComeBackOnTheSameSlideAfterTheSystemEndedTheBoppinApp() throws {
+        try XCTSkipIf(largestText, "Coming back to a slide is left out of the largest text size pass")
+        try XCTSkipIf(picturesOnly, "Coming back to a slide takes no picture")
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
+        app.launchEnvironment["BOPPIN_RESTORES_SLIDE"] = "YES"
+        app.launch()
+        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
+        let next = app.buttons["Next"]
+        let slide2 = app.staticTexts["Where should boppin links open?"]
+        for _ in 1...3 where !slide2.exists && next.exists {
+            next.tap()
+            _ = slide2.appears(within: 5)
+        }
+        XCTAssertTrue(slide2.exists, "no slide 2")
+
+        XCUIDevice.shared.press(.home)
+        // Scene storage is written as the scene goes to the background.
+        Thread.sleep(forTimeInterval: 3)
+        app.terminate()
+        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = nil
+        app.launch()
+        XCTAssertTrue(slide2.appears(within: 10), "the boppin app didn't come back on slide 2")
+        XCTAssertFalse(app.staticTexts["How to share"].exists, "the boppin app came back on slide 1")
     }
 
     /// Slide 1 in German, naming the actions as the share sheet does: looked at, never compared.
