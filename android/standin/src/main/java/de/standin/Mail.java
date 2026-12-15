@@ -11,7 +11,7 @@ import java.io.OutputStream;
 
 /** A mail saved as a file, for a mail app with no account to open. */
 public class Mail extends ContentProvider {
-    private static final String MAIL = "From: A friend <friend@example.com>\r\nTo: you@example.com\r\nSubject: Listen to this\r\nDate: Tue, 15 Dec 2026 07:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nhttps://music.example.com/track/1\r\n\r\nAn ordinary mail.\r\n";
+    private static final String MAIL = "From: A friend <friend@example.com>\r\nTo: you@example.com\r\nSubject: Listen to this\r\nDate: Tue, 15 Dec 2026 07:00:00 +0000\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p><a href='https://music.example.com/track/1'>https://music.example.com/track/1</a></p><p>An ordinary mail.</p>\r\n";
 
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) {
         try {

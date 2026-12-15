@@ -352,6 +352,28 @@ def choose(c, name, who, how):
     return True
 
 
+def always(c, link, who):
+    """Android offers Always only for the app picked last time: a pick of another one opens it once."""
+    for n in range(1, 4):
+        at = tap_link(c, link, f"always, tap {n}")
+        if "esolver" not in at:
+            return
+        choose(c, f"always, tap {n}", who, "always")
+
+
+def find_down(c, name, pattern, times=5):
+    for n in range(times):
+        nodes = eyes()
+        node = find(nodes, pattern)
+        if node:
+            return node
+        sh(f"input swipe {WIDTH // 2} {HEIGHT * 2 // 3} {WIDTH // 2} {HEIGHT // 3} 300")
+        time.sleep(1)
+    c.picture(f"{name}-not-found")
+    c.look(f"{name}-not-found")
+    return None
+
+
 def open_by_default(c, name, through_boppin=True, package=BOPPIN):
     if through_boppin:
         key("KEYCODE_HOME")
@@ -458,6 +480,20 @@ def android_12_and_later():
         install("boppin-many")
         node, _ = open_by_default(c, "many")
         add_link(c, "many", node, [])
+
+    @case("claim-beside")
+    def _(c):
+        """boppin.de's own claim, with the music apps' addresses declared beside it."""
+        remove(BOPPIN, MUSIC)
+        install("boppin-declared")
+        c.facts["boppin.de verified after"] = wait_verified(BOPPIN, "boppin.de", 60)
+        c.facts["claims"] = claims()
+        tap_link(c, CLAIMED, "claimed link")
+        tap_link(c, MUSIC_LINK, "music link")
+        node, _ = open_by_default(c, "beside")
+        add_link(c, "beside", node, ["music.example.com"])
+        tap_link(c, MUSIC_LINK, "added")
+        tap_link(c, CLAIMED, "claimed link, still")
 
     @case("installed-verified")
     def _(c):
@@ -575,6 +611,50 @@ def android_8_to_11():
         c.facts["claims with the music app"] = claims()
         tap_link(c, MUSIC_LINK, "music app installed afterwards")
 
+    @case("settings-choice")
+    def _(c):
+        """The choice for all of boppin's links in Android 8 to 11's own settings, beside a verified music app."""
+        remove(BOPPIN, MUSIC)
+        install("music")
+        c.facts["music verified after"] = wait_verified(MUSIC, "music.example.com", 60)
+        install("boppin-declared")
+        time.sleep(25)
+        sh("am force-stop com.android.settings")
+        sh("am start -W -n de.boppin/.Setup389")
+        node, _ = wait_to_find("Open Android's settings", 10)
+        tap(node)
+        time.sleep(3)
+        c.picture("settings-1-app")
+        row = find_down(c, "settings-1", "(?i)^open by default$", 2)
+        if not row:
+            more = find_down(c, "settings-1-advanced", "(?i)^advanced$")
+            tap(more)
+            time.sleep(1.5)
+            row = find_down(c, "settings-1-more", "(?i)^open by default$")
+        c.picture("settings-2-row")
+        tap(row)
+        time.sleep(2)
+        c.picture("settings-3-open-by-default")
+        c.look("settings-3-open-by-default")
+        tap(find_down(c, "settings-3", "(?i)^open supported links$"))
+        time.sleep(1.5)
+        c.picture("settings-4-choice")
+        nodes = c.look("settings-4-choice")
+        c.facts["the choice"] = [label(n) for n in nodes if label(n) and "systemui" not in n["pkg"]]
+        tap(find(nodes, "(?i)^(open in this app|allow app to open supported links)$"))
+        time.sleep(1.5)
+        c.picture("settings-5-chosen")
+        c.look("settings-5-chosen")
+        c.facts["states"] = [state(BOPPIN, ""), state(MUSIC, "")]
+        tap_link(c, MUSIC_LINK, "music link")
+        tap_link(c, OTHER_LINK, "another address")
+        tap_link(c, CLAIMED, "claimed link")
+        # The music app comes again, so it is the newer of the two.
+        remove(MUSIC)
+        install("music")
+        c.facts["music verified again after"] = wait_verified(MUSIC, "music.example.com", 60)
+        tap_link(c, MUSIC_LINK, "music app installed anew")
+
     @case("music-then-always")
     def _(c):
         """The music app verified first, then boppin gets Always through another address."""
@@ -586,11 +666,13 @@ def android_8_to_11():
         tap_link(c, MUSIC_LINK, "before Always")
         if "esolver" in tap_link(c, OTHER_LINK, "another address"):
             choose(c, "always", "boppin", "always")
+        tap_link(c, OTHER_LINK, "another address again")
+        tap_link(c, MUSIC_LINK, "after the chooser's Always")
         c.facts["state after Always"] = [state(BOPPIN, ""), state(MUSIC, "")]
         if not state(BOPPIN, "").endswith("always"):
             c.facts["by command"] = approve(BOPPIN, "")
         c.facts["claims after Always"] = claims()
-        tap_link(c, MUSIC_LINK, "after Always")
+        tap_link(c, MUSIC_LINK, "after the command")
 
 
 def every_android():
@@ -612,10 +694,11 @@ def every_android():
         install("boppin-declared")
         tap_link(c, link, "boppin beside it")
         choose(c, "just once", "boppin", "just once")
-        tap_link(c, link, "asked again")
-        choose(c, "always", "Sender's music app", "always")
+        always(c, link, "Sender's music app")
         tap_link(c, link, "after Always for the music app")
+        # The set of apps that take the scheme changes and changes back.
         remove(BOPPIN)
+        tap_link(c, link, "boppin removed")
         install("boppin-declared")
         tap_link(c, link, "boppin installed anew")
 
@@ -634,8 +717,12 @@ def every_android():
                 fresh_apps()
                 start()
                 time.sleep(wait)
-                nodes = c.look(f"{name}-a")
-                c.picture(f"{name}-a")
+                for _ in range(4):
+                    nodes = c.look(f"{name}-a")
+                    c.picture(f"{name}-a")
+                    if find(nodes, pattern):
+                        break
+                    time.sleep(5)
                 found = [n for n in nodes if re.search(pattern, label(n)) and "WebView" not in n["cls"] and (name != "messages" or n["cls"].endswith("TextView")) and "url_bar" not in n.get("id", "") and n["b"][3] - n["b"][1] > 8]
                 node = found[nth] if len(found) > nth else read(c.folder / f"{name}-a.png", "music.example|example.com")
                 facts = {"app": name, "front": front()}
