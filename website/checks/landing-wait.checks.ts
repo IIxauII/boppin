@@ -168,6 +168,17 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
   });
 });
 
+test("a refusal's note fades in over 0.22 s, and shows at once with Reduce Motion, never with the link's row", async ({ openLanding }) => {
+  const fade = async (reducedMotion: "no-preference" | "reduce") => {
+    const { page } = await openLanding({ answer: "refused", reducedMotion });
+    await paste(page, "https://example.com/x");
+    await expect(page.locator("#error")).toHaveText(REFUSED);
+    const note = await page.locator(".error").evaluate((shown) => ({ name: getComputedStyle(shown).animationName, duration: getComputedStyle(shown).animationDuration }));
+    return { ...note, linkRow: await page.locator(".suggest").isVisible() };
+  };
+  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: { name: "note-in", duration: "0.22s", linkRow: false }, still: { name: "none", duration: "0s", linkRow: false } });
+});
+
 test("a refused pick leaves the typed words in the box, and Try again asks for the pick again", async ({ openLanding, site }) => {
   const { page, problems } = await openLanding({ answer: (post) => (post === 0 ? "refused, can be tried again" : "bop") });
   const { asked } = await holdAfterFirst(page);

@@ -220,12 +220,16 @@ function tryTheCover(cover) {
   function failed() {
     tried = coverRules.failed(tried, performance.now());
     draw();
+    later();
+  }
+  function later() {
     if (tried.nextTryAt !== null) setTimeout(again, Math.max(0, tried.nextTryAt - performance.now()));
   }
+  // A timer can fire a little before its time as performance.now() counts it: then it waits on.
   function again() {
     var before = tried.tries;
     tried = coverRules.clock(tried, performance.now());
-    if (tried.tries === before) return;
+    if (tried.tries === before) return later();
     cover.src = address;
     if (label) label.src = address;
   }

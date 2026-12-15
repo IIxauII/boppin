@@ -1,4 +1,4 @@
-import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
 const NO_OPTION = { options: 0, expanded: "false", active: null };
@@ -178,6 +178,35 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
   await page.evaluate(() => document.getElementById("url")!.blur());
   await page.clock.runFor(500);
   expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({ closed: true, reopened: true, blurred: true, submits: [] });
+});
+
+test("the clear button empties the box and closes the Suggestions", async ({ openLanding }) => {
+  const { page, suggests } = await openLanding();
+  await typeUntilSuggested(page, "blinding lig");
+  const before = await page.locator(".field .clear").isVisible();
+  await page.click(".field .clear");
+  await page.clock.runFor(500);
+  expect({ before, box: await page.inputValue("#url"), open: await page.locator(".suggest").isVisible(), after: await page.locator(".field .clear").isVisible(), suggests }).toEqual({ before: true, box: "", open: false, after: false, suggests: ["blinding lig"] });
+});
+
+test("a Suggestion's cover is tried once: one that fails, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
+  const FAILS = "https://e-cdns-images.dzcdn.net/images/cover/fails/250x250-000000-80-0-0.jpg";
+  const LOADS = "https://e-cdns-images.dzcdn.net/images/cover/loads/250x250-000000-80-0-0.jpg";
+  const rows = site.SUGGESTED_ROWS.map((row, index) => ({ ...row, cover: index === 0 ? FAILS : index === 1 ? LOADS : null }));
+  const { page } = await openLanding({ suggest: () => ({ rows, delay: 0 }) });
+  const fails = await serveCover(page, FAILS, () => true);
+  await serveCover(page, LOADS);
+  await typeUntilSuggested(page, "blinding lig");
+  const covers = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".suggest [role=option] .song-cover")].map((cover) => {
+        if (cover.classList.contains("drawn")) return getComputedStyle(cover).backgroundImage.startsWith("radial-gradient") ? "drawn" : "drawn, unseen";
+        return (cover as HTMLImageElement).naturalWidth > 0 ? "the cover" : "loading";
+      }),
+    );
+  await expect.poll(covers).toEqual(["drawn", "the cover", "drawn", "drawn", "drawn"]);
+  await page.clock.runFor(5000);
+  expect({ tries: fails.tries, covers: await covers() }).toEqual({ tries: 1, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
 });
 
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {

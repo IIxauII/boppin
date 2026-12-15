@@ -246,11 +246,12 @@ export const LANDING = "https://boppin.test/";
  * Serves a cover at `url`, any picture, or fails the tries `fails` names, counted from 1. Every other address
  * outside the site answers a page, which no image can show. Answers the tries so far.
  */
-export async function serveCover(page: Page, url: string, fails: (tryNumber: number) => boolean = () => false): Promise<{ tries: number }> {
-  const served = { tries: 0 };
+export async function serveCover(page: Pick<Page, "route">, url: string, fails: (tryNumber: number) => boolean = () => false): Promise<{ tries: number; at: number[] }> {
+  const served = { tries: 0, at: [] as number[] };
   const picture = readFileSync(new URL("../public/apple-touch-icon.png", import.meta.url));
   await page.route(url, (route) => {
     served.tries += 1;
+    served.at.push(Date.now());
     return fails(served.tries) ? route.fulfill({ status: 503 }) : route.fulfill({ status: 200, contentType: "image/png", body: picture });
   });
   return served;
