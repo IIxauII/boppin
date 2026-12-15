@@ -5,11 +5,10 @@
 import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
-import { isRealMatch, SHARE_ID_PATTERN, type MusicAppLink, type Bop } from "@boppin/bop";
+import { bopPagePath, hasBrowserMeaning, isRealMatch, MADE, MUSIC_APP_PARAM, SHARE_ID_PATTERN, SHOW, type MusicAppLink, type Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
-const MUSIC_APP_PARAM = "music-app";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
@@ -79,13 +78,6 @@ function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
 const CHANGE_PATH = "/change";
 export const SETTINGS_PATH = "/settings";
 
-/** Marks the Maker's arrival. It holds back Auto-open, as `show` does, and changes nothing else. */
-const MADE = "made";
-
-function bopPagePath(shareId: string): string {
-  return `/s/${shareId}`;
-}
-
 /** Where a paste lands, for the Maker. */
 export function arrivalUrl(shareId: string): string {
   return `${bopPagePath(shareId)}?${MADE}=1`;
@@ -93,7 +85,7 @@ export function arrivalUrl(shareId: string): string {
 
 /** The bop page, shown without Auto-opening. */
 export function shownUrl(shareId: string): string {
-  return `${bopPagePath(shareId)}?show=1`;
+  return `${bopPagePath(shareId)}?${SHOW}=1`;
 }
 
 function stopUrl(shareId: string): string {
@@ -113,9 +105,11 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   const chosen = musicAppToSave(url, who);
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
 
-  const made = url.searchParams.has(MADE);
-  // A Preview bot and `?show=` hold Auto-open back on boppin.de only; the rest is the rule the apps share.
-  const held = who.bot || url.searchParams.has("show");
+  const made = hasBrowserMeaning(url.searchParams, MADE);
+  // A Preview bot holds Auto-open back on boppin.de only. An address the claims leave to the browser never
+  // Auto-opens, as in the boppin apps (../libs/bop/cases/boppin-link-addresses.json): here that is `?show=`, or
+  // `?music-app=` naming no music app to save.
+  const held = who.bot || hasBrowserMeaning(url.searchParams, SHOW) || hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
   const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url, 302);

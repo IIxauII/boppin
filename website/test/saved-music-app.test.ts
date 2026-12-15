@@ -74,7 +74,9 @@ describe("bopPageDecision: /s/:id", () => {
     ["Deezer saved, ?saved= names another music app: no confirmation", "saved-music-app=deezer", "person", "?show=1&saved=spotify", show("deezer", "opens-here deezer")],
     ["Deezer saved, ?saved= names an unknown music app: no confirmation", "saved-music-app=deezer", "person", "?show=1&saved=napster", show("deezer", "opens-here deezer")],
     ["Deezer saved, a person saves Spotify: saved and back", "saved-music-app=deezer", "person", "?music-app=spotify", go(`/s/${ID}?show=1&saved=spotify`, SAVE_COOKIE("spotify"))],
-    ["Deezer saved, an unknown music app to save: Auto-open", "saved-music-app=deezer", "person", "?music-app=napster", go(DEEZER_TRACK)],
+    ["Deezer saved, an unknown music app to save: the page, not Auto-open", "saved-music-app=deezer", "person", "?music-app=napster", show("deezer", "opens-here deezer")],
+    ["Deezer saved, an empty ?show=: Auto-open", "saved-music-app=deezer", "person", "?show=", go(DEEZER_TRACK)],
+    ["Deezer saved, an empty ?made=: Auto-open, as for a Receiver", "saved-music-app=deezer", "person", "?made=", go(DEEZER_TRACK)],
     ["Deezer saved, a Preview bot saving Spotify: the page, nothing saved", "saved-music-app=deezer", "bot", "?music-app=spotify", show(null)],
 
     ["Tidal saved, search link: the page, with no notice", "saved-music-app=tidal", "person", "", show("tidal")],

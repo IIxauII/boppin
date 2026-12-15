@@ -1,28 +1,26 @@
 import Foundation
 import Observation
 
-/// A bop's short link the boppin app claims, as Apple's claim file
-/// (`../website/public/.well-known/apple-app-site-association`) does: `https://boppin.de/s/<8 characters>`, unless a
-/// query item gives the address its browser meaning. The share ID is taken as it comes: the Worker refuses one that
-/// isn't a share ID as a missing bop.
+/// A bop's short link the boppin app claims (`../libs/bop/cases/boppin-link-addresses.json`):
+/// `https://boppin.de/s/<8 characters>`. The share ID is taken as it comes: the Worker refuses one that isn't a share
+/// ID as a missing bop. `browserOnly` is an address whose query gives it its meaning in the browser: Apple's claim leaves
+/// it to the browser, but for an item repeated with an empty value, which opens here with no Auto-open.
 public struct ClaimedLink: Equatable, Hashable, Sendable {
     public let id: String
-
-    /// Apple reads an item given only empty values as not given (`?*` wants one character or more).
-    private static let browserOnly = ["music-app", "made", "show"]
+    public let browserOnly: Bool
 
     public init?(_ url: URL) {
-        guard url.scheme == "https", url.host()?.lowercased() == "boppin.de",
+        guard url.scheme == "https", url.host()?.lowercased() == BoppinLinkAddresses.host,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
         let path = url.path(percentEncoded: false).split(separator: "/", omittingEmptySubsequences: false)
-        guard path.count == 3, path[0].isEmpty, path[1] == "s", path[2].count == 8 else { return nil }
-        let items = components.queryItems ?? []
-        for name in Self.browserOnly {
-            let values = items.filter { $0.name == name }.map { $0.value ?? "" }
-            if !values.isEmpty, values.allSatisfy({ !$0.isEmpty }) { return nil }
-        }
+        guard path.count == 3, path[0].isEmpty, path[1] == BoppinLinkAddresses.bopPageFolder,
+              path[2].count == BoppinLinkAddresses.shareIDLength
+        else { return nil }
         id = String(path[2])
+        browserOnly = (components.queryItems ?? []).contains {
+            BoppinLinkAddresses.browserMeaning.contains($0.name) && !($0.value ?? "").isEmpty
+        }
     }
 }
 
@@ -63,7 +61,7 @@ public final class ClaimedLinkOpening {
     }
 
     public let link: ClaimedLink
-    /// As it was when the link was opened: Auto-open goes there or nowhere.
+    /// As it was when the link was opened, and none for a browser-only link: Auto-open goes there or nowhere.
     public let savedMusicApp: MusicApp?
     public private(set) var state = State.reading
 
@@ -86,7 +84,7 @@ public final class ClaimedLinkOpening {
         openMusicApp: @escaping @MainActor (URL) -> Void
     ) {
         self.link = link
-        self.savedMusicApp = savedMusicApp
+        self.savedMusicApp = link.browserOnly ? nil : savedMusicApp
         self.api = api
         self.socket = socket
         self.clock = clock

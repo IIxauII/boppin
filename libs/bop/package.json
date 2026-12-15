@@ -19,6 +19,7 @@
     "@boppin/catalog": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",

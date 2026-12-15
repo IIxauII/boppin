@@ -1,6 +1,6 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
-import { isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
+import { bopPagePath, isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
 import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
@@ -133,7 +133,7 @@ function bopAnswer(bop: Bop, looking: boolean, origin: string, country: Country 
   return {
     bop: {
       id: recording.id,
-      shortLink: `${origin}/s/${recording.id}`,
+      shortLink: `${origin}${bopPagePath(recording.id)}`,
       title: recording.title,
       artist: recording.artist,
       album: recording.album,

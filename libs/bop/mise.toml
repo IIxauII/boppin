@@ -20,3 +20,8 @@ run = ["pnpm run typecheck", "pnpm run lint", "pnpm test"]
 [tasks.coverage]
 description = "Run the tests and print how much of each file they ran; line by line in coverage/"
 run = "pnpm run coverage"
+
+# The check fails until this has run after a change to the boppin link addresses in src/boppin-link-addresses.ts.
+[tasks.addresses]
+description = "Write the boppin link addresses into Apple's claim file, the Android manifest's claim and the boppin apps' Swift and Kotlin"
+run = "node scripts/write-addresses.ts"

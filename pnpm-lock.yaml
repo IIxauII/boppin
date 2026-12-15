@@ -24,6 +24,9 @@ importers:
         specifier: workspace:*
         version: link:../catalog
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
       '@vitest/coverage-istanbul':
         specifier: ^4.1.12
         version: 4.1.12(supports-color@10.2.2)(vitest@4.1.12)
