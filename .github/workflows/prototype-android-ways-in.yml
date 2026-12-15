@@ -25,13 +25,13 @@ jobs:
         include:
           - name: android-8
             image: system-images;android-26;google_apis;x86_64
-            cases: tile-start-cold|share-cold|text|locked
+            cases: tile-start-300|text-mail|text-second
           - name: android-13
             image: system-images;android-33;google_apis;x86_64
-            cases: ""
+            cases: tile-start-300|text-mail|text-second
           - name: android-17
             image: system-images;android-37.0;google_apis;x86_64
-            cases: ""
+            cases: tile-start-300|text-mail|text-second
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:

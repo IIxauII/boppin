@@ -446,8 +446,30 @@ def open_sms():
 
 def open_mail():
     fresh()
-    print(sh("am start -W -a android.intent.action.VIEW -d content://de.standin.mail/song.eml -t message/rfc822 com.google.android.gm"))
-    time.sleep(10)
+    run(["adb", "logcat", "-c"])
+    folder = OUT / "text-mail"
+    said = sh("cmd package query-activities --brief -a android.intent.action.VIEW -d content://de.standin.mail/song.eml -t message/rfc822")
+    said += sh("am start -W -a android.intent.action.VIEW -d content://de.standin.mail/song.eml -t message/rfc822 com.google.android.gm")
+    for i in range(5):
+        time.sleep(2)
+        (folder / f"opening-{i}.png").write_bytes(run(["adb", "exec-out", "screencap", "-p"], 30, True))
+        said += f"{i}: {top()}\n"
+    (folder / "opening.txt").write_text(said + run(["adb", "logcat", "-d", "-v", "epoch"]))
+    print(said)
+    if "gm/" not in top():
+        # What Gmail shows with no account.
+        print(sh("am start -W -n com.google.android.gm/.ConversationListActivityGmail"))
+        time.sleep(8)
+        (folder / "gmail-itself.png").write_bytes(run(["adb", "exec-out", "screencap", "-p"], 30, True))
+
+
+def twice():
+    """A first selection and its menu, closed with Back: the case then selects again."""
+    nodes = chat(link())
+    hold(*words("song.example.com", 1)(nodes))
+    (OUT / "text-second-selection" / "0-first-menu.png").write_bytes(run(["adb", "exec-out", "screencap", "-p"], 30, True))
+    key("KEYCODE_BACK")
+    time.sleep(1)
 
 
 def open_chrome():
@@ -517,6 +539,7 @@ def main():
     tile_case("tile-start-cold", "start", cold=True)
     tile_case("tile-start-same-link-again", "start", again=True)
     tile_case("tile-start-9500", "start", wait=9500)
+    tile_case("tile-start-300", "start", wait=300)
     tile_case("tile-start-same-task", "start", more="&t=same")
     tile_case("tile-start-back-in-wait", "start", wait=9000, during="KEYCODE_BACK")
     tile_case("tile-start-home-in-wait", "start", wait=9000, during="KEYCODE_HOME")
@@ -537,7 +560,8 @@ def main():
     text_case("text-compose", lambda: (fresh(), sh(f"am start -W -n de.boppin/.ComposeText388 --es link '{link()}'")), words("song.example.com"))
     text_case("text-chrome", open_chrome, words("song.example.com", 0))
     text_case("text-messages", open_sms, words("song.example.com", 0))
-    text_case("text-mail", open_mail, words("song.example.com", 0))
+    text_case("text-mail", open_mail, lambda nodes: None)
+    text_case("text-second-selection", twice, words("song.example.com", 1))
     control_case("control-no-window")
     locked_case("tile-start-locked", "start")
     if SDK >= 34:
