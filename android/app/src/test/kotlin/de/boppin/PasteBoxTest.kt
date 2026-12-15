@@ -35,7 +35,7 @@ class PasteBoxTest {
                 pasted += text
                 Answers.paste(path, text)
             },
-            liveBop = { bop ->
+            liveBop = { bop, _ ->
                 listenedFor += bop
                 live(bop)
             },
@@ -144,7 +144,7 @@ class PasteBoxTest {
     fun theBoxHoldsItsTextInTheStateItIsGiven() =
         runTest {
             val kept = mutableStateOf("never")
-            val box = PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { emptyFlow() }, text = kept)
+            val box = PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { _, _ -> emptyFlow() }, text = kept)
             assertEquals("never", box.text)
             box.changed("never gonna")
             assertEquals("never gonna", kept.value)
@@ -164,7 +164,7 @@ class PasteBoxTest {
     fun whileTheLookRunsEachRealLinkReplacesItsSearchLinkOnTheBopPage() =
         runTest {
             val messages = listOf("snapshot", "link", "done").map { Answers.message("bop/answers/saved/v1/bops/live/$it.json") }
-            live = { bop -> liveBop(bop, messages.asFlow(), testScheduler.timeSource) }
+            live = { bop -> liveBop(bop, { messages.asFlow() }, testScheduler.timeSource.markNow()) }
             val box = pasteBox(NEW_SONG)
             box.changed(LINK)
             advanceUntilIdle()

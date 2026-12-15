@@ -69,7 +69,7 @@ class PasteScreenTest {
             PasteBox(
                 CoroutineScope(Dispatchers.Unconfined),
                 makeBop = { Answers.paste(pasting) },
-                liveBop = { emptyFlow() },
+                liveBop = { _, _ -> emptyFlow() },
                 suggest = { Answers.suggestions("words.json") },
             )
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
@@ -176,7 +176,7 @@ class PasteScreenTest {
     /** A Paste box whose pastes are never answered, on the test's own clock. */
     private fun showAWaitThatNeverEnds(): Pair<PasteBox, TestScope> {
         val clock = TestScope()
-        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
         return box to clock
     }

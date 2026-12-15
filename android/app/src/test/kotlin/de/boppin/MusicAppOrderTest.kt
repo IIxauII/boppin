@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -15,7 +14,7 @@ private fun link(id: String) = MusicAppLink(id, id, "https://example.com/$id", r
 class MusicAppOrderTest {
     @Test
     fun theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay() {
-        val cases = Answers.file("catalog/cases/saved-music-app-first.json").getValue("cases").jsonArray.map { it.jsonObject }
+        val cases = RuleCases.android("catalog/cases/saved-music-app-first.json")
         assertTrue(cases.size >= 11)
         for (case in cases) {
             val saved = (case.getValue("savedMusicApp") as? JsonPrimitive)?.contentOrNull

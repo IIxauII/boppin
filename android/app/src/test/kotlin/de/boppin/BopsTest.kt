@@ -2,6 +2,9 @@ package de.boppin
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
@@ -162,5 +165,25 @@ class BopsTest {
 /** `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`). */
 private fun code(ofFile: String): String =
     ofFile.substringAfterLast('/').removeSuffix(".json").split('-')
-        .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) }
-        .joinToString("")
+        .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) 
+    /** Each case is the saved new song's answer with its bop's music apps and cover replaced by the case's. */
+    @Test
+    fun oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() {
+        val saved = Answers.file("bop/answers/saved/v1/bops/new-song.json").getValue("body").jsonObject
+        val cases = RuleCases.android("bop/cases/reading-a-bop.json")
+        assertTrue(cases.size >= 15)
+        for (case in cases) {
+            val bop = JsonObject(saved.getValue("bop").jsonObject + mapOf("musicApps" to case.getValue("musicApps"), "cover" to case.getValue("cover")))
+            val outcome = pasteOutcome(JsonObject(saved + ("bop" to bop)).toString())
+            val name = case.toString()
+            when (val then = case.getValue("then").jsonPrimitive.content) {
+                "the bop" -> {
+                    val made = (outcome as? PasteOutcome.Made ?: error("$name: $outcome")).bop
+                    assertEquals(name, case.getValue("reads").jsonArray.map { it.jsonPrimitive.content }, made.musicApps.map { it.id })
+                    assertEquals(name, case.getValue("coverRead").jsonPrimitive.contentOrNull, made.cover)
+                }
+                else -> assertEquals(name, then, (outcome as? PasteOutcome.Refused ?: error("$name: $outcome")).refusal.code)
+            }
+        }
+    }
+}

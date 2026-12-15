@@ -46,7 +46,7 @@ class AClaimedLinkScreenTest {
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { CompletableDeferred<PasteOutcome>().await() },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
             readBop = { CompletableDeferred<PasteOutcome>().also { reads += it }.await() },
         )
 

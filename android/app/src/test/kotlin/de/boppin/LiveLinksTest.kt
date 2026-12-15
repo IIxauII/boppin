@@ -3,16 +3,20 @@ package de.boppin
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.double
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -27,6 +31,7 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 private const val LIVE = "bop/answers/saved/v1/bops/live"
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
@@ -72,35 +77,84 @@ private class FakeSocket(
         }
 }
 
-/** Every bop the page shows while it listens on `socket`, on the test's own clock. */
-private suspend fun TestScope.shown(before: Bop, socket: FakeSocket): List<Bop> = liveBop(before, socket.messages, testScheduler.timeSource).toList()
+/** Every bop the page shows while it listens on `socket`, on the test's own clock, from when the bop was asked for. */
+private suspend fun TestScope.shown(before: Bop, socket: FakeSocket): List<Bop> =
+    liveBop(before, { socket.messages }, testScheduler.timeSource.markNow()).toList()
+
+private fun linkMessage(type: String, musicApp: String, url: String): String = """{"type":"$type","links":[{"id":"$musicApp","url":"$url"}]}"""
+
+/**
+ * The Worker's side of a rule case: each socket opened sends a snapshot of the links sent so far, then each message
+ * at its time since the bop was asked for, and holds open. A message of a type no boppin app knows is in no snapshot.
+ */
+private class FakeWorker(
+    private val scheduler: TestCoroutineScheduler,
+    private val type: String,
+    private val musicApp: String,
+    private val url: String,
+    private val sentAt: Duration?,
+    private val doneAt: Duration?,
+) {
+    /** When each socket opened. */
+    val opened = mutableListOf<Duration>()
+
+    fun socket(): Flow<String> =
+        flow {
+            val now = scheduler.currentTime.milliseconds
+            opened += now
+            val known = type == "link" || type == "snapshot"
+            emit(if (known && sentAt != null && sentAt < now) linkMessage("snapshot", musicApp, url) else """{"type":"snapshot","links":[]}""")
+            if (doneAt != null && doneAt < now) emit("""{"type":"done"}""")
+            val later =
+                listOfNotNull(
+                    sentAt?.takeIf { it >= now }?.let { it to linkMessage(type, musicApp, url) },
+                    doneAt?.takeIf { it >= now }?.let { it to """{"type":"done"}""" },
+                ).sortedBy { it.first }
+            for ((at, text) in later) {
+                delay(at - scheduler.currentTime.milliseconds)
+                emit(text)
+            }
+            awaitCancellation()
+        }
+}
 
 class LiveLinksTest {
-    /** Each case on the page's own clock: the socket sends what the case says, then holds open. */
+    /**
+     * Each case on the test's clock from when the bop was asked for: the page shows at `shownAtS`, boppin is out of
+     * sight while `away` says, and the Worker sends what the case says on each socket the page opens.
+     */
     @Test
-    fun liveLinksFillTheBopPageAsTheRuleCasesSay() =
-        runTest {
-            val cases = Answers.file("bop/cases/live-links.json").getValue("cases").jsonArray.map { it.jsonObject }
-            assertTrue(cases.size >= 10)
-            for (rule in cases) {
+    fun liveLinksFillTheBopPageAsTheRuleCasesSay() {
+        val cases = RuleCases.android("bop/cases/live-links.json")
+        assertTrue(cases.size >= 23)
+        for (rule in cases) {
+            runTest {
+                val startedAt = testScheduler.timeSource.markNow()
                 val musicApp = rule.getValue("musicApp").jsonPrimitive.content
                 val url = rule.getValue("url").jsonPrimitive.content
                 val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
-                val sends = mutableListOf<Pair<Duration, String>>()
-                rule.time("sentAtS")?.let { sends += it to """{"type":"link","links":[{"id":"$musicApp","url":"$url"}]}""" }
-                rule.time("doneAtS")?.let { sends += it to """{"type":"done"}""" }
-                val socket = FakeSocket(sends.sortedBy { it.first }, holdsOpen = true)
-                val started = currentTime
-                val shown = shown(before, socket).lastOrNull() ?: before
+                val worker = FakeWorker(testScheduler, rule.getValue("type").jsonPrimitive.content, musicApp, url, rule.time("sentAtS"), rule.time("doneAtS"))
+                val inSight = MutableStateFlow(true)
+                (rule.getValue("away") as? JsonObject)?.let { away ->
+                    launch {
+                        delay(away.time("leftAtS")!!)
+                        inSight.value = false
+                        delay(away.time("backAtS")!! - away.time("leftAtS")!!)
+                        inSight.value = true
+                    }
+                }
+                delay(rule.time("shownAtS")!!)
+                val shown = liveBop(before, worker::socket, startedAt, inSight).toList().lastOrNull() ?: before
                 val name = rule.toString()
-                assertEquals(name, rule.time("stopsListeningAtS"), (currentTime - started).milliseconds)
-                assertTrue(name, socket.closed)
+                assertEquals(name, rule.time("stopsListeningAtS"), currentTime.milliseconds)
+                assertEquals(name, rule.time("asksAtS"), worker.opened.drop(1).singleOrNull())
                 when (rule.getValue("then").jsonPrimitive.content) {
                     "real link" -> assertEquals(name, MusicAppLink(musicApp, musicApp, url, real = true), shown.musicApps.first { it.id == musicApp })
                     else -> assertEquals(name, before, shown)
                 }
             }
         }
+    }
 
     @Test
     fun everySavedLiveMessageIsRead() {
@@ -216,8 +270,8 @@ class LiveLinksTest {
         val before = Answers.bop(NEW_SONG)
         val shown =
             Answers.serving(Answers.response("$LIVE/no-such-bop.json")) { api, _ ->
-                withTimeout(10.seconds) { liveBop(before, api.liveLinks(before.id)).toList() }
+                withTimeoutOrNull(2.seconds) { liveBop(before, { api.liveLinks(before.id) }, TimeSource.Monotonic.markNow()).firstOrNull() }
             }
-        assertEquals(emptyList<Bop>(), shown)
+        assertNull(shown)
     }
 }
