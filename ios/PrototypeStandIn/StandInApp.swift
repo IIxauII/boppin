@@ -11,6 +11,13 @@ struct StandInApp: App {
     @State private var sheet: URL?
     private let link = ProcessInfo.processInfo.environment["STAND_IN_LINK"].flatMap(URL.init(string:))
 
+    /// #405: several links at once, a line each, its name and its address apart by a space: a launch per link took 20 s.
+    private let links: [Message] = (ProcessInfo.processInfo.environment["STAND_IN_LINKS"] ?? "").split(separator: "\n").compactMap { line in
+        let parts = line.split(separator: " ", maxSplits: 1)
+        guard parts.count == 2, let url = URL(string: String(parts[1])) else { return nil }
+        return Message(name: String(parts[0]), url: url)
+    }
+
     var body: some Scene {
         WindowGroup {
             VStack(spacing: 20) {
@@ -20,6 +27,11 @@ struct StandInApp: App {
                 Text(opened)
                     .font(.title3.monospaced())
                     .accessibilityIdentifier("stand-in-opened")
+                ForEach(links, id: \.name) { item in
+                    Link(item.name, destination: item.url)
+                        .font(.title2.bold())
+                        .accessibilityIdentifier(item.name)
+                }
                 if let link {
                     Text("A chat's message:")
                     Link("Tap the song link", destination: link)
@@ -57,6 +69,11 @@ struct StandInApp: App {
         guard let url = asked.url else { return }
         URLSession.shared.dataTask(with: url).resume()
     }
+}
+
+private struct Message {
+    let name: String
+    let url: URL
 }
 
 extension URL: @retroactive Identifiable {

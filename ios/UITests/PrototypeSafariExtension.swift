@@ -222,94 +222,136 @@ final class PrototypeSafariExtension: XCTestCase {
 
     /// The page as it is, with no cover: what it looks like arriving, and whole.
     @MainActor func test6aNoCover() {
-        covered("no-cover", ["way": "none"], use: true)
+        covered([Case("no-cover", ["way": "none"], use: true)])
     }
 
     /// The music app opened after 8 and 9.9 s, the last one with the waiting done by the background script.
     @MainActor func test6bWaits() {
-        covered("wait-8-inset", ["way": "inset", "wait": "8000"], goes: true, backToSafari: true)
-        covered("wait-9.9-tall", ["way": "tall", "wait": "9900"], goes: true)
-        covered("wait-9.9-hide-background", ["way": "hide", "wait": "9900", "through": "background"], goes: true)
+        covered([
+            Case("wait-8-strips", ["way": "strips", "wait": "8000"], goes: true),
+            Case("wait-9.9-paint", ["way": "paint", "wait": "9900"], goes: true, backToSafari: true),
+            Case("wait-9.9-background", ["way": "paint", "wait": "9900", "through": "background"], goes: true),
+            Case("wait-9.9-page-replaces-address", ["way": "inset", "wait": "9900", "spa": "1"], goes: true),
+        ])
     }
 
     /// The Bop page's link opened once the 10 s are over.
     @MainActor func test6cAfterTheTen() {
-        covered("wait-10.5", ["way": "hide", "wait": "10500"], goes: true)
-        covered("wait-15", ["way": "hide", "wait": "15000"], goes: true)
-        covered("wait-30", ["way": "hide", "wait": "30000"], goes: true)
+        covered([
+            Case("wait-10.5", ["way": "paint", "wait": "10500"], goes: true),
+            Case("wait-15", ["way": "paint", "wait": "15000"], goes: true),
+            Case("wait-30", ["way": "paint", "wait": "30000"], goes: true),
+        ])
     }
 
+    /// The last one has a swipe on the cover, then its ✕, while the page is still arriving.
     @MainActor func test6dTakenAway() {
-        covered("away-at-3-inset", ["way": "inset", "wait": "3000"], use: true)
-        covered("away-at-10-hide", ["way": "hide", "wait": "10000"], use: true)
+        covered([
+            Case("away-at-3", ["way": "strips", "wait": "3000"], use: true),
+            Case("away-at-10", ["way": "paint", "wait": "10000"], use: true),
+            Case("closed", ["way": "paint", "wait": "20000"], use: true, closes: true),
+        ])
     }
 
-    /// A swipe on the cover, then its ✕, while the page is still arriving. Then a page that replaces its own address.
-    @MainActor func test6eClosed() {
-        covered("closed-tall", ["way": "tall", "wait": "20000"], use: true, closes: true)
-        covered("wait-9.9-page-replaces-address", ["way": "inset", "wait": "9900", "spa": "1"], goes: true)
+    /// A page with nothing to draw for its first 3 s: when the cover is first seen, without words in it and with.
+    @MainActor func test6eEmptyPage() {
+        covered([
+            Case("empty-3", ["way": "strips", "wait": "5000", "empty": "3000"]),
+            Case("empty-3-text", ["way": "strips", "wait": "5000", "empty": "3000", "text": "1"]),
+        ])
+    }
+
+    /// `goes`: the content script sends the tab on to Maps. `use`: the page is used once the cover is gone.
+    private struct Case {
+        let name: String
+        var items: [String: String]
+        let goes, use, closes, backToSafari: Bool
+
+        init(_ name: String, _ items: [String: String], goes: Bool = false, use: Bool = false, closes: Bool = false, backToSafari: Bool = false) {
+            self.name = name
+            self.items = items
+            (self.goes, self.use, self.closes, self.backToSafari) = (goes, use, closes, backToSafari)
+            self.items["case"] = name
+            self.items["then"] = goes ? "go" : "away"
+        }
+    }
+
+    /// The stand-in app as a chat with a link for each case. Safari and Maps stay running from one case to the next: Maps
+    /// started cold took 14 s to come up on the runner.
+    @MainActor private func covered(_ cases: [Case]) {
+        let standIn = XCUIApplication(bundleIdentifier: Self.standInID)
+        standIn.terminate()
+        standIn.launchEnvironment["STAND_IN_LINKS"] = cases.map { one in
+            var items = one.items
+            items["to"] = "\(maps)&by=\(one.name)"
+            return "\(one.name) \(helper)/listen?" + items.sorted { $0.key < $1.key }.map { "\($0.key)=\(encoded($0.value))" }.joined(separator: "&")
+        }.joined(separator: "\n")
+        standIn.launch()
+        for one in cases {
+            if standIn.state != .runningForeground {
+                standIn.activate()
+            }
+            let link = standIn.descendants(matching: .any)[one.name]
+            guard link.waitForExistence(timeout: 20) else {
+                mark("\(one.name): the chat's link didn't show", ["front": front()])
+                snap("6-\(one.name)-0-no-link")
+                continue
+            }
+            covered(one, from: link)
+        }
+        standIn.terminate()
     }
 
     /// Opens the helper's slow page from the chat with the cover's case in its address, films the screen until it is
-    /// over, and takes what follows. `goes`: the content script sends the tab on to Maps. `use`: the page is used once
-    /// the cover is gone. While the record turns, the test asks the apps nothing but whether they are in front.
-    @MainActor private func covered(_ name: String, _ items: [String: String], goes: Bool = false, use: Bool = false, closes: Bool = false, backToSafari: Bool = false) {
-        var items = items
-        items["case"] = name
-        items["then"] = goes ? "go" : "away"
-        items["to"] = "\(maps)&by=\(name)"
-        let page = "\(helper)/listen?" + items.sorted { $0.key < $1.key }.map { "\($0.key)=\(encoded($0.value))" }.joined(separator: "&")
-        let standIn = XCUIApplication(bundleIdentifier: Self.standInID)
-        standIn.terminate()
-        standIn.launchEnvironment["STAND_IN_LINK"] = page
-        standIn.launch()
-        let link = standIn.descendants(matching: .any)["stand-in-link"]
-        guard link.waitForExistence(timeout: 20) else {
-            mark("\(name): the chat's link didn't show")
-            return
-        }
+    /// over, and takes what follows. While the record turns, the test asks the apps nothing but whether they are in front.
+    @MainActor private func covered(_ one: Case, from link: XCUIElement) {
+        let name = one.name
         _ = ask("record", ["name": name], timeout: 10)
         mark("\(name): tapping the link in the chat")
         link.tap()
-        let up = hear(items["way"] == "none" ? "no cover" : "the cover is up", in: name, within: 40)
+        let up = hear(one.items["way"] == "none" ? "no cover" : "the cover is up", in: name, within: 30)
         mark("\(name): the cover", ["": up])
+        guard up == "heard" else {
+            snap("6-\(name)-0-no-cover")
+            _ = ask("record-stop", [:], timeout: 12)
+            return
+        }
         Thread.sleep(forTimeInterval: 2)
         snap("6-\(name)-1-at-2s")
-        if closes {
+        if one.closes {
             let springboard = XCUIApplication.springboard
             let at = { (x: Double, y: Double) in springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
             at(200, 600).press(forDuration: 0.05, thenDragTo: at(200, 250))
             Thread.sleep(forTimeInterval: 0.5)
             snap("6-\(name)-1b-swiped")
-            // The iPhone 17 is 402 points wide, and the page starts under its 62 points of status bar.
+            // Where the first run's pictures have ✕ on an iPhone 17, 402 points wide.
             at(358, 106).tap()
             mark("\(name): tapped where ✕ is", ["": hear("the cover is gone", in: name, within: 4)])
         }
-        if goes {
+        if one.goes {
             _ = hear("setting the location", in: name, within: 45)
             let sent = Date()
             let app = XCUIApplication(bundleIdentifier: "com.apple.Maps")
-            while app.state != .runningForeground, Date().timeIntervalSince(sent) < 12 {
+            while app.state != .runningForeground, Date().timeIntervalSince(sent) < 20 {
                 Thread.sleep(forTimeInterval: 0.2)
             }
             mark("\(name): Maps", ["front": "\(app.state == .runningForeground)", "after": String(format: "%.1f s", Date().timeIntervalSince(sent))])
-            Thread.sleep(forTimeInterval: 2)
+            Thread.sleep(forTimeInterval: 1)
             snap("6-\(name)-2-sent")
+            _ = ask("record-stop", [:], timeout: 12)
             if app.state != .runningForeground {
                 tree("6-\(name)-2-sent", of: XCUIApplication.safari)
                 answerQuestions("6-\(name)")
             }
-            _ = ask("record-stop", [:], timeout: 12)
-            if backToSafari {
+            if one.backToSafari {
                 XCUIApplication.safari.activate()
                 Thread.sleep(forTimeInterval: 3)
                 snap("6-\(name)-3-back-in-safari")
             }
-            mark("\(name): ended", ["front": front(), "safari": safarisAddress()])
-            endOthers(keepingSafari: true)
+            mark("\(name): ended", ["front": front()])
             return
         }
-        if items["way"] != "none" {
+        if one.items["way"] != "none" {
             _ = hear("the cover is gone", in: name, within: 25)
             Thread.sleep(forTimeInterval: 0.5)
             snap("6-\(name)-2-cover-gone")
@@ -318,15 +360,14 @@ final class PrototypeSafariExtension: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         snap("6-\(name)-3-whole")
         _ = ask("record-stop", [:], timeout: 12)
-        if use {
+        if one.use {
             let safari = XCUIApplication.safari
-            tree("6-\(name)-3-whole", of: safari)
             safari.swipeUp()
             Thread.sleep(forTimeInterval: 1.5)
             snap("6-\(name)-4-scrolled")
             safari.swipeDown()
             safari.swipeDown()
-            Thread.sleep(forTimeInterval: 1.5)
+            Thread.sleep(forTimeInterval: 1)
             let play = safari.buttons["Play the song"]
             if play.waitForExistence(timeout: 5) {
                 play.tap()
@@ -343,8 +384,7 @@ final class PrototypeSafariExtension: XCTestCase {
                 snap("6-\(name)-6-link-tapped")
             }
         }
-        mark("\(name): ended", ["front": front(), "safari": safarisAddress()])
-        endOthers(keepingSafari: true)
+        mark("\(name): ended", ["front": front()])
     }
 
     /// Waits until the content script or the page has told the helper `what` in the case `name`.

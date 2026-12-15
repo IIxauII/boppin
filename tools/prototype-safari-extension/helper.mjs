@@ -173,6 +173,7 @@ context.onstatechange = () => note("AudioContext: " + context.state);
 const played = () => { note("Play was tapped"); document.getElementById("said").textContent = "Playing"; tryToPlay(); };
 ${spa ? 'setTimeout(() => { history.replaceState({}, "", location.href + "&replaced=1"); note("the page replaced its address"); }, 2000);' : ""}
 </script>`;
+// `empty` keeps the page without anything to draw for that many ms after its head has arrived.
 const listen = async (p, response) => {
   const name = p.get("case") ?? "";
   keep({ who: "helper", what: "the music app's page was asked for", case: name });
@@ -195,7 +196,9 @@ li { padding: 14px 0; border-bottom: 1px solid #fff; }
 ${pageScript(name, p.get("spa"))}
 </head>
 <body>
-<p style="margin-top:48px">The sender's music app's page</p>
+`);
+  await pause(Number(p.get("empty") ?? 0));
+  response.write(`<p style="margin-top:48px">The sender's music app's page</p>
 <h1>Blade Runner Blues</h1>
 <p>Vangelis, from the first part of the page. ${"The page goes on arriving for six seconds. ".repeat(8)}</p>
 `);

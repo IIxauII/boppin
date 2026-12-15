@@ -65,7 +65,10 @@ const go = async () => {
  * started: `then=go` sends the tab on to `to`, `then=away` takes the cover away. Its ✕ takes it away at any time.
  * `way` is how the cover hides the page: `inset` (a fixed box as large as the viewport, in the top layer), `tall`
  * (the same, reaching past the viewport at both ends), `hide` (`inset`, and the page's body not painted at all),
- * `none` (no cover: the page as it is, to compare with). `through=background` has the background script do the
+ * `strips` (`inset`, with a thin white strip of its own along the top and the bottom edge, for Safari to colour its bars
+ * by), `paint` (`inset`, with the page's own background painted white meanwhile, for the same), `none` (no cover: the
+ * page as it is, to compare with). `text=1` adds a paragraph nobody sees to the cover, so Safari has something to draw
+ * before the page has anything. `through=background` has the background script do the
  * waiting, on an answer the helper holds back, as it would for the Worker's.
  */
 const coverThePage = () => {
@@ -97,9 +100,12 @@ const coverThePage = () => {
     root.innerHTML = `<style>
 .deck{position:fixed;left:calc(50vw - 130px);top:calc(50svh - 130px);width:260px;height:260px;animation:spin 2.4s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.strip{position:fixed;left:0;width:100vw;height:12px;background:#fff}
+.words{position:fixed;left:0;top:calc(50svh + 180px);width:100vw;margin:0;color:#fff;font:400 16px system-ui}
 button{position:fixed;top:12px;right:12px;width:64px;height:64px;border:0;border-radius:50%;background:#eee;color:#000;font:400 28px system-ui}
 </style>
 <svg class="deck" viewBox="6 6 52 52"><circle cx="32" cy="32" r="26" fill="#0b0b0b"/><g fill="none" stroke="#2a2a2a"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="16"/></g><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 24.5v3.5" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>
+${way === "strips" ? '<div class="strip" style="top:0"></div><div class="strip" style="bottom:0"></div>' : ""}${p.get("text") ? `<p class="words" aria-hidden="true">${"boppin is opening the song. ".repeat(16)}</p>` : ""}
 <button aria-label="Close boppin">✕</button>`;
     root.querySelector("button").addEventListener("click", () => take("closed by ✕"));
     host.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
@@ -110,9 +116,9 @@ button{position:fixed;top:12px;right:12px;width:64px;height:64px;border:0;border
     } catch (error) {
       top = String(error);
     }
-    if (way === "hide") {
+    if (way === "hide" || way === "paint") {
       hidden = document.createElement("style");
-      hidden.textContent = "html{background:#fff!important}body{visibility:hidden!important}";
+      hidden.textContent = way === "paint" ? "html,body{background:#fff!important}" : "html{background:#fff!important}body{visibility:hidden!important}";
       document.documentElement.appendChild(hidden);
     }
     note("the cover is up", { way, topLayer: top, body: String(Boolean(document.body)) });

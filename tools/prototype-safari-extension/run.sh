@@ -79,8 +79,13 @@ for test in $ONLY; do
 done
 
 # Everything the simulator logs while the tests run: the seconds a test names are cut out of it below.
-xcrun simctl spawn "$udid" log stream --style compact > "$RUNNER_TEMP/system-log.txt" 2>&1 &
-stream=$!
+# #405: only with LOG=YES, since the stream keeps one of the runner's three cores busy.
+stream=""
+: > "$RUNNER_TEMP/system-log.txt"
+if [ "${LOG:-NO}" = YES ]; then
+  xcrun simctl spawn "$udid" log stream --style compact > "$RUNNER_TEMP/system-log.txt" 2>&1 &
+  stream=$!
+fi
 
 TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" TEST_RUNNER_QUICK="${QUICK:-NO}" \
   xcodebuild test-without-building \
@@ -94,9 +99,9 @@ TEST_RUNNER_PROTOTYPE=YES TEST_RUNNER_OUT="$OUT" TEST_RUNNER_QUICK="${QUICK:-NO}
 tests=$!
 status=0
 while kill -0 "$tests" 2>/dev/null; do
-  if [ "$SECONDS" -ge "${BUDGET:-800}" ]; then
+  if [ "$SECONDS" -ge "${BUDGET:-860}" ]; then
     took "the tests are stopped: out of time"
-    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-800} s into the step, before the job's 20 minutes"
+    echo "::warning title=Prototype::The tests were stopped ${BUDGET:-860} s into the step, before the job's 20 minutes"
     kill -INT "$tests" 2>/dev/null || true
     sleep 5
     kill -9 "$tests" 2>/dev/null || true
@@ -109,7 +114,7 @@ done
 took "the tests have ended with $status"
 grep -E "Test Case|error:|Executed|TEST " "$OUT/xcodebuild.log" | tail -60 || true
 
-kill "$stream" 2>/dev/null || true
+[ -z "$stream" ] || kill "$stream" 2>/dev/null || true
 pkill -f "log stream" 2>/dev/null || true
 # Of the system's log: what it says of the extension and of opening links, and the named moments.
 mkdir -p "$OUT/moments"

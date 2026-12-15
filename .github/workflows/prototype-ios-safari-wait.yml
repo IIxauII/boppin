@@ -25,12 +25,12 @@ env:
   MISE_USE_VERSIONS_HOST_TRACK: "false"
   STAND_IN: http://localhost:8787
   # The tests of ios/UITests/PrototypeSafariExtension.swift this push runs: all of them don't fit a job's 20 minutes.
-  ONLY: test2aTurnOn test2bFirstPage test2cAllowEverySite test6aNoCover test6bWaits test6cAfterTheTen test6dTakenAway test6eClosed
+  ONLY: test2aTurnOn test2bFirstPage test2cAllowEverySite test6aNoCover test6bWaits test6cAfterTheTen test6dTakenAway test6eEmptyPage
   # QUICK=YES skips the turn-on steps an earlier run answered on that iOS, so more cases fit in a run.
   QUICK: "YES"
   # OLDEST=yes adds the iOS 26 job, which runs the tests in ONLY_OLDEST.
-  OLDEST: "no"
-  ONLY_OLDEST: test2aTurnOn test2bFirstPage test2cAllowEverySite test6aNoCover test6bWaits test6cAfterTheTen test6dTakenAway test6eClosed
+  OLDEST: "yes"
+  ONLY_OLDEST: test2aTurnOn test2bFirstPage test2cAllowEverySite test6aNoCover test6bWaits test6cAfterTheTen test6dTakenAway test6eEmptyPage
 
 jobs:
   newest:
