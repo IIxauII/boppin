@@ -160,12 +160,7 @@ class BopsTest {
         assertEquals(setOf("text"), sent.keys)
         assertEquals(shared, sent.getValue("text").jsonPrimitive.content)
     }
-}
 
-/** `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`). */
-private fun code(ofFile: String): String =
-    ofFile.substringAfterLast('/').removeSuffix(".json").split('-')
-        .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) 
     /** Each case is the saved new song's answer with its bop's music apps and cover replaced by the case's. */
     @Test
     fun oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() {
@@ -187,3 +182,9 @@ private fun code(ofFile: String): String =
         }
     }
 }
+
+/** `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`). */
+private fun code(ofFile: String): String =
+    ofFile.substringAfterLast('/').removeSuffix(".json").split('-')
+        .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) }
+        .joinToString("")

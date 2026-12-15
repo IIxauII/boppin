@@ -104,7 +104,7 @@ class FirstOpenSlidesTest {
         restoration.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
-        restoration.emulateSaveAndRestore()
+        restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
         compose.onNodeWithText("How to share").assertDoesNotExist()
         assertFalse(done)
