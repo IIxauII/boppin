@@ -2,13 +2,16 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// Covers by address: a picked Suggestion's on the first screen's record from the pick, and the bop's on the Bop page
-/// from its first frame, loading since the bop's answer. A Screens run draws boppin's missing-cover drawing in place
-/// of every cover, as its Suggestions and its Bop page do, so a pick's label still shows in its pictures.
+/// Covers by address, each tried as `CoverTries` says for its place: a Suggestion's on its row and, picked, on the first
+/// screen's record from the pick; the bop's on the Bop page's sleeve from its first frame, loading since the bop's
+/// answer. A Screens run draws boppin's missing-cover drawing in place of every cover, as its Suggestions and its Bop
+/// page do, so a pick's label still shows in its pictures.
 @MainActor @Observable
 final class Covers {
     private var images: [URL: Image] = [:]
-    @ObservationIgnored private var asked: Set<URL> = []
+    /// The covers being tried, and those whose every try failed, with the place each was tried for.
+    private var loading: [URL: CoverTries.Place] = [:]
+    private var failed: [URL: CoverTries.Place] = [:]
     private static let drawn: Image? = {
         let renderer = ImageRenderer(content: Sleeve(art: nil).frame(width: 250, height: 250))
         renderer.scale = 2
@@ -20,18 +23,33 @@ final class Covers {
         return BuildSettings.main.screensRun ? Self.drawn : images[url]
     }
 
-    /// Asks for the cover once, again a few times a little apart if it fails, as the Bop page's sleeve does.
-    func load(_ url: URL?) {
-        guard let url, !BuildSettings.main.screensRun, !asked.contains(url) else { return }
-        asked.insert(url)
+    func shows(_ url: URL?, for place: CoverTries.Place) -> CoverTries.Shows {
+        if BuildSettings.main.screensRun { return .drawnRecord }
+        guard let url else { return CoverTries.shows(place, address: false, loaded: false, failed: false) }
+        return CoverTries.shows(place, address: true, loaded: images[url] != nil, failed: failed[url] != nil && loading[url] == nil)
+    }
+
+    /// Tries the cover for `place`, once for the address unless it failed for a place that tries it fewer times: a
+    /// Suggestion's failed cover is tried again as its bop's sleeve.
+    func load(_ url: URL?, for place: CoverTries.Place) {
+        guard let url, !BuildSettings.main.screensRun, images[url] == nil, loading[url] == nil else { return }
+        if let tried = failed[url], CoverTries.tries(tried) >= CoverTries.tries(place) { return }
+        loading[url] = place
         Task {
-            for attempt in 0..<4 {
-                if attempt > 0 { try? await Task.sleep(for: .seconds(2)) }
-                if let data = try? await URLSession.shared.data(from: url).0, let picture = UIImage(data: data) {
-                    images[url] = Image(uiImage: picture)
-                    return
-                }
+            let data = await CoverTries.load(url, for: place, fetch: { try await Covers.fetch($0) }, sleep: { try await Task.sleep(for: $0) })
+            loading[url] = nil
+            if let picture = data.flatMap(UIImage.init(data:)) {
+                images[url] = Image(uiImage: picture)
+            } else {
+                failed[url] = place
             }
         }
+    }
+
+    /// A download that isn't a picture fails as one that didn't come.
+    nonisolated private static func fetch(_ url: URL) async throws -> Data {
+        let data = try await URLSession.shared.data(from: url).0
+        guard UIImage(data: data) != nil else { throw URLError(.cannotDecodeContentData) }
+        return data
     }
 }

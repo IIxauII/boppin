@@ -67,6 +67,8 @@ struct PasteScreen: View {
                     }
                 }
             }
+            // boppin.de's paper, behind the record too.
+            .background { PaperGrain().ignoresSafeArea() }
             .onDisappear {
                 guard box.state.made != nil else { return }
                 underBopPage = true
@@ -105,7 +107,7 @@ struct PasteScreen: View {
             // The Suggestions' covers, so a pick's is the label at once.
             .onChange(of: box.panel) { _, panel in
                 if case .songs(let songs) = panel {
-                    for song in songs { covers.load(song.cover) }
+                    for song in songs { covers.load(song.cover, for: .suggestion) }
                 }
             }
         }
@@ -134,7 +136,11 @@ struct PasteScreen: View {
         .onChange(of: box.told) { old, new in
             for told in new.dropFirst(old.count) {
                 let said = Texts.spoken(told)
-                guard case .refused = told, box.refusedClaimedLink else {
+                let ending = switch told {
+                case .refused, .tryAgain: true
+                case .bopping, .openingIn, .takingAWhile, .boppinTakingAWhile: false
+                }
+                guard ending, box.refusedClaimedLink else {
                     AccessibilityNotification.Announcement(said).post()
                     continue
                 }
@@ -224,11 +230,11 @@ struct PasteScreen: View {
                 .transition(.opacity)
             } else if box.panel != .none {
                 SuggestionsPanel(panel: box.panel) { link, cover in
-                    covers.load(cover)
+                    covers.load(cover, for: .suggestion)
                     Task { await box.pick(link, cover: cover) }
                 }
             }
-            PasteField(box: box, focused: $boxFocused)
+            PasteField(box: box, greyed: waitingInSight, focused: $boxFocused)
                 // Never squeezed: what is above it scrolls instead.
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
@@ -237,11 +243,15 @@ struct PasteScreen: View {
         }
         .accessibilityElement(children: .contain)
         // The note fades in; after a Claimed link's refusal once the record flying back is out of its way.
-        .animation(screensRunHoldsStill ? nil : .easeOut(duration: 0.22).delay(box.refusedClaimedLink ? 0.25 : 0), value: box.state.refusal)
-        .padding(.horizontal, 20)
+        .animation(
+            screensRunHoldsStill ? nil
+                : .easeOut(duration: Look.Times.noteFadeIn).delay(box.refusedClaimedLink ? Look.Times.noteAfterClaimedLink : 0),
+            value: box.state.refusal
+        )
+        .padding(.horizontal, Look.Measures.columnPadding)
         .padding(.top, layout.suggestionsTop - screen.top)
         .padding(.bottom, layout.boxPadding)
-        .frame(maxWidth: 600)
+        .frame(maxWidth: Look.Measures.column)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -260,7 +270,7 @@ struct PasteScreen: View {
                 .position(x: width / 2, y: layout.wordmarkCenter - screen.top)
                 .opacity(layout.topRowShown ? 1 : 0)
                 .accessibilityHidden(!layout.topRowShown)
-                .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.45), value: layout.wordmark)
+                .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.wordmarkMove), value: layout.wordmark)
             if layout.topRowShown {
                 Button {
                     settingsOpen.wrappedValue = true
@@ -325,7 +335,7 @@ struct PasteScreen: View {
             glide = .still(rest)
         } else {
             let offScreen = PasteScreenLayout.Record(x: screen.width, y: rest.y, diameter: rest.diameter)
-            glide = RecordGlide(.move, from: offScreen, to: rest, start: .now + 0.1, moving: 1)
+            glide = RecordGlide(.move, from: offScreen, to: rest, start: .now + Look.Times.launchDelay, moving: Look.Times.launch)
         }
     }
 
@@ -339,7 +349,7 @@ struct PasteScreen: View {
         let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
         if state == .received {
             recordAbove = false
-            covers.load(box.label)
+            covers.load(box.label, for: .sleeve)
             glide = .still(PasteScreenLayout.record(.rest, on: screen))
             return
         }
@@ -350,7 +360,7 @@ struct PasteScreen: View {
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
-        covers.load(box.label)
+        covers.load(box.label, for: .sleeve)
         handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
     }
 
@@ -385,25 +395,27 @@ struct PasteScreen: View {
     }
 }
 
-/// boppin.de's `.field`: the box, holding a paste or a pick greyed while it waits.
+/// boppin.de's `.field`: the box, holding a paste or a pick greyed while it waits, until the Bop page covers it, with
+/// the clear button (×) once it holds text and no wait runs. Its edge is in full ink while it has the focus.
 private struct PasteField: View {
     @Bindable var box: PasteBox
+    let greyed: Bool
     var focused: FocusState<Bool>.Binding
 
     var body: some View {
-        let waiting = box.state == .bopping
+        let shape = RoundedRectangle(cornerRadius: Look.Measures.pasteBoxRadius)
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .focused(focused)
-                .disabled(waiting)
+                .disabled(greyed)
                 // `.muted`, not the system's greyed text, which fails the audit's contrast check.
-                .foregroundStyle(waiting ? Color.muted : Color.primary)
-                .scaledFont(size: 17, relativeTo: .body)
+                .foregroundStyle(greyed ? Look.Colours.muted : Look.Colours.fg)
+                .scaledFont(size: Look.Measures.pasteBoxText, relativeTo: .body)
                 .accessibilityIdentifier("paste-box")
                 // A Screens run hides the cursor: its blink caught at a different moment fails the comparison.
                 .tint(BuildSettings.main.screensRun ? .clear : nil)
-                .frame(minHeight: 52)
-                .padding(.leading, 14)
+                .frame(minHeight: Look.Measures.pasteBoxField)
+                .padding(.leading, Look.Measures.pasteBoxTextInset)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
                 .submitLabel(.go)
@@ -411,44 +423,60 @@ private struct PasteField: View {
                 .onChange(of: box.text) { old, new in
                     Task { await box.changed(from: old, to: new) }
                 }
+            if box.showsClearButton {
+                Button {
+                    box.clear()
+                } label: {
+                    Image(systemName: "xmark")
+                        .scaledFont(size: 14, weight: .bold, relativeTo: .body)
+                        .foregroundStyle(Look.Colours.muted)
+                        .frame(width: Look.Measures.pasteBoxField, height: Look.Measures.pasteBoxField)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(Texts.pasteBoxClear))
+                .accessibilityIdentifier("paste-box-clear")
+            }
         }
-        .padding(6)
-        // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.primary.opacity(0.04)).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16)))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.12)))
+        .padding(Look.Measures.pasteBoxPadding)
+        // Opaque, as boppin.de's fill over its paper, so the black record never shows through under the text.
+        .background { shape.fill(Look.Colours.pasteBoxFill).overlay { PaperGrain.tiles.clipShape(shape) } }
+        .overlay(shape.strokeBorder(focused.wrappedValue ? Look.Colours.pasteBoxFocusedEdge : Look.Colours.pasteBoxEdge, lineWidth: Look.Measures.pasteBoxEdge))
     }
 }
 
-/// boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help. VoiceOver is
-/// told its reason through `PasteBox.told`, and finds Try again next after it.
+/// boppin.de's `.error`, just above the box at its width, with Try again only where trying again can help, and Try
+/// again alone where no answer came. VoiceOver is told its reason, or Try again, through `PasteBox.told`, and finds Try
+/// again next after it.
 private struct RefusalNote: View {
     let refusal: Refusal
     let canTryAgain: Bool
     let tryAgain: () -> Void
 
     var body: some View {
-        let said = Texts.says(refusal)
-        VStack(spacing: 12) {
-            Text(said)
-                .scaledFont(size: 15, relativeTo: .subheadline)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("refusal")
+        VStack(spacing: Look.Measures.tryAgainGap) {
+            if !refusal.isNoAnswer {
+                Text(Texts.says(refusal))
+                    .scaledFont(size: Look.Measures.noteText, relativeTo: .subheadline)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("refusal")
+            }
             if canTryAgain {
                 Button(action: tryAgain) {
                     Text(Texts.tryAgain)
-                        .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
+                        .scaledFont(size: Look.Measures.tryAgainText, weight: .medium, relativeTo: .subheadline)
                         .padding(.horizontal, 20)
-                        .frame(minHeight: 48)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))
+                        .frame(minHeight: Look.Measures.tryAgain)
+                        .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.tryAgainEdge))
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(Look.Colours.fg)
             }
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 16)
+        .padding(.vertical, Look.Measures.notePaddingVertical)
+        .padding(.horizontal, Look.Measures.notePaddingHorizontal)
         .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary))
+        .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.noteRadius))
+        .overlay(RoundedRectangle(cornerRadius: Look.Measures.noteRadius).strokeBorder(Look.Colours.refusalNoteEdge, lineWidth: Look.Measures.noteEdge))
     }
 }

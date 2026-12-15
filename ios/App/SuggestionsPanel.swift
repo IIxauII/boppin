@@ -31,7 +31,7 @@ struct SuggestionsPanel: View {
                     RowButton(action: { pick(link, nil) }) {
                         Image(systemName: "link")
                             .scaledFont(size: 18, weight: .semibold, relativeTo: .body)
-                            .frame(width: 44, height: 44)
+                            .frame(width: Look.Measures.suggestionCover, height: Look.Measures.suggestionCover)
                             .accessibilityHidden(true)
                         RowText(title: String(localized: isrc ? Texts.songSearchIsrcRow : Texts.songSearchLinkRow), artist: link, album: nil)
                     }
@@ -40,10 +40,10 @@ struct SuggestionsPanel: View {
                 TallScrolls { NoteText(note: note) }
             }
         }
-        .padding(6)
+        .padding(Look.Measures.suggestionsPadding)
         .frame(maxWidth: .infinity)
-        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.primary.opacity(0.28)))
+        .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.suggestionsRadius))
+        .overlay(RoundedRectangle(cornerRadius: Look.Measures.suggestionsRadius).strokeBorder(Look.Colours.suggestionsEdge, lineWidth: Look.Measures.suggestionsEdge))
     }
 
     private func rows<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
@@ -61,10 +61,10 @@ private struct RowButton<Label: View>: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12, content: label)
-                .padding(.vertical, 6)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            HStack(spacing: Look.Measures.suggestionRowGap, content: label)
+                .padding(.vertical, Look.Measures.suggestionRowPaddingVertical)
+                .padding(.horizontal, Look.Measures.suggestionRowPaddingHorizontal)
+                .frame(maxWidth: .infinity, minHeight: Look.Measures.suggestionRow, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(RowStyle())
@@ -72,39 +72,36 @@ private struct RowButton<Label: View>: View {
     }
 }
 
-/// boppin.de's `.song.on` while pressed.
+/// A tapped row's grey, the same in every build.
 private struct RowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.primary)
-            .background(Color.primary.opacity(configuration.isPressed ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 10))
+            .foregroundStyle(Look.Colours.fg)
+            .background(configuration.isPressed ? Look.Colours.pressedRow : Color.clear, in: RoundedRectangle(cornerRadius: Look.Measures.suggestionRowRadius))
     }
 }
 
-/// The cover from the music app, on the empty sleeve while it loads. A Screens run shows boppin's missing-cover
-/// drawing, as its Bop page does: the covers come from Deezer, not the stand-in, and would make a picture depend on
-/// Deezer's answer and its timing; and the store listing's pictures, taken in a Screens run, may show no album cover.
+/// The cover from the music app, tried once (`CoverTries`): the empty sleeve while it loads, and boppin's drawn record
+/// with none or after a failure. A Screens run shows the drawn record, as its Bop page does: the covers come from
+/// Deezer, not the stand-in, and would make a picture depend on Deezer's answer and its timing; and the store listing's
+/// pictures, taken in a Screens run, may show no album cover.
 private struct Cover: View {
     let url: URL?
+    @Environment(Covers.self) private var covers: Covers?
 
     var body: some View {
-        let sleeve = RoundedRectangle(cornerRadius: 4).fill(Color(uiColor: .secondarySystemBackground))
+        let shape = RoundedRectangle(cornerRadius: Look.Measures.suggestionCoverRadius)
         Group {
-            if BuildSettings.main.screensRun {
-                Sleeve(art: nil)
-            } else if let url {
-                AsyncImage(url: url) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    sleeve
-                }
-            } else {
-                sleeve
+            switch covers?.shows(url, for: .suggestion) ?? .drawnRecord {
+            case .cover: Sleeve(art: covers?.image(url))
+            case .emptySleeve: shape.fill(Look.Colours.coverSleeve)
+            case .drawnRecord: Sleeve(art: nil)
             }
         }
-        .frame(width: 44, height: 44)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .frame(width: Look.Measures.suggestionCover, height: Look.Measures.suggestionCover)
+        .clipShape(shape)
         .accessibilityHidden(true)
+        .onAppear { covers?.load(url, for: .suggestion) }
     }
 }
 
@@ -118,16 +115,16 @@ private struct RowText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title)
-                .scaledFont(size: 16, weight: .semibold, relativeTo: .callout)
-                .tracking(-0.16)
+                .scaledFont(size: Look.Measures.suggestionTitle, weight: .semibold, relativeTo: .callout)
+                .tracking(Look.Measures.suggestionTitle * Look.Measures.suggestionTitleTracking)
                 .accessibilityIdentifier("suggestion")
             Text(artist)
-                .scaledFont(size: 14, relativeTo: .subheadline)
+                .scaledFont(size: Look.Measures.suggestionArtist, relativeTo: .subheadline)
                 .foregroundStyle(.muted)
                 .accessibilityIdentifier("suggestion")
             if let album {
                 Text(album)
-                    .scaledFont(size: 13, relativeTo: .footnote)
+                    .scaledFont(size: Look.Measures.suggestionAlbum, relativeTo: .footnote)
                     .italic()
                     .foregroundStyle(.muted)
                     .accessibilityIdentifier("suggestion")
@@ -144,7 +141,7 @@ private struct NoteText: View {
         let said = Texts.says(note)
         HStack(spacing: 10) {
             Text(said)
-                .scaledFont(size: 15, relativeTo: .subheadline)
+                .scaledFont(size: Look.Measures.suggestionsNote, relativeTo: .subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             // Not in a Screens run, where nothing moves on its own.
@@ -153,8 +150,8 @@ private struct NoteText: View {
             }
         }
         .foregroundStyle(.muted)
-        .padding(.vertical, 16)
-        .padding(.horizontal, 10)
+        .padding(.vertical, Look.Measures.suggestionsNotePaddingVertical)
+        .padding(.horizontal, Look.Measures.suggestionsNotePaddingHorizontal)
         .frame(maxWidth: .infinity)
         .onAppear { AccessibilityNotification.Announcement(said).post() }
         .onChange(of: said) { _, now in AccessibilityNotification.Announcement(now).post() }
