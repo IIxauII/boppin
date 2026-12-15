@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLink, SOURCE_MUSIC_APP_IDS, type SourceMusicAppId } from "../src";
+import { linkUrl, parseLink, readTrackLink, SOURCE_MUSIC_APP_IDS, type SourceMusicAppId } from "../src";
 
 // Keyed by source music app, so a new entry doesn't compile until it has a link here.
 const A_SONG_LINK: Record<SourceMusicAppId, string> = {
@@ -21,5 +21,9 @@ describe("every source music app's link facts", () => {
     // The canonical link is the pasted-link key: a bop's own link, pasted again, has to find the bop.
     expect(track.canonical).not.toBe(A_SONG_LINK[id]);
     expect(parseLink(track.canonical)).toEqual({ ...track, storefront: null });
+  });
+
+  it.each(SOURCE_MUSIC_APP_IDS)("read %s's song in another service's answer as a paste of it is read", (id) => {
+    expect(readTrackLink(linkUrl(new URL(A_SONG_LINK[id])))).toEqual(parseLink(A_SONG_LINK[id]));
   });
 });

@@ -1,10 +1,11 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, settingsPage, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
-import { Refusal, parseLink, refused, songSearchWords } from "@boppin/paste";
+import { Refusal, refused, songSearchWords } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
-import { pastedHeaders, pasteRefusal, type Pasted, type Looks } from "./looks";
+import type { Looks } from "./looks";
+import { pasteAndOpen } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
@@ -71,25 +72,20 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
     const pasted = await readField(request, "url");
     if (pasted === null) return plain('Post the paste box\'s form: a field named "url".', 400);
 
-    const { looks, sourceMusicApps } = options.looksFor(env);
+    const parts = options.looksFor(env);
+    const { sourceMusicApps } = parts;
     // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
     const json = asksForJson(request.headers.get("Accept"));
-    let result: Pasted;
-    try {
-      if (parseLink(pasted, url.hostname).kind === "words") throw songSearchNeedsScript();
-      result = await looks.paste(pasted, url.hostname);
-    } catch (error) {
-      const refusal = pasteRefusal(error);
-      const message = (language: Language) => refusalText(refusal, language, sourceMusicApps);
-      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: refusal.tryAgain }, refusal.status);
-      return pasteFailedPage(request, url, { pasted, message, status: refusal.status, sourceMusicApps });
+    const result = await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
+    if (result instanceof Refusal) {
+      const message = (language: Language) => refusalText(result, language, sourceMusicApps);
+      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: result.tryAgain }, result.status);
+      return pasteFailedPage(request, url, { pasted, message, status: result.status, sourceMusicApps });
     }
-    if (result.look !== null) ctx.waitUntil(result.look);
 
-    const headers = pastedHeaders(result);
     const to = arrivalUrl(result.bop.recording.id);
-    if (json) return pasteAnswer({ to }, 200, headers);
-    return redirect(to, 303, headers);
+    if (json) return pasteAnswer({ to }, 200, result.headers);
+    return redirect(to, 303, result.headers);
   }
 
   // A post, not a GET with the words in its address, as the address goes into the Worker's logs.
@@ -129,7 +125,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           });
         }
         if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
-        const { looks, store, sourceMusicApps } = options.looksFor(env);
+        const parts = options.looksFor(env);
+        const { store, sourceMusicApps } = parts;
         const find = (id: string) => store.find({ id });
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
@@ -143,11 +140,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           const id = bopRoute[1] as string;
           if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
           if (bopRoute[2] === "links") return await linksRoute(id, find);
-          return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
-            const opened = await looks.open(bopId, byPerson);
-            if (opened?.look) ctx.waitUntil(opened.look);
-            return opened;
-          });
+          const opened = await pasteAndOpen(parts, ctx).open(request, id);
+          return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);
         }
 
         return messagePage(readerLanguage(request.headers.get("Accept-Language")), PAGE_MISSING, 404);

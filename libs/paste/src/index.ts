@@ -2,10 +2,12 @@ export { ISRC_PATTERN, asIsrc } from "./isrc";
 export { LINK_PATTERN, linkIn, linkTextIn, linkUrl, type LinkUrl } from "./link-url";
 export {
   findTrackUrl,
+  LONGEST_PASTE,
   notALink,
   notASourceMusicApp,
   parseLink,
   readPasteBox,
+  readTrackLink,
   songSearchWords,
   type IsrcRef,
   type ParsedLink,

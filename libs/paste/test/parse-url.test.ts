@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findTrackUrl, parseLink, Refusal } from "../src";
+import { findTrackUrl, LONGEST_PASTE, linkUrl, parseLink, readTrackLink, Refusal } from "../src";
 
 const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
 
@@ -392,6 +392,15 @@ describe("parseLink: everything else", () => {
   ] as const)("rejects %j as %s", (input, code) => {
     expect(errorOf(input).code).toBe(code);
   });
+
+  it("reads 2,048 code units and refuses 2,049 as too long, counted before trimming", () => {
+    const link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=";
+    expect(parseLink(link.padEnd(LONGEST_PASTE, "x"))).toMatchObject({ kind: "track", id: "4uLU6hMCjMI75M1A2tKUQC" });
+    expect(errorOf(link.padEnd(LONGEST_PASTE + 1, "x")).code).toBe("pasteTooLong");
+    expect(errorOf(` ${link.padEnd(LONGEST_PASTE, "x")}`).code).toBe("pasteTooLong");
+    expect(errorOf(" ".repeat(LONGEST_PASTE + 1)).code).toBe("pasteTooLong");
+    expect(errorOf(`${link}${"🎵".repeat(LONGEST_PASTE / 2)}`).code).toBe("pasteTooLong");
+  });
 });
 
 describe("parseLink: words for a song search", () => {
@@ -459,5 +468,32 @@ describe("findTrackUrl", () => {
     expect(findTrackUrl('window.location = "https://www.deezer.com/de/track/14408104?x=1"', "deezer")).toBe("https://www.deezer.com/de/track/14408104");
     expect(findTrackUrl('window.location = "https://www.deezer.com/de/track/14408104?x=1"', "spotify")).toBeNull();
     expect(findTrackUrl("<html>nothing</html>", "spotify")).toBeNull();
+  });
+});
+
+describe("readTrackLink", () => {
+  const read = (url: string) => readTrackLink(linkUrl(new URL(url)));
+
+  it("reads an Audiomack song in capitals as the same song in lower case, as a paste of it is read", () => {
+    const track = { kind: "track", musicApp: "audiomack", id: "oasis/songbird-6907985", storefront: null, canonical: "https://audiomack.com/oasis/song/songbird-6907985" };
+    expect(read("https://audiomack.com/Oasis/song/Songbird-6907985")).toEqual(track);
+    expect(read("https://audiomack.com/oasis/song/songbird-6907985")).toEqual(track);
+    expect(parseLink("https://audiomack.com/Oasis/song/Songbird-6907985")).toEqual(track);
+  });
+
+  it("keeps an Apple Music song's storefront", () => {
+    expect(read("https://music.apple.com/gb/song/1624945512")).toMatchObject({ musicApp: "apple", id: "1624945512", storefront: "gb" });
+  });
+
+  it.each([
+    "https://open.spotify.com/album/2noRn2Aes5aoNVsU6iWThc",
+    "https://spotify.link/abc",
+    "https://deezer.page.link/abc",
+    "https://audiomack.com/oasis",
+    "https://open.qobuz.com/track/200804904",
+    "https://example.com/track/1",
+    "https://boppin.de/s/Ab3dE9xZ",
+  ])("reads %s as no song, refusing nothing", (url) => {
+    expect(read(url)).toBeNull();
   });
 });
