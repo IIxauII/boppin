@@ -160,8 +160,8 @@ private struct TypedOrPastedCases: Decodable {
 @Test func theLongestPasteIsTheOneLimitOfTheBoxAndOpenInBoppin() {
     let longest = String(repeating: "x", count: PasteBoxRules.longestPaste)
     #expect(PasteBoxRules.longestPaste == 2048)
-    #expect(PasteAddress.takes(longest))
-    #expect(!PasteAddress.takes(longest + "x"))
+    #expect(PasteAddress(text: longest) != nil)
+    #expect(PasteAddress(text: longest + "x") == nil)
     // Counted in UTF-16 code units: an emoji is two.
     #expect(!PasteBoxRules.fits(String(repeating: "x", count: PasteBoxRules.longestPaste - 1) + "🎵"))
 }
