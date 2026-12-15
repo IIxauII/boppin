@@ -54,6 +54,47 @@ private let tidal = MusicApp(id: "tidal", name: "Tidal")
     #expect(restarted.name == nil)
 }
 
+private struct ListedCases: Decodable {
+    struct Case: Decodable {
+        let builds: [String]
+        let savedMusicApp: String?
+        let list: [String]?
+        let counts: String?
+    }
+
+    let cases: [Case]
+}
+
+/// Settings, Auto-open and Next time? all read the Saved music app's `id`, which is the one that counts.
+@MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() throws {
+    let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-listed.json")
+    let cases = try JSONDecoder().decode(ListedCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count >= 7)
+    for rule in cases {
+        let saved = SavedMusicApp(defaults: freshDefaults())
+        if let id = rule.savedMusicApp { saved.save(MusicApp(id: id, name: id)) }
+        if let list = rule.list {
+            saved.listed(MusicApps(shown: 5, musicApps: list.map { MusicApp(id: $0, name: $0) }))
+        }
+        let said = "\(rule.savedMusicApp ?? "none") saved, listed \(String(describing: rule.list))"
+        #expect(SavedMusicApp.counts(rule.savedMusicApp, list: rule.list) == rule.counts, "\(said)")
+        #expect(saved.id == rule.counts, "\(said)")
+        #expect(saved.musicApp?.id == rule.counts, "\(said)")
+    }
+}
+
+@MainActor @Test func aSavedMusicAppTheListNoLongerHoldsStaysStoredAndCountsAgainOnceItIsListed() {
+    let defaults = freshDefaults()
+    let saved = SavedMusicApp(defaults: defaults)
+    saved.save(deezer)
+    saved.listed(MusicApps(shown: 5, musicApps: [tidal]))
+    #expect(saved.id == nil)
+    #expect(saved.name == nil)
+    #expect(SavedMusicApp(defaults: defaults).id == "deezer")
+    saved.listed(MusicApps(shown: 5, musicApps: [tidal, deezer]))
+    #expect(saved.musicApp == deezer)
+}
+
 /// The boppin app keeps its Saved music app in its standard defaults: whatever the requests carry, it is not there.
 @MainActor @Test func theSavedMusicAppIsNeverSentToTheWorker() async throws {
     let saved = SavedMusicApp()

@@ -70,6 +70,19 @@ public struct LiveLinks: Equatable, Sendable {
         time < stopsListeningAt
     }
 
+    /// Coming back to boppin while the page still listens asks once for the links found meanwhile; a page that stopped
+    /// listening asks nothing.
+    public func asks(onComingBackAt time: TimeInterval) -> Bool {
+        listening(at: time)
+    }
+
+    /// The links found meanwhile, as the bop's read answers on coming back: they count as sent when they were asked
+    /// for. Returns the real links that replaced a search link.
+    @discardableResult
+    public mutating func caughtUp(with musicApps: [MusicAppLink], askedAt time: TimeInterval) -> [MusicAppLink] {
+        receive(.links(musicApps.filter(\.real).map { LiveLink(id: $0.id, url: $0.url.absoluteString) }), at: time)
+    }
+
     /// Returns the real links that replaced a search link.
     @discardableResult
     public mutating func receive(_ message: LiveMessage, at time: TimeInterval) -> [MusicAppLink] {
@@ -95,7 +108,9 @@ public struct LiveLinks: Equatable, Sendable {
 }
 
 /// A Bop page's bop, filling in with Live links while a look runs: from `listen` until the look's done or 35 s.
-/// A socket that can't open or drops changes nothing; the links are stored, and the next read shows them.
+/// A socket that can't open or drops changes nothing; the links are stored, and the next read shows them. Coming back
+/// to boppin in that time reads the bop once for the links found meanwhile (#181): iOS may close the socket in the
+/// background, as boppin.de's bop page found in Safari.
 @MainActor @Observable
 public final class LiveBop {
     public typealias Socket = @Sendable (URLRequest) -> Connection
@@ -140,6 +155,11 @@ public final class LiveBop {
 
     private var links: LiveLinks
     private var started = false
+    private let looking: Bool
+    private var away = false
+    /// The catch-up's answer was the page's last change: its socket had closed.
+    private var caughtUpForGood = false
+    private let api: BoppinAPI
     private let request: URLRequest
     private let socket: Socket
     private let clock: Clock
@@ -155,6 +175,8 @@ public final class LiveBop {
     ) {
         links = LiveLinks(bop)
         listening = looking
+        self.looking = looking
+        self.api = api
         request = api.liveLinksRequest(for: bop.id)
         self.socket = socket
         self.clock = clock
@@ -185,6 +207,26 @@ public final class LiveBop {
             group.cancelAll()
         }
         listening = false
+    }
+
+    /// The person left boppin.
+    public func wentAway() {
+        away = true
+    }
+
+    /// The person came back to boppin: a page still listening reads its bop once for the links found meanwhile, and
+    /// takes them as Live links. A socket still open goes on listening; one that closed meanwhile listens no more.
+    public func cameBack() async {
+        guard away else { return }
+        away = false
+        let askedAt = clock.elapsed()
+        guard looking, !caughtUpForGood, links.asks(onComingBackAt: askedAt) else { return }
+        if !listening { caughtUpForGood = true }
+        guard case .success(let read) = await api.readBop(bop.id) else { return }
+        let takenAt = clock.elapsed()
+        for link in links.caughtUp(with: read.bop.musicApps, askedAt: askedAt) {
+            found(link, takenAt)
+        }
     }
 
     private func stillListening(after message: LiveMessage) -> Bool {

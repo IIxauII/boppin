@@ -58,6 +58,11 @@ import Observation
         settleNextTime()
     }
 
+    /// A question left unanswered is gone with its Bop page (`../libs/catalog/cases/next-time.json`), and asked no more.
+    public func leftBopPage() {
+        asking = nil
+    }
+
     /// A music app saved in Settings while the question was up is kept: it is the person's later choice.
     public func answer(yes: Bool) {
         guard let musicApp = asking else { return }
