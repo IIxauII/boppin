@@ -1,7 +1,7 @@
 import { SHARE_ID_PATTERN } from "@boppin/bop";
 import { musicAppName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
-import { linkTextIn, linkUrl } from "./link-url";
+import { linkTextIn, linkUrl, type LinkUrl } from "./link-url";
 import { Refusal, refused } from "./refusals";
 import { SOURCE_MUSIC_APP_IDS, SOURCE_MUSIC_APP_LINKS, type LinkRead, type ShortOf, type SourceMusicAppId, type TrackOf } from "./source-music-app-links";
 
@@ -49,6 +49,9 @@ function unknownSite(): Refusal {
 
 const BARE_DOMAIN = /^[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i;
 
+/** The longest text boppin takes, in UTF-16 code units counted before any trimming (`cases/longest-paste.json`). */
+export const LONGEST_PASTE = 2048;
+
 /** `name` is a music app boppin knows but takes no paste from, now or at all: what to paste instead names only switched-on source music apps, so never `name`. */
 export function notASourceMusicApp(name: string): Refusal {
   return refused("notASourceMusicApp", { musicApp: name });
@@ -61,9 +64,9 @@ export function notASourceMusicApp(name: string): Refusal {
  * bops' short links on any deployment.
  */
 export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
+  if (input.length > LONGEST_PASTE) throw refused("pasteTooLong");
   const text = input.trim();
   if (text.length === 0) throw refused("emptyPasteBox");
-  if (text.length > 2048) throw refused("pasteTooLong");
   const isrc = asIsrc(text);
   if (isrc !== null) return { kind: "isrc", isrc };
 
@@ -146,11 +149,28 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   return null;
 }
 
+/**
+ * A source music app's song in a link another service answered with, such as MusicBrainz, read as a
+ * pasted one is, so both give one track. Null for anything else: a short link, another page, another
+ * host. Nothing is refused.
+ */
+export function readTrackLink(link: LinkUrl): TrackRef | null {
+  for (const musicApp of SOURCE_MUSIC_APP_IDS) {
+    const read = SOURCE_MUSIC_APP_LINKS[musicApp].read(link);
+    if (read !== null) return read.kind === "track" ? track(musicApp, read) : null;
+  }
+  return null;
+}
+
+function track(musicApp: SourceMusicAppId, read: Extract<LinkRead, { kind: "track" }>): TrackRef {
+  return { kind: "track", musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
+}
+
 /** What the person who pasted is told about a link that is `musicApp`'s but no song's is worded here, for every music app alike. */
 function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
-      return { kind: "track", musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
+      return track(musicApp, read);
     case "short":
       return { kind: "short", musicApp, url: read.url, canonical: read.url };
     case "other-page":
