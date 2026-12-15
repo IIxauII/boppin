@@ -168,7 +168,7 @@ test("hovering moves the highlight, and a click picks the row", async ({ openLan
   expect(hovered).toBe(2);
 });
 
-test("Escape closes the suggestions, an arrow key opens them again, leaving the box closes them", async ({ openLanding }) => {
+test("Escape closes the suggestions, an arrow key opens them again, and leaving the box keeps them open while it holds the words", async ({ openLanding }) => {
   const { page, submits } = await openLanding();
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Escape");
@@ -176,9 +176,8 @@ test("Escape closes the suggestions, an arrow key opens them again, leaving the 
   await page.keyboard.press("ArrowDown");
   const reopened = await page.locator(".suggest").isVisible();
   await page.evaluate(() => document.getElementById("url")!.blur());
-  // The panel waits 200 ms after the box loses focus.
-  await page.clock.runFor(200);
-  expect({ closed, reopened, blurred: await page.locator(".suggest").isHidden(), submits }).toEqual({ closed: true, reopened: true, blurred: true, submits: [] });
+  await page.clock.runFor(500);
+  expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({ closed: true, reopened: true, blurred: true, submits: [] });
 });
 
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {
@@ -198,7 +197,7 @@ test("a newer call cancels the one still running", async ({ openLanding, site })
   expect({ suggests, shown: (await shownRows(page)).map((row) => row.link) }).toEqual({ suggests: ["blinding", "blinding lig"], shown: [rows[3]!.link, rows[4]!.link] });
 });
 
-test("words that fit no song say so in the panel while typing and after Enter, read out and not an option; leaving the box hides the note, coming back shows it", async ({ openLanding }) => {
+test("words that fit no song say so in the panel while typing and after Enter, read out and not an option; leaving the box keeps the note, and coming back shows it", async ({ openLanding }) => {
   const { page, submits, suggests } = await openLanding({ suggest: () => ({ rows: [], delay: 0 }) });
   await type(page, "qwxzv plmkj");
   await pause(page);
@@ -213,7 +212,7 @@ test("words that fit no song say so in the panel while typing and after Enter, r
   const blurred = await shownNote(page);
   await page.focus("#url");
   const refocused = await shownNote(page);
-  expect({ told, listbox, entered, blurred, refocused, suggests: suggests.length, submits, errors: await page.locator(".error").count() }).toEqual({ told: NO_SONG, listbox: NO_OPTION, entered: NO_SONG, blurred: "", refocused: NO_SONG, suggests: 1, submits: [], errors: 0 });
+  expect({ told, listbox, entered, blurred, refocused, suggests: suggests.length, submits, errors: await page.locator(".error").count() }).toEqual({ told: NO_SONG, listbox: NO_OPTION, entered: NO_SONG, blurred: NO_SONG, refocused: NO_SONG, suggests: 1, submits: [], errors: 0 });
 });
 
 for (const [refusal, note, why] of [

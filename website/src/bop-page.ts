@@ -1,7 +1,7 @@
 import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
 import type { BopPageView } from "./saved-music-app";
-import { isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
+import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
 import { bopPageRulesScript } from "./bop-page-rules";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "./music-app-icons";
@@ -232,13 +232,18 @@ document.addEventListener("click", function (event) {
   if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
 });`);
 
+/** The song in one line (`@boppin/bop/cases/song-line.json`): the page's title and what Share passes on. */
+export function songLine(title: string, artist: string): string {
+  return artist.length > 0 ? `${title} – ${artist}` : title;
+}
+
 /** Pure, so warm-up can run it. */
 export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const { recording } = bop;
   const { savedMusicAppView, language } = context;
   const texts = TEXTS[language];
-  const shortLink = `${context.origin}/s/${recording.id}`;
-  const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
+  const shortLink = `${context.origin}${bopPagePath(recording.id)}`;
+  const headline = songLine(recording.title, recording.artist);
   const [openInBefore, openInAfter] = aroundName(texts.openIn);
   const live: Record<string, string> = context.looking
     ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "", "open-in-before": openInBefore, "open-in-after": openInAfter }

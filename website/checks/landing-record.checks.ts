@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type { Screen } from "./pages";
-import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, paste, runClockTo, test, turning, typeUntilSuggested, whenStill } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, paste, runClockTo, serveCover, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
 // lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
@@ -63,13 +63,13 @@ for (const screen of PHONES_PICK_SCREENS) {
   });
 }
 
-test(`on a phone the give-up at 15 s puts the record back at its rest and the wordmark at its size`, async ({ openLanding }) => {
+test(`on a phone the give-up at 10 s puts the record back at its rest and the wordmark at its size`, async ({ openLanding }) => {
   const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH, held: new Promise(() => {}) });
   const rest = await places(page);
   const start = await page.evaluate(() => performance.now());
   await paste(page, SPOTIFY_LINK);
   const waiting = await places(page);
-  await runClockTo(page, start + 1 + 15_000);
+  await runClockTo(page, start + 1 + 10_000);
   await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
   const gaveUp = await places(page);
   expect({ rose: waiting.record.top < rest.record.top, record: gaveUp.record, wordmark: gaveUp.wordmark, problems }).toEqual({ rose: true, record: rest.record, wordmark: rest.wordmark, problems: [] });
@@ -90,6 +90,7 @@ test("a picked Suggestion's cover is the record's label from the pick, a refusal
   const rows = site.SUGGESTED_ROWS.map((row, index) => (index === 0 ? { ...row, cover: COVER } : row));
   const answer = held();
   const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH, held: answer.until, answer: "refused, can be tried again", suggest: () => ({ rows, delay: 0 }) });
+  await serveCover(page, COVER);
   const atRest = await label(page);
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");

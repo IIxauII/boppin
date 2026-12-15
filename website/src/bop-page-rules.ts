@@ -26,6 +26,10 @@ export interface BopPageRules {
   /** Times are milliseconds since the page started loading. */
   autoOpens(reader: AutoOpenReader, link: FoundLink, foundAtMs: number): boolean;
   stopsListeningAt(doneAtMs: number | null): number;
+  /** The links a Live links message carries: a message of a type the page doesn't know is passed by. */
+  linksIn(message: unknown): unknown[];
+  /** Coming back after the person left asks once for the links found meanwhile, while the page still listens. */
+  asksOnComingBack(backAtMs: number, doneAtMs: number | null): boolean;
   /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
   replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
 }
@@ -42,6 +46,14 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
     },
     stopsListeningAt(doneAtMs) {
       return doneAtMs === null ? inputs.listenMs : Math.min(doneAtMs, inputs.listenMs);
+    },
+    linksIn(message) {
+      if (typeof message !== "object" || message === null) return [];
+      const { type, links } = message as { type?: unknown; links?: unknown };
+      return (type === "link" || type === "snapshot") && Array.isArray(links) ? links : [];
+    },
+    asksOnComingBack(backAtMs, doneAtMs) {
+      return backAtMs < rules.stopsListeningAt(doneAtMs);
     },
     replaces(link, sentAtMs, doneAtMs, shows) {
       if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;

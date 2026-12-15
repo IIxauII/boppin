@@ -137,8 +137,8 @@ export const whenStill = (page: Page) =>
     const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
     await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
   });
-/** Longer than the record takes to reach any speed and straighten, and a nudge to fade. */
-export const RECORD_SETTLES = 12_000;
+/** Longer than the record takes to reach any speed and straighten, and a nudge to fade; shorter than the wait's 10 s give-up. */
+export const RECORD_SETTLES = 9_500;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
 export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
@@ -241,6 +241,20 @@ interface Landing {
 }
 
 export const LANDING = "https://boppin.test/";
+
+/**
+ * Serves a cover at `url`, any picture, or fails the tries `fails` names, counted from 1. Every other address
+ * outside the site answers a page, which no image can show. Answers the tries so far.
+ */
+export async function serveCover(page: Page, url: string, fails: (tryNumber: number) => boolean = () => false): Promise<{ tries: number }> {
+  const served = { tries: 0 };
+  const picture = readFileSync(new URL("../public/apple-touch-icon.png", import.meta.url));
+  await page.route(url, (route) => {
+    served.tries += 1;
+    return fails(served.tries) ? route.fulfill({ status: 503 }) : route.fulfill({ status: 200, contentType: "image/png", body: picture });
+  });
+  return served;
+}
 
 /** The files of public/ that openSite's server serves, by their path, with their content type. */
 const PUBLIC_FILES: Record<string, string> = { "/apple-touch-icon.png": "image/png" };
