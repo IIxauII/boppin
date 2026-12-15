@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import autoOpen from "@boppin/bop/cases/auto-open.json";
+import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
 import liveLinks from "@boppin/bop/cases/live-links.json";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
+import type { Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type ButtonShows } from "../src/bop-page-rules";
 import { musicAppsToShow } from "../src/music-app-order";
 import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
+import { bopPageDecision } from "../src/saved-music-app";
 import { TURNTABLE } from "../src/turntable";
 import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 
@@ -20,7 +23,7 @@ declare global {
   }
 }
 
-const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
+const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/boppin-link-addresses.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
 
 // A rule case the website doesn't read would let boppin.de drift from it unseen.
 it("reads every rule case in the libraries", () => {
@@ -71,6 +74,24 @@ eachCase(
   ({ savedMusicApp, who, linkFor, link, foundAtS, then }) => `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s → ${then}`,
   ({ savedMusicApp, who, linkFor, link, foundAtS, then }) =>
     expect(BOP_PAGE_RULES.autoOpens({ savedMusicApp, maker: who === "Maker" }, { musicApp: linkFor, real: link === "real" }, foundAtS * 1000) ? "auto-open" : "show the bop page").toBe(then),
+);
+
+const DEEZER_TRACK = "https://www.deezer.com/track/14408104";
+const BOP_WITH_DEEZERS_REAL_LINK: Bop = {
+  recording: { id: "Ab3dE9xZ", isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
+  links: [{ musicApp: "deezer", trackId: "14408104", url: DEEZER_TRACK, match: "isrc" }],
+};
+
+// boppin.de runs the cases of a bop page's address: a claimed one may Auto-open, as in the boppin app.
+eachCase(
+  boppinLinkAddresses as Rule<{ address: string; is: "claimed" | "opened without Auto-open" | "left to the browser" }>,
+  ({ address, is }) => `${address} → ${is}`,
+  ({ address, is }) => {
+    const request = new Request(address, { headers: { Cookie: "saved-music-app=deezer", "User-Agent": "Mozilla/5.0 (Macintosh) Safari/604.1" } });
+    const decision = bopPageDecision(request, new URL(request.url), BOP_WITH_DEEZERS_REAL_LINK);
+    const autoOpens = decision instanceof Response && decision.headers.get("Location") === DEEZER_TRACK;
+    expect(autoOpens ? "claimed" : "opened without Auto-open").toBe(is);
+  },
 );
 
 const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
