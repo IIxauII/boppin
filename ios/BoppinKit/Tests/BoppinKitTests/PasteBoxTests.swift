@@ -59,6 +59,7 @@ private actor Pasted {
 
 private struct LinkRowCases: Decodable {
     struct Case: Decodable {
+        let builds: [String]
         let text: String
         let arrived: String
         let then: String
@@ -71,7 +72,7 @@ private struct LinkRowCases: Decodable {
 /// anything else gets none.
 @Test func whatArrivingTextDoesFollowsTheLinkRowRuleCases() throws {
     let file = Answers.libs.appending(path: "paste/cases/link-row.json")
-    let cases = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases
+    let cases = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
     #expect(cases.count > 10)
     let then: [String: PasteBoxRules.OnArrival] = ["bop": .bop, "link row": .linkRow, "isrc row": .isrcRow, "no row": .noRow]
     for rule in cases {
@@ -82,6 +83,7 @@ private struct LinkRowCases: Decodable {
 
 private struct SongSearchLetterCases: Decodable {
     struct Case: Decodable {
+        let builds: [String]
         let text: String
         let asks: String?
     }
@@ -92,24 +94,76 @@ private struct SongSearchLetterCases: Decodable {
 /// The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link.
 @Test func suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() throws {
     let file = Answers.libs.appending(path: "paste/cases/song-search-letters.json")
-    let cases = try JSONDecoder().decode(SongSearchLetterCases.self, from: Data(contentsOf: file)).cases
+    let cases = try JSONDecoder().decode(SongSearchLetterCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
     #expect(cases.count > 5)
     for rule in cases {
         #expect(PasteBoxRules.songsAskedFor(rule.text) == rule.asks, "\(rule.text)")
     }
 }
 
-@Test(arguments: [
-    ("", link, true),
-    ("https://tidal.com/track/1", link, true),
-    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQD", link, false),
-    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ", link, false),
-    ("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC/", link, false),
-    ("never", "never gonna", true),
-    ("", "x", false),
-])
-func aPasteIsAnEditThatPutsInMoreThanOneCharacter(old: String, new: String, pasted: Bool) {
-    #expect(PasteBoxRules.arrivedPasted(from: old, to: new) == pasted)
+private struct TypedOrPastedCases: Decodable {
+    struct Case: Decodable {
+        let builds: [String]
+        let before: String
+        let after: String
+        let arrived: String
+    }
+
+    let cases: [Case]
+}
+
+/// A paste is an edit that puts in more than one character, as the rule cases the Android boppin app follows too say.
+@Test func howTextArrivedFollowsTheTypedOrPastedRuleCases() throws {
+    let file = Answers.libs.appending(path: "paste/cases/typed-or-pasted.json")
+    let cases = try JSONDecoder().decode(TypedOrPastedCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count > 5)
+    for rule in cases {
+        #expect(PasteBoxRules.arrivedPasted(from: rule.before, to: rule.after) == (rule.arrived == "pasted"), "\(rule.before) to \(rule.after)")
+    }
+}
+
+/// Text longer than the longest paste stays in the box and nothing happens: no wait, no Suggestions, no note.
+@MainActor @Test func pastedAndTypedTextFollowsTheLongestPastesRuleCases() async throws {
+    let cases = try longestPasteCases(via: "paste") + longestPasteCases(via: "typing")
+    #expect(cases.count >= 5)
+    for rule in cases {
+        let (pasted, asked) = (Pasted(), Pasted())
+        let bops = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
+        let box = PasteBox(
+            makeBop: { text in
+                await pasted.add(text)
+                return await bops.makeBop(from: text)
+            },
+            suggest: { words in
+                await asked.add(words)
+                return .songs([])
+            },
+            pause: .zero
+        )
+        let text = rule.padded
+        box.text = text
+        await box.changed(from: rule.via == "paste" ? "" : String(text.dropLast()), to: text)
+        let (bopped, searched) = (await pasted.texts, await asked.texts)
+        let did = !bopped.isEmpty ? "a wait" : !searched.isEmpty ? "Suggestions asked for" : "nothing"
+        #expect(did == rule.then, "\(rule.via), \(text.utf16.count) code units")
+        if rule.then == "nothing" {
+            #expect(box.text == text)
+            #expect(box.state == .ready)
+            #expect(box.panel == .none)
+            await box.submit()
+            #expect(await pasted.texts.isEmpty, "Return on \(text.utf16.count) code units")
+            #expect(await asked.texts.isEmpty, "Return on \(text.utf16.count) code units")
+        }
+    }
+}
+
+@Test func theLongestPasteIsTheOneLimitOfTheBoxAndOpenInBoppin() {
+    let longest = String(repeating: "x", count: PasteBoxRules.longestPaste)
+    #expect(PasteBoxRules.longestPaste == 2048)
+    #expect(PasteAddress(text: longest) != nil)
+    #expect(PasteAddress(text: longest + "x") == nil)
+    // Counted in UTF-16 code units: an emoji is two.
+    #expect(!PasteBoxRules.fits(String(repeating: "x", count: PasteBoxRules.longestPaste - 1) + "🎵"))
 }
 
 @MainActor @Test func aLinkPastedOverAnotherBopsAtOnce() async throws {
@@ -163,6 +217,54 @@ func aPasteIsAnEditThatPutsInMoreThanOneCharacter(old: String, new: String, past
     await box.submit()
     await box.tryAgain()
     #expect(await pasted.texts == [link])
+}
+
+@MainActor @Test func theClearButtonShowsOnceTheBoxHoldsTextAndEmptiesItAndTheNote() async throws {
+    let box = try pasteBox(answering: "paste/answers/saved/v1/bops/not-a-song.json")
+    #expect(!box.showsClearButton)
+    box.text = "never gonna"
+    await box.changed(from: "never gonn", to: box.text)
+    #expect(box.showsClearButton)
+    box.clear()
+    #expect(box.text == "")
+    #expect(!box.showsClearButton)
+    #expect(box.panel == .none)
+
+    box.text = link
+    await box.changed(from: "", to: link)
+    #expect(box.state.refusal != nil)
+    #expect(box.showsClearButton)
+    box.clear()
+    #expect(box.state == .ready)
+    #expect(box.text == "")
+}
+
+@MainActor @Test func theClearButtonHidesDuringAWaitAndOnTheBopPage() async throws {
+    let held = Held()
+    let bops = try Answers.api(answering: "bop/answers/saved/v1/bops/new-song.json")
+    let box = PasteBox(makeBop: { text in
+        await held.hold()
+        return await bops.makeBop(from: text)
+    }, pause: .zero)
+    box.text = link
+    let wait = Task { await box.changed(from: "", to: link) }
+    await held.holding()
+    #expect(box.state == .bopping)
+    #expect(!box.showsClearButton)
+    box.clear()
+    #expect(box.text == link)
+    await held.release()
+    await wait.value
+    #expect(box.state.landed)
+    #expect(!box.showsClearButton)
+}
+
+@MainActor @Test func aPickedSuggestionsCoverStaysTheRecordsLabelUntilTheBopPage() async throws {
+    let cover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
+    await box.pick(link, cover: cover)
+    #expect(box.state.landed)
+    #expect(box.label == cover)
 }
 
 @MainActor @Test func backFromTheBopPageTheBoxIsEmptyAndReady() async throws {

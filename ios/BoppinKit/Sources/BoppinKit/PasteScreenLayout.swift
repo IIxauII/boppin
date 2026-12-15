@@ -32,7 +32,7 @@ public struct PasteScreenLayout: Equatable, Sendable {
         case topRow
         case hidden
 
-        public var width: Double { self == .rest ? 220 : 110 }
+        public var width: Double { Double(self == .rest ? Look.Measures.wordmarkAtRest : Look.Measures.wordmarkInTopRow) }
     }
 
     public struct Record: Equatable, Sendable {
@@ -66,22 +66,21 @@ public struct PasteScreenLayout: Equatable, Sendable {
     }
 
     /// The box at the default text size; it grows with the text.
-    public static let boxHeight = 64.0
-    public static let settingsButton = 44.0
+    public static let boxHeight = Double(Look.Measures.pasteBoxHeight)
+    public static let settingsButton = Double(Look.Measures.settingsButton)
     /// The Settings button and a gap under it.
-    public static let topRowHeight = 56.0
-    static let restGap = 12.0
-    static let keyboardGap = 8.0
-    static let suggestionsGap = 8.0
-    /// Below the safe area's top: where the wordmark sat over the record before the box moved down, on the spec's
-    /// iPhone.
-    static let wordmarkAtRest = 142.0
+    public static let topRowHeight = Double(Look.Measures.topRow)
+    static let restGap = Double(Look.Measures.restGap)
+    static let keyboardGap = Double(Look.Measures.keyboardGap)
+    static let suggestionsGap = Double(Look.Measures.suggestionsGap)
+    /// Below the safe area's top: where the wordmark rests over the record, at a fixed height whatever the screen.
+    static let wordmarkAtRest = Double(Look.Measures.wordmarkAtRestPlace)
     /// The record's widest and narrowest, and how much of the screen above it stays clear for the wordmark.
-    static let recordAtMost = 480.0
-    static let recordAtLeast = 240.0
-    static let clearAboveRecord = 300.0
+    static let recordAtMost = Double(Look.Measures.recordAtRestMost)
+    static let recordAtLeast = Double(Look.Measures.recordAtRestLeast)
+    static let clearAboveRecord = Double(Look.Measures.recordAtRestClearAbove)
     /// How far the record runs under the box at rest.
-    static let recordUnderBox = 24.0
+    static let recordUnderBox = Double(Look.Measures.recordUnderBox)
     /// From the safe area's top to the Bop page's sleeve: its navigation bar and the page's own 28 pt, measured on a
     /// Screens picture of the Bop page.
     static let sleeveBelowTop = 82.0
@@ -121,12 +120,12 @@ public struct PasteScreenLayout: Equatable, Sendable {
         record = Self.record(on: screen)
     }
 
-    /// The record at rest, which no keyboard moves: the box across its lower edge, a third of it past the right edge.
+    /// The record at rest, which no keyboard moves: the box across its lower edge, part of it past the right edge.
     public static func record(on screen: Screen) -> Record {
         let boxRestTop = screen.height - screen.bottom - restGap - boxHeight
         let bottom = boxRestTop + recordUnderBox
         let diameter = max(recordAtLeast, min(recordAtMost, bottom - clearAboveRecord))
-        return Record(x: screen.width - diameter * 0.7, y: bottom - diameter, diameter: diameter)
+        return Record(x: screen.width - diameter * Look.Measures.recordAtRestShown, y: bottom - diameter, diameter: diameter)
     }
 
     /// The record at `place`: at its rest, where it waits, or half out of the Bop page's sleeve.
@@ -143,23 +142,24 @@ public struct PasteScreenLayout: Equatable, Sendable {
     }
 
     /// How far out of the sleeve the Bop page's record rests, a share of its width.
-    public static let halfOutShare = 0.26
+    public static let halfOutShare = Look.Measures.recordOut
 
     /// boppin.de's `min(76%, 300px)` of the Bop page's column, on a screen `width` wide with the page's margins.
     public static func sleeveSide(width: Double) -> Double {
-        min(max(width - 40, 0) * 0.76, 300)
+        let column = max(width - 2 * Double(Look.Measures.bopPagePaddingHorizontal), 0)
+        return min(column * Look.Measures.sleeveShare, Double(Look.Measures.sleeveMost))
     }
 
-    /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): a tenth of its width left of the
-    /// middle.
+    /// Where the Bop page puts its sleeve (`CoverAndRecord` in App/BopPage.swift): a little left of the middle.
     public static func sleeve(on screen: Screen) -> Square {
         let side = sleeveSide(width: screen.width)
-        return Square(x: (screen.width - side) / 2 - side * 0.1, y: screen.top + sleeveBelowTop, side: side)
+        return Square(x: (screen.width - side) / 2 - side * Look.Measures.sleeveLeftOfMiddle, y: screen.top + sleeveBelowTop, side: side)
     }
 
     /// The record all the way into `sleeve`, as the Bop page draws it before it slides out.
     public static func fullyIn(_ sleeve: Square) -> Record {
-        Record(x: sleeve.x + sleeve.side * 0.03, y: sleeve.y + sleeve.side * 0.03, diameter: sleeve.side * 0.94)
+        let inset = sleeve.side * Look.Measures.recordInSleeveInset
+        return Record(x: sleeve.x + inset, y: sleeve.y + inset, diameter: sleeve.side * Look.Measures.recordInSleeve)
     }
 
     /// The record half out of `sleeve`, where the Bop page's rests.

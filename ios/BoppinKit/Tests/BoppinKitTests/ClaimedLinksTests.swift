@@ -311,7 +311,7 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
     #expect(reads.withLock { $0 } == 2)
     #expect(box.claimed === opening)
     #expect(box.state == .received)
-    #expect(box.told == [.openingIn("Deezer"), .refused(.noConnection), .openingIn("Deezer")])
+    #expect(box.told == [.openingIn("Deezer"), .tryAgain, .openingIn("Deezer")])
     #expect(opened.urls == [URL(string: "https://www.deezer.com/track/14408104")!])
     _ = try bopPage(of: opening)
 }

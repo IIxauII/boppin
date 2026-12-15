@@ -2,9 +2,10 @@ import Foundation
 import Observation
 
 /// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste, a pick or an
-/// opened Claimed link starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal or the
-/// give-up at 15 s, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a paste's
-/// wait from the screen: the give-up is the way out.
+/// opened Claimed link starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal, no answer
+/// or the give-up at 10 s, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a
+/// paste's wait from the screen: the give-up is the way out. Text longer than the box takes stays in it and does
+/// nothing (`../libs/paste/cases/longest-paste.json`).
 @MainActor @Observable
 public final class PasteBox {
     public enum State: Equatable, Sendable {
@@ -42,14 +43,22 @@ public final class PasteBox {
     }
 
     /// What a screen reader is told of a wait, which shows no words: "bopping" at its start, that a music app is taking
-    /// a while 2 s in, and a refusal's reason as it shows. A Claimed link's wait starts with where the bop is about to
-    /// open, when there is a Saved music app, and says boppin is taking a while: opening one asks no music app.
+    /// a while 2 s in, and a refusal's reason as it shows, or Try again where no answer came. A Claimed link's wait
+    /// starts with where the bop is about to open, when there is a Saved music app, and says boppin is taking a while:
+    /// opening one asks no music app.
     public enum Told: Equatable, Sendable {
         case bopping
         case openingIn(String)
         case takingAWhile
         case boppinTakingAWhile
         case refused(Refusal)
+        /// No answer: the note shows Try again alone, and that is what is told.
+        case tryAgain
+
+        /// How a wait that ended in `refusal` is told.
+        static func ended(by refusal: Refusal) -> Told {
+            refusal.isNoAnswer ? .tryAgain : .refused(refusal)
+        }
     }
 
     /// boppin.de's notes under its Paste box, which mean the same here.
@@ -60,7 +69,7 @@ public final class PasteBox {
         case keepTyping
         /// Return with nothing in the box.
         case emptyBox
-        /// The Worker refused the song search, such as past the Visitor limit, or had no answer.
+        /// The Worker refused the song search, such as past the Visitor limit. No answer shows no note.
         case refused(Refusal)
     }
 
@@ -91,6 +100,8 @@ public final class PasteBox {
     /// The words `panel`'s songs or none-found note are for.
     private var answeredWords: String?
     private var asking: (words: String, task: Task<Void, Never>)?
+    /// The words of `asking` once its pause has passed and the Worker is asked.
+    private var askSent: String?
     /// Counts up on each paste sent and each arrival: an answer to a paste the count has moved past is dropped, since
     /// an arrival replaces a paste in flight.
     private var pastes = 0
@@ -113,7 +124,7 @@ public final class PasteBox {
     public init(
         makeBop: @escaping @Sendable (String) async -> PasteOutcome,
         suggest: @escaping @Sendable (String) async -> SuggestionsOutcome = { _ in .songs([]) },
-        pause: Duration = .milliseconds(300),
+        pause: Duration = .seconds(Look.Times.suggestionsPause),
         sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }
     ) {
         self.makeBop = makeBop
@@ -125,6 +136,11 @@ public final class PasteBox {
     /// Only where trying again can help: a music app that didn't answer, or no connection.
     public var canTryAgain: Bool {
         state.refusal?.canRetry ?? false
+    }
+
+    /// The clear button (×): once the box holds text, never during a wait, nor once it landed under the Bop page.
+    public var showsClearButton: Bool {
+        !text.isEmpty && state != .bopping && !state.landed
     }
 
     /// The refusal in the note is a Claimed link's, whose screen has just closed.
@@ -143,6 +159,10 @@ public final class PasteBox {
         }
         guard state != .bopping, old != new else { return }
         if state.refusal != nil { state = .ready }
+        guard PasteBoxRules.fits(new) else {
+            show(.none)
+            return
+        }
         let arrived: PasteBoxRules.Arrived = PasteBoxRules.arrivedPasted(from: old, to: new) ? .pasted : .typed
         let trimmed = new.trimmingCharacters(in: .whitespacesAndNewlines)
         switch PasteBoxRules.onArrival(new, arrived: arrived) {
@@ -174,7 +194,7 @@ public final class PasteBox {
     /// Return on the keyboard. A link bops; words are never pasted, only a Suggestion picked from them, so
     /// Return asks for them at once, or says what the box needs.
     public func submit() async {
-        guard state != .bopping else { return }
+        guard state != .bopping, PasteBoxRules.fits(text) else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if PasteBoxRules.isLink(trimmed) {
             await bop(text)
@@ -190,7 +210,8 @@ public final class PasteBox {
         }
         if words == answeredWords { return }
         show(.note(.finding), keepAsking: words)
-        if let asking, asking.words == words {
+        // Asked already, its answer is awaited; still in the typing pause, Return asks at once.
+        if let asking, asking.words == words, askSent == words {
             await asking.task.value
         } else {
             await ask(words, after: .zero)
@@ -249,7 +270,7 @@ public final class PasteBox {
             claimed = nil
             refusedClaim = opening
             state = .refused(refusal)
-            told.append(.refused(refusal))
+            told.append(.ended(by: refusal))
         }
     }
 
@@ -272,6 +293,16 @@ public final class PasteBox {
         case .ready, .refused, .made:
             break
         }
+    }
+
+    /// The clear button: the box empty, and the Suggestions or a refusal's note closed with it.
+    public func clear() {
+        guard showsClearButton else { return }
+        // The text field passes the change on to `changed`, which must not take it a second time.
+        textFromOutside = ""
+        text = ""
+        if state.refusal != nil { state = .ready }
+        show(.none)
     }
 
     /// The wait again, from the start, with the paste, the pick or the Claimed link that was refused.
@@ -328,22 +359,27 @@ public final class PasteBox {
         guard let asking, asking.words != words else { return }
         asking.task.cancel()
         self.asking = nil
+        askSent = nil
     }
 
     private func ask(_ words: String, after pause: Duration) async {
         asking?.task.cancel()
+        askSent = nil
+        let sleep = sleep
         let task = Task {
             // A newer change cancels this one, and the sleep with it.
-            if pause > .zero { try? await Task.sleep(for: pause) }
+            if pause > .zero { try? await sleep(pause) }
             guard !Task.isCancelled else { return }
+            askSent = words
             let outcome = await suggest(words)
             guard !Task.isCancelled else { return }
             asking = nil
+            askSent = nil
             switch outcome {
             case .songs(let songs): show(songs.isEmpty ? .note(.noneFound) : .songs(songs), answering: words)
             case .link: show(.linkRow(words, isrc: false))
             case .isrc: show(.linkRow(words, isrc: true))
-            case .refused(let refusal): show(.note(.refused(refusal)))
+            case .refused(let refusal): show(refusal.isNoAnswer ? .none : .note(.refused(refusal)))
             }
         }
         asking = (words, task)
@@ -381,7 +417,7 @@ public final class PasteBox {
             refusedClaim = nil
             label = nil
             state = .refused(refusal)
-            told.append(.refused(refusal))
+            told.append(.ended(by: refusal))
         }
     }
 }
@@ -390,6 +426,14 @@ public final class PasteBox {
 public enum PasteBoxRules {
     /// `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts.
     public static let minLetters = 3
+    /// The longest text the box takes, in UTF-16 code units as the Worker counts (`LONGEST_PASTE` in
+    /// ../libs/paste/src/parse-url.ts). Longer text stays in the box and does nothing.
+    public static let longestPaste = 2048
+
+    /// Whether the box takes `text`: no longer than `longestPaste`, counted before any trimming.
+    public static func fits(_ text: String) -> Bool {
+        text.utf16.count <= longestPaste
+    }
 
     public enum Arrived: Equatable, Sendable {
         case typed

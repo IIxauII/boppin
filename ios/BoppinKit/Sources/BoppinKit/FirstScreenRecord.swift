@@ -25,21 +25,21 @@ public struct FirstScreenRecord: Equatable, Sendable {
     }
 }
 
-/// The record's moves (`../website/src/styles.ts` for boppin.de's): the rise to where it waits and the way back, the
-/// Bop page's record slipping half out of the sleeve with its bounce at the landing, and Reduce Motion's fade in place
-/// of a move. Times in seconds.
+/// The record's moves (`Look.Times`, boppin.de's too): the rise to where it waits and the way back, the Bop page's
+/// record slipping half out of the sleeve with its bounce at the landing, and Reduce Motion's fade in place of a move.
+/// Times in seconds.
 public enum RecordMotion {
     /// The rise, and the way back after a refusal.
-    public static let rise = 0.65
+    public static let rise = Look.Times.rise
     /// With Reduce Motion, out where it is and in where it goes, each.
-    public static let fade = 0.15
+    public static let fade = Look.Times.reduceMotionFade
     /// From all the way into the sleeve to half out.
-    public static let landing = 0.7
+    public static let landing = Look.Times.landing
     /// The bounce: a little further into the sleeve and back out, starting this far into the landing.
-    public static let bounceStarts = 0.385
-    public static let bounce = 0.65
+    public static let bounceStarts = Look.Times.landingBounceFrom
+    public static let bounce = Look.Times.landingBounce
     /// How far in the bounce goes, a share of the record's width.
-    public static let bounceDepth = 0.06
+    public static let bounceDepth = Look.Measures.landingBounceDepth
     public static var landingLasts: Double { bounceStarts + bounce }
 
     /// boppin.de's `cubic-bezier(.2,.8,.2,1)`: how far a move is at `x`, both from 0 to 1.

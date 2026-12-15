@@ -55,16 +55,16 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A paste's wait shows no words: the keyboard drops and the box rests holding the paste, greyed. A music app that
-    /// takes 20 s is given up on at 15 s with Try again, the box holding the paste in full ink; Try again waits again.
+    /// takes 20 s is given up on at 10 s with Try again, the box holding the paste in full ink; Try again waits again.
     /// The wait's picture is taken before the app is asked anything, once the keyboard has settled: on the runner one
     /// question has held the app for 20 s, past the give-up. Its reference pins what the wait shows.
-    @MainActor func testAPastesWaitAndItsGiveUpAt15s() {
+    @MainActor func testAPastesWaitAndItsGiveUpAt10s() {
         let app = paste("bop/v1/bops/answers-after-20-s")
         capture("paste-box-waiting", of: app)
         let box = app.textFields.firstMatch
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
-        XCTAssertTrue(notAnswering.appears(within: 20), "didn't give up at 15 s")
+        XCTAssertTrue(notAnswering.appears(within: 15), "didn't give up at 10 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertGreaterThan(tryAgain.frame.minY, notAnswering.frame.minY, "Try again isn't under the reason")
@@ -218,7 +218,7 @@ final class ScreensTests: XCTestCase {
         }
     }
 
-    /// The Share card waiting shows its record and ✕ alone, also past 2 s, then gives up at 15 s with Try again: the
+    /// The Share card waiting shows its record and ✕ alone, also past 2 s, then gives up at 10 s with Try again: the
     /// stand-in holds its answer 20 s.
     @MainActor func testTheShareCardWaitingThenGivingUp() {
         let app = shareCard("bop/v1/bops/answers-after-20-s")
@@ -234,7 +234,7 @@ final class ScreensTests: XCTestCase {
         capture("share-card-waiting", of: app)
 
         let notAnswering = app.staticTexts["A music service isn't answering right now. Try again in a minute."]
-        XCTAssertTrue(notAnswering.appears(within: 20), "didn't give up at 15 s")
+        XCTAssertTrue(notAnswering.appears(within: 15), "didn't give up at 10 s")
         let tryAgain = app.buttons["Try again"]
         XCTAssertTrue(tryAgain.exists, "no Try again where trying again can help")
         XCTAssertTrue(app.buttons["Close"].exists, "no Close beside Try again")
@@ -581,10 +581,10 @@ final class ScreensTests: XCTestCase {
     }
 
     /// With Deezer saved the wait looks as it does without, "Opening in Deezer" only told to VoiceOver (#358). The read
-    /// is held past the give-up at 15 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer
+    /// is held past the give-up at 10 s (`../libs/bop/answers/by-hand/v1/bops/read/held-past-give-up.json`), so Deezer
     /// is never Auto-opened. The give-up closes the screen, and the first screen's note says the paste's words, with
     /// Try again.
-    @MainActor func testAClaimedLinksWaitWithASavedMusicAppGivesUpAt15s() throws {
+    @MainActor func testAClaimedLinksWaitWithASavedMusicAppGivesUpAt10s() throws {
         try XCTSkipIf(picturesOnly, "A Claimed link's wait with a Saved music app takes no picture")
         try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
         let app = XCUIApplication()
@@ -596,7 +596,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Opening in Deezer"].exists, "\"Opening in Deezer\" drawn while the bop is read")
 
         let notAnswering = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "A music service isn't answering right now.")).firstMatch
-        XCTAssertTrue(notAnswering.appears(within: 20), "the Claimed link's wait didn't give up at 15 s")
+        XCTAssertTrue(notAnswering.appears(within: 15), "the Claimed link's wait didn't give up at 10 s")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertFirstScreen(app, under: notAnswering)
         XCTAssertTrue(app.buttons["Try again"].exists, "no Try again after the give-up")
@@ -626,18 +626,19 @@ final class ScreensTests: XCTestCase {
     }
 
     /// No answer at all: the stand-in closes the connection (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
-    /// The Claimed link's screen closes by itself and the first screen's note says so above the empty Paste box, with
-    /// Try again. The screen's slide out is left to end before anything is asked.
+    /// The Claimed link's screen closes by itself and the first screen shows Try again alone above the empty Paste box,
+    /// with no sentence (`../libs/paste/cases/the-wait.json`). The screen's slide out is left to end before anything is
+    /// asked.
     @MainActor func testAClaimedLinkWithNoConnectionEndsOnTheFirstScreen() throws {
         try XCTSkipIf(largestText, "A Claimed link's refusals are left out of the largest text size pass")
         let app = XCUIApplication()
         app.launch()
         handClaimedLink(try XCTUnwrap(URL(string: "https://boppin.de/s/NoAnswer")), to: app)
         Thread.sleep(forTimeInterval: 3)
-        let said = app.staticTexts["No connection. Check that you're online, then try again."]
-        XCTAssertTrue(said.appears(within: answered), "no \"No connection\" for a read with no answer")
-        XCTAssertFirstScreen(app, under: said)
-        XCTAssertTrue(app.buttons["Try again"].exists, "no Try again with no connection")
+        let tryAgain = app.buttons["Try again"]
+        XCTAssertTrue(tryAgain.appears(within: answered), "no Try again for a read with no answer")
+        XCTAssertFirstScreen(app, under: tryAgain)
+        XCTAssertFalse(app.staticTexts["refusal"].exists, "a sentence with Try again where no answer came")
         capture("claimed-link-refused-no-connection", of: app)
     }
 

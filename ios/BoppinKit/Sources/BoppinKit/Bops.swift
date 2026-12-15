@@ -124,6 +124,12 @@ public struct Refusal: Decodable, Equatable, Hashable, Sendable {
     public static let noConnection = Refusal(code: "noConnection", canRetry: true)
     /// An answer that isn't boppin's JSON, such as a bot challenge's page, counts as a music app not answering (#53).
     public static let notBoppinsAnswer = Refusal(code: "musicAppNotAnswering", canRetry: true)
+
+    /// No answer at all (`noConnection`): it ends a wait as a refusal does, but with no sentence, Try again alone
+    /// (`../libs/paste/cases/the-wait.json`).
+    public var isNoAnswer: Bool {
+        code == Self.noConnection.code
+    }
 }
 
 public enum PasteOutcome: Equatable, Sendable {
