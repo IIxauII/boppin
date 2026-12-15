@@ -849,23 +849,6 @@
         }
       }
     },
-    "savedMusicAppKept" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kept on this device only. Your browser keeps its own choice."
-          }
-        }
-      }
-    },
     "searchIn" : {
       "comment" : "%1$@ is {musicApp}.",
       "extractionState" : "manual",

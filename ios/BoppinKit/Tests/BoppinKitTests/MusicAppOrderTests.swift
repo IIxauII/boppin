@@ -4,6 +4,7 @@ import Testing
 
 private struct OrderRuleCases: Decodable {
     struct Case: Decodable {
+        let builds: [String]
         let savedMusicApp: String?
         let workerOrder: [String]
         let shown: Int
@@ -20,7 +21,7 @@ private func link(_ id: String) -> MusicAppLink {
 
 @Test func theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay() throws {
     let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-first.json")
-    let rules = try JSONDecoder().decode(OrderRuleCases.self, from: Data(contentsOf: file)).cases
+    let rules = try JSONDecoder().decode(OrderRuleCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
     #expect(rules.count >= 11)
     for rule in rules {
         let order = MusicAppOrder(rule.workerOrder.map(link), shown: rule.shown, saved: rule.savedMusicApp)

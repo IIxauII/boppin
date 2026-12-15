@@ -15,6 +15,35 @@ public struct Bop: Decodable, Equatable, Hashable, Sendable {
     public internal(set) var musicApps: [MusicAppLink]
 }
 
+// In an extension, so the memberwise initializer stays.
+extension Bop {
+    private enum CodingKeys: String, CodingKey {
+        case id, shortLink, title, artist, album, cover, shown, musicApps
+    }
+
+    /// One unreadable link or cover costs that link or cover alone (`../libs/bop/cases/reading-a-bop.json`): a link a
+    /// newer Worker writes differently still leaves the bop and its other links.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        shortLink = try container.decode(URL.self, forKey: .shortLink)
+        title = try container.decode(String.self, forKey: .title)
+        artist = try container.decode(String.self, forKey: .artist)
+        album = try container.decodeIfPresent(String.self, forKey: .album)
+        cover = try? container.decodeIfPresent(URL.self, forKey: .cover)
+        shown = try container.decode(Int.self, forKey: .shown)
+        musicApps = try container.decode([LinkOrNot].self, forKey: .musicApps).compactMap(\.link)
+    }
+
+    private struct LinkOrNot: Decodable {
+        let link: MusicAppLink?
+
+        init(from decoder: any Decoder) throws {
+            link = try? MusicAppLink(from: decoder)
+        }
+    }
+}
+
 /// A music app's link on a bop. `id` is a String, not a closed list, so a music app a newer Worker adds still shows.
 public struct MusicAppLink: Decodable, Equatable, Hashable, Sendable {
     public let id: String
@@ -169,6 +198,11 @@ public struct MusicApps: Decodable, Equatable, Sendable {
     /// How many of `musicApps` a Bop page shows before More apps.
     public let shown: Int
     public let musicApps: [MusicApp]
+
+    public init(shown: Int, musicApps: [MusicApp]) {
+        self.shown = shown
+        self.musicApps = musicApps
+    }
 }
 
 /// A music app a bop can open in. `id` is a String, not a closed list, as `MusicAppLink`'s.

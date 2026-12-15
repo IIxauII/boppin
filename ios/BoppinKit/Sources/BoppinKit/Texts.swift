@@ -46,7 +46,6 @@ public enum Texts {
     public static var settings: LocalizedStringResource { text("settings") }
     public static var changeMenuLabel: LocalizedStringResource { text("changeMenuLabel") }
     public static var askEachTime: LocalizedStringResource { text("askEachTime") }
-    public static var savedMusicAppKept: LocalizedStringResource { text("savedMusicAppKept") }
     public static var sourceCode: LocalizedStringResource { text("sourceCode") }
     public static var version: LocalizedStringResource { text("version") }
     public static var howToShare: LocalizedStringResource { text("howToShare") }

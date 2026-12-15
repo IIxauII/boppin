@@ -60,25 +60,35 @@ private struct ClaimFile: Decodable {
 
 private struct AutoOpenCases: Decodable {
     struct Case: Decodable {
+        let builds: [String]
         let savedMusicApp: String?
         let who: String
         let linkFor: String
         let link: String
         let foundAtS: Double
+        let away: Away?
         let then: String
+    }
+
+    struct Away: Decodable {
+        let leftAtS: Double
+        let backAtS: Double
     }
 
     let cases: [Case]
 }
 
+/// `foundAtS` is when the page takes the link, on coming back too: leaving boppin cancels nothing
+/// (`aRealLinkTakenOnComingBackWithin10sIsAutoOpened`).
 @Test func autoOpenFollowsTheRuleCases() throws {
     let file = Answers.libs.appending(path: "bop/cases/auto-open.json")
-    let cases = try JSONDecoder().decode(AutoOpenCases.self, from: Data(contentsOf: file)).cases
-    #expect(cases.count >= 10)
+    let cases = try JSONDecoder().decode(AutoOpenCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count >= 17)
     for rule in cases {
         let link = MusicAppLink(id: rule.linkFor, name: rule.linkFor, url: URL(string: "https://example.com/\(rule.link)")!, real: rule.link == "real")
         let opens = AutoOpen.opens(link, foundAt: rule.foundAtS, savedMusicApp: rule.savedMusicApp, maker: rule.who == "Maker")
-        #expect(opens == (rule.then == "auto-open"), "\(rule.who), saved \(rule.savedMusicApp ?? "none"), \(rule.link) link for \(rule.linkFor) at \(rule.foundAtS) s")
+        let away = rule.away.map { ", away \($0.leftAtS) to \($0.backAtS) s" } ?? ""
+        #expect(opens == (rule.then == "auto-open"), "\(rule.who), saved \(rule.savedMusicApp ?? "none"), \(rule.link) link for \(rule.linkFor) at \(rule.foundAtS) s\(away)")
     }
 }
 
@@ -235,6 +245,29 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
     await page.listen()
     #expect(opened.urls.isEmpty)
     #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
+}
+
+/// The socket closed while the person was away: the read on coming back finds Apple Music's real link, taken then.
+@MainActor @Test func aRealLinkTakenOnComingBackWithin10sIsAutoOpened() async throws {
+    let reads = Mutex(0)
+    let (_, looking) = try Answers.answer("\(read)/starts-recheck.json")
+    let (_, found) = try Answers.answer("\(read)/known-bop.json")
+    let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+        let first = reads.withLock { count in
+            count += 1
+            return count == 1
+        }
+        return (first ? looking : found, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+    let (opening, opened) = try claimedLink("", saved: "apple", api: api, at: 7)
+    await firstScreen().open(opening)
+    let page = try bopPage(of: opening)
+    await page.listen()
+    #expect(opened.urls.isEmpty)
+    page.wentAway()
+    await page.cameBack()
+    #expect(reads.withLock { $0 } == 2)
+    #expect(opened.urls == [URL(string: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421")!])
 }
 
 /// The screen closes and the first screen's note says why, with what to paste instead, as every refusal there does.

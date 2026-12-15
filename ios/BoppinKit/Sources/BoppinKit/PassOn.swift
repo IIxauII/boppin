@@ -15,9 +15,9 @@ public struct PassOn: Equatable, Sendable {
     /// What Copy puts on the clipboard.
     public var clipboardText: String { link.absoluteString }
 
-    /// A share sheet's header naming the song, the Bop page's and the Second share sheet's alike. The system cuts a
-    /// long one off.
-    static func header(title: String, artist: String) -> String {
-        "\(title) · \(artist)"
+    /// The song in one line (`../libs/bop/cases/song-line.json`): a share sheet's header, the Bop page's and the
+    /// Second share sheet's alike. The system cuts a long one off.
+    public static func header(title: String, artist: String) -> String {
+        artist.isEmpty ? title : "\(title) – \(artist)"
     }
 }

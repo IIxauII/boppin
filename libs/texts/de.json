@@ -70,7 +70,6 @@
   "expanded": { "builds": ["ios", "android"], "text": "Ausgeklappt" },
   "collapsed": { "builds": ["ios", "android"], "text": "Eingeklappt" },
   "settings": { "builds": ["website", "ios", "android"], "text": "Einstellungen" },
-  "savedMusicAppKept": { "builds": ["ios", "android"], "text": "Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl." },
   "sourceCode": { "builds": ["website", "ios", "android"], "text": "Quellcode" },
   "version": { "builds": ["ios", "android"], "text": "Version" },
   "howToShare": { "builds": ["ios", "android"], "text": "So teilst du" },
