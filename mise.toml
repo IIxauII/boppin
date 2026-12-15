@@ -6,7 +6,7 @@ monorepo_root = true
 min_version = "2026.12.1"
 
 [monorepo]
-config_roots = ["worker", "website", "tools", "libs/catalog", "libs/bop", "libs/paste", "libs/texts"]
+config_roots = ["worker", "website", "tools", "libs/catalog", "libs/look", "libs/bop", "libs/paste", "libs/texts"]
 # A Markdown file selects no project for `--affected`, even beside code: no build, test or script reads one.
 # Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
 # of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
@@ -41,7 +41,7 @@ run = "pnpm install --frozen-lockfile"
 # and this one has to run where no Xcode or Android SDK is installed.
 [tasks.check]
 description = "Every Node folder's check: the local gate before a PR"
-depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
+depends = ["//worker:check", "//website:check", "//libs/catalog:check", "//libs/look:check", "//libs/bop:check", "//libs/paste:check", "//libs/texts:check", "//tools:check"]
 
 # Needs `mise run browsers` once. Not a `depends` on the website's task: that would drop what follows `--`,
 # such as `-g "<words of a check's name>"` to run one check alone.

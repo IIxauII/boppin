@@ -3,6 +3,7 @@ packages:
   - website
   - tools
   - libs/catalog
+  - libs/look
   - libs/bop
   - libs/paste
   - libs/texts
