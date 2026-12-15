@@ -5,66 +5,49 @@ import Testing
 
 // MARK: Which addresses are claimed
 
-@Test(arguments: [
-    ("https://boppin.de/s/Ab3dE9xZ", "Ab3dE9xZ"),
-    ("https://boppin.de/s/Ab3dE9xZ?utm_source=chat", "Ab3dE9xZ"),
-    ("https://BOPPIN.DE/s/Ab3dE9xZ", "Ab3dE9xZ"),
-])
-func aBopsShortLinkIsClaimed(address: String, id: String) throws {
-    #expect(ClaimedLink(try #require(URL(string: address)))?.id == id)
+private struct AddressCases: Decodable {
+    struct Case: Decodable {
+        let builds: [String]
+        let address: String
+        let kind: String
+
+        enum CodingKeys: String, CodingKey {
+            case builds, address, kind = "is"
+        }
+    }
+
+    let cases: [Case]
 }
 
-/// As `../worker/test/apple-claim.test.ts` leaves them out, and what the claim file never names.
-@Test(arguments: [
-    "https://boppin.de/s/Ab3dE9xZ?music-app=spotify",
-    "https://boppin.de/s/Ab3dE9xZ?made=1",
-    "https://boppin.de/s/Ab3dE9xZ?show=1",
-    "https://boppin.de/s/Ab3dE9xZ?show=1&saved=spotify",
-    "https://boppin.de/s/Ab3dE9xZ/live",
-    "https://boppin.de/s/Ab3dE9xZ/links",
-    "https://boppin.de/s/Ab3dE9xZ/",
-    "https://boppin.de/s/Ab3dE9x",
-    "https://boppin.de/s/Ab3dE9xZ1",
-    "https://boppin.de/",
-    "https://boppin.de/change?music-app=spotify",
-    "https://www.boppin.de/s/Ab3dE9xZ",
-    "http://boppin.de/s/Ab3dE9xZ",
-    "https://example.com/s/Ab3dE9xZ",
-])
-func whatTheBrowserKeepsIsNotClaimed(address: String) throws {
-    #expect(ClaimedLink(try #require(URL(string: address))) == nil)
+/// What the boppin app makes of an address iOS hands it. Apple's claim file is held against the same cases by
+/// `../worker/test/apple-claim.test.ts`.
+@Test func boppinLinkAddressesFollowTheRuleCases() throws {
+    let file = Answers.libs.appending(path: "bop/cases/boppin-link-addresses.json")
+    let cases = try JSONDecoder().decode(AddressCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count > 20)
+    for rule in cases {
+        let link = ClaimedLink(try #require(URL(string: rule.address)))
+        let read = link.map { $0.browserOnly ? "opened without Auto-open" : "claimed" } ?? "left to the browser"
+        #expect(read == rule.kind, "\(rule.address)")
+    }
+}
+
+@Test func aBopsShortLinkIsReadWithItsShareID() throws {
+    #expect(ClaimedLink(try #require(URL(string: "https://boppin.de/s/Ab3dE9xZ?utm_source=chat")))?.id == "Ab3dE9xZ")
 }
 
 private struct ClaimFile: Decodable {
     struct AppLinks: Decodable { let details: [Detail] }
-    struct Detail: Decodable { let appIDs: [String]; let components: [Component] }
-    struct Component: Decodable, Equatable {
-        let path: String
-        let query: [String: String]?
-        let exclude: Bool?
-
-        enum CodingKeys: String, CodingKey {
-            case path = "/", query = "?", exclude
-        }
-    }
+    struct Detail: Decodable { let appIDs: [String] }
 
     let applinks: AppLinks
 }
 
-/// `ClaimedLink` is written for these components: a change to the claim file fails here until the rule follows it.
-@Test func theRuleIsTheClaimFiles() throws {
-    let repo = Answers.libs.deletingLastPathComponent()
-    let file = repo.appending(path: "website/public/.well-known/apple-app-site-association")
+/// Its paths and query items are written by `mise run //libs/bop:addresses`, as `BoppinLinkAddresses` is.
+@Test func theClaimFileNamesTheBoppinApp() throws {
+    let file = Answers.libs.deletingLastPathComponent().appending(path: "website/public/.well-known/apple-app-site-association")
     let claim = try JSONDecoder().decode(ClaimFile.self, from: Data(contentsOf: file))
     #expect(claim.applinks.details.map(\.appIDs) == [["UH6472V43Q.boppin"]])
-    #expect(claim.applinks.details.flatMap(\.components) == [
-        .init(path: "/s/*/live", query: nil, exclude: true),
-        .init(path: "/s/*/links", query: nil, exclude: true),
-        .init(path: "/s/*", query: ["music-app": "?*"], exclude: true),
-        .init(path: "/s/*", query: ["made": "?*"], exclude: true),
-        .init(path: "/s/*", query: ["show": "?*"], exclude: true),
-        .init(path: "/s/????????", query: nil, exclude: nil),
-    ])
 }
 
 @Test func theBoppinAppClaimsBoppinDe() throws {
@@ -174,13 +157,14 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
 @MainActor private func claimedLink(
     _ answer: String,
     saved: String?,
+    address: String = "https://boppin.de/s/Ab3dE9xZ",
     api: BoppinAPI? = nil,
     messages: [String] = [],
     at seconds: Double = 1
 ) throws -> (opening: ClaimedLinkOpening, opened: Opened) {
     let opened = Opened()
     let opening = ClaimedLinkOpening(
-        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        ClaimedLink(URL(string: address)!)!,
         savedMusicApp: saved.map { MusicApp(id: $0, name: $0.capitalized) },
         api: try api ?? Answers.api(answering: "\(read)/\(answer).json"),
         socket: socket(messages),
@@ -212,6 +196,16 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
 
 @MainActor @Test func withNoSavedMusicAppTheBopPageShows() async throws {
     let (opening, opened) = try claimedLink("known-bop", saved: nil)
+    await firstScreen().open(opening)
+    #expect(opened.urls.isEmpty)
+    _ = try bopPage(of: opening)
+}
+
+/// Apple's claim takes an item repeated with an empty value: the boppin app opens it as boppin.de does, with no Auto-open.
+@MainActor @Test func aBrowserOnlyLinkShowsTheBopPageWithNoAutoOpen() async throws {
+    let (opening, opened) = try claimedLink("known-bop", saved: "deezer", address: "https://boppin.de/s/Ab3dE9xZ?made=&made=1")
+    #expect(opening.link.browserOnly)
+    #expect(opening.savedMusicApp == nil)
     await firstScreen().open(opening)
     #expect(opened.urls.isEmpty)
     _ = try bopPage(of: opening)
