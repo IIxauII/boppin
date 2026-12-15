@@ -30,6 +30,7 @@
     <string name="close">Close</string>
     <string name="takingAWhile">A music app is taking a while.</string>
     <string name="boppinTakingAWhile">boppin is taking a while.</string>
+    <string name="openInBoppinTitle">Open in boppin</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openingIn">Opening in %1$s</string>
     <!-- %1$s is {musicApps}. -->
@@ -65,10 +66,13 @@
     <string name="savedMusicAppKept">Kept on this device only. Your browser keeps its own choice.</string>
     <string name="sourceCode">Source code</string>
     <string name="version">Version</string>
+    <string name="musicAppsListLabel">Music apps</string>
     <string name="howToShare">How to share</string>
     <string name="howToShareTapShare">In your music app, tap Share.</string>
     <string name="howToShareTapMore">If it opens its own share screen, tap More there.</string>
     <string name="howToShareTapBoppin">Tap boppin, and send the link it gives you.</string>
+    <!-- %1$s is {open}. -->
+    <string name="howToShareOpenInBoppin">To see the song in boppin first, tap %1$s.</string>
     <string name="next">Next</string>
     <string name="done">Done</string>
     <string name="whereLinksOpen">Where should boppin links open?</string>

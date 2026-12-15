@@ -2,16 +2,19 @@ package de.boppin
 
 import android.content.pm.ApplicationInfo
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.fail
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import org.xmlpull.v1.XmlPullParser
 
 private val deezer = MusicApp("deezer", "Deezer")
 private val tidal = MusicApp("tidal", "Tidal")
@@ -60,27 +63,29 @@ class SavedMusicAppTest {
         assertNull(started().musicApp.value)
     }
 
+    /** Android's own backup may keep the Saved music app and what the first open asked, and carry them to a new phone. */
     @Test
-    fun theBoppinAppIsNeverBackedUp() {
-        assertEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+    fun theBoppinAppMayBeBackedUp() {
+        assertNotEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
     }
 
-    /** Android 12 and up read these rules, not `allowBackup` alone, for a transfer to a new phone. */
     @Test
-    fun noneOfTheBoppinAppsDataIsBackedUpOrMovedToANewPhone() {
-        val parser = app.resources.getXml(R.xml.data_extraction_rules)
-        val excluded = mutableMapOf<String, MutableSet<String>>()
-        var section = ""
-        while (parser.next() != XmlPullParser.END_DOCUMENT) {
-            if (parser.eventType != XmlPullParser.START_TAG) continue
-            when (parser.name) {
-                "cloud-backup", "device-transfer" -> section = parser.name
-                "exclude" -> if (parser.getAttributeValue(null, "path") == ".") excluded.getOrPut(section) { mutableSetOf() } += parser.getAttributeValue(null, "domain")
-                "include" -> fail("$section includes ${parser.getAttributeValue(null, "domain")}")
-            }
+    fun theSavedMusicAppCountsOnlyWhileTheWorkersListHoldsItAsTheRuleCasesSay() {
+        val cases = RuleCases.android("catalog/cases/saved-music-app-listed.json")
+        assertTrue(cases.size >= 7)
+        for (case in cases) {
+            val saved = case.getValue("savedMusicApp").jsonPrimitive.contentOrNull?.let { MusicApp(it, it) }
+            val listed = (case.getValue("list") as? JsonArray)?.let { ids -> MusicApps(5, ids.map { MusicApp(it.jsonPrimitive.content, it.jsonPrimitive.content) }) }
+            assertEquals(case.toString(), case.getValue("counts").jsonPrimitive.contentOrNull, SavedMusicApp.counts(saved, listed)?.id)
         }
-        val every = setOf("root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref")
-        assertEquals(mapOf("cloud-backup" to every, "device-transfer" to every), excluded)
+    }
+
+    /** One the list no longer holds stays stored, so it counts again once the list holds it again. */
+    @Test
+    fun aSavedMusicAppTheListNoLongerHoldsStaysStored() {
+        started().save(deezer)
+        assertNull(SavedMusicApp.counts(started().musicApp.value, MusicApps(5, listOf(tidal))))
+        assertEquals(deezer, started().musicApp.value)
     }
 
     /** Whatever the requests to the Worker carry, the Saved music app is not in them. */

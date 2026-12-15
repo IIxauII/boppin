@@ -47,13 +47,23 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A Claimed link, read as Android handed it over; anything else, such as the launcher's, opens nothing. Nor does the
-     * link a task was started with when Recents starts it again, as Android 11 and lower do after Back left it.
+     * A Claimed link, read as Android handed it over, or what a share sheet's Open in boppin handed over, taken as a
+     * paste; anything else, such as the launcher's, opens nothing. Nor does what a task was started with when Recents
+     * starts it again, as Android 11 and lower do after Back left it.
      */
     private fun open(intent: Intent) {
-        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val link = intent.dataString?.let(ClaimedLink::of) ?: return
-        pasteBox.box.open(link, settings.saved.musicApp.value)
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        when (intent.action) {
+            Intent.ACTION_VIEW -> {
+                val link = intent.dataString?.let(ClaimedLink::of) ?: return
+                pasteBox.box.open(link, settings.savedMusicApp())
+            }
+            Intent.ACTION_SEND -> {
+                // An empty share, or one longer than a paste may be, opens the boppin app as by itself, as on iOS.
+                val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                if (shared != null && ShareEntry.takes(shared)) pasteBox.box.arrived(shared)
+            }
+        }
     }
 
     /**
@@ -67,6 +77,7 @@ class MainActivity : ComponentActivity() {
     // When boppin comes back from a music app opened on a Bop page, "next time?" may be asked (`FirstOpen`).
     override fun onStart() {
         super.onStart()
+        pasteBox.inSight.value = true
         settings.firstOpen.cameBack()
     }
 
@@ -75,6 +86,6 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         settings.firstOpen.wentAway()
-        pasteBox.box.leftBoppin()
+        pasteBox.inSight.value = false
     }
 }
