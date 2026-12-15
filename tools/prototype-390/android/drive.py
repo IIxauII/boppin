@@ -71,12 +71,33 @@ def welcome(c):
     for i in range(12):
         nodes = c.look(f"3-welcome-{i}")
         c.picture(f"3-welcome-{i}")
-        node = next((n for n in (find(nodes, w) for w in (r"^OK$", r"(?i)^(not now|skip|no thanks|maybe later)$", r"(?i)^(continue|save and continue|start browsing|save and start browsing|get started|done|close|got it)$")) if n), None)
+        node = next((n for n in (find(nodes, w) for w in (r"^OK$", r"(?i)^(not now|skip|no thanks|maybe later|cancel)$", r"(?i)^(continue|save and continue|start browsing|save and start browsing|get started|done|close|got it)$")) if n), None)
         c.facts.setdefault("welcome", []).append(label(node) if node else [label(n)[:40] for n in nodes if label(n) and "systemui" not in n["pkg"]][:12])
         if not node:
             return
         tap(node)
         time.sleep(2.5)
+
+
+def diagnose(name):
+    """What Firefox itself holds of the extension, and what its console says about it."""
+    with Case(name) as c:
+        firefox = Marionette(30)
+        firefox.send("WebDriver:NewSession", {})
+        try:
+            firefox.send("Marionette:SetContext", {"value": "chrome"})
+            c.facts["firefox"] = firefox.send("WebDriver:ExecuteScript", {"args": [], "script": """
+              const p = WebExtensionPolicy.getByID("prototype390@boppin.test");
+              const page = Services.io.newURI("http://10.0.2.2/track/1?c=x");
+              return {
+                active: p?.active, root: p?.extension?.rootURI?.spec, origins: p?.allowedOrigins.patterns.map((x) => x.pattern),
+                scripts: p?.contentScripts.map((s) => ({ matches: s.matches.patterns.map((x) => x.pattern), js: [...s.jsPaths], hit: s.matchesURI(page) })),
+                said: Services.console.getMessageArray().map(String).filter((m) => /boppin|moz-extension|10\\.0\\.2\\.2|content\\.js|xpi/.test(m)).slice(-40).map((m) => m.slice(0, 400)),
+              };"""})
+        except Exception as wrong:
+            c.facts["firefox"] = str(wrong)
+        firefox.send("WebDriver:DeleteSession")
+        firefox.socket.close()
 
 
 def setup():
@@ -91,7 +112,7 @@ def setup():
         print(sh("pm set-app-links --package de.standin 2 example.com"), sh("pm get-app-links de.standin"))
     print(sh(f"cmd role add-role-holder android.app.role.BROWSER {FIREFOX} 0"), sh("cmd role get-role-holders android.app.role.BROWSER"))
     config = OUT / "config.yaml"
-    config.write_text("args:\n  - --marionette\n  - -remote-allow-system-access\nprefs:\n  marionette.port: 2828\n  remote.prefs.recommended: false\n")
+    config.write_text("args:\n  - --marionette\n  - -remote-allow-system-access\nenv:\n  MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: 1\nprefs:\n  marionette.port: 2828\n  remote.prefs.recommended: false\n")
     run(["adb", "push", str(config), f"/data/local/tmp/{FIREFOX}-geckoview-config.yaml"])
     print(sh(f"am set-debug-app --persistent {FIREFOX}"))
     print(sh(f"am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d {SENDER}/ready -p {FIREFOX}"))
@@ -102,7 +123,9 @@ def setup():
         firefox = Marionette()
         session = firefox.send("WebDriver:NewSession", {})
         c.facts["browser"] = session["capabilities"].get("browserVersion")
-        c.facts["added"] = firefox.send("Addon:Install", {"addon": base64.b64encode(XPI.read_bytes()).decode(), "temporary": True})
+        run(["adb", "push", str(XPI), "/data/local/tmp/boppin.xpi"])
+        sh("chmod 644 /data/local/tmp/boppin.xpi")
+        c.facts["added"] = firefox.send("Addon:Install", {"path": "/data/local/tmp/boppin.xpi", "temporary": True})
         time.sleep(4)
         c.picture("2-added")
         c.look("2-added")
@@ -223,6 +246,7 @@ def settings_screen():
 setup()
 case("none", "/track/1")
 case("known-start", "/track/1", known("known-start"), answers=[OPEN])
+diagnose("diagnosed")
 case("known-start-cancel", "/track/1", known("known-start-cancel"), answers=[CANCEL])
 case("known-load", "/track/1", known("known-load", at="load"), answers=[OPEN])
 case("own-start", "/track/1", {"how": "own", "wait": 1500}, answers=[OPEN], wait=9)
