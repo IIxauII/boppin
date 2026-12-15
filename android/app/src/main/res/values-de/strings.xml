@@ -6,7 +6,6 @@
     <string name="changeMenuLabel">Links öffnen in</string>
     <string name="askEachTime">Jedes Mal fragen</string>
     <string name="emptyPasteBox">Noch nichts zum Umwandeln.</string>
-    <string name="pasteTooLong">Das ist zu lang für einen Songlink.</string>
     <string name="notALink">Das sieht nicht nach einem Link aus.</string>
     <string name="unknownSite">boppin kennt diese Website nicht.</string>
     <!-- %1$s is {musicApp}. -->

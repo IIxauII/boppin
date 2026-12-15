@@ -1,7 +1,7 @@
 // Turns en.json and de.json into each build's texts. Plain JavaScript, not TypeScript, so it runs
 // on Node alone and the folder needs no Node types.
 //
-//   node generate.mjs            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources and both stores' fastlane/metadata/
+//   node generate.mjs            write generated/, the iOS String Catalog, the iOS actions' InfoPlist.strings, Android's string resources, each app's table of refusals and both stores' fastlane/metadata/
 //   node generate.mjs --check    write them, and fail if that changed a file
 
 import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
@@ -66,8 +66,13 @@ const BUILDS = {
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
   listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
-  ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts) }) },
-  android: { write: (texts, paths) => Object.fromEntries(LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)])) },
+  ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts), ...swiftRefusals(texts, paths.iosRefusals) }) },
+  android: {
+    write: (texts, paths) => ({
+      ...Object.fromEntries(LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)])),
+      ...kotlinRefusals(texts, paths.androidRefusals),
+    }),
+  },
   ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
   ...Object.fromEntries(Object.entries(INFO_PLISTS).map(([build, plist]) => [build, { write: (texts, paths) => infoPlistStrings(plist, texts, paths[build]) }])),
 };
@@ -75,9 +80,9 @@ const BUILDS = {
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
 
 /**
- * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`,
- * `androidResources`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink` and `iosOpen`. `to` and
- * the String Catalog are the script's alone, and so are each language's `strings.xml`, each store
+ * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `iosRefusals`,
+ * `androidResources`, `androidRefusals`, `appStore`, `googlePlay` and each action's folder, as `iosShareLink` and
+ * `iosOpen`. `to`, the String Catalog and the refusal tables are the script's alone, and so are each language's `strings.xml`, each store
  * field's file and each action's `InfoPlist.strings`: any other file of theirs is removed, so is the
  * file of a build no text names. Returns the paths it changed, added or
  * removed.
@@ -117,7 +122,7 @@ function owned(paths) {
   );
   const strings = LANGUAGES.map((language) => stringsFile(paths.androidResources, language));
   const plists = Object.keys(INFO_PLISTS).flatMap((build) => LANGUAGES.map((language) => infoPlistStringsFile(paths[build], language)));
-  return [paths.to, paths.stringCatalog, ...strings, ...fields, ...plists];
+  return [paths.to, paths.stringCatalog, paths.iosRefusals, paths.androidRefusals, ...strings, ...fields, ...plists];
 }
 
 /** Every file at or under the paths, once each. */
@@ -133,7 +138,7 @@ async function filesIn(paths) {
 }
 
 /**
- * Every text in en.json's order: `{ key, builds, values, text: { en, de } }`. Throws one error that
+ * Every text in en.json's order: `{ key, builds, refusal, values, text: { en, de } }`. Throws one error that
  * lists every problem in the files.
  */
 async function read(from) {
@@ -154,6 +159,7 @@ async function read(from) {
     texts.push({
       key,
       builds: files[first][key].builds,
+      refusal: files[first][key].refusal === true,
       values: valuesIn(files[first][key].text),
       text: Object.fromEntries(LANGUAGES.map((language) => [language, files[language][key].text])),
     });
@@ -168,7 +174,7 @@ function problemsWith(key, entries) {
   const missing = LANGUAGES.filter((language) => entries[language] === undefined);
   if (missing.length > 0) return [`missing in ${missing.map((language) => `${language}.json`).join(" and ")}`];
   const malformed = LANGUAGES.filter((language) => !isEntry(entries[language]));
-  if (malformed.length > 0) return malformed.map((language) => `not { "builds": [...], "text": "..." } in ${language}.json`);
+  if (malformed.length > 0) return malformed.map((language) => `not { "builds": [...], "text": "..." } in ${language}.json, with an optional "refusal": true`);
 
   const problems = [];
   for (const language of LANGUAGES) {
@@ -187,6 +193,8 @@ function problemsWith(key, entries) {
   if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key)) problems.push("a word Java reserves, which can't name a string resource");
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
   if (new Set(builds).size > 1) problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
+  const refusalIn = LANGUAGES.filter((language) => entries[language].refusal === true);
+  if (refusalIn.length > 0 && refusalIn.length < LANGUAGES.length) problems.push(`a refusal in ${refusalIn.map((language) => `${language}.json`).join(" and ")} only`);
 
   const values = Object.fromEntries(LANGUAGES.map((language) => [language, valuesIn(entries[language].text)]));
   const lone = LANGUAGES.flatMap((language) => {
@@ -306,11 +314,11 @@ function escapeAndroid(text) {
     .replaceAll("<", "&lt;");
 }
 
+/** A refusal is marked `"refusal": true`: the code a refusal is answered with, and the name of its text. */
 function isEntry(entry) {
+  const keys = typeof entry === "object" && entry !== null ? Object.keys(entry).sort().join() : "";
   return (
-    typeof entry === "object" &&
-    entry !== null &&
-    Object.keys(entry).sort().join() === "builds,text" &&
+    (keys === "builds,text" || (keys === "builds,refusal,text" && entry.refusal === true)) &&
     Array.isArray(entry.builds) &&
     entry.builds.every((build) => typeof build === "string") &&
     typeof entry.text === "string"
@@ -383,6 +391,53 @@ function byXcodeOrder(a, b) {
   return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
+/**
+ * The refusals the iOS boppin app has a text for, by code, with the value names each text holds in the String
+ * Catalog's order. `Texts.says` picks a refusal's text by it; a code missing here is unknown to the app.
+ */
+function swiftRefusals(texts, path) {
+  const refusals = texts.filter(({ refusal }) => refusal);
+  if (refusals.length === 0) return {};
+  return {
+    [path]: [
+      "// Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.",
+      "",
+      "extension Texts {",
+      "    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.",
+      "    /// A code missing here is unknown to this boppin app.",
+      "    static let refusalValues: [String: [String]] = [",
+      ...refusals.map(({ key, values }) => `        ${JSON.stringify(key)}: [${values.map((name) => JSON.stringify(name)).join(", ")}],`),
+      "    ]",
+      "}",
+      "",
+    ].join("\n"),
+  };
+}
+
+/** The same for the Android boppin app, each code with its string resource. */
+function kotlinRefusals(texts, path) {
+  const refusals = texts.filter(({ refusal }) => refusal);
+  if (refusals.length === 0) return {};
+  const names = (values) => (values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`);
+  return {
+    [path]: [
+      "// Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.",
+      "",
+      "package de.boppin",
+      "",
+      "/**",
+      " * Each refusal's text and the value names it holds, in the string resource's order: sorted, as `%1$s`, `%2$s`. A code",
+      " * missing here is unknown to this boppin app.",
+      " */",
+      "internal val refusalTexts: Map<String, Pair<Int, List<String>>> =",
+      "    mapOf(",
+      ...refusals.map(({ key, values }) => `        ${JSON.stringify(key)} to (R.string.${key} to ${names(values)}),`),
+      "    )",
+      "",
+    ].join("\n"),
+  };
+}
+
 /** `Hi {name}!` as `"Hi " + values.name + "!"`. */
 function expression(text) {
   return text
@@ -401,7 +456,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       to: join(here, "generated"),
       // BoppinKit's, not the app's: the Share entry reads the same texts, and BoppinKit's tests can.
       stringCatalog: join(root, "ios/BoppinKit/Sources/BoppinKit/Localizable.xcstrings"),
+      iosRefusals: join(root, "ios/BoppinKit/Sources/BoppinKit/RefusalTexts.swift"),
       androidResources: join(root, "android/app/src/main/res"),
+      androidRefusals: join(root, "android/app/src/main/kotlin/de/boppin/RefusalTexts.kt"),
       // Where deliver and supply look by default, run from the app's folder.
       appStore: join(root, "ios/fastlane/metadata"),
       googlePlay: join(root, "android/fastlane/metadata/android"),

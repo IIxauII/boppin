@@ -35,6 +35,24 @@
           }
         }
       }
+    },
+    "tooLate" : {
+      "comment" : "%1$@ is {musicApp}, %2$@ is {song}.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu spät für %2$@ bei %1$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too late for %2$@ on %1$@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
