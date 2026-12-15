@@ -35,6 +35,14 @@ class ShareEntry(
         class HandOver(val secondShareSheet: Intent) : State
     }
 
+    companion object {
+        /**
+         * A share is taken only with text, and no longer than a paste: else it ends without a Share card or a message
+         * (`../libs/paste/cases/longest-paste.json`).
+         */
+        fun takes(text: String?): Boolean = !text.isNullOrBlank() && !PasteBoxRules.tooLong(text)
+    }
+
     private val current = MutableStateFlow<State>(State.Waiting(takingAWhile = false))
     val state: StateFlow<State> = current.asStateFlow()
 

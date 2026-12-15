@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.BreakIterator
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -46,7 +47,7 @@ class PasteBox(
 ) {
     companion object {
         /** After the last letter typed, before the words are asked for: boppin.de's. */
-        val PAUSE: Duration = 300.milliseconds
+        val PAUSE: Duration = Look.Times.suggestionsPause.milliseconds
     }
 
     sealed interface State {
@@ -70,9 +71,10 @@ class PasteBox(
 
         /**
          * The Maker, or the Receiver of a Claimed link (`maker` false), lands on the bop's Bop page; `looking` is true
-         * while a look for the bop runs.
+         * while a look for the bop runs. A picked Suggestion's cover (`picked`) stays the record's label until the Bop
+         * page is there.
          */
-        data class Made(val bop: Bop, val looking: Boolean, val maker: Boolean = true) : State
+        data class Made(val bop: Bop, val looking: Boolean, val maker: Boolean = true, val picked: String? = null) : State
     }
 
     /**
@@ -109,7 +111,10 @@ class PasteBox(
         data class Refused(val refusal: Refusal) : Note
     }
 
-    private class Asking(val words: String, val job: Job)
+    private class Asking(val words: String, val job: Job) {
+        /** Asked, past the pause. */
+        var sent = false
+    }
 
     /** Compose's state, not a flow: the text field reads it back in the same frame, or the keyboard's edits jump. */
     var text by text
@@ -159,13 +164,15 @@ class PasteBox(
     /**
      * A refusal goes once the box changes. A link that arrives pasted bops at once, a typed one gets its row
      * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3 letters
-     * (`../libs/paste/cases/song-search-letters.json`).
+     * (`../libs/paste/cases/song-search-letters.json`). Text longer than boppin takes stays in the box, and nothing
+     * else happens (`../libs/paste/cases/longest-paste.json`).
      */
     fun changed(new: String) {
         val old = text
         if (current.value is State.Waiting || old == new) return
         text = new
         if (current.value is State.Refused) current.value = State.Ready
+        if (PasteBoxRules.tooLong(new)) return show(Panel.None)
         val trimmed = new.trim()
         when (PasteBoxRules.onArrival(new, pasted = PasteBoxRules.arrivedPasted(old, new))) {
             PasteBoxRules.OnArrival.Bop -> bop(new)
@@ -194,7 +201,7 @@ class PasteBox(
 
     /** Return on the keyboard. A link bops; words are never pasted, only a Suggestion picked from them, so Return asks for them at once, or says what the box needs. */
     fun submit() {
-        if (current.value is State.Waiting) return
+        if (current.value is State.Waiting || PasteBoxRules.tooLong(text)) return
         val trimmed = text.trim()
         if (PasteBoxRules.isLink(trimmed)) return bop(text)
         val row = shown.value as? Panel.LinkRow
@@ -202,7 +209,13 @@ class PasteBox(
         val words = PasteBoxRules.songsAskedFor(text) ?: return show(Panel.Note(if (trimmed.isEmpty()) Note.EmptyBox else Note.KeepTyping))
         if (words == answeredWords) return
         show(Panel.Note(Note.Finding), keepAsking = words)
-        if (asking?.words != words) ask(words, Duration.ZERO)
+        // At once, as on boppin.de, unless these words are already asked for.
+        if (asking?.let { it.words == words && it.sent } != true) ask(words, Duration.ZERO)
+    }
+
+    /** The clear button (×): an empty box, and nothing under it. It shows only while no wait runs ([PasteBoxRules.showsClearButton]). */
+    fun clear() {
+        changed("")
     }
 
     /** A Suggestion: its link is pasted, its cover becomes the record's label, and the Maker lands on its Bop page. */
@@ -283,6 +296,7 @@ class PasteBox(
         val job =
             scope.launch(start = CoroutineStart.LAZY) {
                 if (after > Duration.ZERO) delay(after)
+                asking?.sent = true
                 val outcome = suggest(words)
                 if (!isActive) return@launch
                 asking = null
@@ -290,7 +304,8 @@ class PasteBox(
                     is SuggestionsOutcome.Songs -> show(if (outcome.songs.isEmpty()) Panel.Note(Note.NoneFound) else Panel.Songs(outcome.songs), answering = words)
                     SuggestionsOutcome.Link -> show(Panel.LinkRow(words, isrc = false))
                     SuggestionsOutcome.Isrc -> show(Panel.LinkRow(words, isrc = true))
-                    is SuggestionsOutcome.Refused -> show(Panel.Note(Note.Refused(outcome.refusal)))
+                    // No answer shows nothing: the words are asked for again at the next change.
+                    is SuggestionsOutcome.Refused -> show(if (outcome.refusal.isNoAnswer) Panel.None else Panel.Note(Note.Refused(outcome.refusal)))
                 }
             }
         asking = Asking(words, job)
@@ -318,7 +333,7 @@ class PasteBox(
             when (val outcome = Wait.answer({ current.value = start.copy(takingAWhile = true) }, ask)) {
                 is PasteOutcome.Made -> {
                     refused = null
-                    current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null)
+                    current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null, picked = start.cover)
                     autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
                     autoOpen?.found(outcome.bop, stored = true)
                     if (outcome.looking) listen(outcome.bop)
@@ -363,6 +378,14 @@ object PasteBoxRules {
     /** `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts. */
     const val MIN_LETTERS = 3
 
+    /** `LONGEST_PASTE` in ../libs/paste: the longest text boppin takes, in UTF-16 code units before any trimming. */
+    const val LONGEST_PASTE = 2048
+
+    fun tooLong(text: String): Boolean = text.length > LONGEST_PASTE
+
+    /** The clear button (×) shows once the box holds text, and never while a wait `held` the box. */
+    fun showsClearButton(text: String, held: Boolean): Boolean = text.isNotEmpty() && !held
+
     enum class OnArrival { Bop, LinkRow, IsrcRow, NoRow }
 
     // `LINK_PATTERN` in ../libs/paste/src/link-url.ts and `ISRC_PATTERN` in ../libs/paste/src/isrc.ts.
@@ -391,7 +414,8 @@ object PasteBoxRules {
 
     /**
      * Compose's text field tells no paste from typing, so the edit's shape does: typing puts in one character at a
-     * time, a paste more, even over a selection as long as itself.
+     * time, a paste more, even over a selection as long as itself (`../libs/paste/cases/typed-or-pasted.json`). A
+     * character is one as a person sees it, a grapheme cluster: one emoji is one, however many UTF-16 units it takes.
      */
     fun arrivedPasted(old: String, new: String): Boolean {
         val shorter = minOf(old.length, new.length)
@@ -399,7 +423,17 @@ object PasteBoxRules {
         while (same < shorter && old[same] == new[same]) same++
         var sameAtEnd = 0
         while (sameAtEnd < shorter - same && old[old.length - 1 - sameAtEnd] == new[new.length - 1 - sameAtEnd]) sameAtEnd++
-        return new.length - same - sameAtEnd > 1
+        val end = new.length - sameAtEnd
+        if (end <= same) return false
+        // From the start of the character the edit begins in, as part of an emoji can match the one before it.
+        val characters = BreakIterator.getCharacterInstance().apply { setText(new) }
+        var at = if (characters.isBoundary(same)) same else characters.preceding(same)
+        var count = 0
+        while (at in 0 until end) {
+            at = characters.following(at)
+            count++
+        }
+        return count > 1
     }
 
     // A bare host and path is not a link here: it goes as words, as on boppin.de.

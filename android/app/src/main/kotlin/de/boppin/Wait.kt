@@ -13,7 +13,7 @@ object Wait {
     val TAKING_A_WHILE: Duration = 2.seconds
 
     /** Into a wait, when it gives up: the boppin app's own clock, on top of the request's longer limit. */
-    val GIVE_UP: Duration = 15.seconds
+    val GIVE_UP: Duration = 10.seconds
 
     /** What the record tells a screen reader (#297): "bopping" from the start, the second line from 2 s in. */
     @StringRes
@@ -46,3 +46,9 @@ object Wait {
             makeBop().also { clock.cancel() }
         } ?: PasteOutcome.Refused(Refusal.musicAppNotAnswering)
 }
+
+/**
+ * No answer at all, as the boppin app's API gives it: no connection, or the request timed out. It shows Try again alone,
+ * with no sentence, and a screen reader is told Try again (`../libs/paste/cases/the-wait.json`, "no answer").
+ */
+val Refusal.isNoAnswer: Boolean get() = code == Refusal.noConnection.code

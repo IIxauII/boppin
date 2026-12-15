@@ -42,8 +42,16 @@ class PasteScreenLayoutTest {
         val boxTop = layout.boxBottom - PasteScreenLayout.BOX_HEIGHT
         assertTrue("the box's top crosses the record", layout.record.y < boxTop && boxTop < layout.record.y + layout.record.diameter)
         assertTrue("the record ends above the box's bottom", layout.record.y + layout.record.diameter < layout.boxBottom)
-        assertEquals(203.dp, layout.wordmarkCenter)
+        assertEquals(142.dp, layout.wordmarkCenter)
         assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
+    }
+
+    /** As on iOS: a tall screen and a short one keep the wordmark at the same height under the safe area's top. */
+    @Test
+    fun atRestTheWordmarkRestsAtAFixedHeightBelowTheSafeAreasTop() {
+        for (screen in listOf(phone, smallPhone, phoneOnItsSide, tabletOnItsSide)) {
+            assertEquals(screen.toString(), 142.dp, PasteScreenLayout(screen, keyboard = 0.dp).wordmarkCenter)
+        }
     }
 
     /** The keyboard has dropped and the box is at its rest; the record has risen to wait (`RecordFlight`). */
@@ -94,15 +102,34 @@ class PasteScreenLayoutTest {
         assertTrue(layout.room >= fiveSuggestions)
     }
 
-    /** Some keyboards keep a bar of suggested words up beside a hardware keyboard. It isn't a keyboard on the screen. */
+    /**
+     * Some keyboards keep a bar of suggested words up beside a hardware keyboard, which Android reports as the IME's
+     * height. It isn't a keyboard on the screen: nothing moves (#305).
+     */
     @Test
-    fun aHardwareKeyboardsBarLiftsTheBoxClearOfItAndLeavesTheWordmarkAtItsRest() {
-        val layout = PasteScreenLayout(phone, keyboard = 48.dp)
+    fun aHardwareKeyboardsBarMovesNothing() {
+        val layout = PasteScreenLayout(phone, keyboard = 48.dp, hardwareKeyboard = true)
         assertFalse(layout.keyboardUp)
         assertEquals(PasteScreenLayout.Wordmark.Rest, layout.wordmark)
-        assertEquals(203.dp, layout.wordmarkCenter)
-        assertEquals(56.dp, layout.boxPadding)
+        assertEquals(142.dp, layout.wordmarkCenter)
+        assertEquals(12.dp, layout.boxPadding)
+        assertEquals(827.dp - 64.dp - 8.dp, layout.suggestionsBottom)
         assertEquals(PasteScreenLayout(phone, keyboard = 0.dp).record, layout.record)
+    }
+
+    /** With a hardware keyboard attached, a person may still have the keyboard on the screen: the box rides it. */
+    @Test
+    fun withAHardwareKeyboardAKeyboardOnTheScreenStillCarriesTheBox() {
+        val layout = PasteScreenLayout(phone, keyboard = 280.dp, hardwareKeyboard = true)
+        assertTrue(layout.keyboardUp)
+        assertEquals(288.dp, layout.boxPadding)
+        assertEquals(PasteScreenLayout.Wordmark.TopRow, layout.wordmark)
+    }
+
+    /** Without a hardware keyboard, a keyboard on the screen that has only begun to rise carries the box clear of it. */
+    @Test
+    fun aKeyboardOnTheScreenCarriesTheBoxFromItsFirstFrames() {
+        assertEquals(56.dp, PasteScreenLayout(phone, keyboard = 48.dp).boxPadding)
     }
 
     @Test
@@ -119,8 +146,9 @@ class PasteScreenLayoutTest {
     @Test
     fun onTheSmallPhoneTheRecordShrinksToStayUnderTheWordmark() {
         val layout = PasteScreenLayout(smallPhone, keyboard = 0.dp)
-        assertRecord(x = 166.8.dp, y = 240.dp, diameter = 276.dp, layout.record)
-        assertEquals(136.dp, layout.wordmarkCenter)
+        assertRecord(x = 192.dp, y = 276.dp, diameter = 240.dp, layout.record)
+        assertEquals(142.dp, layout.wordmarkCenter)
+        assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
     }
 
     @Test
@@ -136,10 +164,6 @@ class PasteScreenLayoutTest {
         assertEquals(PasteScreenLayout.Wordmark.Rest, resting.wordmark)
     }
 
-    @Test
-    fun onItsSideAtRestTheWordmarkStaysClearOfTheTop() {
-        assertEquals(48.dp, PasteScreenLayout(phoneOnItsSide, keyboard = 0.dp).wordmarkCenter)
-    }
 
     @Test
     fun aTabletOnItsSideKeepsItsTopRowWhileTheKeyboardIsUp() {

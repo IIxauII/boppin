@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -47,7 +44,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /**
  * The Share card: boppin's own small card at the bottom of the screen, over the music app dimmed behind it, while the
@@ -57,26 +53,27 @@ import androidx.compose.ui.unit.sp
  */
 @Composable
 fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
+    val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.25f))
+                .background(colours.scrim)
                 // Before the tap, so it clears the tap's semantics too: Close and Back say the same to a screen reader.
                 .clearAndSetSemantics {}
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close),
         )
-        val shape = RoundedCornerShape(CORNER)
+        val shape = RoundedCornerShape(Look.Measures.shareCardCorner)
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(10.dp)
-                .widthIn(max = 520.dp)
+                .padding(Look.Measures.shareCardMargin)
+                .widthIn(max = Look.Measures.shareCardMost)
                 .fillMaxWidth()
-                .shadow(20.dp, shape)
+                .shadow(Look.Measures.shareCardShadow, shape)
                 // In dark, the grey of boppin.de's sleeve, so the card stands off the dimmed music app.
-                .background(if (isSystemInDarkTheme()) BoppinColors.sleeve else MaterialTheme.colorScheme.background, shape)
+                .paperGrain(ground = colours.shareCardGround, shape = shape)
                 // Scrolls at the largest text sizes, where a long reason and its buttons outgrow the screen.
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -90,57 +87,84 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) 
     }
 }
 
-private val CORNER = 28.dp
-
 @Composable
 private fun Waiting(says: String?, close: () -> Unit) {
+    val colours = Look.Colours.current
     Row(
-        Modifier.fillMaxWidth().padding(start = 22.dp, top = 20.dp, end = 16.dp, bottom = 20.dp),
+        Modifier.fillMaxWidth().padding(
+            start = Look.Measures.shareCardPaddingLeading,
+            top = Look.Measures.shareCardPaddingTop,
+            end = Look.Measures.shareCardPaddingTrailing,
+            bottom = Look.Measures.shareCardPaddingBottom,
+        ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TurningRecord(Modifier.size(56.dp), waiting = true, tellsTheWait = true, says = says, tappable = false)
+        TurningRecord(Modifier.size(Look.Measures.shareCardRecord), waiting = true, tellsTheWait = true, says = says, tappable = false)
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = close,
-            modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f), CircleShape),
+            modifier = Modifier.size(Look.Measures.shareCardClose).background(colours.shareCardClose, CircleShape),
         ) {
-            Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.close), tint = MaterialTheme.colorScheme.onBackground)
+            Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = stringResource(R.string.close),
+                tint = colours.fg,
+                modifier = Modifier.size(Look.Measures.shareCardCloseGlyph),
+            )
         }
     }
 }
 
-/** TalkBack reads the reason as it shows (#305), then Try again where it can help, and Close. */
+/**
+ * TalkBack reads the reason as it shows (#305), then Try again where it can help, and Close. With no answer there is no
+ * reason: Try again and Close show alone, and a screen reader is told Try again as it shows.
+ */
 @Composable
 private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
-    val ink = MaterialTheme.colorScheme.onBackground
-    val buttonShape = RoundedCornerShape(12.dp)
-    Column(Modifier.fillMaxWidth().padding(start = 22.dp, top = 26.dp, end = 22.dp, bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(
-            Texts.says(refusal, LocalResources.current, withHint = false),
-            color = ink,
-            fontSize = 17.sp,
-            modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val colours = Look.Colours.current
+    val ink = colours.fg
+    val buttonShape = RoundedCornerShape(Look.Measures.buttonRadius)
+    Column(
+        Modifier.fillMaxWidth().padding(
+            start = Look.Measures.shareCardRefusedPadding,
+            top = Look.Measures.shareCardRefusedPaddingTop,
+            end = Look.Measures.shareCardRefusedPadding,
+            bottom = Look.Measures.shareCardRefusedPadding,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.shareCardRefusedGap),
+    ) {
+        if (!refusal.isNoAnswer) {
+            Text(
+                Texts.says(refusal, LocalResources.current, withHint = false),
+                color = ink,
+                fontSize = Look.Measures.shareCardText,
+                modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Look.Measures.shareCardButtonsGap)) {
             if (refusal.canRetry) {
                 Button(
                     onClick = tryAgain,
                     shape = buttonShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = MaterialTheme.colorScheme.background),
+                    colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = colours.bg),
                     contentPadding = PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = Look.Measures.tryAgain)
+                            .then(if (refusal.isNoAnswer) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
                 ) {
-                    Text(stringResource(R.string.tryAgain), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    Text(stringResource(R.string.tryAgain), fontSize = Look.Measures.shareCardButtonText, fontWeight = FontWeight.Medium)
                 }
             }
             OutlinedButton(
                 onClick = close,
                 shape = buttonShape,
-                border = BorderStroke(1.dp, BoppinColors.lineStrong),
+                border = BorderStroke(1.dp, colours.shareCardCloseEdge),
                 contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                modifier = Modifier.weight(1f).heightIn(min = Look.Measures.tryAgain),
             ) {
-                Text(stringResource(R.string.close), color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.close), color = ink, fontSize = Look.Measures.shareCardButtonText, fontWeight = FontWeight.Medium)
             }
         }
     }
