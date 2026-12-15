@@ -98,7 +98,7 @@ public final class ClaimedLinkOpening {
     }
 
     /// Reads the bop on the wait's clock (`BopWait`), calling `takingAWhile` 2 s in: its answer, the give-up's refusal at
-    /// 15 s, or nil once the task waiting is cancelled.
+    /// 10 s, or nil once the task waiting is cancelled.
     func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<BopAnswer, Refusal>? {
         state = .reading
         readStarted = clock()
