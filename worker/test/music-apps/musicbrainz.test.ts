@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { askMusicBrainz, musicBrainzLinks, type MusicBrainzRecording } from "../../src/music-apps/musicbrainz";
+import { parseLink } from "@boppin/paste";
+import { askMusicBrainz, musicBrainzFinder, musicBrainzLinks, type MusicBrainzRecording } from "../../src/music-apps/musicbrainz";
 import type { MusicAppLink } from "@boppin/bop";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
@@ -79,6 +80,45 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
       { musicApp: "qobuz", trackId: "200804904", url: "https://open.qobuz.com/track/200804904", match: "isrc" },
       { musicApp: "audiomack", trackId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
     ]);
+  });
+
+  it("reads an Audiomack link in capitals as a paste of it is read, so both give one track", async () => {
+    const link = "https://audiomack.com/Oasis/song/Songbird-6907985";
+    const recordings = await recordingsOf(answering(recording(200_000, [link])));
+    expect(musicBrainzLinks(recordings, 200_000)).toEqual<MusicAppLink[]>([
+      { musicApp: "audiomack", trackId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
+    ]);
+    expect(parseLink(link)).toMatchObject({ musicApp: "audiomack", id: "oasis/songbird-6907985" });
+  });
+
+  it("reads every source music app's links as a paste of them is read, keeping Apple Music's storefront", async () => {
+    const recordings = await recordingsOf(
+      answering(
+        recording(200_000, [
+          "https://open.spotify.com/intl-de/track/4cOdK2wGLETKBW3PvgPWqT",
+          "https://music.apple.com/de/album/never-gonna-give-you-up/1558533900?i=1558534271",
+          "https://listen.tidal.com/album/77646168/track/77646169",
+          "https://japanesebreakfast.bandcamp.com/track/Be-Sweet",
+          "https://i.y.qq.com/v8/playsong.html?songmid=0039MnYb0qxYhV",
+        ]),
+      ),
+    );
+    expect(byMusicApp(musicBrainzLinks(recordings, 200_000))).toEqual({
+      spotify: "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+      apple: "https://music.apple.com/de/song/1558534271",
+      tidal: "https://tidal.com/track/77646169",
+      bandcamp: "https://japanesebreakfast.bandcamp.com/track/be-sweet",
+      qqmusic: "https://y.qq.com/n/ryqq_v2/songDetail/0039MnYb0qxYhV",
+    });
+  });
+
+  it("drops an Apple Music song without a storefront, which its ID alone doesn't say", async () => {
+    const recordings = await recordingsOf(answering(recording(200_000, ["https://music.apple.com/song/1558534271"])));
+    expect(musicBrainzLinks(recordings, 200_000)).toEqual([]);
+  });
+
+  it("is queued only for the music apps it often has a link for", () => {
+    expect([...musicBrainzFinder.musicApps].sort()).toEqual(["apple", "audiomack", "deezer", "qobuz", "spotify", "tidal", "youtube"]);
   });
 
   it("ignores Qobuz and Audiomack pages that aren't the track", async () => {
