@@ -140,6 +140,8 @@ export const MEASURES = {
   tryAgain: length("Try again's height, wherever it shows.", 48),
   tryAgainGap: length("Between a note's words and Try again.", 12),
   tryAgainText: text("Try again's words.", 15),
+  tryAgainEdge: length("Try again's edge.", 1),
+  tryAgainPaddingHorizontal: length("Beside Try again's words.", 20),
   buttonRadius: length("A button's corners: Try again, the Share card's buttons.", 12),
 
   // The Bop page.
@@ -210,6 +212,12 @@ export const MEASURES = {
   copiedAboveSleeve: length("Copied over the sleeve: from the sleeve's bottom.", 14),
   copiedAboveCopy: length("Copied over Copy: from Copy's top.", 8),
   copiedRise: length("How far Copied rises as it shows.", 6),
+
+  // The first-open slides.
+  slideStepMark: length(
+    "A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the Android boppin app alone, as the iOS boppin app's slides show no steps.",
+    44,
+  ),
 
   // The Share card, in the boppin apps alone.
   shareCardCorner: length("The Share card's corners.", 38),

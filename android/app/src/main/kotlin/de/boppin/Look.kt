@@ -269,6 +269,10 @@ object Look {
         val tryAgainGap = 12.dp
         /** Try again's words. */
         val tryAgainText = 15.sp
+        /** Try again's edge. */
+        val tryAgainEdge = 1.dp
+        /** Beside Try again's words. */
+        val tryAgainPaddingHorizontal = 20.dp
         /** A button's corners: Try again, the Share card's buttons. */
         val buttonRadius = 12.dp
         /** The Bop page's column at its widest. */
@@ -409,6 +413,11 @@ object Look {
         val copiedAboveCopy = 8.dp
         /** How far Copied rises as it shows. */
         val copiedRise = 6.dp
+        /**
+         * A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the
+         * Android boppin app alone, as the iOS boppin app's slides show no steps.
+         */
+        val slideStepMark = 44.dp
         /** The Share card's corners. */
         val shareCardCorner = 38.dp
         /** The Share card at its widest. */

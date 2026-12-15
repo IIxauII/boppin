@@ -466,9 +466,12 @@ private struct RefusalNote: View {
                 Button(action: tryAgain) {
                     Text(Texts.tryAgain)
                         .scaledFont(size: Look.Measures.tryAgainText, weight: .medium, relativeTo: .subheadline)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, Look.Measures.tryAgainPaddingHorizontal)
                         .frame(minHeight: Look.Measures.tryAgain)
-                        .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.tryAgainEdge))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
+                                .strokeBorder(Look.Colours.tryAgainEdge, lineWidth: Look.Measures.tryAgainEdge)
+                        )
                 }
                 .foregroundStyle(Look.Colours.fg)
             }

@@ -224,7 +224,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   background:var(--paper);font-size:${px(M.noteText)};line-height:1.45;text-align:center;animation:note-in ${s(T.noteFadeIn)} ease-out}
 @keyframes note-in{from{opacity:0}}
 .error p{margin:0}
-.error .try-again{margin-top:${px(M.tryAgainGap)};min-height:${px(M.tryAgain)};border-color:var(--try-again-edge);border-radius:${px(M.buttonRadius)};font-size:${px(M.tryAgainText)}}
+.error .try-again{margin-top:${px(M.tryAgainGap)};min-height:${px(M.tryAgain)};padding:0 ${px(M.tryAgainPaddingHorizontal)};border:${px(M.tryAgainEdge)} solid var(--try-again-edge);border-radius:${px(M.buttonRadius)};font-size:${px(M.tryAgainText)}}
 /* No answer: Try again alone. */
 .error.alone .try-again{margin-top:0}
 

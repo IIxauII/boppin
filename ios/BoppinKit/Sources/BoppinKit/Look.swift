@@ -122,6 +122,10 @@ public enum Look {
         public static let tryAgainGap: CGFloat = 12
         /// Try again's words.
         public static let tryAgainText: CGFloat = 15
+        /// Try again's edge.
+        public static let tryAgainEdge: CGFloat = 1
+        /// Beside Try again's words.
+        public static let tryAgainPaddingHorizontal: CGFloat = 20
         /// A button's corners: Try again, the Share card's buttons.
         public static let buttonRadius: CGFloat = 12
         /// The Bop page's column at its widest.
@@ -260,6 +264,9 @@ public enum Look {
         public static let copiedAboveCopy: CGFloat = 8
         /// How far Copied rises as it shows.
         public static let copiedRise: CGFloat = 6
+        /// A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the
+        /// Android boppin app alone, as the iOS boppin app's slides show no steps.
+        public static let slideStepMark: CGFloat = 44
         /// The Share card's corners.
         public static let shareCardCorner: CGFloat = 38
         /// The Share card at its widest.

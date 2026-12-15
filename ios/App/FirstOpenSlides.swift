@@ -258,8 +258,8 @@ struct NextTimeCard: View {
                 }
             }
             .padding(16)
-            .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Look.Colours.fg))
+            .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
+            .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.fg))
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
             .accessibilityElement(children: .contain)

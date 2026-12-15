@@ -211,6 +211,10 @@ export const MEASURES = {
   tryAgainGap: 12,
   /** Try again's words. */
   tryAgainText: 15,
+  /** Try again's edge. */
+  tryAgainEdge: 1,
+  /** Beside Try again's words. */
+  tryAgainPaddingHorizontal: 20,
   /** A button's corners: Try again, the Share card's buttons. */
   buttonRadius: 12,
   /** The Bop page's column at its widest. */
@@ -350,6 +354,11 @@ export const MEASURES = {
   copiedAboveCopy: 8,
   /** How far Copied rises as it shows. */
   copiedRise: 6,
+  /**
+   * A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the Android
+   * boppin app alone, as the iOS boppin app's slides show no steps.
+   */
+  slideStepMark: 44,
   /** The Share card's corners. */
   shareCardCorner: 38,
   /** The Share card at its widest. */
