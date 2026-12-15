@@ -5,7 +5,7 @@
 # decided go to stderr, into the run's log.
 #
 # By path, not by mise's graph (owner's decision, 10 Dec 2026). A library reaches a boppin app two ways: as
-# files a script writes into the app's folder (the texts files, the marks, the icon), which the Checks
+# files a script writes into the app's folder (the texts files, the marks, the icon, the look), which the Checks
 # workflow fails while they are stale, and as the saved answers and rule cases the app's tests read. By the
 # graph, an Android text or an edit to an Android workflow started the iOS jobs too, on the Mac runners every
 # PR's iOS Build waits for.
