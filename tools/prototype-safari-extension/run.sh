@@ -126,6 +126,13 @@ if [ -s "$OUT/windows.txt" ]; then
 fi
 took "the system's log is cut"
 
+# #405: every frame of the videos.
+if [ -d "$OUT/video" ]; then
+  swiftc -O -suppress-warnings tools/prototype-safari-extension/frames.swift -o "$RUNNER_TEMP/frames" 2>&1 | tail -20 || true
+  perl -e 'alarm 200; exec @ARGV' "$RUNNER_TEMP/frames" "$OUT/video" "$OUT/frames" | tee "$OUT/frames.txt" || true
+  took "the videos are read"
+fi
+
 # Half size: a picture is for looking at, and some hundreds of them are the artifact.
 find "$OUT/looked-at" -name '*.png' -print0 | xargs -0 -n 1 sips -Z 1311 > /dev/null 2>&1 || true
 took "the pictures are halved"

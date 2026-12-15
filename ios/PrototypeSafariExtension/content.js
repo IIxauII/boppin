@@ -7,8 +7,11 @@ const to = asked.searchParams.get("to") ?? "";
 const at = asked.searchParams.get("at") ?? "load";
 const helper = "http://localhost:8788";
 
+// #405: an address with `case` is one of the cover's cases, below.
+const coverCase = asked.searchParams.get("case");
+
 const note = (what, more = {}) => {
-  const items = new URLSearchParams({ who: "content script", what, send, when: at, ms: String(Math.round(performance.now() - started)), ...more });
+  const items = new URLSearchParams({ who: "content script", what, ...(coverCase ? { case: coverCase } : { send, when: at }), ms: String(Math.round(performance.now() - started)), ...more });
   try {
     fetch(`${helper}/note?${items}`, { keepalive: true, mode: "no-cors" });
   } catch (error) {
@@ -57,9 +60,112 @@ const go = async () => {
   }
 };
 
-mark(`boppin's extension ran: send=${send}`);
+/**
+ * #405: boppin's turning record over the page from `document_start`, then, `wait` ms after the content script
+ * started: `then=go` sends the tab on to `to`, `then=away` takes the cover away. Its ✕ takes it away at any time.
+ * `way` is how the cover hides the page: `inset` (a fixed box as large as the viewport, in the top layer), `tall`
+ * (the same, reaching past the viewport at both ends), `hide` (`inset`, and the page's body not painted at all),
+ * `none` (no cover: the page as it is, to compare with). `through=background` has the background script do the
+ * waiting, on an answer the helper holds back, as it would for the Worker's.
+ */
+const coverThePage = () => {
+  const p = asked.searchParams;
+  const way = p.get("way") ?? "inset";
+  const wait = Number(p.get("wait") ?? 0);
+  const then = p.get("then") ?? "away";
+  let host = null;
+  let hidden = null;
+  let timer = 0;
+  let sent = false;
+
+  const take = (why) => {
+    if (!host) return;
+    clearTimeout(timer);
+    host.remove();
+    hidden?.remove();
+    host = null;
+    const scroll = { scrollY: String(Math.round(scrollY)), innerHeight: String(innerHeight), scrollHeight: String(document.documentElement.scrollHeight) };
+    note("the cover is gone", { why, state: document.readyState, ...scroll });
+  };
+
+  if (way !== "none") {
+    host = document.createElement("div");
+    const size = way === "tall" ? "top:-300px;left:0;width:100vw;height:calc(100lvh + 600px)" : "inset:0;width:100vw;height:100lvh";
+    host.setAttribute("style", `all:initial;position:fixed;${size};max-width:none;max-height:none;margin:0;border:0;padding:0;background:#fff;z-index:2147483647;touch-action:none`.replaceAll(";", "!important;") + "!important");
+    host.popover = "manual";
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `<style>
+.deck{position:fixed;left:calc(50vw - 130px);top:calc(50svh - 130px);width:260px;height:260px;animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+button{position:fixed;top:12px;right:12px;width:64px;height:64px;border:0;border-radius:50%;background:#eee;color:#000;font:400 28px system-ui}
+</style>
+<svg class="deck" viewBox="6 6 52 52"><circle cx="32" cy="32" r="26" fill="#0b0b0b"/><g fill="none" stroke="#2a2a2a"><circle cx="32" cy="32" r="21"/><circle cx="32" cy="32" r="16"/></g><circle cx="32" cy="32" r="10" fill="#fff"/><path d="M32 24.5v3.5" stroke="#0b0b0b" stroke-width="1.6" stroke-linecap="round"/><circle cx="32" cy="32" r="1.8" fill="#0b0b0b"/></svg>
+<button aria-label="Close boppin">✕</button>`;
+    root.querySelector("button").addEventListener("click", () => take("closed by ✕"));
+    host.addEventListener("touchmove", (event) => event.preventDefault(), { passive: false });
+    document.documentElement.appendChild(host);
+    let top = "yes";
+    try {
+      host.showPopover();
+    } catch (error) {
+      top = String(error);
+    }
+    if (way === "hide") {
+      hidden = document.createElement("style");
+      hidden.textContent = "html{background:#fff!important}body{visibility:hidden!important}";
+      document.documentElement.appendChild(hidden);
+    }
+    note("the cover is up", { way, topLayer: top, body: String(Boolean(document.body)) });
+  } else {
+    note("no cover", { way });
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    note("the tab is " + document.visibilityState, { covered: String(Boolean(host)) });
+    if (sent && document.visibilityState === "hidden") take("the tab went behind");
+  });
+
+  const go = () => {
+    const to = p.get("to");
+    sent = true;
+    note("setting the location", { to, visible: document.visibilityState, focus: String(document.hasFocus()) });
+    location.href = to;
+    setTimeout(() => {
+      note("2 s after setting the location", { visible: document.visibilityState, covered: String(Boolean(host)) });
+      // A test asks the page nothing while the record turns.
+      host?.shadowRoot.querySelector(".deck").setAttribute("style", "animation:none");
+    }, 2000);
+  };
+
+  const end = () => (then === "go" ? go() : take("the time was up"));
+  const left = wait - (performance.now() - started);
+  if (p.get("through") === "background") {
+    browser.runtime.sendMessage({ hold: Math.round(left), case: coverCase }).then(
+      (answer) => {
+        note("background answered", { answer: JSON.stringify(answer) });
+        end();
+      },
+      (error) => note("background failed", { error: String(error) }),
+    );
+  } else if (wait > 0) {
+    timer = setTimeout(end, left);
+  }
+};
+
+if (!coverCase) mark(`boppin's extension ran: send=${send}`);
 // Allowed on a page already loaded, the content script runs after its load event.
-if (at === "start" || document.readyState === "complete") {
+if (coverCase) {
+  if (document.documentElement) {
+    coverThePage();
+  } else {
+    note("no document element yet");
+    new MutationObserver((_, watching) => {
+      if (!document.documentElement) return;
+      watching.disconnect();
+      coverThePage();
+    }).observe(document, { childList: true });
+  }
+} else if (at === "start" || document.readyState === "complete") {
   go();
 } else {
   window.addEventListener("load", () => {

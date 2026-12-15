@@ -218,6 +218,140 @@ final class PrototypeSafariExtension: XCTestCase {
         fromChat("5-saved-3-again", page: song(["send": "native"]), frames: 12)
     }
 
+    // MARK: - #405: the cover, and the wait behind it
+
+    /// The page as it is, with no cover: what it looks like arriving, and whole.
+    @MainActor func test6aNoCover() {
+        covered("no-cover", ["way": "none"], use: true)
+    }
+
+    /// The music app opened after 8 and 9.9 s, the last one with the waiting done by the background script.
+    @MainActor func test6bWaits() {
+        covered("wait-8-inset", ["way": "inset", "wait": "8000"], goes: true, backToSafari: true)
+        covered("wait-9.9-tall", ["way": "tall", "wait": "9900"], goes: true)
+        covered("wait-9.9-hide-background", ["way": "hide", "wait": "9900", "through": "background"], goes: true)
+    }
+
+    /// The Bop page's link opened once the 10 s are over.
+    @MainActor func test6cAfterTheTen() {
+        covered("wait-10.5", ["way": "hide", "wait": "10500"], goes: true)
+        covered("wait-15", ["way": "hide", "wait": "15000"], goes: true)
+        covered("wait-30", ["way": "hide", "wait": "30000"], goes: true)
+    }
+
+    @MainActor func test6dTakenAway() {
+        covered("away-at-3-inset", ["way": "inset", "wait": "3000"], use: true)
+        covered("away-at-10-hide", ["way": "hide", "wait": "10000"], use: true)
+    }
+
+    /// A swipe on the cover, then its ✕, while the page is still arriving. Then a page that replaces its own address.
+    @MainActor func test6eClosed() {
+        covered("closed-tall", ["way": "tall", "wait": "20000"], use: true, closes: true)
+        covered("wait-9.9-page-replaces-address", ["way": "inset", "wait": "9900", "spa": "1"], goes: true)
+    }
+
+    /// Opens the helper's slow page from the chat with the cover's case in its address, films the screen until it is
+    /// over, and takes what follows. `goes`: the content script sends the tab on to Maps. `use`: the page is used once
+    /// the cover is gone. While the record turns, the test asks the apps nothing but whether they are in front.
+    @MainActor private func covered(_ name: String, _ items: [String: String], goes: Bool = false, use: Bool = false, closes: Bool = false, backToSafari: Bool = false) {
+        var items = items
+        items["case"] = name
+        items["then"] = goes ? "go" : "away"
+        items["to"] = "\(maps)&by=\(name)"
+        let page = "\(helper)/listen?" + items.sorted { $0.key < $1.key }.map { "\($0.key)=\(encoded($0.value))" }.joined(separator: "&")
+        let standIn = XCUIApplication(bundleIdentifier: Self.standInID)
+        standIn.terminate()
+        standIn.launchEnvironment["STAND_IN_LINK"] = page
+        standIn.launch()
+        let link = standIn.descendants(matching: .any)["stand-in-link"]
+        guard link.waitForExistence(timeout: 20) else {
+            mark("\(name): the chat's link didn't show")
+            return
+        }
+        _ = ask("record", ["name": name], timeout: 10)
+        mark("\(name): tapping the link in the chat")
+        link.tap()
+        let up = hear(items["way"] == "none" ? "no cover" : "the cover is up", in: name, within: 40)
+        mark("\(name): the cover", ["": up])
+        Thread.sleep(forTimeInterval: 2)
+        snap("6-\(name)-1-at-2s")
+        if closes {
+            let springboard = XCUIApplication.springboard
+            let at = { (x: Double, y: Double) in springboard.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y)) }
+            at(200, 600).press(forDuration: 0.05, thenDragTo: at(200, 250))
+            Thread.sleep(forTimeInterval: 0.5)
+            snap("6-\(name)-1b-swiped")
+            // The iPhone 17 is 402 points wide, and the page starts under its 62 points of status bar.
+            at(358, 106).tap()
+            mark("\(name): tapped where ✕ is", ["": hear("the cover is gone", in: name, within: 4)])
+        }
+        if goes {
+            _ = hear("setting the location", in: name, within: 45)
+            let sent = Date()
+            let app = XCUIApplication(bundleIdentifier: "com.apple.Maps")
+            while app.state != .runningForeground, Date().timeIntervalSince(sent) < 12 {
+                Thread.sleep(forTimeInterval: 0.2)
+            }
+            mark("\(name): Maps", ["front": "\(app.state == .runningForeground)", "after": String(format: "%.1f s", Date().timeIntervalSince(sent))])
+            Thread.sleep(forTimeInterval: 2)
+            snap("6-\(name)-2-sent")
+            if app.state != .runningForeground {
+                tree("6-\(name)-2-sent", of: XCUIApplication.safari)
+                answerQuestions("6-\(name)")
+            }
+            _ = ask("record-stop", [:], timeout: 12)
+            if backToSafari {
+                XCUIApplication.safari.activate()
+                Thread.sleep(forTimeInterval: 3)
+                snap("6-\(name)-3-back-in-safari")
+            }
+            mark("\(name): ended", ["front": front(), "safari": safarisAddress()])
+            endOthers(keepingSafari: true)
+            return
+        }
+        if items["way"] != "none" {
+            _ = hear("the cover is gone", in: name, within: 25)
+            Thread.sleep(forTimeInterval: 0.5)
+            snap("6-\(name)-2-cover-gone")
+        }
+        _ = hear("loaded", in: name, within: 20)
+        Thread.sleep(forTimeInterval: 2)
+        snap("6-\(name)-3-whole")
+        _ = ask("record-stop", [:], timeout: 12)
+        if use {
+            let safari = XCUIApplication.safari
+            tree("6-\(name)-3-whole", of: safari)
+            safari.swipeUp()
+            Thread.sleep(forTimeInterval: 1.5)
+            snap("6-\(name)-4-scrolled")
+            safari.swipeDown()
+            safari.swipeDown()
+            Thread.sleep(forTimeInterval: 1.5)
+            let play = safari.buttons["Play the song"]
+            if play.waitForExistence(timeout: 5) {
+                play.tap()
+                mark("\(name): tapped Play", ["": hear("Play was tapped", in: name, within: 4)])
+                Thread.sleep(forTimeInterval: 1.5)
+                snap("6-\(name)-5-played")
+            } else {
+                mark("\(name): no Play button")
+            }
+            let more = safari.links["More by Vangelis"]
+            if more.waitForExistence(timeout: 5) {
+                more.tap()
+                Thread.sleep(forTimeInterval: 2)
+                snap("6-\(name)-6-link-tapped")
+            }
+        }
+        mark("\(name): ended", ["front": front(), "safari": safarisAddress()])
+        endOthers(keepingSafari: true)
+    }
+
+    /// Waits until the content script or the page has told the helper `what` in the case `name`.
+    private func hear(_ what: String, in name: String, within seconds: Int) -> String {
+        ask("heard", ["case": name, "what": what, "timeout": "\(seconds * 1000)"], timeout: TimeInterval(seconds + 2))
+    }
+
     // MARK: - Steps
 
     private func song(_ items: [String: String]) -> String {
@@ -495,19 +629,19 @@ final class PrototypeSafariExtension: XCTestCase {
         text.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~"))) ?? ""
     }
 
-    /// Asks the helper and waits for its answer, up to 6 s.
-    private func ask(_ path: String, _ items: [String: String]) -> String {
+    /// Asks the helper and waits for its answer, up to `timeout` and a second.
+    private func ask(_ path: String, _ items: [String: String], timeout: TimeInterval = 5) -> String {
         let query = items.sorted { $0.key < $1.key }.map { "\(encoded($0.key))=\(encoded($0.value))" }.joined(separator: "&")
         guard let url = URL(string: "\(helper)/\(path)?\(query)") else { return "" }
         let heard = Heard()
         let done = DispatchSemaphore(value: 0)
         var request = URLRequest(url: url)
-        request.timeoutInterval = 5
+        request.timeoutInterval = timeout
         URLSession.shared.dataTask(with: request) { data, _, _ in
             heard.set(data.flatMap { String(data: $0, encoding: .utf8) } ?? "")
             done.signal()
         }.resume()
-        _ = done.wait(timeout: .now() + 6)
+        _ = done.wait(timeout: .now() + timeout + 1)
         return heard.value
     }
 }

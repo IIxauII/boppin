@@ -6,6 +6,7 @@
 //
 // usage: node tools/prototype-safari-extension/helper.mjs <port> <out folder>
 import { appendFileSync, mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { createServer } from "node:http";
 
 const [port, out] = process.argv.slice(2);
@@ -83,13 +84,147 @@ const stamp = (ms) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
 };
 
+const heard = [];
+let listeners = [];
 const keep = (entry) => {
+  heard.push(entry);
+  listeners = listeners.filter((listener) => !listener(entry));
   const line = JSON.stringify({ at: Number(((Date.now() - started) / 1000).toFixed(2)), ...entry });
   appendFileSync(`${out}/notes.jsonl`, `${line}\n`);
   console.log(line);
 };
 
+// #405: a test waits here until somebody has told the helper `what` in a `case`, so it asks the app nothing while
+// the record turns. Answers "heard", or "not heard" after `timeout` ms.
+const waitToHear = (p) =>
+  new Promise((resolve) => {
+    const fits = (entry) => entry.case === p.get("case") && entry.what.startsWith(p.get("what"));
+    if (heard.some(fits)) return resolve("heard");
+    const listener = (entry) => {
+      if (!fits(entry)) return false;
+      resolve("heard");
+      return true;
+    };
+    listeners.push(listener);
+    setTimeout(() => {
+      listeners = listeners.filter((other) => other !== listener);
+      resolve("not heard");
+    }, Number(p.get("timeout") ?? 10000));
+  });
+
+// #405: the simulator's screen as a video, every frame it drew: a screenshot a second can miss the first frame.
+let recording = null;
+const record = (name) =>
+  new Promise((resolve) => {
+    mkdirSync(`${out}/video`, { recursive: true });
+    const child = spawn("xcrun", ["simctl", "io", "booted", "recordVideo", "--codec", "h264", "--force", `${out}/video/${name}.mp4`]);
+    recording = { name, child, ended: new Promise((ended) => child.on("exit", ended)) };
+    const go = (how) => {
+      keep({ who: "helper", what: "recording", video: name, how });
+      resolve("ok");
+    };
+    const late = setTimeout(() => go("not said to have started within 8 s"), 8000);
+    const said = (data) => {
+      if (!String(data).includes("Recording started")) return;
+      clearTimeout(late);
+      go("started");
+    };
+    child.stderr.on("data", said);
+    child.stdout.on("data", said);
+  });
+const stopRecording = async () => {
+  if (!recording) return "nothing to stop";
+  const { name, child, ended } = recording;
+  recording = null;
+  child.kill("SIGINT");
+  await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, 10000))]);
+  keep({ who: "helper", what: "recorded", video: name });
+  return "ok";
+};
+
+// #405: a music app's page that takes 6 s to arrive, in four parts, in a colour nothing of boppin's or iOS's has. It
+// tells what it sees of itself: its first paint, its load, whether it can make a sound, and what is done to it.
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const pageScript = (name, spa) => `<script>
+const note = (what, more = {}) => fetch("/note?" + new URLSearchParams({ who: "page", case: ${JSON.stringify(name)}, what, ms: String(Math.round(performance.now())), ...more }), { keepalive: true }).catch(() => {});
+new PerformanceObserver((list) => list.getEntries().forEach((e) => note("painted: " + e.name, { paintedAt: String(Math.round(e.startTime)) }))).observe({ type: "paint", buffered: true });
+const metrics = () => ({ scrollY: String(Math.round(scrollY)), innerWidth: String(innerWidth), innerHeight: String(innerHeight), scrollHeight: String(document.documentElement.scrollHeight), tracks: String(document.querySelectorAll("li").length) });
+addEventListener("load", () => note("loaded", metrics()));
+document.addEventListener("visibilitychange", () => note("page is " + document.visibilityState));
+let scrolled = 0;
+addEventListener("scroll", () => { clearTimeout(scrolled); scrolled = setTimeout(() => note("scrolled", metrics()), 300); });
+for (const kind of ["touchstart", "click"]) addEventListener(kind, (e) => note("page got a " + kind, { on: e.target.id || e.target.tagName }), { capture: true, passive: true });
+// Half a minute of a 440 Hz tone, 8 bits at 8 kHz.
+const rate = 8000, n = rate * 30, wav = new DataView(new ArrayBuffer(44 + n));
+const put = (at, text) => [...text].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+put(0, "RIFF"); wav.setUint32(4, 36 + n, true); put(8, "WAVEfmt "); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+wav.setUint32(24, rate, true); wav.setUint32(28, rate, true); wav.setUint16(32, 1, true); wav.setUint16(34, 8, true); put(36, "data"); wav.setUint32(40, n, true);
+for (let i = 0; i < n; i++) wav.setUint8(44 + i, 128 + 60 * Math.sin((2 * Math.PI * 440 * i) / rate));
+const sound = new Audio(URL.createObjectURL(new Blob([wav.buffer], { type: "audio/wav" })));
+let last = "";
+const say = (how) => { if (how !== last) note("sound: " + how, { currentTime: sound.currentTime.toFixed(2) }); last = how; };
+const tryToPlay = () => sound.play().then(() => say("plays"), (error) => say("refused, " + error.name));
+let tries = 0;
+const trying = setInterval(() => { if (++tries > 40) return clearInterval(trying); if (sound.paused) tryToPlay(); }, 1000);
+tryToPlay();
+const context = new AudioContext();
+note("AudioContext: " + context.state);
+context.onstatechange = () => note("AudioContext: " + context.state);
+const played = () => { note("Play was tapped"); document.getElementById("said").textContent = "Playing"; tryToPlay(); };
+${spa ? 'setTimeout(() => { history.replaceState({}, "", location.href + "&replaced=1"); note("the page replaced its address"); }, 2000);' : ""}
+</script>`;
+const listen = async (p, response) => {
+  const name = p.get("case") ?? "";
+  keep({ who: "helper", what: "the music app's page was asked for", case: name });
+  response.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+  response.write(`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blade Runner Blues</title>
+<style>
+html, body { margin: 0; background: #ff00c8; }
+body { font: 600 17px system-ui; color: #fff; padding: 24px; box-sizing: border-box; }
+h1 { font-size: 30px; margin: 12px 0; }
+.art { aspect-ratio: 1; background: conic-gradient(#ff00c8, #ff50dc, #c8009c, #ff00c8); border: 6px solid #fff; }
+button, .more { display: block; width: 100%; box-sizing: border-box; margin: 14px 0; padding: 16px; border: 0; border-radius: 12px; background: #fff; color: #a0007d; font: 700 19px system-ui; text-align: center; text-decoration: none; }
+li { padding: 14px 0; border-bottom: 1px solid #fff; }
+.banner { position: fixed; left: 0; right: 0; top: 0; padding: 14px; background: #c8009c; z-index: 2147483647; text-align: center; }
+</style>
+${pageScript(name, p.get("spa"))}
+</head>
+<body>
+<p style="margin-top:48px">The sender's music app's page</p>
+<h1>Blade Runner Blues</h1>
+<p>Vangelis, from the first part of the page. ${"The page goes on arriving for six seconds. ".repeat(8)}</p>
+`);
+  await pause(1000);
+  response.write(`<div class="banner">Get the music app (a banner over everything)</div><div class="art"></div>${"<!-- filler -->".repeat(200)}\n`);
+  await pause(2000);
+  response.write(`<button id="play" onclick="played()">Play the song</button><p id="said">Stopped</p><a class="more" id="more" href="/landed?by=link-on-the-page">More by Vangelis</a>\n`);
+  await pause(3000);
+  response.end(`<ol>${Array.from({ length: 30 }, (_, i) => `<li>Track ${i + 1}</li>`).join("")}</ol></body></html>`);
+};
+
+const later = async (asked, response) => {
+  const p = asked.searchParams;
+  if (asked.pathname === "/listen") return listen(p, response);
+  let said = "ok";
+  if (asked.pathname === "/hold") await pause(Number(p.get("ms")));
+  if (asked.pathname === "/heard") said = await waitToHear(p);
+  if (asked.pathname === "/record") said = await record(p.get("name"));
+  if (asked.pathname === "/record-stop") said = await stopRecording();
+  response.writeHead(200, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store", "Content-Type": "text/plain" });
+  response.end(said);
+};
+
 createServer((request, response) => {
+  const asked = new URL(request.url, "http://localhost");
+  if (["/listen", "/hold", "/heard", "/record", "/record-stop"].includes(asked.pathname)) {
+    later(asked, response).catch((error) => console.error(error));
+    return;
+  }
   const said = answer(request);
   const cors = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
   if (said?.status === 302) {

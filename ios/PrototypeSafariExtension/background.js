@@ -17,6 +17,14 @@ browser.runtime.onMessage.addListener((message, sender) => {
       (error) => ({ error: String(error) }),
     );
   }
+  if (message.hold) {
+    const started = performance.now();
+    note("asking for an answer held back", { ms: String(message.hold), case: message.case });
+    return fetch(`${helper}/hold?ms=${message.hold}`).then(
+      () => ({ ms: Math.round(performance.now() - started) }),
+      (error) => ({ error: String(error) }),
+    );
+  }
   if (message.native) {
     const started = performance.now();
     return browser.runtime.sendNativeMessage("application.id", { ask: "savedMusicApp" }).then(
