@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where boppin explains its two ways in, prototype</title>
+<meta name="claude:search" content="A throwaway UI prototype for a song link app on iPhone and Android: three structures for where Settings and its help slides explain two ways to open a song link someone sent, the setup page for catching links, three moments to offer that setup, and three store listing texts. Phones are drawn side by side with switches for structure, setup state and English or German. Also called a settings mock-up or variant study.">
+<!--
+  PROTOTYPE, throwaway. Never merged into main.
+  For https://github.com/IIxauII/boppin/issues/404. Open the file in a browser: it needs nothing else.
+  Three structures (A, B, C; arrow keys or the bar), three moments to offer Catching's setup, three listing texts.
+  The phones are drawn by eye from the Screens references (ios 831b092f, android c4f64b92). All new texts are drafts.
+-->
+<style>
+:root{color-scheme:light;--pg:#f3f3f0;--card:#fff;--ink:#17171a;--mut:#62636a;--ln:#d8d8d3;--acc:#3646c4}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:0 0 130px;background:var(--pg);color:var(--ink);font:400 15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2,h3,p,ol,ul{margin:0}
+.page{max-width:1500px;margin:0 auto;padding:28px 20px 0}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+h1{margin-top:10px;font-size:30px;line-height:1.15;letter-spacing:-.02em}
+.page>h2{margin:46px 0 4px;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--mut);max-width:92ch}
+.sub b{color:var(--ink);font-weight:600}
+.strip{display:flex;flex-wrap:wrap;gap:22px 20px;margin-top:14px;align-items:flex-start}
+.cell{flex:none;width:262px}
+.cap{margin-top:8px;font-size:13px;line-height:1.4;color:var(--mut)}
+.cap b{display:block;color:var(--ink)}
+.plat{margin:20px 0 0;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.pick{outline:3px solid var(--acc);outline-offset:5px;border-radius:40px}
+table{border-collapse:collapse;width:100%;min-width:680px}
+.box{margin-top:14px;padding:6px 20px 12px;background:var(--card);border:1px solid var(--ln);border-radius:16px;overflow-x:auto}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid var(--ln);text-align:left;vertical-align:top}
+tr:last-child>*{border-bottom:0}
+thead th{font-size:13px;color:var(--mut);font-weight:600}
+.lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:14px}
+.lst{padding:16px 18px;background:var(--card);border:1px solid var(--ln);border-radius:16px}
+.lst h3{font-size:15px}
+.lst h4{margin:14px 0 4px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.lst p{white-space:pre-line}
+.lst small{color:var(--mut)}
+.bar{position:fixed;left:50%;bottom:12px;z-index:9;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;width:max-content;max-width:calc(100vw - 16px);padding:10px 14px;border-radius:18px;background:#16171c;color:#f2f2f4;box-shadow:0 8px 30px rgba(0,0,0,.35);font-size:13px}
+.bar .g{display:flex;align-items:center;gap:4px}
+.bar span{color:#a9abb6;margin-right:4px}
+.bar button{min-height:32px;padding:0 10px;border:1px solid #3a3c46;border-radius:9px;background:#22242b;color:#f2f2f4;font:500 13px/1 inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#97a3ff;border-color:#97a3ff;color:#0d0e19}
+.bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* phones */
+.fr{width:262px;height:566px;overflow:hidden}
+.fr.and{height:581px}
+.ph{position:relative;width:402px;height:874px;transform:scale(.6268);transform-origin:0 0;border:8px solid #17171a;border-radius:60px;overflow:hidden;background:#fff;color:#000;font:400 17px/1.3 -apple-system,system-ui,"SF Pro Text",Inter,Roboto,sans-serif}
+.and .ph{height:914px;border-radius:44px;font-family:Roboto,system-ui,sans-serif}
+.ph .scr{position:absolute;inset:0;overflow:hidden;display:flex;flex-direction:column}
+.ph .gray{background:#f2f2f7}
+.st{flex:none;height:54px;padding:17px 32px 0 48px;display:flex;justify-content:space-between;font-weight:600;font-size:16px}
+.and .st{height:40px;padding:10px 22px 0;font-size:13px;font-weight:500}
+.mu{color:#6e6e6e}
+.back{flex:none;margin:8px 0 22px 12px;width:44px;height:44px;border-radius:50%;background:#fafafc;box-shadow:0 1px 8px rgba(0,0,0,.12);display:grid;place-items:center}
+.and .back{margin:8px 0 8px 8px;background:none;box-shadow:none}
+.hd{display:flex;align-items:center}
+.hd b{font-size:17px;font-weight:600;margin:8px 0 22px 12px}
+.and .hd b{font-size:22px;margin:8px 0 8px 10px}
+.sec{flex:none;margin:0 16px 26px;background:#fff;border-radius:26px;overflow:hidden}
+.and .sec{margin:0;border-radius:0}
+.and .sec.line{border-bottom:1px solid rgba(0,0,0,.14)}
+.row{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 20px;position:relative}
+.and .row{min-height:56px}
+.ios .row+.row::before{content:"";position:absolute;left:20px;right:20px;top:0;border-top:1px solid rgba(0,0,0,.1)}
+.row>i{font-style:normal;flex:1}
+.new{background:#eef0ff}
+.foot{flex:none;margin:-18px 36px 24px;font-size:13px;line-height:1.35;color:#6e6e6e}
+.and .foot{margin:0;padding:10px 20px 14px}
+.slide{flex:1;min-height:0;padding:36px 20px 0;display:flex;flex-direction:column;gap:22px;overflow:hidden}
+.slide h5{margin:0;font-size:34px;line-height:1.1;letter-spacing:-1.2px;font-weight:700}
+.bot{flex:none;padding:12px 20px 34px;display:grid;gap:8px}
+.and .bot{padding-bottom:26px}
+.btn{display:grid;place-items:center;min-height:52px;border-radius:12px;background:#000;color:#fff;font-weight:600;text-align:center}
+.btn.o{background:#fff;color:#000;border:1px solid rgba(0,0,0,.28)}
+.btn.s{min-height:42px;font-size:15px;padding:0 18px;justify-self:start;display:inline-grid}
+.step{display:flex;gap:16px;align-items:center}
+.ring{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.28);display:grid;place-items:center}
+.num{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid #000;display:grid;place-items:center;font-size:15px;font-weight:600}
+.num.ok{background:#000;color:#fff}
+.disc{flex:none;border-radius:50%;background:radial-gradient(circle,#000 0 4%,#fff 4.5% 34%,#0b0b0b 35% 44%,#1d1d1d 45% 46%,#0b0b0b 47% 60%,#222 61% 62%,#0b0b0b 63% 78%,#1d1d1d 79% 80%,#0b0b0b 81%)}
+/* share sheet picture */
+.pic{flex:none;border-radius:28px;border:1px solid rgba(0,0,0,.12);background:#8f8f8f;padding-top:26px;overflow:hidden}
+.pic>div{background:#fff;border-radius:24px 24px 0 0;padding:14px;display:grid;gap:12px}
+.sh{background:rgba(0,0,0,.1);border-radius:8px}
+.apps{display:flex;justify-content:space-between;align-items:flex-start}
+.app{width:56px;height:56px;border-radius:14px;margin:6px;background:rgba(0,0,0,.1)}
+.me{padding:6px;border-radius:18px;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.1);font-size:11px;text-align:center}
+.me .t{width:56px;height:56px;border-radius:14px;border:1px solid rgba(0,0,0,.15);background:#fff;padding:4px;margin-bottom:3px}
+.acts{background:#f2f2f7;border-radius:14px;padding:4px;display:grid;gap:4px;font-size:15px}
+.act{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 12px;border-radius:10px;background:rgba(0,0,0,.06);border:1px solid rgba(0,0,0,.1)}
+.act.hi{background:#000;color:#fff}
+.act.no{background:none;border-color:transparent}
+.way{border:1px solid rgba(0,0,0,.2);border-radius:16px;padding:16px;display:grid;gap:10px}
+.way b{font-size:19px;letter-spacing:-.2px}
+.way p{font-size:16px;line-height:1.35}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:rgba(0,0,0,.07);font-size:15px;font-weight:600;text-align:center}
+.seg>div{padding:8px 0;border-radius:9px}
+.seg .on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.steps{display:grid;gap:18px;padding:0 20px}
+.stp{display:flex;gap:14px}
+.stp>div{flex:1;display:grid;gap:6px}
+.stp b{font-weight:600}
+.stp p{font-size:15px;color:#6e6e6e;line-height:1.35}
+.lede{padding:0 20px 20px;font-size:17px;line-height:1.35}
+.note{margin:18px 20px 0;padding-top:14px;border-top:1px solid rgba(0,0,0,.12);font-size:13px;line-height:1.4;color:#6e6e6e}
+.mk{width:24px;height:24px;flex:none}
+.crd{position:absolute;left:20px;right:20px;bottom:26px;background:#fff;border:1px solid #000;border-radius:12px;padding:16px;display:grid;gap:12px}
+.crd p{font-size:15px;color:#6e6e6e}
+.lnk{text-decoration:underline;text-underline-offset:3px}
+.opt{display:flex;align-items:center;gap:14px;min-height:52px;padding:0 14px;border:1px solid rgba(0,0,0,.28);border-radius:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+<span class="tag">Prototype</span>
+<h1>Where boppin explains its two ways in, and offers Catching's setup</h1>
+<p class="sub" style="margin-top:10px">For the ticket of the same name. Someone was sent another music app's song link. <b>Open in my music app</b> is a share sheet entry; <b>Catching</b> needs no tap per link, after a setup done once, and only for music apps that aren't installed. Three groups to pick from, each on its own: the <b>structure</b> (A, B, C), the <b>moment</b> (1, 2, 3) and the <b>listing text</b> (X, Y, Z). New rows are tinted. All new texts are drafts.</p>
+<h2 id="vh"></h2><p class="sub" id="vs"></p>
+<div id="phones"></div>
+<h2>The setup page</h2>
+<p class="sub" id="ss"></p>
+<div class="strip" id="setup"></div>
+<h2>When the setup is offered</h2>
+<p class="sub">Besides its place in Settings, which every pick has.</p>
+<div class="strip" id="moments"></div>
+<h2>The store listings</h2>
+<p class="sub">Today both stores share one line. The Safari extension may only be named in the App Store, so the description becomes a text per store. <b>Nothing here leads with one way.</b></p>
+<div class="lists" id="listing"></div>
+<h2>What the boppin app can tell of the setup</h2>
+<div class="box"><table><thead><tr><th></th><th>iPhone</th><th>Android 12 and later</th></tr></thead><tbody>
+<tr><th>Can open</th><td>Settings, but only its top page (seen on iOS 27.2; the call failed on 26.2). The path has to be written out.</td><td>boppin's own "Open by default" screen, straight away.</td></tr>
+<tr><th>Can read</th><td>From iOS 26.2: whether Allow Extension is on. Not whether Safari's access question was answered.</td><td>Each address: added or not.</td></tr>
+<tr><th>Could know, not tried</th><td>That the extension ran once on a music app's page: its native part can note it in the app group they share. That is the only sign that both steps are done.</td><td>Nothing more needed. It can't tell why an address is missing: not ticked, or kept by an installed music app.</td></tr>
+<tr><th>The person has to</th><td>Turn on Allow Extension, then on a first music app's page open Safari's page menu, tap boppin, Always Allow…, Always Allow on Every Website.</td><td>Add link, tick each address (14 today, no "select all"), Add.</td></tr>
+</tbody></table></div>
+</div>
+<div class="bar" id="bar"></div>
+<script>
+var MARKS={"spotify":{"fill":"#1ed760","body":"<circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#000\"/><path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z\"/>"},"apple":{"fill":"#fa243c","body":"<path d=\"M24 6.1a9.2 9.2 0 00-.2-2.2c-.3-1.3-1.1-2.3-2.2-3a5 5 0 00-1.9-.7 10.5 10.5 0 00-1.6-.1c0 0-.1 0-.1 0h-12c-.2 0-.3 0-.5 0-.7 0-1.5.1-2.2.4-1.3.5-2.3 1.5-2.9 2.8-.2.4-.3.9-.4 1.4-.1.4-.1.8-.1 1.2 0 0 0 .1 0 .1v12.2c0 .1 0 .3 0 .4.1.8.2 1.6.5 2.4.7 1.4 1.7 2.4 3.2 2.8.4.1.9.2 1.3.2.6.1 1.1.1 1.7.1h11a12.5 12.5 0 00 1.6-.1c.8-.1 1.6-.3 2.3-.8a5 5 0 00 1.9-2.2c.2-.4.3-.9.4-1.3.1-.7.1-1.4.1-2 0-3.8 0-7.6 0-11.4zm-6.4 4v5.7c0 .4-.1.8-.2 1.2-.3.6-.8 1-1.4 1.1-.3.1-.7.2-1.1.2-.9 0-1.8-.6-1.9-1.5a1.9 1.9 0 01 1-2c.3-.2.7-.2 1-.3.4-.1.8-.2 1.1-.2.3-.1.5-.2.5-.5a.9.9 0 00 0-.2c0-1.8 0-3.6 0-5.4a.7.7 0 00 0-.2c0-.1-.1-.2-.3-.2-.2 0-.3 0-.5.1-.8.2-1.5.3-2.3.5l-2.3.5-1.4.3c-.3.1-.4.2-.4.5 0 0 0 .1 0 .1 0 2.6 0 5.2 0 7.8 0 .4 0 .8-.2 1.2-.3.6-.8 1-1.4 1.2-.3.1-.7.2-1.1.2-1 0-1.8-.6-1.9-1.5-.1-.8.2-1.7 1.2-2.1.4-.1.7-.2 1.1-.3.3-.1.6-.1.9-.2.4-.1.6-.3.6-.7v-.1c0-3 0-5.9 0-8.9 0-.1 0-.2 0-.4.1-.3.3-.4.5-.5.3-.1.5-.1.8-.2.7-.2 1.5-.3 2.2-.4l2.3-.5c.7-.1 1.3-.3 2-.4.2 0 .4-.1.7-.1.3 0 .5.2.6.5 0 .1 0 .1 0 .2 0 1.9 0 3.8 0 5.7z\"/>"},"deezer":{"fill":"#a238ff","body":"<path d=\"M.7 10c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8zm20.3-8.4c-.4 0-.7.8-.9 2.1-.3-2.3-.9-3.7-1.6-3.7-.8 0-1.5 2-1.8 5-.3-2.2-.8-3.5-1.3-3.5-.7 0-1.4 2.7-1.6 6.5-.4-1.9-1.1-3.1-1.8-3.1s-1.3 1.2-1.8 3.1c-.2-3.8-.9-6.5-1.6-6.5-.5 0-1 1.4-1.3 3.5-.4-3-1-5-1.8-5-.7 0-1.2 1.4-1.6 3.7-.2-1.3-.5-2.1-.9-2.1-.7 0-1.2 2.8-1.2 6.3 0 3.5.5 6.3 1.2 6.3.3 0 .5-.5.7-1.3.3 2.9 1 4.9 1.8 4.9.6 0 1.1-1.2 1.5-3.1.3 3.6.9 6.2 1.6 6.2.5 0 .9-1 1.2-2.7.3 3.4 1.2 5.8 2.2 5.8 1 0 1.9-2.4 2.2-5.8.3 1.7.7 2.7 1.2 2.7.7 0 1.4-2.6 1.6-6.2.4 1.9.9 3.1 1.5 3.1.8 0 1.5-2 1.8-4.9.2.8.5 1.3.7 1.3.7 0 1.2-2.8 1.2-6.3 0-3.5-.6-6.3-1.2-6.3zm2.3 8.4c.4 0 .7-1.3.7-2.8 0-1.5-.3-2.8-.7-2.8-.4 0-.7 1.3-.7 2.8s.3 2.8.7 2.8z\"/>"},"youtube":{"fill":"#f00","body":"<path d=\"M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.4-12-12-12zm0 19.1c-3.9 0-7.1-3.2-7.1-7.1s3.2-7.1 7.1-7.1 7.1 3.2 7.1 7.1-3.2 7.1-7.1 7.1zm0-13.3c-3.4 0-6.2 2.8-6.2 6.2s2.8 6.2 6.2 6.2 6.2-2.8 6.2-6.2-2.8-6.2-6.2-6.2zm-2.3 9.7v-7l6.1 3.5-6.1 3.5z\"/>"},"tidal":{"fill":"currentColor","body":"<path d=\"M12 4l-4 4-4-4-4 4 4 4 4-4 4 4-4 4 4 4 4-4-4-4 4-4-4-4zm4 4 4-4 4 4-4 4z\"/>"},"amazon":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#0aa5b0","dark":"#25d1da"}},"soundcloud":{"fill":"#f50","body":"<path d=\"M24 14.2c-.1 1.8-1.6 3.2-3.4 3.2h-8.2a.7.7 0 01-.7-.7v-8.8a.7.7 0 01 .5-.7s.8-.5 2.3-.5a5.4 5.4 0 01 2.8.8 5.4 5.4 0 01 2.6 3.5c.3-.1.6-.1.9-.1.9 0 1.7.4 2.3 1s.9 1.5.9 2.4zm-13.3-5.8c.2 3 .4 5.7 0 8.7a.3.3 0 01-.5 0c-.4-2.9-.2-5.7 0-8.7a.3.3 0 01 .5 0zm-1.6 1c.3 2.7.4 5 0 7.7a.3.3 0 01-.6 0c-.3-2.6-.3-5 0-7.7a.3.3 0 01 .6 0zm-1.7-.3c.3 2.7.4 5.2 0 7.9a.3.3 0 01-.5 0c-.4-2.7-.3-5.2 0-7.9a.3.3 0 01 .5 0zm-1.6.8a26.1 26.1 0 01 0 7.1.3.3 0 01-.5 0 28 28 0 01 0-7.1.3.3 0 01 .6 0zm-1.7 1.8c.4 1.9.2 3.5 0 5.4a.3.3 0 01-.5 0c-.2-1.9-.4-3.5 0-5.4a.3.3 0 01 .5 0zm-1.7-.3c.4 1.9.3 3.5 0 5.4 0 .3-.5.3-.5 0-.2-1.9-.3-3.5 0-5.4a.3.3 0 01 .6 0zm-1.7.9c.4 1.3.3 2.3 0 3.6a.3.3 0 01-.5 0c-.2-1.3-.4-2.3 0-3.6a.3.3 0 01 .6 0z\"/>"},"qobuz":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>"},"audiomack":{"fill":"#ffa200","body":"<path d=\"M.3 11.4s.6-.1 .8 .1c.2 .3 .1 .7-.2 .7-.3 .1-.6 .1-.8-.1-.2-.2-.1-.6 .2-.7m5.9 3.3c0 0-.1 0-.2-.1-.3-.5-.5-2.4-.7-2.5-.1-.1-.8 1-2.1 .9-.6 0-1.2-.4-1.5-.6 0-.5 0-1.5 .9-1.1 .5 .2 1.3 .7 2.1-.3 .8-1 1.3-.7 1.6-.5 .2 .2 .1 1.4 .5 1.1 .4-.3 2.1-2.4 2.1-2.4s1.2-1.3 1.4 .1c.2 1.3 1.1 2.9 1.3 2.8 .2 0 2.8-5.3 3.2-5.7 .4-.3 1.6-.3 1.6 .6-.1 .9-.2 6.3-.2 6.3s-.2 1.6 .1 .7c.1-.3 .2-.6 .3-1 .7-2 1.7-5.5 2.3-7.3 .1-.5 .2-.8 .3-1.1l0 0a3.6 3.6 0 0 1 .1-.3c0-.2 .1-.3 .1-.3 0-.1 .1-.2 .2-.2 .1 0 .2-.1 .3-.1 .3 0 .7 .1 1 .2 .1 0 .2 0 .4 .1v0s0 0 0 0c0 0 0 0 0 0 0 0 0 0 .1 .1 0 0 0 0 0 0 0 0 0 0 0 .1 .2 .3 .3 .8 .2 1.7-.3 2.4-.5 7.2-.5 7.2s-.1 .2 .4-.8c0-.1 .1-.1 .1-.1 0 0 0-.1 .1-.1 .3-.4 1.1-.6 1.6-.6 .3 .1 .5 .1 .6 .2 .2 .3 .1 1.6 .1 1.6-.5 0-1.4 .2-1.7 .3-.3 0-.8 2.1-1.4 1.9-.7-.3-2.2-1.2-2.2-1.3 0-.1 .2-1.5 .2-1.8 0 0 0 0 0-.1a.2 .2 0 0 1 0 0l0 0c0-.3 0-.4-.1-.1-.1 .2-.6 1.7-1.1 3.4-.1 .1-1.1 3.1-1.2 3.5-.2 .4-.3 .7-.4 .9-.1 .2-.3 .3-.6 .2-.6-.2-1.4-1.1-1.5-1.3 0-1.2 .1-7.9-.2-7.4-.3 .6-2.7 4.6-2.7 4.6-.1 0-.1 0-.1 0-.2 0-.5-.1-.5-.3 0 0 0 0-.1 0 0 0 0 0 0 0 0-.1 0-.2 0-.3-.2-.4-.3-.9-.5-1.5-.3-.9-.6-1.8-.6-1.9-.1-.2-.2-.1-.4 0-.5 .5-1.7 2.5-2.7 2.6\"/>"},"qqmusic":{"fill":"currentColor","body":"<path d=\"M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z\"/>","shades":{"light":"#27a567","dark":"#31c27c"}},"bandcamp":{"fill":"#408294","body":"<path d=\"M0 18.8l7.4-13.5H24l-7.4 13.5H0z\"/>"}};
+var S={v:'B',st:'off',l:'en'};
+function T(en,de){return S.l==='de'?de:en}
+function mark(id){var m=MARKS[id];var f=m.fill;if(f==='currentColor')f=(m.shades&&m.shades.light)||'#000';return '<svg class="mk" viewBox="0 0 24 24" fill="'+f+'" color="'+f+'">'+m.body+'</svg>'}
+function ic(d,s){return '<svg width="'+(s||20)+'" height="'+(s||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>'}
+var I={share:'<path d="M12 15V3M8 7l4-4 4 4"/><path d="M7 11H5v10h14V11h-2"/>',open:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M10 14l5-5M11 9h4v4"/>',play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/>',chev:'<path d="M9 5l7 7-7 7"/>',back:'<path d="M15 5l-7 7 7 7"/>',arr:'<path d="M19 12H5M11 6l-6 6 6 6"/>',out:'<path d="M7 17L17 7M9 7h8v8"/>',ash:'<circle cx="18" cy="5" r="2.5" fill="currentColor"/><circle cx="6" cy="12" r="2.5" fill="currentColor"/><circle cx="18" cy="19" r="2.5" fill="currentColor"/><path d="M8 11l8-5M8 13l8 5"/>',more:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>',ok:'<path d="M5 13l5 5 9-11"/>'};
+var NAME={ios:'Apple Music',and:'Spotify'};
+function app(){return S.st==='none'?null:1}
+function X(){return {
+ omma:T('Open in my music app','In meiner Musik-App öffnen'),
+ sbl:T('Share boppin link','boppin-Link teilen'),oib:T('Open in boppin','In boppin öffnen'),
+ hts:T('How to share','So teilst du'),hto:T('How to open','So öffnest du'),hiw:T('How it works','So geht’s'),
+ oli:T('Open links in','Links öffnen in'),ask:T('Ask each time','Jedes Mal fragen'),
+ cat:T('Catch song links','Song-Links auffangen'),
+ priv:T('Privacy and terms','Datenschutz und Nutzungsbedingungen'),src:T('Source code','Quellcode'),ver:'Version',
+ done:T('Done','Fertig'),next:T('Next','Weiter'),nn:T('Not now','Jetzt nicht'),set:T('Set up','Einrichten')}}
+function val(){return S.st==='on'?T('On','An'):S.st==='half'?T('One step left','Noch ein Schritt'):T('Off','Aus')}
+function frame(p,inner,cap){return '<div class="cell '+p+'"><div class="fr '+p+'"><div class="ph">'+inner+'</div></div><div class="cap">'+cap+'</div></div>'}
+function status(p){return '<div class="st"><span>9:41</span><span>'+(p==='ios'?'●●● ▮':'▾ ▮')+'</span></div>'}
+function head(p,t){return '<div class="hd"><div class="back">'+ic(p==='ios'?I.back:I.arr,22)+'</div>'+(t?'<b>'+t+'</b>':'')+'</div>'}
+function row(p,l,v,o){o=o||{};return '<div class="row'+(o.n?' new':'')+'"><i>'+l+'</i>'+(v?'<span class="mu">'+v+'</span>':'')+(o.out?'<span class="mu">'+ic(I.out,18)+'</span>':'')+(o.c&&p==='ios'?'<span class="mu">'+ic(I.chev,16)+'</span>':'')+'</div>'}
+function settings(p){var x=X(),a=S.st==='none'?x.ask:NAME[p],s='',top=row(p,x.oli,a,{c:1});
+ if(S.v==='A')top+=row(p,x.cat,val(),{c:1,n:1});
+ s+='<div class="sec line">'+top+'</div>';
+ if(S.v==='A')s+='<div class="sec">'+row(p,x.hts)+'</div>';
+ if(S.v==='B')s+='<div class="sec">'+row(p,x.hts)+row(p,x.hto,S.st==='half'?val():'',{n:1})+'</div>';
+ if(S.v==='C')s+='<div class="sec">'+row(p,x.hiw,S.st==='half'?val():'',{n:1})+'</div>';
+ s+='<div class="sec">'+row(p,x.priv,'',{out:1})+row(p,x.src,'',{out:1})+row(p,x.ver,'1.0.0')+'</div>';
+ return '<div class="scr '+(p==='ios'?'gray':'')+'">'+status(p)+head(p)+s+'</div>'}
+function pic(hi){var x=X(),a='';for(var i=0;i<2;i++)a+='<div class="app"></div>';
+ return '<div class="pic"><div><div style="display:flex;gap:12px;align-items:center"><div class="sh" style="width:40px;height:40px"></div><div style="display:grid;gap:6px"><div class="sh" style="width:130px;height:10px"></div><div class="sh" style="width:84px;height:8px;opacity:.6"></div></div></div>'
+ +'<div class="apps"><div class="app"></div><div class="me"><div class="t"><div class="disc" style="width:46px;height:46px"></div></div>boppin</div>'+a+'</div>'
+ +'<div class="acts"><div class="act no"><div class="sh" style="width:112px;height:9px"></div><div class="sh" style="width:18px;height:18px;border-radius:5px"></div></div>'
+ +'<div class="act">'+x.sbl+ic(I.share,18)+'</div><div class="act">'+x.oib+ic(I.open,18)+'</div><div class="act'+(hi?' hi':'')+'">'+x.omma+ic(I.play,18)+'</div></div></div></div>'}
+function stepr(i,t){return '<div class="step">'+i+'<div style="flex:1">'+t+'</div></div>'}
+function ring(d){return '<div class="ring">'+ic(d,20)+'</div>'}
+function discs(n){return '<div class="disc" style="width:'+n+'px;height:'+n+'px"></div>'}
+function wrap(p,t,b,bot){return '<div class="scr">'+status(p)+'<div class="slide"><h5>'+t+'</h5>'+b+'</div><div class="bot">'+bot+'</div></div>'}
+function andSteps(){return stepr(ring(I.ash),T('In your music app, tap Share.','Tippe in deiner Musik-App auf Teilen.'))+stepr(ring(I.more),T('If it opens its own share screen, tap More there.','Öffnet sie ein eigenes Teilen-Fenster, tippe dort auf Mehr.'))+stepr(discs(44),T('Tap boppin, and send the link it gives you.','Tippe auf boppin und schick den Link, den du bekommst.'))}
+function howShare(p,btn){var x=X(),b='';
+ if(p==='ios'){b=pic(0)+'<div style="display:grid;gap:8px">';
+  b+='<div>'+T('Share a song, then tap boppin.','Teile einen Song und tippe auf boppin.')+'</div>';
+  if(S.v==='A')b+='<div><mark style="background:#eef0ff">'+T('Were you sent it? Tap Open in my music app, or let boppin <span class="lnk">catch song links</span>.','Wurde er dir geschickt? Tippe auf In meiner Musik-App öffnen, oder lass boppin <span class="lnk">Song-Links auffangen</span>.')+'</mark></div>';
+  b+='<div class="mu" style="font-size:15px">'+T('Don\'t see boppin? Tap More.','Kein boppin zu sehen? Tippe auf Mehr.')+'</div></div>'}
+ else{b=andSteps();
+  if(S.v==='A')b+=stepr(ring(I.play),'<mark style="background:#eef0ff">'+T('Were you sent the song? Pick Open in my music app instead, or let boppin <span class="lnk">catch song links</span>.','Wurde dir der Song geschickt? Nimm In meiner Musik-App öffnen, oder lass boppin <span class="lnk">Song-Links auffangen</span>.')+'</mark>')}
+ return wrap(p,x.hts,b,'<div class="btn">'+(btn||x.done)+'</div>')}
+function ways(p,inline){var x=X(),a=S.st==='none'?T('your music app','deiner Musik-App'):NAME[p];
+ var one='<div class="way"><b>'+x.omma+'</b><p>'+T('Share the song you were sent, then tap this. It opens in '+a+'.','Teile den Song, den du bekommen hast, und tippe hierauf. Er öffnet sich in '+a+'.')+'</p>'
+ +(p==='ios'?'<div class="acts"><div class="act">'+x.omma+ic(I.play,18)+'</div></div>':'<div class="step" style="gap:12px">'+discs(40)+'<span>'+x.omma+'</span></div>')+'</div>';
+ var two='<div class="way"><b>'+x.cat+'</b><p>'+T('Tap a song link, and it opens in '+a+' by itself. For music apps you don\'t have.','Tippe auf einen Song-Link, und er öffnet sich von selbst in '+a+'. Für Musik-Apps, die du nicht hast.')+'</p>'
+ +(S.st==='on'?'<div style="display:flex;align-items:center;gap:8px;font-weight:600">'+ic(I.ok,20)+T('On','An')+'</div>':inline?'<div style="display:grid;gap:14px">'+steps(p,1)+'</div>':'<div class="btn s">'+(S.st==='half'?T('Finish setup','Fertig einrichten'):x.set)+'</div>')+'</div>';
+ return one+two}
+function howOpen(p,bot){var x=X();return wrap(p,x.hto,ways(p,0),bot||'<div class="btn">'+x.done+'</div>')}
+function howWorks(p,tab){var x=X(),seg='<div class="seg"><div class="'+(tab?'':'on')+'">'+T('Send a song','Song schicken')+'</div><div class="'+(tab?'on':'')+'">'+T('Get a song','Song bekommen')+'</div></div>';
+ var b=tab?ways(p,1):(p==='ios'?pic(0)+'<div style="display:grid;gap:8px"><div>'+T('Share a song, then tap boppin.','Teile einen Song und tippe auf boppin.')+'</div><div class="mu" style="font-size:15px">'+T('Don\'t see boppin? Tap More.','Kein boppin zu sehen? Tippe auf Mehr.')+'</div></div>':andSteps());
+ return wrap(p,x.hiw,seg+b,'<div class="btn">'+x.done+'</div>')}
+function stp(n,ok,t,s,b){return '<div class="stp"><div class="num'+(ok?' ok':'')+'" style="flex:none;display:grid">'+(ok?ic(I.ok,16):n)+'</div><div><b>'+t+'</b>'+(s&&!ok?'<p>'+s+'</p>':'')+(b&&!ok?'<div class="btn o s">'+b+'</div>':'')+'</div></div>'}
+function steps(p,short){var st=S.st,on=st==='on',h='',n=1,x=X();
+ if(st==='none'){h+=stp(n++,0,T('Pick your music app','Wähl deine Musik-App'),short?'':T('Caught links open in it.','Aufgefangene Links öffnen sich dort.'),x.oli)}
+ if(p==='ios'){h+=stp(n++,on||st==='half',T('Turn boppin on for Safari','Schalte boppin für Safari ein'),T('Settings > Apps > Safari > Extensions > boppin > Allow Extension','Einstellungen > Apps > Safari > Erweiterungen > boppin > Erweiterung erlauben'),T('Open Settings','Einstellungen öffnen'));
+  h+=stp(n++,on,T('Allow it on songs\' pages','Erlaub es auf Song-Seiten'),T('On the song\'s page, open Safari\'s page menu and tap boppin, then Always Allow… > Always Allow on Every Website.','Öffne auf der Song-Seite Safaris Seitenmenü, tippe auf boppin, dann Immer erlauben … > Auf jeder Website immer erlauben.'),T('Open a song in Safari','Song in Safari öffnen'))}
+ else{h+=stp(n++,on,T('Tap Add link','Tippe auf Link hinzufügen'),short?'':T('In the screen this opens.','Auf der Seite, die sich öffnet.'));
+  h+=stp(n++,on,T('Tick every address, then Add','Hak alle Adressen an, dann Hinzufügen'),T('Grey ones belong to a music app on this phone, which keeps its links.','Graue gehören zu einer Musik-App auf diesem Handy, die ihre Links behält.'),st==='half'?T('Add the rest','Rest hinzufügen'):T('Open by default','Standardmäßig öffnen'))}
+ return h}
+function setup(p){var x=X(),a=S.st==='none'?T('your music app','deiner Musik-App'):NAME[p];
+ var l='<div class="lede">'+T('Tap a song link from a music app you don\'t have, and the song opens in '+a+'.','Tippe auf einen Song-Link aus einer Musik-App, die du nicht hast, und der Song öffnet sich in '+a+'.')+'</div>';
+ var b='<div class="steps">'+steps(p)+'</div>';
+ if(p==='ios')b+='<div class="note">'+T('Safari will warn that boppin can read webpages. It only runs on music apps\' pages, and only reads the link. Links opened inside another app\'s own browser aren\'t caught.','Safari warnt, dass boppin Webseiten lesen kann. Es läuft nur auf den Seiten der Musik-Apps und liest nur den Link. Links im eingebauten Browser einer anderen App fängt es nicht auf.')+'</div>';
+ else if(S.st==='half'||S.st==='on'){var ids=['apple','youtube','amazon','deezer','soundcloud','tidal'];b+='<div class="note" style="padding:0;border:0">'+ids.map(function(i){var nm={apple:'Apple Music',youtube:'YouTube Music',amazon:'Amazon Music',deezer:'Deezer',soundcloud:'SoundCloud',tidal:'Tidal'}[i];var y=S.st==='on'?i!=='youtube':(i==='apple'||i==='deezer');return '<div class="row" style="padding:0;min-height:46px;font-size:16px;color:#000">'+mark(i)+'<i>'+nm+'</i><span class="mu">'+(y?T('Caught','Aufgefangen'):T('Not added','Nicht hinzugefügt'))+'</span></div>'}).join('')+'</div>'}
+ return '<div class="scr">'+status(p)+head(p,x.cat)+l+b+'</div>'}
+function slide3(p){var x=X();return wrap(p,T('Sent a song from another music app?','Ein Song aus einer anderen Musik-App?'),ways(p,0).replace(/<div class="btn s">[^<]*<\/div>/,''),'<div class="btn">'+x.set+'</div><div class="btn o">'+x.nn+'</div>')}
+function card(p){var x=X();return '<div class="scr">'+status(p)+'<div style="padding:8px 20px;font-size:24px;font-weight:800;letter-spacing:-1px">boppin</div><div style="display:grid;place-items:center;padding:34px 0">'+discs(290)+'</div></div><div class="crd"><div style="display:grid;gap:4px"><b style="font-weight:600">'+T('Skip the share sheet?','Ohne Teilen-Fenster?')+'</b><p>'+T('boppin can catch song links from music apps you don\'t have, and open them in '+NAME[p]+' by itself.','boppin kann Song-Links aus Musik-Apps auffangen, die du nicht hast, und sie von selbst in '+NAME[p]+' öffnen.')+'</p></div><div style="display:grid;gap:8px"><div class="btn">'+x.set+'</div><div class="btn o">'+x.nn+'</div></div></div>'}
+var V={A:['A row in Settings','Catching is a setting beside Open links in, since it sends links to the app picked there. Open in my music app is one more line in How to share. No new slide.'],
+B:['How to open, beside How to share','Sending and opening are two jobs, so each has its slide. How to open holds both ways as equals, and leads to the setup page. How to share only gains the entry in its picture on the iPhone, so it no longer names Catching itself.'],
+C:['One slide, two halves','How to share becomes How it works, with Send a song and Get a song. The setup\'s steps sit right in it, with no page of their own.']};
+var LIST={
+X:['One sentence more',
+ ['Found a bop? Share it with boppin. Your friend gets a link that plays in their music app. Sent one from another music app? boppin opens it in yours, from the share sheet or with its Safari extension.','Found a bop? Share it with boppin. Your friend gets a link that plays in their music app. Sent one from another music app? boppin opens it in yours, from the share sheet or by catching the link.'],
+ ['Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App. Einen aus einer anderen Musik-App bekommen? boppin öffnet ihn in deiner, über das Teilen-Fenster oder mit der Safari-Erweiterung.','Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App. Einen aus einer anderen Musik-App bekommen? boppin öffnet ihn in deiner, über das Teilen-Fenster oder indem es den Link auffängt.']],
+Y:['Two short paragraphs',
+ ['Found a bop? Share it with boppin. Your friend gets a link that plays in their music app.\n\nSent one from another music app? Share it and tap Open in my music app. Or turn on boppin\'s Safari extension, and links to music apps you don\'t have open in yours by themselves.','Found a bop? Share it with boppin. Your friend gets a link that plays in their music app.\n\nSent one from another music app? Share it and tap Open in my music app. Or let boppin catch song links, and those to music apps you don\'t have open in yours by themselves.'],
+ ['Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App.\n\nEinen aus einer anderen Musik-App bekommen? Teil ihn und tippe auf In meiner Musik-App öffnen. Oder schalte boppins Safari-Erweiterung ein: Links zu Musik-Apps, die du nicht hast, öffnen sich dann von selbst in deiner.','Ohrwurm gefunden? Mit boppin teilen, und alle hören ihn in ihrer Musik-App.\n\nEinen aus einer anderen Musik-App bekommen? Teil ihn und tippe auf In meiner Musik-App öffnen. Oder lass boppin Song-Links auffangen: Die zu Musik-Apps, die du nicht hast, öffnen sich dann von selbst in deiner.']],
+Z:['A list of three',
+ ['Found a bop? Share it. Sent one? Open it in your music app.\n\n• Share with boppin: your friend gets a link that plays in their music app.\n• Open in my music app: in the share sheet, for a song you were sent.\n• Safari extension: links to music apps you don\'t have open in yours by themselves.','Found a bop? Share it. Sent one? Open it in your music app.\n\n• Share with boppin: your friend gets a link that plays in their music app.\n• Open in my music app: in the share sheet, for a song you were sent.\n• Catch song links: links to music apps you don\'t have open in yours by themselves.'],
+ ['Ohrwurm gefunden? Teil ihn. Einen bekommen? Öffne ihn in deiner Musik-App.\n\n• Mit boppin teilen: Alle hören den Song in ihrer Musik-App.\n• In meiner Musik-App öffnen: im Teilen-Fenster, für einen Song, den du bekommen hast.\n• Safari-Erweiterung: Links zu Musik-Apps, die du nicht hast, öffnen sich von selbst in deiner.','Ohrwurm gefunden? Teil ihn. Einen bekommen? Öffne ihn in deiner Musik-App.\n\n• Mit boppin teilen: Alle hören den Song in ihrer Musik-App.\n• In meiner Musik-App öffnen: im Teilen-Fenster, für einen Song, den du bekommen hast.\n• Song-Links auffangen: Links zu Musik-Apps, die du nicht hast, öffnen sich von selbst in deiner.']]};
+function el(i){return document.getElementById(i)}
+function draw(){var x=X();el('vh').textContent=S.v+'. '+V[S.v][0];el('vs').textContent=V[S.v][1];
+ var h='';['ios','and'].forEach(function(p){h+='<p class="plat">'+(p==='ios'?'iPhone':'Android')+'</p><div class="strip">'+frame(p,settings(p),'<b>Settings</b>');
+  if(S.v==='C')h+=frame(p,howWorks(p,0),'<b>'+x.hiw+', Send a song</b>First-open slide 1 too')+frame(p,howWorks(p,1),'<b>'+x.hiw+', Get a song</b>The setup\'s steps inside');
+  else{h+=frame(p,howShare(p),'<b>'+x.hts+'</b>First-open slide 1 too');if(S.v==='B')h+=frame(p,howOpen(p),'<b>'+x.hto+'</b>New, from its row in Settings')}
+  h+='</div>'});el('phones').innerHTML=h;
+ el('ss').textContent=S.v==='C'?'C has no page for it: the steps sit in Get a song. Shown here for A and B.':'Opened from '+(S.v==='A'?'the Catch song links row.':'Set up on How to open.')+' The bar\'s Setup switch shows it with no music app picked, off, half done and on.';
+ el('setup').innerHTML=frame('ios',setup('ios'),'<b>iPhone</b>Half done is known from iOS 26.2 on; On, once the extension ran')+frame('and',setup('and'),'<b>Android</b>Half done and On list what is caught, by music app');
+ el('moments').innerHTML=frame('ios',settings('ios'),'<b>1. Settings only</b>The First-open slides stay two. The person finds it, or the listing told them.')+frame('ios',slide3('ios'),'<b>2. A third First-open slide</b>Right after a music app was picked on slide 2; skipped after Not now there.')+frame('ios',card('ios'),'<b>3. A card, once</b>The next time boppin is opened after Open in my music app was first used. Never again after Not now. Not while Catching is on.')+frame('and',card('and'),'<b>3. The same on Android</b>');
+ var L=S.l==='de'?2:1;el('listing').innerHTML=Object.keys(LIST).map(function(k){var l=LIST[k];return '<div class="lst"><h3>'+k+'. '+l[0]+'</h3><h4>App Store</h4><p>'+l[L][0]+'</p><h4>Google Play</h4><p>'+l[L][1]+'</p></div>'}).join('')+'<div class="lst"><h3>Google Play\'s short line, under the name</h3><h4>Today</h4><p>'+T('Share a song as one short link. Friends open it in the music app they use.','Songs als kurzen Link teilen. Alle hören sie in ihrer eigenen Musik-App.')+'</p><h4>Draft</h4><p>'+T('Share a song as one short link. Open the ones you\'re sent in your music app.','Songs als kurzen Link teilen. Geschickte Songs in deiner Musik-App öffnen.')+'</p><small>'+T('76','74')+' of 80 characters. The App Store subtitle (30) has no room and stays.</small></div>';
+ var g=[['Structure','v',[['A','A'],['B','B'],['C','C']]],['Setup','st',[['none','No app picked'],['off','Off'],['half','Half done'],['on','On']]],['','l',[['en','EN'],['de','DE']]]];
+ el('bar').innerHTML=g.map(function(a){return '<div class="g">'+(a[0]?'<span>'+a[0]+'</span>':'')+a[2].map(function(o){return '<button data-k="'+a[1]+'" data-o="'+o[0]+'" aria-pressed="'+(S[a[1]]===o[0])+'">'+o[1]+'</button>'}).join('')+'</div>'}).join('');
+ document.documentElement.lang=S.l}
+function fromHash(){var v=location.hash.slice(1).toUpperCase();if(V[v])S.v=v}
+el('bar').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;S[b.dataset.k]=b.dataset.o;if(b.dataset.k==='v')location.hash=S.v.toLowerCase();draw()});
+addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?2:0;if(!d)return;S.v='ABC'[('ABC'.indexOf(S.v)+d+3)%3];location.hash=S.v.toLowerCase();draw()});
+addEventListener('hashchange',function(){fromHash();draw()});
+fromHash();draw();
+</script>
+</body>
+</html>
