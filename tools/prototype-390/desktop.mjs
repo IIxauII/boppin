@@ -44,7 +44,7 @@ const ui = (() => {
     return {
       shot: async (path) => run("screencapture", ["-x", path]),
       dump: async (name = program.mac) => run(ax, ["dump", name]),
-      press: async (pattern, name = program.mac) => run(ax, ["press", name, pattern]),
+      press: async (pattern, name = program.mac) => run(ax, ["click", name, pattern]),
       click: async (x, y) => run(ax, ["at", String(x), String(y)]),
       front: async () => run(ax, ["front"]),
       endStandIn: () => run("pkill", ["-f", "Stand-in music.app"]),
@@ -72,7 +72,7 @@ const ui = (() => {
   return {
     shot: (path) => ask("shot", "", path.replaceAll("/", "\\")),
     dump: async (name = program.process) => (await ask("dump", name)).replaceAll("~~", "\n"),
-    press: (pattern, name = program.process) => ask("press", name, pattern),
+    press: (pattern, name = program.process) => ask("clickname", name, pattern),
     click: (x, y) => ask("click", "", x + " " + y),
     front: () => ask("front"),
     endStandIn: () => {
@@ -236,7 +236,10 @@ const run = async (c, path, more = {}, { origin = sender, watch = 5500, then = [
       const name = 3 + i + "-" + step.replace(/[^a-z]+/gi, "-").slice(0, 24);
       const did = await ui.press(step === "back" ? "^Back$" : step);
       facts.steps.push({ did: step, said: did });
-      await sleep(3500);
+      await sleep(1500);
+      // Firefox keeps its button grey until its window has been in front for a moment: a person clicks again.
+      if (step === OPEN && /^clicked/.test(did) && !notes.slice(from).some((note) => note.who === "stand-in music app")) facts.steps.push({ did: step + " once more", said: await ui.press(step) });
+      await sleep(2500);
       await look(name, dialog || step !== "back");
     }
     facts.notes = notes.slice(from).map((note) => ({ after: note.heard - began, ...note, ...(note.ms && { ms: Number(note.ms) - began }) })).map(({ heard, ...note }) => note);
@@ -287,14 +290,14 @@ await run("app-content-start-clicked", "/track/1", to(4), { ...asks, click: true
 await run("app-content-load", "/track/1", to(5, { at: "load" }), { ...first, then: [CANCEL] });
 await run("app-content-load-clicked", "/track/1", to(6, { at: "load" }), { ...asks, click: true, then: [OPEN] });
 await run("app-content-open-again", "/track/1", to(7, { at: "load" }), { ...first, then: [OPEN] });
+await run("app-tabs-cancel", "/track/1", to(14, { by: "tabs" }), { ...first, then: [CANCEL] });
+await run("app-tabs-again", "/track/1", to(15, { by: "tabs" }), { ...asks, then: [OPEN] });
 await run("app-content-always", "/track/1", to(8, { at: "load" }), { ...first, then: [ALWAYS, OPEN] });
 await run("app-content-after-always", "/track/1", to(9, { at: "load" }), asks);
 await run("app-content-after-always-clicked", "/track/1", to(10, { at: "load" }), { ...asks, click: true });
 await run("app-content-after-always-restarted", "/track/1", to(11, { at: "load" }), first);
 await run("app-content-after-always-start", "/track/1", to(12), first);
 await run("app-second-site-after-always", "/track/1", to(13, { at: "load" }), { ...first, origin: second, then: [CANCEL] });
-await run("app-tabs-cancel", "/track/1", to(14, { by: "tabs" }), { ...first, then: [CANCEL] });
-await run("app-tabs-again", "/track/1", to(15, { by: "tabs" }), { ...asks, then: [OPEN] });
 await run("app-tabs-always", "/track/1", to(16, { by: "tabs" }), { ...asks, then: [ALWAYS, OPEN] });
 await run("app-tabs-after-always", "/track/1", to(17, { by: "tabs" }), asks);
 await run("app-tabs-after-always-again", "/track/1", to(18, { by: "tabs" }), asks);

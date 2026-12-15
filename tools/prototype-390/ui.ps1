@@ -56,6 +56,15 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
         [Front]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Front]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
         "clicked"
       }
+      "clickname" {
+        $hit = Nodes $process | Where-Object { $_.type -match "Button|CheckBox|ListItem|Hyperlink" -and $_.name -match $argument } | Select-Object -First 1
+        if (-not $hit) { "nothing to press" } else {
+          $r = $hit.node.Current.BoundingRectangle
+          [Front]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)) | Out-Null; Start-Sleep -Milliseconds 150
+          [Front]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Front]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+          "clicked " + $hit.type + " " + $hit.name + $(if ($hit.node.Current.IsEnabled) { "" } else { " (greyed out)" })
+        }
+      }
       "keys" { [System.Windows.Forms.SendKeys]::SendWait($argument); "ok" }
       "front" { $p = 0; [void][Front]::GetWindowThreadProcessId([Front]::GetForegroundWindow(), [ref]$p); (Get-Process -Id $p).ProcessName }
     }
