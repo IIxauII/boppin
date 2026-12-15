@@ -42,7 +42,7 @@ class SongSearchTest {
                 pasted += text
                 newSong
             },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
             suggest = { words ->
                 asked += words
                 answer
@@ -251,7 +251,7 @@ class SongSearchTest {
                 PasteBox(
                     this,
                     makeBop = { PasteOutcome.Refused(Refusal.noConnection) },
-                    liveBop = { emptyFlow() },
+                    liveBop = { _, _ -> emptyFlow() },
                     suggest = { text ->
                         asked += text
                         if (text == "blindi") {

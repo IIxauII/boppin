@@ -60,7 +60,7 @@ class TheWaitTest {
                 pasted += text
                 CompletableDeferred<PasteOutcome>().also { answers += it }.await()
             },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
             suggest = { Answers.suggestions("words.json") },
             readBop = { id ->
                 pasted += "read $id"

@@ -89,7 +89,7 @@ class LargeWindowsTest {
     private fun bopPageAt(width: Dp) {
         this.width = width
         val bop = Answers.bop(NEW_SONG)
-        compose.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}, openHowToShare = {}, opened = {}, bottom = {}) })
+        compose.setContent(inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) })
     }
 
     private val cover get() = compose.onNodeWithContentDescription("Cover of Whenever You Need Somebody").getUnclippedBoundsInRoot()
@@ -112,7 +112,7 @@ class LargeWindowsTest {
     fun moreAppsStaysOpenWhenTheWindowWidensIntoTwoColumns() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(UNKNOWN_MUSIC_APP)
-        restoration.setContent(inWindow { BopPage(bop, maker = true, saved = null, openSettings = {}, openHowToShare = {}, opened = {}, bottom = {}) })
+        restoration.setContent(inWindow { BopPage(bop, maker = true, saved = null, openHowToShare = {}, opened = {}, bottom = {}) })
         compose.onNodeWithText("More apps").performScrollTo().performClick()
         compose.onNode(hasContentDescription("Open in Deezer")).performScrollTo().assertIsDisplayed()
 
@@ -129,7 +129,7 @@ class LargeWindowsTest {
             PasteBox(
                 CoroutineScope(Dispatchers.Unconfined),
                 makeBop = { PasteOutcome.Made(bop, looking = false) },
-                liveBop = { emptyFlow() },
+                liveBop = { _, _ -> emptyFlow() },
             )
         restoration.setContent(inWindow { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) })
         compose.onNodeWithTag("paste-box").performTextInput(LINK)

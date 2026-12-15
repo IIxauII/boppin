@@ -33,7 +33,9 @@ data class ClaimedLink(val id: String, val browserOnly: Boolean) {
 
 /**
  * The Auto-open rule boppin.de's Bop page follows (`../libs/bop/cases/auto-open.json`, `autoOpens` in
- * `../website/src/bop-page-rules.ts`). Times are since the bop was first asked for.
+ * `../website/src/bop-page-rules.ts`). Times are since the bop was first asked for, to when the page takes the link.
+ * Leaving boppin and coming back cancels nothing: the page takes no Live link while boppin is out of sight
+ * ([liveBop]), so one found meanwhile counts from when the person came back.
  */
 object AutoOpen {
     /** Later, a phone may no longer open a music app without a tap (`autoOpenMs`). */

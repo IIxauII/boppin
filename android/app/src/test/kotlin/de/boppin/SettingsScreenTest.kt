@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
@@ -56,5 +57,27 @@ class SettingsScreenTest {
         compose.onNodeWithText("Open links in").performClick()
         compose.onNode(hasText("Open links in") and isHeading()).assertIsDisplayed()
         compose.onNode(paneTitled("Settings")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theVersionShowsWithItsBuildNumber() {
+        settings()
+        compose.onNodeWithText("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").performScrollTo().assertIsDisplayed()
+    }
+
+    /** `../libs/catalog/cases/music-app-list.json`: with no answer, Try again alone, with no sentence. */
+    @Test
+    fun withNoAnswerTheListShowsTryAgainAlone() {
+        settings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNode(hasText("No connection", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theListOfMusicAppsHasANameForAScreenReader() {
+        settings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithContentDescription("Music apps").assertExists()
     }
 }

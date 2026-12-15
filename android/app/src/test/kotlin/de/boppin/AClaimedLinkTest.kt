@@ -51,7 +51,7 @@ class AClaimedLinkTest {
         PasteBox(
             this,
             makeBop = { awaitAnswer() },
-            liveBop = { live },
+            liveBop = { _, _ -> live },
             readBop = { id ->
                 read += id
                 awaitAnswer()
@@ -139,21 +139,23 @@ class AClaimedLinkTest {
             box.leftBopPage()
         }
 
-    /** A Receiver who left boppin before their music app's link was found isn't sent there when they come back. */
+    /**
+     * Leaving boppin cancels nothing (`../libs/bop/cases/auto-open.json`): a real link the Bop page takes once the
+     * Receiver came back, within 10 s of the read, is opened. The page takes no Live link while boppin is out of sight
+     * (`LiveLinksTest`), so here it comes when they are back.
+     */
     @Test
-    fun aRealLinkFoundAfterTheReceiverLeftIsNotAutoOpened() =
+    fun aRealLinkTakenAfterTheReceiverCameBackIsStillAutoOpened() =
         runTest {
             val box = pasteBox()
             val opened = autoOpened(box)
             box.open(LINK, DEEZER)
             after(1.seconds)
             answers.single().complete(lookingForDeezer)
-            after(2.seconds)
-            box.leftBoppin()
+            after(6.seconds)
             live.emit(knownBop.bop)
             runCurrent()
-            assertEquals(emptyList<String>(), opened)
-            assertEquals(knownBop.bop, (box.state.value as PasteBox.State.Made).bop)
+            assertEquals(listOf(DEEZERS_REAL_LINK), opened)
             box.leftBopPage()
         }
 

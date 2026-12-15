@@ -3,6 +3,7 @@ package de.boppin
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -21,6 +22,8 @@ class ShareEntry(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
     private val ownEntry: ComponentName,
+    /** The song's cover for the Second share sheet's header, if it comes in time ([SharedCover]). */
+    private val cover: suspend (Bop) -> Uri? = { null },
 ) {
     sealed interface State {
         /** The Share card shows the turning record and Close, and no words: the record carries them for a screen reader. */
@@ -69,7 +72,7 @@ class ShareEntry(
         scope.launch {
             current.value =
                 when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true) }) { makeBop(text) }) {
-                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent().putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ownEntry)))
+                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent(cover(outcome.bop)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ownEntry)))
                     is PasteOutcome.Refused -> State.Refused(outcome.refusal)
                 }
         }
@@ -81,5 +84,5 @@ class ShareEntry(
  * the request, and nothing of the shared text is kept.
  */
 class ShareEntryModel(app: Application) : AndroidViewModel(app) {
-    val entry = ShareEntry(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop, ComponentName(app, ShareEntryActivity::class.java))
+    val entry = ShareEntry(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop, ComponentName(app, ShareEntryActivity::class.java), SharedCover(app)::of)
 }

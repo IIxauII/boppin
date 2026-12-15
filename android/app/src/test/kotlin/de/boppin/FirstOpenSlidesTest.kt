@@ -2,8 +2,10 @@ package de.boppin
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.performTextInput
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -90,6 +93,36 @@ class FirstOpenSlidesTest {
         assertTrue(done)
     }
 
+    /**
+     * The system ending the boppin app during the slides keeps their saved state, as the saved-state restore here does:
+     * the person comes back to the slide they were on, not slide 1. The music apps are still being read.
+     */
+    @Test
+    fun theSlidesComeBackOnTheSlideTheSystemEndedThemOn() {
+        val restoration = StateRestorationTester(compose)
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { awaitCancellation() }
+        restoration.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
+        restoration.emulateSaveAndRestore()
+        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
+        compose.onNodeWithText("How to share").assertDoesNotExist()
+        assertFalse(done)
+    }
+
+    @Test
+    fun howToShareNamesOpenInBoppin() {
+        slides { listed() }
+        compose.onNodeWithText("To see the song in boppin first, tap Open in boppin.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theMusicAppsOnSlide2HaveANameForAScreenReader() {
+        slides { listed() }
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithContentDescription("Music apps").assertExists()
+    }
+
     @Test
     fun nextTimeNamesTheMusicAppAndYesSavesIt() {
         firstOpen.opened(MusicApp("deezer", "Deezer"))
@@ -122,7 +155,7 @@ class NextTimeOnTheBopPageTest {
     fun leavingTheBopPageDismissesNextTime() {
         val settings = SettingsModel(RuntimeEnvironment.getApplication())
         val bop = Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Made(bop, looking = false) }, liveBop = { emptyFlow() })
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Made(bop, looking = false) }, liveBop = { _, _ -> emptyFlow() })
         compose.setContent { BoppinTheme { PasteScreen(box, settings) } }
         compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
         settings.firstOpen.opened(MusicApp("deezer", "Deezer"))

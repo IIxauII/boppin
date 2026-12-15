@@ -37,7 +37,8 @@ import kotlin.time.TimeSource
 class PasteBox(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
-    private val liveBop: (Bop) -> Flow<Bop>,
+    /** A Bop page's bop as its Live links fill it, from when the bop was asked for ([liveBop]). */
+    private val liveBop: (Bop, TimeMark) -> Flow<Bop>,
     private val suggest: suspend (String) -> SuggestionsOutcome = { SuggestionsOutcome.Songs(emptyList()) },
     /** Where the box's text is kept: the boppin app saves it with the activity's state. */
     text: MutableState<String> = mutableStateOf(""),
@@ -137,7 +138,7 @@ class PasteBox(
 
     /**
      * Auto-open for the last Bop page a Claimed link reached. It opens only while it is this one and the page's Live
-     * links are listened to: leaving the page stops the listening, and leaving boppin drops it.
+     * links are listened to: leaving the page stops the listening. Leaving boppin cancels nothing ([AutoOpen]).
      */
     private var autoOpen: AutoOpenOnce? = null
 
@@ -250,22 +251,28 @@ class PasteBox(
         read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.browserOnly }))
     }
 
+    /**
+     * Text from outside the box, Open in boppin's, taken as a paste whatever the box was doing: it replaces the text, a
+     * refusal, a wait and a Bop page. A link starts the paste's wait at once; words get their Suggestions.
+     */
+    fun arrived(pasted: String) {
+        waiting?.cancel()
+        waiting = null
+        listening?.cancel()
+        listening = null
+        autoOpen = null
+        text = ""
+        current.value = State.Ready
+        show(Panel.None)
+        changed(pasted)
+    }
+
     /** The system's Back during a wait stops it as a refusal does, without the note; the box keeps what it held. */
     fun back() {
         if (current.value !is State.Waiting) return
         waiting?.cancel()
         waiting = null
         current.value = State.Ready
-    }
-
-    /**
-     * boppin went out of sight, other than for a turn of the phone: a link found from now on, or found and not yet
-     * opened, isn't opened when the Receiver comes back, which could be hours later. After Auto-open's own move behind
-     * the chat, or for a Maker, there is nothing left to drop.
-     */
-    fun leftBoppin() {
-        autoOpen = null
-        while (autoOpened.tryReceive().isSuccess) continue
     }
 
     /** Back from the Bop page: an empty box. */
@@ -336,7 +343,7 @@ class PasteBox(
                     current.value = State.Made(outcome.bop, outcome.looking, maker = start.claimed == null, picked = start.cover)
                     autoOpen = start.claimed?.opensIn?.let { AutoOpenOnce(it.id, askedAt) }
                     autoOpen?.found(outcome.bop, stored = true)
-                    if (outcome.looking) listen(outcome.bop)
+                    if (outcome.looking) listen(outcome.bop, askedAt)
                 }
                 is PasteOutcome.Refused -> {
                     refused = asked
@@ -346,11 +353,11 @@ class PasteBox(
         }
     }
 
-    private fun listen(bop: Bop) {
+    private fun listen(bop: Bop, askedAt: TimeMark) {
         listening?.cancel()
         listening =
             scope.launch {
-                liveBop(bop).collect { found ->
+                liveBop(bop, askedAt).collect { found ->
                     (current.value as? State.Made)?.let { current.value = it.copy(bop = found) }
                     autoOpen?.found(found, stored = false)
                 }

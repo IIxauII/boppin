@@ -38,7 +38,7 @@ class TypedWordsTest {
         try {
             runBlocking {
                 val api = BoppinApi(server.url("/").toString())
-                val box = PasteBox(this, makeBop = api::makeBop, liveBop = { emptyFlow() }, suggest = api::suggestions)
+                val box = PasteBox(this, makeBop = api::makeBop, liveBop = { _, _ -> emptyFlow() }, suggest = api::suggestions)
                 var text = ""
                 for (letter in WORDS) {
                     text += letter

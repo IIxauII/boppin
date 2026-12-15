@@ -109,6 +109,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
 
 /**
@@ -118,11 +119,15 @@ import kotlinx.coroutines.withContext
 @OptIn(SavedStateHandleSaveableApi::class)
 class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
     private val api = BoppinApi(BuildConfig.API_BASE)
+
+    /** Whether boppin is on the screen: `MainActivity` says so as it starts and stops. */
+    val inSight = MutableStateFlow(true)
+
     val box =
         PasteBox(
             viewModelScope,
             makeBop = api::makeBop,
-            liveBop = { bop -> liveBop(bop, api.liveLinks(bop.id)) },
+            liveBop = { bop, askedAt -> liveBop(bop, { api.liveLinks(bop.id) }, askedAt, inSight) },
             suggest = api::suggestions,
             text = saved.saveable("text") { mutableStateOf("") },
             readBop = api::readBop,
@@ -269,7 +274,6 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         made.bop,
                         maker = made.maker,
                         saved = saved?.id,
-                        openSettings = { inSettings = true },
                         openHowToShare = { howToShare = true },
                         opened = settings.firstOpen::opened,
                         handover = handover,

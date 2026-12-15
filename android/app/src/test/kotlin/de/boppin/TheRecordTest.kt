@@ -48,7 +48,7 @@ internal class HeldAnswers {
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { CompletableDeferred<PasteOutcome>().also { answers += it }.await() },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
         )
 
     fun answer(path: String) = answers.last().complete(Answers.paste(path))
@@ -243,7 +243,7 @@ class TheFlyingRecordTest {
 
     @Test
     fun theRecordSaysTheWaitOnceItHasArrivedAndStaysPutWhileItSaysIt() {
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
         // The record turns for ever: the test's clock moves only when told.
         compose.mainClock.autoAdvance = false
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
