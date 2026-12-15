@@ -104,12 +104,11 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     expect(await stack("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
   });
 
-  it("puts the Saved music app first whatever the country, tagged \"Saved\"", async () => {
+  it("puts the Saved music app first whatever the country, with no tag", async () => {
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE", headers: { Cookie: "saved-music-app=tidal" } });
     const page = await response.text();
     expect(musicApps(page)).toEqual({ shown: ["tidal", "spotify", "youtube", "amazon", "apple"], more: ["deezer", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
-    expect(page.match(/<span class="tag">Saved<\/span>/g)).toHaveLength(1);
-    expect(page).toMatch(/data-music-app="tidal"[^>]*>.*?Tidal.*?<span class="tag">Saved<\/span>.*?data-music-app="spotify"/s);
+    expect(page).not.toContain('class="tag"');
   });
 
   it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other music app: \"Tidal search\" or \"Open in Tidal\"", async () => {
@@ -120,10 +119,9 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     expect(rows[1]).toContain('<span class="name"><span class="sr-only">Open in </span>Tidal</span>');
   });
 
-  it("gives a Preview bot the default order and no \"Saved\" tag, whatever cookie and country its request carries", async () => {
+  it("gives a Preview bot the default order, whatever cookie and country its request carries", async () => {
     const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "FR", headers: { Cookie: "saved-music-app=tidal", "User-Agent": "Slackbot-LinkExpanding 1.0" } })).text();
     expect(musicApps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
-    expect(page).not.toContain("Saved");
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
   });
 
