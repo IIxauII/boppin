@@ -1,5 +1,6 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, settingsPage, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
 import { Refusal, parseLink, refused, songSearchWords } from "@boppin/paste";
+import { BOP_PAGE_FOLDER } from "@boppin/bop";
 import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
@@ -32,6 +33,8 @@ const PASTE_ADDRESSES: ReadonlySet<string> = new Set([PASTE_ENDPOINT, "/api/past
 const SUGGESTION_ROWS_ADDRESSES: ReadonlySet<string> = new Set([SUGGESTION_ROWS_ENDPOINT, "/api/suggest"]);
 /** Both of the bop page's endpoints, `liveEndpoint` and `linksEndpoint` in `@boppin/website`. */
 const BOP_PAGE_ENDPOINTS = /^\/api\/v1\/bop-pages\/([^/]+)\/(live|links)$/;
+// A trailing slash is served too, though no claim takes it: the browser shows that bop page.
+const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(live|links))?/?$`);
 
 const PAGE_MISSING: Message = (language) => ({ title: TEXTS[language].pageMissingTitle, text: TEXTS[language].pageMissingText });
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
@@ -138,7 +141,7 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         if (pathname === "/support") return supportPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
+        const bopRoute = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
           if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
