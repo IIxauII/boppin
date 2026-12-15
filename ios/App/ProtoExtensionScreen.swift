@@ -9,6 +9,10 @@ struct ProtoExtensionScreen: View {
     static let extensionID = "boppin.safari"
 
     @State private var said = "nothing yet"
+    @State private var found = "not read yet"
+    @Environment(\.scenePhase) private var scenePhase
+    /// #406: opened once, as the boppin app would keep it, so a read after coming back is the running app's.
+    private static let group = UserDefaults(suiteName: "group.boppin.proto")
 
     var body: some View {
         VStack(spacing: 24) {
@@ -20,11 +24,22 @@ struct ProtoExtensionScreen: View {
             Button("Open extension settings") {
                 Task { await openSettings() }
             }
+            // #406: the setup page's second step, a song's page opened by the boppin app's plain open call.
+            Button("Open a song") {
+                guard let song = ProcessInfo.processInfo.environment["BOPPIN_PROTO_SONG"].flatMap(URL.init(string:)) else { return }
+                UIApplication.shared.open(song) { opened in tell("opened the song: \(opened)") }
+            }
+            Text(found)
+                .font(.footnote.monospaced())
+                .accessibilityIdentifier("proto-found")
             Text(said)
                 .font(.body.monospaced())
                 .accessibilityIdentifier("proto-said")
         }
         .padding()
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { look() }
+        }
         .task {
             keep()
             await state()
@@ -38,6 +53,17 @@ struct ProtoExtensionScreen: View {
         group?.set(Date().timeIntervalSince1970, forKey: "savedAt")
         let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.boppin.proto")
         tell("kept \(saved) in the group: \(group == nil ? "no group" : "read back \(group?.string(forKey: "savedMusicApp") ?? "nil")"), container \(container?.path ?? "none")")
+    }
+
+    private func look() {
+        let now = Date().timeIntervalSince1970
+        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.boppin.proto")
+        found = ["started", "allowed", "ran"].map { what in
+            let at = Self.group?.double(forKey: "\(what)At") ?? 0
+            let file = container.flatMap { try? String(contentsOf: $0.appendingPathComponent("\(what).txt"), encoding: .utf8) }
+            return "\(what): " + (at == 0 ? "no" : String(format: "%.1f s ago", now - at)) + ", file \(file == nil ? "no" : "yes"), said \(Self.group?.string(forKey: "\(what)Allowed") ?? "nothing")"
+        }.joined(separator: "\n")
+        send("looked in the group: " + found.replacingOccurrences(of: "\n", with: " | "))
     }
 
     private func state() async {
@@ -68,6 +94,10 @@ struct ProtoExtensionScreen: View {
 
     private func tell(_ text: String) {
         said = text
+        send(text)
+    }
+
+    private func send(_ text: String) {
         var asked = URLComponents(string: "http://localhost:8788/note")!
         asked.queryItems = [URLQueryItem(name: "who", value: "boppin app"), URLQueryItem(name: "what", value: text)]
         guard let url = asked.url else { return }

@@ -55,6 +55,12 @@ const go = async () => {
       }
       break;
     }
+    case "leave": {
+      const name = asked.searchParams.get("name");
+      note("asking for a note in the app group", { case: name });
+      note("background answered", { case: name, answer: JSON.stringify(await browser.runtime.sendMessage({ leave: "ran", case: name })) });
+      break;
+    }
     default:
       note("sends nothing");
   }

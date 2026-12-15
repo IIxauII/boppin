@@ -218,6 +218,86 @@ final class PrototypeSafariExtension: XCTestCase {
         fromChat("5-saved-3-again", page: song(["send": "native"]), frames: 12)
     }
 
+    // MARK: - #406: what the extension leaves for the boppin app
+
+    /// Before the extension is turned on: the boppin app looks in the group.
+    @MainActor func test1zNothingLeft() {
+        lookInBoppin("1z-nothing-left", state: true)
+        endOthers()
+    }
+
+    /// Turned on, no page opened yet: whether the background script started by itself and left its note.
+    @MainActor func test2azTurnedOn() {
+        mark("turned on: the background script's note", ["": hear("left a note", in: "started", within: 20)])
+        lookInBoppin("2aa-turned-on", state: true)
+        endOthers(keepingSafari: true)
+    }
+
+    /// As the setup page would: the boppin app opens the song, Safari shows it, the person goes back to the boppin app,
+    /// which has kept running.
+    @MainActor func test7aSetup() {
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_PROTO"] = "extension"
+        app.launchEnvironment["BOPPIN_PROTO_SONG"] = song(["send": "leave", "name": "setup"])
+        app.launch()
+        guard app.buttons["Open a song"].waitForExistence(timeout: 30) else {
+            mark("setup: no Open a song")
+            return
+        }
+        Thread.sleep(forTimeInterval: 2)
+        mark("setup: before", ["found": app.staticTexts["proto-found"].label])
+        snap("7a-setup-1-before")
+        let tapped = Date()
+        app.buttons["Open a song"].tap()
+        let left = hear("left a note", in: "setup", within: 45)
+        mark("setup: the note", ["": left, "after": String(format: "%.1f s", Date().timeIntervalSince(tapped)), "front": front()])
+        Thread.sleep(forTimeInterval: 1)
+        snap("7a-setup-2-in-safari")
+        // Back as a person goes: the status bar's link to the app they came from, else the app itself.
+        let back = XCUIApplication.springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'breadcrumb' OR label CONTAINS[c] 'return to boppin'")).firstMatch
+        if back.waitForExistence(timeout: 3) {
+            back.tap()
+            mark("setup: went back by the status bar")
+        } else {
+            app.activate()
+            mark("setup: no link back found, the boppin app was brought to the front")
+        }
+        _ = app.wait(for: .runningForeground, timeout: 10)
+        Thread.sleep(forTimeInterval: 2)
+        snap("7a-setup-3-back")
+        mark("setup: back in the running boppin app", ["found": app.staticTexts["proto-found"].label])
+        endOthers(keepingSafari: true)
+    }
+
+    /// The boppin app not running: started afresh it finds the note; then one left while it wasn't running.
+    @MainActor func test7bAfresh() {
+        lookInBoppin("7b-afresh-1", state: true)
+        endOthers(keepingSafari: true)
+        fromChat("7b-afresh-2", page: song(["send": "leave", "name": "not-running"]), frames: 4)
+        mark("afresh: the note left while the boppin app wasn't running", ["": hear("left a note", in: "not-running", within: 20)])
+        lookInBoppin("7b-afresh-3", state: false)
+        endOthers()
+    }
+
+    @MainActor private func lookInBoppin(_ step: String, state: Bool) {
+        let app = XCUIApplication()
+        app.launchEnvironment["BOPPIN_PROTO"] = "extension"
+        app.launch()
+        guard app.staticTexts["proto-found"].waitForExistence(timeout: 30) else {
+            mark("\(step): the prototype's screen didn't show")
+            return
+        }
+        Thread.sleep(forTimeInterval: 3)
+        mark("\(step): looked", ["found": app.staticTexts["proto-found"].label])
+        if state {
+            // On iOS 26.2 the read had no answer within 3 s once the extension was on (#387).
+            app.buttons["State"].tap()
+            Thread.sleep(forTimeInterval: 12)
+            mark("\(step): the extension's state", ["said": app.staticTexts["proto-said"].label])
+        }
+        snap(step)
+    }
+
     // MARK: - #405: the cover, and the wait behind it
 
     /// The page as it is, with no cover: what it looks like arriving, and whole.

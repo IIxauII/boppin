@@ -11,15 +11,35 @@ final class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         let group = UserDefaults(suiteName: "group.boppin.proto")
         let saved = group?.string(forKey: "savedMusicApp")
         let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.boppin.proto")
+        // #406: what the background script says happened ("started" or "ran") is left in the group with its time, in the
+        // shared defaults and as a file, for the boppin app to find.
+        let said = message as? [String: Any]
+        var wrote = "nothing"
+        if let what = said?["leave"] as? String {
+            let now = Date().timeIntervalSince1970
+            group?.set(now, forKey: "\(what)At")
+            group?.set(said?["allowed"] as? String ?? "not said", forKey: "\(what)Allowed")
+            var file = "no container"
+            if let container {
+                do {
+                    try Data("\(now)".utf8).write(to: container.appendingPathComponent("\(what).txt"))
+                    file = "written"
+                } catch {
+                    file = "\(error)"
+                }
+            }
+            wrote = "\(what) at \(now), read back \(group?.double(forKey: "\(what)At") ?? 0), file \(file)"
+        }
         let answer: [String: Any] = [
             "saved": saved ?? "",
             "savedAt": group?.double(forKey: "savedAt") ?? 0,
             "groupOpened": group != nil,
             "container": container?.path ?? "none",
             "asked": "\(message ?? "nothing")",
+            "wrote": wrote,
             "nativeMs": Int(Date().timeIntervalSince(started) * 1000),
         ]
-        note(["who": "native part", "what": "asked", "saved": saved ?? "nothing", "container": container?.path ?? "none", "message": "\(message ?? "nothing")"])
+        note(["who": "native part", "what": said?["leave"] == nil ? "asked" : "left a note", "case": said?["case"] as? String ?? "", "wrote": wrote, "saved": saved ?? "nothing", "container": container?.path ?? "none", "message": "\(message ?? "nothing")"])
         let response = NSExtensionItem()
         response.userInfo = [SFExtensionMessageKey: answer]
         context.completeRequest(returningItems: [response], completionHandler: nil)
