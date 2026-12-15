@@ -78,12 +78,12 @@ class Turntable {
 
     companion object {
         /** In turns a minute: at rest and on the Bop page. */
-        const val REST = 2.0
+        val REST = Look.Rules.turnsAtRest
 
         /** A tap means play. */
-        const val TAP = 16.0
+        val TAP = Look.Rules.turnsTapped
 
-        const val WAIT = 25.0
+        val WAIT = Look.Rules.turnsWaiting
 
         /** The speed the record eases towards. A tap during a wait shows once the wait has ended. */
         fun turnsPerMinute(waiting: Boolean, tapped: Boolean): Double =

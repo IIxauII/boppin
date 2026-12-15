@@ -27,8 +27,7 @@ public struct ClaimedLink: Equatable, Hashable, Sendable {
 /// The Auto-open rule boppin.de follows (`../libs/bop/cases/auto-open.json`, `autoOpens` in
 /// `../website/src/bop-page-rules.ts`). Times are seconds since the link was opened.
 public enum AutoOpen {
-    /// Later, a phone may no longer open a music app without a tap (`autoOpenMs`).
-    public static let within: TimeInterval = 10
+    public static let within: TimeInterval = Look.Rules.autoOpenWithin
 
     public static func opens(_ link: MusicAppLink, foundAt time: TimeInterval, savedMusicApp: String?, maker: Bool) -> Bool {
         !maker && savedMusicApp != nil && link.id == savedMusicApp && link.real && time < within

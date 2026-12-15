@@ -1,5 +1,6 @@
 // The Android boppin app's look: android/app/src/main/kotlin/de/boppin/Look.kt.
 import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
+import { RULES } from "../src/rules.ts";
 import type { Rgba, Value } from "../src/values.ts";
 import { about, doc, header } from "./common.ts";
 
@@ -105,6 +106,11 @@ export function kotlinLook(): string {
     "    /** Times in milliseconds. */",
     "    object Times {",
     ...constants(TIMES, "        "),
+    "    }",
+    "",
+    "    /** The numbers the rule cases pin: times in milliseconds, turns a minute. */",
+    "    object Rules {",
+    ...constants(RULES, "        "),
     "    }",
     "",
     "    /** The turning record: fractions of its radius unless a value says otherwise. */",

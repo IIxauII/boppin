@@ -2,8 +2,8 @@
 // written into each build by `mise run //libs/look:write`, and `mise run check` fails until it is.
 //
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
-// with why; every other value is the same in all three. The waits themselves (the give-up, takingAWhile,
-// Auto-open's, Live links', how fast the record turns) are the rule cases' in libs/*/cases/, not here.
+// with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
+// limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
 import { black, differs, hex, over, white, type Colour, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
 
 const length = (about: string, value: Value["value"]): Value => ({ kind: "length", about, value });
@@ -256,9 +256,6 @@ export const TIMES = {
   ),
   landingBounce: time("The record's bounce as it lands: a little further into the sleeve and back out.", 650),
   realLinkFade: time("A real link's mark fading in where its search link's was.", 300),
-  sleeveCoverTries: count("How many times the sleeve's cover is tried.", 2),
-  sleeveCoverApart: time("Between two tries of the sleeve's cover.", 2000),
-  suggestionCoverTries: count("How many times a Suggestion's cover is tried.", 1),
   suggestionsPause: time("After the last letter typed, before the Suggestions are asked for.", 300),
   copied: time("How long Copied shows.", 1600),
   copiedIn: time("Copied rising as it shows.", 200),

@@ -28,7 +28,7 @@ class CoversTest {
                 val cover =
                     CoverTries(
                         address = case.getValue("address").jsonPrimitive.boolean,
-                        most = if (sleeve) Look.Times.sleeveCoverTries else Look.Times.suggestionCoverTries,
+                        most = if (sleeve) Look.Rules.sleeveCoverTries else Look.Rules.suggestionCoverTries,
                     )
                 for (step in case.getValue("then").jsonArray.map { it.jsonObject }) {
                     launch {

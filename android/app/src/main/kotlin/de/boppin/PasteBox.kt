@@ -385,8 +385,8 @@ object PasteBoxRules {
     /** `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts. */
     const val MIN_LETTERS = 3
 
-    /** `LONGEST_PASTE` in ../libs/paste: the longest text boppin takes, in UTF-16 code units before any trimming. */
-    const val LONGEST_PASTE = 2048
+    /** The longest text boppin takes, in UTF-16 code units before any trimming. */
+    val LONGEST_PASTE = Look.Rules.longestPaste
 
     fun tooLong(text: String): Boolean = text.length > LONGEST_PASTE
 

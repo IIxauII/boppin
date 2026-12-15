@@ -1,4 +1,4 @@
-import { TIMES } from "./look";
+import { RULES } from "./look";
 
 // How a cover is tried, which boppin.de shares with the boppin apps, pinned by `@boppin/bop/cases/covers.json`.
 
@@ -54,7 +54,7 @@ export function coverRules(inputs: CoverInputs): CoverRules {
   };
 }
 
-const INPUTS: CoverInputs = { suggestionTries: TIMES.suggestionCoverTries, sleeveTries: TIMES.sleeveCoverTries, apartMs: TIMES.sleeveCoverApart };
+const INPUTS: CoverInputs = { suggestionTries: RULES.suggestionCoverTries, sleeveTries: RULES.sleeveCoverTries, apartMs: RULES.sleeveCoverApart };
 
 export const COVER_RULES = coverRules(INPUTS);
 

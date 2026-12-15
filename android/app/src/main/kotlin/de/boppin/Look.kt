@@ -488,12 +488,6 @@ object Look {
         val landingBounce = 650
         /** A real link's mark fading in where its search link's was. */
         val realLinkFade = 300
-        /** How many times the sleeve's cover is tried. */
-        val sleeveCoverTries = 2
-        /** Between two tries of the sleeve's cover. */
-        val sleeveCoverApart = 2000
-        /** How many times a Suggestion's cover is tried. */
-        val suggestionCoverTries = 1
         /** After the last letter typed, before the Suggestions are asked for. */
         val suggestionsPause = 300
         /** How long Copied shows. */
@@ -502,6 +496,47 @@ object Look {
         val copiedIn = 200
         /** More apps' chevron turning. */
         val moreAppsChevron = 200
+    }
+
+    /** The numbers the rule cases pin: times in milliseconds, turns a minute. */
+    object Rules {
+        /** Into a wait, when a screen reader is told it is taking a while (`libs/paste/cases/the-wait.json`). */
+        val takingAWhile = 2000
+        /**
+         * Into a wait, when it gives up as a music app not answering, which can be tried again
+         * (`libs/paste/cases/the-wait.json`). The request's own limit is longer.
+         */
+        val giveUp = 10000
+        /**
+         * A Saved music app's real link found later than this after the Bop page started loading is not Auto-opened
+         * (`libs/bop/cases/auto-open.json`): later, a phone may no longer open a music app without a tap (Android
+         * Chrome: 15 s).
+         */
+        val autoOpenWithin = 10000
+        /**
+         * How long a Bop page takes Live links, since its bop was asked for (`libs/bop/cases/live-links.json`), and the
+         * Worker's look lock: a paste's request lives up to 30 s after its answer, and the lock outlasts it a little.
+         */
+        val liveLinksFor = 35000
+        /** The record's turns a minute at rest and on the Bop page (`libs/paste/cases/the-wait.json`). */
+        val turnsAtRest = 2.0
+        /** The record's turns a minute after a tap: a tap means play. */
+        val turnsTapped = 16.0
+        /** The record's turns a minute while a wait runs. */
+        val turnsWaiting = 25.0
+        /** The record's turns a minute under a mouse pointer, on boppin.de alone. */
+        val turnsHovered = 5.0
+        /** How many times the sleeve's cover is tried (`libs/bop/cases/covers.json`). */
+        val sleeveCoverTries = 2
+        /** Between two tries of the sleeve's cover. */
+        val sleeveCoverApart = 2000
+        /** How many times a Suggestion's cover is tried. */
+        val suggestionCoverTries = 1
+        /**
+         * The longest text boppin takes, in UTF-16 code units counted before any trimming
+         * (`libs/paste/cases/longest-paste.json`).
+         */
+        val longestPaste = 2048
     }
 
     /** The turning record: fractions of its radius unless a value says otherwise. */

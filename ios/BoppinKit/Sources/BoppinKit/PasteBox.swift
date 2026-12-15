@@ -426,9 +426,9 @@ public final class PasteBox {
 public enum PasteBoxRules {
     /// `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts.
     public static let minLetters = 3
-    /// The longest text the box takes, in UTF-16 code units as the Worker counts (`LONGEST_PASTE` in
-    /// ../libs/paste/src/parse-url.ts). Longer text stays in the box and does nothing.
-    public static let longestPaste = 2048
+    /// The longest text the box takes, in UTF-16 code units as the Worker counts. Longer text stays in the box and does
+    /// nothing.
+    public static let longestPaste = Look.Rules.longestPaste
 
     /// Whether the box takes `text`: no longer than `longestPaste`, counted before any trimming.
     public static func fits(_ text: String) -> Bool {

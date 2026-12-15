@@ -345,7 +345,7 @@ enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
 
 /**
  * The tries of one cover (`../libs/bop/cases/covers.json`): after a failed try the next starts
- * [Look.Times.sleeveCoverApart] later, up to `most` tries. A load that fails, as when the server breaks off the TLS
+ * [Look.Rules.sleeveCoverApart] later, up to `most` tries. A load that fails, as when the server breaks off the TLS
  * handshake, is asked again rather than leave the cover missing until the page opens again.
  */
 class CoverTries(private val address: Boolean, private val most: Int) {
@@ -364,7 +364,7 @@ class CoverTries(private val address: Boolean, private val most: Int) {
     suspend fun failed() {
         outcome = false
         if (tries >= most) return
-        delay(Look.Times.sleeveCoverApart.toLong())
+        delay(Look.Rules.sleeveCoverApart.toLong())
         tries++
         outcome = null
     }
@@ -425,7 +425,7 @@ internal fun coverLoad(url: String?, tries: Int, pixels: Int = COVER_PIXELS, whi
 /** The sleeve's cover, null until it lands: the sleeve shows the drawn record meanwhile and after every try failed. */
 @Composable
 internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? =
-    (coverLoad(url, Look.Times.sleeveCoverTries, pixels, whileLoading = CoverShows.DrawnRecord) as? CoverLoad.Loaded)?.painter
+    (coverLoad(url, Look.Rules.sleeveCoverTries, pixels, whileLoading = CoverShows.DrawnRecord) as? CoverLoad.Loaded)?.painter
 
 /**
  * Set only by the store listing's screens' tests (`ListingScreensTest`), before the boppin app starts: their Screens

@@ -333,12 +333,6 @@ public enum Look {
         public static let landingBounce: Double = 0.65
         /// A real link's mark fading in where its search link's was.
         public static let realLinkFade: Double = 0.3
-        /// How many times the sleeve's cover is tried.
-        public static let sleeveCoverTries: Int = 2
-        /// Between two tries of the sleeve's cover.
-        public static let sleeveCoverApart: Double = 2
-        /// How many times a Suggestion's cover is tried.
-        public static let suggestionCoverTries: Int = 1
         /// After the last letter typed, before the Suggestions are asked for.
         public static let suggestionsPause: Double = 0.3
         /// How long Copied shows.
@@ -347,6 +341,40 @@ public enum Look {
         public static let copiedIn: Double = 0.2
         /// More apps' chevron turning.
         public static let moreAppsChevron: Double = 0.2
+    }
+
+    /// The numbers the rule cases pin: times in seconds, turns a minute.
+    public enum Rules {
+        /// Into a wait, when a screen reader is told it is taking a while (`libs/paste/cases/the-wait.json`).
+        public static let takingAWhile: Double = 2
+        /// Into a wait, when it gives up as a music app not answering, which can be tried again
+        /// (`libs/paste/cases/the-wait.json`). The request's own limit is longer.
+        public static let giveUp: Double = 10
+        /// A Saved music app's real link found later than this after the Bop page started loading is not Auto-opened
+        /// (`libs/bop/cases/auto-open.json`): later, a phone may no longer open a music app without a tap (Android
+        /// Chrome: 15 s).
+        public static let autoOpenWithin: Double = 10
+        /// How long a Bop page takes Live links, since its bop was asked for (`libs/bop/cases/live-links.json`), and
+        /// the Worker's look lock: a paste's request lives up to 30 s after its answer, and the lock outlasts it a
+        /// little.
+        public static let liveLinksFor: Double = 35
+        /// The record's turns a minute at rest and on the Bop page (`libs/paste/cases/the-wait.json`).
+        public static let turnsAtRest: Double = 2
+        /// The record's turns a minute after a tap: a tap means play.
+        public static let turnsTapped: Double = 16
+        /// The record's turns a minute while a wait runs.
+        public static let turnsWaiting: Double = 25
+        /// The record's turns a minute under a mouse pointer, on boppin.de alone.
+        public static let turnsHovered: Double = 5
+        /// How many times the sleeve's cover is tried (`libs/bop/cases/covers.json`).
+        public static let sleeveCoverTries: Int = 2
+        /// Between two tries of the sleeve's cover.
+        public static let sleeveCoverApart: Double = 2
+        /// How many times a Suggestion's cover is tried.
+        public static let suggestionCoverTries: Int = 1
+        /// The longest text boppin takes, in UTF-16 code units counted before any trimming
+        /// (`libs/paste/cases/longest-paste.json`).
+        public static let longestPaste: Int = 2048
     }
 
     /// The turning record: fractions of its radius unless a value says otherwise.

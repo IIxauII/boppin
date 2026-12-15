@@ -1,3 +1,5 @@
+import { RULES } from "./look";
+
 // The record's speeds, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/the-wait.json`.
 
 interface Turns {
@@ -24,7 +26,7 @@ export function turntable(turns: Turns): Turntable {
   };
 }
 
-const TURNS: Turns = { rest: 2, hover: 5, tap: 16, wait: 25 };
+const TURNS: Turns = { rest: RULES.turnsAtRest, hover: RULES.turnsHovered, tap: RULES.turnsTapped, wait: RULES.turnsWaiting };
 
 export const TURNTABLE = turntable(TURNS);
 
