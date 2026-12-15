@@ -6,6 +6,7 @@ export interface Texts {
   readonly sitePitch: string;
   readonly homeLink: string;
   readonly back: string;
+  readonly privacyLink: string;
   readonly convertSongLink: string;
   readonly landingDescription: (values: { musicApps: string }) => string;
   readonly orList: (values: { last: string; list: string }) => string;
@@ -38,7 +39,6 @@ export interface Texts {
   readonly moreMusicApps: string;
   readonly settings: string;
   readonly sourceCode: string;
-  readonly savedTag: string;
   readonly coverArtFor: (values: { song: string }) => string;
   readonly coverOf: (values: { album: string }) => string;
   readonly copyLink: string;
@@ -70,6 +70,7 @@ export interface Texts {
   readonly privacyCountryWhat: string;
   readonly privacyCookieHeading: string;
   readonly privacyCookieWhat: (values: { cookieName: string }) => string;
+  readonly privacyCookieAsked: (values: { asked: string }) => string;
   readonly privacyCookieRemove: string;
   readonly privacyPastedHeading: string;
   readonly privacyPastedWhat: string;
@@ -106,6 +107,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     sitePitch: "Paste a song link or search for a song, get one short link that opens in every music app.",
     homeLink: "boppin, home",
     back: "Back",
+    privacyLink: "Privacy and terms",
     convertSongLink: "Convert a song link",
     landingDescription: (values) => "Paste a song link from " + values.musicApps + ", or search for a song, and get one short link that opens in every music app.",
     orList: (values) => values.list + " or " + values.last,
@@ -138,7 +140,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     moreMusicApps: "More apps",
     settings: "Settings",
     sourceCode: "Source code",
-    savedTag: "Saved",
     coverArtFor: (values) => "Cover art for " + values.song,
     coverOf: (values) => "Cover of " + values.album,
     copyLink: "Copy link",
@@ -170,6 +171,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyCountryWhat: "boppin reads the country Cloudflare gives for your connection, to put the music apps people use there first. boppin does not store it.",
     privacyCookieHeading: "Your saved music app",
     privacyCookieWhat: (values) => "If you choose to open boppin links straight in one music app, boppin remembers that app on your device: in a browser as a cookie named " + values.cookieName + ", kept for one year, and in a boppin app as a setting. The boppin apps keep a few other settings there too, such as whether you've seen the first-open slides.",
+    privacyCookieAsked: (values) => "The first time you open a music app from a bop page while none is saved, boppin.de asks whether to go straight to it next time. So that it asks only once, the same cookie then holds " + values.asked + " in place of a music app, until you save one.",
     privacyCookieRemove: "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's Settings or “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin; deleting a boppin app removes its settings. boppin sets no other cookie and keeps nothing else in your browser.",
     privacyPastedHeading: "What you paste, share or type",
     privacyPastedWhat: "A song link you paste or share is kept for as long as boppin runs, so that its boppin short link keeps working. It is kept without anything after its address, such as a sharing code, and with nothing that says who it came from. Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above.",
@@ -204,6 +206,7 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     sitePitch: "Füg einen Songlink ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     homeLink: "boppin, Startseite",
     back: "Zurück",
+    privacyLink: "Datenschutz und Nutzungsbedingungen",
     convertSongLink: "Songlink umwandeln",
     landingDescription: (values) => "Füg einen Songlink von " + values.musicApps + " ein oder such nach einem Song, und du bekommst einen kurzen Link, der sich in jeder Musik-App öffnet.",
     orList: (values) => values.list + " oder " + values.last,
@@ -236,7 +239,6 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     moreMusicApps: "Weitere Apps",
     settings: "Einstellungen",
     sourceCode: "Quellcode",
-    savedTag: "Gespeichert",
     coverArtFor: (values) => "Cover von " + values.song,
     coverOf: (values) => "Cover von " + values.album,
     copyLink: "Link kopieren",
@@ -268,7 +270,8 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     privacyCountryWhat: "boppin liest das Land, das Cloudflare für deine Verbindung angibt, um die Musik-Apps zuerst zu zeigen, die Leute dort nutzen. boppin speichert es nicht.",
     privacyCookieHeading: "Deine gespeicherte Musik-App",
     privacyCookieWhat: (values) => "Wenn du boppin-Links direkt in einer Musik-App öffnen willst, merkt sich boppin diese App auf deinem Gerät: im Browser als Cookie namens " + values.cookieName + ", ein Jahr lang, und in einer boppin-App als Einstellung. Die boppin-Apps speichern dort noch ein paar weitere Einstellungen, etwa ob du die Folien beim ersten Öffnen gesehen hast.",
-    privacyCookieRemove: "Um das Cookie zu entfernen, wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“ oder unten auf einer Bop-Seite „Nicht mehr automatisch öffnen“, oder lösch die Cookies deines Browsers für boppin; wenn du eine boppin-App löschst, sind ihre Einstellungen weg. boppin setzt kein anderes Cookie und speichert sonst nichts in deinem Browser.",
+    privacyCookieAsked: (values) => "Wenn du zum ersten Mal von einer Bop-Seite aus eine Musik-App öffnest und keine gespeichert ist, fragt boppin.de, ob es dich nächstes Mal direkt dorthin bringen soll. Damit es nur einmal fragt, enthält dasselbe Cookie danach " + values.asked + " statt einer Musik-App, bis du eine speicherst.",
+    privacyCookieRemove: "Um das Cookie zu entfernen, wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“ oder unten auf einer Bop-Seite „… nicht mehr automatisch öffnen“, oder lösch die Cookies deines Browsers für boppin; wenn du eine boppin-App löschst, sind ihre Einstellungen weg. boppin setzt kein anderes Cookie und speichert sonst nichts in deinem Browser.",
     privacyPastedHeading: "Was du einfügst, teilst oder tippst",
     privacyPastedWhat: "Ein Songlink, den du einfügst oder teilst, wird gespeichert, solange es boppin gibt, damit sein boppin-Kurzlink weiter funktioniert. Er wird ohne alles gespeichert, was nach seiner Adresse kommt, etwa einen Teilen-Code, und ohne etwas, das sagt, von wem er kommt. Wörter, die du tippst, um einen Song zu finden, gehen an Deezer, das die Suche übernimmt, ohne etwas, das sagt, wer sie getippt hat. boppin speichert sie nicht, abgesehen von der Aufzeichnung oben.",
     privacyCoverArtHeading: "Cover",
