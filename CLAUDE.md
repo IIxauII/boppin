@@ -25,9 +25,16 @@ Always follow DRY principles.
 
 ### Rule cases
 
-`libs/<subject>/cases/` pins rules that boppin.de and the boppin apps share: each build's tests read the cases of the rules it follows.
-A PR that changes a case also changes every existing build that follows the rule, so that build's
-tests pass on the new case in the same PR, and drift never reaches `main`.
+`libs/<subject>/cases/` pins rules that the Worker, boppin.de and the boppin apps share. Each case names the builds
+that follow it in `builds` (`worker`, `website`, `ios`, `android`), and each build's tests run every case that names
+it, in every file. A PR that changes a case also changes every existing build that follows the rule, so that build's
+tests pass on the new case in the same PR, and drift never reaches `main`. A rule is stated once: in a case, in the
+look (`libs/look/`), or in a file a script writes into each build, never again by hand in a build.
+
+Beside each subject's cases, `libs/<subject>/scenarios.json` lists its scenarios: the builds that have each one, and
+the test that covers it in each (`<path>#<words of the test's name>`), or a gap and why. `mise run check` fails
+(`tools/scenarios.ts`) on a case a build follows that no scenario of that build runs, on a test that isn't there, and
+on a build with neither a test nor a gap. A PR that adds a rule or a test adds its line there.
 
 ### Saved answers
 
