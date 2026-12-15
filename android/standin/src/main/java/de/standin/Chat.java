@@ -58,7 +58,9 @@ public class Chat extends Activity {
         open.putExtras(extras);
         if (inTheBrowser) {
             ResolveInfo browser = getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://an-ordinary-page.invalid")).addCategory(Intent.CATEGORY_BROWSABLE), 0);
-            open.setPackage(browser.activityInfo.packageName);
+            // With two browsers and none chosen, Android 8 to 11 answer with their own chooser.
+            String name = browser == null ? "android" : browser.activityInfo.packageName;
+            open.setPackage(name.equals("android") ? "com.android.chrome" : name);
         }
         Log.i("Links389", "CHAT opens a tab, package " + open.getPackage());
         startActivity(open);

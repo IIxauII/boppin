@@ -228,11 +228,20 @@ def state(package, host):
         part = said.split("Selection state:")[-1] if "Selection state:" in said else ""
         on = re.search(r"Enabled:(.*?)(Disabled:|$)", part, re.S)
         return f"{mark.group(1) if mark else '-'}{', selected' if on and host in on.group(1) else ''}"
-    return sh(f"pm get-app-link {package}").strip()
+    # Android's own check of the whole app / what the person (or a command) chose for it.
+    said = sh("dumpsys package domain-preferred-apps")
+    parts = said.split("App linkages for user 0:")
+    found = [re.search(rf"Package: {re.escape(package)}\s+Domains:[^\n]*\s+Status:\s+(\w+)", p) for p in parts]
+    return " / ".join(f.group(1) if f else "-" for f in found)
 
 
 def approve(package, host):
     if NEW:
+        # Google's images answer for a made-up address some seconds after an install, and would undo the approval.
+        for _ in range(20):
+            if state(package, host) not in ("none", "-"):
+                break
+            time.sleep(1)
         return sh(f"pm set-app-links --package {package} 1 {host}") + sh(f"pm get-app-links {package}")
     return sh(f"pm set-app-link {package} always")
 
@@ -252,6 +261,14 @@ def wait_verified(package, host, seconds=90):
     return None
 
 
+def fresh_apps():
+    """No screen left from the tap before: an app opened from a chat stays in the chat's task."""
+    for p in ("de.standin", MUSIC, SAVED, "com.android.chrome", "org.chromium.webview_shell", "com.google.android.apps.youtube.music"):
+        sh(f"am force-stop {p}")
+    if NEW and not state(SAVED, "saved.example.com").startswith("verified"):
+        approve(SAVED, "saved.example.com")
+
+
 def front():
     t = top()
     return t
@@ -260,9 +277,9 @@ def front():
 def chat(url):
     key("KEYCODE_HOME")
     time.sleep(1)
-    sh("am force-stop de.standin")
-    sh(f"am start -W -n de.standin/.Chat --es link '{url}'")
-    node, nodes = wait_to_find(re.escape(url), 15)
+    fresh_apps()
+    sh(f"am start -W --activity-clear-task -n de.standin/.Chat --es link '{url}'")
+    node, nodes = wait_to_find(f"^{re.escape(url)}$", 15, pkg="standin")
     if not node:
         raise RuntimeError("no chat")
     return node
@@ -303,6 +320,7 @@ def choose(c, name, who, how):
     since = len(said_so_far().split("\n"))
     nodes = c.look(f"{name}-chooser")
     c.picture(f"{name}-chooser")
+    first_buttons = find(nodes, f"(?i)^{how}$")
     facts = {"what": name + ", chooser", "shows": [label(n) for n in nodes if label(n) and "system" not in n["pkg"] and "standin" not in n["pkg"]]}
     c.facts.setdefault("taps", []).append(facts)
     if not find(nodes, f"(?i)(open|links) with {who}"):
@@ -322,7 +340,8 @@ def choose(c, name, who, how):
         nodes = c.look(f"{name}-picked")
         c.picture(f"{name}-picked")
         facts["after the pick shows"] = [label(n) for n in nodes if label(n) and "system" not in n["pkg"]][:30]
-    button = find(nodes, f"(?i)^{how}$")
+    # Android 8 lists nothing for a while once a row is picked: the buttons stay where they were.
+    button = find(nodes, f"(?i)^{how}$") or first_buttons
     facts["button"] = label(button) if button else None
     if button:
         tap(button)
@@ -398,15 +417,17 @@ def setup():
     remove(BOPPIN, MUSIC, SAVED)
     install("eyes")
     install("chat")
-    install("saved")
-    print(approve(SAVED, "saved.example.com"))
     key("KEYCODE_HOME")
     eyes()
+    # Android 8.0 stops its own address check from working in the background, which ends it with a crash.
+    print(sh("dumpsys deviceidle whitelist +com.android.statementservice"))
     (OUT / "packages.txt").write_text(sh("pm list packages"))
     (OUT / "browsers.txt").write_text(sh("cmd package query-activities --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.org"))
     sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
     sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS")
     run(["adb", "reverse", "tcp:8788", "tcp:8788"])
+    install("saved")
+    print(approve(SAVED, "saved.example.com"))
     print((OUT / "browsers.txt").read_text())
 
 
@@ -453,10 +474,9 @@ def android_12_and_later():
         node, _ = open_by_default(c, "taken")
         add_link(c, "taken", node, ["music.example.com"])
         key("KEYCODE_BACK")
-        c.facts["by command"] = select("music.example.com")
         # The way round: the music app's own switch.
         _, nodes = open_by_default(c, "music-app", False, MUSIC)
-        switch = find(nodes, "(?i)open supported links")
+        switch = find(nodes, "(?i)open supported links|^in your browser")
         tap(switch)
         time.sleep(2)
         c.picture("music-app-5-switched-off")
@@ -467,7 +487,7 @@ def android_12_and_later():
         add_link(c, "freed", node, ["music.example.com"])
         tap_link(c, MUSIC_LINK, "freed and added")
         _, nodes = open_by_default(c, "music-app-again", False, MUSIC)
-        tap(find(nodes, "(?i)open supported links"))
+        tap(find(nodes, "(?i)open supported links|^in the app$"))
         time.sleep(2)
         c.facts["states, switched on again"] = [state(MUSIC, "music.example.com"), state(BOPPIN, "music.example.com")]
         tap_link(c, MUSIC_LINK, "switched on again")
@@ -506,7 +526,7 @@ def android_12_and_later():
 
 
 def own_links(c):
-    for what in ("plain", "nonbrowser", "browser", "package"):
+    for what in ("plain", "nonbrowser", "browser", "selector", "package"):
         tap_link(c, f"{MUSIC_LINK}?do={what}&w=1000", f"own-{what}", settle=8)
 
 
@@ -567,7 +587,7 @@ def android_8_to_11():
         if "esolver" in tap_link(c, OTHER_LINK, "another address"):
             choose(c, "always", "boppin", "always")
         c.facts["state after Always"] = [state(BOPPIN, ""), state(MUSIC, "")]
-        if not state(BOPPIN, "").startswith("always"):
+        if not state(BOPPIN, "").endswith("always"):
             c.facts["by command"] = approve(BOPPIN, "")
         c.facts["claims after Always"] = claims()
         tap_link(c, MUSIC_LINK, "after Always")
@@ -611,11 +631,12 @@ def every_android():
             try:
                 key("KEYCODE_HOME")
                 time.sleep(1)
+                fresh_apps()
                 start()
                 time.sleep(wait)
                 nodes = c.look(f"{name}-a")
                 c.picture(f"{name}-a")
-                found = [n for n in nodes if re.search(pattern, label(n)) and "WebView" not in n["cls"] and "url_bar" not in n.get("id", "") and n["b"][3] - n["b"][1] > 8]
+                found = [n for n in nodes if re.search(pattern, label(n)) and "WebView" not in n["cls"] and (name != "messages" or n["cls"].endswith("TextView")) and "url_bar" not in n.get("id", "") and n["b"][3] - n["b"][1] > 8]
                 node = found[nth] if len(found) > nth else read(c.folder / f"{name}-a.png", "music.example|example.com")
                 facts = {"app": name, "front": front()}
                 c.facts["apps"].append(facts)
@@ -625,7 +646,7 @@ def every_android():
                 since = len(said_so_far().split("\n"))
                 l, t, r, b = node["b"]
                 # A link at the end of a message: its last line.
-                tap((l + min(150, (r - l) // 2), b - min(45, (b - t) // 2)) if name in ("messages",) else middle(node))
+                tap((l + min(100, (r - l) // 2), b - min(30, (b - t) // 2)) if name == "messages" else middle(node))
                 time.sleep(2.5)
                 facts["after 2.5 s"] = front()
                 c.picture(f"{name}-b")
@@ -651,7 +672,10 @@ def every_android():
             sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:")
             raw = (re.findall(r"_id=(\d+)", sh("content query --uri content://com.android.contacts/raw_contacts --projection _id")) or ["1"])[-1]
             at = "content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:" + raw
-            c.facts["contact"] = sh(f"{at} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Friend") + sh(f"{at} --bind mimetype:s:vnd.android.cursor.item/website --bind data1:s:{MUSIC_LINK}")
+            c.facts["contact"] = sh(f"{at} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:Friend") + sh(f"{at} --bind mimetype:s:vnd.android.cursor.item/website --bind 'data1:s:{MUSIC_LINK.replace(":", chr(92) + ":")}'")
+            if "not well formed" in c.facts["contact"]:
+                # This Android's command takes no colon in a value: the address as a person would type it.
+                c.facts["contact"] = sh(f"{at} --bind mimetype:s:vnd.android.cursor.item/website --bind data1:s:music.example.com/track/1")
             one = (re.findall(r"contact_id=(\d+)", sh("content query --uri content://com.android.contacts/raw_contacts --projection contact_id")) or ["1"])[-1]
             c.facts["contact"] += sh(f"am start -W -a android.intent.action.VIEW -d content://com.android.contacts/contacts/{one}")
 
@@ -673,7 +697,7 @@ def every_android():
         """The one real music app on the image, with boppin declaring its address too."""
         package = "com.google.android.apps.youtube.music"
         c.facts["installed"] = sh(f"pm path {package}")
-        if package not in c.facts["installed"]:
+        if "package:" not in c.facts["installed"]:
             return
         remove(BOPPIN, MUSIC)
         install("boppin-declared")

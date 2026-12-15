@@ -57,6 +57,11 @@ class CaughtLink389 : Activity() {
                 note("the browser is ${browser?.activityInfo?.packageName}")
                 startActivity(own.setPackage(browser!!.activityInfo.packageName))
             }
+            "selector" -> {
+                // Any browser, as Android picks or asks: what a Custom Tab library calls a browser.
+                own.selector = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+                startActivity(own)
+            }
             "package" -> startActivity(own.setPackage("de.music"))
         }
     }

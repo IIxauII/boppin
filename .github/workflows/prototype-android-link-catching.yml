@@ -122,7 +122,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
+          for try in 1 2 3; do
+            "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log" 2>&1 && break
+            tail -n 5 "$RUNNER_TEMP/sdkmanager.log"; sleep 30
+          done
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name links --package "$IMAGE" --device pixel_9
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
@@ -141,8 +144,10 @@ jobs:
             done
           }
           booted
-          sleep 15
-          adb root; sleep 3; adb wait-for-device
+          sleep 20
+          for try in 1 2 3 4 5 6; do adb root && break; sleep 10; adb wait-for-device; done
+          sleep 3; adb wait-for-device
+          adb shell id
           adb shell mkdir -p /data/local/tmp/ca389
           adb push ca/device/. /data/local/tmp/ca389/
           adb push tools/prototype-389/trust.sh /data/local/tmp/
