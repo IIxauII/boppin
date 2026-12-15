@@ -123,9 +123,9 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 }
 
 @Test(arguments: [
-    ("Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up · Rick Astley"),
-    ("Blade Runner Blues", "Vangelis", "Blade Runner Blues · Vangelis"),
-    ("99 Luftballons", "Nena", "99 Luftballons · Nena"),
+    ("Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up – Rick Astley"),
+    ("Blade Runner Blues", "Vangelis", "Blade Runner Blues – Vangelis"),
+    ("99 Luftballons", "Nena", "99 Luftballons – Nena"),
 ])
 func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist: String, header: String) {
     let handOver = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: title, artist: artist)
