@@ -8,14 +8,13 @@ public struct PasteAddress: Equatable, Sendable {
     public static let scheme = "boppin"
     private static let host = "paste"
     private static let item = "text"
-    /// The Worker refuses a longer paste as too long (`../libs/paste/src/parse-url.ts`), counting as JavaScript does.
-    public static let longestText = 2048
     /// Every other character is percent-encoded, so a link's own `?`, `&`, `=` and `#` arrive whole.
     private static let keptAsIs = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
 
     public let text: String
 
-    /// Nil for an empty text or one over `longestText`: the boppin app discards an address that carries either.
+    /// Nil for an empty text or one longer than the Paste box takes (`PasteBoxRules.fits`): the boppin app discards an
+    /// address that carries either.
     public init?(text: String) {
         guard Self.takes(text) else { return nil }
         self.text = text
@@ -39,6 +38,6 @@ public struct PasteAddress: Equatable, Sendable {
     }
 
     private static func takes(_ text: String) -> Bool {
-        !text.isEmpty && text.utf16.count <= longestText
+        !text.isEmpty && PasteBoxRules.fits(text)
     }
 }

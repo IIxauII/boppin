@@ -1,5 +1,6 @@
 import BoppinKit
 import Foundation
+import Synchronization
 import Testing
 
 private actor Calls {
@@ -182,4 +183,150 @@ private actor Calls {
     box.leftBopPage()
     #expect(box.panel == .none)
     #expect(box.text == "")
+}
+
+// MARK: The Suggestions' rule cases
+
+private struct SuggestionsCases: Decodable {
+    struct Step: Decodable {
+        let comes: String
+        let text: String?
+    }
+
+    struct Case: Decodable {
+        let builds: [String]
+        let then: [Step]
+        let shows: String
+        let note: String?
+        let box: String
+        let asked: [String]
+
+        var says: String {
+            then.map { step in step.text.map { "\(step.comes) \"\($0)\"" } ?? step.comes }.joined(separator: ", ")
+        }
+    }
+
+    let cases: [Case]
+}
+
+/// Each Song search, held until the test answers it.
+private final class Asks: Sendable {
+    private struct Held {
+        var words: [String] = []
+        var waiting: [CheckedContinuation<SuggestionsOutcome, Never>] = []
+    }
+
+    private let held = Mutex(Held())
+
+    func suggest(_ words: String) async -> SuggestionsOutcome {
+        await withCheckedContinuation { waiting in
+            held.withLock { held in
+                held.words.append(words)
+                held.waiting.append(waiting)
+            }
+        }
+    }
+
+    /// Answers the latest words asked for that still wait.
+    func answerLatest(with outcome: SuggestionsOutcome) {
+        held.withLock { $0.waiting.popLast() }?.resume(returning: outcome)
+    }
+
+    /// Answers every search still held, so none is left hanging when the test ends.
+    func answerAll() {
+        let waiting = held.withLock { held in
+            defer { held.waiting = [] }
+            return held.waiting
+        }
+        for one in waiting { one.resume(returning: .songs([])) }
+    }
+
+    var words: [String] {
+        held.withLock { $0.words }
+    }
+
+    var pending: Int {
+        held.withLock { $0.waiting.count }
+    }
+}
+
+/// What the Suggestions show, in the rule cases' words: nothing while a refusal's note shows, as the first screen shows
+/// that note in their place.
+@MainActor private func shown(_ box: PasteBox) -> String {
+    if box.state.refusal != nil { return "nothing" }
+    switch box.panel {
+    case .none: return "nothing"
+    case .songs: return "songs"
+    case .linkRow(_, let isrc): return isrc ? "isrc row" : "link row"
+    case .note(.finding): return "songSearchFinding"
+    case .note(.noneFound): return "songSearchNone"
+    case .note(.keepTyping): return "songSearchShort"
+    case .note(.emptyBox): return "songSearchEmpty"
+    case .note(.refused(let refusal)): return refusal.code
+    }
+}
+
+/// Given the time to show what a step does.
+private func settled() async throws {
+    try await Task.sleep(for: .milliseconds(20))
+}
+
+/// The rule cases boppin.de's Suggestions are tested against, step by step, through the Paste box on the test's clock:
+/// typed text arrives as at its last keystroke, and the pause in typing is boppin.de's.
+@MainActor @Test(.timeLimit(.minutes(1))) func theSuggestionsFollowTheirRuleCases() async throws {
+    let file = Answers.libs.appending(path: "paste/cases/suggestions.json")
+    let cases = try JSONDecoder().decode(SuggestionsCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count > 15)
+    let song = Suggestion(link: "https://www.deezer.com/track/908604612", title: "Never Gonna Give You Up", artist: "Rick Astley", album: nil, cover: nil)
+    let pause = Duration.seconds(Look.Times.suggestionsPause)
+
+    for rule in cases {
+        let asks = Asks()
+        let moments = Moments()
+        var now = Duration.zero
+        let box = PasteBox(
+            makeBop: { _ in .refused(Refusal(code: "notASong", canRetry: false)) },
+            suggest: { await asks.suggest($0) },
+            sleep: moments.sleep
+        )
+        defer { asks.answerAll() }
+
+        for step in rule.then {
+            switch step.comes {
+            case "typed", "pasted":
+                let text = step.text ?? ""
+                let old = step.comes == "typed" ? String(text.dropLast()) : box.text
+                box.text = text
+                Task { await box.changed(from: old, to: text) }
+            case "the pause":
+                now += pause
+                moments.pass(to: now)
+            case "songs", "no songs", "no answer":
+                #expect(await eventually { asks.pending > 0 }, "\(rule.says): nothing asked to answer")
+                asks.answerLatest(with: step.comes == "songs" ? .songs([song]) : step.comes == "no songs" ? .songs([]) : .refused(.noConnection))
+            case "a pick":
+                switch box.panel {
+                case .songs(let songs): Task { await box.pick(songs[0].link, cover: songs[0].cover) }
+                case .linkRow(let link, _): Task { await box.pick(link) }
+                case .none, .note: Issue.record("\(rule.says): nothing to pick")
+                }
+            case "a refusal":
+                // The Paste box's every wait here is refused at once.
+                #expect(await eventually { box.state.refusal != nil }, "\(rule.says): no refusal")
+            case "Enter":
+                Task { await box.submit() }
+            case "the clear button":
+                #expect(box.showsClearButton, "\(rule.says): no clear button")
+                box.clear()
+            default:
+                Issue.record("\(rule.says): no way to make \(step.comes) come in the iOS boppin app")
+            }
+            try await settled()
+        }
+
+        #expect(shown(box) == rule.shows, "\(rule.says)")
+        #expect((box.state.refusal != nil ? "the reason" : nil) == rule.note, "\(rule.says)")
+        #expect(box.text == rule.box, "\(rule.says)")
+        #expect(asks.words == rule.asked, "\(rule.says)")
+    }
 }

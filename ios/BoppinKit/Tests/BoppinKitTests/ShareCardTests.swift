@@ -132,13 +132,13 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(handOver.header == header)
 }
 
-@Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt15sWithTryAgain() async throws {
+@Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt10sWithTryAgain() async throws {
     let moments = Moments()
     let api = try api(answering: "bop/answers/saved/v1/bops/new-song.json", after: .seconds(20), on: moments)
     let card = ShareCard(api: api, sleep: moments.sleep)
     #expect(card.told.isEmpty)
     let bopping = Task { await card.bop(rickAstley) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(15), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
     #expect(card.state == .bopping)
     #expect(card.words(locale: english) == nil)
     #expect(card.told == [.bopping])
@@ -152,22 +152,21 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(card.words(locale: german) == nil)
     #expect(Texts.spoken(.bopping, locale: english) == "bopping")
     #expect(Texts.spoken(.takingAWhile, locale: english) == "A music app is taking a while.")
-    moments.pass(to: .milliseconds(14999))
+    moments.pass(to: .milliseconds(9999))
     #expect(card.state == .bopping)
-    moments.pass(to: .seconds(15))
+    moments.pass(to: .seconds(10))
     await bopping.value
 
     #expect(card.state == .refused(notAnswering))
     #expect(card.canTryAgain)
     #expect(card.words(locale: english) == "A music service isn't answering right now. Try again in a minute.")
-    // The refusal is told as it shows, not among the wait's words.
-    #expect(card.told == [.bopping, .takingAWhile])
+    #expect(card.told == [.bopping, .takingAWhile, .refused(notAnswering)])
     // The request is given up with the wait, not left to answer later.
     #expect(await eventually { moments.waiting.isEmpty })
 }
 
 // A request can take its time to stop once cancelled, as on iOS 26's simulator: giving up never waits for it.
-@Test(.timeLimit(.minutes(1))) @MainActor func givingUpAt15sDoesntWaitForTheRequestToStop() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor func givingUpAt10sDoesntWaitForTheRequestToStop() async throws {
     let moments = Moments()
     let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
     let stubborn = BoppinAPI(base: BuildSettings.boppinDe) { request in
@@ -178,7 +177,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
-    moments.pass(to: .seconds(15))
+    moments.pass(to: .seconds(10))
     await bopping.value
     #expect(card.state == .refused(notAnswering))
     #expect(moments.waiting == [.seconds(20)])
@@ -213,7 +212,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(card.state == .handingOver(made))
     #expect(moments.waiting.isEmpty)
 
-    moments.pass(to: .seconds(15))
+    moments.pass(to: .seconds(10))
     #expect(card.state == .handingOver(made))
     #expect(card.told == [.bopping])
 }
@@ -239,11 +238,51 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(offered.sorted() == ["aCodeNoAppKnows", "lookFailed", "musicAppNotAnswering"])
 }
 
-@MainActor @Test func noConnectionOffersTryAgain() async {
+@MainActor @Test func noAnswerShowsTryAgainAloneAndTellsAScreenReaderTryAgain() async {
     let card = ShareCard(api: BoppinAPI(base: BuildSettings.boppinDe) { _ in throw URLError(.notConnectedToInternet) })
     await card.bop(rickAstley)
     #expect(card.state == .refused(Refusal(code: "noConnection", canRetry: true)))
     #expect(card.canTryAgain)
+    #expect(card.words(locale: english) == nil)
+    #expect(card.told == [.bopping, .tryAgain])
+    #expect(Texts.spoken(.tryAgain, locale: english) == "Try again")
+    #expect(Texts.spoken(.tryAgain, locale: german) == "Noch mal versuchen")
+}
+
+struct LongestPasteCases: Decodable {
+    struct Case: Decodable {
+        let builds: [String]
+        let via: String
+        let text: String
+        let paddedTo: Int?
+        let then: String
+
+        /// `text` padded with "x" to `paddedTo` UTF-16 code units.
+        var padded: String {
+            guard let paddedTo else { return text }
+            return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
+        }
+    }
+
+    let cases: [Case]
+}
+
+/// The iOS boppin app's cases of the longest paste.
+func longestPasteCases(via: String) throws -> [LongestPasteCases.Case] {
+    let file = Answers.libs.appending(path: "paste/cases/longest-paste.json")
+    return try JSONDecoder().decode(LongestPasteCases.self, from: Data(contentsOf: file)).cases
+        .filter { $0.builds.contains("ios") && $0.via == via }
+}
+
+/// A share that is empty, white space alone or longer than the Paste box takes ends with no Share card and no message;
+/// one the box takes starts the card's wait.
+@MainActor @Test func aShareFollowsTheLongestPastesRuleCases() async throws {
+    let cases = try longestPasteCases(via: "share")
+    #expect(cases.count >= 4)
+    for rule in cases {
+        let shared = rule.padded
+        #expect(ShareCard.takes(shared) == (rule.then == "a wait"), "\(shared.utf16.count) code units: \(rule.then)")
+    }
 }
 
 @MainActor @Test func anAnswerThatIsntBoppinsJSONIsNotAnsweringWithTryAgain() async {
@@ -263,7 +302,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     await card.tryAgain()
     #expect(await sent.texts == [rickAstley, rickAstley])
     #expect(card.state == .handingOver(made))
-    #expect(card.told == [.bopping, .bopping])
+    #expect(card.told == [.bopping, .refused(notAnswering), .bopping])
 }
 
 @MainActor @Test func theShareCardsTryAgainWhereTheRefusalCantRetrySendsNothing() async throws {

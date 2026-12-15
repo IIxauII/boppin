@@ -52,7 +52,7 @@
   "pasteBoxPlaceholder": { "builds": ["website", "ios", "android"], "text": "Paste a link or search" },
   "pasteBoxBop": { "builds": ["website"], "text": "bop" },
   "pasteBoxBopping": { "builds": ["website", "ios", "android"], "text": "bopping" },
-  "pasteBoxClear": { "builds": ["website"], "text": "Clear" },
+  "pasteBoxClear": { "builds": ["website", "ios", "android"], "text": "Clear" },
   "songSearchListLabel": { "builds": ["website", "ios", "android"], "text": "Songs" },
   "songSearchFinding": { "builds": ["website", "ios", "android"], "text": "Finding songs" },
   "songSearchNone": { "builds": ["website", "ios", "android"], "text": "No song found. Try other words, or paste a link." },

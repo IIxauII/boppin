@@ -152,7 +152,7 @@ private final class Seen: Sendable {
 
 /// The boppin app would discard an address with no text or one over the Worker's limit and open as by itself, which
 /// isn't what was asked for.
-@Test(arguments: ["", String(repeating: "a", count: PasteAddress.longestText + 1)])
+@Test(arguments: ["", String(repeating: "a", count: PasteBoxRules.longestPaste + 1)])
 @MainActor func whatNoAddressCanCarrySaysSomethingWentWrongWithoutAskingIOS(shared: String) {
     let call = OpenCall()
     let action = opening()
