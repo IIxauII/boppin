@@ -14,7 +14,7 @@ export function pasteBox({ language, value, error }: { language: Language; value
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
-      <input id="url" name="url" type="text" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
+      <input id="url" name="url" type="text" maxlength="2048" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
       <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
       <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
@@ -71,6 +71,9 @@ var ownLabel = null;
 // do all the button did. A screen reader is told the wait in its place, in words shown nowhere.
 function scriptPasteBox(form) {
   form.classList.add("scripted");
+  // Without this script the box takes no more than the Worker reads, so no page says pasteTooLong. With it, longer
+  // text stays in the box and nothing happens (../libs/paste/cases/longest-paste.json).
+  form.elements.url.removeAttribute("maxlength");
   var told = document.createElement("span");
   told.className = "bopping sr-only";
   told.setAttribute("role", "status");

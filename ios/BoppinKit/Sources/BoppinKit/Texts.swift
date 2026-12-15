@@ -108,32 +108,6 @@ public enum Texts {
         return "\(said) \(hint)"
     }
 
-    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.
-    /// A code missing here is unknown to this boppin app.
-    private static let refusalValues: [String: [String]] = [
-        "emptyPasteBox": [],
-        "pasteTooLong": [],
-        "notALink": [],
-        "unknownSite": [],
-        "notASourceMusicApp": ["musicApp"],
-        "boppinLinkNotABop": [],
-        "noSuchBop": [],
-        "notASong": [],
-        "notASongLink": ["musicApp"],
-        "musicAppShortLinkNotASong": [],
-        "musicAppHasNoSong": ["musicApp"],
-        "isrcNotFound": ["isrc"],
-        "songNotFound": [],
-        "musicAppNotAnswering": [],
-        "lookFailed": [],
-        "noSuchEndpoint": [],
-        "appTooOld": [],
-        "noConnection": [],
-        "songSearchShort": ["letters"],
-        "songSearchLimit": [],
-        "songSearchDown": [],
-    ]
-
     /// A newer Worker's code: updating boppin is what gives it a text.
     private static func generic(_ locale: Locale) -> String {
         string("noSuchEndpoint", locale: locale)

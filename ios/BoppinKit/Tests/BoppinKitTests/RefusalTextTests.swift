@@ -5,46 +5,47 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-// The expected lines are the Worker's own for boppin.de (`refusalText` in ../worker/src/refusal-text.ts), for the
-// same refusals, so the app and the site say the same.
-@Test func aRefusalSaysItsTextWithItsValuesThenWhatToPasteInstead() async throws {
-    let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")
-    #expect(Texts.says(refusal, locale: english) == "Tidal links can't be converted yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.")
-    #expect(Texts.says(refusal, locale: german) == "Links von Tidal lassen sich noch nicht umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.")
+private struct RefusalSentenceCases: Decodable {
+    struct Case: Decodable {
+        let builds: [String]
+        let code: String
+        let values: [String: String]
+        let pasteInstead: Refusal.PasteInstead?
+        let on: String
+        let en: String
+        let de: String
+    }
+
+    let cases: [Case]
 }
 
-@Test func anEmptyPasteBoxSaysToPasteASongLinkOrSearch() async throws {
-    let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/empty-paste-box.json")
-    #expect(Texts.says(refusal, locale: english) == "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song.")
-    #expect(Texts.says(refusal, locale: german) == "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song.")
+/// The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them: under the Paste box
+/// with what to paste instead, on the Share card without it.
+@Test func aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() throws {
+    let file = Answers.libs.appending(path: "paste/cases/refusal-sentences.json")
+    let cases = try JSONDecoder().decode(RefusalSentenceCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    #expect(cases.count > 20)
+    let withHint = ["the Paste box": true, "the Share card": false]
+    for rule in cases {
+        let refusal = Refusal(code: rule.code, values: rule.values, canRetry: false, pasteInstead: rule.pasteInstead)
+        let hint = try #require(withHint[rule.on], "\(rule.on)")
+        #expect(Texts.says(refusal, locale: english, withHint: hint) == rule.en, "\(rule.code) on \(rule.on)")
+        #expect(Texts.says(refusal, locale: german, withHint: hint) == rule.de, "\(rule.code) on \(rule.on)")
+    }
 }
 
-@Test func anIsrcNotFoundNamesTheIsrc() async throws {
-    let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/isrc-not-found.json")
-    #expect(Texts.says(refusal, locale: english) == "boppin couldn't find a song with the ISRC USXXX2600001. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.")
-    #expect(Texts.says(refusal, locale: german) == "boppin hat keinen Song mit der ISRC USXXX2600001 gefunden. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.")
-}
-
-@Test func aHintThatStartsWithAVowelTakesAnInEnglish() {
-    let one = Refusal(code: "notALink", canRetry: false, pasteInstead: .init(kind: "songLink", musicApps: [.init(id: "apple", name: "Apple Music")]))
-    #expect(Texts.says(one, locale: english) == "That doesn't look like a link. Paste an Apple Music song link.")
-    #expect(Texts.says(one, locale: german) == "Das sieht nicht nach einem Link aus. Füg einen Songlink von Apple Music ein.")
-    let two = Refusal(code: "emptyPasteBox", canRetry: false, pasteInstead: .init(kind: "songLinkOrSong", musicApps: [.init(id: "apple", name: "Apple Music"), .init(id: "spotify", name: "Spotify")]))
-    #expect(Texts.says(two, locale: english) == "Nothing to convert yet. Paste an Apple Music or Spotify song link, or search for a song.")
-    #expect(Texts.says(two, locale: german) == "Noch nichts zum Umwandeln. Füg einen Songlink von Apple Music oder Spotify ein oder such nach einem Song.")
-}
-
-@Test func aRefusalWithoutAHintSaysItsTextAlone() async throws {
-    let refusal = try await Answers.refusal("paste/answers/saved/v1/bops/music-app-not-answering.json")
-    #expect(Texts.says(refusal, locale: english) == "A music service isn't answering right now. Try again in a minute.")
-}
-
-@Test func everySavedRefusalHasItsOwnText() async throws {
-    let generic = Texts.says(Refusal(code: "aCodeNoAppKnows", canRetry: false), locale: english)
+// pasteTooLong's saved answer is the one an installed boppin app may still read: this one never sends a longer paste,
+// so it has no text for it.
+@Test func everySavedRefusalButPasteTooLongHasItsOwnText() async throws {
     for file in try Answers.files(in: "paste/answers/saved/v1/bops") {
         let refusal = try await Answers.refusal(file)
         for locale in [english, german] {
             let said = Texts.says(refusal, locale: locale)
+            let generic = Texts.says(Refusal(code: "aCodeNoAppKnows", canRetry: false), locale: locale)
+            if refusal.code == "pasteTooLong" {
+                #expect(said == generic, "\(file) says \(said)")
+                continue
+            }
             #expect(said != generic, "\(file) says the generic text")
             #expect(!said.contains("%"), "\(file) says \(said)")
             #expect(!said.contains(refusal.code), "\(file) says its code")
@@ -56,11 +57,6 @@ private let german = Locale(identifier: "de_DE")
     let refusal = try await Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
     #expect(Texts.says(refusal, locale: english) == "boppin can't answer that. Updating boppin may help.")
     #expect(Texts.says(refusal, locale: german) == "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.")
-}
-
-@Test func aKnownCodeMissingAValueItsTextNeedsSaysTheGenericText() {
-    let refusal = Refusal(code: "notASourceMusicApp", canRetry: false)
-    #expect(Texts.says(refusal, locale: english) == "boppin can't answer that. Updating boppin may help.")
 }
 
 @Test func updateBoppinSaysSo() async throws {

@@ -4,6 +4,9 @@
     <string name="home">Startseite</string>
     <!-- %1$s is {musicApp}, %2$s is {name}, %3$s is {song}. -->
     <string name="greeting">Hallo, %2$s! „%3$s“ gibt es bei %1$s.</string>
+    <!-- %1$s is {musicApp}, %2$s is {song}. -->
+    <string name="tooLate">Zu spät für %2$s bei %1$s.</string>
+    <string name="noAnswer">Keine Antwort.</string>
     <!-- %1$s is {name}. -->
     <string name="mention">\@%1$ss Auswahl &lt;3 &amp; \\ mehr</string>
     <string name="spaced">"\?Zwei  Leerzeichen\nund eine Zeile"</string>
