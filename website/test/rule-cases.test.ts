@@ -3,11 +3,15 @@ import autoOpen from "@boppin/bop/cases/auto-open.json";
 import liveLinks from "@boppin/bop/cases/live-links.json";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
 import linkRow from "@boppin/paste/cases/link-row.json";
+import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
+import type { Language } from "@boppin/texts/website";
 import { BOP_PAGE_RULES, type ButtonShows } from "../src/bop-page-rules";
 import { musicAppsToShow } from "../src/music-app-order";
+import { pasteBoxData } from "../src/paste-box";
 import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
+import { suggestionsData } from "../src/suggestions";
 import { TURNTABLE } from "../src/turntable";
 import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 
@@ -20,7 +24,7 @@ declare global {
   }
 }
 
-const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
+const READ = ["../../libs/bop/cases/auto-open.json", "../../libs/bop/cases/live-links.json", "../../libs/catalog/cases/saved-music-app-first.json", "../../libs/paste/cases/link-row.json", "../../libs/paste/cases/refusal-sentences.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
 
 // A rule case the website doesn't read would let boppin.de drift from it unseen.
 it("reads every rule case in the libraries", () => {
@@ -41,7 +45,7 @@ function eachCase<Case>({ rule, cases: all }: Rule<Case>, says: (one: Case) => s
     it("has cases", () => {
       expect(cases.length).toBeGreaterThan(0);
     });
-    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, one) => check(one));
+    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, one) => check(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "builds")) as Case));
   });
 }
 
@@ -71,6 +75,20 @@ eachCase(
   ({ savedMusicApp, who, linkFor, link, foundAtS, then }) => `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s → ${then}`,
   ({ savedMusicApp, who, linkFor, link, foundAtS, then }) =>
     expect(BOP_PAGE_RULES.autoOpens({ savedMusicApp, maker: who === "Maker" }, { musicApp: linkFor, real: link === "real" }, foundAtS * 1000) ? "auto-open" : "show the bop page").toBe(then),
+);
+
+// boppin.de writes these sentences itself, from the texts the page carries: the Worker writes the rest.
+const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> = {
+  musicAppNotAnswering: (language) => pasteBoxData(language)["give-up"],
+  songSearchShort: (language) => suggestionsData(language)["note-short"],
+  songSearchLimit: (language) => suggestionsData(language)["note-limit"],
+  songSearchDown: (language) => suggestionsData(language)["note-down"],
+};
+
+eachCase(
+  refusalSentences as Rule<{ code: string; on: string; en: string; de: string }>,
+  ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
+  ({ code, en, de }) => expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de }),
 );
 
 const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
@@ -106,7 +124,7 @@ const REASON = "the reason";
 eachCase(
   theWait as Rule<WaitCase>,
   ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
-  ({ starts, then, atS, builds: _, ...holds }) => {
+  ({ starts, then, atS, ...holds }) => {
     let wait = WAIT_RULES.atRest("");
     if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste");
     if (starts === "pick") wait = WAIT_RULES.start(WAIT_RULES.atRest("the typed words"), 0, "the typed words", "the pick");

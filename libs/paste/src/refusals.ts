@@ -13,7 +13,10 @@ interface RefusalKind {
   tryAgain: boolean;
 }
 
-/** Every Refusal, by code. Each code is also the name of its text in libs/texts, which the Worker writes it with. */
+/**
+ * Every Refusal, by code. Each code is also the name of its text in libs/texts, which the Worker writes it with, marked
+ * there as a refusal so that the texts script writes it into the boppin apps' tables of refusals.
+ */
 const REFUSALS = {
   emptyPasteBox: { status: 400, pasteInstead: "songLinkOrSong", tryAgain: false },
   pasteTooLong: { status: 400, pasteInstead: "songLink", tryAgain: false },

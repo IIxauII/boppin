@@ -3,17 +3,20 @@ package de.boppin
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.util.Locale
 
-// The expected lines are the Worker's own for boppin.de (`refusalText` in ../worker/src/refusal-text.ts), for the
-// same refusals, so the app and the site say the same.
 @RunWith(RobolectricTestRunner::class)
 class RefusalTextTest {
     private val english = resources("en-US")
@@ -26,72 +29,59 @@ class RefusalTextTest {
         return app.createConfigurationContext(configuration).resources
     }
 
+    /**
+     * The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them: under the Paste box
+     * with what to paste instead, on the Share card without it.
+     */
     @Test
-    fun aRefusalSaysItsTextWithItsValuesThenWhatToPasteInstead() {
-        val refusal = Answers.refusal("paste/answers/saved/v1/bops/not-a-source-music-app.json")
-        assertEquals(
-            "Tidal links can't be converted yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
-            Texts.says(refusal, english),
-        )
-        assertEquals(
-            "Links von Tidal lassen sich noch nicht umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein.",
-            Texts.says(refusal, german),
-        )
+    fun aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() {
+        val cases =
+            Answers.file("paste/cases/refusal-sentences.json").getValue("cases").jsonArray
+                .map { it.jsonObject }
+                .filter { case -> case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" } }
+        assertTrue(cases.size > 20)
+        val withHint = mapOf("the Paste box" to true, "the Share card" to false)
+        for (case in cases) {
+            val code = case.getValue("code").jsonPrimitive.content
+            val on = case.getValue("on").jsonPrimitive.content
+            val pasteInstead =
+                (case.getValue("pasteInstead") as? JsonObject)?.let { hint ->
+                    Refusal.PasteInstead(
+                        kind = hint.getValue("kind").jsonPrimitive.content,
+                        musicApps =
+                            hint.getValue("musicApps").jsonArray.map { it.jsonObject }.map {
+                                Refusal.SourceMusicApp(it.getValue("id").jsonPrimitive.content, it.getValue("name").jsonPrimitive.content)
+                            },
+                    )
+                }
+            val refusal =
+                Refusal(
+                    code = code,
+                    values = case.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content },
+                    canRetry = false,
+                    pasteInstead = pasteInstead,
+                )
+            val hint = withHint.getValue(on)
+            assertEquals("$code on $on", case.getValue("en").jsonPrimitive.content, Texts.says(refusal, english, withHint = hint))
+            assertEquals("$code on $on", case.getValue("de").jsonPrimitive.content, Texts.says(refusal, german, withHint = hint))
+        }
     }
 
+    /**
+     * pasteTooLong's saved answer is the one an installed boppin app may still read: this one never sends a longer
+     * paste, so it has no text for it.
+     */
     @Test
-    fun anEmptyPasteBoxSaysToPasteASongLinkOrSearch() {
-        val refusal = Answers.refusal("paste/answers/saved/v1/bops/empty-paste-box.json")
-        assertEquals(
-            "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song.",
-            Texts.says(refusal, english),
-        )
-        assertEquals(
-            "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song.",
-            Texts.says(refusal, german),
-        )
-    }
-
-    @Test
-    fun anIsrcNotFoundNamesTheIsrc() {
-        val refusal = Answers.refusal("paste/answers/saved/v1/bops/isrc-not-found.json")
-        assertEquals(
-            "boppin couldn't find a song with the ISRC USXXX2600001. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
-            Texts.says(refusal, english),
-        )
-    }
-
-    @Test
-    fun aHintThatStartsWithAVowelTakesAnInEnglish() {
-        val apple = Refusal.SourceMusicApp("apple", "Apple Music")
-        val one = Refusal(code = "notALink", canRetry = false, pasteInstead = Refusal.PasteInstead("songLink", listOf(apple)))
-        assertEquals("That doesn't look like a link. Paste an Apple Music song link.", Texts.says(one, english))
-        assertEquals("Das sieht nicht nach einem Link aus. Füg einen Songlink von Apple Music ein.", Texts.says(one, german))
-        val two = Refusal(
-            code = "emptyPasteBox",
-            canRetry = false,
-            pasteInstead = Refusal.PasteInstead("songLinkOrSong", listOf(apple, Refusal.SourceMusicApp("spotify", "Spotify"))),
-        )
-        assertEquals("Nothing to convert yet. Paste an Apple Music or Spotify song link, or search for a song.", Texts.says(two, english))
-        assertEquals(
-            "Noch nichts zum Umwandeln. Füg einen Songlink von Apple Music oder Spotify ein oder such nach einem Song.",
-            Texts.says(two, german),
-        )
-    }
-
-    @Test
-    fun aRefusalWithoutAHintSaysItsTextAlone() {
-        val refusal = Answers.refusal("paste/answers/saved/v1/bops/music-app-not-answering.json")
-        assertEquals("A music service isn't answering right now. Try again in a minute.", Texts.says(refusal, english))
-    }
-
-    @Test
-    fun everySavedRefusalHasItsOwnText() {
-        val generic = Texts.says(Refusal(code = "aCodeNoAppKnows", canRetry = false), english)
+    fun everySavedRefusalButPasteTooLongHasItsOwnText() {
         for (file in Answers.files("paste/answers/saved/v1/bops")) {
             val refusal = Answers.refusal(file)
             for (resources in listOf(english, german)) {
                 val said = Texts.says(refusal, resources)
+                val generic = Texts.says(Refusal(code = "aCodeNoAppKnows", canRetry = false), resources)
+                if (refusal.code == "pasteTooLong") {
+                    assertEquals("$file says $said", generic, said)
+                    continue
+                }
                 assertNotEquals("$file says the generic text", generic, said)
                 assertFalse("$file says $said", said.contains("%"))
                 assertFalse("$file says its code", said.contains(refusal.code))
@@ -104,12 +94,6 @@ class RefusalTextTest {
         val refusal = Answers.refusal("paste/answers/by-hand/v1/unknown-code.json")
         assertEquals("boppin can't answer that. Updating boppin may help.", Texts.says(refusal, english))
         assertEquals("Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.", Texts.says(refusal, german))
-    }
-
-    @Test
-    fun aKnownCodeMissingAValueItsTextNeedsSaysTheGenericText() {
-        val refusal = Refusal(code = "notASourceMusicApp", canRetry = false)
-        assertEquals("boppin can't answer that. Updating boppin may help.", Texts.says(refusal, english))
     }
 
     @Test
