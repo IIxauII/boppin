@@ -57,7 +57,7 @@ class MusicAppsListTest {
         for (case in cases) {
             runTest {
                 val reads = mutableListOf<CompletableDeferred<MusicAppsOutcome>>()
-                val list = MusicAppsList(this) { CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await() }
+                val list = MusicAppsList(backgroundScope) { CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await() }
                 for (step in case.getValue("then").jsonArray) {
                     when (val comes = step.jsonObject.getValue("comes").jsonPrimitive.content) {
                         "opens", "Try again" -> list.load()

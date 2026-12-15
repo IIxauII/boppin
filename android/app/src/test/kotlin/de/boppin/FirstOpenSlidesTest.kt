@@ -158,6 +158,7 @@ class NextTimeOnTheBopPageTest {
         val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Made(bop, looking = false) }, liveBop = { _, _ -> emptyFlow() })
         compose.setContent { BoppinTheme { PasteScreen(box, settings) } }
         compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+        compose.waitForIdle()
         settings.firstOpen.opened(MusicApp("deezer", "Deezer"))
         settings.firstOpen.wentAway()
         settings.firstOpen.cameBack()

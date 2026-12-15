@@ -228,11 +228,11 @@ class AClaimedLinkTest {
         }
 
     @Test
-    fun at15SecondsTheWaitGivesUpWithThePastesWordsAndTryAgain() =
+    fun at10SecondsTheWaitGivesUpWithThePastesWordsAndTryAgain() =
         runTest {
             val box = pasteBox()
             box.open(LINK, DEEZER)
-            after(14.9.seconds)
+            after(9.9.seconds)
             assertTrue(box.state.value is PasteBox.State.Waiting)
             after(100.milliseconds)
             val refused = box.state.value as PasteBox.State.Refused
@@ -246,7 +246,7 @@ class AClaimedLinkTest {
             val box = pasteBox()
             val opened = autoOpened(box)
             box.open(LINK, DEEZER)
-            after(15.seconds)
+            after(10.seconds)
             answers.single().complete(knownBop)
             after(1.seconds)
             assertTrue(box.state.value is PasteBox.State.Refused)
