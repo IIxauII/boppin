@@ -14,7 +14,14 @@ const SPOTIFY_TRACK = "https://open.spotify.com/track/";
 
 type Case = { builds: readonly string[] };
 
-const READ = ["../../libs/paste/cases/longest-paste.json", "../../libs/paste/cases/song-search-letters.json", "../../libs/paste/cases/the-wait.json"];
+// The boppin link addresses are read in apple-claim.test.ts, the refusals' sentences in refusal-text.test.ts.
+const READ = [
+  "../../libs/bop/cases/boppin-link-addresses.json",
+  "../../libs/paste/cases/longest-paste.json",
+  "../../libs/paste/cases/refusal-sentences.json",
+  "../../libs/paste/cases/song-search-letters.json",
+  "../../libs/paste/cases/the-wait.json",
+];
 
 const forWorker = <C extends Case>(cases: readonly C[]): C[] => cases.filter((one) => one.builds.includes("worker"));
 
