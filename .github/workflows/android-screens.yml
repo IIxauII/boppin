@@ -345,15 +345,17 @@ jobs:
 
       # The step is stopped after 20 minutes, so an emulator that hangs leaves the job time to save what it has.
       # The accessibility checks run on every pass: on this newest Android alone (#53).
+      # A test that fails is run once more, and the step passes when it passes then, as in iOS Screens: the second
+      # try's pictures and report land where the first's do (tools/second-try.ts). A test that passed only then is
+      # named in a warning, also when another test failed twice. The step's 20 minutes stay.
       - name: UI tests
         id: tests
         timeout-minutes: 20
-        working-directory: android
         run: |
           only=()
           [ "$WINDOW" != wide ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.WideWindow)
           [ "$TEXT" != largest ] || only=(-Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.LargestText)
-          ./gradlew connectedDebugAndroidTest \
+          node tools/android-ui-tests.ts Screens \
             -Pboppin.apiBase="$STAND_IN" \
             -Pboppin.screensRun=true \
             -Pandroid.testInstrumentationRunnerArguments.theme="$THEME" \

@@ -40,6 +40,8 @@ reads=(
 )
 # boppin.de's claim file for the iOS boppin app: a unit test holds the Claimed links rule against it.
 [ "$app" != ios ] || reads+=("^website/public/\.well-known/apple-app-site-association$")
+# What runs its UI tests in Screens and Devices, and a failed one once more.
+[ "$app" != android ] || reads+=("^tools/(android-ui-tests|second-try|ui-test-failures)\.ts$")
 
 # Without rename detection, which lists a moved file under its new path alone: one moved out of the app's
 # folder would decide nothing.

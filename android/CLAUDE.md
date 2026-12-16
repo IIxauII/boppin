@@ -59,6 +59,9 @@ want to see something, and once on the PR's last commit before it is ready. The 
   the check's class, the element as quoted, and why a person using large text or TalkBack is not let down. A
   test of the Paste box, the Bop page or the Share entry is marked `@LargestText` (in `Capture.kt`), so the
   pass at the largest text size takes and checks it too.
+- Screens and Devices run a failed UI test once more, as iOS's do (`../tools/android-ui-tests.ts`). A test
+  named in a run's warning passed only on its second try: it often needs a fix, not the second run. Run
+  `mise run //tools:ui-test-failures` before changing a test's wait or the second run.
 - References are recorded from a run's own pictures, on the runner Screens uses: the `screenshots`
   branch's `CLAUDE.md` says how. They go under `references/android/<commit sha>/`, and
   `references.txt` names that sha in the same PR. Push the new line as a commit of its own on top of

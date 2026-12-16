@@ -1,13 +1,15 @@
 // usage: node tools/count-ui-test-failures.ts [days]
-// How often each UI test failed in the iOS Screens and iOS Devices workflows, per job, over the runs of the
+// How often each UI test failed in both boppin apps' Screens and Devices workflows, per job, over the runs of the
 // last <days> days (30 when left out), and how often it failed, then passed when run once more.
-// Reads each job's log through gh, which must be signed in, from inside the repo. A log holds xcodebuild's
-// output and is a few hundred KB; the artifacts hold the same in result bundles of 50 MB and more.
+// Reads each job's log through gh, which must be signed in, from inside the repo. An iOS log holds xcodebuild's
+// output and is a few hundred KB; the artifacts hold the same in result bundles of 50 MB and more. An Android log
+// holds a line per test and try (tools/second-try.ts). Android Devices's runs for a release are Android Release's,
+// and not counted.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { countJob, type JobCount, tableLines } from "./ui-test-failures.ts";
 
-const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml"];
+const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml", "android-screens.yml", "android-devices.yml"];
 // GitHub allows more, but each log is a download of its own.
 const AT_ONCE = 6;
 

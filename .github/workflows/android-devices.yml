@@ -218,12 +218,12 @@ jobs:
           fi
 
       # The step is stopped after 25 minutes, so an emulator that hangs leaves the job time to save what it has.
+      # A test that fails is run once more, as in Android Screens, which says how.
       - name: UI tests
         id: tests
         timeout-minutes: 25
-        working-directory: android
         run: >-
-          ./gradlew connectedDebugAndroidTest
+          node tools/android-ui-tests.ts Devices
           -Pboppin.apiBase="$STAND_IN"
           -Pboppin.screensRun=true
           -Pandroid.testInstrumentationRunnerArguments.theme=light
