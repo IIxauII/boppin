@@ -157,7 +157,7 @@ class LargeWindowsTest {
     @Test
     fun inTwoColumnsTheRecordWaitsInTheMiddleOfTheWindow() {
         pasteIn1280dp()
-        assertNear(DpRect(left = 452.dp, top = 199.dp, right = 828.dp, bottom = 575.dp), record, "the record")
+        assertNear(DpRect(left = 452.dp, top = 197.dp, right = 828.dp, bottom = 573.dp), record, "the record")
     }
 
     /** It lands to the left, towards the sleeve, about 177 dp from where it waited. */

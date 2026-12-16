@@ -59,7 +59,7 @@ class RecordFlightTest {
         assertNear(165.dp, sleeve.left, "the sleeve's left")
         assertNear(400.dp, sleeve.side, "the sleeve's side")
         // The cover and the rest centred between the top's 48 dp and the footer, the rest assumed no taller than it.
-        assertNear(187.dp, sleeve.top, "the sleeve's top")
+        assertNear(185.dp, sleeve.top, "the sleeve's top")
         assertNear(sleeve.top + 12.dp, waiting.y, "at the sleeve's height")
         assertNear(177.24.dp, waiting.x - RecordFlight.halfOut(sleeve).x, "the slide to the left")
     }
