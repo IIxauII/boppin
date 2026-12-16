@@ -61,6 +61,20 @@ tasks.withType<Test>().configureEach {
     systemProperty("boppin.libs", repoLibs.asFile.absolutePath)
 }
 
+// Android's test runner, its Unified Test Platform, fetches libraries of its own when the UI tests start, after the
+// workflows' build step and its tries: Maven Central turned them away there with 429 Too Many Requests (Android
+// Screens runs 49772490865 and 49839763048). Building the UI tests fetches them too, so the build step's tries cover
+// them, and the Gradle cache Android Build saves on main holds them.
+val testRunner = files(configurations.matching { it.name.contains("unified-test-platform") && it.isCanBeResolved })
+val downloadTestRunner = tasks.register("downloadTestRunner") {
+    doLast {
+        val fetched = testRunner.files
+        check(fetched.isNotEmpty()) { "No configuration of the test runner's libraries: the Android plugin renamed them" }
+        logger.lifecycle("The test runner's libraries: ${fetched.size} files")
+    }
+}
+tasks.matching { it.name == "assembleDebugAndroidTest" }.configureEach { dependsOn(downloadTestRunner) }
+
 // The accessibility checks bring Guava, which carries ListenableFuture itself and asks for the empty
 // listenablefuture 9999.0 in place of the separate one. The UI tests' classpath is held to the app's versions,
 // listenablefuture 1.0, and the two can't both be had: the UI tests take ListenableFuture from Guava alone.
