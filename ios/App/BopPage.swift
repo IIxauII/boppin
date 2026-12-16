@@ -91,7 +91,8 @@ struct BopPage: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await liveBop.listen() }
-        .onChange(of: scenePhase) { _, phase in
+        // From the start: a wait that ended while boppin was in the background makes the page there.
+        .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .background: liveBop.wentAway()
             case .active: Task { await liveBop.cameBack() }
@@ -171,7 +172,7 @@ private struct CoverAndRecord: View {
         .task(id: art != nil) { shown = art }
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
-            covers?.load(bop.cover, for: .sleeve)
+            covers?.loadAnew(bop.cover, for: .sleeve)
             withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
                 recordOut = true
             }

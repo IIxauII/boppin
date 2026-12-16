@@ -29,16 +29,18 @@ public enum CoverTries {
         return place == .suggestion ? .emptySleeve : .drawnRecord
     }
 
-    /// `fetch`'s picture of `url`, tried up to `tries(place)` times; nil once every try failed, or once the task
-    /// asking is cancelled.
-    public static func load<Picture: Sendable>(
+    /// `fetch`'s picture of `url`, tried up to `tries` times; nil once every try failed, or once the task asking is
+    /// cancelled. `tries` is asked after each failure, as a place with more tries may ask for the cover meanwhile; on the
+    /// main actor, so none asks between the last failure and the answer.
+    @MainActor public static func load<Picture: Sendable>(
         _ url: URL,
-        for place: Place,
+        tries: () -> Int,
         fetch: @Sendable (URL) async throws -> Picture,
         sleep: ShareCard.Sleep
     ) async -> Picture? {
-        for attempt in 0..<tries(place) {
-            if attempt > 0 {
+        var tried = 0
+        while tried < tries() {
+            if tried > 0 {
                 do {
                     try await sleep(.seconds(Look.Rules.sleeveCoverApart))
                 } catch {
@@ -47,6 +49,7 @@ public enum CoverTries {
             }
             if Task.isCancelled { return nil }
             if let picture = try? await fetch(url) { return picture }
+            tried += 1
         }
         return nil
     }

@@ -107,7 +107,7 @@ struct PasteScreen: View {
             // The Suggestions' covers, so a pick's is the label at once.
             .onChange(of: box.panel) { _, panel in
                 if case .songs(let songs) = panel {
-                    for song in songs { covers.load(song.cover, for: .suggestion) }
+                    for song in songs { covers.loadAnew(song.cover, for: .suggestion) }
                 }
             }
         }
@@ -349,7 +349,7 @@ struct PasteScreen: View {
         let current = glide ?? .still(PasteScreenLayout.record(.rest, on: screen))
         if state == .received {
             recordAbove = false
-            covers.load(box.label, for: .sleeve)
+            covers.loadAnew(box.label, for: .sleeve)
             glide = .still(PasteScreenLayout.record(.rest, on: screen))
             return
         }
@@ -360,7 +360,7 @@ struct PasteScreen: View {
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
-        covers.load(box.label, for: .sleeve)
+        covers.loadAnew(box.label, for: .sleeve)
         handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
     }
 
@@ -409,8 +409,12 @@ private struct PasteField: View {
                 .focused(focused)
                 // Read-only while greyed, until the Bop page covers it, as on boppin.de and Android: by taps, not by
                 // disabling it, which brought the box back from the Bop page with the keyboard up (iOS Devices run
-                // 49673970892). The wait drops its focus, so no key reaches it either.
+                // 49673970892). The wait drops its focus, and one that VoiceOver or a hardware keyboard gives it meanwhile
+                // goes too, so no key reaches it either.
                 .allowsHitTesting(!greyed)
+                .onChange(of: focused.wrappedValue) { _, hasFocus in
+                    if hasFocus, greyed { focused.wrappedValue = false }
+                }
                 // `.muted`, not the system's greyed text, which fails the audit's contrast check.
                 .foregroundStyle(greyed ? Look.Colours.muted : Look.Colours.fg)
                 .scaledFont(size: Look.Measures.pasteBoxText, relativeTo: .body)

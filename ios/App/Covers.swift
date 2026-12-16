@@ -8,10 +8,7 @@ import UIKit
 /// page do, so a pick's label still shows in its pictures.
 @MainActor @Observable
 final class Covers {
-    private var images: [URL: Image] = [:]
-    /// The covers being tried, and those whose every try failed, with the place each was tried for.
-    private var loading: [URL: CoverTries.Place] = [:]
-    private var failed: [URL: CoverTries.Place] = [:]
+    private let loads = CoverLoads<UIImage>(fetch: { try await Covers.fetch($0) })
     private static let drawn: Image? = {
         let renderer = ImageRenderer(content: Sleeve(art: nil).frame(width: 250, height: 250))
         renderer.scale = 2
@@ -20,36 +17,28 @@ final class Covers {
 
     func image(_ url: URL?) -> Image? {
         guard let url else { return nil }
-        return BuildSettings.main.screensRun ? Self.drawn : images[url]
+        return BuildSettings.main.screensRun ? Self.drawn : loads.picture(url).map(Image.init(uiImage:))
     }
 
     func shows(_ url: URL?, for place: CoverTries.Place) -> CoverTries.Shows {
-        if BuildSettings.main.screensRun { return .drawnRecord }
-        guard let url else { return CoverTries.shows(place, address: false, loaded: false, failed: false) }
-        return CoverTries.shows(place, address: true, loaded: images[url] != nil, failed: failed[url] != nil && loading[url] == nil)
+        BuildSettings.main.screensRun ? .drawnRecord : loads.shows(url, for: place)
     }
 
-    /// Tries the cover for `place`, once for the address unless it failed for a place that tries it fewer times: a
-    /// Suggestion's failed cover is tried again as its bop's sleeve.
     func load(_ url: URL?, for place: CoverTries.Place) {
-        guard let url, !BuildSettings.main.screensRun, images[url] == nil, loading[url] == nil else { return }
-        if let tried = failed[url], CoverTries.tries(tried) >= CoverTries.tries(place) { return }
-        loading[url] = place
-        Task {
-            let data = await CoverTries.load(url, for: place, fetch: { try await Covers.fetch($0) }, sleep: { try await Task.sleep(for: $0) })
-            loading[url] = nil
-            if let picture = data.flatMap(UIImage.init(data:)) {
-                images[url] = Image(uiImage: picture)
-            } else {
-                failed[url] = place
-            }
-        }
+        guard let url, !BuildSettings.main.screensRun else { return }
+        loads.load(url, for: place)
+    }
+
+    /// For new Suggestions, or a Bop page that opens (`CoverLoads.loadAnew`).
+    func loadAnew(_ url: URL?, for place: CoverTries.Place) {
+        guard let url, !BuildSettings.main.screensRun else { return }
+        loads.loadAnew(url, for: place)
     }
 
     /// A download that isn't a picture fails as one that didn't come.
-    nonisolated private static func fetch(_ url: URL) async throws -> Data {
+    nonisolated private static func fetch(_ url: URL) async throws -> UIImage {
         let data = try await URLSession.shared.data(from: url).0
-        guard UIImage(data: data) != nil else { throw URLError(.cannotDecodeContentData) }
-        return data
+        guard let picture = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+        return picture
     }
 }

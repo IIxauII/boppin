@@ -91,7 +91,7 @@ private func at(_ seconds: Double) -> Duration {
         defer { tries.failAll() }
         if rule.address {
             Task {
-                let picture = await CoverTries.load(url, for: place, fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
+                let picture = await CoverTries.load(url, tries: { CoverTries.tries(place) }, fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
                 tries.end(picture)
             }
             #expect(await eventually { tries.pending == 1 }, "\(says): no first try")
@@ -114,4 +114,43 @@ private func at(_ seconds: Double) -> Duration {
         let shown = CoverTries.shows(place, address: rule.address, loaded: picture != nil, failed: ended != nil && picture == nil)
         #expect(shown == shows[rule.shows], "\(says)")
     }
+}
+
+/// A Suggestion picked while its cover still loads: its bop's sleeve tries the cover twice all the same.
+@MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsIsTriedTwice() async throws {
+    let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
+    let tries = Tries()
+    let moments = Moments()
+    defer { tries.failAll() }
+    let covers = CoverLoads<Int>(fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
+    covers.load(url, for: .suggestion)
+    #expect(await eventually { tries.pending == 1 })
+    covers.load(url, for: .sleeve)
+    tries.answer(withCover: false)
+    let apart = Duration.seconds(Look.Rules.sleeveCoverApart)
+    #expect(await eventually { moments.waiting.contains(apart) }, "no second try to come")
+    moments.pass(to: apart)
+    #expect(await eventually { tries.pending == 1 })
+    tries.answer(withCover: true)
+    #expect(await eventually { covers.picture(url) == 1 })
+    #expect(tries.count == 2)
+}
+
+/// A cover that failed is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for.
+@MainActor @Test(.timeLimit(.minutes(1))) func aCoverThatFailedIsTriedAgainOnlyForANewShowing() async throws {
+    let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
+    let tries = Tries()
+    defer { tries.failAll() }
+    let covers = CoverLoads<Int>(fetch: { try await tries.fetch($0) }, sleep: Moments().sleep)
+    covers.load(url, for: .suggestion)
+    #expect(await eventually { tries.pending == 1 })
+    tries.answer(withCover: false)
+    #expect(await eventually { covers.shows(url, for: .suggestion) == .drawnRecord })
+    covers.load(url, for: .suggestion)
+    #expect(covers.shows(url, for: .suggestion) == .drawnRecord)
+    covers.loadAnew(url, for: .suggestion)
+    #expect(await eventually { tries.pending == 1 })
+    tries.answer(withCover: true)
+    #expect(await eventually { covers.picture(url) == 1 })
+    #expect(tries.count == 2)
 }
