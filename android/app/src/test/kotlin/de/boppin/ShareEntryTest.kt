@@ -42,7 +42,7 @@ import kotlin.time.Duration.Companion.seconds
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
     private val app = RuntimeEnvironment.getApplication()
-    private val ownEntries = listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, "de.boppin.OpenInBoppin"))
+    private val ownEntries = listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
 
     /** What a music app hands over: a line of its own with the song's link in it. */
     private val shared = "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"

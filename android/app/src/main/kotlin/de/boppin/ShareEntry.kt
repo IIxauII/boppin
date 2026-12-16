@@ -79,6 +79,9 @@ class ShareEntry(
     }
 }
 
+/** Open in boppin's name: an activity-alias of MainActivity in the manifest, with no class to name it by. */
+const val OPEN_IN_BOPPIN = "de.boppin.OpenInBoppin"
+
 /**
  * The share outlives the activity, so turning the phone doesn't send it twice, and ends with it: Close or Back cancels
  * the request, and nothing of the shared text is kept.
@@ -87,7 +90,7 @@ class ShareEntryModel(app: Application) : AndroidViewModel(app) {
     val entry = ShareEntry(
         viewModelScope,
         BoppinApi(BuildConfig.API_BASE)::makeBop,
-        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, "de.boppin.OpenInBoppin")),
+        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN)),
         SharedCover(app)::of,
     )
 }

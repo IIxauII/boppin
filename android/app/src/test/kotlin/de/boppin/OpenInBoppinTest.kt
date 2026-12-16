@@ -36,7 +36,7 @@ class OpenInBoppinTest {
     fun theShareSheetOffersOpenInBoppinBesideTheShareEntry() {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").setPackage(app.packageName)
         val entries = app.packageManager.queryIntentActivities(send, PackageManager.MATCH_ALL)
-        val open = entries.single { it.activityInfo.name == "de.boppin.OpenInBoppin" }
+        val open = entries.single { it.activityInfo.name == OPEN_IN_BOPPIN }
         assertEquals("de.boppin.MainActivity", open.activityInfo.targetActivity)
         assertEquals(R.string.openInBoppinTitle, open.activityInfo.labelRes)
         assertTrue(entries.any { it.activityInfo.name == ShareEntryActivity::class.java.name })
