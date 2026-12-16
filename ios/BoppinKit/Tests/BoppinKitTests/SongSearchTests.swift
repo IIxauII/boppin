@@ -210,6 +210,11 @@ private struct SuggestionsCases: Decodable {
 }
 
 /// Each Song search, held until the test answers it.
+/// How many texts the Paste box is still taking in, each on a task of its own.
+@MainActor private final class Typing {
+    var inFlight = 0
+}
+
 private final class Asks: Sendable {
     private struct Held {
         var words: [String] = []
@@ -284,6 +289,7 @@ private func settled() async throws {
         let asks = Asks()
         let moments = Moments()
         var now = Duration.zero
+        let typing = Typing()
         let box = PasteBox(
             makeBop: { _ in .refused(Refusal(code: "notASong", canRetry: false)) },
             suggest: { await asks.suggest($0) },
@@ -297,9 +303,17 @@ private func settled() async throws {
                 let text = step.text ?? ""
                 let old = step.comes == "typed" ? String(text.dropLast()) : box.text
                 box.text = text
-                Task { await box.changed(from: old, to: text) }
+                typing.inFlight += 1
+                Task {
+                    await box.changed(from: old, to: text)
+                    typing.inFlight -= 1
+                }
             case "the pause":
-                now += pause
+                // The pause passes once the box has started it, or has taken the text in with none: passed before, it
+                // started after on a busy runner and never ended (iOS Build runs 49708953976 and 49711898701).
+                let due = now + pause
+                _ = await eventually { typing.inFlight == 0 || moments.waiting.contains(due) }
+                now = due
                 moments.pass(to: now)
             case "songs", "no songs", "no answer":
                 #expect(await eventually { asks.pending > 0 }, "\(rule.says): nothing asked to answer")
