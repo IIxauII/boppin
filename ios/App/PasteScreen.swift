@@ -407,7 +407,9 @@ private struct PasteField: View {
         HStack(spacing: 8) {
             TextField(String(localized: Texts.pasteBoxPlaceholder), text: $box.text)
                 .focused(focused)
-                .disabled(greyed)
+                // Taking no edit only while the wait runs, though greyed until the Bop page covers it: disabled until
+                // then, the box came back from the Bop page with the keyboard up (iOS Devices run 49673970892).
+                .disabled(box.state == .bopping)
                 // `.muted`, not the system's greyed text, which fails the audit's contrast check.
                 .foregroundStyle(greyed ? Look.Colours.muted : Look.Colours.fg)
                 .scaledFont(size: Look.Measures.pasteBoxText, relativeTo: .body)
