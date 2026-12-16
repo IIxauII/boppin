@@ -68,7 +68,8 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
     },
     // Songs for other words stay until new ones come, and so do the limit's and Deezer's notes, which
     // are for the time; any other note is for the text it was shown for. Words asked for are trimmed,
-    // so added white space keeps what shows and asks nothing.
+    // so added white space keeps what shows and asks nothing. Back on the words the rows are for, as after an
+    // undone keystroke, the words typed meanwhile are no longer asked for.
     arrived(suggestions, text, arrived) {
       const arrival = pasteBox.onArrival(text, arrived);
       if (arrival === "link row" || arrival === "isrc row") {
@@ -77,7 +78,7 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
       const words = pasteBox.songsAskedFor(text);
       if (words === null) return rules.closed(text);
       const at = Object.assign({}, suggestions, { box: text });
-      if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone")) return Object.assign(at, { open: true });
+      if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone")) return Object.assign(at, { open: true, asking: null, pausing: false });
       if (words === suggestions.asking) return at;
       const kept = suggestions.holds === "songs" || suggestions.holds === "songSearchLimit" || suggestions.holds === "songSearchDown";
       return Object.assign(at, { holds: kept ? suggestions.holds : "nothing", rowsFor: kept ? suggestions.rowsFor : null, asking: words, pausing: true });
