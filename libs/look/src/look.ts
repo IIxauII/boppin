@@ -20,8 +20,8 @@ const BASE = {
   bg: { about: "The page and each screen, under the paper grain.", light: hex("#ffffff"), dark: hex("#000000") },
   fg: { about: "The ink: text, the wordmark, marks drawn in the ink.", light: hex("#000000"), dark: hex("#ffffff") },
   muted: {
-    about: "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #646464 in light, so a Suggestion's artist reads at 4.5:1 or more on the highlighted row.",
-    light: hex("#646464"),
+    about: "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots, which the iOS accessibility audit measures (#646464 read 4.44:1 there).",
+    light: hex("#5c5c5c"),
     dark: hex("#9a9a9a"),
   },
   line: { about: "Hairlines.", light: black(0.12), dark: white(0.14) },

@@ -18,8 +18,9 @@ object Look {
         /** The ink: text, the wordmark, marks drawn in the ink. */
         val fg: Color,
         /**
-         * Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #646464 in
-         * light, so a Suggestion's artist reads at 4.5:1 or more on the highlighted row.
+         * Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in
+         * light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots, which the
+         * iOS accessibility audit measures (#646464 read 4.44:1 there).
          */
         val muted: Color,
         /** Hairlines. */
@@ -98,7 +99,7 @@ object Look {
                 Colours(
                     bg = Color(0xFFFFFFFF),
                     fg = Color(0xFF000000),
-                    muted = Color(0xFF646464),
+                    muted = Color(0xFF5C5C5C),
                     line = Color(0xFF000000).copy(alpha = 0.12f),
                     lineStrong = Color(0xFF000000).copy(alpha = 0.28f),
                     fill = Color(0xFF000000).copy(alpha = 0.04f),

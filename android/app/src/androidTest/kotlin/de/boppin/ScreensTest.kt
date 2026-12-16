@@ -179,7 +179,7 @@ class ScreensTest {
     /**
      * A Claimed link's wait: its screen over the first screen and the record waiting alone above it, telling a screen
      * reader "bopping". With a Saved music app it looks the same, and says "Opening in …" (#358). The stand-in holds
-     * the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`).
+     * the read for `../libs/bop/answers/by-hand/v1/bops/read/held.json`'s `holdSeconds`.
      */
     @Test
     @LargestText

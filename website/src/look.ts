@@ -9,7 +9,7 @@ export const COLOURS = {
   light: {
     bg: "#ffffff",
     fg: "#000000",
-    muted: "#646464",
+    muted: "#5c5c5c",
     line: "rgba(0,0,0,0.12)",
     lineStrong: "rgba(0,0,0,0.28)",
     fill: "rgba(0,0,0,0.04)",
@@ -85,7 +85,7 @@ export const COLOURS = {
 } as const;
 
 export const COLOUR_PROPERTIES = {
-  light: "--bg:#ffffff;--fg:#000000;--muted:#646464;--line:rgba(0,0,0,0.12);--line-strong:rgba(0,0,0,0.28);--fill:rgba(0,0,0,0.04);--fill-strong:rgba(0,0,0,0.08);--sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.07);--rim:transparent;--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#f5f5f5;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--bg);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
+  light: "--bg:#ffffff;--fg:#000000;--muted:#5c5c5c;--line:rgba(0,0,0,0.12);--line-strong:rgba(0,0,0,0.28);--fill:rgba(0,0,0,0.04);--fill-strong:rgba(0,0,0,0.08);--sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.07);--rim:transparent;--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#f5f5f5;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--bg);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
   dark: "--bg:#000000;--fg:#ffffff;--muted:#9a9a9a;--line:rgba(255,255,255,0.14);--line-strong:rgba(255,255,255,0.32);--fill:rgba(255,255,255,0.06);--fill-strong:rgba(255,255,255,0.11);--sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.08);--rim:rgba(255,255,255,0.2);--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#0f0f0f;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--sleeve);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
 } as const;
 

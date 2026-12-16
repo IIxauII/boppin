@@ -123,7 +123,7 @@ class RecordingsTest {
 
     /**
      * A Claimed link with no Saved music app: its screen comes over the first screen, the record rises over it and waits
-     * 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`), and the Receiver's Bop page grows around it as it lands.
+     * as long as `../libs/bop/answers/by-hand/v1/bops/read/held.json` holds the read, and the Receiver's Bop page grows around it as it lands.
      */
     @Test
     @WideWindow
