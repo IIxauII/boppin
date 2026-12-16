@@ -396,8 +396,11 @@ object Look {
         val moreAppsChevron = 18.dp
         /** The footer. */
         val footerText = 13.sp
-        /** A footer link's height. */
-        val footerLink = 44.dp
+        /**
+         * A footer link's height. Differs on purpose: Android's accessibility checks in its Screens run ask for 48 dp
+         * to touch. Elsewhere: boppin.de 44 px, the iOS boppin app 44 pt.
+         */
+        val footerLink = 48.dp
         /** Beside a footer link. */
         val footerLinkPadding = 8.dp
         /** Below the footer, above the safe area's bottom. */

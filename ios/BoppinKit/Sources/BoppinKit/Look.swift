@@ -246,7 +246,8 @@ public enum Look {
         public static let moreAppsChevron: CGFloat = 18
         /// The footer.
         public static let footerText: CGFloat = 13
-        /// A footer link's height.
+        /// A footer link's height. Differs on purpose: Android's accessibility checks in its Screens run ask for 48 dp
+        /// to touch. Elsewhere: boppin.de 44 px, the Android boppin app 48 dp.
         public static let footerLink: CGFloat = 44
         /// Beside a footer link.
         public static let footerLinkPadding: CGFloat = 8

@@ -336,7 +336,10 @@ export const MEASURES = {
   moreAppsChevron: 18,
   /** The footer. */
   footerText: 13,
-  /** A footer link's height. */
+  /**
+   * A footer link's height. Differs on purpose: Android's accessibility checks in its Screens run ask for 48 dp to
+   * touch. Elsewhere: the iOS boppin app 44 pt, the Android boppin app 48 dp.
+   */
   footerLink: 44,
   /** Beside a footer link. */
   footerLinkPadding: 8,
