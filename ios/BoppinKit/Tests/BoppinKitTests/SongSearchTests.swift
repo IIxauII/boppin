@@ -324,9 +324,11 @@ private func settled() async throws {
             try await settled()
         }
 
-        #expect(shown(box) == rule.shows, "\(rule.says)")
-        #expect((box.state.refusal != nil ? "the reason" : nil) == rule.note, "\(rule.says)")
-        #expect(box.text == rule.box, "\(rule.says)")
-        #expect(asks.words == rule.asked, "\(rule.says)")
+        // The box's tasks run beside the test, so their last effects are waited for: slept for, an ask came after the
+        // check on a busy runner (iOS Build run 49708953976).
+        #expect(await eventually { shown(box) == rule.shows }, "\(rule.says)")
+        #expect(await eventually { (box.state.refusal != nil ? "the reason" : nil) == rule.note }, "\(rule.says)")
+        #expect(await eventually { box.text == rule.box }, "\(rule.says)")
+        #expect(await eventually { asks.words == rule.asked }, "\(rule.says): asked \(asks.words)")
     }
 }
