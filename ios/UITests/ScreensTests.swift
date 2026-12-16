@@ -341,10 +341,7 @@ final class ScreensTests: XCTestCase {
         let footer = link("Privacy and terms", in: app)
         XCTAssertTrue(footer.appears(within: 5), "no footer under the music apps")
         // To the very end, so the screen is the same however far a swipe carries: one swipe past the footer.
-        for _ in 1...10 where !footer.isHittable {
-            app.swipeUp()
-        }
-        app.swipeUp()
+        swipeToTheEnd(past: footer, in: app)
         capture("bop-page-more-apps", of: app)
     }
 
@@ -495,10 +492,7 @@ final class ScreensTests: XCTestCase {
         // To the very end, as for More apps: over the cover, the status bar's colour, fading back from Safari's, changed
         // from run to run.
         let footer = link("Privacy and terms", in: app)
-        for _ in 1...10 where !footer.isHittable {
-            app.swipeUp()
-        }
-        app.swipeUp()
+        swipeToTheEnd(past: footer, in: app)
         capture("next-time", of: app)
         app.buttons["Not now"].tap()
         XCTAssertTrue(question.waitForNonExistence(timeout: 5), "Not now didn't close \"next time?\"")
@@ -914,6 +908,16 @@ final class ScreensTests: XCTestCase {
     /// The pass that takes each screen and stops, which the workflow names in `PICTURES_ONLY`: the dark one.
     private var picturesOnly: Bool {
         ProcessInfo.processInfo.environment["PICTURES_ONLY"] == "YES"
+    }
+
+    /// Swipes until `footer` can be touched, then once more, and sleeps through the glide and the bounce back: captured
+    /// at once, the audit read the title moving under the navigation bar's edge (run 49702862341).
+    @MainActor private func swipeToTheEnd(past footer: XCUIElement, in app: XCUIApplication) {
+        for _ in 1...10 where !footer.isHittable {
+            app.swipeUp()
+        }
+        app.swipeUp()
+        Thread.sleep(forTimeInterval: 2)
     }
 
     /// Takes the screen for the workflow to compare, then audits it as the run asks for in `AUDIT`: iOS Screens
