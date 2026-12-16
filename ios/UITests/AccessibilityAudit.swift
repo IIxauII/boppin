@@ -78,7 +78,7 @@ import XCTest
             element: "Don't see boppin? Tap More.",
             why: """
                 Slide 1's last words, below the fold at the largest text size, under the bar that holds Next: the audit \
-                reads the bar's paper grain where they are hidden (run 49673970690). Scrolled into view above Next, \
+                reads the bar over them where they are hidden (run 49673970690). Scrolled into view above Next, \
                 the same pass audits them, and they pass.
                 """,
             onlyAtLargestText: true,
@@ -125,6 +125,9 @@ extension XCTestCase {
     /// check and the element `falseAlarms` would list it by. Every check, or `only` the ones named.
     @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil) {
         let checks = only ?? XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
+        // The paper grain steps aside for the audit, the picture already taken, and comes back for the next one.
+        grain(stepsAside: true)
+        defer { grain(stepsAside: false) }
         // Tried twice: on a simulator just booted the audit now and then "failed to complete in time", and every
         // job of a Screens run starts on one.
         for attempt in 1...2 {
@@ -146,5 +149,14 @@ extension XCTestCase {
                 }
             }
         }
+    }
+
+    /// Has the paper grain step aside in a Screens run's boppin app and Share entry, or come back, by the names
+    /// `GrainForTheAudit` in BoppinKit's `PaperGrain.swift` listens for. Slept through, as a test asks nothing while
+    /// the screen changes.
+    @MainActor private func grain(stepsAside: Bool) {
+        let name = stepsAside ? "de.boppin.screens.grain.step-aside" : "de.boppin.screens.grain.come-back"
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+        Thread.sleep(forTimeInterval: 1)
     }
 }
