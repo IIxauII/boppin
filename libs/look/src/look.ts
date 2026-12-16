@@ -15,13 +15,13 @@ const time = (about: string, value: Value["value"]): Value => ({ kind: "time", a
 const angle = (about: string, value: number): Value => ({ kind: "angle", about, value });
 
 const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
-const ANDROID_TOUCHES_48 = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
+const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
 
 const BASE = {
   bg: { about: "The page and each screen, under the paper grain.", light: hex("#ffffff"), dark: hex("#000000") },
   fg: { about: "The ink: text, the wordmark, marks drawn in the ink.", light: hex("#000000"), dark: hex("#ffffff") },
   muted: {
-    about: "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots, which the iOS accessibility audit measures (#646464 read 4.44:1 there).",
+    about: "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots (#646464 read 4.44:1 there).",
     light: hex("#5c5c5c"),
     dark: hex("#9a9a9a"),
   },
@@ -94,7 +94,7 @@ export const MEASURES = {
   ),
   settingsButton: length(
     "The Settings button.",
-    differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCHES_48),
+    differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCH_TARGETS),
   ),
   recordAtRestMost: length("The record at rest at its widest.", 480),
   recordAtRestLeast: length("The record at rest at its narrowest.", differs({ website: 280, apps: 240 }, SCALES_WITH_THE_WINDOW)),
@@ -204,7 +204,7 @@ export const MEASURES = {
   moreAppsCount: text("How many more apps.", 14),
   moreAppsChevron: length("More apps' chevron.", 18),
   footerText: text("The footer.", 13),
-  footerLink: length("A footer link's height.", differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCHES_48)),
+  footerLink: length("A footer link's height.", differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCH_TARGETS)),
   footerLinkPadding: length("Beside a footer link.", 8),
   footerBottom: length("Below the footer, above the safe area's bottom.", 14),
   copiedText: text("Copied, semibold.", 14),

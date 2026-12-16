@@ -515,8 +515,8 @@ extension Look {
         /// The ink: text, the wordmark, marks drawn in the ink.
         public static var fg: Color { adaptive((0, 0, 0, 1), (255, 255, 255, 1)) }
         /// Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in
-        /// light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots, which the
-        /// iOS accessibility audit measures (#646464 read 4.44:1 there).
+        /// light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots (#646464
+        /// read 4.44:1 there).
         public static var muted: Color { adaptive((92, 92, 92, 1), (154, 154, 154, 1)) }
         /// Hairlines.
         public static var line: Color { adaptive((0, 0, 0, 0.12), (255, 255, 255, 0.14)) }
