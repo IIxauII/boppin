@@ -87,10 +87,12 @@ import XCTest
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
-    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
+    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back. Below
+    /// the bar's edge, only on a page scrolled under it, so text at rest below the bar is still audited.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard issue.auditType == .contrast, let element = issue.element, let edge = barsEdge(in: app) else { return false }
-        return element.frame.minY < edge + scrollEdgeFade
+        if element.frame.minY < edge { return true }
+        return element.frame.minY < edge + scrollEdgeFade && isScrolledUnderTheBar(app, edge: edge)
     }
 
     /// Where the navigation bar ends, or on iOS 26, whose bar may show only its floating back button, where that ends.
@@ -101,9 +103,14 @@ import XCTest
         return edges.max()
     }
 
-    /// How far below the navigation bar its scroll edge effect still fades what scrolls under it: the Bop page's album
-    /// line, a few points below the bar's edge at the end of the page, failed on both tries (run 49702862341).
-    static let scrollEdgeFade: CGFloat = 24
+    /// Whether the page's own text reaches above the bar's edge, scrolled under it.
+    static func isScrolledUnderTheBar(_ app: XCUIApplication, edge: CGFloat) -> Bool {
+        app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.frame.minY < edge && $0.frame.maxY > 0 }
+    }
+
+    /// How far below the navigation bar's edge iOS 26's scroll edge effect still fades what scrolled under it: the Bop
+    /// page's album line failed 39 pt below the edge, the line 18 pt tall (runs 49702862341 and 49780465581).
+    static let scrollEdgeFade: CGFloat = 60
 }
 
 /// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
