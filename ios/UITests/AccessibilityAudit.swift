@@ -91,8 +91,12 @@ import XCTest
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
         guard issue.auditType == .contrast, let element = issue.element else { return false }
         let bar = app.navigationBars.firstMatch
-        return bar.exists && element.frame.minY < bar.frame.maxY
+        return bar.exists && element.frame.minY < bar.frame.maxY + scrollEdgeFade
     }
+
+    /// How far below the navigation bar its scroll edge effect still fades what scrolls under it: the Bop page's album
+    /// line, a few points below the bar's edge at the end of the page, failed on both tries (run 49702862341).
+    static let scrollEdgeFade: CGFloat = 24
 }
 
 /// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
