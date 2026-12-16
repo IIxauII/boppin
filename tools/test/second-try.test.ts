@@ -34,6 +34,7 @@ function write(file: string, text: string): void {
 function tried(...tries: Try[]) {
   const asked: string[][] = [];
   const said: string[] = [];
+  const waited: { seconds: number; beforeTry: number }[] = [];
   const status = testsWithSecondTry(
     android,
     "Screens",
@@ -48,16 +49,18 @@ function tried(...tries: Try[]) {
       return now.status;
     },
     (line) => said.push(line),
+    (seconds) => waited.push({ seconds, beforeTry: asked.length + 1 }),
   );
   const read = (file: string) => (existsSync(join(android, file)) ? readFileSync(join(android, file), "utf8") : undefined);
-  return { status, asked, said, read };
+  return { status, asked, said, read, waited };
 }
 
 describe("the Android UI tests with a second try", () => {
   it("runs them once when every test passes", () => {
-    const { status, asked, said } = tried({ status: 0, cases: [passed("thePasteBoxEmpty")], pictures: {} });
+    const { status, asked, said, waited } = tried({ status: 0, cases: [passed("thePasteBoxEmpty")], pictures: {} });
     expect(status).toBe(0);
     expect(asked).toEqual([[]]);
+    expect(waited).toEqual([]);
     expect(said).toEqual(["UI test de.boppin.ScreensTest#thePasteBoxEmpty passed on try 1"]);
   });
 
@@ -105,15 +108,16 @@ describe("the Android UI tests with a second try", () => {
     expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again");
   });
 
-  it("runs Gradle once more when it ended before any test ran, and goes on from there", () => {
-    const { status, asked, said } = tried(
+  it("runs Gradle once more, 90 seconds later, when it ended before any test ran, and goes on from there", () => {
+    const { status, asked, said, waited } = tried(
       { status: 1, cases: [], pictures: {} },
       { status: 1, cases: [passed("thePasteBoxEmpty"), failed("theBopPage")], pictures: {} },
       { status: 0, cases: [passed("theBopPage")], pictures: {} },
     );
     expect(status).toBe(0);
     expect(asked).toEqual([[], [], ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"]]);
-    expect(said[0]).toBe("::warning title=Screens::Gradle ended in 1 before any test ran, so it ran once more");
+    expect(said[0]).toBe("::warning title=Screens::Gradle ended in 1 before any test ran; running it once more in 90 seconds");
+    expect(waited).toEqual([{ seconds: 90, beforeTry: 2 }]);
     expect(said.at(-1)).toBe("::warning title=Screens::Failed, then passed when run once more: ScreensTest.theBopPage");
   });
 

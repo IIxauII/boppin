@@ -7,6 +7,9 @@ import { junitTests, secondTry, type Tried, triedLine } from "./ui-test-failures
 /** Runs connectedDebugAndroidTest with the workflow's arguments and these, and gives Gradle's exit status. */
 export type Gradle = (only: string[]) => number;
 
+// As long as the workflows' build step waits between its tries: Maven Central's 429 has come back 9 s after one.
+const BEFORE_GRADLE_AGAIN_SECONDS = 90;
+
 /**
  * Runs the UI tests of the Android folder `android`, then once more each test that failed, and gives the exit status:
  * 0 when every test passed, at once or on its second try. A test that passed only then is named in a warning titled
@@ -15,7 +18,13 @@ export type Gradle = (only: string[]) => number;
  * beside the second's: a picture the second try took again replaces the first try's, and the first try's report goes
  * in the report's first-try/.
  */
-export function testsWithSecondTry(android: string, title: string, gradle: Gradle, say: (line: string) => void): number {
+export function testsWithSecondTry(
+  android: string,
+  title: string,
+  gradle: Gradle,
+  say: (line: string) => void,
+  wait: (seconds: number) => void,
+): number {
   const results = join(android, "app/build/outputs/androidTest-results/connected");
   const pictures = join(android, "app/build/outputs/connected_android_test_additional_output");
   const report = join(android, "app/build/reports/androidTests/connected");
@@ -35,7 +44,8 @@ export function testsWithSecondTry(android: string, title: string, gradle: Gradl
   if (first.status !== 0 && first.tried.length === 0) {
     // Nothing was tested, as when Maven Central refused the test runner's own libraries with a 429 before the first test
     // (Android Screens run 49772490865): Gradle runs once more, as the build step gets three tries.
-    say(`::warning title=${title}::Gradle ended in ${first.status} before any test ran, so it ran once more`);
+    say(`::warning title=${title}::Gradle ended in ${first.status} before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`);
+    wait(BEFORE_GRADLE_AGAIN_SECONDS);
     first = run(1, []);
     if (first.status !== 0 && first.tried.length === 0) {
       say(`::error title=${title}::Gradle ended in ${first.status} twice before any test ran`);
