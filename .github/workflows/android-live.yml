@@ -31,6 +31,8 @@ on:
       - android/app/src/androidTest/kotlin/de/boppin/StandInApps.kt
       - android/app/src/androidTest/kotlin/de/boppin/Capture.kt
       - .github/workflows/android-live.yml
+      - .github/actions/name-commit/action.yml
+      - .github/actions/save-to-run/action.yml
 
 permissions:
   contents: read
@@ -81,10 +83,10 @@ jobs:
             android/gradle/wrapper/gradle-wrapper.properties
 
       - name: Name the commit tested
-        run: |
-          mkdir -p "$OUT/screens"
-          echo "$SHA" > "$OUT/commit.txt"
-          echo "Live test of $SHA against $BASE." | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/actions/name-commit
+        with:
+          folders: screens
+          summary: "Live test of ${{ env.SHA }} against ${{ env.BASE }}."
 
       # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
       - name: The Gradle wrapper's jar is the one Gradle published
@@ -195,8 +197,6 @@ jobs:
 
       - name: Save the screens, the result and the logs to the run
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/save-to-run
         with:
           name: android-live
-          path: out/
-          if-no-files-found: error
