@@ -51,35 +51,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The owner's switch. A 0.x.y version stays on TestFlight even with it on: the store's
-      # first version is the owner's 1.0.0.
+      # The owner's switch, the repository variable IOS_SUBMISSION.
       - name: Whether the build goes to App Review
         id: submit
-        env:
-          SUBMISSION: ${{ vars.IOS_SUBMISSION }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          case "$SUBMISSION" in
-            on)
-              if [ "${VERSION%%.*}" = 0 ]; then
-                echo "submit=false" >> "$GITHUB_OUTPUT"
-                line="Submission to App Review is on, but $VERSION is below 1.0.0, so it goes to TestFlight only: start the run that sets 1.0.0."
-                echo "::warning::$line"
-              else
-                echo "submit=true" >> "$GITHUB_OUTPUT"
-                line="Submission to App Review is on: after TestFlight, $VERSION goes to App Review."
-              fi
-              ;;
-            "" | off)
-              echo "submit=false" >> "$GITHUB_OUTPUT"
-              line="Submission to App Review is off: TestFlight only."
-              ;;
-            *)
-              echo "::error::The repository variable IOS_SUBMISSION is \"$SUBMISSION\": set it to on or off"
-              exit 1
-              ;;
-          esac
-          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/release-actions/submission
+        with:
+          variable: IOS_SUBMISSION
+          value: ${{ vars.IOS_SUBMISSION }}
+          version: ${{ needs.version.outputs.version }}
+          first: TestFlight
+          to: App Review
+          review: App Review
 
       # Apple's reviewer is told the feat: titles merged into ios/ since the version on the App Store
       # (#33). Tags can't say which version that is: one replaced in review keeps its tag. So the store
@@ -156,10 +138,6 @@ jobs:
     environment: app-store
     outputs:
       build: ${{ steps.next.outputs.build }}
-    env:
-      FASTLANE_SKIP_UPDATE_CHECK: "1"
-      FASTLANE_HIDE_CHANGELOG: "1"
-      FASTLANE_OPT_OUT_USAGE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -167,20 +145,10 @@ jobs:
           persist-credentials: false
 
       # On Linux, as Android's upload job: the lock lists x86_64-linux, and no macOS runner is held for a lookup.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: "3.4"
-          working-directory: ios
-
-      # Frozen to Gemfile.lock, checksums checked: no gem reaches the key that wasn't locked in a reviewed PR.
       - name: Install fastlane
-        working-directory: ios
-        run: |
-          ruby --version
-          bundle --version
-          bundle config set --local path "$RUNNER_TEMP/gems"
-          bundle config set --local frozen true
-          bundle install
+        uses: ./.github/release-actions/install-fastlane
+        with:
+          folder: ios
 
       - name: Ask App Store Connect for the next build number
         id: next
@@ -285,9 +253,6 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.app-review.outputs.submit }}
-      FASTLANE_SKIP_UPDATE_CHECK: "1"
-      FASTLANE_HIDE_CHANGELOG: "1"
-      FASTLANE_OPT_OUT_USAGE: "1"
     steps:
       # For the Gemfile, the Fastfile, the export options and the listing's texts; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -326,15 +291,11 @@ jobs:
       - name: Unpack the archive
         run: tar -xzf "$RUNNER_TEMP/Boppin.xcarchive.tgz" -C "$RUNNER_TEMP"
 
-      # Frozen to Gemfile.lock, checksums checked: no gem reaches the key that wasn't locked in a reviewed PR.
       - name: Install fastlane
-        working-directory: ios
-        run: |
-          ruby --version
-          bundle --version
-          bundle config set --local path "$RUNNER_TEMP/gems"
-          bundle config set --local frozen true
-          bundle install
+        uses: ./.github/release-actions/install-fastlane
+        with:
+          folder: ios
+          ruby-version: ""
 
       # Not cloud signing: Apple refused it to the App Manager key, it needs an Admin key, and a leaked Admin key
       # controls the whole App Store Connect team, so the owner chose a certificate and a profile per bundle (#119, #283).
@@ -591,12 +552,9 @@ jobs:
           ref: ${{ env.SHA }}
 
       - name: Tag the commit
-        run: |
-          tag="ios-v$VERSION"
-          where="on TestFlight"
-          [ "$SUBMIT" != true ] || where="on TestFlight and in App Review"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "iOS $VERSION, build $BUILD, $where" "$SHA"
-          git push origin "refs/tags/$tag"
-          echo "Tagged $SHA as $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/release-actions/tag
+        with:
+          app: iOS
+          prefix: ios-v
+          first: on TestFlight
+          review: in App Review

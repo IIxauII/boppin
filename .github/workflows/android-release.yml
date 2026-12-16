@@ -46,6 +46,12 @@ jobs:
     outputs:
       submit: ${{ steps.submit.outputs.submit }}
     steps:
+      # For the action alone.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
       # The owner's switch, the repository variable ANDROID_SUBMISSION: on or off, and unset is off. Before switching
       # it on, the owner has Play's production access (Play's closed test, run by hand) and, once, in Play Console:
       # managed publishing on (Publishing overview), so an approved release waits for the owner to publish it, and
@@ -57,31 +63,14 @@ jobs:
       # Switched off with --body off; a release already in review stays there until the owner takes it out.
       - name: Whether the bundle goes to production
         id: submit
-        env:
-          SUBMISSION: ${{ vars.ANDROID_SUBMISSION }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          case "$SUBMISSION" in
-            on)
-              if [ "${VERSION%%.*}" = 0 ]; then
-                echo "submit=false" >> "$GITHUB_OUTPUT"
-                line="Submission to production is on, but $VERSION is below 1.0.0, so it goes to the internal track only: start the run that sets 1.0.0."
-                echo "::warning::$line"
-              else
-                echo "submit=true" >> "$GITHUB_OUTPUT"
-                line="Submission to production is on: after the internal track, $VERSION goes to review on production."
-              fi
-              ;;
-            "" | off)
-              echo "submit=false" >> "$GITHUB_OUTPUT"
-              line="Submission to production is off: the internal track only."
-              ;;
-            *)
-              echo "::error::The repository variable ANDROID_SUBMISSION is \"$SUBMISSION\": set it to on or off"
-              exit 1
-              ;;
-          esac
-          echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/release-actions/submission
+        with:
+          variable: ANDROID_SUBMISSION
+          value: ${{ vars.ANDROID_SUBMISSION }}
+          version: ${{ needs.version.outputs.version }}
+          first: the internal track
+          to: production
+          review: review on production
 
   # The build number, Play's version code: one past the highest Play holds for the app. Play refuses a version code it
   # has taken once, and only Play knows them all: one a run sent before it failed has no tag. A re-run of all jobs asks
@@ -98,30 +87,16 @@ jobs:
       id-token: write
     outputs:
       build: ${{ steps.next.outputs.build }}
-    env:
-      FASTLANE_SKIP_UPDATE_CHECK: "1"
-      FASTLANE_HIDE_CHANGELOG: "1"
-      FASTLANE_OPT_OUT_USAGE: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: "3.4"
-          working-directory: android
-
-      # Frozen to Gemfile.lock, checksums checked: no gem reaches the login that wasn't locked in a reviewed PR.
       - name: Install fastlane
-        working-directory: android
-        run: |
-          ruby --version
-          bundle --version
-          bundle config set --local path "$RUNNER_TEMP/gems"
-          bundle config set --local frozen true
-          bundle install
+        uses: ./.github/release-actions/install-fastlane
+        with:
+          folder: android
 
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
@@ -256,9 +231,6 @@ jobs:
       VERSION: ${{ needs.version.outputs.version }}
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.submission.outputs.submit }}
-      FASTLANE_SKIP_UPDATE_CHECK: "1"
-      FASTLANE_HIDE_CHANGELOG: "1"
-      FASTLANE_OPT_OUT_USAGE: "1"
     steps:
       # For the Gemfile, the Fastfile and the listing's texts; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -280,22 +252,10 @@ jobs:
           name: android-bundle-unsigned
           path: ${{ runner.temp }}
 
-      # The Ruby and the Bundler of the lock (BUNDLED WITH): the runner's image lists no Bundler, and an older one
-      # skips the lock's checksums. No gem cache: every gem comes from the lock, checked.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: "3.4"
-          working-directory: android
-
-      # Frozen to Gemfile.lock, checksums checked: no gem reaches the key that wasn't locked in a reviewed PR.
       - name: Install fastlane
-        working-directory: android
-        run: |
-          ruby --version
-          bundle --version
-          bundle config set --local path "$RUNNER_TEMP/gems"
-          bundle config set --local frozen true
-          bundle install
+        uses: ./.github/release-actions/install-fastlane
+        with:
+          folder: android
 
       # jarsigner, not apksigner, which signs no bundle; SHA-256 as Google's own instructions give it. Play takes the
       # bundle signed with the upload key and signs the app with its own key (Play App Signing, #223).
@@ -453,12 +413,9 @@ jobs:
           ref: ${{ env.SHA }}
 
       - name: Tag the commit
-        run: |
-          tag="android-v$VERSION"
-          where="on Play's internal track"
-          [ "$SUBMIT" != true ] || where="on Play's internal track and in review on production"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "$tag" -m "Android $VERSION, build $BUILD, $where" "$SHA"
-          git push origin "refs/tags/$tag"
-          echo "Tagged $SHA as $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/release-actions/tag
+        with:
+          app: Android
+          prefix: android-v
+          first: on Play's internal track
+          review: in review on production

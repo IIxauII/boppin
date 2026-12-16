@@ -1,0 +1,36 @@
+name: Tag the commit
+description: >-
+  Marks the released commit, <prefix><version>, once the store has taken the build, so a refused upload leaves no tag
+  and the next run counts everything since the last one again (#33). Reads the job's SHA, VERSION, BUILD and SUBMIT,
+  and needs a checkout that kept its token, for the push.
+inputs:
+  app:
+    description: "The boppin app's name in the tag's message, such as iOS"
+    required: true
+  prefix:
+    description: "What the app's version tags start with, such as ios-v"
+    required: true
+  first:
+    description: "Where every build is, such as \"on TestFlight\""
+    required: true
+  review:
+    description: "Where a build submitted for review is too, such as \"in App Review\""
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        PREFIX: ${{ inputs.prefix }}
+        FIRST: ${{ inputs.first }}
+        REVIEW: ${{ inputs.review }}
+      run: |
+        tag="$PREFIX${VERSION:?}"
+        where="$FIRST"
+        [ "$SUBMIT" != true ] || where="$FIRST and $REVIEW"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git tag -a "$tag" -m "$APP $VERSION, build ${BUILD:?}, $where" "${SHA:?}"
+        git push origin "refs/tags/$tag"
+        echo "Tagged $SHA as $tag." | tee -a "$GITHUB_STEP_SUMMARY"
