@@ -68,41 +68,23 @@ import XCTest
             element: "How to share",
             why: """
                 Slide 1's title, scrolled up under the status bar so the words under the picture show above Next at \
-                the largest text size (run 48889204250): the same pass audits it in view at the top of the slide, \
-                where it passes. And the Bop page's footer link at the end of the page, over the grain \
-                (run 49683171102): \(overTheGrain)
-                """
-        ),
-        FalseAlarm(
-            check: .contrast,
-            element: "Privacy and terms",
-            why: "The Bop page's footer link at the end of the page, over the grain (run 49683171102): \(overTheGrain)"
-        ),
-        FalseAlarm(
-            check: .contrast,
-            element: "Don't see boppin? Tap More.",
-            why: """
-                Slide 1's last words at the largest text size, over the grain, below the fold and scrolled into view \
-                above Next alike (runs 49673970690 and 49683171102): \(overTheGrain)
+                the largest text size (run 48889204250). The same pass audits it in view at the top of the slide, \
+                where it passes; the slide has no navigation bar for `isUnderTheBar` to measure.
                 """,
             onlyAtLargestText: true
         ),
         FalseAlarm(
             check: .contrast,
-            element: "Tidal links can't be converted yet.",
-            why: "A refusal on the Share card's grain at the largest text size (runs 49673970690 and 49683171102): \(overTheGrain)",
-            onlyAtLargestText: true
+            element: "Don't see boppin? Tap More.",
+            why: """
+                Slide 1's last words, below the fold at the largest text size, under the bar that holds Next: the audit \
+                reads the bar's paper grain where they are hidden (run 49673970690). Scrolled into view above Next, \
+                the same pass audits them, and they pass.
+                """,
+            onlyAtLargestText: true,
+            onlyOutOfView: true
         ),
     ]
-
-    /// Why text over the paper grain is a false alarm where the audit fails it: the audit reads the grain's dots as the
-    /// ground, and fails text whose colours pass on every dot.
-    static let overTheGrain = """
-        the text is the look's ink, 14:1 or more on the grain's darkest dot, or its muted #5c5c5c, about 5:1 there \
-        and 6:1 on the grain's average (`../libs/look/src/look.ts`). Android's contrast check, which also reads \
-        the screen's pixels, passes the same colours over the same tile, and the same pass audits text in these \
-        colours over the grain on other screens and passes it.
-        """
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
     /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
