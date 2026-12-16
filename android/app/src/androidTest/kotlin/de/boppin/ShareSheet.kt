@@ -71,7 +71,8 @@ class ShareSheet(private val tag: String) {
         if (device.wait(Until.hasObject(By.text(openInBoppin)), 3_000) != true) return
         // The fold's dialog is titled boppin too: its rows' words are android:id/text, the title's android:id/title.
         val shareEntry = By.res("android:id/text").text(Boppin.NAME)
-        (device.findObject(shareEntry) ?: failShowingTheSheet("the folded boppin offers no Share entry")).click()
+        // The dialog draws its rows after its title: Android Live Test run 49835618411 found the screen blank between.
+        (device.wait(Until.findObject(shareEntry), 5_000) ?: failShowingTheSheet("the folded boppin offers no Share entry")).click()
     }
 
     /**
