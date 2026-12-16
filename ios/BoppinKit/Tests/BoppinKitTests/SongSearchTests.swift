@@ -209,12 +209,12 @@ private struct SuggestionsCases: Decodable {
     let cases: [Case]
 }
 
-/// Each Song search, held until the test answers it.
 /// How many texts the Paste box is still taking in, each on a task of its own.
 @MainActor private final class Typing {
     var inFlight = 0
 }
 
+/// Each Song search, held until the test answers it.
 private final class Asks: Sendable {
     private struct Held {
         var words: [String] = []
