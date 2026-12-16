@@ -34,7 +34,7 @@ git archive origin/screenshots "$from" | tar -x -C "$archive" \
 mkdir -p "$(dirname "$folder")"
 mv "$archive/$from" "$folder"
 for locale in "$@"; do
-  [ -n "$(find "$folder/$locale" -name '*.png' 2> /dev/null)" ] \
+  [ -n "$(find "$folder/$locale" -maxdepth 1 -name '*.png' 2> /dev/null)" ] \
     || { echo "::error::$from/ on the screenshots branch has no images for $locale" >&2; exit 1; }
 done
 echo "$from"

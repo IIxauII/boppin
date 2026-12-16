@@ -22,9 +22,7 @@ for locale in "${locales[@]}"; do
   for image in icon.png featureGraphic.png; do
     [ -f "$texts/images/$image" ] || { echo "::error::android/fastlane/metadata/android/$locale/images/ has no $image"; exit 1; }
   done
-  shots=("$screenshots/set/$locale"/*.png)
-  [ -f "${shots[0]}" ] || { echo "::error::$from/ on the screenshots branch has no images for $locale"; exit 1; }
   mkdir -p "$texts/images/phoneScreenshots"
-  cp "${shots[@]}" "$texts/images/phoneScreenshots/"
+  cp "$screenshots/set/$locale"/*.png "$texts/images/phoneScreenshots/"
 done
 echo "The listing: texts, release note, icon and feature graphic from \`android/fastlane/metadata/android/\`, screenshots from \`$from/\` on the screenshots branch."

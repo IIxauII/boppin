@@ -51,7 +51,7 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
-      # Before switching it on, the owner has Play's production access (Play's closed test, run by hand) and, once, in
+      # Before switching ANDROID_SUBMISSION on, the owner has Play's production access (Play's closed test, run by hand) and, once, in
       # Play Console: managed publishing on (Publishing overview), so an approved release waits for the owner to
       # publish it, and what the release doesn't send: Data safety, the target group and the trader answers (#104).
       # Switching on goes with the hand-started run that sets 1.0.0:
