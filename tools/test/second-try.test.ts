@@ -98,10 +98,29 @@ describe("the Android UI tests with a second try", () => {
     expect(said.at(-1)).toBe("::error title=Screens::Failed twice: ScreensTest.theBopPage");
   });
 
-  it("runs nothing again when Gradle failed with no failed test in its results", () => {
-    const { status, asked, said } = tried({ status: 1, cases: [], pictures: {} });
+  it("runs nothing again when Gradle failed after its tests with no failed test in its results", () => {
+    const { status, asked, said } = tried({ status: 1, cases: [passed("thePasteBoxEmpty")], pictures: {} });
     expect(status).toBe(1);
     expect(asked).toHaveLength(1);
-    expect(said).toEqual(["::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again"]);
+    expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again");
+  });
+
+  it("runs Gradle once more when it ended before any test ran, and goes on from there", () => {
+    const { status, asked, said } = tried(
+      { status: 1, cases: [], pictures: {} },
+      { status: 1, cases: [passed("thePasteBoxEmpty"), failed("theBopPage")], pictures: {} },
+      { status: 0, cases: [passed("theBopPage")], pictures: {} },
+    );
+    expect(status).toBe(0);
+    expect(asked).toEqual([[], [], ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"]]);
+    expect(said[0]).toBe("::warning title=Screens::Gradle ended in 1 before any test ran, so it ran once more");
+    expect(said.at(-1)).toBe("::warning title=Screens::Failed, then passed when run once more: ScreensTest.theBopPage");
+  });
+
+  it("fails when Gradle ends twice before any test ran", () => {
+    const { status, asked, said } = tried({ status: 1, cases: [], pictures: {} }, { status: 1, cases: [], pictures: {} });
+    expect(status).toBe(1);
+    expect(asked).toEqual([[], []]);
+    expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 twice before any test ran");
   });
 });

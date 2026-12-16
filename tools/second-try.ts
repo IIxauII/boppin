@@ -31,7 +31,17 @@ export function testsWithSecondTry(android: string, title: string, gradle: Gradl
     return { status, tried };
   };
 
-  const first = run(1, []);
+  let first = run(1, []);
+  if (first.status !== 0 && first.tried.length === 0) {
+    // Nothing was tested, as when Maven Central refused the test runner's own libraries with a 429 before the first test
+    // (Android Screens run 49772490865): Gradle runs once more, as the build step gets three tries.
+    say(`::warning title=${title}::Gradle ended in ${first.status} before any test ran, so it ran once more`);
+    first = run(1, []);
+    if (first.status !== 0 && first.tried.length === 0) {
+      say(`::error title=${title}::Gradle ended in ${first.status} twice before any test ran`);
+      return first.status;
+    }
+  }
   if (first.status === 0) return 0;
   const failed = first.tried.filter((test) => test.ended === "failed");
   if (failed.length === 0) {
