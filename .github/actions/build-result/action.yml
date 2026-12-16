@@ -24,7 +24,7 @@ runs:
         [ "$affected" = success ] || { echo "::error::Asking whether the change affects the $name boppin app ended in $affected"; exit 1; }
         meant=skipped
         [ "$(jq -r --arg app "$APP" '.affected.outputs[$app]' <<< "$NEEDS")" != true ] || meant=success
-        jobs="$(jq -r 'to_entries[] | select(.key != "affected") | "\(.key) \(.result)"' <<< "$NEEDS")"
+        jobs="$(jq -r 'to_entries[] | select(.key != "affected") | "\(.key) \(.value.result)"' <<< "$NEEDS")"
         [ -n "$jobs" ] || { echo "::error::The result job needs no job but affected"; exit 1; }
         failed=0
         while read -r job result; do
