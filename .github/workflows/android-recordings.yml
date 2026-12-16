@@ -49,7 +49,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # As the Android Build workflow asks it.
       - name: Whether the PR affects the Android boppin app
         id: affected
         uses: ./.github/actions/affected

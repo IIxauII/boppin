@@ -46,8 +46,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # By path: the Android boppin app's folder, the saved answers and rule cases its tests read, and its
-      # workflows (the action says from where, also on main).
       - name: Whether the change affects the Android boppin app
         id: affected
         uses: ./.github/actions/affected
@@ -106,7 +104,6 @@ jobs:
       - name: Build the boppin app and its UI tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest
 
-  # Runs always(): the action says why.
   result:
     name: Android Build
     needs: [affected, build]
@@ -114,7 +111,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The action alone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/actions

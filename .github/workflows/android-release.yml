@@ -46,18 +46,15 @@ jobs:
     outputs:
       submit: ${{ steps.submit.outputs.submit }}
     steps:
-      # For the action alone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
-      # The owner's switch, the repository variable ANDROID_SUBMISSION: on or off, and unset is off. Before switching
-      # it on, the owner has Play's production access (Play's closed test, run by hand) and, once, in Play Console:
-      # managed publishing on (Publishing overview), so an approved release waits for the owner to publish it, and
-      # what the release doesn't send: Data safety, the target group and the trader answers (#104). Switching on
-      # goes with the hand-started run that sets 1.0.0, the store's first version: a 0.x.y version stays on the
-      # internal track even with the switch on.
+      # Before switching it on, the owner has Play's production access (Play's closed test, run by hand) and, once, in
+      # Play Console: managed publishing on (Publishing overview), so an approved release waits for the owner to
+      # publish it, and what the release doesn't send: Data safety, the target group and the trader answers (#104).
+      # Switching on goes with the hand-started run that sets 1.0.0:
       #   gh variable set ANDROID_SUBMISSION --body on -R IIxauII/boppin
       #   gh workflow run android-release.yml -R IIxauII/boppin -f version=1.0.0
       # Switched off with --body off; a release already in review stays there until the owner takes it out.

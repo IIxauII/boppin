@@ -51,7 +51,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The owner's switch, the repository variable IOS_SUBMISSION.
       - name: Whether the build goes to App Review
         id: submit
         uses: ./.github/release-actions/submission

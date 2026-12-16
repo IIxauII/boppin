@@ -6,7 +6,6 @@
 # fastlane 2.242.0 reads that type itself (Supply::AbstractGoogleServiceClient).
 default_platform(:android)
 
-# say, warn_owner, POLL_SECONDS and the build number's rule, as iOS's Fastfile has them.
 import("../../.github/fastlane/shared.rb")
 
 # Play may list a committed release's review state only after a while: how long its answer is wasn't measured.

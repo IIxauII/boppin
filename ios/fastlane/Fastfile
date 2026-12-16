@@ -4,7 +4,6 @@
 # only uploads and submits.
 default_platform(:ios)
 
-# say, warn_owner, POLL_SECONDS and the build number's rule, as Android's Fastfile has them.
 import("../../.github/fastlane/shared.rb")
 
 def by_hand(step)

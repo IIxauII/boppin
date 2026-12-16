@@ -38,8 +38,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # By path: the iOS boppin app's folder, the saved answers and rule cases its tests read, and its
-      # workflows (the action says from where).
       - name: Whether the PR affects the iOS boppin app
         id: affected
         uses: ./.github/actions/affected
@@ -173,7 +171,6 @@ jobs:
       - name: The String Catalog and the actions' titles are what the texts files write
         run: node libs/texts/generate.mjs --check
 
-  # Runs always(): the action says why.
   result:
     name: iOS Build
     needs: [affected, build, texts]
@@ -181,7 +178,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # The action alone.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/actions

@@ -62,7 +62,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # As the iOS Build workflow asks it.
       - name: Whether the PR affects the iOS boppin app
         id: affected
         uses: ./.github/actions/affected
