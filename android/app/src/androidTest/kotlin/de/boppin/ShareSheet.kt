@@ -69,7 +69,9 @@ class ShareSheet(private val tag: String) {
         if (Build.VERSION.SDK_INT < ANDROID_17) return
         val openInBoppin = instrumentation.targetContext.getString(R.string.openInBoppinTitle)
         if (device.wait(Until.hasObject(By.text(openInBoppin)), 3_000) != true) return
-        (device.findObject(By.text(Boppin.NAME)) ?: failShowingTheSheet("the folded boppin offers no Share entry")).click()
+        // The fold's dialog is titled boppin too: its rows' words are android:id/text, the title's android:id/title.
+        val shareEntry = By.res("android:id/text").text(Boppin.NAME)
+        (device.findObject(shareEntry) ?: failShowingTheSheet("the folded boppin offers no Share entry")).click()
     }
 
     /**
