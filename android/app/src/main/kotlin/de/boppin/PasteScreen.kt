@@ -167,11 +167,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val flight = remember { FlyingRecord(goal.place) }
     val claimed = (state as? PasteBox.State.Waiting)?.claimed
     val claimedScreen = remember { ClaimedLinkScreenMotion() }
-    // A Claimed link comes over whatever was open, as iOS rebuilds its stack: Settings and How to share go.
-    LaunchedEffect(claimed) {
-        if (claimed == null) return@LaunchedEffect
-        inSettings = false
-        howToShare = false
+    // A Claimed link or Open in boppin's text comes over whatever was open, as iOS rebuilds its stack: Settings and How
+    // to share go.
+    LaunchedEffect(box) {
+        box.arrivals.collect {
+            inSettings = false
+            howToShare = false
+        }
     }
     if (slides) {
         LaunchedEffect(Unit) { settings.firstOpen.slidesOpened() }

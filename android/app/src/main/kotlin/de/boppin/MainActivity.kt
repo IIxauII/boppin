@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
         }
         // Not when made again, by a turn of the phone or after Android stopped boppin: the link was opened then.
         if (savedInstanceState == null) open(intent)
-        // Held while the screen is away, as across a turn of the phone: a Receiver who left drops it (`onStop`).
+        // Held while the screen is away, as across a turn of the phone, and dropped once it is too late (`autoOpens`).
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { pasteBox.box.autoOpens.collect(::autoOpen) } }
     }
 

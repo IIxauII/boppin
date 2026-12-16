@@ -159,6 +159,34 @@ class AClaimedLinkTest {
             box.leftBopPage()
         }
 
+    /** A stored link whose read ended while boppin was out of sight, where nothing takes what Auto-open picked. */
+    @Test
+    fun aStoredRealLinkTakenOnComingBackWithin10SecondsIsAutoOpened() =
+        runTest {
+            val box = pasteBox()
+            box.open(LINK, DEEZER)
+            after(1.seconds)
+            answers.single().complete(knownBop)
+            after(8.9.seconds)
+            val opened = autoOpened(box)
+            runCurrent()
+            assertEquals(listOf(DEEZERS_REAL_LINK), opened)
+        }
+
+    @Test
+    fun aStoredRealLinkTakenOnComingBackAt10SecondsOrLaterShowsTheBopPageAlone() =
+        runTest {
+            val box = pasteBox()
+            box.open(LINK, DEEZER)
+            after(1.seconds)
+            answers.single().complete(knownBop)
+            after(9.seconds)
+            val opened = autoOpened(box)
+            runCurrent()
+            assertEquals(emptyList<String>(), opened)
+            assertEquals(knownBop.bop, (box.state.value as PasteBox.State.Made).bop)
+        }
+
     @Test
     fun withoutASavedMusicAppNothingIsAutoOpened() =
         runTest {

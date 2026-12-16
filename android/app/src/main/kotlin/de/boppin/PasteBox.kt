@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -142,10 +144,21 @@ class PasteBox(
      */
     private var autoOpen: AutoOpenOnce? = null
 
-    private val autoOpened = Channel<String>(Channel.BUFFERED)
+    private class AutoOpened(val url: String, val askedAt: TimeMark)
 
-    /** Each real link Auto-open picked, once: the boppin app opens it in its music app, or in the browser. */
-    val autoOpens: Flow<String> = autoOpened.receiveAsFlow()
+    private val autoOpened = Channel<AutoOpened>(Channel.BUFFERED)
+
+    /**
+     * Each real link Auto-open picked, once: the boppin app opens it in its music app, or in the browser. One picked
+     * while boppin was out of sight is taken on coming back: 10 s or later after the bop was asked for, the Bop page
+     * shows alone.
+     */
+    val autoOpens: Flow<String> = autoOpened.receiveAsFlow().filter { it.askedAt.elapsedNow() < AutoOpen.WITHIN }.map { it.url }
+
+    private val arrival = Channel<Unit>(Channel.CONFLATED)
+
+    /** A Claimed link or Open in boppin's text came: the first screen closes what is open over it. */
+    val arrivals: Flow<Unit> = arrival.receiveAsFlow()
 
     /** The wait under way, cancelled with its request when it ends any other way than by its answer. */
     private var waiting: Job? = null
@@ -242,6 +255,7 @@ class PasteBox(
      * bop with the box empty. `savedMusicApp` is the Saved music app as the link is opened.
      */
     fun open(link: ClaimedLink, savedMusicApp: MusicApp?) {
+        arrival.trySend(Unit)
         waiting?.cancel()
         waiting = null
         listening?.cancel()
@@ -256,6 +270,7 @@ class PasteBox(
      * refusal, a wait and a Bop page. A link starts the paste's wait at once; words get their Suggestions.
      */
     fun arrived(pasted: String) {
+        arrival.trySend(Unit)
         waiting?.cancel()
         waiting = null
         listening?.cancel()
@@ -375,7 +390,7 @@ class PasteBox(
             val at = if (stored) Duration.ZERO else askedAt.elapsedNow()
             if (!AutoOpen.opens(link, foundAt = at, savedMusicApp = savedMusicApp, maker = false)) return
             opened = true
-            autoOpened.trySend(link.url)
+            autoOpened.trySend(AutoOpened(link.url, askedAt))
         }
     }
 }
