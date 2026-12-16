@@ -258,19 +258,23 @@ if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.ge
 // it shows, another music app opened moves it there; once it went, it doesn't come back.
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
-var asked = false;
+var asking = null;
 
 document.addEventListener("click", function (event) {
   var musicApp = event.target.closest("a.music-app");
   if (musicApp) {
-    if (asked && offer.hidden) return;
+    if (asking && offer.hidden) return;
     offer.querySelector("[data-save-offer-name]").textContent = musicApp.getAttribute("data-name");
     offer.querySelector("[data-save-offer-yes]").href = musicApp.getAttribute("data-save");
     offer.hidden = false;
-    if (!asked) fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true }).catch(function () {});
-    asked = true;
+    if (!asking) {
+      asking = new AbortController();
+      fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true, signal: asking.signal }).catch(function () {});
+    }
     return;
   }
+  // Yes writes the same cookie: an answer still on its way would put "asked" over the music app just saved.
+  if (event.target.closest("[data-save-offer-yes]")) asking.abort();
   if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
 });`);
 

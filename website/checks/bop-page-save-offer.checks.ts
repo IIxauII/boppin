@@ -38,6 +38,26 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
   });
 });
 
+test("Yes drops the page's note that it asked while that is still on its way, so it can't replace the music app saved", async ({ openBopPage }) => {
+  const { page } = await openBopPage({ looking: false });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("https://boppin.test/change*", async (route) => {
+    await held;
+    await route.fulfill({ status: 204 }).catch(() => {});
+  });
+  const dropped: string[] = [];
+  page.on("requestfailed", (request) => dropped.push(new URL(request.url()).search));
+  const asks = page.waitForRequest("https://boppin.test/change?asked=1");
+  await page.click('a.music-app[data-music-app="spotify"]');
+  await asks;
+  // Yes stays on the page here, so only the page itself can have dropped the request.
+  await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
+  await page.click("[data-save-offer-yes]");
+  await expect.poll(() => dropped).toEqual(["?asked=1"]);
+  release();
+});
+
 test("with a music app saved, a click on any music app's button offers nothing", async ({ openBopPage }) => {
   // Tidal has only a search link here, so the page shows and is not Auto-opened.
   const { page } = await openBopPage({ looking: false, cookie: "saved-music-app=tidal" });
