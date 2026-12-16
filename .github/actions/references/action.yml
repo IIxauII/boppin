@@ -1,0 +1,35 @@
+name: Fetch the references
+description: >-
+  The references <app>/references.txt names, from the screenshots branch. The repo is public, so the branch is
+  fetched without the token.
+inputs:
+  app:
+    description: "ios or android"
+    required: true
+outputs:
+  named:
+    description: "false while references.txt names no references yet"
+    value: ${{ steps.references.outputs.named }}
+  folder:
+    description: "The references' folder"
+    value: ${{ steps.references.outputs.folder }}
+runs:
+  using: composite
+  steps:
+    - id: references
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+      run: |
+        sha="$(head -n 1 "$APP/references.txt" | tr -d '[:space:]')"
+        if [ -z "$sha" ]; then
+          echo "named=false" >> "$GITHUB_OUTPUT"
+          echo "$APP/references.txt names no references yet." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0
+        fi
+        git fetch --no-tags --depth 1 origin screenshots
+        mkdir -p "$RUNNER_TEMP/references"
+        git archive FETCH_HEAD "references/$APP/$sha" | tar -x -C "$RUNNER_TEMP/references"
+        echo "folder=$RUNNER_TEMP/references/references/$APP/$sha" >> "$GITHUB_OUTPUT"
+        echo "named=true" >> "$GITHUB_OUTPUT"
+        echo "Comparing with references/$APP/$sha on the screenshots branch." | tee -a "$GITHUB_STEP_SUMMARY"

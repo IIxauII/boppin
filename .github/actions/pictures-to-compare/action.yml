@@ -1,0 +1,49 @@
+name: The pictures to compare
+description: >-
+  The compare job's start in a boppin app's Screens workflow: Node for the comparison, which imports nothing
+  installed, every pass's screens/ and looked-at/ in one of each under OUT, from this run or from the one the plan
+  found, and the commit they are of in OUT/commit.txt. A picture's name says its pass.
+inputs:
+  app:
+    description: "ios or android"
+    required: true
+  reused-run:
+    description: "The run whose pictures are compared; empty when this run took its own"
+    required: false
+    default: ""
+  pictures-of:
+    description: "The commit the pictures are of"
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      with:
+        install_args: node
+
+    # A step of its own for each, so a run that takes its own pictures downloads them without the token.
+    - if: inputs.reused-run == ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: ${{ inputs.app }}-screens-pictures-*
+        path: out
+        merge-multiple: true
+
+    - if: inputs.reused-run != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        pattern: ${{ inputs.app }}-screens-pictures-*
+        path: out
+        merge-multiple: true
+        run-id: ${{ inputs.reused-run }}
+        github-token: ${{ github.token }}
+
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        REUSED_RUN: ${{ inputs.reused-run }}
+        PICTURES_OF: ${{ inputs.pictures-of }}
+      run: |
+        mkdir -p "${OUT:?}/screens" "$OUT/looked-at" "$OUT/diffs"
+        echo "$PICTURES_OF" > "$OUT/commit.txt"
+        [ -z "$REUSED_RUN" ] || echo "The pictures are [run $REUSED_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED_RUN)'s, of $PICTURES_OF: ${SHA:?} differs from it only in $APP/references.txt." | tee -a "$GITHUB_STEP_SUMMARY"

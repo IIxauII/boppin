@@ -32,8 +32,9 @@ reads=(
   # What its Screens and Devices runs run beside the app.
   "^tools/(stand-in|compare)/"
   "^tools/(plan-screens|screens-plan)\.ts$"
-  # Its workflows, and what they all run with.
+  # Its workflows, the actions they share with the other app's, and what they all run with.
   "^\.github/workflows/$app-"
+  "^\.github/actions/"
   "^\.github/app-affected\.sh$"
   "^mise\.(toml|lock)$"
 )

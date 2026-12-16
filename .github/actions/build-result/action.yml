@@ -1,0 +1,38 @@
+name: The build passed, or the change doesn't affect the boppin app
+description: >-
+  The last job of a boppin app's Build workflow, the required check. A job after a failed one is skipped, and a
+  skipped required check counts as passed, so that job runs always() and this fails unless the affected job
+  answered, and every other job passed when the change affects the app, or was skipped when it doesn't.
+inputs:
+  app:
+    description: "ios or android, the affected job's output"
+    required: true
+  needs:
+    description: "The calling job's needs, as toJSON(needs): the affected job and every job the answer starts"
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        NEEDS: ${{ inputs.needs }}
+      run: |
+        name=iOS
+        [ "$APP" = ios ] || name=Android
+        affected="$(jq -r '.affected.result' <<< "$NEEDS")"
+        [ "$affected" = success ] || { echo "::error::Asking whether the change affects the $name boppin app ended in $affected"; exit 1; }
+        meant=skipped
+        [ "$(jq -r --arg app "$APP" '.affected.outputs[$app]' <<< "$NEEDS")" != true ] || meant=success
+        jobs="$(jq -r 'to_entries[] | select(.key != "affected") | "\(.key) \(.result)"' <<< "$NEEDS")"
+        [ -n "$jobs" ] || { echo "::error::The result job needs no job but affected"; exit 1; }
+        failed=0
+        while read -r job result; do
+          if [ "$result" = "$meant" ]; then
+            echo "The $job job: $result"
+          else
+            echo "::error::The $job job ended in $result, not $meant"
+            failed=1
+          fi
+        done <<< "$jobs"
+        exit "$failed"

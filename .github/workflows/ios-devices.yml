@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      ios: ${{ steps.affected.outputs.ios }}
+      ios: ${{ steps.affected.outputs.affected }}
     steps:
       # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,18 +62,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # As the iOS Build workflow asks it (.github/app-affected.sh).
+      # As the iOS Build workflow asks it.
       - name: Whether the PR affects the iOS boppin app
         id: affected
-        run: |
-          # An assignment, not `if`, so a script that fails fails the step instead of skipping the run.
-          ios="$(bash .github/app-affected.sh ios HEAD^1 HEAD)"
-          echo "ios=$ios" >> "$GITHUB_OUTPUT"
-          if [ "$ios" = true ]; then
-            echo "Running the UI tests: this PR affects the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No simulator booted: nothing in this PR reaches the iOS boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+        uses: ./.github/actions/affected
+        with:
+          app: ios
+          doing: Running the UI tests
+          not-doing: No simulator booted
 
   screens:
     needs: affected
@@ -106,21 +102,14 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Node only: the stand-in imports nothing installed.
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install_args: node
-
       - name: Name the commit the pictures are of
-        run: |
-          mkdir -p "$OUT/screens"
-          echo "$SHA" > "$OUT/commit.txt"
+        uses: ./.github/actions/name-commit
+        with:
+          folders: screens
 
-      # Background processes outlive their step and end with the job. Started before the simulator, as in Screens.
+      # Before the simulator, as in Screens.
       - name: Start the stand-in server
-        run: |
-          node tools/stand-in/main.ts 8787 > "$OUT/stand-in.log" 2>&1 &
-          curl --fail --silent --show-error --retry 60 --retry-max-time 60 --retry-connrefused --retry-delay 1 --output /dev/null "$STAND_IN/api/v1/music-apps"
+        uses: ./.github/actions/stand-in
 
       # In each job and before its simulator boots, as in Screens: quicker than a job of its own handing the products
       # over. The build settings reach the app's Info.plist (BuildSettings in BoppinKit): the stand-in's address is
@@ -181,8 +170,6 @@ jobs:
 
       - name: Save the screens and logs to the run
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/save-to-run
         with:
           name: ios-devices-screens-${{ matrix.name }}
-          path: out/
-          if-no-files-found: error
