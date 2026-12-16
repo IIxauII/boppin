@@ -25,7 +25,6 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -42,7 +41,8 @@ import kotlin.time.Duration.Companion.seconds
 /** The Share entry's wait runs on the paste's clock (`Wait`), and follows `../libs/paste/cases/the-wait.json`'s share cases. */
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
-    private val ownEntry = ComponentName(RuntimeEnvironment.getApplication(), ShareEntryActivity::class.java)
+    private val app = RuntimeEnvironment.getApplication()
+    private val ownEntries = listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, "de.boppin.OpenInBoppin"))
 
     /** What a music app hands over: a line of its own with the song's link in it. */
     private val shared = "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
@@ -54,7 +54,7 @@ class ShareEntryTest {
     private suspend fun sharedWith(api: BoppinApi): ShareEntry.State {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         try {
-            val entry = ShareEntry(scope, api::makeBop, ownEntry)
+            val entry = ShareEntry(scope, api::makeBop, ownEntries)
             entry.share(shared)
             return entry.state.first { it !is ShareEntry.State.Waiting }
         } finally {
@@ -73,7 +73,7 @@ class ShareEntryTest {
                 sent += text
                 CompletableDeferred<PasteOutcome>().also { answers += it }.await()
             },
-            ownEntry = ownEntry,
+            ownEntries = ownEntries,
         )
 
     private fun TestScope.after(by: Duration) {
@@ -108,11 +108,11 @@ class ShareEntryTest {
     }
 
     @Test
-    fun leavesBoppinOutOfTheSecondShareSheet() {
+    fun leavesTheShareEntryAndOpenInBoppinOutOfTheSecondShareSheet() {
         val chooser = (share() as ShareEntry.State.HandOver).secondShareSheet
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
-        assertArrayEquals(arrayOf(ownEntry), excluded)
+        assertEquals(ownEntries.toSet(), excluded.toSet())
     }
 
     @Test

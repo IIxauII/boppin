@@ -15,13 +15,13 @@ import kotlinx.coroutines.launch
 
 /**
  * "boppin" in a music app's share sheet: makes the bop from the text the music app shared, as it came, waiting as a
- * paste waits (`Wait`), and hands its short link alone to the Second share sheet, the system's own, with `ownEntry`
- * left out of it so nobody loops. The shared text is held only for Try again, and never logged.
+ * paste waits (`Wait`), and hands its short link alone to the Second share sheet, the system's own, with `ownEntries`,
+ * the Share entry and Open in boppin, left out of it so nobody loops. The shared text is held only for Try again, and never logged.
  */
 class ShareEntry(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
-    private val ownEntry: ComponentName,
+    private val ownEntries: List<ComponentName>,
     /** The song's cover for the Second share sheet's header, if it comes in time ([SharedCover]). */
     private val cover: suspend (Bop) -> Uri? = { null },
 ) {
@@ -72,7 +72,7 @@ class ShareEntry(
         scope.launch {
             current.value =
                 when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true) }) { makeBop(text) }) {
-                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent(cover(outcome.bop)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ownEntry)))
+                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent(cover(outcome.bop)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, ownEntries.toTypedArray()))
                     is PasteOutcome.Refused -> State.Refused(outcome.refusal)
                 }
         }
@@ -84,5 +84,10 @@ class ShareEntry(
  * the request, and nothing of the shared text is kept.
  */
 class ShareEntryModel(app: Application) : AndroidViewModel(app) {
-    val entry = ShareEntry(viewModelScope, BoppinApi(BuildConfig.API_BASE)::makeBop, ComponentName(app, ShareEntryActivity::class.java), SharedCover(app)::of)
+    val entry = ShareEntry(
+        viewModelScope,
+        BoppinApi(BuildConfig.API_BASE)::makeBop,
+        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, "de.boppin.OpenInBoppin")),
+        SharedCover(app)::of,
+    )
 }
