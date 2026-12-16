@@ -73,6 +73,17 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "Don't see boppin? Tap More.",
+            why: """
+                Slide 1's last words, below the fold at the largest text size, under the bar that holds Next: the audit \
+                reads the bar's paper grain where they are hidden (run 49673970690). Scrolled into view above Next, \
+                the same pass audits them, and they pass.
+                """,
+            onlyAtLargestText: true,
+            onlyOutOfView: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
