@@ -89,9 +89,16 @@ import XCTest
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
     /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard issue.auditType == .contrast, let element = issue.element else { return false }
+        guard issue.auditType == .contrast, let element = issue.element, let edge = barsEdge(in: app) else { return false }
+        return element.frame.minY < edge + scrollEdgeFade
+    }
+
+    /// Where the navigation bar ends, or on iOS 26, whose bar may show only its floating back button, where that ends.
+    static func barsEdge(in app: XCUIApplication) -> CGFloat? {
         let bar = app.navigationBars.firstMatch
-        return bar.exists && element.frame.minY < bar.frame.maxY + scrollEdgeFade
+        let back = app.buttons["BackButton"]
+        let edges = [bar.exists ? bar.frame.maxY : nil, back.exists ? back.frame.maxY : nil].compactMap { $0 }
+        return edges.max()
     }
 
     /// How far below the navigation bar its scroll edge effect still fades what scrolls under it: the Bop page's album
@@ -142,8 +149,9 @@ extension XCTestCase {
                         return true
                     }
                     let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
-                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\"" } ?? "no element"
-                    XCTFail("\(screen): \(check) on \(element): \(issue.compactDescription). \(issue.detailedDescription)")
+                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\", at \($0.frame)" } ?? "no element"
+                    let edge = AccessibilityAudit.barsEdge(in: app).map { ", the bar's edge at \($0)" } ?? ", no bar"
+                    XCTFail("\(screen): \(check) on \(element)\(edge): \(issue.compactDescription). \(issue.detailedDescription)")
                     return true
                 }
                 return
