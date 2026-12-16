@@ -440,35 +440,6 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.textFields.firstMatch.isHittable, "no Paste box after Not now")
     }
 
-    /// The system ends the boppin app in the background while slide 2 shows: it comes back on slide 2, as SwiftUI's
-    /// scene storage restores it. XCTest's terminate after a while in the background stands in for the system's; a
-    /// person closing the boppin app from the app switcher would start past the slides.
-    @MainActor func testTheSlidesComeBackOnTheSameSlideAfterTheSystemEndedTheBoppinApp() throws {
-        try XCTSkipIf(largestText, "Coming back to a slide is left out of the largest text size pass")
-        try XCTSkipIf(picturesOnly, "Coming back to a slide takes no picture")
-        let app = XCUIApplication()
-        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = "YES"
-        app.launchEnvironment["BOPPIN_RESTORES_SLIDE"] = "YES"
-        app.launch()
-        XCTAssertTrue(app.staticTexts["How to share"].appears(within: 10), "no slide 1 on first open")
-        let next = app.buttons["Next"]
-        let slide2 = app.staticTexts["Where should boppin links open?"]
-        for _ in 1...3 where !slide2.exists && next.exists {
-            next.tap()
-            _ = slide2.appears(within: 5)
-        }
-        XCTAssertTrue(slide2.exists, "no slide 2")
-
-        XCUIDevice.shared.press(.home)
-        // Scene storage is written as the scene goes to the background.
-        Thread.sleep(forTimeInterval: 3)
-        app.terminate()
-        app.launchEnvironment["BOPPIN_FIRST_OPEN"] = nil
-        app.launch()
-        XCTAssertTrue(slide2.appears(within: 10), "the boppin app didn't come back on slide 2")
-        XCTAssertFalse(app.staticTexts["How to share"].exists, "the boppin app came back on slide 1")
-    }
-
     /// Slide 1 in German, naming the actions as the share sheet does: looked at, never compared.
     @MainActor func testHowToShareInGerman() throws {
         try XCTSkipIf(largestText, "How to share in German is left out of the largest text size pass")
@@ -567,7 +538,7 @@ final class ScreensTests: XCTestCase {
     }
 
     /// A Claimed link's wait with no Saved music app: the record alone, waiting where the sleeve will be, while the
-    /// stand-in holds the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`). The push is left to end
+    /// stand-in holds the read 5 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`). The push is left to end
     /// before the picture, with nothing asked meanwhile; then the Bop page.
     @MainActor func testAClaimedLinksWait() throws {
         try XCTSkipIf(largestText, "A Claimed link's wait is left out of the largest text size pass")
@@ -602,7 +573,7 @@ final class ScreensTests: XCTestCase {
         XCTAssertTrue(app.buttons["Try again"].exists, "no Try again after the give-up")
     }
 
-    /// With Deezer saved, the read the stand-in holds 8 s ends in Deezer's real link Auto-opened, in Safari as the
+    /// With Deezer saved, the read the stand-in holds 5 s ends in Deezer's real link Auto-opened, in Safari as the
     /// simulator has no Deezer, at the stand-in's address, and the Bop page stays in boppin.
     @MainActor func testOpeningAClaimedLinkAutoOpensTheSavedMusicApp() throws {
         try XCTSkipIf(largestText, "Opening a Claimed link is left out of the largest text size pass")

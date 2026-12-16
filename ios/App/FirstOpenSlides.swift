@@ -190,9 +190,10 @@ private struct FirstOpenSlidesCover: ViewModifier {
     @SceneStorage("firstOpenSlide") private var slide = FirstOpenSlide.closed
     @State private var open = false
 
-    /// In a Screens run only the test of it comes back to a slide: no test may count on what another left.
+    /// A Screens run never comes back to a slide: no test may count on what another left. Nor does a UI test end the
+    /// boppin app as the system does: after the home button and XCTest's terminate it came back past the slides, on
+    /// both devices of iOS Devices run 49673970892, every try.
     private static let restoresSlide = !BuildSettings.main.screensRun
-        || ProcessInfo.processInfo.environment["BOPPIN_RESTORES_SLIDE"] == "YES"
 
     func body(content: Content) -> some View {
         content
