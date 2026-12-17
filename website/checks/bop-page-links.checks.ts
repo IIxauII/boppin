@@ -226,7 +226,7 @@ test("a Saved music app's link after 10 s turns its button real and opens nothin
   expect(turned).toBe(true);
 });
 
-const turnsTo = (page: Page, state: "hidden" | "visible") =>
+const setVisibility = (page: Page, state: "hidden" | "visible") =>
   page.evaluate((now) => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -242,7 +242,7 @@ for (const [backAt, then] of [
     const ws = await live;
     await stopClock(page);
     await runClockTo(page, 2_000);
-    await turnsTo(page, "hidden");
+    await setVisibility(page, "hidden");
     await runClockTo(page, 6_000);
     ws.send(site.wire.found([site.APPLE_LINK]));
     await appleTurnsReal(page);
@@ -250,7 +250,7 @@ for (const [backAt, then] of [
     await page.waitForTimeout(800);
     const whileAway = page.url();
     await runClockTo(page, backAt);
-    await turnsTo(page, "visible");
+    await setVisibility(page, "visible");
     if (then === "auto-open") await expect(page).toHaveURL(site.APPLE_LINK.url);
     else {
       await appleTurnsReal(page);
@@ -273,7 +273,7 @@ for (const [ending, end, backAt] of ENDINGS) {
     const ws = await live;
     await stopClock(page);
     await runClockTo(page, 2_000);
-    await turnsTo(page, "hidden");
+    await setVisibility(page, "hidden");
     await runClockTo(page, 3_000);
     ws.send(site.wire.found([site.APPLE_LINK]));
     await appleTurnsReal(page);
@@ -282,7 +282,7 @@ for (const [ending, end, backAt] of ENDINGS) {
     // A message or a close takes a moment to reach the page.
     await page.waitForTimeout(200);
     await runClockTo(page, backAt);
-    await turnsTo(page, "visible");
+    await setVisibility(page, "visible");
     if (backAt < RULES.autoOpenWithin) await expect(page).toHaveURL(site.APPLE_LINK.url);
     else {
       // A wrong Auto-open would navigate within this.
@@ -296,14 +296,9 @@ test("coming back catches up with one fetch and doesn't reopen the socket", asyn
   const { page, seen, live } = await openBopPage({ socket: (ws) => ws.send(site.wire.snapshot()), links: [site.APPLE_LINK] });
   // Answered once the page has seen its socket drop.
   await (await live).close({ code: 1001 });
-  const comeBack = () =>
-    page.evaluate(() => {
-      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
-      document.dispatchEvent(new Event("visibilitychange"));
-    });
-  await comeBack();
+  await setVisibility(page, "visible");
   await appleTurnsReal(page);
-  await comeBack();
+  await setVisibility(page, "visible");
   // A second fetch or socket would be counted within this.
   await page.waitForTimeout(500);
   expect({ sockets: seen.sockets, linkFetches: seen.linkFetches }).toEqual({ sockets: 1, linkFetches: 1 });
