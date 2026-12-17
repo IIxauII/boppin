@@ -61,6 +61,12 @@ const PASTERS: readonly { name: string; namesCode: boolean; refusesWords: Refusa
   },
 ];
 
+/** A refusal as `paster` answers it; `canRetry` stands in for the refusal's own where a case says whether Try again can help. */
+function refusedAs(paster: (typeof PASTERS)[number], code: string, canRetry?: boolean): Ended {
+  const refusal = refusalOf(code);
+  return { bop: false, status: refusal.status, code: paster.namesCode ? code : null, canRetry: canRetry ?? refusal.tryAgain };
+}
+
 async function pasteOnce(paster: (typeof PASTERS)[number], text: string, routes: Record<string, Recorded> = HEALTHY): Promise<Ended> {
   const router = testRouter(recordedFetcher(routes).fetch);
   const ctx = createExecutionContext();
@@ -90,9 +96,8 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
 
   describe.each(PASTERS)("$name", (paster) => {
     it.each(gaveUp)("refuses with the give-up's own refusal, $note, when a music app doesn't answer, saying Try again can help as the case does", async (one) => {
-      const refusal = refusalOf(one.note!);
       const ended = await pasteOnce(paster, `${SPOTIFY_TRACK}4uLU6hMCjMI75M1A2tKUQC`, { ...HEALTHY, [SPOTIFY_TRACK]: { status: 500 } });
-      expect(ended).toEqual({ bop: false, status: refusal.status, code: paster.namesCode ? one.note : null, canRetry: one.tryAgain });
+      expect(ended).toEqual(refusedAs(paster, one.note!, one.tryAgain));
     });
 
     it.each(triedAgain)("keeps a paste running after its caller gave up, so Try again finds its bop at once ($is at $atS s)", async (one) => {
@@ -133,8 +138,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
         expect(ended).toEqual({ bop: true, cache: "MISS" });
         return;
       }
-      const refusal = refusalOf(one.then);
-      expect(ended).toEqual({ bop: false, status: refusal.status, code: paster.namesCode ? one.then : null, canRetry: refusal.tryAgain });
+      expect(ended).toEqual(refusedAs(paster, one.then));
     }
 
     it.each(cases)("answers a paste of $length code units with $then", (one) => expectEnds(one, one.padded));
@@ -142,9 +146,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
     it.each(cases)("answers a paste of $length code units padded outside ASCII with $then", (one) => expectEnds(one, one.outsideAscii));
 
     it("reads the longest paste with every code unit outside ASCII, as the words they are", async () => {
-      const refusal = refusalOf(paster.refusesWords);
-      const ended = await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE));
-      expect(ended).toEqual({ bop: false, status: refusal.status, code: paster.namesCode ? paster.refusesWords : null, canRetry: refusal.tryAgain });
+      expect(await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE))).toEqual(refusedAs(paster, paster.refusesWords));
     });
   });
 });
