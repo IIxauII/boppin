@@ -2,14 +2,18 @@ package de.boppin
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
@@ -64,10 +68,24 @@ class OpenInBoppinTest {
             assertTrue(box.state.value is PasteBox.State.Made)
         }
 
-    /** A share boppin can't take opens the boppin app as by itself. */
+    /** Through `MainActivity`, for the shares of `../libs/paste/cases/longest-paste.json` that come to nothing, and one without text. */
     @Test
-    fun anEmptyOrTooLongShareIsNotTaken() {
-        assertTrue(ShareEntry.takes(LINK))
-        for (text in listOf(null, "", "  ", "x".repeat(PasteBoxRules.LONGEST_PASTE + 1))) assertTrue(text?.take(20), !ShareEntry.takes(text))
+    fun aShareItCantTakeOpensTheBoppinAppAsByItself() {
+        val cases =
+            RuleCases.android("paste/cases/longest-paste.json").filter {
+                it.getValue("via").jsonPrimitive.content == "share" && it.getValue("then").jsonPrimitive.content == "nothing"
+            }
+        assertTrue(cases.size >= 3)
+        for (text in cases.map(RuleCases::padded) + null) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+            Robolectric.buildActivity(MainActivity::class.java, send).use { started ->
+                val activity = started.create().get()
+                val what = "${text?.length} characters"
+                assertFalse(what, activity.isFinishing)
+                val box = ViewModelProvider(activity)[PasteBoxModel::class.java].box
+                assertEquals(what, "", box.text)
+                assertEquals(what, PasteBox.State.Ready, box.state.value)
+            }
+        }
     }
 }

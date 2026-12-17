@@ -62,7 +62,7 @@ open class OpenInBoppinController: UIViewController {
         switch state {
         case .opening:
             break
-        case .opened:
+        case .opened, .notTaken:
             // A yes that comes once the card is up takes it away first, as Close does.
             if stage.up {
                 leave()

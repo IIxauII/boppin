@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
 
 /**
@@ -21,7 +23,8 @@ import kotlinx.coroutines.launch
  * that task forward, or starts it, rather than putting the boppin app on top of the chat's.
  */
 class MainActivity : ComponentActivity() {
-    private val settings: SettingsModel by viewModels()
+    // Android's own factory keeps the first `Application` it sees in a static: in the unit tests, an earlier test's.
+    private val settings: SettingsModel by viewModels { viewModelFactory { initializer { SettingsModel(application) } } }
     private val pasteBox: PasteBoxModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {

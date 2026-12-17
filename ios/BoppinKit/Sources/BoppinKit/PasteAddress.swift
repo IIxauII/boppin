@@ -13,10 +13,9 @@ public struct PasteAddress: Equatable, Sendable {
 
     public let text: String
 
-    /// Nil for an empty text or one longer than the Paste box takes (`PasteBoxRules.fits`): the boppin app discards an
-    /// address that carries either.
+    /// Nil for a text no entry takes as a share (`ShareCard.takes`): the boppin app discards an address that carries one.
     public init?(text: String) {
-        guard Self.takes(text) else { return nil }
+        guard ShareCard.takes(text) else { return nil }
         self.text = text
     }
 
@@ -27,7 +26,7 @@ public struct PasteAddress: Equatable, Sendable {
               components.host?.lowercased() == Self.host, components.path.isEmpty,
               components.user == nil, components.password == nil, components.port == nil, components.fragment == nil,
               let items = components.queryItems, items.count == 1, items[0].name == Self.item,
-              let text = items[0].value, Self.takes(text)
+              let text = items[0].value, ShareCard.takes(text)
         else { return nil }
         self.text = text
     }
@@ -35,9 +34,5 @@ public struct PasteAddress: Equatable, Sendable {
     public var url: URL {
         let encoded = text.addingPercentEncoding(withAllowedCharacters: Self.keptAsIs) ?? ""
         return URL(string: "\(Self.scheme)://\(Self.host)?\(Self.item)=\(encoded)")!
-    }
-
-    private static func takes(_ text: String) -> Bool {
-        !text.isEmpty && PasteBoxRules.fits(text)
     }
 }

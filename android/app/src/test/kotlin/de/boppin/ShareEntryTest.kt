@@ -28,7 +28,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.double
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -172,8 +171,7 @@ class ShareEntryTest {
             val cases = RuleCases.android("paste/cases/longest-paste.json").filter { it.getValue("via").jsonPrimitive.content == "share" }
             assertTrue(cases.size >= 4)
             for (case in cases) {
-                val given = case.getValue("text").jsonPrimitive.content
-                val text = case.getValue("paddedTo").jsonPrimitive.intOrNull?.let { given + "x".repeat(it - given.length) } ?: given
+                val text = RuleCases.padded(case)
                 val then = case.getValue("then").jsonPrimitive.content
                 assertEquals("${text.length} characters", then == "a wait", ShareEntry.takes(text))
                 if (then != "a wait") continue

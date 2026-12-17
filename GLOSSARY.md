@@ -163,7 +163,7 @@ An action at the end of the action list of a music app's share sheet, named by i
 _Avoid_: Share action, link action, action extension
 
 **Open in boppin**:
-A second way into the boppin app from a music app's share sheet, named by its title: it opens the boppin app, which takes what was shared as a paste and lands on its Bop page, with nothing of boppin's shown on the way. On iOS it is an action at the end of the share sheet's action list; only when iOS doesn't open the boppin app does it show the Share card, saying "Something went wrong" with Close. On Android it is an entry beside the Share entry in the app row, and a share it can't take, empty or longer than a paste may be, opens the boppin app as if by itself; from Android 17 the share sheet folds the two under one "boppin" entry that asks which, until one has been used (#388). How to share names it on both phones.
+A second way into the boppin app from a music app's share sheet, named by its title: it opens the boppin app, which takes what was shared as a paste and lands on its Bop page, with nothing of boppin's shown on the way. On iOS it is an action at the end of the share sheet's action list; only when iOS doesn't open the boppin app does it show the Share card, saying "Something went wrong" with Close, and a share it can't take, empty or longer than a paste may be, ends it with nothing shown. On Android it is an entry beside the Share entry in the app row, and a share it can't take opens the boppin app as if by itself; from Android 17 the share sheet folds the two under one "boppin" entry that asks which, until one has been used (#388). How to share names it on both phones.
 _Avoid_: Open action, app action, action extension
 
 **Share card**:

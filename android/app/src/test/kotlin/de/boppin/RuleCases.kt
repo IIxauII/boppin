@@ -1,6 +1,7 @@
 package de.boppin
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -11,6 +12,12 @@ object RuleCases {
         Answers.file(path).getValue("cases").jsonArray.map { it.jsonObject }.filter { case ->
             case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" }
         }
+
+    /** The text of a case in `longest-paste.json`. */
+    fun padded(case: JsonObject): String {
+        val text = case.getValue("text").jsonPrimitive.content
+        return case.getValue("paddedTo").jsonPrimitive.intOrNull?.let { text.padEnd(it, 'x') } ?: text
+    }
 
     /** `the-wait.json` names the give-up's message, and any other refusal's as "the reason"; no answer has none. */
     fun note(refusal: Refusal): String? =

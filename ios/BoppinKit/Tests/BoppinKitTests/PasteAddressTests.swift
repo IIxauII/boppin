@@ -23,8 +23,9 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     #expect(address.url.absoluteString == "boppin://paste?text=https%3A%2F%2Fx%2Ede%2Fa%3Fb%3D1%26c%3D2%23d%20%C3%BC")
 }
 
-@Test func emptyOrTooLongTextHasNoAddress() {
+@Test func emptyBlankOrTooLongTextHasNoAddress() {
     #expect(PasteAddress(text: "") == nil)
+    #expect(PasteAddress(text: " \n ") == nil)
     #expect(PasteAddress(text: String(repeating: "a", count: PasteBoxRules.longestPaste + 1)) == nil)
     // Counted as the Worker counts, in UTF-16: an emoji is two.
     #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2)) != nil)
@@ -44,6 +45,7 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     "boppin://paste?",
     "boppin://paste?text",
     "boppin://paste?text=",
+    "boppin://paste?text=%20%0A",
     "boppin://paste?words=hello",
     "boppin://paste?text=hello&text=again",
     "boppin://paste?text=hello&from=elsewhere",
