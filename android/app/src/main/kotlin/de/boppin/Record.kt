@@ -36,7 +36,7 @@ class Dust(diameter: Double) {
                 val d = sqrt(inner * inner + random.next() * (outer * outer - inner * inner))
                 val a = random.next() * PI * 2
                 val opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
-                Speck(d * cos(a), d * sin(a), Look.Record.speckRadius + random.next().pow(5) * Look.Record.speckRadiusRange, opacity)
+                Speck(d * cos(a), d * sin(a), Look.Record.speckRadius + random.next().pow(Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity)
             }
     }
 

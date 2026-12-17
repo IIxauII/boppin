@@ -493,8 +493,10 @@ public enum Look {
         public static let speckOpacityRange: Double = 0.22
         /// A speck's radius at least.
         public static let speckRadius: Double = 0.3
-        /// Up to this much more, by the fifth power of a random number.
+        /// Up to this much more, by a random number to speckRadiusPower.
         public static let speckRadiusRange: Double = 0.7
+        /// The power of that random number: the higher, the fewer specks are large.
+        public static let speckRadiusPower: Double = 5
         /// The scratch's opacity.
         public static let scratchOpacity: Double = 0.12
         /// The scratch's line.

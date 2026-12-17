@@ -100,7 +100,7 @@ var turnRecords = function () {};
     for (var i = 0; i < specks; i++) {
       var d = Math.sqrt(inner * inner + rand() * (outer * outer - inner * inner)), a = rand() * Math.PI * 2;
       c.globalAlpha = ${LOOK.speckOpacity} + rand() * ${LOOK.speckOpacityRange};
-      c.beginPath(); c.arc(r + d * Math.cos(a), r + d * Math.sin(a), ${LOOK.speckRadius} + Math.pow(rand(), 5) * ${LOOK.speckRadiusRange}, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(r + d * Math.cos(a), r + d * Math.sin(a), ${LOOK.speckRadius} + Math.pow(rand(), ${LOOK.speckRadiusPower}) * ${LOOK.speckRadiusRange}, 0, Math.PI * 2); c.fill();
     }
   }
 

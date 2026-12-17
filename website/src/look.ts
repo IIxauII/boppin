@@ -582,8 +582,10 @@ export const RECORD = {
   speckOpacityRange: 0.22,
   /** A speck's radius at least. */
   speckRadius: 0.3,
-  /** Up to this much more, by the fifth power of a random number. */
+  /** Up to this much more, by a random number to speckRadiusPower. */
   speckRadiusRange: 0.7,
+  /** The power of that random number: the higher, the fewer specks are large. */
+  speckRadiusPower: 5,
   /** The scratch's opacity. */
   scratchOpacity: 0.12,
   /** The scratch's line. */

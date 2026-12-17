@@ -660,8 +660,10 @@ object Look {
         val speckOpacityRange = 0.22
         /** A speck's radius at least. */
         val speckRadius = 0.3
-        /** Up to this much more, by the fifth power of a random number. */
+        /** Up to this much more, by a random number to speckRadiusPower. */
         val speckRadiusRange = 0.7
+        /** The power of that random number: the higher, the fewer specks are large. */
+        val speckRadiusPower = 5.0
         /** The scratch's opacity. */
         val scratchOpacity = 0.12
         /** The scratch's line. */
