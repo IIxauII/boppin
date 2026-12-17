@@ -1,4 +1,4 @@
-import { LOOK_LOCK_MS } from "@boppin/bop";
+import { RULES } from "./look";
 
 // Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
 
@@ -26,6 +26,15 @@ export interface BopPageRules {
   /** Times are milliseconds since the page started loading. */
   autoOpens(reader: AutoOpenReader, link: FoundLink, foundAtMs: number): boolean;
   stopsListeningAt(doneAtMs: number | null): number;
+  /** The links a Live links message carries: a message of a type the page doesn't know is passed by. */
+  linksIn(message: unknown): unknown[];
+  /** Coming back after the person left asks once for the links found meanwhile, while the page still listens. */
+  asksOnComingBack(backAtMs: number, doneAtMs: number | null): boolean;
+  /**
+   * When the page takes a link that reached it at `reachedAtMs`: one that reached it while the person was away, from
+   * `leftAtMs` until `backAtMs` (null while they still are), waits for their coming back, and null is still waiting.
+   */
+  takesAt(reachedAtMs: number, leftAtMs: number | null, backAtMs: number | null): number | null;
   /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
   replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
 }
@@ -43,6 +52,17 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
     stopsListeningAt(doneAtMs) {
       return doneAtMs === null ? inputs.listenMs : Math.min(doneAtMs, inputs.listenMs);
     },
+    linksIn(message) {
+      if (typeof message !== "object" || message === null) return [];
+      const { type, links } = message as { type?: unknown; links?: unknown };
+      return (type === "link" || type === "snapshot") && Array.isArray(links) ? links : [];
+    },
+    asksOnComingBack(backAtMs, doneAtMs) {
+      return backAtMs < rules.stopsListeningAt(doneAtMs);
+    },
+    takesAt(reachedAtMs, leftAtMs, backAtMs) {
+      return leftAtMs === null || reachedAtMs < leftAtMs || (backAtMs !== null && reachedAtMs >= backAtMs) ? reachedAtMs : backAtMs;
+    },
     replaces(link, sentAtMs, doneAtMs, shows) {
       if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;
       const { musicApp, url } = link as { musicApp?: unknown; url?: unknown };
@@ -56,8 +76,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
 // shape. test/catalog.test.ts holds every Catalog id to it.
 export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
 
-// Later than autoOpenMs, a phone may no longer open a music app without a tap (Android Chrome: 15 s).
-const INPUTS: RuleInputs = { listenMs: LOOK_LOCK_MS, autoOpenMs: 10 * 1000, musicAppId: MUSIC_APP_ID_PATTERN };
+const INPUTS: RuleInputs = { listenMs: RULES.liveLinksFor, autoOpenMs: RULES.autoOpenWithin, musicAppId: MUSIC_APP_ID_PATTERN };
 
 export const BOP_PAGE_RULES = bopPageRules(INPUTS);
 

@@ -1,0 +1,36 @@
+name: Install fastlane
+description: >-
+  The Ruby and the Bundler of the lock (BUNDLED WITH): the Linux runner's image lists no Bundler, and an older one
+  skips the lock's checksums. Then fastlane, frozen to the folder's Gemfile.lock, checksums checked: no gem reaches
+  a key or a login that wasn't locked in a reviewed PR. No gem cache: every gem comes from the lock, checked. Turns
+  fastlane's update check, changelog and usage reports off for the job's later steps.
+inputs:
+  folder:
+    description: "The boppin app's folder, with its Gemfile and Fastfile, such as ios"
+    required: true
+  ruby-version:
+    description: "The Ruby to set up; empty for the runner's own, as on the xcode-27 runner"
+    required: false
+    default: "3.4"
+runs:
+  using: composite
+  steps:
+    - if: inputs.ruby-version != ''
+      uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      with:
+        ruby-version: ${{ inputs.ruby-version }}
+        working-directory: ${{ inputs.folder }}
+
+    - shell: bash
+      working-directory: ${{ inputs.folder }}
+      run: |
+        ruby --version
+        bundle --version
+        bundle config set --local path "$RUNNER_TEMP/gems"
+        bundle config set --local frozen true
+        bundle install
+        {
+          echo "FASTLANE_SKIP_UPDATE_CHECK=1"
+          echo "FASTLANE_HIDE_CHANGELOG=1"
+          echo "FASTLANE_OPT_OUT_USAGE=1"
+        } >> "$GITHUB_ENV"

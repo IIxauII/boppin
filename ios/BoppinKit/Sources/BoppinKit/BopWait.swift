@@ -2,11 +2,11 @@ import Foundation
 import Synchronization
 
 /// The clock on a wait for a bop, the Share card's, the Paste box's and a Claimed link's alike
-/// (`../libs/paste/cases/the-wait.json`): a screen reader hears it is taking a while 2 s in, and the wait gives up at
-/// 15 s, so a person is never stuck. The request's own limit stays under it.
+/// (`../libs/paste/cases/the-wait.json`): a screen reader hears it is taking a while, and then the wait gives up
+/// (#411), so a person is never stuck. The request's own limit is longer: its answer after the give-up is dropped.
 enum BopWait {
-    static let takingAWhileAfter = Duration.seconds(2)
-    static let givesUpAfter = Duration.seconds(15)
+    static let takingAWhileAfter = Duration.seconds(Look.Rules.takingAWhile)
+    static let givesUpAfter = Duration.seconds(Look.Rules.giveUp)
 
     /// Giving up says what an answer that isn't boppin's says: the music app isn't answering, and trying again can help.
     static let gaveUp = PasteOutcome.refused(.notBoppinsAnswer)
@@ -18,8 +18,9 @@ enum BopWait {
         case cancelled
     }
 
-    /// `makeBop`'s answer for `text`, or `gaveUp` at 15 s, calling `takingAWhile` 2 s in if no answer came by then.
-    /// Nil once the task waiting is cancelled, such as when a newer wait took its place.
+    /// `makeBop`'s answer for `text`, or `gaveUp` after `givesUpAfter`, calling `takingAWhile` after
+    /// `takingAWhileAfter` if no answer came by then. Nil once the task waiting is cancelled, such as when a newer wait
+    /// took its place.
     @MainActor static func answerOrGiveUp(
         _ text: String,
         makeBop: @escaping @Sendable (String) async -> PasteOutcome,
@@ -29,8 +30,7 @@ enum BopWait {
         await answerOrGiveUp(asking: { await makeBop(text) }, gaveUp: gaveUp, sleep: sleep, takingAWhile: takingAWhile)
     }
 
-    /// `ask`'s answer, or `gaveUp` at 15 s, calling `takingAWhile` 2 s in if no answer came by then. Nil once the task
-    /// waiting is cancelled.
+    /// As above, for any `ask` and its own `gaveUp`.
     @MainActor static func answerOrGiveUp<Outcome: Sendable>(
         asking ask: @escaping @Sendable () async -> Outcome,
         gaveUp: Outcome,
@@ -38,7 +38,7 @@ enum BopWait {
         takingAWhile: @MainActor () -> Void
     ) async -> Outcome? {
         // The request runs outside the group, which waits for each of its tasks to end: a cancelled request can
-        // take its time to stop (iOS 26 did), and giving up at 15 s must not wait for it.
+        // take its time to stop (iOS 26 did), and giving up must not wait for it.
         let answer = Answer<Outcome>()
         let request = Task { answer.give(await ask()) }
         defer { request.cancel() }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LONGEST_PASTE } from "@boppin/paste";
 import { landingRoute, pasteFailedPage } from "../src/landing-route";
 import { SOURCE_MUSIC_APPS } from "./source-music-apps";
 
@@ -21,6 +22,12 @@ describe("landingRoute: GET /", () => {
     const response = visit(path);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<form class="convert"');
+  });
+
+  it(`takes at most ${LONGEST_PASTE} characters in the box without the page's script, and the script lifts that`, async () => {
+    const page = await visit("/").text();
+    expect(page).toContain(`maxlength="${LONGEST_PASTE}"`);
+    expect(page).toContain('form.elements.url.removeAttribute("maxlength")');
   });
 });
 

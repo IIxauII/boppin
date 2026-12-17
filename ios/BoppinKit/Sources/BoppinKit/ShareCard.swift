@@ -54,12 +54,12 @@ public final class ShareCard {
 
     /// How long the Second share sheet waits for the cover, counted from the hand-over. The card's slide-out takes
     /// half of it; nothing of boppin's shows for the rest, and Close can't be tapped.
-    public nonisolated static let coverWait = Duration.milliseconds(600)
+    public nonisolated static let coverWait = Duration.seconds(Look.Times.secondShareSheetCover)
 
     public private(set) var state = State.bopping
-    /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start and that a music
-    /// app is taking a while 2 s in (`BopWait`). The card shows neither, so it announces each as it comes. A refusal
-    /// is told as it shows.
+    /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start, that a music app
+    /// is taking a while (`BopWait`), and how it ended: a refusal's reason, or Try again where no answer came.
+    /// The card shows none of the wait's words, so it announces each as it comes.
     public private(set) var told: [PasteBox.Told] = []
 
     private let makeBop: @Sendable (String) async -> PasteOutcome
@@ -84,9 +84,15 @@ public final class ShareCard {
         state.refusal?.canRetry ?? false
     }
 
-    /// A refusal's words alone: the wait's are only told (`told`).
+    /// A refusal's words alone: the wait's are only told (`told`), and no answer has none, only Try again.
     public func words(locale: Locale = .current) -> String? {
-        state.refusal.map { Self.says($0, locale: locale) }
+        state.refusal.flatMap { $0.isNoAnswer ? nil : Self.says($0, locale: locale) }
+    }
+
+    /// What was shared is taken when it holds more than white space and the Paste box would take it
+    /// (`../libs/paste/cases/longest-paste.json`); otherwise the entry ends with no card and no message.
+    public nonisolated static func takes(_ shared: String) -> Bool {
+        !shared.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && PasteBoxRules.fits(shared)
     }
 
     /// What a refusal says on the Share card: its own text alone. Its "Paste a … song link" would make no sense in
@@ -109,6 +115,8 @@ public final class ShareCard {
             state = .handingOver(HandOver(bop))
         case .refused(let refusal):
             state = .refused(refusal)
+            // Without `pasteInstead`, as `words` shows it: a share sheet has nothing to paste into.
+            told.append(.ended(by: Refusal(code: refusal.code, values: refusal.values, canRetry: refusal.canRetry)))
         }
     }
 

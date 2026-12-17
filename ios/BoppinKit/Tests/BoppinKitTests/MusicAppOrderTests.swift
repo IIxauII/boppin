@@ -2,16 +2,12 @@ import BoppinKit
 import Foundation
 import Testing
 
-private struct OrderRuleCases: Decodable {
-    struct Case: Decodable {
-        let savedMusicApp: String?
-        let workerOrder: [String]
-        let shown: Int
-        let shows: [String]
-        let moreApps: [String]
-    }
-
-    let cases: [Case]
+private struct OrderCase: Decodable {
+    let savedMusicApp: String?
+    let workerOrder: [String]
+    let shown: Int
+    let shows: [String]
+    let moreApps: [String]
 }
 
 private func link(_ id: String) -> MusicAppLink {
@@ -19,8 +15,7 @@ private func link(_ id: String) -> MusicAppLink {
 }
 
 @Test func theSavedMusicAppGoesFirstThenTheMusicAppsAreCutAtShownAsTheOrderRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-first.json")
-    let rules = try JSONDecoder().decode(OrderRuleCases.self, from: Data(contentsOf: file)).cases
+    let rules: [OrderCase] = try Answers.ruleCases("catalog/cases/saved-music-app-first.json")
     #expect(rules.count >= 11)
     for rule in rules {
         let order = MusicAppOrder(rule.workerOrder.map(link), shown: rule.shown, saved: rule.savedMusicApp)

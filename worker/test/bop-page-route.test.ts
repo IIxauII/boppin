@@ -20,15 +20,14 @@ const EVERY_MUSIC_APP: readonly MusicAppId[] = ["spotify", "apple", "deezer", "y
 const FULL_BOP: Bop = { ...BOP, links: EVERY_MUSIC_APP.map((musicApp) => BOP.links.find((link) => link.musicApp === musicApp) ?? searchLink(musicApp, BOP.recording)) };
 
 function store(looking = false, bop: Bop = BOP) {
-  const asked: Array<{ id: string; byPerson: boolean }> = [];
-  return { asked, open: async (id: string, byPerson: boolean) => (asked.push({ id, byPerson }), id === ID ? { bop, looking } : null) };
+  return { open: async (id: string) => (id === ID ? { bop, looking } : null) };
 }
 
 type Visit = RequestInit & { query?: string; country?: string | null };
 
-function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
+async function visit(id: string, open: ReturnType<typeof store>["open"], init?: Visit): Promise<Response> {
   const request = new Request(`${ORIGIN}/s/${id}${init?.query ?? ""}`, { ...init, cf: { country: init?.country } });
-  return bopPageRoute(request, new URL(request.url), id, open);
+  return bopPageRoute(request, new URL(request.url), await open(id));
 }
 
 /** The data attributes the page's script reads. */
@@ -104,12 +103,11 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     expect(await stack("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
   });
 
-  it("puts the Saved music app first whatever the country, tagged \"Saved\"", async () => {
+  it("puts the Saved music app first whatever the country, with no tag", async () => {
     const response = await visit(ID, store(false, FULL_BOP).open, { country: "DE", headers: { Cookie: "saved-music-app=tidal" } });
     const page = await response.text();
     expect(musicApps(page)).toEqual({ shown: ["tidal", "spotify", "youtube", "amazon", "apple"], more: ["deezer", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
-    expect(page.match(/<span class="tag">Saved<\/span>/g)).toHaveLength(1);
-    expect(page).toMatch(/data-music-app="tidal"[^>]*>.*?Tidal.*?<span class="tag">Saved<\/span>.*?data-music-app="spotify"/s);
+    expect(page).not.toContain('class="tag"');
   });
 
   it("shows TIDAL's diamond and the name \"Tidal\" on the Tidal row, like any other music app: \"Tidal search\" or \"Open in Tidal\"", async () => {
@@ -120,10 +118,9 @@ describe("bopPageRoute: the music apps of a bop page", () => {
     expect(rows[1]).toContain('<span class="name"><span class="sr-only">Open in </span>Tidal</span>');
   });
 
-  it("gives a Preview bot the default order and no \"Saved\" tag, whatever cookie and country its request carries", async () => {
+  it("gives a Preview bot the default order, whatever cookie and country its request carries", async () => {
     const page = await (await visit(ID, store(false, FULL_BOP).open, { country: "FR", headers: { Cookie: "saved-music-app=tidal", "User-Agent": "Slackbot-LinkExpanding 1.0" } })).text();
     expect(musicApps(page)).toEqual({ shown: ["spotify", "youtube", "apple", "amazon", "deezer"], more: ["tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"] });
-    expect(page).not.toContain("Saved");
     expect(page).toContain('<meta property="og:title" content="Never Gonna Give You Up – Rick Astley">');
   });
 
@@ -134,24 +131,8 @@ describe("bopPageRoute: the music apps of a bop page", () => {
 });
 
 describe("bopPageRoute: GET /s/<id>", () => {
-  it("asks the bop store only for a well-formed id, and only once", async () => {
-    const { open, asked } = store();
-    for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"]) await visit(id, open);
-    expect(asked).toEqual([]);
-    await visit(ID, open);
-    await visit("AAAAAAAA", open);
-    expect(asked.map((one) => one.id)).toEqual([ID, "AAAAAAAA"]);
-  });
-
-  it("opens the bop as a person's opening, and a Preview bot's as not", async () => {
-    const { open, asked } = store();
-    await visit(ID, open);
-    await visit(ID, open, { headers: { "User-Agent": "Slackbot-LinkExpanding 1.0" } });
-    expect(asked.map((one) => one.byPerson)).toEqual([true, false]);
-  });
-
-  it.each(["AAAAAAAA", "nope", "%3Cscript%3E"])("answers the id %s with a 404 saying the link doesn't exist", async (id) => {
-    const response = await visit(id, store().open);
+  it("answers the id AAAAAAAA with a 404 saying the link doesn't exist", async () => {
+    const response = await visit("AAAAAAAA", store().open);
     expect(response.status).toBe(404);
     const page = await response.text();
     expect(page).toContain("<h1>This link doesn&#39;t exist</h1>");
@@ -208,11 +189,6 @@ describe("bopPageRoute: GET /s/<id>", () => {
     const response = await visit(ID, store().open, init);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('<h1 class="title">Never Gonna Give You Up</h1>');
-  });
-
-  it("passes on a bop store that fails, for the router's 500", async () => {
-    const broken = new Error("D1 is down");
-    await expect(visit(ID, () => Promise.reject(broken))).rejects.toBe(broken);
   });
 });
 

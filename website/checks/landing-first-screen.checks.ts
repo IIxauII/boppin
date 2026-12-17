@@ -199,7 +199,7 @@ test("where five don't fit, on a small phone with the keyboard up, the box stays
   const shown = await suggestionPlaces(page);
   expect.soft({ aboveKeyboard: SMALL_PHONE.viewport.height - KEYBOARD.height - up.field.bottom, fieldHeight: up.field.bottom - up.field.top, scrolls: shown.panel.scrolls, gap: up.field.top - shown.panel.bottom, bestInView: shown.rows[0]!.inView }).toEqual({
     aboveKeyboard: 8,
-    fieldHeight: 66,
+    fieldHeight: 64,
     scrolls: true,
     gap: 8,
     bestInView: true,

@@ -1,5 +1,6 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs
 // write-marks.ts with nothing built.
+import { ASSET_INFO, xcodeJson } from "@boppin/look/asset-catalog";
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
@@ -14,13 +15,6 @@ const INK = "#000";
 function svg(fill: string, body: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="${fill}">${body}</svg>\n`;
 }
-
-// As Xcode writes it, so opening the project in Xcode leaves the files as they are.
-function xcodeJson(value: unknown): string {
-  return `${JSON.stringify(value, null, 2).replace(/^(\s*"[^"]*"):/gm, "$1 :")}\n`;
-}
-
-const INFO = { author: "xcode", version: 1 };
 
 function imageSet(id: string, mark: Mark): Map<string, string> {
   const files = new Map<string, string>();
@@ -37,14 +31,14 @@ function imageSet(id: string, mark: Mark): Map<string, string> {
     images.push({ filename: `${id}.svg`, idiom: "universal" });
     if (ink) properties["template-rendering-intent"] = "template";
   }
-  files.set("Contents.json", xcodeJson({ images, info: INFO, properties }));
+  files.set("Contents.json", xcodeJson({ images, info: ASSET_INFO, properties }));
   return files;
 }
 
 /** Every file of the marks' folder, by its path in IOS_ASSETS. */
 export function iosMarkFiles(): Map<string, string> {
   const files = new Map<string, string>([
-    [`${MARKS_FOLDER}/Contents.json`, xcodeJson({ info: INFO, properties: { "provides-namespace": true } })],
+    [`${MARKS_FOLDER}/Contents.json`, xcodeJson({ info: ASSET_INFO, properties: { "provides-namespace": true } })],
   ]);
   for (const { id } of CATALOG) {
     for (const [name, content] of imageSet(id, MARKS[id])) files.set(`${MARKS_FOLDER}/${id}.imageset/${name}`, content);

@@ -1,18 +1,23 @@
 import BoppinKit
 import SwiftUI
+import UIKit
 
 /// Where boppin links open, and everything else in one place. Links out open in the browser, never in an in-app
 /// browser, which would cost the boppin app its 4+ rating.
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
-    @State private var list = MusicAppsList()
+    // A new screen each time Settings opens, so each opening reads the list anew.
+    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var openLinksIn = false
     @State private var howToShare = false
 
     var body: some View {
         List {
             Section {
-                NavigationLink {
-                    MusicAppPicker(list: list)
+                // Not a NavigationLink, whose press a List shows its own way, whatever its button style. Its chevron is
+                // drawn here in its place.
+                Button {
+                    openLinksIn = true
                 } label: {
                     SettingsRow(Texts.changeMenuLabel) {
                         if let name = saved.name {
@@ -20,8 +25,13 @@ struct SettingsScreen: View {
                         } else {
                             Text(Texts.askEachTime)
                         }
+                        Image(systemName: "chevron.forward")
+                            .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
+                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                            .accessibilityHidden(true)
                     }
                 }
+                .greyWhilePressed()
             }
             Section {
                 Button {
@@ -29,7 +39,7 @@ struct SettingsScreen: View {
                 } label: {
                     SettingsRow(Texts.howToShare) { EmptyView() }
                 }
-                .tint(.primary)
+                .greyWhilePressed()
             }
             Section {
                 LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
@@ -40,6 +50,8 @@ struct SettingsScreen: View {
                 .accessibilityElement(children: .combine)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { PaperGrain().ignoresSafeArea() }
         // No title in sight, as on boppin.de, whose heading only a screen reader hears. The principal item takes the
         // title's place in the bar, holding nothing to see but a heading VoiceOver reads there; the title itself
         // still names the screen in the back button's menu on Open links in.
@@ -55,22 +67,53 @@ struct SettingsScreen: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        .task { await list.loadOnce() }
+        // Once for the screen, not again on coming back from Open links in, which shows the same list; in a task of its
+        // own, which opening Open links in doesn't cancel.
+        .onAppear {
+            guard list.reads == 0 else { return }
+            Task { await list.load(telling: saved) }
+        }
+        .navigationDestination(isPresented: $openLinksIn) { MusicAppPicker(list: list) }
         .howToShare(isPresented: $howToShare)
     }
 }
 
-/// The Worker's music apps for the picker and the first-open slides' slide 2, read once either opens and again on Try
-/// again. An object, not a value, so a picker already open sees the answer land.
-@MainActor @Observable final class MusicAppsList {
-    private(set) var listed: Result<MusicApps, Refusal>?
-
-    func loadOnce() async {
-        if listed == nil { await load() }
+private extension View {
+    /// A row's button in a List, its row in boppin's grey while it is pressed, in place of the List's own highlight.
+    func greyWhilePressed() -> some View {
+        modifier(GreyWhilePressed())
     }
+}
 
-    func load() async {
-        listed = await BoppinAPI(base: BuildSettings.main.apiBase).musicApps()
+private struct GreyWhilePressed: ViewModifier {
+    @State private var pressed = false
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(ListRowStyle(pressed: $pressed))
+            .listRowBackground(pressed ? PressedGround() : nil)
+    }
+}
+
+private struct ListRowStyle: ButtonStyle {
+    @Binding var pressed: Bool
+
+    /// Over the insets a List puts around the label, so the whole row takes the tap, as it does by itself only with the
+    /// List's own button style. The row's cell takes no touch past its edge.
+    private static let reach: CGFloat = 20
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Look.Colours.fg)
+            .contentShape(Rectangle().inset(by: -Self.reach))
+            .onChange(of: configuration.isPressed) { _, isPressed in pressed = isPressed }
+    }
+}
+
+/// The grey lets what is behind it through, and a row's own background takes the place of the List's.
+private struct PressedGround: View {
+    var body: some View {
+        Color(uiColor: .secondarySystemGroupedBackground).overlay { Look.Colours.pressedRow }
     }
 }
 
@@ -103,9 +146,7 @@ private struct LinkOut: View {
                 Image(systemName: "arrow.up.right").accessibilityHidden(true)
             }
         }
-        // A List tints a link's text with the accent colour over its own style; the system blue on white fails the
-        // contrast audit.
-        .tint(.primary)
+        .greyWhilePressed()
     }
 }
 
@@ -115,7 +156,7 @@ struct MusicAppPicker: View {
     let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
 
     var body: some View {
         List {
@@ -127,35 +168,37 @@ struct MusicAppPicker: View {
                 case .success(let musicApps)?:
                     ForEach(musicApps.musicApps, id: \.id) { musicApp in
                         row(chosen: saved.id == musicApp.id, choose: { saved.save(musicApp) }) {
-                            HStack(spacing: 14) {
+                            HStack(spacing: Look.Measures.musicAppGap) {
                                 MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
                                 Text(verbatim: musicApp.name)
                             }
                         }
                     }
-                case .failure(let refusal)?:
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text(Texts.says(refusal, withHint: false))
-                            .fixedSize(horizontal: false, vertical: true)
-                        if refusal.canRetry {
+                case .failure?:
+                    // With no answer, Try again alone.
+                    VStack(alignment: .leading, spacing: Look.Measures.tryAgainGap) {
+                        if let reason = list.reason {
+                            Text(Texts.says(reason, withHint: false))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if list.canTryAgain {
                             Button {
-                                Task { await list.load() }
+                                Task { await list.load(telling: saved) }
                             } label: {
-                                Text(Texts.tryAgain).frame(minHeight: 44)
+                                Text(Texts.tryAgain).frame(minHeight: Look.Measures.tryAgain)
                             }
                         }
                     }
-                    .scaledFont(size: 15, relativeTo: .subheadline)
+                    .scaledFont(size: Look.Measures.tryAgainText, relativeTo: .subheadline)
                     .padding(.vertical, 4)
                 case nil:
+                    // Being read, after Try again too.
                     ProgressView().frame(maxWidth: .infinity)
                 }
-            } footer: {
-                Text(Texts.savedMusicAppKept)
-                    .scaledFont(size: 13, relativeTo: .footnote)
-                    .foregroundStyle(.muted)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background { PaperGrain().ignoresSafeArea() }
         .navigationTitle(Text(Texts.changeMenuLabel))
     }
 
@@ -173,9 +216,8 @@ struct MusicAppPicker: View {
             }
             .scaledFont(size: 17, relativeTo: .body)
             .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .foregroundStyle(.primary)
         .accessibilityAddTraits(chosen ? .isSelected : [])
+        .greyWhilePressed()
     }
 }

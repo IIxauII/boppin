@@ -23,7 +23,7 @@ class ShareEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
-        if (text.isNullOrBlank()) {
+        if (text == null || !ShareEntry.takes(text)) {
             finish()
             return
         }
@@ -36,9 +36,10 @@ class ShareEntryActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             val handOver = entry.state.first { it is ShareEntry.State.HandOver } as ShareEntry.State.HandOver
+            val secondShareSheet = handOver.secondShareSheet.await()
             // Android starts no activity for an app the person has left: the sheet waits for them to come back.
             withStarted {
-                startActivity(handOver.secondShareSheet)
+                startActivity(secondShareSheet)
                 finish()
             }
         }

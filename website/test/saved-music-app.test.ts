@@ -2,22 +2,21 @@ import { describe, expect, it } from "vitest";
 import { arrivalUrl, changeDecision, bopPageDecision, settingsDecision, shownUrl, type BopPageView } from "../src/saved-music-app";
 import type { Country } from "@boppin/catalog";
 import type { Bop } from "@boppin/bop";
+import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING } from "./bops";
 
 const ORIGIN = "https://boppin.test";
-const ID = "Ab3dE9xZ";
+const ID = RECORDING.id;
 const PERSON = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
 const BOT = "WhatsApp/2.23.20.0 A";
 const SAVE_COOKIE = (musicApp: string) => `saved-music-app=${musicApp}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax`;
 const CLEARED_COOKIE = "saved-music-app=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax";
 
-const DEEZER_TRACK = "https://www.deezer.com/track/14408104";
-
 /** Deezer has a real track link, Tidal only a search link, and Apple Music no link at all. */
 const BOP: Bop = {
-  recording: { id: ID, isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
+  recording: RECORDING,
   links: [
     { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" },
-    { musicApp: "deezer", trackId: "14408104", url: DEEZER_TRACK, match: "isrc" },
+    DEEZERS_REAL_LINK,
     { musicApp: "tidal", trackId: null, url: "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", match: "search" },
   ],
 };
@@ -74,7 +73,9 @@ describe("bopPageDecision: /s/:id", () => {
     ["Deezer saved, ?saved= names another music app: no confirmation", "saved-music-app=deezer", "person", "?show=1&saved=spotify", show("deezer", "opens-here deezer")],
     ["Deezer saved, ?saved= names an unknown music app: no confirmation", "saved-music-app=deezer", "person", "?show=1&saved=napster", show("deezer", "opens-here deezer")],
     ["Deezer saved, a person saves Spotify: saved and back", "saved-music-app=deezer", "person", "?music-app=spotify", go(`/s/${ID}?show=1&saved=spotify`, SAVE_COOKIE("spotify"))],
-    ["Deezer saved, an unknown music app to save: Auto-open", "saved-music-app=deezer", "person", "?music-app=napster", go(DEEZER_TRACK)],
+    ["Deezer saved, an unknown music app to save: the page, not Auto-open", "saved-music-app=deezer", "person", "?music-app=napster", show("deezer", "opens-here deezer")],
+    ["Deezer saved, an empty ?show=: Auto-open", "saved-music-app=deezer", "person", "?show=", go(DEEZER_TRACK)],
+    ["Deezer saved, an empty ?made=: Auto-open, as for a Receiver", "saved-music-app=deezer", "person", "?made=", go(DEEZER_TRACK)],
     ["Deezer saved, a Preview bot saving Spotify: the page, nothing saved", "saved-music-app=deezer", "bot", "?music-app=spotify", show(null)],
 
     ["Tidal saved, search link: the page, with no notice", "saved-music-app=tidal", "person", "", show("tidal")],
@@ -89,7 +90,6 @@ describe("bopPageDecision: /s/:id", () => {
     ["Apple Music just saved: confirms with Undo", "saved-music-app=apple", "person", "?show=1&saved=apple", show("apple", "saved apple")],
     ["Apple Music saved, a Preview bot: the page, as if nothing were saved", "saved-music-app=apple", "bot", "", show(null)],
 
-    ["unknown music app saved: the page, as if nothing were saved", "saved-music-app=napster", "person", "", show(null)],
     ["unknown music app saved, a Preview bot: the page", "saved-music-app=napster", "bot", "", show(null)],
     ["empty saved-music-app cookie: the page", "saved-music-app=", "person", "", show(null)],
     ["unknown music app saved, a person saves Deezer: saved and back", "saved-music-app=napster", "person", "?music-app=deezer", go(`/s/${ID}?show=1&saved=deezer`, SAVE_COOKIE("deezer"))],
@@ -199,11 +199,34 @@ describe("changeDecision: /change", () => {
     const { request: req, url } = request(`/change${query}`, cookie, who);
     expect(outcome(changeDecision(req, url))).toEqual(expected);
   });
+
+  it.each<[string, string | null, Who, string | null]>([
+    ["no music app: remembered in the same cookie", null, "person", SAVE_COOKIE("asked")],
+    ["an unknown music app saved: remembered", "saved-music-app=napster", "person", SAVE_COOKIE("asked")],
+    ["already asked: nothing to write", "saved-music-app=asked", "person", null],
+    ["Deezer saved: Deezer stays saved", "saved-music-app=deezer", "person", null],
+    ["a Preview bot: nothing", null, "bot", null],
+  ])("the page asked its question, %s", (_name, cookie, who, setCookie) => {
+    const { request: req, url } = request("/change?asked=1", cookie, who);
+    const answer = changeDecision(req, url);
+    expect({ status: answer.status, setCookie: answer.headers.get("Set-Cookie"), cache: answer.headers.get("Cache-Control") }).toEqual({ status: 204, setCookie, cache: "private, no-store" });
+  });
+});
+
+// What a person is asked is next-time.json's, which rule-cases.test.ts runs.
+describe("the page asks its question once", () => {
+  it("a Preview bot: never asks", () => {
+    const { request: req, url } = request(`/s/${ID}?show=1`, null, "bot");
+    expect((bopPageDecision(req, url, BOP) as BopPageView).asks).toBe(false);
+  });
+  it("treats an asked cookie as no Saved music app", () => {
+    const { request: req, url } = request(`/s/${ID}`, "saved-music-app=asked", "person");
+    expect(outcome(bopPageDecision(req, url, BOP))).toEqual(show(null));
+  });
 });
 
 describe("settingsDecision: /settings", () => {
   const view = (cookie: string | null, country: Country | null = null, who: Who = "person") => settingsDecision(request("/settings", cookie, who).request, country);
-  const ticked = (cookie: string | null) => view(cookie).choices.filter((choice) => choice.saved).map((choice) => choice.musicApp);
 
   it("lists Ask each time, then every music app in the Worker's order for the reader's country, each a /change link", () => {
     expect(view(null, "DE").choices.map(({ musicApp, url }) => [musicApp, url])).toEqual([
@@ -227,13 +250,8 @@ describe("settingsDecision: /settings", () => {
     expect(view("saved-music-app=qqmusic").choices.at(-1)?.musicApp).toBe("qqmusic");
   });
 
-  it.each<[string, string | null, string | null, Array<string | null>]>([
-    ["Spotify saved: names it and ticks it", "saved-music-app=spotify", "spotify", ["spotify"]],
-    ["no music app: names none and ticks Ask each time", null, null, [null]],
-    ["unknown music app saved: as if none were", "saved-music-app=napster", null, [null]],
-    ["the old svc cookie: as if none were", "svc=spotify", null, [null]],
-  ])("%s", (_name, cookie, savedMusicApp, tick) => {
-    expect(view(cookie).savedMusicApp).toBe(savedMusicApp);
-    expect(ticked(cookie)).toEqual(tick);
+  // Which saved music app counts is saved-music-app-listed.json's, which rule-cases.test.ts runs.
+  it("treats the old svc cookie as no Saved music app", () => {
+    expect(view("svc=spotify").savedMusicApp).toBeNull();
   });
 });

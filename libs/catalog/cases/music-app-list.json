@@ -1,0 +1,16 @@
+{
+  "rule": "Settings reads the Worker's list of music apps anew each time it opens, and shows that the list is being read until the answer, also when the boppin app remembers the list from an earlier read (saved-music-app-listed.json), which it never shows. With no answer it shows Try again alone; after a refusal, its reason, with Try again where trying again can help. Try again reads the list again, and shows that it is being read. `then` lists the steps in order: Settings `opens` or `closes`, the answer to the latest read (`the list`, `no answer` or `a refusal`, one that can't be tried again), and `Try again`. After the last step, `shows` is what Settings shows of the list, \"being read\", \"the list\", \"the reason\" or \"nothing\"; `tryAgain` is whether Try again shows; `reads` is how many times the list was asked for. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }], "shows": "being read", "tryAgain": false, "reads": 1 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "the list" }], "shows": "the list", "tryAgain": false, "reads": 1 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }], "shows": "nothing", "tryAgain": true, "reads": 1 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }, { "comes": "Try again" }], "shows": "being read", "tryAgain": false, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }, { "comes": "Try again" }, { "comes": "the list" }], "shows": "the list", "tryAgain": false, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }, { "comes": "Try again" }, { "comes": "no answer" }], "shows": "nothing", "tryAgain": true, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "a refusal" }], "shows": "the reason", "tryAgain": false, "reads": 1 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "the list" }, { "comes": "closes" }, { "comes": "opens" }], "shows": "being read", "tryAgain": false, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "the list" }, { "comes": "closes" }, { "comes": "opens" }, { "comes": "the list" }], "shows": "the list", "tryAgain": false, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }, { "comes": "closes" }, { "comes": "opens" }], "shows": "being read", "tryAgain": false, "reads": 2 },
+    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "no answer" }, { "comes": "closes" }, { "comes": "opens" }, { "comes": "the list" }], "shows": "the list", "tryAgain": false, "reads": 2 }
+  ]
+}

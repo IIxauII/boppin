@@ -1,0 +1,42 @@
+name: Whether the change affects a boppin app
+description: >-
+  For the affected job of a boppin app's Build, Screens, Devices and Recordings workflows: by path
+  (.github/app-affected.sh, which lists the paths and says why not by mise's graph), from the merge's first parent,
+  the base as GitHub merged it. The event's own base.sha can be older (#320's was), and main's commits since then
+  would count as the PR's. On main, after a merge, that is the commit before it: PRs are squashed, so a merge is one
+  commit. Needs the checkout GitHub makes by default, with the history to reach the base (fetch-depth 0).
+inputs:
+  app:
+    description: "ios or android"
+    required: true
+  doing:
+    description: "What the workflow does for a change that affects the app, such as \"Building\""
+    required: true
+  not-doing:
+    description: "What it says for one that doesn't, such as \"Not built\""
+    required: true
+outputs:
+  affected:
+    description: "true or false"
+    value: ${{ steps.affected.outputs.affected }}
+runs:
+  using: composite
+  steps:
+    - id: affected
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        DOING: ${{ inputs.doing }}
+        NOT_DOING: ${{ inputs.not-doing }}
+        CHANGE: ${{ github.event_name == 'pull_request' && 'PR' || 'change' }}
+      run: |
+        # An assignment, not `if`, so a script that fails fails the step instead of skipping the work.
+        affected="$(bash .github/app-affected.sh "$APP" HEAD^1 HEAD)"
+        echo "affected=$affected" >> "$GITHUB_OUTPUT"
+        name=iOS
+        [ "$APP" = ios ] || name=Android
+        if [ "$affected" = true ]; then
+          echo "$DOING: this $CHANGE affects the $name boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+        else
+          echo "$NOT_DOING: nothing in this $CHANGE reaches the $name boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
+        fi

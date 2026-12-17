@@ -5,6 +5,7 @@ import Foundation
 /// setting puts it before English, English otherwise.
 public enum Texts {
     public static var pasteBoxPlaceholder: LocalizedStringResource { text("pasteBoxPlaceholder") }
+    public static var pasteBoxClear: LocalizedStringResource { text("pasteBoxClear") }
     public static var tryAgain: LocalizedStringResource { text("tryAgain") }
     public static var copyLink: LocalizedStringResource { text("copyLink") }
     public static var copied: LocalizedStringResource { text("copied") }
@@ -27,7 +28,8 @@ public enum Texts {
         }
     }
 
-    /// What a screen reader is told of a wait, which shows no words, and a refusal's reason as the note says it.
+    /// What a screen reader is told of a wait, which shows no words, a refusal's reason as the note says it, and Try
+    /// again where no answer came.
     public static func spoken(_ told: PasteBox.Told, locale: Locale = .current) -> String {
         switch told {
         case .bopping: string("pasteBoxBopping", locale: locale)
@@ -35,6 +37,7 @@ public enum Texts {
         case .takingAWhile: string("takingAWhile", locale: locale)
         case .boppinTakingAWhile: string("boppinTakingAWhile", locale: locale)
         case .refused(let refusal): says(refusal, locale: locale)
+        case .tryAgain: string("tryAgain", locale: locale)
         }
     }
 
@@ -46,7 +49,6 @@ public enum Texts {
     public static var settings: LocalizedStringResource { text("settings") }
     public static var changeMenuLabel: LocalizedStringResource { text("changeMenuLabel") }
     public static var askEachTime: LocalizedStringResource { text("askEachTime") }
-    public static var savedMusicAppKept: LocalizedStringResource { text("savedMusicAppKept") }
     public static var sourceCode: LocalizedStringResource { text("sourceCode") }
     public static var version: LocalizedStringResource { text("version") }
     public static var howToShare: LocalizedStringResource { text("howToShare") }
@@ -107,32 +109,6 @@ public enum Texts {
         guard withHint, let pasteInstead = refusal.pasteInstead, let hint = hint(pasteInstead, locale: locale) else { return said }
         return "\(said) \(hint)"
     }
-
-    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.
-    /// A code missing here is unknown to this boppin app.
-    private static let refusalValues: [String: [String]] = [
-        "emptyPasteBox": [],
-        "pasteTooLong": [],
-        "notALink": [],
-        "unknownSite": [],
-        "notASourceMusicApp": ["musicApp"],
-        "boppinLinkNotABop": [],
-        "noSuchBop": [],
-        "notASong": [],
-        "notASongLink": ["musicApp"],
-        "musicAppShortLinkNotASong": [],
-        "musicAppHasNoSong": ["musicApp"],
-        "isrcNotFound": ["isrc"],
-        "songNotFound": [],
-        "musicAppNotAnswering": [],
-        "lookFailed": [],
-        "noSuchEndpoint": [],
-        "appTooOld": [],
-        "noConnection": [],
-        "songSearchShort": ["letters"],
-        "songSearchLimit": [],
-        "songSearchDown": [],
-    ]
 
     /// A newer Worker's code: updating boppin is what gives it a text.
     private static func generic(_ locale: Locale) -> String {

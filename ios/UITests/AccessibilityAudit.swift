@@ -73,15 +73,44 @@ import XCTest
                 """,
             onlyAtLargestText: true
         ),
+        FalseAlarm(
+            check: .contrast,
+            element: "Don't see boppin? Tap More.",
+            why: """
+                Slide 1's last words, below the fold at the largest text size, under the bar that holds Next: the audit \
+                reads the bar over them where they are hidden (run 49673970690). Scrolled into view above Next, \
+                the same pass audits them, and they pass.
+                """,
+            onlyAtLargestText: true,
+            onlyOutOfView: true
+        ),
     ]
 
     /// Text scrolled under the navigation bar, as at the end of a long Bop page: its colours pass, but the audit
-    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back.
+    /// reads the bar's scroll edge blur over it, whatever the element. A person sees it whole on scrolling back. Below
+    /// the bar's edge, only on a page scrolled under it, so text at rest below the bar is still audited.
     static func isUnderTheBar(_ issue: XCUIAccessibilityAuditIssue, in app: XCUIApplication) -> Bool {
-        guard issue.auditType == .contrast, let element = issue.element else { return false }
-        let bar = app.navigationBars.firstMatch
-        return bar.exists && element.frame.minY < bar.frame.maxY
+        guard issue.auditType == .contrast, let element = issue.element, let edge = barsEdge(in: app) else { return false }
+        if element.frame.minY < edge { return true }
+        return element.frame.minY < edge + scrollEdgeFade && isScrolledUnderTheBar(app, edge: edge)
     }
+
+    /// Where the navigation bar ends, or on iOS 26, whose bar may show only its floating back button, where that ends.
+    static func barsEdge(in app: XCUIApplication) -> CGFloat? {
+        let bar = app.navigationBars.firstMatch
+        let back = app.buttons["BackButton"]
+        let edges = [bar.exists ? bar.frame.maxY : nil, back.exists ? back.frame.maxY : nil].compactMap { $0 }
+        return edges.max()
+    }
+
+    /// Whether the page's own text reaches above the bar's edge, scrolled under it.
+    static func isScrolledUnderTheBar(_ app: XCUIApplication, edge: CGFloat) -> Bool {
+        app.scrollViews.firstMatch.staticTexts.allElementsBoundByIndex.contains { $0.frame.minY < edge && $0.frame.maxY > 0 }
+    }
+
+    /// How far below the navigation bar's edge iOS 26's scroll edge effect still fades what scrolled under it: the Bop
+    /// page's album line failed 39 pt below the edge, the line 18 pt tall (runs 49702862341 and 49780465581).
+    static let scrollEdgeFade: CGFloat = 60
 }
 
 /// An issue the audit reports that isn't one: the check, the element, and why. Matched by check and element, so
@@ -114,6 +143,9 @@ extension XCTestCase {
     /// check and the element `falseAlarms` would list it by. Every check, or `only` the ones named.
     @MainActor func audit(_ app: XCUIApplication, screen: String, largestText: Bool, only: XCUIAccessibilityAuditType? = nil) {
         let checks = only ?? XCUIAccessibilityAuditType(AccessibilityAudit.checks.map(\.check))
+        // The paper grain steps aside for the audit, the picture already taken, and comes back for the next one.
+        grain(stepsAside: true)
+        defer { grain(stepsAside: false) }
         // Tried twice: on a simulator just booted the audit now and then "failed to complete in time", and every
         // job of a Screens run starts on one.
         for attempt in 1...2 {
@@ -124,8 +156,9 @@ extension XCTestCase {
                         return true
                     }
                     let check = AccessibilityAudit.checks.first { $0.check == issue.auditType }?.name ?? "check \(issue.auditType.rawValue)"
-                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\"" } ?? "no element"
-                    XCTFail("\(screen): \(check) on \(element): \(issue.compactDescription). \(issue.detailedDescription)")
+                    let element = issue.element.map { "label \"\($0.label)\", identifier \"\($0.identifier)\", at \($0.frame)" } ?? "no element"
+                    let edge = AccessibilityAudit.barsEdge(in: app).map { ", the bar's edge at \($0)" } ?? ", no bar"
+                    XCTFail("\(screen): \(check) on \(element)\(edge): \(issue.compactDescription). \(issue.detailedDescription)")
                     return true
                 }
                 return
@@ -135,5 +168,14 @@ extension XCTestCase {
                 }
             }
         }
+    }
+
+    /// Has the paper grain step aside in a Screens run's boppin app and Share entry, or come back, by the names
+    /// `GrainForTheAudit` in BoppinKit's `PaperGrain.swift` listens for. Slept through, as a test asks nothing while
+    /// the screen changes.
+    @MainActor private func grain(stepsAside: Bool) {
+        let name = stepsAside ? "de.boppin.screens.grain.step-aside" : "de.boppin.screens.grain.come-back"
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+        Thread.sleep(forTimeInterval: 1)
     }
 }

@@ -1,3 +1,4 @@
+import { RECORD as LOOK, TIMES } from "./look";
 import { turntableScript } from "./turntable";
 
 // Every page must work without these scripts, but for the song search: the Suggestions need the
@@ -18,7 +19,7 @@ function flash(button, text) {
   label.flashTimer = setTimeout(function () {
     label.textContent = label.getAttribute("data-before");
     label.removeAttribute("data-before");
-  }, 1600);
+  }, ${TIMES.copied});
 }
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
@@ -83,23 +84,23 @@ var turnRecords = function () {};
     var c = canvas.getContext("2d");
     if (!c) return;
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    var seed = 7;
+    var seed = ${LOOK.dustSeed};
     var rand = function () {
       seed = seed + 0x6D2B79F5 | 0;
       var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
-    var r = size / 2, inner = r * 0.4, outer = r * 0.95;
-    c.fillStyle = c.strokeStyle = "#fff";
-    var radius = inner + (0.25 + rand() * 0.6) * (outer - inner), start = rand() * Math.PI * 2;
-    c.globalAlpha = 0.12; c.lineWidth = 0.5;
-    c.beginPath(); c.arc(r, r, radius, start, start + 0.05 + rand() * 0.05); c.stroke();
-    var specks = Math.round(Math.PI * (outer * outer - inner * inner) / 4400);
+    var r = size / 2, inner = r * ${LOOK.dustInner}, outer = r * ${LOOK.dustOuter};
+    c.fillStyle = c.strokeStyle = getComputedStyle(canvas).getPropertyValue("--dust").trim();
+    var radius = inner + (${LOOK.scratchPlace} + rand() * ${LOOK.scratchPlaceRange}) * (outer - inner), start = rand() * Math.PI * 2;
+    c.globalAlpha = ${LOOK.scratchOpacity}; c.lineWidth = ${LOOK.scratchWidth};
+    c.beginPath(); c.arc(r, r, radius, start, start + ${LOOK.scratchLength} + rand() * ${LOOK.scratchLengthRange}); c.stroke();
+    var specks = Math.round(Math.PI * (outer * outer - inner * inner) / ${LOOK.dustArea});
     for (var i = 0; i < specks; i++) {
       var d = Math.sqrt(inner * inner + rand() * (outer * outer - inner * inner)), a = rand() * Math.PI * 2;
-      c.globalAlpha = 0.1 + rand() * 0.22;
-      c.beginPath(); c.arc(r + d * Math.cos(a), r + d * Math.sin(a), 0.3 + Math.pow(rand(), 5) * 0.7, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = ${LOOK.speckOpacity} + rand() * ${LOOK.speckOpacityRange};
+      c.beginPath(); c.arc(r + d * Math.cos(a), r + d * Math.sin(a), ${LOOK.speckRadius} + Math.pow(rand(), ${LOOK.speckRadiusPower}) * ${LOOK.speckRadiusRange}, 0, Math.PI * 2); c.fill();
     }
   }
 
@@ -131,9 +132,9 @@ var turnRecords = function () {};
     }
     function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
     function step(now) {
-      var dt = Math.min(0.05, (now - last) / 1000), goal = target();
+      var dt = Math.min(${LOOK.speedStepMost / 1000}, (now - last) / 1000), goal = target();
       last = now;
-      speed += (goal - speed) * ease(dt, goal > speed ? 0.6 : 1.2);
+      speed += (goal - speed) * ease(dt, goal > speed ? ${LOOK.speedUp / 1000} : ${LOOK.speedDown / 1000});
       push -= push * ease(dt, 1.4);
       leanX += (toX - leanX) * ease(dt, 0.22);
       leanY += (toY - leanY) * ease(dt, 0.22);

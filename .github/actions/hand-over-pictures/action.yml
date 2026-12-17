@@ -1,0 +1,24 @@
+name: Hand the pictures to the comparison
+description: >-
+  A Screens pass's screens/ and looked-at/ under out/ alone, for the compare job, which takes every artifact named
+  <app>-screens-pictures-*: a job's other files run to 50 MB and more. tools/screens-plan.ts looks for one of these
+  for each pass of a run it may reuse.
+inputs:
+  app:
+    description: "ios or android"
+    required: true
+  pass:
+    description: "The pass's job name, its matrix name"
+    required: true
+runs:
+  using: composite
+  steps:
+    # The caller's condition decides, also after a failed step: the pictures a failed pass took are still compared.
+    - if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ inputs.app }}-screens-pictures-${{ inputs.pass }}
+        path: |
+          out/screens/
+          out/looked-at/
+        if-no-files-found: warn

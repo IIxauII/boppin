@@ -3,12 +3,9 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- The Saved music app is kept on this device only (#53): no backup to the person's Google account, and nothing
-         carried to a new phone. allowBackup="false" is enough up to Android 11; from 12 some makers' phones still
-         move an app's data to a new one unless its data extraction rules leave it all out. -->
+    <!-- Android's own backup may keep the Saved music app, the list it counts by and what the first open asked, and
+         carry them to a new phone. -->
     <application
-        android:allowBackup="false"
-        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="boppin"
         android:localeConfig="@xml/locales_config"
@@ -32,13 +29,12 @@
             </intent-filter>
         </activity>
 
-        <!-- Claimed links (ClaimedLinks.kt): a bop's short link, boppin.de/s/<8 characters>, verified against
-             boppin.de's /.well-known/assetlinks.json, opens MainActivity. Eight of any character leaves /s/<id>/live
-             and /s/<id>/links to the browser. From Android 15 an address with ?music-app, ?made or ?show and a value
-             is left to the browser too, as in Apple's claim file: a path outside the groups would be matched before
-             them, so the path is in each group; older Android ignores the groups and would then claim all of
-             boppin.de, so each claim is on for its Androids alone (res/values*/claim.xml). The person turns the claim
-             off with Android's own Open by default. -->
+        <!-- Claimed links (ClaimedLinks.kt, ../libs/bop/cases/boppin-link-addresses.json): a bop's short link, verified
+             against boppin.de's /.well-known/assetlinks.json, opens MainActivity. From Android 15 an address whose query
+             gives it its meaning in the browser is left to the browser, as in Apple's claim file; older Android ignores
+             the groups and would then claim all of boppin.de, so each claim is on for its Androids alone
+             (res/values*/claim.xml). The person turns the claim off with Android's own Open by default. -->
+        <!-- Written by `mise run //libs/bop:addresses` from libs/bop/src/boppin-link-addresses.ts: a change goes there. -->
         <activity-alias
             android:name=".ClaimedLinkLeavingAQueryOut"
             android:enabled="@bool/claimLeavesAQueryOut"
@@ -82,6 +78,7 @@
                 <data android:pathPattern="/s/........" />
             </intent-filter>
         </activity-alias>
+        <!-- End of what mise run //libs/bop:addresses writes. -->
 
         <!-- The Share entry, "boppin" with the app's icon in a music app's share sheet. Most music apps share text with
              one https link in it. No affinity of its own: started in a new task, it would bring the full app's task to
@@ -98,5 +95,27 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- Open in boppin (../GLOSSARY.md, MainActivity.kt), beside the Share entry in a share sheet, named by its title: what was shared
+             goes to MainActivity, in the boppin app's own task, as a paste. From Android 17 the sheet folds the two
+             under one "boppin" that asks which, until one is used (#388). -->
+        <activity-alias
+            android:name=".OpenInBoppin"
+            android:exported="true"
+            android:label="@string/openInBoppinTitle"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- The song's cover for a share sheet's header (SharedCover.kt), read only by the sheet it is granted to. -->
+        <provider
+            android:name=".CoverProvider"
+            android:authorities="${applicationId}.covers"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 </manifest>

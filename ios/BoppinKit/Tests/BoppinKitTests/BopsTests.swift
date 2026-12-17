@@ -147,5 +147,44 @@ private actor Sent {
 
 @Test func theBopPagesShareSheetHeaderNamesTheTitleThenTheArtist() async throws {
     let passOn = PassOn(try await Answers.bop("bop/answers/saved/v1/bops/new-song.json"))
-    #expect(passOn.header == "Never Gonna Give You Up · Rick Astley")
+    #expect(passOn.header == "Never Gonna Give You Up – Rick Astley")
+}
+
+struct SongLineCase: Decodable {
+    let title: String
+    let artist: String
+    let line: String
+}
+
+/// The Bop page's share sheet and the Second share sheet both write it with `PassOn.header`.
+@Test func theSongInOneLineIsAsTheRuleCasesSay() throws {
+    let cases: [SongLineCase] = try Answers.ruleCases("bop/cases/song-line.json")
+    #expect(cases.count >= 5)
+    for rule in cases {
+        #expect(PassOn.header(title: rule.title, artist: rule.artist) == rule.line)
+    }
+}
+
+/// Each case is the saved new song with its `musicApps` and `cover` replaced, read as a paste's answer.
+@Test func oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() async throws {
+    let cases = try Answers.ruleCaseObjects("bop/cases/reading-a-bop.json")
+    #expect(cases.count >= 15)
+    let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
+    for rule in cases {
+        var answer = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        var bop = try #require(answer["bop"] as? [String: Any])
+        bop["musicApps"] = rule["musicApps"]
+        bop["cover"] = rule["cover"]
+        answer["bop"] = bop
+        let paste = await Answers.api(status: status, body: try JSONSerialization.data(withJSONObject: answer)).makeBop(from: rickAstley.absoluteString)
+        let said = "musicApps \(String(describing: rule["musicApps"])), cover \(String(describing: rule["cover"]))"
+        switch paste {
+        case .made(let made, _):
+            #expect(rule["then"] as? String == "the bop", "\(said)")
+            #expect(made.musicApps.map(\.id) == rule["reads"] as? [String], "\(said)")
+            #expect(made.cover?.absoluteString == rule["coverRead"] as? String, "\(said)")
+        case .refused(let refusal):
+            #expect(refusal.code == rule["then"] as? String, "\(said)")
+        }
+    }
 }

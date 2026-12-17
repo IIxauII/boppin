@@ -6,7 +6,6 @@
     <string name="changeMenuLabel">Links öffnen in</string>
     <string name="askEachTime">Jedes Mal fragen</string>
     <string name="emptyPasteBox">Noch nichts zum Umwandeln.</string>
-    <string name="pasteTooLong">Das ist zu lang für einen Songlink.</string>
     <string name="notALink">Das sieht nicht nach einem Link aus.</string>
     <string name="unknownSite">boppin kennt diese Website nicht.</string>
     <!-- %1$s is {musicApp}. -->
@@ -26,11 +25,11 @@
     <string name="lookFailed">Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal.</string>
     <string name="noSuchEndpoint">Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht.</string>
     <string name="appTooOld">Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen.</string>
-    <string name="noConnection">Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal.</string>
     <string name="tryAgain">Noch mal versuchen</string>
     <string name="close">Schließen</string>
     <string name="takingAWhile">Eine Musik-App braucht gerade etwas länger.</string>
     <string name="boppinTakingAWhile">boppin braucht gerade etwas länger.</string>
+    <string name="openInBoppinTitle">In boppin öffnen</string>
     <!-- %1$s is {musicApp}. -->
     <string name="openingIn">Wird in %1$s geöffnet</string>
     <!-- %1$s is {musicApps}. -->
@@ -45,6 +44,7 @@
     <string name="musicAppsOr">%2$s oder %1$s</string>
     <string name="pasteBoxPlaceholder">Link einfügen oder suchen</string>
     <string name="pasteBoxBopping">bopping</string>
+    <string name="pasteBoxClear">Eingabe löschen</string>
     <string name="songSearchListLabel">Songs</string>
     <string name="songSearchFinding">Songs werden gesucht</string>
     <string name="songSearchNone">Kein Song gefunden. Versuch es mit anderen Wörtern oder füg einen Link ein.</string>
@@ -63,13 +63,15 @@
     <string name="expanded">Ausgeklappt</string>
     <string name="collapsed">Eingeklappt</string>
     <string name="settings">Einstellungen</string>
-    <string name="savedMusicAppKept">Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl.</string>
     <string name="sourceCode">Quellcode</string>
     <string name="version">Version</string>
+    <string name="musicAppsListLabel">Musik-Apps</string>
     <string name="howToShare">So teilst du</string>
     <string name="howToShareTapShare">Tippe in deiner Musik-App auf Teilen.</string>
     <string name="howToShareTapMore">Öffnet sie ein eigenes Teilen-Fenster, tippe dort auf Mehr.</string>
     <string name="howToShareTapBoppin">Tippe auf boppin und schick den Link, den du bekommst.</string>
+    <!-- %1$s is {open}. -->
+    <string name="howToShareOpenInBoppin">Willst du den Song erst in boppin sehen, tippe auf %1$s.</string>
     <string name="next">Weiter</string>
     <string name="done">Fertig</string>
     <string name="whereLinksOpen">Wo sollen sich boppin-Links öffnen?</string>

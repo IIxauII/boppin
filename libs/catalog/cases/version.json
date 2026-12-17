@@ -1,0 +1,7 @@
+{
+  "rule": "Settings shows the boppin app's version with its build number after it, in brackets. `version` is the release's version, `build` its build number, and `shows` the line in Settings. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["ios", "android"], "version": "1.4.0", "build": 52, "shows": "1.4.0 (52)" },
+    { "builds": ["ios", "android"], "version": "1.10.2", "build": 1207, "shows": "1.10.2 (1207)" }
+  ]
+}

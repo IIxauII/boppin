@@ -13,6 +13,7 @@ import type { LiveLink } from "@boppin/bop";
 import type { SuggestRefusal } from "@boppin/paste";
 import type { Song } from "./render";
 import type { StoreListing } from "../src/contact";
+import { RULES, TIMES } from "../src/look";
 
 export { expect };
 
@@ -137,8 +138,8 @@ export const whenStill = (page: Page) =>
     const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
     await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
   });
-/** Longer than the record takes to reach any speed and straighten, and a nudge to fade. */
-export const RECORD_SETTLES = 12_000;
+/** Longer than the record takes to reach any speed and straighten, and a nudge to fade; shorter than the wait's give-up. */
+export const RECORD_SETTLES = RULES.giveUp - 500;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
 export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
@@ -177,6 +178,8 @@ interface BopPageOptions {
   socket?: ((ws: WebSocketRoute) => void) | null;
   /** The links the links endpoint answers. */
   links?: readonly LiveLink[];
+  /** That answer comes only once this resolves. */
+  linksHeld?: Promise<unknown>;
   /** Runs before the page loads. */
   beforeLoad?: (context: BrowserContext) => Promise<unknown>;
 }
@@ -191,7 +194,7 @@ interface BopPage {
   live: Promise<WebSocketRoute>;
 }
 
-type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch";
+type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch" | "error page";
 
 /** `delay` is how long the answer takes: milliseconds, or until a promise of the check's resolves. */
 type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number | Promise<unknown> };
@@ -214,7 +217,7 @@ interface LandingOptions {
   /**
    * How the paste endpoint answers: "bop" as the Worker answers a paste that makes the bop (JSON to
    * the script, the bop page to a form post), "refused" as it answers one it refuses that trying
-   * again can't help, "refused, can be tried again" one it can, "fail-fetch" by failing the
+   * again can't help, "refused, can be tried again" one it can, "error page" as another server between does, "fail-fetch" by failing the
    * script's post (a plain submit then gets the bop). A function answers each post in turn, counted from 0.
    */
   answer?: PasteAnswering | ((post: number) => PasteAnswering);
@@ -241,6 +244,21 @@ interface Landing {
 }
 
 export const LANDING = "https://boppin.test/";
+
+/**
+ * Serves a cover at `url`, any picture, or fails the tries `fails` names, counted from 1. Every other address
+ * outside the site answers a page, which no image can show. Answers the tries so far.
+ */
+export async function serveCover(page: Pick<Page, "route">, url: string, fails: (tryNumber: number) => boolean = () => false): Promise<{ tries: number; at: number[] }> {
+  const served = { tries: 0, at: [] as number[] };
+  const picture = readFileSync(new URL("../public/apple-touch-icon.png", import.meta.url));
+  await page.route(url, (route) => {
+    served.tries += 1;
+    served.at.push(Date.now());
+    return fails(served.tries) ? route.fulfill({ status: 503 }) : route.fulfill({ status: 200, contentType: "image/png", body: picture });
+  });
+  return served;
+}
 
 /** The files of public/ that openSite's server serves, by their path, with their content type. */
 const PUBLIC_FILES: Record<string, string> = { "/apple-touch-icon.png": "image/png" };
@@ -308,7 +326,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
   },
 
   openBopPage: async ({ newContext, site }, use) => {
-    await use(async ({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad } = {}) => {
+    await use(async ({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], linksHeld, beforeLoad } = {}) => {
       const context = await newContext({ reducedMotion, colorScheme, permissions, javaScriptEnabled: script, viewport });
       await noOutsideAddress(context);
       await beforeLoad?.(context);
@@ -322,6 +340,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
       await page.route(`${site.PAGE}*`, async (route) => route.fulfill(await site.render(route.request().url(), cookie, looking, country, everyMusicAppASearch, song)));
       await page.route(site.LINKS, async (route) => {
         seen.linkFetches++;
+        await linksHeld;
         await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(links) });
       });
       let opened!: (ws: WebSocketRoute) => void;
@@ -419,6 +438,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
         await held;
         if (answering === "fail-fetch" && by === "script") return route.abort();
+        if (answering === "error page") return route.fulfill({ status: 502, contentType: "text/html", body: "<title>502 Bad Gateway</title>" });
         // The page may have dropped the post meanwhile: its give-up and Back abort it.
         if (answering === "refused" || answering === "refused, can be tried again") {
           return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", answering === "refused" ? "unknown site" : "music app not answering")).catch(() => {});
@@ -449,6 +469,16 @@ export function held() {
   return { until, release };
 }
 
+/** Keeps the landing page where it is once its bop landed: a navigation answered with 204 commits nothing. Resolves `until` at the navigation. */
+export async function holdTheBopPageBack(page: Page, bopPage: string) {
+  const left = held();
+  await page.route(`${bopPage}*`, async (route) => {
+    left.release();
+    await route.fulfill({ status: 204 });
+  });
+  return left;
+}
+
 // Where its script runs, the landing page's clock stands still from the start. In real time, keys
 // typed on a busy runner can come further apart than the pause that sends a suggestion call, and a
 // check that counts the calls then fails for it.
@@ -467,7 +497,7 @@ export async function type(page: Page, text: string) {
 }
 
 /** The pause in typing that sends a suggestion call. */
-export const pause = (page: Page) => page.clock.runFor(300);
+export const pause = (page: Page) => page.clock.runFor(TIMES.suggestionsPause);
 
 /**
  * For a check that nothing more is sent: the page's script runs on for `ms` of its clock, and a call

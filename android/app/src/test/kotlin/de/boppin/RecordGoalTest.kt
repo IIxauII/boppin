@@ -26,7 +26,7 @@ class RecordGoalTest {
         PasteBox(
             this,
             makeBop = { CompletableDeferred<PasteOutcome>().also { answers += it }.await() },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
             suggest = { Answers.suggestions("words.json") },
         )
 
@@ -63,10 +63,21 @@ class RecordGoalTest {
         runTest {
             val box = pasteBox()
             pickTheBestMatch(box)
-            assertEquals(RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals(RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelFrom = CoverTries.Place.Suggestion), box.goal())
             advanceTimeBy(2.seconds)
             runCurrent()
-            assertEquals("still, once it is taking a while", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals("still, once it is taking a while", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelFrom = CoverTries.Place.Suggestion), box.goal())
+        }
+
+    /** The pick's cover is the one already loaded, so the label doesn't blank while the bop's own loads. */
+    @Test
+    fun aPickedSuggestionsCoverStaysTheLabelUntilTheBopPageIsThere() =
+        runTest {
+            val box = pasteBox()
+            pickTheBestMatch(box)
+            answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
+            runCurrent()
+            assertEquals(RecordGoal(RecordGoal.Place.Sleeve, label = PICKED_COVER, labelFrom = CoverTries.Place.Suggestion), box.goal())
         }
 
     @Test
@@ -79,7 +90,7 @@ class RecordGoalTest {
             assertEquals(RecordGoal(RecordGoal.Place.Rest, label = null), box.goal())
             box.tryAgain()
             runCurrent()
-            assertEquals("the pick again", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals("the pick again", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelFrom = CoverTries.Place.Suggestion), box.goal())
         }
 
     @Test

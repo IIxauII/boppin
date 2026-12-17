@@ -22,23 +22,23 @@ public struct Dust: Equatable, Sendable {
     public let specks: [Speck]
 
     public init(diameter: Double) {
-        var random = SeededRandom()
-        let r = diameter / 2, inner = r * 0.4, outer = r * 0.95
-        let radius = inner + (0.25 + random.next() * 0.6) * (outer - inner)
+        var random = SeededRandom(seed: UInt32(Look.Record.dustSeed))
+        let r = diameter / 2, inner = r * Look.Record.dustInner, outer = r * Look.Record.dustOuter
+        let radius = inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
         let start = random.next() * .pi * 2
-        scratch = Scratch(radius: radius, start: start, length: 0.05 + random.next() * 0.05)
-        let count = Int((Double.pi * (outer * outer - inner * inner) / 4400).rounded())
+        scratch = Scratch(radius: radius, start: start, length: Look.Record.scratchLength + random.next() * Look.Record.scratchLengthRange)
+        let count = Int((Double.pi * (outer * outer - inner * inner) / Look.Record.dustArea).rounded())
         specks = (0..<count).map { _ in
             let d = (inner * inner + random.next() * (outer * outer - inner * inner)).squareRoot()
             let a = random.next() * .pi * 2
-            let opacity = 0.1 + random.next() * 0.22
-            return Speck(x: d * cos(a), y: d * sin(a), radius: 0.3 + pow(random.next(), 5) * 0.7, opacity: opacity)
+            let opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
+            return Speck(x: d * cos(a), y: d * sin(a), radius: Look.Record.speckRadius + pow(random.next(), Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity: opacity)
         }
     }
 
     /// The page's `rand`, bit for bit: JavaScript's int32 sums and `Math.imul` are UInt32's wrapping ones.
     private struct SeededRandom {
-        var seed: UInt32 = 7
+        var seed: UInt32
 
         mutating func next() -> Double {
             seed = seed &+ 0x6D2B_79F5
@@ -54,9 +54,9 @@ public struct Dust: Equatable, Sendable {
 /// a frame.
 public final class Turntable {
     /// In turns a minute.
-    public static let idle = 2.0
-    public static let playing = 16.0
-    public static let waiting = 25.0
+    public static let idle = Look.Rules.turnsAtRest
+    public static let playing = Look.Rules.turnsTapped
+    public static let waiting = Look.Rules.turnsWaiting
 
     /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's. With Reduce Motion it stands
     /// still.
@@ -80,9 +80,9 @@ public final class Turntable {
     /// The angle at `now` in degrees, the speed eased towards `goal` since the frame before.
     public func angle(at now: Date, goal: Double) -> Double {
         // A frame after a pause, such as the app coming back, moves no more than a normal one.
-        let dt = min(0.05, max(0, last.map { now.timeIntervalSince($0) } ?? 0))
+        let dt = min(Look.Record.speedStepMost, max(0, last.map { now.timeIntervalSince($0) } ?? 0))
         last = now
-        let tau = goal > speed ? 0.6 : 1.2
+        let tau = goal > speed ? Look.Record.speedUp : Look.Record.speedDown
         speed += (goal - speed) * (1 - exp(-dt / tau))
         degrees = (degrees + speed * 6 * dt).truncatingRemainder(dividingBy: 360)
         return degrees

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -46,12 +47,14 @@ class AClaimedLinkScreenTest {
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { CompletableDeferred<PasteOutcome>().await() },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
             readBop = { CompletableDeferred<PasteOutcome>().also { reads += it }.await() },
         )
 
+    private fun showPasteScreen() = compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+
     private fun open(savedMusicApp: MusicApp?) {
-        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        showPasteScreen()
         compose.runOnIdle { box.open(LINK, savedMusicApp) }
         compose.waitForIdle()
     }
@@ -92,6 +95,23 @@ class AClaimedLinkScreenTest {
         answer("bop/answers/saved/v1/bops/read/known-bop.json")
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
         compose.onNode(hasTestTag("claimed-link")).assertDoesNotExist()
+    }
+
+    /** Open in boppin's text closes Settings and How to share as a Claimed link does. */
+    @Test
+    fun whatArrivesClosesSettingsAndHowToShare() {
+        showPasteScreen()
+        for (arrive in listOf({ box.open(LINK, savedMusicApp = null) }, { box.arrived("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") })) {
+            compose.onNodeWithContentDescription("Settings").performClick()
+            compose.onNodeWithText("How to share").performClick()
+            compose.onNodeWithText("Done").assertIsDisplayed()
+            compose.runOnIdle { arrive() }
+            compose.waitForIdle()
+            compose.onNodeWithText("Done").assertDoesNotExist()
+            compose.onNodeWithTag("record").assertIsDisplayed()
+            compose.runOnIdle { box.back() }
+            compose.waitForIdle()
+        }
     }
 
     @Test

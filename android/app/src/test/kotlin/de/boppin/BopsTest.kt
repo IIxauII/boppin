@@ -2,6 +2,9 @@ package de.boppin
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
@@ -156,6 +159,27 @@ class BopsTest {
         val sent = Json.parseToJsonElement(checkNotNull(request.body).utf8()).jsonObject
         assertEquals(setOf("text"), sent.keys)
         assertEquals(shared, sent.getValue("text").jsonPrimitive.content)
+    }
+
+    /** Each case is the saved new song's answer with its bop's music apps and cover replaced by the case's. */
+    @Test
+    fun oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() {
+        val saved = Answers.file("bop/answers/saved/v1/bops/new-song.json").getValue("body").jsonObject
+        val cases = RuleCases.android("bop/cases/reading-a-bop.json")
+        assertTrue(cases.size >= 15)
+        for (case in cases) {
+            val bop = JsonObject(saved.getValue("bop").jsonObject + mapOf("musicApps" to case.getValue("musicApps"), "cover" to case.getValue("cover")))
+            val outcome = pasteOutcome(JsonObject(saved + ("bop" to bop)).toString())
+            val name = case.toString()
+            when (val then = case.getValue("then").jsonPrimitive.content) {
+                "the bop" -> {
+                    val made = (outcome as? PasteOutcome.Made ?: error("$name: $outcome")).bop
+                    assertEquals(name, case.getValue("reads").jsonArray.map { it.jsonPrimitive.content }, made.musicApps.map { it.id })
+                    assertEquals(name, case.getValue("coverRead").jsonPrimitive.contentOrNull, made.cover)
+                }
+                else -> assertEquals(name, then, (outcome as? PasteOutcome.Refused ?: error("$name: $outcome")).refusal.code)
+            }
+        }
     }
 }
 

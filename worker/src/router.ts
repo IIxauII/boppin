@@ -1,10 +1,12 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, settingsPage, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
-import { Refusal, parseLink, refused, songSearchWords } from "@boppin/paste";
+import { LONGEST_PASTE, Refusal, refused, songSearchWords } from "@boppin/paste";
+import { BOP_PAGE_ENDPOINT_NAMES, BOP_PAGE_FOLDER } from "@boppin/bop";
 import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
 import type { BopStore } from "./bop-store";
 import { describe, logError } from "./lib/log";
-import { pastedHeaders, pasteRefusal, type Pasted, type Looks } from "./looks";
+import type { Looks } from "./looks";
+import { pasteAndOpen } from "./paste-and-open";
 import type { SongSuggest } from "./song-search";
 import { robotsTxt, sitemapXml } from "./robots-and-sitemap";
 import { linksRoute, liveRoute, bopPageRoute } from "./bop-page-route";
@@ -24,14 +26,19 @@ export interface RouterOptions {
   endedVersions?: ReadonlySet<string>;
 }
 
-const MAX_BODY_BYTES = 8 * 1024;
+// A form writes each UTF-16 code unit as at most three bytes of UTF-8, and each byte as %XX.
+const FORM_BYTES_PER_CODE_UNIT = 3 * 3;
+const TOO_LONG = Symbol("a body longer than the longest paste fills");
 
 // The browser's endpoints answer at the versioned addresses the pages call, and at the unversioned
 // ones a page loaded before a deploy still calls (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 const PASTE_ADDRESSES: ReadonlySet<string> = new Set([PASTE_ENDPOINT, "/api/paste"]);
 const SUGGESTION_ROWS_ADDRESSES: ReadonlySet<string> = new Set([SUGGESTION_ROWS_ENDPOINT, "/api/suggest"]);
 /** Both of the bop page's endpoints, `liveEndpoint` and `linksEndpoint` in `@boppin/website`. */
-const BOP_PAGE_ENDPOINTS = /^\/api\/v1\/bop-pages\/([^/]+)\/(live|links)$/;
+const ENDPOINT_NAMES = BOP_PAGE_ENDPOINT_NAMES.join("|");
+const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/([^/]+)/(${ENDPOINT_NAMES})$`);
+// A trailing slash is served too, though no claim takes it: the browser shows that bop page.
+const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(${ENDPOINT_NAMES}))?/?$`);
 
 const PAGE_MISSING: Message = (language) => ({ title: TEXTS[language].pageMissingTitle, text: TEXTS[language].pageMissingText });
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
@@ -57,45 +64,42 @@ function plain(text: string, status: number, headers: HeadersInit = {}): Respons
 }
 
 /** Only the paste box's posts: the body is one field, so reading stops as soon as it is clearly something else. */
-async function readField(request: Request, name: string): Promise<string | null> {
+async function readField(request: Request, name: string): Promise<string | typeof TOO_LONG | null> {
   const type = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (!type.includes("application/x-www-form-urlencoded")) return null;
-  const text = await readSmall(request.body, MAX_BODY_BYTES);
-  return text === null ? null : (new URLSearchParams(text).get(name) ?? "");
+  const text = await readSmall(request.body, `${name}=`.length + LONGEST_PASTE * FORM_BYTES_PER_CODE_UNIT);
+  return text === null ? TOO_LONG : (new URLSearchParams(text).get(name) ?? "");
 }
 
 
 /** One instance lives for the life of the isolate, so it keeps no request state. */
 export function createRouter(options: RouterOptions): { fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> } {
   async function handlePaste(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
-    const pasted = await readField(request, "url");
-    if (pasted === null) return plain('Post the paste box\'s form: a field named "url".', 400);
+    const field = await readField(request, "url");
+    if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
+    // Only a post made by hand gets here too long: the box itself takes no more than the longest paste.
+    const pasted = field === TOO_LONG ? "" : field;
 
-    const { looks, sourceMusicApps } = options.looksFor(env);
+    const parts = options.looksFor(env);
+    const { sourceMusicApps } = parts;
     // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
     const json = asksForJson(request.headers.get("Accept"));
-    let result: Pasted;
-    try {
-      if (parseLink(pasted, url.hostname).kind === "words") throw songSearchNeedsScript();
-      result = await looks.paste(pasted, url.hostname);
-    } catch (error) {
-      const refusal = pasteRefusal(error);
-      const message = (language: Language) => refusalText(refusal, language, sourceMusicApps);
-      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: refusal.tryAgain }, refusal.status);
-      return pasteFailedPage(request, url, { pasted, message, status: refusal.status, sourceMusicApps });
+    const result = field === TOO_LONG ? refused("pasteTooLong") : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
+    if (result instanceof Refusal) {
+      const message = (language: Language) => refusalText(result, language, sourceMusicApps);
+      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: result.tryAgain }, result.status);
+      return pasteFailedPage(request, url, { pasted, message, status: result.status, sourceMusicApps });
     }
-    if (result.look !== null) ctx.waitUntil(result.look);
 
-    const headers = pastedHeaders(result);
     const to = arrivalUrl(result.bop.recording.id);
-    if (json) return pasteAnswer({ to }, 200, headers);
-    return redirect(to, 303, headers);
+    if (json) return pasteAnswer({ to }, 200, result.headers);
+    return redirect(to, 303, result.headers);
   }
 
   // A post, not a GET with the words in its address, as the address goes into the Worker's logs.
   async function handleSuggest(request: Request, env: Env, url: URL): Promise<Response> {
     const typed = await readField(request, "q");
-    if (typed === null) return plain('Post a field named "q".', 400);
+    if (typed === null || typed === TOO_LONG) return plain('Post a field named "q".', 400);
     const words = songSearchWords(typed, url.hostname);
     return suggestAnswer(words === null ? "paste" : await options.suggestFor(env, request)(words));
   }
@@ -129,7 +133,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
           });
         }
         if (!read) return plain("Method not allowed", 405, { Allow: "GET, HEAD" });
-        const { looks, store, sourceMusicApps } = options.looksFor(env);
+        const parts = options.looksFor(env);
+        const { store, sourceMusicApps } = parts;
         const find = (id: string) => store.find({ id });
         if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
         if (pathname === "/change") return changeDecision(request, url);
@@ -138,16 +143,13 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         if (pathname === "/support") return supportPage(readerLanguage(request.headers.get("Accept-Language")));
         if (pathname === "/robots.txt") return robotsTxt(url.origin);
         if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
-        const bopRoute = /^\/s\/([^/]+)(?:\/(live|links))?\/?$/.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
+        const bopRoute = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
           if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
           if (bopRoute[2] === "links") return await linksRoute(id, find);
-          return await bopPageRoute(request, url, id, async (bopId, byPerson) => {
-            const opened = await looks.open(bopId, byPerson);
-            if (opened?.look) ctx.waitUntil(opened.look);
-            return opened;
-          });
+          const opened = await pasteAndOpen(parts, ctx).open(request, id);
+          return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);
         }
 
         return messagePage(readerLanguage(request.headers.get("Accept-Language")), PAGE_MISSING, 404);

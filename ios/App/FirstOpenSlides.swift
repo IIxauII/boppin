@@ -3,28 +3,30 @@ import SwiftUI
 
 /// The two slides a new person sees once, on first open: how to share, then where boppin links should open.
 struct FirstOpenSlides: View {
+    @Binding var slide: FirstOpenSlide
     let done: () -> Void
     @Environment(FirstOpen.self) private var firstOpen
-    @State private var list = MusicAppsList()
-    @State private var onWhereLinksOpen = false
+    @Environment(SavedMusicApp.self) private var saved
+    @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
 
     var body: some View {
         Group {
-            if onWhereLinksOpen {
+            if slide == .whereLinksOpen {
                 WhereLinksOpenSlide(list: list, notNow: done) { musicApp in
                     firstOpen.chose(musicApp)
                     done()
                 }
             } else {
                 HowToShareSlide(button: Texts.next) {
-                    if FirstOpen.skipsWhereLinksOpen(list.listed) { done() } else { onWhereLinksOpen = true }
+                    let next = FirstOpen.slideAfterHowToShare(list.listed)
+                    if next == .closed { done() } else { slide = next }
                 }
             }
         }
         // Read while slide 1 is up, so slide 2 usually opens on the list.
-        .task { await list.loadOnce() }
+        .task { await list.load(telling: saved) }
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
-            if skipped && onWhereLinksOpen { done() }
+            if skipped && slide == .whereLinksOpen { done() }
         }
     }
 }
@@ -58,33 +60,28 @@ private struct WhereLinksOpenSlide: View {
     let list: MusicAppsList
     let notNow: () -> Void
     let choose: (MusicApp) -> Void
-    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = 24
+    @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
 
     var body: some View {
         Slide(title: Texts.whereLinksOpen) {
             if case .success(let musicApps)? = list.listed {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(spacing: 8) {
-                        ForEach(musicApps.musicApps, id: \.id) { musicApp in
-                            Button {
-                                choose(musicApp)
-                            } label: {
-                                HStack(spacing: 14) {
-                                    MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
-                                    Text(verbatim: musicApp.name)
-                                        .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .padding(.horizontal, 14)
-                                .outlined(minHeight: 56)
+                VStack(spacing: Look.Measures.musicAppsGap) {
+                    ForEach(musicApps.musicApps, id: \.id) { musicApp in
+                        Button {
+                            choose(musicApp)
+                        } label: {
+                            HStack(spacing: Look.Measures.musicAppGap) {
+                                MusicAppMark(id: musicApp.id, name: musicApp.name, size: min(mark, MusicAppMark.largest))
+                                Text(verbatim: musicApp.name)
+                                    .scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .foregroundStyle(.primary)
+                            .padding(.leading, Look.Measures.musicAppPaddingLeading)
+                            .padding(.trailing, Look.Measures.musicAppPaddingTrailing)
+                            .outlined(minHeight: Look.Measures.musicAppRow, radius: Look.Measures.musicAppRadius)
                         }
+                        .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
                     }
-                    Text(Texts.savedMusicAppKept)
-                        .scaledFont(size: 13, relativeTo: .footnote)
-                        .foregroundStyle(.muted)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity)
@@ -105,24 +102,25 @@ private struct Slide<Content: View, Bottom: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
                 Text(title)
-                    .scaledFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                    .tracking(-1.2)
+                    .scaledFont(size: Look.Measures.title, weight: .bold, relativeTo: .largeTitle)
+                    .tracking(Look.Measures.title * Look.Measures.titleTracking)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 content
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, Look.Measures.columnPadding)
             .padding(.top, 40)
-            .frame(maxWidth: 600, alignment: .leading)
+            .frame(maxWidth: Look.Measures.column, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .background { PaperGrain().ignoresSafeArea() }
         .safeAreaInset(edge: .bottom) {
             bottom
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Look.Measures.columnPadding)
                 .padding(.vertical, 12)
-                .frame(maxWidth: 600)
+                .frame(maxWidth: Look.Measures.column)
                 .frame(maxWidth: .infinity)
-                .background(Color(uiColor: .systemBackground))
+                .background { PaperGrain().ignoresSafeArea(edges: .bottom) }
         }
     }
 }
@@ -139,25 +137,25 @@ private struct WideButton: View {
                 .scaledFont(size: 17, weight: .semibold, relativeTo: .body)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .foregroundStyle(filled ? Color(uiColor: .systemBackground) : .primary)
+                .foregroundStyle(filled ? Look.Colours.bg : Look.Colours.fg)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 12).fill(filled ? Color.primary : .clear))
+                .background(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).fill(filled ? Look.Colours.fg : Color.clear))
                 .overlay {
-                    if !filled { RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong) }
+                    if !filled { RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.lineStrong) }
                 }
-                .contentShape(RoundedRectangle(cornerRadius: 12))
+                .contentShape(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
         }
         .buttonStyle(.plain)
     }
 }
 
 private extension View {
-    /// boppin.de's outlined row and button.
-    func outlined(minHeight: CGFloat) -> some View {
+    /// boppin.de's outlined row.
+    func outlined(minHeight: CGFloat, radius: CGFloat) -> some View {
         frame(minHeight: minHeight)
-            .contentShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.lineStrong))
+            .contentShape(RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Look.Colours.musicAppEdge))
     }
 }
 
@@ -180,19 +178,31 @@ extension View {
     }
 }
 
+/// The slides open once, for a new person. The slide showing is kept with the scene, so when the system ends the
+/// boppin app during the slides they come back on the same slide; a person who closes the boppin app themselves starts
+/// past them, as the system then drops what the scene kept.
 private struct FirstOpenSlidesCover: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
+    @SceneStorage("firstOpenSlide") private var slide = FirstOpenSlide.closed
     @State private var open = false
+
+    /// A Screens run never comes back to a slide: no test may count on what another left. Nor does a UI test end the
+    /// boppin app as the system does: after the home button and XCTest's terminate it came back past the slides, on
+    /// both devices of iOS Devices run 49673970892, every try.
+    private static let restoresSlide = !BuildSettings.main.screensRun
 
     func body(content: Content) -> some View {
         content
             .onAppear {
-                guard !firstOpen.slidesShown else { return }
-                firstOpen.slidesOpened()
-                open = true
+                let opensOn = firstOpen.slideOnOpening(kept: Self.restoresSlide ? slide : .closed)
+                slide = opensOn
+                open = opensOn != .closed
             }
             .fullScreenCover(isPresented: $open) {
-                FirstOpenSlides { open = false }
+                FirstOpenSlides(slide: $slide) {
+                    open = false
+                    slide = .closed
+                }
             }
     }
 }
@@ -221,6 +231,7 @@ struct NextTimeCard: View {
 
     var body: some View {
         if let musicApp = firstOpen.asking {
+            let shape = RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
             let question = Texts.nextTimeQuestion(musicApp.name)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -239,8 +250,8 @@ struct NextTimeCard: View {
                 }
             }
             .padding(16)
-            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary))
+            .background { shape.fill(Look.Colours.bg).overlay { PaperGrain.tiles.clipShape(shape) } }
+            .overlay(shape.strokeBorder(Look.Colours.fg))
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
             .accessibilityElement(children: .contain)

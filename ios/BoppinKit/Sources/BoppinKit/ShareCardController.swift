@@ -11,6 +11,9 @@ open class ShareCardController: UIViewController {
     private lazy var card = ShareCard(api: BoppinAPI(base: BuildSettings.main.apiBase))
     private let stage = ShareCardStage()
     private var appeared = false
+    /// What was shared has been read, and is taken: until then the card stays down, so a share it doesn't take ends
+    /// with no card at all.
+    private var taken = false
     private var handingOver = false
     private var leaving = false
 
@@ -36,7 +39,7 @@ open class ShareCardController: UIViewController {
 
         let items = extensionContext?.inputItems.compactMap { $0 as? NSExtensionItem } ?? []
         SharedText.read(items) { shared in
-            Task { @MainActor in await self.bop(shared) }
+            Task { @MainActor in await self.take(shared) }
         }
     }
 
@@ -44,15 +47,27 @@ open class ShareCardController: UIViewController {
     open override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         appeared = true
-        if card.state.handOver == nil {
-            stage.up = true
-        }
+        raiseCard()
         handOverOnceMade()
     }
 
-    private func bop(_ shared: String) async {
+    /// A share with no text, or more than the Paste box takes, ends at once with no card and no message
+    /// (`../libs/paste/cases/longest-paste.json`).
+    private func take(_ shared: String) async {
+        guard ShareCard.takes(shared) else {
+            leaving = true
+            end()
+            return
+        }
+        taken = true
+        raiseCard()
         await card.bop(shared)
         handOverOnceMade()
+    }
+
+    private func raiseCard() {
+        guard appeared, taken, !leaving, !handingOver, card.state.handOver == nil else { return }
+        stage.up = true
     }
 
     private func tryAgain() {
@@ -109,7 +124,7 @@ open class ShareCardController: UIViewController {
     }
 }
 
-/// The short link alone for the Second share sheet, with the link metadata its header shows: "title · artist" over
+/// The short link alone for the Second share sheet, with the link metadata its header shows: `PassOn.header` over
 /// the link's host, which the system adds, and `ShareSheetRecord` as the icon. The cover is its image: Messages sends
 /// this metadata as it is, never boppin.de's preview, so a chat shows the cover only if it is in here.
 private final class SecondShareSheetItem: NSObject, UIActivityItemSource {

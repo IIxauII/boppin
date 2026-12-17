@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
  * The Share entry from end to end, as a person uses it: the test shares a song link as a music app does, taps boppin
  * in the system's share sheet, and the Second share sheet opens by itself with the bop's short link under the song's
  * name, boppin left out of it. Both sheets are the system's, so the test reaches them through UiAutomator, and the
- * Second share sheet is looked at, never compared. Not retried: a flaky share is a finding.
+ * Second share sheet is looked at, never compared.
  */
 @RunWith(AndroidJUnit4::class)
 class ShareFlowTest {

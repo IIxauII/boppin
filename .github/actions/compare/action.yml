@@ -1,0 +1,35 @@
+name: Compare with the references
+description: >-
+  Compares the screens under OUT/screens with the references (tools/compare/), writing the diffs to OUT/diffs and
+  the result to the run's summary. Fails on a screen that differs, and when there are no references to compare with.
+inputs:
+  named:
+    description: "The references action's named"
+    required: true
+  references:
+    description: "The references action's folder"
+    required: true
+  passes:
+    description: "The pass jobs' result"
+    required: true
+  reused-run:
+    description: "The run whose pictures are compared; empty when this run took its own"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NAMED: ${{ inputs.named }}
+        REFERENCES: ${{ inputs.references }}
+        PASSES: ${{ inputs.passes }}
+        REUSED_RUN: ${{ inputs.reused-run }}
+      run: |
+        # Skipped passes are the plan's doing when the pictures are another run's, whose passes all succeeded.
+        [ "$PASSES" = success ] || [ -n "$REUSED_RUN" ] || echo "::warning title=Screens::The pass jobs ended in $PASSES: a screen a failed job never took is listed below as a reference with no screen."
+        if [ "$NAMED" != true ]; then
+          echo "::error title=Screens::No references to compare with: record this run's screens as the first set (git show origin/screenshots:CLAUDE.md)"
+          exit 1
+        fi
+        node tools/compare/main.ts "$REFERENCES" "${OUT:?}/screens" "$OUT/diffs" | tee -a "$GITHUB_STEP_SUMMARY"

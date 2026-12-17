@@ -25,24 +25,24 @@ class Dust(diameter: Double) {
     init {
         val random = SeededRandom()
         val r = diameter / 2
-        val inner = r * 0.4
-        val outer = r * 0.95
-        val radius = inner + (0.25 + random.next() * 0.6) * (outer - inner)
+        val inner = r * Look.Record.dustInner
+        val outer = r * Look.Record.dustOuter
+        val radius = inner + (Look.Record.scratchPlace + random.next() * Look.Record.scratchPlaceRange) * (outer - inner)
         val start = random.next() * PI * 2
-        scratch = Scratch(radius, start, 0.05 + random.next() * 0.05)
-        val count = (PI * (outer * outer - inner * inner) / 4400).roundToInt()
+        scratch = Scratch(radius, start, Look.Record.scratchLength + random.next() * Look.Record.scratchLengthRange)
+        val count = (PI * (outer * outer - inner * inner) / Look.Record.dustArea).roundToInt()
         specks =
             List(count) {
                 val d = sqrt(inner * inner + random.next() * (outer * outer - inner * inner))
                 val a = random.next() * PI * 2
-                val opacity = 0.1 + random.next() * 0.22
-                Speck(d * cos(a), d * sin(a), 0.3 + random.next().pow(5) * 0.7, opacity)
+                val opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
+                Speck(d * cos(a), d * sin(a), Look.Record.speckRadius + random.next().pow(Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity)
             }
     }
 
     /** The page's `rand`, bit for bit: JavaScript's int32 sums and `Math.imul` are Int's wrapping ones. */
     private class SeededRandom {
-        private var seed = 7
+        private var seed = Look.Record.dustSeed
 
         fun next(): Double {
             seed += 0x6D2B79F5
@@ -68,9 +68,9 @@ class Turntable {
     /** The angle in degrees at `now`, in seconds, the speed eased towards `goal` since the frame before. */
     fun angle(now: Double, goal: Double): Double {
         // A frame after a pause, such as the app coming back, moves no more than a normal one.
-        val dt = (now - (last ?: now)).coerceIn(0.0, 0.05)
+        val dt = (now - (last ?: now)).coerceIn(0.0, Look.Record.speedStepMost / 1000.0)
         last = now
-        val tau = if (goal > speed) 0.6 else 1.2
+        val tau = (if (goal > speed) Look.Record.speedUp else Look.Record.speedDown) / 1000.0
         speed += (goal - speed) * (1 - exp(-dt / tau))
         degrees = (degrees + speed * 6 * dt) % 360
         return degrees
@@ -78,12 +78,12 @@ class Turntable {
 
     companion object {
         /** In turns a minute: at rest and on the Bop page. */
-        const val REST = 2.0
+        val REST = Look.Rules.turnsAtRest
 
         /** A tap means play. */
-        const val TAP = 16.0
+        val TAP = Look.Rules.turnsTapped
 
-        const val WAIT = 25.0
+        val WAIT = Look.Rules.turnsWaiting
 
         /** The speed the record eases towards. A tap during a wait shows once the wait has ended. */
         fun turnsPerMinute(waiting: Boolean, tapped: Boolean): Double =

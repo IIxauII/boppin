@@ -48,7 +48,7 @@ public struct ShareCardView: View {
 
     public var body: some View {
         ZStack(alignment: .bottom) {
-            Color.black.opacity(stage.up ? 0.25 : 0)
+            Look.Colours.scrim.opacity(stage.up ? 1 : 0)
                 .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: leave)
@@ -58,9 +58,9 @@ public struct ShareCardView: View {
                 .accessibilityHidden(true)
             if stage.up {
                 fitted
-                    .frame(maxWidth: 520)
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 10)
+                    .frame(maxWidth: Look.Measures.shareCardMost)
+                    .padding(.horizontal, Look.Measures.shareCardMargin)
+                    .padding(.bottom, Look.Measures.shareCardMargin)
                     .ignoresSafeArea(edges: .bottom)
                     .transition(.move(edge: .bottom))
                     .accessibilityAddTraits(.isModal)
@@ -81,16 +81,19 @@ public struct ShareCardView: View {
     }
 
     /// The wait's words, which the card never shows, told as they come, once the card is up: before, they would be
-    /// read over the share sheet it opens from. A wait that ended before then is told nothing: its refusal says itself
-    /// as it shows, and "bopping" would talk over it.
+    /// read over the share sheet it opens from. Once the wait has ended only how it ended is told, its refusal's reason
+    /// or Try again: "bopping" would talk over it.
     private func announce() {
         guard stage.up else { return }
+        let new = told.dropFirst(announced)
+        announced = told.count
         if card?.state == .bopping {
-            for told in told.dropFirst(announced) {
+            for told in new {
                 AccessibilityNotification.Announcement(Texts.spoken(told)).post()
             }
+        } else if let ended = new.last {
+            AccessibilityNotification.Announcement(Texts.spoken(ended)).post()
         }
-        announced = told.count
     }
 
     /// Only the card that fits is dragged down to leave: on the one that scrolls, at the largest text sizes, a finger
@@ -124,19 +127,19 @@ private struct Card: View {
     let shows: ShareCardView.Shows
     let close: () -> Void
 
-    static let corner: CGFloat = 38
+    static let corner = Look.Measures.shareCardCorner
 
     var body: some View {
         Group {
             switch shows {
             case .sharing(let card, let tryAgain):
-                if let said = card.words() {
-                    RefusedOnTheCard(said: said, canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
+                if card.state.refusal != nil {
+                    RefusedOnTheCard(said: card.words(), canTryAgain: card.canTryAgain, tryAgain: tryAgain, close: close)
                 } else {
                     Waiting(close: close)
                 }
             case .didNotOpen:
-                RefusedOnTheCard(said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close)
+                RefusedOnTheCard(said: String(localized: Texts.failedTitle), canTryAgain: false, tryAgain: {}, close: close, announced: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -144,16 +147,11 @@ private struct Card: View {
         // and that haze fails the audit's contrast check.
         .background {
             RoundedRectangle(cornerRadius: Self.corner)
-                .fill(Self.background)
-                .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
+                .fill(Look.Colours.shareCardGround)
+                .overlay { PaperGrain.tiles.clipShape(RoundedRectangle(cornerRadius: Self.corner)) }
+                .shadow(color: Look.Colours.shadow, radius: Look.Measures.shareCardShadow, y: Look.Measures.shareCardShadowDrop)
         }
     }
-
-    /// In dark mode the grey a raised sheet has, so the card stands off the dimmed share sheet under it rather than
-    /// being a black hole in it.
-    private static let background = Color(uiColor: UIColor { traits in
-        (traits.userInterfaceStyle == .dark ? UIColor.secondarySystemBackground : UIColor.systemBackground).resolvedColor(with: traits)
-    })
 }
 
 private struct Waiting: View {
@@ -162,20 +160,25 @@ private struct Waiting: View {
     var body: some View {
         HStack {
             TurningRecord(playing: false, waiting: true)
-                .frame(width: 56, height: 56)
+                .frame(width: Look.Measures.shareCardRecord, height: Look.Measures.shareCardRecord)
             Spacer(minLength: 0)
             closeButton
         }
-        .padding(EdgeInsets(top: 20, leading: 22, bottom: 20, trailing: 20))
+        .padding(EdgeInsets(
+            top: Look.Measures.shareCardPaddingTop,
+            leading: Look.Measures.shareCardPaddingLeading,
+            bottom: Look.Measures.shareCardPaddingBottom,
+            trailing: Look.Measures.shareCardPaddingTrailing
+        ))
     }
 
     private var closeButton: some View {
         Button(action: close) {
             Image(systemName: "xmark")
-                .scaledFont(size: 14, weight: .bold, relativeTo: .body)
-                .foregroundStyle(.primary)
-                .frame(minWidth: 44, minHeight: 44)
-                .background(Color.primary.opacity(0.08), in: Circle())
+                .scaledFont(size: Look.Measures.shareCardCloseGlyph, weight: .bold, relativeTo: .body)
+                .foregroundStyle(Look.Colours.fg)
+                .frame(minWidth: Look.Measures.shareCardClose, minHeight: Look.Measures.shareCardClose)
+                .background(Look.Colours.shareCardClose, in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(Texts.close))
@@ -185,38 +188,48 @@ private struct Waiting: View {
     }
 }
 
+/// A refusal's reason, if it has one: no answer shows Try again alone. A screen reader is told how the wait ended by
+/// `ShareCard.told`, or the reason as it shows for Open in boppin's card.
 private struct RefusedOnTheCard: View {
-    let said: String
+    let said: String?
     let canTryAgain: Bool
     let tryAgain: () -> Void
     let close: () -> Void
+    var announced = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(said)
-                .scaledFont(size: 17, relativeTo: .body)
-                .fixedSize(horizontal: false, vertical: true)
-                .onAppear { AccessibilityNotification.Announcement(said).post() }
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: Look.Measures.shareCardRefusedGap) {
+            if let said {
+                Text(said)
+                    .scaledFont(size: Look.Measures.shareCardText, relativeTo: .body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .onAppear { if announced { AccessibilityNotification.Announcement(said).post() } }
+            }
+            HStack(spacing: Look.Measures.shareCardButtonsGap) {
                 if canTryAgain {
                     Button(action: tryAgain) {
                         Text(Texts.tryAgain)
-                            .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .foregroundStyle(Color(uiColor: .systemBackground))
-                            .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))
+                            .scaledFont(size: Look.Measures.shareCardButtonText, weight: .medium, relativeTo: .subheadline)
+                            .frame(maxWidth: .infinity, minHeight: Look.Measures.tryAgain)
+                            .foregroundStyle(Look.Colours.bg)
+                            .background(Look.Colours.fg, in: RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
                     }
                 }
                 Button(action: close) {
                     Text(Texts.close)
-                        .scaledFont(size: 15, weight: .medium, relativeTo: .subheadline)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.28)))
+                        .scaledFont(size: Look.Measures.shareCardButtonText, weight: .medium, relativeTo: .subheadline)
+                        .frame(maxWidth: .infinity, minHeight: Look.Measures.tryAgain)
+                        .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.shareCardCloseEdge))
                 }
-                .foregroundStyle(.primary)
+                .foregroundStyle(Look.Colours.fg)
             }
         }
-        .padding(EdgeInsets(top: 26, leading: 22, bottom: 22, trailing: 22))
+        .padding(EdgeInsets(
+            top: Look.Measures.shareCardRefusedPaddingTop,
+            leading: Look.Measures.shareCardRefusedPadding,
+            bottom: Look.Measures.shareCardRefusedPadding,
+            trailing: Look.Measures.shareCardRefusedPadding
+        ))
     }
 }
 #endif

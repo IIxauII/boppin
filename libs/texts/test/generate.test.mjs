@@ -21,7 +21,9 @@ async function files(en, de) {
     from,
     to: join(from, "generated"),
     stringCatalog: join(from, "Localizable.xcstrings"),
+    iosRefusals: join(from, "RefusalTexts.swift"),
     androidResources: join(from, "androidResources"),
+    androidRefusals: join(from, "RefusalTexts.kt"),
     appStore: join(from, "appStore"),
     googlePlay: join(from, "googlePlay"),
     iosShareLink: join(from, "iosShareLink"),
@@ -35,7 +37,9 @@ async function output() {
   const paths = {
     to: join(root, "generated"),
     stringCatalog: join(root, "Localizable.xcstrings"),
+    iosRefusals: join(root, "RefusalTexts.swift"),
     androidResources: join(root, "androidResources"),
+    androidRefusals: join(root, "RefusalTexts.kt"),
     appStore: join(root, "appStore"),
     googlePlay: join(root, "googlePlay"),
     iosShareLink: join(root, "iosShareLink"),
@@ -51,7 +55,7 @@ function pair(en, de) {
 }
 
 describe("generate", () => {
-  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog for iOS, string resources for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
+  it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
     expect(await written(root)).toEqual(await written(EXPECTED));
@@ -64,6 +68,7 @@ describe("generate", () => {
     expect(await changed()).toEqual([]);
     await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
     await writeFile(paths.stringCatalog, "{}\n");
+    await writeFile(paths.iosRefusals, "");
     await writeFile(join(root, "generated/android.ts"), "");
     await writeFile(join(root, "appStore/en-US/subtitle.txt"), "Every song, one link\n");
     await writeFile(join(root, "appStore/en-US/name.txt"), "boppin music");
@@ -72,6 +77,7 @@ describe("generate", () => {
     await writeFile(join(root, "iosOpen/en.lproj/InfoPlist.strings"), '"CFBundleDisplayName" = "Open";\n');
     expect(await changed()).toEqual([
       "Localizable.xcstrings",
+      "RefusalTexts.swift",
       "androidResources/values-de/strings.xml",
       "appStore/en-US/name.txt",
       "appStore/en-US/subtitle.txt",
@@ -117,6 +123,24 @@ describe("generate", () => {
     await writeFile(strings, "<resources />\n");
     expect((await generate(texts)).changed).toContain(strings);
     await expect(readFile(strings)).rejects.toThrow();
+  });
+
+  it("removes each app's table of refusals once no refusal names its app", async () => {
+    const texts = await files({ gone: { builds: ["worker", "ios"], refusal: true, text: "Gone" } }, { gone: { builds: ["worker", "ios"], refusal: true, text: "Weg" } });
+    await writeFile(texts.androidRefusals, "");
+    expect((await generate(texts)).changed).toEqual(expect.arrayContaining([texts.androidRefusals, texts.iosRefusals]));
+    await expect(readFile(texts.androidRefusals)).rejects.toThrow();
+    expect(await readFile(texts.iosRefusals, "utf8")).toContain('"gone": [],');
+    await generate(await files({ gone: { builds: ["worker", "ios"], text: "Gone" } }, { gone: { builds: ["worker", "ios"], text: "Weg" } }).then((other) => ({ ...other, iosRefusals: texts.iosRefusals })));
+    await expect(readFile(texts.iosRefusals)).rejects.toThrow();
+  });
+
+  it("fails on a refusal marked in one language only, or marked other than true", async () => {
+    const home = (entry) => ({ home: { builds: ["ios"], text: "Home", ...entry } });
+    await expect(generate(await files(home({ refusal: true }), home({})))).rejects.toThrow("home: a refusal in en.json only");
+    await expect(generate(await files(home({ refusal: false }), home({ refusal: false })))).rejects.toThrow(
+      'home: not { "builds": [...], "text": "..." } in en.json, with an optional "refusal": true',
+    );
   });
 
   it("orders the String Catalog's texts as Xcode does: case ignored, digits by number", async () => {
@@ -218,7 +242,7 @@ describe("generate", () => {
     await expect(generate(await files(home([]), home([])))).rejects.toThrow("home: names no build in en.json");
     await expect(generate(await files(home(["website"]), home(["worker"])))).rejects.toThrow("home: en.json and de.json name other builds");
     await expect(generate(await files(home(["website"], "{ Home"), home(["website"])))).rejects.toThrow("home: a { or } in en.json that isn't a value");
-    await expect(generate(await files(home(["website"]), { home: "Startseite" }))).rejects.toThrow('home: not { "builds": [...], "text": "..." } in de.json');
+    await expect(generate(await files(home(["website"]), { home: "Startseite" }))).rejects.toThrow('home: not { "builds": [...], "text": "..." } in de.json, with an optional "refusal": true');
     await expect(generate(await files({ "not-found": { builds: ["website"], text: "Gone" } }, { "not-found": { builds: ["website"], text: "Weg" } }))).rejects.toThrow(
       "not-found: a name of letters and digits, starting with a lowercase letter",
     );

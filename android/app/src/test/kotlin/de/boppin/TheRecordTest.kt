@@ -3,15 +3,23 @@ package de.boppin
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
@@ -48,7 +56,7 @@ internal class HeldAnswers {
         PasteBox(
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { CompletableDeferred<PasteOutcome>().also { answers += it }.await() },
-            liveBop = { emptyFlow() },
+            liveBop = { _, _ -> emptyFlow() },
         )
 
     fun answer(path: String) = answers.last().complete(Answers.paste(path))
@@ -125,6 +133,29 @@ class TheRecordTest {
         val landed = record
         assertNear(expected.copy(right = expected.left + side * 0.94f, bottom = expected.top + side * 0.94f), landed, "the record")
         compose.onNodeWithTag("paste-box").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePasteBoxStaysGreyedAndTakesNoFocusFromTheBopsComingUntilTheBopPageCoversIt() {
+        show()
+        paste()
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { held.answer("bop/answers/saved/v1/bops/new-song.json") }
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("the bop came", box.state.value is PasteBox.State.Made)
+
+        val pasteBox = compose.onNodeWithTag("paste-box")
+        pasteBox.performTouchInput { click() }
+        compose.mainClock.advanceTimeByFrame()
+        pasteBox.assert(!isFocused()).assertIsNotEnabled().assert(hasText(LINK))
+        val drawn = mutableListOf<TextLayoutResult>()
+        pasteBox.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(drawn) }
+        assertEquals(Look.Colours.light.muted, drawn.single().layoutInput.style.color)
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        pasteBox.assertDoesNotExist()
     }
 
     @Test
@@ -243,7 +274,7 @@ class TheFlyingRecordTest {
 
     @Test
     fun theRecordSaysTheWaitOnceItHasArrivedAndStaysPutWhileItSaysIt() {
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
         // The record turns for ever: the test's clock moves only when told.
         compose.mainClock.autoAdvance = false
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }

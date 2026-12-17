@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "A bop and its links, the Live links a bop page is sent, share IDs, and the bop page's rule cases.",
+  "description": "A bop and its links, the Live links a bop page is sent, share IDs, the boppin link addresses and their writer, and the bop page's rule cases.",
   "exports": {
     ".": "./src/index.ts",
     "./cases/*": "./cases/*"
@@ -16,9 +16,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@boppin/catalog": "workspace:*"
+    "@boppin/catalog": "workspace:*",
+    "@boppin/look": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "@vitest/coverage-istanbul": "^4.1.12",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",

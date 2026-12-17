@@ -2,13 +2,10 @@ package de.boppin
 
 import android.app.Application
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,16 +17,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -42,15 +36,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,56 +65,95 @@ import kotlinx.coroutines.launch
  * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
  * activity as the Paste box does.
  */
-class SettingsModel(application: Application) : AndroidViewModel(application) {
+class SettingsModel(application: Application, askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps) :
+    AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
+    val musicApps = MusicAppsList(viewModelScope, saved, askMusicApps)
     val firstOpen = FirstOpen(application, saved)
-    val musicApps = MusicAppsList(viewModelScope, BoppinApi(BuildConfig.API_BASE)::musicApps)
 }
 
-/** The Worker's music apps for the picker, read once it opens and again on Try again. */
-class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend () -> MusicAppsOutcome) {
+/**
+ * The Worker's music apps for Settings and the first open's slide 2, read anew each time Settings opens and again on
+ * Try again (`../libs/catalog/cases/music-app-list.json`). `saved` is told each list read: it counts only while the list
+ * holds it.
+ */
+class MusicAppsList(private val scope: CoroutineScope, private val saved: SavedMusicApp, private val ask: suspend () -> MusicAppsOutcome) {
     private val current = MutableStateFlow<MusicAppsOutcome?>(null)
     private var asking: Job? = null
 
     /** Null while they are being read. */
     val listed: StateFlow<MusicAppsOutcome?> = current.asStateFlow()
 
+    /** For a screen that comes back, as after a turn of the phone: a read under way goes on. */
     fun loadOnce() {
-        if (current.value == null) load()
+        if (current.value == null && asking?.isActive != true) load()
     }
 
+    /** In place of a read under way, whose answer is dropped. */
     fun load() {
-        if (asking?.isActive == true) return
+        asking?.cancel()
         current.value = null
-        asking = scope.launch { current.value = ask() }
+        asking =
+            scope.launch {
+                val outcome = ask()
+                if (outcome is MusicAppsOutcome.Listed) saved.listed(outcome.musicApps)
+                current.value = outcome
+            }
     }
 }
+
+/** What Settings shows of the list (`../libs/catalog/cases/music-app-list.json`). */
+enum class ListShown { BeingRead, TheList, TheReason, Nothing }
+
+/** With no answer only Try again shows, with no sentence. */
+fun MusicAppsOutcome?.shown(): ListShown =
+    when (this) {
+        null -> ListShown.BeingRead
+        is MusicAppsOutcome.Listed -> ListShown.TheList
+        is MusicAppsOutcome.Refused -> if (refusal.isNoAnswer) ListShown.Nothing else ListShown.TheReason
+    }
+
+/** Only where trying again can help. */
+val MusicAppsOutcome?.offersTryAgain: Boolean
+    get() = this is MusicAppsOutcome.Refused && refusal.canRetry
 
 /**
  * Where boppin links open, and everything else in one place. Links out open in the browser, never in a browser inside
  * the boppin app.
  */
 @Composable
-fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShare: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { musicApps.loadOnce() }
+    var howToShare by rememberSaveable { mutableStateOf(false) }
+    // Read anew as Settings opens, not again as the phone turns.
+    var read by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (read) musicApps.loadOnce() else musicApps.load()
+        read = true
+    }
     if (picking) {
         MusicAppPicker(saved, musicApps, onBack = { picking = false })
+        return
+    }
+    // Held by Settings, so coming back from it isn't Settings opening again, which would read the list again.
+    if (howToShare) {
+        HowToShareAlone(done = { howToShare = false })
         return
     }
     BackHandler(onBack = onBack)
     val context = LocalContext.current
     val chosen by saved.musicApp.collectAsState()
+    val muted = Look.Colours.current.muted
     SettingsPage(stringResource(R.string.settings), onBack, titleShown = false) {
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
-            Text(chosen?.name ?: stringResource(R.string.askEachTime), color = BoppinColors.muted, fontSize = 17.sp)
+            Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
         }
-        HorizontalDivider(thickness = 1.dp, color = BoppinColors.line)
-        SettingsRow(stringResource(R.string.howToShare), onClick = openHowToShare) {}
+        HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
+        SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
         SettingsRow(stringResource(R.string.version), onClick = null) {
-            Text(BuildConfig.VERSION_NAME, color = BoppinColors.muted, fontSize = 17.sp)
+            Text(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = muted, fontSize = 17.sp)
         }
     }
 }
@@ -131,8 +167,9 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
     BackHandler(onBack = onBack)
     val chosen by saved.musicApp.collectAsState()
     val listed by musicApps.listed.collectAsState()
+    val name = stringResource(R.string.musicAppsListLabel)
     SettingsPage(stringResource(R.string.changeMenuLabel), onBack) {
-        Column(Modifier.selectableGroup()) {
+        Column(Modifier.selectableGroup().semantics { contentDescription = name }) {
             Choice(chosen == null, onChoose = {
                 saved.clear()
                 onBack()
@@ -150,21 +187,19 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
                             Text(musicApp.name, fontSize = 17.sp)
                         }
                     }
-                is MusicAppsOutcome.Refused -> MusicAppsRefused(outcome.refusal, tryAgain = musicApps::load)
+                is MusicAppsOutcome.Refused ->
+                    MusicAppsRefused(outcome.refusal, saysWhy = outcome.shown() == ListShown.TheReason, tryAgain = if (outcome.offersTryAgain) musicApps::load else null)
                 null ->
                     Box(Modifier.fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
                     }
             }
         }
-        Text(
-            stringResource(R.string.savedMusicAppKept),
-            color = BoppinColors.muted,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        )
     }
 }
+
+/** The release's version and its build (`../libs/catalog/cases/version.json`). */
+internal fun versionShown(version: String, build: Int): String = "$version ($build)"
 
 /** A row of the picker, with the system's radio button, which TalkBack reads as selected or not. */
 @Composable
@@ -174,7 +209,8 @@ private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable (
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onChoose)
+                .tappableRow(RectangleShape, role = Role.RadioButton, onClick = onChoose)
+                .semantics { this.selected = selected }
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -183,39 +219,34 @@ private fun Choice(selected: Boolean, onChoose: () -> Unit, label: @Composable (
         RadioButton(
             selected = selected,
             onClick = null,
-            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onBackground, unselectedColor = BoppinColors.lineStrong),
+            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.onBackground, unselectedColor = Look.Colours.current.lineStrong),
         )
     }
 }
 
-/** What the refusal says in place of the list, with Try again only where trying again can help. */
+/** In place of the list after a refusal: its reason unless there was no answer, and Try again where trying again can help. */
 @Composable
-private fun MusicAppsRefused(refusal: Refusal, tryAgain: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(Texts.says(refusal, LocalResources.current), fontSize = 15.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        if (refusal.canRetry) {
-            OutlinedButton(
-                onClick = tryAgain,
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, BoppinColors.lineStrong),
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(R.string.tryAgain), color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
+private fun MusicAppsRefused(refusal: Refusal, saysWhy: Boolean, tryAgain: (() -> Unit)?) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = Look.Measures.notePaddingVertical),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap),
+    ) {
+        if (saysWhy) {
+            Text(Texts.says(refusal, LocalResources.current), fontSize = Look.Measures.noteText, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
+        if (tryAgain != null) TryAgainButton(tryAgain)
     }
 }
 
 /**
  * A page of Settings: back on top, beside the title where it is shown, then its rows, as wide as a phone's at most. A
  * page whose title isn't shown, as the one behind the Settings button, keeps it as its pane title, which TalkBack
- * announces as it opens.
+ * announces as it opens. It draws no ground of its own: the paper grain behind every screen shows through.
  */
 @Composable
 private fun SettingsPage(title: String, onBack: () -> Unit, titleShown: Boolean = true, rows: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().then(if (titleShown) Modifier else Modifier.semantics { paneTitle = title })) {
+        Column(Modifier.widthIn(max = Look.Measures.column).fillMaxWidth().then(if (titleShown) Modifier else Modifier.semantics { paneTitle = title })) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back), tint = MaterialTheme.colorScheme.onBackground)
@@ -237,7 +268,7 @@ private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable 
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .then(if (onClick != null) Modifier.tappableRow(RectangleShape, onClick = onClick) else Modifier)
                 .semantics(mergeDescendants = true) {}
                 .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -251,6 +282,6 @@ private fun SettingsRow(label: String, onClick: (() -> Unit)?, end: @Composable 
 @Composable
 private fun LinkOutRow(label: String, open: () -> Unit) {
     SettingsRow(label, onClick = open) {
-        Icon(painterResource(R.drawable.ic_open), contentDescription = null, tint = BoppinColors.muted, modifier = Modifier.size(18.dp))
+        Icon(painterResource(R.drawable.ic_open), contentDescription = null, tint = Look.Colours.current.muted, modifier = Modifier.size(Look.Measures.endMark))
     }
 }

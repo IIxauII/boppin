@@ -69,8 +69,8 @@ class ShareEntryScreensTest {
 
     /**
      * The record turning and Close, and no words: the record tells a screen reader the wait. The stand-in holds the
-     * answer 20 s, so the picture is taken well before the give-up at 15 s. Close then ends the Share entry, and the
-     * music app is back, here the screen the test started from: nothing of boppin's stays open.
+     * answer 20 s, so the picture is taken well before the give-up ([Wait.GIVE_UP]). Close then ends the Share entry,
+     * and the music app is back, here the screen the test started from: nothing of boppin's stays open.
      */
     @Test
     @LargestText

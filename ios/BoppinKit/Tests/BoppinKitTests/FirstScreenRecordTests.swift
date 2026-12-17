@@ -121,7 +121,7 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(state: PasteBox.S
     #expect(RecordMotion.curve(1) == 1)
     let values = stride(from: 0.0, through: 1, by: 0.01).map(RecordMotion.curve)
     #expect(zip(values, values.dropFirst()).allSatisfy { $0 <= $1 })
-    // cubic-bezier(.2,.8,.2,1) is most of the way there by half time.
+    // The curve is most of the way there by half time.
     #expect(RecordMotion.curve(0.5) > 0.9)
 }
 

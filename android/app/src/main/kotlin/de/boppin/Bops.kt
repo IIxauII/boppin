@@ -81,15 +81,19 @@ internal fun pasteOutcome(body: String): PasteOutcome {
     return PasteOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
 }
 
+/**
+ * One link or cover that doesn't read costs that link or cover alone (`../libs/bop/cases/reading-a-bop.json`): a newer
+ * Worker's change to one music app shouldn't hide the song.
+ */
 private fun bop(json: JsonObject): Bop? {
-    val musicApps = (json["musicApps"] as? JsonArray)?.map { (it as? JsonObject)?.let(::musicAppLink) ?: return null } ?: return null
+    val musicApps = (json["musicApps"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::musicAppLink) } ?: return null
     return Bop(
         id = json.text("id") ?: return null,
         shortLink = json.text("shortLink") ?: return null,
         title = json.text("title") ?: return null,
         artist = json.text("artist") ?: return null,
         album = (json.nullableText("album") ?: return null).text,
-        cover = (json.nullableText("cover") ?: return null).text,
+        cover = json.text("cover"),
         shown = (json["shown"] as? JsonPrimitive)?.takeUnless { it.isString }?.intOrNull ?: return null,
         musicApps = musicApps,
     )

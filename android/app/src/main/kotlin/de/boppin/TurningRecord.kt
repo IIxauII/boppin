@@ -5,7 +5,6 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -97,7 +95,7 @@ fun TurningRecord(
             }
         }
     }
-    val dark = isSystemInDarkTheme()
+    val colours = Look.Colours.current
     Spacer(
         modifier
             // Before the tap, so it clears the tap's semantics too: the tap that sets the record turning is play, and
@@ -120,8 +118,13 @@ fun TurningRecord(
                 val r = diameter / 2
                 val middle = Offset(size.width / 2, size.height / 2)
                 val dp = density
-                val groove = Color.White.copy(alpha = if (dark) 0.08f else 0.07f)
-                val grooves = generateSequence(0f) { it + 3 * dp }.takeWhile { it < r }.filter { radius -> grooveBands.any { (radius / r).toDouble() in it } }.toList()
+                val groove = colours.groove
+                val grooveEvery = Look.Record.grooveEvery.toPx()
+                val grooves =
+                    generateSequence(0f) { it + grooveEvery }
+                        .takeWhile { it < r }
+                        .filter { radius -> Look.Record.grooveBands.any { radius / r in it.from..it.to } }
+                        .toList()
                 // The dust lies as boppin.de places it on a record of this size in CSS pixels, which are dp here.
                 val dust = Dust(diameter / dp.toDouble())
                 val scratch =
@@ -136,48 +139,63 @@ fun TurningRecord(
                 val ring =
                     Path().apply {
                         fillType = PathFillType.EvenOdd
-                        addOval(Rect(middle, r * 0.955f))
-                        addOval(Rect(middle, r * 0.38f))
+                        addOval(Rect(middle, r * Look.Record.sheenRing.to))
+                        addOval(Rect(middle, r * Look.Record.sheenRing.from))
                     }
-                val sheenBrush = Brush.sweepGradient(*sheen, center = middle)
-                // The label, drawn in its own 200-unit square as boppin.de's SVG is.
-                val unit = diameter * 0.36f / 200
-                val labelEdge = Path().apply { addOval(Rect(Offset.Zero, 100 * unit)) }
+                val sheenBrush = Brush.sweepGradient(*Look.Record.sheenStops.map { it.at to it.color }.toTypedArray(), center = middle)
+                // The label, drawn in its own square of label units as boppin.de's SVG is.
+                val labelSide = Look.Record.labelUnits.toFloat()
+                val unit = diameter * Look.Record.label / labelSide
+                val labelEdge = Path().apply { addOval(Rect(Offset.Zero, labelSide / 2 * unit)) }
                 // Filling the label, cropped as the sleeve crops the cover, never squashed.
                 val cover =
                     label?.let {
                         val intrinsic = it.intrinsicSize
                         val known = intrinsic.isSpecified && intrinsic.width > 0 && intrinsic.height > 0
-                        val scale = if (known) 200 * unit / min(intrinsic.width, intrinsic.height) else 1f
-                        if (known) Size(intrinsic.width * scale, intrinsic.height * scale) else Size(200 * unit, 200 * unit)
+                        val scale = if (known) labelSide * unit / min(intrinsic.width, intrinsic.height) else 1f
+                        if (known) Size(intrinsic.width * scale, intrinsic.height * scale) else Size(labelSide * unit, labelSide * unit)
                     }
                 onDrawBehind {
-                    drawCircle(BoppinColors.vinyl, r, center)
-                    for (radius in grooves) drawCircle(groove, radius + dp / 2, center, style = Stroke(dp))
+                    drawCircle(colours.vinyl, r, center)
+                    val grooveWidth = Look.Record.grooveWidth.toPx()
+                    for (radius in grooves) drawCircle(groove, radius + grooveWidth / 2, center, style = Stroke(grooveWidth))
                     translate(center.x, center.y) {
                         rotate(degrees, pivot = Offset.Zero) {
-                            drawPath(scratch, Color.White.copy(alpha = 0.12f), style = Stroke(0.5f * dp))
+                            drawPath(scratch, colours.dust.copy(alpha = Look.Record.scratchOpacity.toFloat()), style = Stroke(Look.Record.scratchWidth.toPx()))
                             for (speck in dust.specks) {
-                                drawCircle(Color.White.copy(alpha = speck.opacity.toFloat()), speck.radius.toFloat() * dp, Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp))
+                                drawCircle(colours.dust.copy(alpha = speck.opacity.toFloat()), speck.radius.toFloat() * dp, Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp))
                             }
-                            drawCircle(Color.White, 100 * unit, Offset.Zero)
+                            drawCircle(colours.label, labelSide / 2 * unit, Offset.Zero)
                             if (label != null && cover != null) {
                                 clipPath(labelEdge) {
                                     translate(-cover.width / 2, -cover.height / 2) { with(label) { draw(cover) } }
                                 }
                             } else {
-                                drawCircle(BoppinColors.vinyl.copy(alpha = 0.25f), 84 * unit, Offset.Zero, style = Stroke(unit))
-                                drawLine(BoppinColors.vinyl, Offset(0f, -70 * unit), Offset(0f, -36 * unit), strokeWidth = 2 * unit, cap = StrokeCap.Round)
+                                drawCircle(
+                                    colours.labelInk.copy(alpha = Look.Record.labelRingOpacity.toFloat()),
+                                    Look.Record.labelRing.toFloat() * unit,
+                                    Offset.Zero,
+                                    style = Stroke(Look.Record.labelRingStroke.toFloat() * unit),
+                                )
+                                drawLine(
+                                    colours.labelInk,
+                                    Offset(0f, -Look.Record.labelLineFrom.toFloat() * unit),
+                                    Offset(0f, -Look.Record.labelLineTo.toFloat() * unit),
+                                    strokeWidth = Look.Record.labelLineStroke.toFloat() * unit,
+                                    cap = StrokeCap.Round,
+                                )
                             }
                         }
                     }
                     // Colour dodge needs Android 10; drawn plainly before it, the sheen would be grey bands.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         // CSS's conic gradient starts at the top; Compose's sweep at the right.
-                        rotate(-35f - 90f, pivot = center) { drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge) }
+                        rotate(Look.Record.sheenStart - 90f, pivot = center) { drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge) }
                     }
-                    drawCircle(BoppinColors.vinyl, diameter * 0.014f, center)
-                    if (dark) drawCircle(Color.White.copy(alpha = 0.2f), r - dp / 2, center, style = Stroke(dp))
+                    drawCircle(colours.vinyl, diameter * Look.Record.spindle / 2, center)
+                    // Clear in light: a ring in dark alone.
+                    val rim = Look.Record.rim.toPx()
+                    drawCircle(colours.rim, r - rim / 2, center, style = Stroke(rim))
                 }
             },
     )
@@ -186,16 +204,3 @@ fun TurningRecord(
 /** Animations switched off in the system's settings, which the boppin app takes as Reduce Motion (#305). */
 internal fun animationsOff(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-
-/** Where the grooves show, as fractions of the radius; the vinyl between them is plain. */
-private val grooveBands = listOf(0.424..0.61, 0.627..0.79, 0.804..0.955)
-
-private val sheen =
-    arrayOf(
-        0.02f to Color.Transparent,
-        0.08f to Color(0xFFAAAAAA),
-        0.15f to Color.Transparent,
-        0.49f to Color.Transparent,
-        0.58f to Color(0xFF969696),
-        0.66f to Color.Transparent,
-    )

@@ -9,8 +9,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,8 +34,9 @@ class SettingsScreenTest {
     private val app = RuntimeEnvironment.getApplication()
 
     private fun settings() {
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { MusicAppsOutcome.Refused(Refusal.noConnection) }
-        compose.setContent { BoppinTheme { SettingsScreen(SavedMusicApp(app), musicApps, openHowToShare = {}, onBack = {}) } }
+        val saved = SavedMusicApp(app)
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { MusicAppsOutcome.Refused(Refusal.noConnection) }
+        compose.setContent { BoppinTheme { SettingsScreen(saved, musicApps, onBack = {}) } }
     }
 
     private fun paneTitled(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)
@@ -56,5 +62,37 @@ class SettingsScreenTest {
         compose.onNodeWithText("Open links in").performClick()
         compose.onNode(hasText("Open links in") and isHeading()).assertIsDisplayed()
         compose.onNode(paneTitled("Settings")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theVersionShowsWithItsBuildNumber() {
+        settings()
+        compose.onNodeWithText(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theVersionIsShownAsTheRuleCasesSay() {
+        val cases = RuleCases.android("catalog/cases/version.json")
+        assertTrue(cases.size >= 2)
+        for (case in cases) {
+            val shown = versionShown(case.getValue("version").jsonPrimitive.content, case.getValue("build").jsonPrimitive.int)
+            assertEquals(case.getValue("shows").jsonPrimitive.content, shown)
+        }
+    }
+
+    /** `../libs/catalog/cases/music-app-list.json`: with no answer, Try again alone, with no sentence. */
+    @Test
+    fun withNoAnswerTheListShowsTryAgainAlone() {
+        settings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+        compose.onNode(hasText("No connection", substring = true)).assertDoesNotExist()
+    }
+
+    @Test
+    fun theListOfMusicAppsHasANameForAScreenReader() {
+        settings()
+        compose.onNodeWithText("Open links in").performClick()
+        compose.onNodeWithContentDescription("Music apps").assertExists()
     }
 }

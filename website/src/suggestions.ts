@@ -1,7 +1,13 @@
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 import { TEXTS, type Language } from "@boppin/texts/website";
-import { html, type SafeHtml } from "./html";
+import { html, trusted, type SafeHtml } from "./html";
 import { SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
+import { coverRetryScript, coverRulesScript } from "./cover-rules";
+import { MEASURES, TIMES } from "./look";
+import { suggestionRulesScript } from "./suggestion-rules";
+
+/** A Suggestion with no cover, or whose cover failed: the drawn record. */
+const DRAWN_COVER = trusted('<span class="song-cover drawn"></span>');
 
 /**
  * The options of the paste box's combobox, which the landing script puts in its listbox. The
@@ -9,7 +15,7 @@ import { SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
  */
 function suggestionRows(rows: readonly SongRow[]): SafeHtml {
   return html`${rows.map((row, i) => html`<li class="song" role="option" id="suggest-${i}" aria-selected="false" data-link="${row.link}">${
-    row.cover === null ? html`<span class="song-cover"></span>` : html`<img class="song-cover" src="${row.cover}" alt="" width="44" height="44" referrerpolicy="no-referrer">`
+    row.cover === null ? DRAWN_COVER : html`<img class="song-cover" src="${row.cover}" alt="" width="${MEASURES.suggestionCover}" height="${MEASURES.suggestionCover}" referrerpolicy="no-referrer">`
   }<span class="song-text"><span class="song-title">${row.title}</span><span class="song-artist">${row.artist}</span>${
     row.album === null ? "" : html`<span class="song-album">${row.album}</span>`
   }</span></li>`)}`;
@@ -52,22 +58,25 @@ export function suggestionsData(language: Language): Record<string, string> {
 /** Goes after the Paste box's script, which it hooks into and whose `convert`, `pageSays`, `pasteBoxRules` and `widePage` it uses. */
 export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste box is a combobox only with this script, and the
 // Suggestions are the only list of songs. Words are never posted: a song search needs this script.
-// A bop is only made from a row the person has seen, so Enter picks the highlighted row only while
-// the rows are for the text now in the box; before that it asks for them. A link that didn't arrive
-// by paste gets one row of its own, picked the same way: a pasted one bops at once.
+// What the panel holds and what is asked for is suggestionRules' (suggestion-rules.ts); this draws it,
+// keeps the rows' markup, and asks.
+${suggestionRulesScript("suggestionRules", "pasteBoxRules")}
+${coverRulesScript("suggestionCovers")}
+${coverRetryScript("tryASuggestionCoverAgain", "suggestionCovers")}
+var suggested = suggestionRules.closed("");
 var pending = { timer: 0, call: null, words: null };
-var NOTES = { finding: pageSays("note-finding"), none: pageSays("note-none"), short: pageSays("note-short"), empty: pageSays("note-empty"), limit: pageSays("note-limit"), down: pageSays("note-down") };
+var NOTES = { songSearchFinding: pageSays("note-finding"), songSearchNone: pageSays("note-none"), songSearchShort: pageSays("note-short"), songSearchEmpty: pageSays("note-empty"), songSearchLimit: pageSays("note-limit"), songSearchDown: pageSays("note-down") };
 var LINK_ROW = ${JSON.stringify(LINK_ROW.value)};
-var LINK_ROW_SAYS = { link: pageSays("link-row"), isrc: pageSays("isrc-row") };
+var DRAWN_COVER = ${JSON.stringify(DRAWN_COVER.value)};
+var LINK_ROW_SAYS = { "link row": pageSays("link-row"), "isrc row": pageSays("isrc-row") };
 
 pasteBoxHooks.setup.push(function (form) { if (form) setupSuggestions(form); });
-pasteBoxHooks.clear.push(clearSuggestions);
+pasteBoxHooks.clear.push(function () { var input = document.getElementById("url"); move(suggestionRules.closed(input ? input.value : "")); });
 pasteBoxHooks.submit.push(submitTyped);
 
 // A note in the panel says why no rows show. It is not an option: the box's status region reads
 // it out, as a live region inside the hidden panel might not be.
 function setupSuggestions(form) {
-  stopAsking();
   var input = form.elements.url;
   var panel = document.createElement("div");
   panel.className = "suggest";
@@ -83,64 +92,81 @@ function setupSuggestions(form) {
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", "suggest");
   input.setAttribute("aria-expanded", "false");
+  suggested = suggestionRules.closed(input.value);
 }
 
 function suggestPanel() { return document.querySelector(".suggest"); }
 function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
 
-function getsLinkRow(text, arrived) {
-  var arrival = pasteBoxRules.onArrival(text, arrived);
-  return arrival === "link row" || arrival === "isrc row";
+function move(next, keystroke) {
+  suggested = next;
+  if (!suggested.pausing || keystroke) clearTimeout(pending.timer);
+  if (suggested.pausing && keystroke) pending.timer = setTimeout(paused, ${TIMES.suggestionsPause});
+  if (pending.call && pending.words !== suggested.asking) {
+    pending.call.abort();
+    pending.call = null;
+    pending.words = null;
+  }
+  draw();
 }
 
-// The panel's data-words are the text its rows are for: the words of a song search, or a link.
-function answered(words) {
-  var panel = suggestPanel();
-  return !!panel && words !== null && panel.getAttribute("data-words") === words;
-}
-function rowsKey(input) { var text = input.value.trim(); return pasteBoxRules.isLink(text) ? text : pasteBoxRules.songsAskedFor(input.value); }
-function rowsFit(input) { return answered(rowsKey(input)) && suggestRows().length > 0; }
-function noneFound(words) { return answered(words) && suggestRows().length === 0; }
-
-function stopAsking() {
-  clearTimeout(pending.timer);
-  if (pending.call) pending.call.abort();
-  pending.call = null;
-  pending.words = null;
+function paused() {
+  var step = suggestionRules.paused(suggested);
+  move(step.suggestions);
+  if (step.ask !== null) askForSuggestions(step.ask);
 }
 
-function noteText() {
-  var note = document.querySelector(".suggest .note");
-  return note && !note.hidden ? note.textContent : "";
-}
-
-function setNote(text, finding) {
-  var panel = suggestPanel();
+// The rows' markup stays while the rules hold songs: they are for the words in data-words.
+function draw() {
+  var panel = suggestPanel(), input = document.getElementById("url");
   if (!panel) return;
-  var note = panel.querySelector(".note");
+  var holds = suggested.holds, list = panel.querySelector("[role=listbox]");
+  if (holds === "link row" || holds === "isrc row") {
+    if (panel.getAttribute("data-words") !== suggested.rowsFor || !panel.querySelector("#suggest-link")) setLinkRow(suggested.rowsFor, holds);
+  } else if (holds !== "songs" && list.firstChild) {
+    list.innerHTML = "";
+    panel.removeAttribute("data-words");
+  }
+  setNote(NOTES[holds] || "", holds === "songSearchFinding");
+  var hasRows = suggestRows().length > 0, open = suggestionRules.shows(suggested) !== "nothing";
+  panel.hidden = !open;
+  input.setAttribute("aria-expanded", open && hasRows ? "true" : "false");
+  if (!open || !hasRows) highlight(null);
+  else if (!panel.querySelector(".on")) highlight(suggestRows()[0]);
+  if (open) reveal(panel, input);
+}
+
+// The same note again while typing is not read out again.
+function setNote(text, finding) {
+  var panel = suggestPanel(), note = panel.querySelector(".note");
   note.textContent = text;
   note.hidden = !text;
   note.classList.toggle("finding", !!finding);
-  // A status region is read out only when its text changes, so the same note again gets a space.
   var status = panel.parentNode.querySelector(".suggest-status");
-  status.textContent = text && status.textContent === text ? text + "\\u00a0" : text;
+  if (status.textContent.trim() !== text) status.textContent = text;
+}
+
+// Enter reads the note out again: a status region is read out only when its text changes, so the same note again gets a space.
+function sayNoteAgain(before) {
+  var text = NOTES[suggestionRules.shows(suggested)];
+  if (!text || before.trim() !== text) return;
+  var status = suggestPanel().parentNode.querySelector(".suggest-status");
+  status.textContent = before === text ? text + "\\u00a0" : text;
 }
 
 function setRows(markup, words) {
   var panel = suggestPanel();
   panel.querySelector("[role=listbox]").innerHTML = markup;
-  if (words === null) panel.removeAttribute("data-words"); else panel.setAttribute("data-words", words);
+  panel.setAttribute("data-words", words);
   highlight(null);
 }
 
 // Also for a bare host and path the server's answer calls a link, which the box itself gives no row.
-function setLinkRow(link) {
-  stopAsking();
+function setLinkRow(link, holds) {
   setRows(LINK_ROW, link);
-  setNote("");
   var row = suggestRows()[0];
   row.setAttribute("data-link", link);
-  row.querySelector(".song-title").textContent = pasteBoxRules.onArrival(link, "typed") === "isrc row" ? LINK_ROW_SAYS.isrc : LINK_ROW_SAYS.link;
+  row.querySelector(".song-title").textContent = LINK_ROW_SAYS[holds];
   row.querySelector(".song-artist").textContent = link;
 }
 
@@ -158,27 +184,6 @@ function highlight(row) {
   var panel = suggestPanel(), shows = panel.getBoundingClientRect(), at = row.getBoundingClientRect();
   if (at.top < shows.top) panel.scrollTop -= shows.top - at.top + 6;
   else if (at.bottom > shows.bottom) panel.scrollTop += at.bottom - shows.bottom + 6;
-}
-
-// Open shows the rows, or the note: the panel never shows empty.
-function showSuggestions(open) {
-  var panel = suggestPanel(), input = document.getElementById("url");
-  if (!panel) return;
-  var hasRows = suggestRows().length > 0;
-  open = open && (hasRows || noteText() !== "");
-  panel.hidden = !open;
-  input.setAttribute("aria-expanded", open && hasRows ? "true" : "false");
-  if (!open || !hasRows) highlight(null);
-  else if (!panel.querySelector(".on")) highlight(suggestRows()[0]);
-  if (open) reveal(panel, input);
-}
-
-function clearSuggestions() {
-  stopAsking();
-  if (!suggestPanel()) return;
-  setRows("", null);
-  setNote("");
-  showSuggestions(false);
 }
 
 // On the wide page, in a window too short for the rows under the box: scroll them up into what still
@@ -201,69 +206,49 @@ if (window.visualViewport) {
   });
 }
 
-// The visitor's limit (429) and Deezer not answering (503) say so. Any other failed call answers
-// as none found: a finding note that never went away would be worse.
+// The visitor's limit (429) and Deezer not answering (503) say so; any other failed call is no answer.
 // Text the server calls a paste gets the link's row.
-var REFUSED = { 429: NOTES.limit, 503: NOTES.down };
-function refusedNote() { var text = noteText(); return text === REFUSED[429] || text === REFUSED[503]; }
+var REFUSED = { 429: "limit", 503: "down" };
 function askForSuggestions(words) {
   var call = new AbortController();
   pending.call = call;
   pending.words = words;
   fetch(${JSON.stringify(SUGGESTION_ROWS_ENDPOINT)}, { method: "POST", body: new URLSearchParams({ q: words }), signal: call.signal })
     .then(function (response) {
-      if (REFUSED[response.status]) return { refused: REFUSED[response.status] };
-      if (!response.ok) return { markup: "", paste: false };
-      return response.text().then(function (markup) { return { markup: markup, paste: response.headers.has(${JSON.stringify(PASTE_HEADER)}) }; });
+      if (REFUSED[response.status]) return { kind: REFUSED[response.status] };
+      if (!response.ok) return { kind: "no answer" };
+      if (response.headers.has(${JSON.stringify(PASTE_HEADER)})) return { kind: "paste" };
+      return response.text().then(function (markup) {
+        var rows = document.createElement("template");
+        rows.innerHTML = markup;
+        return { kind: rows.content.querySelector("[role=option]") ? "songs" : "no songs", markup: markup };
+      });
     })
-    .catch(function () { return { markup: "", paste: false }; })
+    .catch(function () { return { kind: "no answer" }; })
     .then(function (answer) {
       if (pending.call !== call) return;
       pending.call = null;
       pending.words = null;
       if (!suggestPanel()) return;
-      // Not an answer for these words: Enter on them asks again. The same note again while typing
-      // is not read out again.
-      if (answer.refused) {
-        setRows("", null);
-        if (noteText() !== answer.refused) setNote(answer.refused);
-      } else if (answer.paste) setLinkRow(words);
-      else {
-        setRows(answer.markup, words);
-        setNote(suggestRows().length > 0 ? "" : NOTES.none);
-      }
-      showSuggestions(document.activeElement === document.getElementById("url"));
+      var next = suggestionRules.answered(suggested, words, answer.kind);
+      if (next.holds === "songs" && next.rowsFor === words) setRows(answer.markup, words);
+      move(next);
     });
 }
 
-// Enter: it picks the highlighted row, or shows rows or a note, so it never does nothing.
-function submitTyped(form) {
-  var input = form.elements.url, text = input.value.trim(), panel = suggestPanel();
+// Enter picks the highlighted row, or shows rows or a note, or does nothing while a refusal's note shows.
+function submitTyped(form, noteShows) {
+  var input = form.elements.url, panel = suggestPanel();
   if (!panel) return false;
   input.focus();
-  if (rowsFit(input)) {
-    var on = panel.querySelector(".on");
-    if (!panel.hidden && on) pick(on); else showSuggestions(true);
-    return true;
-  }
-  var words = pasteBoxRules.songsAskedFor(input.value);
-  if (getsLinkRow(text, "typed")) {
-    setLinkRow(text);
-  } else if (words === null) {
-    stopAsking();
-    setRows("", null);
-    setNote(text ? NOTES.short : NOTES.empty);
-  } else if (noneFound(words)) {
-    setNote(NOTES.none);
-  } else {
-    setRows("", null);
-    setNote(NOTES.finding, true);
-    if (pending.words !== words) {
-      stopAsking();
-      askForSuggestions(words);
-    }
-  }
-  showSuggestions(true);
+  // The browser may have put text back on back/forward with no input event: nothing shows or is asked for it yet.
+  if (suggested.box !== input.value) suggested = suggestionRules.closed(input.value);
+  var before = form.querySelector(".suggest-status").textContent;
+  var step = suggestionRules.enter(suggested, noteShows);
+  move(step.suggestions);
+  sayNoteAgain(before);
+  if (step.ask !== null) askForSuggestions(step.ask);
+  if (step.picks && panel.querySelector(".on")) pick(panel.querySelector(".on"));
   return true;
 }
 
@@ -271,7 +256,7 @@ function pick(row) {
   var form = document.querySelector("form.convert");
   var link = row.getAttribute("data-link");
   var cover = row.querySelector("img.song-cover");
-  clearSuggestions();
+  move(suggestionRules.closed(form.elements.url.value));
   convert(form, link, cover && cover.getAttribute("src"));
 }
 
@@ -280,30 +265,39 @@ document.addEventListener("click", function (event) {
   if (row) pick(row);
 });
 
-// Keep focus (and a phone's keyboard) in the field when a suggestion is pressed: leaving the box
-// would hide the rows and lose the highlighted one.
+// Keep focus (and a phone's keyboard) in the field when a suggestion is pressed.
 document.addEventListener("mousedown", function (event) {
   if (event.target.closest && event.target.closest(".suggest")) event.preventDefault();
 });
 
-// A note is for the text it was shown for, but the limit's and Deezer's are for the time: they stay
-// until the next answer, which may still be the same. Rows for other words stay until new ones come.
-// A pasted link gets no row: the paste box bops it at once.
-document.addEventListener("input", function (event) {
-  var input = event.target, panel = suggestPanel();
-  if (input.id !== "url" || !panel) return;
-  stopAsking();
-  var text = input.value.trim(), words = pasteBoxRules.songsAskedFor(input.value);
-  if (getsLinkRow(input.value, event.inputType === "insertFromPaste" ? "pasted" : "typed") && !input.form.classList.contains("busy")) {
-    setLinkRow(text);
-    showSuggestions(true);
+// A failed cover with no try left gives its place to the drawn record's own markup; one still to be tried keeps it.
+document.addEventListener("error", function (event) {
+  var cover = event.target;
+  if (!cover.matches || !cover.matches(".suggest img.song-cover")) return;
+  cover.tried = suggestionCovers.failed(cover.tried || suggestionCovers.start("Suggestion", true), performance.now());
+  var drawn = cover.tried.shows === "the drawn record";
+  if (drawn && cover.tried.nextTryAt === null) {
+    var record = document.createElement("template");
+    record.innerHTML = DRAWN_COVER;
+    cover.replaceWith(record.content.firstChild);
     return;
   }
-  if (words === null || input.form.classList.contains("busy")) { clearSuggestions(); return; }
-  if (!refusedNote()) setNote("");
-  if (rowsFit(input)) { showSuggestions(true); return; }
-  showSuggestions(!panel.hidden);
-  pending.timer = setTimeout(function () { askForSuggestions(words); }, 300);
+  cover.classList.toggle("drawn", drawn);
+  tryASuggestionCoverAgain(cover.tried, function (again) {
+    cover.tried = again;
+    cover.src = cover.getAttribute("src");
+  });
+}, true);
+document.addEventListener("load", function (event) {
+  var cover = event.target;
+  if (cover.matches && cover.matches(".suggest img.song-cover")) cover.classList.remove("drawn");
+}, true);
+
+document.addEventListener("input", function (event) {
+  var input = event.target;
+  if (input.id !== "url" || !suggestPanel()) return;
+  if (input.form.classList.contains("busy")) { move(suggestionRules.closed(input.value)); return; }
+  move(suggestionRules.arrived(suggested, input.value, event.inputType === "insertFromPaste" ? "pasted" : "typed"), true);
 });
 
 document.addEventListener("keydown", function (event) {
@@ -313,12 +307,12 @@ document.addEventListener("keydown", function (event) {
   if (!panel) return;
   if (event.key === "Escape" && !panel.hidden) {
     event.preventDefault();
-    showSuggestions(false);
+    move(suggestionRules.escape(suggested));
     return;
   }
   if (rows.length === 0 || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
   event.preventDefault();
-  if (panel.hidden) { if (rowsFit(input)) showSuggestions(true); return; }
+  if (panel.hidden) { move(suggestionRules.focused(suggested)); return; }
   var on = panel.querySelector(".on");
   // The keys follow the screen: on the phone's pick the rows are drawn upward from the box.
   var step = (event.key === "ArrowDown") === widePage.matches ? 1 : -1;
@@ -331,13 +325,7 @@ document.addEventListener("mouseover", function (event) {
   if (row && !row.classList.contains("on")) highlight(row);
 });
 
-// The wait lets a tap that blurred the box on its way still land on its row.
-document.addEventListener("focusout", function (event) {
-  if (event.target.id !== "url") return;
-  setTimeout(function () {
-    if (document.activeElement !== document.getElementById("url")) showSuggestions(false);
-  }, 200);
-});
+// On boppin.de the Suggestions stay open when the box loses the focus: only the clear button and Escape close them.
 document.addEventListener("focusin", function (event) {
-  if (event.target.id === "url" && (rowsFit(event.target) || noteText() !== "")) showSuggestions(true);
+  if (event.target.id === "url") move(suggestionRules.focused(suggested));
 });`;

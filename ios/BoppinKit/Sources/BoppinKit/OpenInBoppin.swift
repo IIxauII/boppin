@@ -3,7 +3,8 @@ import Foundation
 /// Open in boppin: what was shared goes to the boppin app as a `PasteAddress`, with nothing of boppin's shown on the
 /// way and no request of its own. The action waits for iOS's answer before it ends (#254): a yes ends it; a no, no way
 /// to ask, or no answer within `givesUpAfter` has the Share card say "Something went wrong" with Close alone. A yes
-/// means iOS took the address, not that the boppin app is up.
+/// means iOS took the address, not that the boppin app is up. A share it can't take ends it as it ends the Share entry,
+/// with no card, no message and iOS never asked (`../libs/paste/cases/longest-paste.json`).
 @MainActor
 public final class OpenInBoppin {
     public enum State: Equatable, Sendable {
@@ -11,6 +12,8 @@ public final class OpenInBoppin {
         case opening
         /// iOS took the address: the action ends.
         case opened
+        /// Nothing to take was shared: the action ends.
+        case notTaken
         /// The Share card says "Something went wrong" with Close alone.
         case didNotOpen
     }
@@ -47,9 +50,8 @@ public final class OpenInBoppin {
     public func open(_ shared: String, with open: Open) {
         guard !asked else { return }
         asked = true
-        // An empty text, or one over the Worker's limit, the boppin app would discard and open as by itself.
         guard let address = PasteAddress(text: shared) else {
-            state = .didNotOpen
+            state = .notTaken
             return
         }
         let reached = open(address.url) { opened in

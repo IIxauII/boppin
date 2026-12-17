@@ -51,7 +51,7 @@ class AClaimedLinkTest {
         PasteBox(
             this,
             makeBop = { awaitAnswer() },
-            liveBop = { live },
+            liveBop = { _, _ -> live },
             readBop = { id ->
                 read += id
                 awaitAnswer()
@@ -139,22 +139,52 @@ class AClaimedLinkTest {
             box.leftBopPage()
         }
 
-    /** A Receiver who left boppin before their music app's link was found isn't sent there when they come back. */
+    /**
+     * Leaving boppin cancels nothing (`../libs/bop/cases/auto-open.json`): a real link the Bop page takes once the
+     * Receiver came back, within 10 s of the read, is opened. The page takes no Live link while boppin is out of sight
+     * (`LiveLinksTest`), so here it comes when they are back.
+     */
     @Test
-    fun aRealLinkFoundAfterTheReceiverLeftIsNotAutoOpened() =
+    fun aRealLinkTakenAfterTheReceiverCameBackIsStillAutoOpened() =
         runTest {
             val box = pasteBox()
             val opened = autoOpened(box)
             box.open(LINK, DEEZER)
             after(1.seconds)
             answers.single().complete(lookingForDeezer)
-            after(2.seconds)
-            box.leftBoppin()
+            after(6.seconds)
             live.emit(knownBop.bop)
+            runCurrent()
+            assertEquals(listOf(DEEZERS_REAL_LINK), opened)
+            box.leftBopPage()
+        }
+
+    /** A stored link whose read ended while boppin was out of sight, where nothing takes what Auto-open picked. */
+    @Test
+    fun aStoredRealLinkTakenOnComingBackWithin10SecondsIsAutoOpened() =
+        runTest {
+            val box = pasteBox()
+            box.open(LINK, DEEZER)
+            after(1.seconds)
+            answers.single().complete(knownBop)
+            after(8.9.seconds)
+            val opened = autoOpened(box)
+            runCurrent()
+            assertEquals(listOf(DEEZERS_REAL_LINK), opened)
+        }
+
+    @Test
+    fun aStoredRealLinkTakenOnComingBackAt10SecondsOrLaterShowsTheBopPageAlone() =
+        runTest {
+            val box = pasteBox()
+            box.open(LINK, DEEZER)
+            after(1.seconds)
+            answers.single().complete(knownBop)
+            after(9.seconds)
+            val opened = autoOpened(box)
             runCurrent()
             assertEquals(emptyList<String>(), opened)
             assertEquals(knownBop.bop, (box.state.value as PasteBox.State.Made).bop)
-            box.leftBopPage()
         }
 
     @Test
@@ -226,11 +256,11 @@ class AClaimedLinkTest {
         }
 
     @Test
-    fun at15SecondsTheWaitGivesUpWithThePastesWordsAndTryAgain() =
+    fun at10SecondsTheWaitGivesUpWithThePastesWordsAndTryAgain() =
         runTest {
             val box = pasteBox()
             box.open(LINK, DEEZER)
-            after(14.9.seconds)
+            after(Wait.GIVE_UP - 100.milliseconds)
             assertTrue(box.state.value is PasteBox.State.Waiting)
             after(100.milliseconds)
             val refused = box.state.value as PasteBox.State.Refused
@@ -244,7 +274,7 @@ class AClaimedLinkTest {
             val box = pasteBox()
             val opened = autoOpened(box)
             box.open(LINK, DEEZER)
-            after(15.seconds)
+            after(Wait.GIVE_UP)
             answers.single().complete(knownBop)
             after(1.seconds)
             assertTrue(box.state.value is PasteBox.State.Refused)

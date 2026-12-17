@@ -1,5 +1,6 @@
 import BoppinKit
 import Foundation
+import Synchronization
 import Testing
 
 @Test func theMusicAppsAreListedInTheWorkersOrderForTheCountry() async throws {
@@ -49,4 +50,79 @@ import Testing
 @Test func anEndedVersionIsRefusedByItsCode() async throws {
     let listed = try await Answers.api(answering: "paste/answers/by-hand/v1/app-too-old.json").musicApps()
     #expect(listed == .failure(Refusal(code: "appTooOld", canRetry: false)))
+}
+
+private struct ListCase: Decodable {
+    let then: [Step]
+    let shows: String
+    let tryAgain: Bool
+    let reads: Int
+
+    struct Step: Decodable {
+        let comes: String
+    }
+}
+
+/// The Worker's list as the test answers it: each read waits until the test gives its answer.
+private final class HeldReads: Sendable {
+    private let waiting = Mutex<CheckedContinuation<Result<MusicApps, Refusal>, Never>?>(nil)
+
+    var asked: Bool { waiting.withLock { $0 != nil } }
+
+    func read() async -> Result<MusicApps, Refusal> {
+        await withCheckedContinuation { continuation in
+            waiting.withLock { $0 = continuation }
+        }
+    }
+
+    func answer(_ answer: Result<MusicApps, Refusal>) {
+        waiting.withLock { held in
+            held?.resume(returning: answer)
+            held = nil
+        }
+    }
+}
+
+/// A Settings that `opens` is a new screen with a new list in the boppin app; one list stands for them here, as only
+/// what each opening reads and shows is compared.
+@MainActor @Test func settingsReadsTheListOfMusicAppsAsTheRuleCasesSay() async throws {
+    let cases: [ListCase] = try Answers.ruleCases("catalog/cases/music-app-list.json")
+    #expect(cases.count >= 11)
+    let theList = try await Answers.api(answering: "catalog/answers/saved/v1/music-apps/DE.json").musicApps()
+    for rule in cases {
+        let held = HeldReads()
+        let list = MusicAppsList(read: { await held.read() })
+        let saved = SavedMusicApp(defaults: freshDefaults())
+        saved.listed(try theList.get())
+        var reading: [Task<Void, Never>] = []
+        for step in rule.then {
+            switch step.comes {
+            case "opens", "Try again":
+                reading.append(Task { await list.load(telling: saved) })
+                #expect(await eventually { held.asked })
+            case "closes": break
+            case "the list", "no answer", "a refusal":
+                let answer: Result<MusicApps, Refusal> = switch step.comes {
+                case "the list": theList
+                case "no answer": .failure(.noConnection)
+                default: .failure(Refusal(code: "appTooOld", canRetry: false))
+                }
+                held.answer(answer)
+                for task in reading { await task.value }
+                reading = []
+            default: Issue.record("a step no test knows: \(step.comes)")
+            }
+        }
+        let shows = switch list.listed {
+        case nil: "being read"
+        case .success?: "the list"
+        case .failure?: list.reason == nil ? "nothing" : "the reason"
+        }
+        let said = "\(rule.then.map(\.comes))"
+        #expect(shows == rule.shows, "\(said)")
+        #expect(list.canTryAgain == rule.tryAgain, "\(said)")
+        #expect(list.reads == rule.reads, "\(said)")
+        held.answer(.failure(.noConnection))
+        for task in reading { await task.value }
+    }
 }

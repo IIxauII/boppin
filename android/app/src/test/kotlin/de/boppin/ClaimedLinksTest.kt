@@ -4,9 +4,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -20,7 +20,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 /**
  * Which of boppin.de's addresses the boppin app takes, as Android resolves a tap on one and as the app reads it. On
  * Android 14, whose claim Robolectric reads as Android does; Robolectric reads no `uri-relative-filter-group`, so Android
- * 15's claim is pinned here as written, and the UI test `ClaimedLinksTest` sees Android resolve it.
+ * 15's claim is read against the rule cases in `../libs/bop/test/boppin-link-addresses.test.ts`, and the UI test
+ * `ClaimedLinksTest` sees Android resolve it.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -41,28 +42,29 @@ class ClaimedLinksTest {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ"))
     }
 
+    /** What the boppin app makes of an address, and whether Android 14, which takes every query, hands it over. */
     @Test
-    fun theLiveLinksAndTheLinksPageAreLeftToTheBrowser() {
-        for (address in listOf("https://boppin.de/s/Ab3dE9xZ/live", "https://boppin.de/s/Ab3dE9xZ/links")) {
-            assertNull(address, opensIn(address))
-            assertNull(address, ClaimedLink.of(address))
+    fun boppinLinkAddressesFollowTheRuleCases() {
+        val cases = RuleCases.android("bop/cases/boppin-link-addresses.json")
+        assertTrue(cases.size > 20)
+        for (case in cases) {
+            val address = case.getValue("address").jsonPrimitive.content
+            val link = ClaimedLink.of(address)
+            val read =
+                when {
+                    link == null -> "left to the browser"
+                    link.browserOnly -> "opened without Auto-open"
+                    else -> "claimed"
+                }
+            assertEquals(address, case.getValue("is").jsonPrimitive.content, read)
+            assertEquals(address, link?.let { MainActivity::class.java.name }, opensIn(address))
         }
     }
 
     @Test
-    fun boppinDesOtherPagesAndOtherSitesAreLeftToTheBrowser() {
-        for (address in listOf("https://boppin.de/", "https://boppin.de/privacy", "https://boppin.de/s/", "https://boppin.de/s/short", "http://boppin.de/s/Ab3dE9xZ", "https://example.com/s/Ab3dE9xZ")) {
-            assertNull(address, opensIn(address))
-            assertNull(address, ClaimedLink.of(address))
-        }
-    }
-
-    /** Android 14 and lower claim the address whatever its query: the app shows the Bop page, as the browser would. */
-    @Test
-    fun upToAndroid14AnAddressWithItsBrowserMeaningOpensInTheApp() {
+    fun upToAndroid14TheClaimThatTakesEveryQueryIsOn() {
         assertTrue(on("ClaimedLinkTakingEveryQuery"))
         assertFalse(on("ClaimedLinkLeavingAQueryOut"))
-        assertEquals(MainActivity::class.java.name, opensIn("https://boppin.de/s/Ab3dE9xZ?made=1"))
     }
 
     @Test
@@ -92,25 +94,8 @@ class ClaimedLinksTest {
                 val each = (0 until data.length).map { data.item(it) as Element }
                 Triple(group.getAttribute("android:allow"), each.joinToString { it.getAttribute("android:pathPattern") }, each.joinToString("") { it.getAttribute("android:queryAdvancedPattern") })
             }
-        assertEquals(
-            listOf(
-                Triple("false", "/s/........, ", "music-app=.+"),
-                Triple("false", "/s/........, ", "made=.+"),
-                Triple("false", "/s/........, ", "show=.+"),
-                Triple("true", "/s/........", ""),
-            ),
-            written,
-        )
-    }
-
-    @Test
-    fun anAddressWithItsBrowserMeaningIsReadAsBrowserOnly() {
-        for (name in listOf("music-app", "made", "show")) {
-            assertEquals(name, ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?$name=deezer"))
-        }
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made="))
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made"))
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?utm=chat"))
+        val path = "/${BoppinLinkAddresses.BOP_PAGE_FOLDER}/" + ".".repeat(BoppinLinkAddresses.SHARE_ID_LENGTH)
+        assertEquals(BoppinLinkAddresses.BROWSER_MEANING.map { Triple("false", "$path, ", "$it=.+") } + Triple("true", path, ""), written)
     }
 
     /** A query no browser would decode is read as it came, rather than ending the boppin app. */
@@ -119,12 +104,5 @@ class ClaimedLinksTest {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%"))
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?made=%zz"))
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?%=deezer"))
-    }
-
-    /** A name is read decoded, as boppin.de's page reads it. */
-    @Test
-    fun anEscapedNameWithItsBrowserMeaningIsReadAsBrowserOnly() {
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?music%2Dapp=deezer"))
-        assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = true), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?utm=chat&%6Dade=1"))
     }
 }

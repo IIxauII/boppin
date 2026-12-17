@@ -1,8 +1,11 @@
 import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
-import type { BopPageView } from "./saved-music-app";
-import { isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
+import { ASKED_PATH, type BopPageView } from "./saved-music-app";
+import { coverRetryScript, coverRulesScript } from "./cover-rules";
+import { MEASURES } from "./look";
+import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
 import { bopPageRulesScript } from "./bop-page-rules";
+import { saveOfferRulesScript } from "./save-offer-rules";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
@@ -37,24 +40,24 @@ function srOnly(text: string): SafeHtml | "" {
 /**
  * `data-save` is the link the save offer's Yes button takes to save this music app. The accessible name
  * is "Open in Spotify" for a real link and "YouTube Music search" for a search link; the page's
- * script writes the same when it swaps a real link in, which is why the "Saved" tag sits beside
- * the name and not in it.
+ * script writes the same when it swaps a real link in.
  */
-function musicAppButton(link: MusicAppLink, saveUrl: string, saved: boolean, language: Language): SafeHtml {
+function musicAppButton(link: MusicAppLink, saveUrl: string, language: Language): SafeHtml {
   const name = musicAppName(link.musicApp);
   const real = isRealMatch(link.match);
   const [before, after] = aroundName(real ? TEXTS[language].openIn : TEXTS[language].searchIn);
-  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${saved ? html`<span class="tag">${TEXTS[language].savedTag}</span>` : ""}${END}</a>`;
+  return html`<a class="music-app music-app-${link.musicApp}${real ? "" : " is-search"}" href="${link.url}" target="_blank" rel="noopener" data-music-app="${link.musicApp}" data-name="${name}" data-save="${saveUrl}">${musicAppIcon(link.musicApp)}<span class="name">${srOnly(before)}${name}${srOnly(after)}</span>${END}</a>`;
 }
 
-// The record's label is the same cover image, so it costs no second download.
+// The record's label is the same cover image, so it costs no second download. The sleeve draws a record
+// behind its cover, which shows while the cover loads and where it fails (../libs/bop/cases/covers.json).
 function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
   const { recording } = bop;
   const texts = TEXTS[language];
   // Where the click's "Copied" shows (flash() in scripts.ts), read out by screen readers too.
   const copied = trusted('<span class="copied" role="status" data-flash></span>');
   let label: SafeHtml = RECORD_LABEL;
-  let sleeve = html`<div class="art noart"></div>`;
+  let sleeve = html`<div class="art"></div>`;
   if (recording.artworkUrl !== null) {
     const alt = recording.album === null ? texts.coverArtFor({ song: recording.title }) : texts.coverOf({ album: recording.album });
     label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
@@ -81,10 +84,10 @@ function moreMusicApps(links: readonly MusicAppLink[], button: (link: MusicAppLi
 }
 
 const COPY_ICON = trusted(
-  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>',
+  `<svg viewBox="0 0 24 24" width="${MEASURES.roundButtonIcon}" height="${MEASURES.roundButtonIcon}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/></svg>`,
 );
 const SHARE_ICON = trusted(
-  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/></svg>',
+  `<svg viewBox="0 0 24 24" width="${MEASURES.roundButtonIcon}" height="${MEASURES.roundButtonIcon}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M8 7.5l4-4 4 4"/><path d="M7 11.5H6A1.5 1.5 0 0 0 4.5 13v6A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5h-1"/></svg>`,
 );
 
 // Both need the page's script, which unhides them. "Copied" goes in a status region beside Copy.
@@ -100,7 +103,7 @@ function passOn(shortLink: string, headline: string, maker: boolean, language: L
 function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline: string): SafeHtml {
   const { recording } = bop;
   const { savedMusicAppView, language } = context;
-  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), link.musicApp === savedMusicAppView.savedMusicApp, language);
+  const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), language);
   const { shown, more } = inReaderOrder(bop.links, { country: context.country, savedMusicApp: savedMusicAppView.savedMusicApp });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
@@ -125,13 +128,20 @@ export interface BopPageContext {
 }
 
 // The page renders data-live only while a look for its bop runs; bopPageRules says how long it
-// listens. A page coming back from the background asks once for the links instead of reopening the
-// socket: iOS kills it in the background (WebKit bug 308073), and #63 saw that within 12 s.
+// listens. iOS kills a background page's socket, and #63 saw that within 12 s, so a page coming back asks for the
+// links found meanwhile and opens the socket again (../libs/bop/cases/live-links.json). #181 settled 2026-12-17
+// by the owner, for boppin.de and the boppin apps. Without it those links show only on a reload, and a phone's
+// browser is left in the background whenever its music app opens.
 const SCRIPT = pageScript(`
 ${bopPageRulesScript("bopPageRules")}
+${coverRulesScript("coverRules")}
+${coverRetryScript("tryTheCoverAgain", "coverRules")}
 
 function listen(livePath, linksPath, reader, openIn) {
   var listening = true, socket = null, doneAt = null;
+  // A desktop's background tab keeps its socket: a link it sends meanwhile shows at once, and only its
+  // Auto-open waits for the person to come back, even past the end of listening.
+  var leftAt = document.visibilityState === "hidden" ? performance.now() : null, held = [];
   var timer = setTimeout(stop, Math.max(0, bopPageRules.stopsListeningAt(null) - performance.now()));
 
   function buttonOf(musicApp) {
@@ -150,7 +160,12 @@ function listen(livePath, linksPath, reader, openIn) {
     if (openIn[0]) name.prepend(srOnly(openIn[0]));
     if (openIn[1]) name.append(srOnly(openIn[1]));
     button.classList.remove("is-search");
-    if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, performance.now())) location.replace(link.url);
+    var now = performance.now(), takenAt = bopPageRules.takesAt(now, leftAt, null);
+    if (takenAt === null) held.push({ link: link, at: now });
+    else autoOpen(link, takenAt);
+  }
+  function autoOpen(link, takenAt) {
+    if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, takenAt)) location.replace(link.url);
   }
   function srOnly(text) {
     var span = document.createElement("span");
@@ -164,6 +179,9 @@ function listen(livePath, linksPath, reader, openIn) {
   function stop() {
     listening = false;
     clearTimeout(timer);
+    disconnect();
+  }
+  function disconnect() {
     if (!socket) return;
     var open = socket;
     socket = null;
@@ -171,40 +189,74 @@ function listen(livePath, linksPath, reader, openIn) {
     try { open.close(); } catch (error) {}
   }
 
-  // A socket that can't open or drops changes nothing: the links are stored, and a reload shows them.
-  try {
-    socket = new WebSocket(location.origin.replace(/^http/, "ws") + livePath);
-    socket.onmessage = function (event) {
-      var message;
-      try { message = JSON.parse(event.data); } catch (error) { return; }
-      if (!listening || !message) return;
-      var now = performance.now();
-      if (message.type === "done") doneAt = now;
-      apply(message.links, now);
-      if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
-    };
-    socket.onclose = function () { socket = null; };
-  } catch (error) {
-    socket = null;
+  // A socket that can't open or drops changes nothing: the links are stored, and coming back or a reload shows them.
+  function connect() {
+    try {
+      socket = new WebSocket(location.origin.replace(/^http/, "ws") + livePath);
+      socket.onmessage = function (event) {
+        var message;
+        try { message = JSON.parse(event.data); } catch (error) { return; }
+        if (!listening) return;
+        var now = performance.now();
+        if (message && message.type === "done") doneAt = now;
+        apply(bopPageRules.linksIn(message), now);
+        if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
+      };
+      socket.onclose = function () { socket = null; };
+    } catch (error) {
+      socket = null;
+    }
   }
+  connect();
 
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState !== "visible" || !listening) return;
-    var askedAt = performance.now();
+    if (document.visibilityState !== "visible") {
+      leftAt = performance.now();
+      return;
+    }
+    var askedAt = performance.now(), left = leftAt, waiting = held;
+    leftAt = null;
+    held = [];
+    waiting.forEach(function (taken) { autoOpen(taken.link, bopPageRules.takesAt(taken.at, left, askedAt)); });
+    if (!listening) return;
     // A timer held back in the background may not have fired yet.
-    if (askedAt >= bopPageRules.stopsListeningAt(doneAt)) {
+    if (!bopPageRules.asksOnComingBack(askedAt, doneAt)) {
       stop();
       return;
     }
-    // A socket that survived keeps listening; otherwise this answer is the page's last change.
-    if (!socket || socket.readyState !== WebSocket.OPEN) stop();
-    // The answer's links count as sent when they were asked for, while the page still listened.
+    // Also a socket that still says it is open: Safari says so of one it killed, until it tells its close.
+    disconnect();
+    connect();
+    // The new socket's first message holds the same links, but Safari may never connect a socket opened after the
+    // background (WebKit bug 308073, reported for addresses on a local network), where a fetch still works.
     fetch(linksPath, { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (answer) { if (answer) apply(answer.links, askedAt); })
+      .then(function (answer) { if (answer) apply(answer.links, performance.now()); })
       .catch(function () {});
   });
 }
+
+function tryTheCover(cover) {
+  var address = cover.getAttribute("src"), label = document.querySelector("#sleeve img.disc-label");
+  var tried = coverRules.start("sleeve", true);
+  function draw() { cover.classList.toggle("not-there", tried.shows !== "the cover"); }
+  function failed() {
+    tried = coverRules.failed(tried, performance.now());
+    draw();
+    tryTheCoverAgain(tried, function (again) {
+      tried = again;
+      cover.src = address;
+      if (label) label.src = address;
+    });
+  }
+  cover.addEventListener("load", function () { tried = coverRules.loaded(tried); draw(); });
+  cover.addEventListener("error", failed);
+  if (!cover.complete) draw();
+  else if (cover.naturalWidth > 0) cover.dispatchEvent(new Event("load"));
+  else failed();
+}
+var sleeveCover = document.querySelector("#sleeve .art img");
+if (sleeveCover) tryTheCover(sleeveCover);
 
 var pair = document.querySelector(".pass-on");
 if (pair) pair.hidden = false;
@@ -217,28 +269,46 @@ var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
 if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") }, [body.getAttribute("data-open-in-before"), body.getAttribute("data-open-in-after")]);
+// The page holds its question only where it may ask it: never while a music app is saved, or once asked.
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
+${saveOfferRulesScript("saveOfferRules")}
+var offering = saveOfferRules.start(), asking = null;
 
 document.addEventListener("click", function (event) {
   var musicApp = event.target.closest("a.music-app");
   if (musicApp) {
-    if (musicApp.getAttribute("data-music-app") === body.getAttribute("data-saved-music-app")) return;
+    var step = saveOfferRules.opened(offering, musicApp.getAttribute("data-music-app"));
+    offering = step.offer;
+    if (offering.offers === null) return;
     offer.querySelector("[data-save-offer-name]").textContent = musicApp.getAttribute("data-name");
     offer.querySelector("[data-save-offer-yes]").href = musicApp.getAttribute("data-save");
     offer.hidden = false;
+    if (step.writesAsked) {
+      asking = new AbortController();
+      fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true, signal: asking.signal }).catch(function () {});
+    }
     return;
   }
-  if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
+  // Yes writes the same cookie: an answer still on its way would put "asked" over the music app just saved.
+  if (event.target.closest("[data-save-offer-yes]")) asking.abort();
+  if (!event.target.closest("[data-save-offer-no]")) return;
+  offering = saveOfferRules.notNow(offering);
+  offer.hidden = true;
 });`);
+
+/** The song in one line (`@boppin/bop/cases/song-line.json`): the page's title and what Share passes on. */
+export function songLine(title: string, artist: string): string {
+  return artist.length > 0 ? `${title} – ${artist}` : title;
+}
 
 /** Pure, so warm-up can run it. */
 export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const { recording } = bop;
   const { savedMusicAppView, language } = context;
   const texts = TEXTS[language];
-  const shortLink = `${context.origin}/s/${recording.id}`;
-  const headline = recording.artist.length > 0 ? `${recording.title} – ${recording.artist}` : recording.title;
+  const shortLink = `${context.origin}${bopPagePath(recording.id)}`;
+  const headline = songLine(recording.title, recording.artist);
   const [openInBefore, openInAfter] = aroundName(texts.openIn);
   const live: Record<string, string> = context.looking
     ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "", "open-in-before": openInBefore, "open-in-after": openInAfter }
@@ -272,11 +342,15 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
     ${noticeText(savedMusicAppView.notice, language)}
   </div>
 </main>
-<div class="save-offer" role="region" aria-label="${texts.saveOfferLabel}" hidden>
+${
+  savedMusicAppView.asks
+    ? html`<div class="save-offer" role="region" aria-label="${texts.saveOfferLabel}" hidden>
   <p>${saveOfferBefore}<span data-save-offer-name></span>${saveOfferAfter}</p>
   <a class="btn yes" data-save-offer-yes href="/" rel="nofollow">${texts.saveOfferYes}</a>
   <button class="btn no" type="button" data-save-offer-no>${texts.saveOfferNo}</button>
-</div>
+</div>`
+    : ""
+}
 <footer class="foot">
   ${wordmark(language)}
   <a href="/">${texts.shareBopLink}</a>

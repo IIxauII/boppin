@@ -535,23 +535,6 @@
         }
       }
     },
-    "noConnection" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Verbindung. Prüf, ob du online bist, und versuch es noch mal."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No connection. Check that you're online, then try again."
-          }
-        }
-      }
-    },
     "noSuchBop" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -743,6 +726,23 @@
         }
       }
     },
+    "pasteBoxClear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingabe löschen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
     "pasteBoxPlaceholder" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -832,23 +832,6 @@
         }
       }
     },
-    "pasteTooLong" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ist zu lang für einen Songlink."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "That's too long to be a song link."
-          }
-        }
-      }
-    },
     "privacyLink" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -862,23 +845,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy and terms"
-          }
-        }
-      }
-    },
-    "savedMusicAppKept" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bleibt nur auf diesem Gerät. Dein Browser merkt sich seine eigene Wahl."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kept on this device only. Your browser keeps its own choice."
           }
         }
       }

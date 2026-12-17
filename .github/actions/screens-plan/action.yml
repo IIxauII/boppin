@@ -1,0 +1,34 @@
+name: Reuse a run's pictures, or take them
+description: >-
+  The plan job of a boppin app's Screens workflow (tools/plan-screens.ts): its outputs say whether the run takes its
+  own pictures. Reads the job's SHA, the PR branch's commit, checked out. The script fetches the references' commit
+  itself: the repo is public, so without the token.
+inputs:
+  app:
+    description: "ios or android"
+    required: true
+outputs:
+  path:
+    description: "reuse when the comparison takes another run's pictures"
+    value: ${{ steps.plan.outputs.path }}
+  run:
+    description: "The run whose pictures are reused"
+    value: ${{ steps.plan.outputs.run }}
+  commit:
+    description: "The commit the reused pictures are of"
+    value: ${{ steps.plan.outputs.commit }}
+runs:
+  using: composite
+  steps:
+    # Node only: the plan imports nothing installed.
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      with:
+        install_args: node
+
+    - id: plan
+      shell: bash
+      env:
+        APP: ${{ inputs.app }}
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: node tools/plan-screens.ts "${SHA:?}" "$APP" | tee -a "$GITHUB_STEP_SUMMARY"

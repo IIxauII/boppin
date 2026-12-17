@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countJob, type JobCount, tableLines, testRuns } from "../ui-test-failures.ts";
+import { countJob, type JobCount, junitTests, tableLines, testRuns, triedLine } from "../ui-test-failures.ts";
 
 // Lines as a job's log holds them: GitHub's time in front, the workflow's own script repeated in colour.
 const stamped = (lines: string[]) => lines.map((line) => `2026-12-06T20:27:57.0284350Z ${line}`).join("\n");
@@ -87,6 +87,55 @@ describe("a job's log", () => {
 
   it("reads nothing from a log with no test", () => {
     expect(testRuns(stamped(SCRIPT))).toEqual([]);
+  });
+});
+
+describe("an Android job's log", () => {
+  const tried = (test: string, ended: "passed" | "failed" | "skipped", attempt: number, reason = "") =>
+    triedLine({ test: `de.boppin.${test.replace(".", "#")}`, ended, reason }, attempt);
+
+  it("reads each try's line, the second try continuing the test's run", () => {
+    const log = stamped([
+      tried("ScreensTest.thePasteBoxEmpty", "passed", 1),
+      tried("ScreensTest.theBopPage", "failed", 1, "java.lang.AssertionError: the cover didn't load"),
+      tried("ShareFlowTest.theSecondShareSheet", "failed", 1, "the sheet didn't open"),
+      tried("ScreensTest.theSettings", "skipped", 1),
+      tried("ScreensTest.theBopPage", "passed", 2),
+      tried("ShareFlowTest.theSecondShareSheet", "failed", 2, "the sheet didn't open"),
+    ]);
+    expect(testRuns(log)).toEqual([
+      { test: "ScreensTest.thePasteBoxEmpty", outcome: "passed", reasons: [] },
+      { test: "ScreensTest.theBopPage", outcome: "passed-again", reasons: ["java.lang.AssertionError: the cover didn't load"] },
+      { test: "ShareFlowTest.theSecondShareSheet", outcome: "failed", reasons: ["the sheet didn't open", "the sheet didn't open"] },
+      { test: "ScreensTest.theSettings", outcome: "skipped", reasons: [] },
+    ]);
+  });
+});
+
+describe("Gradle's JUnit results", () => {
+  it("name each test by class and method, with how it ended and the first line of a failure", () => {
+    const xml = `<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="Pixel_9(AVD) - 17" tests="4" failures="1" errors="0" skipped="1" time="12.3" hostname="localhost">
+  <properties><property name="device" value="Pixel_9(AVD) - 17" /></properties>
+  <testcase name="thePasteBoxEmpty" classname="de.boppin.ScreensTest" time="3.2" />
+  <testcase name="theBopPage" classname="de.boppin.ScreensTest" time="4.5">
+    <failure>
+java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): &lt;TextContrastCheck&gt; on &quot;Title&quot; &amp; more
+\tat de.boppin.ScreensTest.theBopPage(ScreensTest.kt:120)</failure>
+  </testcase>
+  <testcase name="theSettings" classname="de.boppin.ScreensTest" time="0.0"><skipped /></testcase>
+  <testcase name="aShare" classname="de.boppin.ShareFlowTest" time="1.0"><error message="Process crashed." /></testcase>
+</testsuite>`;
+    expect(junitTests(xml)).toEqual([
+      { test: "de.boppin.ScreensTest#thePasteBoxEmpty", ended: "passed", reason: "" },
+      {
+        test: "de.boppin.ScreensTest#theBopPage",
+        ended: "failed",
+        reason: 'java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): <TextContrastCheck> on "Title" & more',
+      },
+      { test: "de.boppin.ScreensTest#theSettings", ended: "skipped", reason: "" },
+      { test: "de.boppin.ShareFlowTest#aShare", ended: "failed", reason: "Process crashed." },
+    ]);
   });
 });
 

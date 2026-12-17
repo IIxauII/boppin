@@ -68,7 +68,7 @@ function body(view: SettingsView, stores: readonly StoreListing[], language: Lan
   <h1 class="sr-only">${texts.settings}</h1>
   <div class="group">${openLinksIn(view, language)}</div>
   <div class="group">
-    <a class="row" href="/privacy"><span class="name">${texts.privacyTitle}</span>${GOES}</a>
+    <a class="row" href="/privacy"><span class="name">${texts.privacyLink}</span>${GOES}</a>
     <a class="row" href="${SOURCE_CODE}"><span class="name">${texts.sourceCode}</span>${LEAVES}</a>
   </div>
   ${appCard(stores, language)}
@@ -111,7 +111,7 @@ export function settingsPage(request: Request, storeListings: readonly StoreList
       [
         `# ${TEXTS.en.settings}`,
         `${mdText(TEXTS.en.changeMenuLabel)}: ${mdText(view.savedMusicApp === null ? TEXTS.en.askEachTime : musicAppName(view.savedMusicApp))}`,
-        mdLink(TEXTS.en.privacyTitle, `${origin}/privacy`),
+        mdLink(TEXTS.en.privacyLink, `${origin}/privacy`),
         mdLink(TEXTS.en.sourceCode, SOURCE_CODE),
         ...storesMarkdown(storeListings),
       ].join("\n\n"),

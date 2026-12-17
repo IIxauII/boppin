@@ -6,18 +6,17 @@
   required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
   every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
-- **Written by a script, changed at its source, never here:** `fastlane/metadata/` (the texts files), and
-  the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
-  `fastlane/metadata/android/<language>/images/` (the icon script, `mise run //tools:icons`, from the record in
-  `../website/public/favicon.svg` and the wordmark in `../website/src/wordmark.ts`).
+- **Written by a script, changed at its source, never here.** A written source file says so at its head; these can't:
+  - `fastlane/metadata/` (the texts files), and
+    the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
+    `fastlane/metadata/android/<language>/images/` (the icon script, `mise run //tools:icons`, from the record in
+    `../website/public/favicon.svg` and the wordmark in `../website/src/wordmark.ts`).
+  - the paper grain's tile in `app/src/main/res/drawable{,-night}/paper_grain.png` (the look,
+    `mise run //libs/look:write`).
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, JUnit and Robolectric for the unit tests, and Compose's accessibility
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
   library, and no GPL or AGPL code.
-- **Written by a script, changed at its source, never here:** `app/src/main/res/values*/strings.xml`
-  (the texts files).
-- **Written by a script, changed at its source, never here:** the music apps' marks,
-  `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Usage reporting is off in every tool with a switch** (#53). Gradle publishes a Build Scan only
   when asked: never pass `--scan`, and add no Develocity plugin.
 - **UI tests** (`app/src/androidTest/`): a screen added to the boppin app gets a `capture` in
@@ -52,6 +51,8 @@ want to see something, and once on the PR's last commit before it is ready. The 
   the check's class, the element as quoted, and why a person using large text or TalkBack is not let down. A
   test of the Paste box, the Bop page or the Share entry is marked `@LargestText` (in `Capture.kt`), so the
   pass at the largest text size takes and checks it too.
+- A UI test named in a run's warning passed only on its second try: it often needs a fix, not the second run.
+  Run `mise run //tools:ui-test-failures` before changing a test's wait or the second run.
 - References are recorded from a run's own pictures, on the runner Screens uses: the `screenshots`
   branch's `CLAUDE.md` says how. They go under `references/android/<commit sha>/`, and
   `references.txt` names that sha in the same PR. Push the new line as a commit of its own on top of

@@ -4,7 +4,7 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, and the Screens workflows' picture comparison and stand-in server.",
+  "description": "Scripts that are no build of their own: the Site checks, the deploy's smoke check, the PR title check, the icon script, the store listing images' tool, the Screens workflows' picture comparison and stand-in server, the Android UI tests' second try, and the check of the scenario lists beside the rule cases.",
   "scripts": {
     "test": "vitest run",
     "coverage": "vitest run --coverage",
@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@boppin/look": "workspace:*",
     "@boppin/texts": "workspace:*",
     "@boppin/website": "workspace:*",
     "@fontsource-variable/inter": "^5.3.1",

@@ -28,7 +28,6 @@ private const val DEEZERS_REAL_LINK = "https://www.deezer.com/track/14408104"
  * ([approveClaim]); the link is tapped in a chat, and the Saved music app's real link opens in Deezer. Both are the
  * test APK's stand-ins (`app/src/androidTest/AndroidManifest.xml`), each in a task of its own, so they are reached
  * through UiAutomator.
- * Not retried: a flaky Auto-open is a finding.
  */
 @RunWith(AndroidJUnit4::class)
 class ClaimedLinksTest {

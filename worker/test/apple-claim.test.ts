@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { newShareId } from "@boppin/bop";
-import { arrivalUrl } from "@boppin/website";
+import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
+import { forWorker } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
@@ -14,6 +14,14 @@ interface Component {
   "?"?: string | Record<string, string>;
   exclude?: boolean;
 }
+
+interface Case {
+  builds: string[];
+  address: string;
+  is: "claimed" | "opened without Auto-open" | "left to the browser";
+}
+
+const { cases } = boppinLinkAddresses as { cases: Case[] };
 
 interface ClaimFile {
   applinks: { details: Array<{ appIDs: string[]; components: Component[] }> };
@@ -55,9 +63,9 @@ function readClaimFile(): Promise<ClaimFile> {
   return fetchClaimFile().then((response) => response.json<ClaimFile>());
 }
 
-describe("Apple's claim file", () => {
-  const id = newShareId();
+const said = ({ address, is }: Case) => [`${address} → ${is}`, address] as const;
 
+describe("Apple's claim file", () => {
   it("is answered 200 as JSON, with no redirect", async () => {
     const response = await fetchClaimFile();
     expect(response.status).toBe(200);
@@ -65,20 +73,24 @@ describe("Apple's claim file", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/);
   });
 
-  it("claims a bop's short link for the boppin app", async () => {
-    expect(claims(await readClaimFile(), `/s/${id}`)).toBe(true);
+  // The rest of a case is the boppin app's to read: its host, its scheme, and an address the claim can't leave out.
+  describe("claims the addresses the rule cases say", () => {
+    const followed = forWorker(cases);
+
+    it("has cases", () => {
+      expect(followed.length).toBeGreaterThan(20);
+    });
+
+    it.each(followed.map((one) => [...said(one), one.is === "claimed"] as const))("%s", async (_, address, claimed) => {
+      expect(claims(await readClaimFile(), address)).toBe(claimed);
+    });
   });
 
-  it.each([
-    ["a Saved music app chosen on the page", `/s/${id}?music-app=spotify`],
-    ["the Maker's arrival", arrivalUrl(id)],
-    ["a bop shown without Auto-open", `/s/${id}?show=1`],
-    ["the page after saving a music app", `/s/${id}?show=1&saved=spotify`],
-    ["the Live links", `/s/${id}/live`],
-    ["the links as JSON", `/s/${id}/links`],
-    ["the Paste box", "/"],
-    ["anything that is no short link", "/change?music-app=spotify"],
-  ])("leaves out %s", async (_, address) => {
-    expect(claims(await readClaimFile(), address)).toBe(false);
-  });
+  // Apple reads an empty value as an item that isn't there, so its claim takes these: the boppin app opens them with no Auto-open.
+  it.each(cases.filter(({ builds, is }) => is === "opened without Auto-open" && !builds.includes("worker")).map(said))(
+    "takes %s, with an empty value beside one that isn't",
+    async (_, address) => {
+      expect(claims(await readClaimFile(), address)).toBe(true);
+    },
+  );
 });

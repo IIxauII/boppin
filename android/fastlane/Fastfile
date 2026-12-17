@@ -6,21 +6,9 @@
 # fastlane 2.242.0 reads that type itself (Supply::AbstractGoogleServiceClient).
 default_platform(:android)
 
-# The run's summary is where the owner reads what a run did and what it needs.
-def say(line)
-  summary = ENV["GITHUB_STEP_SUMMARY"]
-  File.write(summary, "#{line}\n\n", mode: "a") if summary
-  UI.message(line)
-end
-
-# Also on the run's page, where a warning in the summary alone goes unseen.
-def warn_owner(line)
-  say("**Warning**: #{line}")
-  $stdout.puts("::warning::#{line}")
-end
+import("../../.github/fastlane/shared.rb")
 
 # Play may list a committed release's review state only after a while: how long its answer is wasn't measured.
-POLL_SECONDS = 15
 PRODUCTION_TRIES = 8
 IN_REVIEW = %w[RELEASE_LIFECYCLE_STATE_IN_REVIEW RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED].freeze
 
@@ -85,11 +73,8 @@ platform :android do
     taken = in_thrown_away_edit(play, package_name) do
       on_tracks = play.tracks.flat_map { |track| (track.releases || []).flat_map { |release| release.version_codes || [] } }
       play.aab_version_codes + play.apks_version_codes + on_tracks
-    end.map { |code| Integer(code.to_s, 10) }.uniq
-    highest = taken.max
-    version_code = (highest || 0) + 1
-    File.write(ENV.fetch("GITHUB_OUTPUT"), "build=#{version_code}\n", mode: "a")
-    say("Build #{version_code}: #{highest ? "one past #{highest}, the highest of the #{taken.size} version codes Play holds for #{package_name}" : "Play holds no version code for #{package_name} yet"}.")
+    end
+    next_build_number(taken, "Play")
   end
 
   # To the internal track, where the owner is the only tester. No release notes and no listing: those go with the

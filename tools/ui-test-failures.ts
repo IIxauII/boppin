@@ -1,7 +1,7 @@
 /**
- * How one test ended in one xcodebuild run. `passed-again`: it failed, then passed when run once more, which
- * the iOS workflows' `-retry-tests-on-failure` lets a job pass on. A test that started and never ended, in a
- * job cut off or with a runner that died, is `failed`.
+ * How one test ended in one run of the UI tests. `passed-again`: it failed, then passed when run once more, which
+ * the iOS workflows' `-retry-tests-on-failure` and the Android workflows' tools/android-ui-tests.ts let a job pass on.
+ * A test that started and never ended, in a job cut off or with a runner that died, is `failed`.
  */
 export type Outcome = "passed" | "failed" | "passed-again" | "skipped";
 
@@ -19,13 +19,16 @@ const REASONS_SHOWN = 3;
 // The "-[" keeps out the workflow's own script, which a job's log repeats and which greps for these lines.
 const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/;
 const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/;
-/** `Class.method`, without the module: two classes may each have a test of one name. */
+// What tools/android-ui-tests.ts writes of each test after each try (`triedLine`).
+const TRIED = /UI test ([^\s#]+)#(\S+) (passed|failed|skipped) on try (\d+)(?:: (.*))?/;
+/** `Class.method`, without the module or package: two classes may each have a test of one name. */
 const named = (moduleAndClass = "", method = "") => `${moduleAndClass.split(".").at(-1)}.${method}`;
 
 /**
  * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as iOS Screens's
  * `light-and-dark` job's does, light and then dark, so a test passing in a later pass is a run of its own:
- * only a start that xcodebuild numbers as a second try continues the run before it.
+ * only a start that xcodebuild numbers as a second try continues the run before it. An Android job's second try
+ * comes after the whole first, and continues the test's last run.
  */
 export function testRuns(log: string): TestRun[] {
   const runs: { test: string; tries: string[]; reasons: string[] }[] = [];
@@ -44,10 +47,78 @@ export function testRuns(log: string): TestRun[] {
       }
       continue;
     }
+    const tried = TRIED.exec(line);
+    if (tried) {
+      const [, className, method, what = "", attempt = "1", reason] = tried;
+      const test = named(className, method);
+      const before = Number(attempt) > 1 ? runs.filter((run) => run.test === test).at(-1) : undefined;
+      const run = before ?? { test, tries: [], reasons: [] };
+      if (before === undefined) runs.push(run);
+      run.tries.push(what);
+      if (reason !== undefined) run.reasons.push(reason.trim().slice(0, REASON_LENGTH));
+      continue;
+    }
     const said = SAID.exec(line);
     if (said && last !== undefined && last.test === named(said[1], said[2])) last.reasons.push((said[3] ?? "").trim().slice(0, REASON_LENGTH));
   }
   return runs.map(({ test, tries, reasons }) => ({ test, outcome: outcome(tries), reasons }));
+}
+
+/** How Gradle's JUnit results say one Android UI test ended. */
+export interface Tried {
+  /** `de.boppin.ScreensTest#thePasteBoxEmpty`, as AndroidJUnitRunner's `class` argument names one test. */
+  test: string;
+  ended: "passed" | "failed" | "skipped";
+  /** The failure's first line; empty when it didn't fail. */
+  reason: string;
+}
+
+const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g;
+const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/g;
+const FAILURE = /<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/;
+
+/** Every test of one JUnit XML file, as the Android Gradle plugin writes one per device. */
+export function junitTests(xml: string): Tried[] {
+  return [...xml.matchAll(TESTCASE)].map(([, attributes = "", body = ""]): Tried => {
+    const { classname = "", name = "" } = attributesOf(attributes);
+    const failure = FAILURE.exec(body);
+    if (failure) {
+      const said = attributesOf(failure[2] ?? "").message ?? unescaped(failure[3] ?? "");
+      const reason = said.split("\n").map((line) => line.trim()).find((line) => line !== "") ?? "";
+      return { test: `${classname}#${name}`, ended: "failed", reason };
+    }
+    return { test: `${classname}#${name}`, ended: /<skipped\b/.test(body) ? "skipped" : "passed", reason: "" };
+  });
+}
+
+function attributesOf(text: string): Record<string, string> {
+  return Object.fromEntries([...text.matchAll(ATTRIBUTE)].map(([, key = "", value = ""]) => [key, unescaped(value)]));
+}
+
+function unescaped(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&apos;", "'")
+    .replaceAll("&amp;", "&");
+}
+
+/** The line a try writes to the job's log for each test, which `testRuns` reads back. */
+export function triedLine(tried: Tried, attempt: number): string {
+  return `UI test ${tried.test} ${tried.ended} on try ${attempt}${tried.reason === "" ? "" : `: ${tried.reason}`}`;
+}
+
+/** A test the second try gives no result for counts as failed twice. */
+export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: string[]; failedTwice: string[] } {
+  const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
+  const shown = (tried: Tried) => named(...(tried.test.split("#") as [string, string]));
+  return {
+    passedAgain: failed.filter((tried) => passed.has(tried.test)).map(shown),
+    failedTwice: failed.filter((tried) => !passed.has(tried.test)).map(shown),
+  };
 }
 
 function outcome(tries: string[]): Outcome {

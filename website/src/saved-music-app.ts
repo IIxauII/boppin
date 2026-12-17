@@ -5,11 +5,16 @@
 import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
-import { isRealMatch, SHARE_ID_PATTERN, type MusicAppLink, type Bop } from "@boppin/bop";
+import { bopPagePath, type BROWSER_MEANING, isRealMatch, MADE, MUSIC_APP_PARAM, SHARE_ID_PATTERN, SHOW, type MusicAppLink, type Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
-const MUSIC_APP_PARAM = "music-app";
+/**
+ * The cookie's value once the bop page asked its question with nothing saved (../libs/catalog/cases/next-time.json):
+ * no second cookie, so boppin.de keeps one. Ask each time and Stop auto-opening still remove the cookie, as the privacy
+ * page promises, so the question may come once more after them.
+ */
+const ASKED = "asked";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
@@ -28,6 +33,8 @@ export interface BopPageView {
   autoOpen: MusicAppId | null;
   /** Set only for the Maker: the page fills Copy, and its script puts `address` in the address bar. */
   maker: { address: string } | null;
+  /** The page asks its question, to save the music app opened from it: once, and never while one is saved. */
+  asks: boolean;
   saveUrl(musicApp: MusicAppId): string;
 }
 
@@ -39,28 +46,31 @@ export interface SettingsView {
 
 interface Reader {
   savedMusicApp: MusicAppId | null;
+  /** Asked, or a music app saved, which needs no asking. */
+  asked: boolean;
   bot: boolean;
 }
 
 function reader(request: Request): Reader {
-  return { savedMusicApp: readCookie(request), bot: isPreviewBot(request.headers.get("User-Agent")) };
+  const value = readCookie(request);
+  const savedMusicApp = value !== null && isMusicAppId(value) ? value : null;
+  return { savedMusicApp, asked: savedMusicApp !== null || value === ASKED, bot: isPreviewBot(request.headers.get("User-Agent")) };
 }
 
-function readCookie(request: Request): MusicAppId | null {
+function readCookie(request: Request): string | null {
   const header = request.headers.get("Cookie");
   if (header === null) return null;
   for (const part of header.split(";")) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;
     if (part.slice(0, eq).trim() !== COOKIE) continue;
-    const value = part.slice(eq + 1).trim();
-    return isMusicAppId(value) ? value : null;
+    return part.slice(eq + 1).trim();
   }
   return null;
 }
 
-function savedCookie(musicApp: MusicAppId): string {
-  return `${COOKIE}=${musicApp}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; Secure; HttpOnly; SameSite=Lax`;
+function savedCookie(value: MusicAppId | typeof ASKED): string {
+  return `${COOKIE}=${value}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; Secure; HttpOnly; SameSite=Lax`;
 }
 
 function clearedCookie(): string {
@@ -78,13 +88,8 @@ function musicAppToSave(url: URL, who: Reader): MusicAppId | null {
 
 const CHANGE_PATH = "/change";
 export const SETTINGS_PATH = "/settings";
-
-/** Marks the Maker's arrival. It holds back Auto-open, as `show` does, and changes nothing else. */
-const MADE = "made";
-
-function bopPagePath(shareId: string): string {
-  return `/s/${shareId}`;
-}
+/** The bop page's script asks this as its question shows. */
+export const ASKED_PATH = `${CHANGE_PATH}?${ASKED}=1`;
 
 /** Where a paste lands, for the Maker. */
 export function arrivalUrl(shareId: string): string {
@@ -93,7 +98,7 @@ export function arrivalUrl(shareId: string): string {
 
 /** The bop page, shown without Auto-opening. */
 export function shownUrl(shareId: string): string {
-  return `${bopPagePath(shareId)}?show=1`;
+  return `${bopPagePath(shareId)}?${SHOW}=1`;
 }
 
 function stopUrl(shareId: string): string {
@@ -106,6 +111,11 @@ function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | 
   return link !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: link.musicApp, real: isRealMatch(link.match) }, 0) ? link : null;
 }
 
+/** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
+function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING)[number]): boolean {
+  return query.getAll(name).some((value) => value !== "");
+}
+
 export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
   const id = bop.recording.id;
   const who = reader(request);
@@ -113,9 +123,11 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
   const chosen = musicAppToSave(url, who);
   if (chosen !== null) return redirect(`${shownUrl(id)}&saved=${chosen}`, 302, { "Set-Cookie": savedCookie(chosen) });
 
-  const made = url.searchParams.has(MADE);
-  // A Preview bot and `?show=` hold Auto-open back on boppin.de only; the rest is the rule the apps share.
-  const held = who.bot || url.searchParams.has("show");
+  const made = hasBrowserMeaning(url.searchParams, MADE);
+  // A Preview bot holds Auto-open back on boppin.de only. An address the claims leave to the browser never
+  // Auto-opens, as in the boppin apps (../libs/bop/cases/boppin-link-addresses.json): here that is `?show=`, or
+  // `?music-app=` naming no music app to save.
+  const held = who.bot || hasBrowserMeaning(url.searchParams, SHOW) || hasBrowserMeaning(url.searchParams, MUSIC_APP_PARAM);
   const autoOpenReader = { savedMusicApp: held ? null : who.savedMusicApp, maker: made };
   const link = autoOpenLink(bop, autoOpenReader);
   if (link !== null) return redirect(link.url, 302);
@@ -129,6 +141,7 @@ export function bopPageDecision(request: Request, url: URL, bop: Bop): Response 
     stopUrl: savedMusicApp === null ? null : stopUrl(id),
     autoOpen,
     maker: made && !who.bot ? { address: bopPagePath(id) } : null,
+    asks: !who.bot && !who.asked,
     saveUrl: (musicApp) => `${bopPagePath(id)}?${MUSIC_APP_PARAM}=${musicApp}`,
   };
 }
@@ -149,6 +162,10 @@ function bopPageNotice(url: URL, bop: Bop, savedMusicApp: MusicAppId | null): Bo
  */
 export function changeDecision(request: Request, url: URL): Response {
   const who = reader(request);
+  if (url.searchParams.has(ASKED)) {
+    const headers: Record<string, string> = who.asked || who.bot ? {} : { "Set-Cookie": savedCookie(ASKED) };
+    return new Response(null, { status: 204, headers: { ...headers, "Cache-Control": "private, no-store" } });
+  }
   if (url.searchParams.has(MUSIC_APP_PARAM)) {
     const chosen = musicAppToSave(url, who);
     return chosen === null ? redirect(SETTINGS_PATH, 302) : redirect(SETTINGS_PATH, 302, { "Set-Cookie": savedCookie(chosen) });

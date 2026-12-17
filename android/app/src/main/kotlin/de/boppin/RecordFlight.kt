@@ -78,10 +78,10 @@ object RecordFlight {
 
     /** The rise to the wait, and the way back to the rest. */
     data object Move : Flight() {
-        override val flying = 650
+        override val flying = Look.Times.rise
         override val fadesIn = true
 
-        override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int) = between(from, to, slideEasing.transform(millis.toFloat() / flying))
+        override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int) = between(from, to, Look.Curves.move.transform(millis.toFloat() / flying))
     }
 
     /**
@@ -91,23 +91,21 @@ object RecordFlight {
     data object Land : Flight() {
         override val fadesIn = false
 
-        private const val SLIDE = 700
-        private const val BOUNCE_FROM = SLIDE * 55 / 100
-        private const val BOUNCE = 650
-
-        /** How far the bounce takes the record further in, in record widths. */
-        private const val BOUNCE_DEPTH = 0.06f
+        private val SLIDE = Look.Times.landing
+        private val BOUNCE_FROM = Look.Times.landingBounceFrom
+        private val BOUNCE = Look.Times.landingBounce
+        private val BOUNCE_DEPTH = Look.Measures.landingBounceDepth
 
         override val flying = BOUNCE_FROM + BOUNCE
 
         override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int): PasteScreenLayout.Record {
-            val slid = between(from, to, slideEasing.transform((millis.toFloat() / SLIDE).coerceAtMost(1f)))
+            val slid = between(from, to, Look.Curves.move.transform((millis.toFloat() / SLIDE).coerceAtMost(1f)))
             val bounce = ((millis - BOUNCE_FROM).toFloat() / BOUNCE).coerceIn(0f, 1f)
             return slid.copy(x = slid.x - to.diameter * BOUNCE_DEPTH * sin(PI * bounce).toFloat())
         }
     }
 
-    private const val FADE = 150
+    private val FADE = Look.Times.reduceMotionFade
 
     private fun between(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, fraction: Float) =
         PasteScreenLayout.Record(
@@ -119,18 +117,22 @@ object RecordFlight {
 
 /**
  * Where the record goes for what the Paste box is doing, and the cover it carries as its label there: a picked
- * Suggestion's from the pick, a pasted link's once the bop lands, none at rest. A refusal or Back takes it back to its
- * rest with its own label.
+ * Suggestion's from the pick until the Bop page is there, a pasted link's once the bop lands, none at rest. A refusal or
+ * Back takes it back to its rest with its own label. The label is tried as often as the cover's own place,
+ * `labelFrom`, tries it (`../libs/bop/cases/covers.json`).
  */
-data class RecordGoal(val place: Place, val label: String?) {
+data class RecordGoal(val place: Place, val label: String?, val labelFrom: CoverTries.Place = CoverTries.Place.Sleeve) {
     enum class Place { Rest, Waiting, Sleeve }
 
     companion object {
         fun of(state: PasteBox.State): RecordGoal =
             when (state) {
                 PasteBox.State.Ready, is PasteBox.State.Refused -> RecordGoal(Place.Rest, label = null)
-                is PasteBox.State.Waiting -> RecordGoal(Place.Waiting, label = state.cover)
-                is PasteBox.State.Made -> RecordGoal(Place.Sleeve, label = state.bop.cover)
+                is PasteBox.State.Waiting -> carrying(Place.Waiting, picked = state.cover)
+                is PasteBox.State.Made -> carrying(Place.Sleeve, picked = state.picked, bops = state.bop.cover)
             }
+
+        private fun carrying(place: Place, picked: String?, bops: String? = null): RecordGoal =
+            if (picked != null) RecordGoal(place, picked, CoverTries.Place.Suggestion) else RecordGoal(place, bops)
     }
 }

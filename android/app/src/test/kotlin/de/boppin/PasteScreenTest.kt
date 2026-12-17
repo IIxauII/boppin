@@ -2,6 +2,7 @@ package de.boppin
 
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,11 +10,15 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
@@ -37,7 +42,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.seconds
 
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
@@ -69,7 +76,7 @@ class PasteScreenTest {
             PasteBox(
                 CoroutineScope(Dispatchers.Unconfined),
                 makeBop = { Answers.paste(pasting) },
-                liveBop = { emptyFlow() },
+                liveBop = { _, _ -> emptyFlow() },
                 suggest = { Answers.suggestions("words.json") },
             )
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
@@ -176,7 +183,7 @@ class PasteScreenTest {
     /** A Paste box whose pastes are never answered, on the test's own clock. */
     private fun showAWaitThatNeverEnds(): Pair<PasteBox, TestScope> {
         val clock = TestScope()
-        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { emptyFlow() })
+        val box = PasteBox(clock, makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
         return box to clock
     }
@@ -228,5 +235,72 @@ class PasteScreenTest {
         assertFalse("boppin was left", compose.activity.isFinishing)
         assertEquals(PasteBox.State.Ready, box.state.value)
         compose.onNodeWithTag("paste-box").assert(hasText(LINK))
+    }
+
+    /** A screen reader still hears what the box is for once it holds text and its placeholder is gone. */
+    @Test
+    fun theBoxKeepsItsNameWhileItHoldsText() {
+        showPasteScreen()
+        typeWords()
+        val name = compose.activity.getString(R.string.pasteBoxPlaceholder)
+        compose.onNodeWithTag("paste-box").assert(SemanticsMatcher.expectValue(SemanticsProperties.HintText, name))
+    }
+
+    @Test
+    fun theClearButtonShowsOnceTheBoxHoldsTextAndEmptiesIt() {
+        showPasteScreen()
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+        typeWords()
+        compose.onNodeWithTag("clear").assert(hasContentDescription("Clear")).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("paste-box").assert(hasText(""))
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+        compose.onNode(hasText(ARTISTS.first(), substring = true)).assertDoesNotExist()
+    }
+
+    /** Its picture, as no test of its place or name would notice another cross. */
+    @Test
+    @Config(qualifiers = "+xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theClearButtonsCrossIsTheLooks() {
+        showPasteScreen()
+        typeWords()
+        val button = compose.onNodeWithTag("clear")
+        val bounds = button.getUnclippedBoundsInRoot()
+        assertNear(Look.Measures.clearButton, bounds.right - bounds.left, "the clear button's width")
+        assertNear(Look.Measures.clearButton, bounds.bottom - bounds.top, "the clear button's height")
+
+        val picture = button.captureToImage()
+        val pixels = picture.toPixelMap()
+        val drawn = (0 until picture.width).flatMap { x -> (0 until picture.height).map { y -> x to y } }.filter { (x, y) -> pixels[x, y] == Look.Colours.light.clearGlyph }
+        val across = Look.Measures.clearGlyph - Look.Measures.clearGlyphInset * 2 + Look.Measures.clearGlyphStroke
+        for (places in listOf(drawn.map { it.first }, drawn.map { it.second })) {
+            with(compose.density) { assertNear(across, (places.max() - places.min()).toDp(), "the cross, from end to end") }
+        }
+        // A row through the cross between its middle and its ends cuts both strokes, each at 45°.
+        val row = (picture.height / 2 + with(compose.density) { 3.dp.roundToPx() }).let { y -> drawn.count { it.second == y } }
+        with(compose.density) { assertNear(Look.Measures.clearGlyphStroke * 2 * sqrt(2f), row.toDp(), "the strokes") }
+    }
+
+    @Test
+    fun theClearButtonIsHiddenDuringAWait() {
+        val (box, clock) = showAWaitThatNeverEnds()
+        compose.runOnIdle { box.changed(LINK) }
+        clock.runCurrent()
+        compose.waitForIdle()
+        compose.onNodeWithTag("clear").assertDoesNotExist()
+    }
+
+    /** No answer has no sentence: Try again shows alone, and a screen reader is told it as it shows. */
+    @Test
+    fun noAnswerShowsTryAgainAlone() {
+        val noAnswer = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Refused(Refusal.noConnection) }, liveBop = { _, _ -> emptyFlow() })
+        compose.setContent { BoppinTheme { PasteScreen(noAnswer, SettingsModel(RuntimeEnvironment.getApplication())) } }
+        compose.onNodeWithTag("paste-box").performTextInput(LINK)
+        compose.waitUntilAtLeastOneExists(hasTestTag("try-again"), 5_000)
+        compose.onNodeWithTag("refusal").assertDoesNotExist()
+        compose.onNodeWithTag("try-again").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        val note = compose.onNodeWithTag("try-again").getUnclippedBoundsInRoot()
+        assertTrue("Try again, ending at ${note.bottom}, is above the box at ${box.top}", note.bottom <= box.top - 8.dp)
     }
 }

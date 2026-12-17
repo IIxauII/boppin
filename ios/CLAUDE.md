@@ -9,9 +9,11 @@
 - **The project file** (`Boppin.xcodeproj/project.xcproj`) is written by hand. Its folders are buildable
   folders: a file added to `App/` is in the boppin app with no project edit. A build setting goes in
   `Config/*.xcconfig`, never in the project file.
-- **Written by a script, changed at its source, never here:** `Localizable.xcstrings`,
+- **Written by a script, changed at its source, never here:** `Localizable.xcstrings`, `RefusalTexts.swift`,
   `fastlane/metadata/` and an action's `*.lproj/InfoPlist.strings`, its title (the texts files), the music
-  apps' marks (the Catalog) and the app icon (the record in `../website/public/favicon.svg`).
+  apps' marks (the Catalog), the app icon (the record in `../website/public/favicon.svg`), `Look.swift` and the
+  paper grain's `PaperGrain.imageset` (`mise run //libs/look:write`, from `../libs/look/`) and
+  `BoppinLinkAddresses.swift` (`mise run //libs/bop:addresses`).
 - The wordmark in the asset catalog is a copy of `LOGO` in `../website/src/layout.ts`: a change there is
   copied here.
 - The faders in the asset catalog, the Settings button's drawing, are a copy of `FADERS` in

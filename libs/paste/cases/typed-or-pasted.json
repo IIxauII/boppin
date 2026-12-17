@@ -1,0 +1,21 @@
+{
+  "rule": "A phone's text field tells no paste from typing, so the boppin apps tell it by the edit's shape: an edit that puts in more than one character arrived pasted, one that puts in one arrived typed, even over a selection. A character is what a person sees as one, a grapheme cluster: one emoji, of any length in UTF-16 code units, is one character, so typed. `before` and `after` are the Paste box's text around one edit, and `arrived` is how it arrived, as link-row.json takes it. boppin.de is told by the browser's input event instead. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["ios", "android"], "before": "", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "pasted" },
+    { "builds": ["ios", "android"], "before": "https://tidal.com/track/1", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "pasted" },
+    { "builds": ["ios", "android"], "before": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQD", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC/", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "never", "after": "never gonna", "arrived": "pasted" },
+    { "builds": ["ios", "android"], "before": "", "after": "x", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "", "after": "🎵", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "never gonna", "after": "never gonna🎵", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC 🎵", "arrived": "pasted" },
+    { "builds": ["ios", "android"], "before": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC ", "after": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC 🎵", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "", "after": "❤️", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "", "after": "🇩🇪", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "", "after": "👩‍👩‍👧", "arrived": "typed" },
+    { "builds": ["ios", "android"], "before": "", "after": "🎵🎵", "arrived": "pasted" },
+    { "builds": ["ios", "android"], "before": "🎵", "after": "🎵🎵", "arrived": "typed" }
+  ]
+}

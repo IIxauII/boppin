@@ -8,7 +8,8 @@
   "exports": {
     "./website": "./generated/website.ts",
     "./worker": "./generated/worker.ts",
-    "./listing": "./generated/listing.ts"
+    "./listing": "./generated/listing.ts",
+    "./en.json": "./en.json"
   },
   "scripts": {
     "test": "vitest run",

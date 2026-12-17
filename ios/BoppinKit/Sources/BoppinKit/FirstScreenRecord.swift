@@ -25,28 +25,29 @@ public struct FirstScreenRecord: Equatable, Sendable {
     }
 }
 
-/// The record's moves (`../website/src/styles.ts` for boppin.de's): the rise to where it waits and the way back, the
-/// Bop page's record slipping half out of the sleeve with its bounce at the landing, and Reduce Motion's fade in place
-/// of a move. Times in seconds.
+/// The record's moves (`Look.Times`, boppin.de's too): the rise to where it waits and the way back, the Bop page's
+/// record slipping half out of the sleeve with its bounce at the landing, and Reduce Motion's fade in place of a move.
+/// Times in seconds.
 public enum RecordMotion {
     /// The rise, and the way back after a refusal.
-    public static let rise = 0.65
+    public static let rise = Look.Times.rise
     /// With Reduce Motion, out where it is and in where it goes, each.
-    public static let fade = 0.15
+    public static let fade = Look.Times.reduceMotionFade
     /// From all the way into the sleeve to half out.
-    public static let landing = 0.7
+    public static let landing = Look.Times.landing
     /// The bounce: a little further into the sleeve and back out, starting this far into the landing.
-    public static let bounceStarts = 0.385
-    public static let bounce = 0.65
+    public static let bounceStarts = Look.Times.landingBounceFrom
+    public static let bounce = Look.Times.landingBounce
     /// How far in the bounce goes, a share of the record's width.
-    public static let bounceDepth = 0.06
+    public static let bounceDepth = Look.Measures.landingBounceDepth
     public static var landingLasts: Double { bounceStarts + bounce }
 
-    /// boppin.de's `cubic-bezier(.2,.8,.2,1)`: how far a move is at `x`, both from 0 to 1.
+    /// How far a move along `Look.Curves.move` is at `x`, both from 0 to 1.
     public static func curve(_ x: Double) -> Double {
         guard x > 0 else { return 0 }
         guard x < 1 else { return 1 }
-        // The bezier's x and y at parameter s, for control points (0.2, 0.8) and (0.2, 1).
+        let move = Look.Curves.move
+        // The bezier's x or y at parameter s, for its control points' x's or y's.
         func bezier(_ s: Double, _ p1: Double, _ p2: Double) -> Double {
             3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s
         }
@@ -54,9 +55,9 @@ public enum RecordMotion {
         var low = 0.0, high = 1.0
         for _ in 0..<40 {
             let s = (low + high) / 2
-            if bezier(s, 0.2, 0.2) < x { low = s } else { high = s }
+            if bezier(s, move.x1, move.x2) < x { low = s } else { high = s }
         }
-        return bezier((low + high) / 2, 0.8, 1)
+        return bezier((low + high) / 2, move.y1, move.y2)
     }
 
     /// How far right of its place half out of the sleeve the Bop page's record is `t` seconds into the landing, for a

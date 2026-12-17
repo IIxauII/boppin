@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      android: ${{ steps.affected.outputs.android }}
+      android: ${{ steps.affected.outputs.affected }}
     steps:
       # The PR merged into its base, as GitHub checks it out by default (on main, the merge itself), with the
       # history to reach the base.
@@ -46,21 +46,13 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # By path: the Android boppin app's folder, the saved answers and rule cases its tests read, and its
-      # workflows (.github/app-affected.sh, which lists them and says why not by mise's graph).
-      # From the merge's first parent, as the iOS Build workflow asks it and says why. On main that is the
-      # commit before the merge: PRs are squashed, so a merge is one commit.
       - name: Whether the change affects the Android boppin app
         id: affected
-        run: |
-          # An assignment, not `if`, so a script that fails fails the step instead of skipping the build.
-          android="$(bash .github/app-affected.sh android HEAD^1 HEAD)"
-          echo "android=$android" >> "$GITHUB_OUTPUT"
-          if [ "$android" = true ]; then
-            echo "Building: this change affects the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Not built: nothing in this change reaches the Android boppin app." | tee -a "$GITHUB_STEP_SUMMARY"
-          fi
+        uses: ./.github/actions/affected
+        with:
+          app: android
+          doing: Building
+          not-doing: Not built
 
   build:
     needs: affected
@@ -112,8 +104,6 @@ jobs:
       - name: Build the boppin app and its UI tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest
 
-  # A job after a failed one is skipped, and a skipped required check counts as passed, so this one
-  # runs always() and fails unless the build passed or was rightly skipped.
   result:
     name: Android Build
     needs: [affected, build]
@@ -121,15 +111,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
       - name: The build passed, or the change doesn't affect the Android boppin app
-        env:
-          AFFECTED: ${{ needs.affected.result }}
-          ANDROID: ${{ needs.affected.outputs.android }}
-          BUILD: ${{ needs.build.result }}
-        run: |
-          [ "$AFFECTED" = success ] || { echo "::error::Asking whether the change affects the Android boppin app ended in $AFFECTED"; exit 1; }
-          if [ "$ANDROID" = true ]; then
-            [ "$BUILD" = success ] || { echo "::error::Building the Android boppin app ended in $BUILD"; exit 1; }
-          else
-            [ "$BUILD" = skipped ] || { echo "::error::Building the Android boppin app should have been skipped, but ended in $BUILD"; exit 1; }
-          fi
+        uses: ./.github/actions/build-result
+        with:
+          app: android
+          needs: ${{ toJSON(needs) }}

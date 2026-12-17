@@ -9,7 +9,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerBladeRunnerBluesJson from "./fixtures/deezer-track-blade-runner-blues.json?raw";
 import itunesBladeRunnerBluesJson from "./fixtures/itunes-search-blade-runner-blues.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { appleHeld, HEALTHY, held, keptContext, recordedFetcher, testRouter, type Recorded } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 
@@ -58,21 +58,6 @@ async function save(path: string, response: Response, id: string, request = "POS
   const body = (await response.clone().text()).replaceAll(id, SAVED_ID);
   await expectSavedAnswer(path, { request, country: "DE", response: new Response(body, { status: response.status }) });
 }
-
-/** Holds every request starting with `prefix` until `release`. */
-function held(prefix: string) {
-  const fake = recordedFetcher(HEALTHY);
-  let release: () => void = () => {};
-  const waiting = new Promise<void>((resolve) => (release = resolve));
-  const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith(prefix)) await waiting;
-    return fake.fetch(url, init);
-  };
-  return { fetch, release };
-}
-
-/** Apple is asked only by the paste's look, which keeps running while it is held. */
-const appleHeld = () => held("https://itunes.apple.com/");
 
 const savedRefusal = (code: string) => `../libs/paste/answers/saved/v1/bops/${code.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.json`;
 
@@ -181,8 +166,7 @@ describe("POST /api/v1/bops", () => {
   it("keeps the paste alive past a caller that hangs up, so trying again finds the bop at once", async () => {
     const spotify = held("https://open.spotify.com/");
     const router = testRouter(spotify.fetch);
-    const kept: Promise<unknown>[] = [];
-    const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+    const { ctx, kept } = keptContext();
     const post = (context: ExecutionContext) => router.fetch(bopsRequest(textBody(SPOTIFY_LINK)), env, context);
 
     // Never awaited, as a share entry that gave up never reads it.

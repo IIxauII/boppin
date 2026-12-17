@@ -1,36 +1,33 @@
 import Foundation
 import Observation
 
-/// A bop's short link the boppin app claims, as Apple's claim file
-/// (`../website/public/.well-known/apple-app-site-association`) does: `https://boppin.de/s/<8 characters>`, unless a
-/// query item gives the address its browser meaning. The share ID is taken as it comes: the Worker refuses one that
-/// isn't a share ID as a missing bop.
+/// A bop's short link the boppin app claims (`../libs/bop/cases/boppin-link-addresses.json`):
+/// `https://boppin.de/s/<8 characters>`. The share ID is taken as it comes: the Worker refuses one that isn't a share
+/// ID as a missing bop. `browserOnly` is an address whose query gives it its meaning in the browser: Apple's claim leaves
+/// it to the browser, but for an item repeated with an empty value, which opens here with no Auto-open.
 public struct ClaimedLink: Equatable, Hashable, Sendable {
     public let id: String
-
-    /// Apple reads an item given only empty values as not given (`?*` wants one character or more).
-    private static let browserOnly = ["music-app", "made", "show"]
+    public let browserOnly: Bool
 
     public init?(_ url: URL) {
-        guard url.scheme == "https", url.host()?.lowercased() == "boppin.de",
+        guard url.scheme == "https", url.host()?.lowercased() == BoppinLinkAddresses.host,
               let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
         else { return nil }
         let path = url.path(percentEncoded: false).split(separator: "/", omittingEmptySubsequences: false)
-        guard path.count == 3, path[0].isEmpty, path[1] == "s", path[2].count == 8 else { return nil }
-        let items = components.queryItems ?? []
-        for name in Self.browserOnly {
-            let values = items.filter { $0.name == name }.map { $0.value ?? "" }
-            if !values.isEmpty, values.allSatisfy({ !$0.isEmpty }) { return nil }
-        }
+        guard path.count == 3, path[0].isEmpty, path[1] == BoppinLinkAddresses.bopPageFolder,
+              path[2].count == BoppinLinkAddresses.shareIDLength
+        else { return nil }
         id = String(path[2])
+        browserOnly = (components.queryItems ?? []).contains {
+            BoppinLinkAddresses.browserMeaning.contains($0.name) && !($0.value ?? "").isEmpty
+        }
     }
 }
 
 /// The Auto-open rule boppin.de follows (`../libs/bop/cases/auto-open.json`, `autoOpens` in
 /// `../website/src/bop-page-rules.ts`). Times are seconds since the link was opened.
 public enum AutoOpen {
-    /// Later, a phone may no longer open a music app without a tap (`autoOpenMs`).
-    public static let within: TimeInterval = 10
+    public static let within: TimeInterval = Look.Rules.autoOpenWithin
 
     public static func opens(_ link: MusicAppLink, foundAt time: TimeInterval, savedMusicApp: String?, maker: Bool) -> Bool {
         !maker && savedMusicApp != nil && link.id == savedMusicApp && link.real && time < within
@@ -63,33 +60,37 @@ public final class ClaimedLinkOpening {
     }
 
     public let link: ClaimedLink
-    /// As it was when the link was opened: Auto-open goes there or nowhere.
+    /// As it was when the link was opened, and none for a browser-only link: Auto-open goes there or nowhere.
     public let savedMusicApp: MusicApp?
     public private(set) var state = State.reading
 
     @ObservationIgnored private let api: BoppinAPI
     @ObservationIgnored private let socket: LiveBop.Socket
     @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
+    @ObservationIgnored private let isAway: @MainActor () -> Bool
     @ObservationIgnored private let openMusicApp: @MainActor (URL) -> Void
-    /// Since the read started: the 10 s and the Live links' 35 s count from there, as boppin.de's count from the page's
-    /// loading.
+    /// Since the read started: Auto-open's time and the Live links' count from there, as boppin.de's count from the
+    /// page's loading.
     @ObservationIgnored private var readStarted: LiveBop.Clock?
     @ObservationIgnored private var autoOpened = false
 
-    /// `openMusicApp` opens a real link: in its music app, or in the browser where that isn't installed.
+    /// `isAway` is whether boppin is in the background, where a read can end. `openMusicApp` opens a real link: in its
+    /// music app, or in the browser where that isn't installed.
     public init(
         _ link: ClaimedLink,
         savedMusicApp: MusicApp?,
         api: BoppinAPI,
         socket: @escaping LiveBop.Socket = { LiveBop.webSocket($0) },
         clock: @escaping @Sendable () -> LiveBop.Clock = { .startingNow() },
+        isAway: @escaping @MainActor () -> Bool = { false },
         openMusicApp: @escaping @MainActor (URL) -> Void
     ) {
         self.link = link
-        self.savedMusicApp = savedMusicApp
+        self.savedMusicApp = link.browserOnly ? nil : savedMusicApp
         self.api = api
         self.socket = socket
         self.clock = clock
+        self.isAway = isAway
         self.openMusicApp = openMusicApp
     }
 
@@ -99,8 +100,8 @@ public final class ClaimedLinkOpening {
         savedMusicApp.map { .openingIn($0.name) } ?? .bopping
     }
 
-    /// Reads the bop on the wait's clock (`BopWait`), calling `takingAWhile` 2 s in: its answer, the give-up's refusal at
-    /// 15 s, or nil once the task waiting is cancelled.
+    /// Reads the bop on the wait's clock (`BopWait`): its answer, the give-up's refusal, or nil once the task waiting is
+    /// cancelled.
     func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<BopAnswer, Refusal>? {
         state = .reading
         readStarted = clock()
@@ -113,14 +114,16 @@ public final class ClaimedLinkOpening {
         )
     }
 
-    /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored.
+    /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored, or on coming back
+    /// when the read ended while the person was away.
     func show(_ answer: BopAnswer) {
         let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: readStarted ?? clock()) { [weak self] link, time in
             self?.found(link, at: time)
         }
         state = .bopPage(page)
+        if isAway() { page.wentAway() }
         if let stored = answer.bop.musicApps.first(where: { $0.id == savedMusicApp?.id }) {
-            found(stored, at: 0)
+            page.tell(stored, foundAt: 0)
         }
     }
 

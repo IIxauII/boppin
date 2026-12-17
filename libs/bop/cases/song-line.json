@@ -1,0 +1,10 @@
+{
+  "rule": "The song in one line, wherever a build writes it (a share sheet's header, the Second share sheet's, boppin.de's page title and what its Share passes on): the title, an en dash between two spaces, and the artist; the title alone where the bop has no artist. `builds` names the builds that follow a case.",
+  "cases": [
+    { "builds": ["website", "ios", "android"], "title": "Never Gonna Give You Up", "artist": "Rick Astley", "line": "Never Gonna Give You Up – Rick Astley" },
+    { "builds": ["website", "ios", "android"], "title": "Never Gonna Give You Up", "artist": "", "line": "Never Gonna Give You Up" },
+    { "builds": ["website", "ios", "android"], "title": "Bohemian Rhapsody - Remastered 2011", "artist": "Queen", "line": "Bohemian Rhapsody - Remastered 2011 – Queen" },
+    { "builds": ["website", "ios", "android"], "title": "99 Luftballons", "artist": "Nena", "line": "99 Luftballons – Nena" },
+    { "builds": ["website", "ios", "android"], "title": "Señorita", "artist": "Shawn Mendes, Camila Cabello", "line": "Señorita – Shawn Mendes, Camila Cabello" }
+  ]
+}

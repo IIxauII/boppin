@@ -22,6 +22,8 @@ on:
       - ios/UITests/ShareFromSafari.swift
       - ios/UITests/ClaimedLinks.swift
       - .github/workflows/ios-live.yml
+      - .github/actions/name-commit/action.yml
+      - .github/actions/save-to-run/action.yml
 
 permissions:
   contents: read
@@ -55,10 +57,10 @@ jobs:
           persist-credentials: false
 
       - name: Name the commit tested
-        run: |
-          mkdir -p "$OUT/screens"
-          echo "$SHA" > "$OUT/commit.txt"
-          echo "Live test of $SHA against $BASE." | tee -a "$GITHUB_STEP_SUMMARY"
+        uses: ./.github/actions/name-commit
+        with:
+          folders: screens
+          summary: "Live test of ${{ env.SHA }} against ${{ env.BASE }}."
 
       # A Screens run's build, so each launch starts past the first-open slides with no Saved music app and the
       # Claimed link shows the Bop page rather than Auto-opening, but talking to boppin.de instead of the stand-in
@@ -113,8 +115,6 @@ jobs:
 
       - name: Save the screens and the result to the run
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: ./.github/actions/save-to-run
         with:
           name: ios-live
-          path: out/
-          if-no-files-found: error

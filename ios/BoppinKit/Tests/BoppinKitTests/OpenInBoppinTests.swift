@@ -150,17 +150,24 @@ private final class Seen: Sendable {
     #expect(seen.all == [.didNotOpen])
 }
 
-/// The boppin app would discard an address with no text or one over the Worker's limit and open as by itself, which
-/// isn't what was asked for.
-@Test(arguments: ["", String(repeating: "a", count: PasteAddress.longestText + 1)])
-@MainActor func whatNoAddressCanCarrySaysSomethingWentWrongWithoutAskingIOS(shared: String) {
-    let call = OpenCall()
-    let action = opening()
+@Test @MainActor func openInBoppinFollowsTheLongestPastesShareCases() throws {
+    let cases = try longestPasteCases(via: "share")
+    #expect(cases.count >= 4)
+    for rule in cases {
+        let call = OpenCall()
+        let seen = Seen()
+        let action = opening(seen: seen)
+        let taken = rule.then == "a wait"
+        let state: OpenInBoppin.State = taken ? .opening : .notTaken
+        let changes: [OpenInBoppin.State] = taken ? [] : [.notTaken]
 
-    action.open(shared, with: call.open)
+        action.open(rule.padded, with: call.open)
 
-    #expect(call.addresses.isEmpty)
-    #expect(action.state == .didNotOpen)
+        let said = "\(rule.padded.utf16.count) code units: \(rule.then)"
+        #expect(call.addresses.count == (taken ? 1 : 0), "\(said)")
+        #expect(action.state == state, "\(said)")
+        #expect(seen.all == changes, "\(said)")
+    }
 }
 
 @Test @MainActor func iOSIsAskedOnceThoughOpenIsCalledAgain() {

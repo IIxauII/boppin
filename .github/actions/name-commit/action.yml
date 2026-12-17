@@ -1,0 +1,30 @@
+name: Name the commit
+description: >-
+  Writes the commit, the job's SHA unless told another, to OUT/commit.txt, the file the agent names the run's
+  screenshots, references or clips by, and makes the folders under OUT the job's steps write to.
+inputs:
+  commit:
+    description: "The commit to write; the job's SHA when empty"
+    required: false
+    default: ""
+  folders:
+    description: "The folders under OUT to make, such as \"screens looked-at\""
+    required: false
+    default: ""
+  summary:
+    description: "A line for the run's summary"
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMMIT: ${{ inputs.commit }}
+        FOLDERS: ${{ inputs.folders }}
+        SUMMARY: ${{ inputs.summary }}
+      run: |
+        mkdir -p "${OUT:?}"
+        for folder in $FOLDERS; do mkdir -p "$OUT/$folder"; done
+        echo "${COMMIT:-${SHA:?}}" > "$OUT/commit.txt"
+        [ -z "$SUMMARY" ] || echo "$SUMMARY" | tee -a "$GITHUB_STEP_SUMMARY"

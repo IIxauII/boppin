@@ -38,7 +38,7 @@ import qqMusicSearchRickJson from "./fixtures/qqmusic-search-rick.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import embedHtml from "./fixtures/spotify-embed.html?raw";
 import spotifyHtml from "./fixtures/spotify-track.html?raw";
-import { HEALTHY, recordedFetcher, testLooksFor, tidalSearchKeeping, type Recorded, type TestLooksOptions } from "./helpers";
+import { appleHeld, HEALTHY, recordedFetcher, testLooksFor, tidalSearchKeeping, type Recorded, type TestLooksOptions } from "./helpers";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { bandcampAnswers, bandcampCalls } from "./bandcamp";
 import { linesDrained } from "./lines";
@@ -121,24 +121,12 @@ function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMu
   return SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? entry(musicApp) : musicApp));
 }
 
-/** Holds every request to Apple until `release`. */
-function appleHeld(routes: Record<string, Recorded | (() => Recorded)> = HEALTHY) {
-  const fake = recordedFetcher(routes);
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  const fetcher: Fetcher = async (url, init) => {
-    if (url.startsWith("https://itunes.apple.com/") || url.startsWith("https://music.apple.com/")) await held;
-    return fake.fetch(url, init);
-  };
-  return { fake, fetcher, release };
-}
-
 beforeEach(resetBops);
 
 describe("pasting a new song", () => {
   it("answers once Spotify and Deezer have, with Deezer's ISRC, and stores Apple's link after the answer", async () => {
     const apple = appleHeld();
-    const { logged, store, paste } = setup(HEALTHY, { fetcher: apple.fetcher });
+    const { logged, store, paste } = setup(HEALTHY, { fetcher: apple.fetch });
     const result = await paste(`${SPOTIFY_LINK}?si=abc`);
     const { bop, cached, upstreamCalls } = result;
 
@@ -158,7 +146,7 @@ describe("pasting a new song", () => {
     apple.release();
     const after = await afterLook(store, result);
     expect(after.links.find((link) => link.musicApp === "apple")).toMatchObject({ url: APPLE_LINK, match: "fuzzy" });
-    expect(apple.fake.calls).toHaveLength(3);
+    expect(apple.calls).toHaveLength(3);
     expect(outcomes(logged).at(-1)).toEqual({ event: "looked", id: bop.recording.id, found: ["apple"], failed: false });
     expect((await store.open(bop.recording.id))?.looking).toBe(false);
   });
@@ -984,7 +972,7 @@ describe("opening a bop page", () => {
 
   it("while the paste's own look runs says so, and starts nothing more", async () => {
     const apple = appleHeld();
-    const { open, paste } = setup(HEALTHY, { fetcher: apple.fetcher });
+    const { open, paste } = setup(HEALTHY, { fetcher: apple.fetch });
     const pasted = await paste(SPOTIFY_LINK);
     expect(await open(pasted.bop.recording.id)).toMatchObject({ looking: true, look: null });
     apple.release();

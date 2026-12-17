@@ -3,16 +3,11 @@
 // is decided in saved-music-app.ts.
 
 import { SHARE_ID_PATTERN } from "@boppin/bop";
+import { LONGEST_PASTE } from "@boppin/paste";
 import { shownUrl } from "./saved-music-app";
 import { landingContext, landingPage, type SourceMusicAppsOnPage } from "./landing";
 import type { Language } from "@boppin/texts/website";
 import { readerLanguage } from "./accept";
-
-/**
- * How much of a failed paste goes back in the box: the form body may be up to 8 kB. Not `parseLink`'s
- * limit on a trimmed paste: same number, separate rules.
- */
-const ECHO_LIMIT = 2048;
 
 /**
  * `/?r=<id>` once showed a finished bop under the paste box. Such links are still around, so they go
@@ -34,7 +29,8 @@ export function pasteFailedPage(
 ): Response {
   const state = {
     shows: "paste-failed",
-    pasted: failure.pasted.slice(0, ECHO_LIMIT),
+    // The form body may hold more than the longest paste, which is all the box takes.
+    pasted: failure.pasted.slice(0, LONGEST_PASTE),
     error: failure.message(readerLanguage(request.headers.get("Accept-Language"))),
     englishError: failure.message("en"),
   } as const;

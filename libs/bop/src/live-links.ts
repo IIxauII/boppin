@@ -1,3 +1,4 @@
+import { RULES } from "@boppin/look/rules";
 import { isRealMatch, type MusicAppLink } from "./bop";
 
 /** A real link as a bop page swaps it in: which music app, and where it opens. */
@@ -16,8 +17,4 @@ export interface LinksAnswer {
 /** What a bop page's socket gets, as JSON. */
 export type LiveMessage = ({ type: "snapshot" | "link" } & LinksAnswer) | { type: "done" };
 
-/**
- * A paste's request lives up to 30 s after its answer; the lock outlasts it a little. A bop page
- * listens that long from loading.
- */
-export const LOOK_LOCK_MS = 35 * 1000;
+export const LOOK_LOCK_MS = RULES.liveLinksFor.value;

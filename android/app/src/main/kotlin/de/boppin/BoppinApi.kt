@@ -103,29 +103,7 @@ class BoppinApi(
             .header("User-Agent", Boppin.USER_AGENT)
 
     /** The answer's body, whatever its status; null when the Worker didn't answer at all. */
-    private suspend fun answer(request: Request): String? {
-        val call = client.newCall(request)
-        return suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(
-                object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        continuation.resume(null)
-                    }
-
-                    override fun onResponse(call: Call, response: Response) {
-                        val body =
-                            try {
-                                response.use { it.body.string() }
-                            } catch (_: IOException) {
-                                null
-                            }
-                        continuation.resume(body)
-                    }
-                },
-            )
-        }
-    }
+    private suspend fun answer(request: Request): String? = client.newCall(request).answered { it.body.string() }
 
     private companion object {
         val JSON = "application/json".toMediaType()
@@ -141,3 +119,26 @@ class BoppinApi(
                 .build()
     }
 }
+
+/** What `read` makes of the answer, on OkHttp's thread; null with no answer, or one that breaks off. Cancelled with its coroutine. */
+internal suspend fun <T : Any> Call.answered(read: (Response) -> T?): T? =
+    suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation { cancel() }
+        enqueue(
+            object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resume(null)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val answer =
+                        try {
+                            response.use(read)
+                        } catch (_: IOException) {
+                            null
+                        }
+                    continuation.resume(answer)
+                }
+            },
+        )
+    }

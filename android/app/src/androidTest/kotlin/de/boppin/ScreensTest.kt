@@ -94,8 +94,8 @@ class ScreensTest {
      * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, the wordmark small in the top row and
      * no words on the screen; the record waits in the middle, just under the top row, and tells a screen reader
      * "bopping". In a large window it waits in the middle of the window, at the sleeve's height. The stand-in holds the
-     * answer 20 s, so the picture is taken well before the give-up at 15 s. The system's Back then stops the wait and
-     * stays in boppin, the paste back in full ink.
+     * answer 20 s, so the picture is taken well before the give-up ([Wait.GIVE_UP]). The system's Back then stops the
+     * wait and stays in boppin, the paste back in full ink.
      */
     @Test
     @LargestText
@@ -179,7 +179,7 @@ class ScreensTest {
     /**
      * A Claimed link's wait: its screen over the first screen and the record waiting alone above it, telling a screen
      * reader "bopping". With a Saved music app it looks the same, and says "Opening in …" (#358). The stand-in holds
-     * the read 8 s (`../libs/bop/answers/by-hand/v1/bops/read/held.json`).
+     * the read for `../libs/bop/answers/by-hand/v1/bops/read/held.json`'s `holdSeconds`.
      */
     @Test
     @LargestText
@@ -192,8 +192,8 @@ class ScreensTest {
     }
 
     /**
-     * A Claimed link with no answer at all: its screen goes by itself, and the first screen's note says there is no
-     * connection, with Try again, above the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
+     * A Claimed link with no answer at all: its screen goes by itself, and Try again shows alone, with no sentence, above
+     * the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
      */
     @Test
     @LargestText
@@ -273,9 +273,9 @@ class ScreensTest {
     }
 
     /**
-     * Settings from the Bop page's footer: the Saved music app set there moves to the front of the Bop page's music apps
-     * once back returns to it, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth
-     * behind More apps.
+     * Settings, from the first screen after a Bop page: the Saved music app set there moves to the front of the next Bop
+     * page's music apps, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth behind
+     * More apps.
      */
     @Test
     fun settingsSetsAndClearsTheSavedMusicApp() {
@@ -284,6 +284,7 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Open in Deezer")).assertExists()
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
 
+        backToTheFirstScreen()
         openSettings()
         compose.onNode(hasText("Open links in")).assertIsDisplayed()
         compose.onNode(hasText("Ask each time")).assertIsDisplayed()
@@ -300,16 +301,21 @@ class ScreensTest {
         compose.onNode(hasText("Ask each time")).assertDoesNotExist()
 
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+        compose.paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Tidal search"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
 
+        backToTheFirstScreen()
         openSettings()
         compose.onNodeWithText("Open links in").performClick()
         compose.onNodeWithText("Ask each time").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
         compose.onNode(hasText("Ask each time")).assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), 5_000)
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
+        compose.paste("bop/v1/bops/new-song")
+        compose.waitUntilAtLeastOneExists(hasContentDescription("Open in Deezer"), ANSWER_TIMEOUT_MILLIS)
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
     }
 
@@ -352,7 +358,10 @@ class ScreensTest {
         compose.onNodeWithTag("paste-box").assertIsDisplayed()
     }
 
-    /** How to share opens slide 1 alone from the Bop page's footer and from Settings, and Done returns to each. */
+    /**
+     * How to share opens slide 1 alone from the Bop page's footer and from Settings, and Done returns to each. The Bop
+     * page's footer has no Settings: Settings is the first screen's.
+     */
     @Test
     fun howToShareFromTheBopPageAndSettings() {
         if (picturesOnly) return
@@ -362,7 +371,9 @@ class ScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
         compose.onNodeWithText("Done").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Never Gonna Give You Up"), 5_000)
+        compose.onNode(hasText("Settings")).assertDoesNotExist()
 
+        backToTheFirstScreen()
         openSettings()
         compose.onNodeWithText("How to share").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Tap boppin, and send the link it gives you."), 5_000)
@@ -418,9 +429,15 @@ class ScreensTest {
         assertTrue("the activity is $current, not $state", current == state)
     }
 
+    /** The Settings button, on the first screen. */
     private fun openSettings() {
-        compose.onNodeWithText("Settings").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
+    }
+
+    private fun backToTheFirstScreen() {
+        shell("input keyevent KEYCODE_BACK")
+        compose.waitUntilAtLeastOneExists(hasContentDescription(Boppin.NAME), 5_000)
     }
 }
 

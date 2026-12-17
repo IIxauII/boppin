@@ -10,7 +10,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { appleHeld, HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
@@ -73,18 +73,6 @@ function buttons(page: string): Array<{ musicApp: string; search: boolean; href:
 function bodyData(page: string): Record<string, string> {
   const body = /<body ([^>]*)>/.exec(page)?.[1] ?? "";
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
-}
-
-/** Holds every request to Apple until `release`. */
-function appleHeld(routes: Record<string, Recorded | (() => Recorded)> = HEALTHY) {
-  const fake = recordedFetcher(routes);
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith("https://itunes.apple.com/")) await held;
-    return fake.fetch(url, init);
-  };
-  return { fetch, release };
 }
 
 /** A bop page's socket: every message it got, and whether it was closed. */
@@ -952,13 +940,13 @@ describe("GET /settings", () => {
     expect((await request("/settings", { method: "HEAD" })).status).toBe(200);
   });
 
-  it("has three rows: Open links in, Privacy policy and terms, and Source code, which leaves for GitHub", async () => {
+  it("has three rows: Open links in, Privacy and terms, and Source code, which leaves for GitHub", async () => {
     const { request } = setup();
     const page = await (await request("/settings")).text();
     const rows = [...page.matchAll(/<(?:summary|a) class="row"(?: href="([^"]+)")?><span class="name">([^<]+)<\/span>/g)].map((match) => [match[2], match[1] ?? null]);
     expect(rows).toEqual([
       ["Open links in", null],
-      ["Privacy policy and terms", "/privacy"],
+      ["Privacy and terms", "/privacy"],
       ["Source code", "https://github.com/IIxauII/boppin"],
     ]);
     expect(page).toMatch(/<a class="row" href="https:\/\/github\.com\/IIxauII\/boppin"><span class="name">Source code<\/span><svg class="end leaves"/);
@@ -1015,8 +1003,8 @@ describe("GET /settings", () => {
   });
 
   it.each([
-    ["de", "Einstellungen", ['<h1 class="sr-only">Einstellungen</h1>', 'aria-label="Zurück" title="Zurück"', '<span class="name">Links öffnen in</span><span class="value">Jedes Mal fragen</span>', "Datenschutzerklärung und Nutzungsbedingungen", "Quellcode", '<html lang="de">']],
-    ["en", "Settings", ['<h1 class="sr-only">Settings</h1>', 'aria-label="Back" title="Back"', '<span class="name">Open links in</span><span class="value">Ask each time</span>', "Privacy policy and terms", "Source code", '<html lang="en">']],
+    ["de", "Einstellungen", ['<h1 class="sr-only">Einstellungen</h1>', 'aria-label="Zurück" title="Zurück"', '<span class="name">Links öffnen in</span><span class="value">Jedes Mal fragen</span>', "Datenschutz und Nutzungsbedingungen", "Quellcode", '<html lang="de">']],
+    ["en", "Settings", ['<h1 class="sr-only">Settings</h1>', 'aria-label="Back" title="Back"', '<span class="name">Open links in</span><span class="value">Ask each time</span>', "Privacy and terms", "Source code", '<html lang="en">']],
   ] as const)("answers Accept-Language %s in its language", async (language, title, says) => {
     const { request } = setup();
     const response = await request("/settings", asking(language));
@@ -1046,7 +1034,7 @@ describe("GET /settings", () => {
     const { request } = setup();
     const asked = await (await request("/settings", { headers: { Accept: "text/markdown", "Accept-Language": "de", Cookie: "saved-music-app=apple" } })).text();
     expect(asked).toContain("# Settings\n\nOpen links in: Apple Music");
-    expect(asked).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
+    expect(asked).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
     expect(asked).toContain("[Source code](https://github.com/IIxauII/boppin)");
   });
 });
@@ -1257,7 +1245,7 @@ describe("the privacy page's language", () => {
     '<html lang="de">',
     "<title>Datenschutzerklärung und Nutzungsbedingungen · boppin</title>",
     "<h1>Datenschutzerklärung und Nutzungsbedingungen</h1>",
-    '<p class="updated">Zuletzt aktualisiert am 10. Dezember 2026</p>',
+    '<p class="updated">Zuletzt aktualisiert am 15. Dezember 2026</p>',
     '<h3 id="saved-music-app">Deine gespeicherte Musik-App</h3>',
     "im Browser als Cookie namens <code>saved-music-app</code>, ein Jahr lang, und in einer boppin-App als Einstellung.",
     "wähl in den Einstellungen von boppin.de unter „Links öffnen in“ „Jedes Mal fragen“",
@@ -1283,7 +1271,7 @@ describe("the privacy page's language", () => {
     '<html lang="en">',
     "<title>Privacy policy and terms · boppin</title>",
     "<h1>Privacy policy and terms</h1>",
-    '<p class="updated">Last updated 10 December 2026</p>',
+    '<p class="updated">Last updated 15 December 2026</p>',
     '<h3 id="saved-music-app">Your saved music app</h3>',
     "in a browser as a cookie named <code>saved-music-app</code>, kept for one year, and in a boppin app as a setting.",
     "choose “Ask each time” under “Open links in” in boppin.de&#39;s Settings",
@@ -1329,7 +1317,7 @@ describe("the privacy page's language", () => {
     const english = await (await request("/privacy", { headers: { Accept: "text/markdown" } })).text();
     const asked = await (await request("/privacy", { headers: { Accept: "text/markdown", "Accept-Language": "de" } })).text();
     expect(asked).toBe(english);
-    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 10 December 2026");
+    expect(asked).toContain("# Privacy policy and terms\n\nLast updated 15 December 2026");
   });
 });
 
@@ -1342,7 +1330,7 @@ describe("the Privacy policy and terms link", () => {
     for (const path of [`/s/${id}`, "/s/AAAAAAAA", "/nothing-here", "/support"]) {
       expect(await (await request(path)).text(), path).toContain(LINK);
     }
-    expect(await (await request("/settings")).text()).toContain('<a class="row" href="/privacy"><span class="name">Privacy policy and terms</span>');
+    expect(await (await request("/settings")).text()).toContain('<a class="row" href="/privacy"><span class="name">Privacy and terms</span>');
   });
 
   it("is on the page for an error boppin didn't expect", async () => {
@@ -1610,7 +1598,6 @@ describe("the bop page's language", () => {
     ],
     saved: [
       '<p class="notice" role="status">Erledigt. In diesem Browser führen boppin-Links jetzt direkt zu Deezer. <a href="/change?id={id}" rel="nofollow">Rückgängig</a></p>',
-      '<span class="tag">Gespeichert</span>',
       '<a href="/change?id={id}" rel="nofollow">Deezer nicht mehr automatisch öffnen</a>',
     ],
     opensHere: ['<p class="notice" role="status">Links öffnen sich für dich in Deezer.</p>'],
@@ -1639,7 +1626,6 @@ describe("the bop page's language", () => {
     ],
     saved: [
       '<p class="notice" role="status">Done. In this browser, boppin links now go straight to Deezer. <a href="/change?id={id}" rel="nofollow">Undo</a></p>',
-      '<span class="tag">Saved</span>',
       '<a href="/change?id={id}" rel="nofollow">Stop auto-opening Deezer</a>',
     ],
     opensHere: ['<p class="notice" role="status">Links open in Deezer for you.</p>'],

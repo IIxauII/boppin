@@ -8,6 +8,7 @@ import { ask } from "../lib/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import { type MusicAppId, onMusicAppHost } from "@boppin/catalog";
+import { linkUrl, readTrackLink, SOURCE_MUSIC_APP_IDS, type TrackRef } from "@boppin/paste";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 
@@ -154,62 +155,14 @@ function linksOf(relations: unknown): MusicAppLink[] {
 /** An artist's own pages share the track page's `/<artist>/<name>` shape. */
 const SOUNDCLOUD_ARTIST_PAGES = new Set(["sets", "tracks", "albums", "popular-tracks", "reposts", "likes", "followers", "following", "comments"]);
 
-type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string, page: URL): string };
+type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string): string };
 
 const segments = (url: URL) => url.pathname.split("/").filter((part) => part.length > 0);
 const ID = /^[A-Za-z0-9_-]+$/;
 const only = (value: string | null | undefined): string | null => (value !== undefined && value !== null && ID.test(value) ? value : null);
 
-/** The track page of each music app, and how boppin writes it. YouTube's are all written for YouTube Music, the Catalog's music app. */
-const SHAPES: readonly Shape[] = [
-  {
-    musicApp: "spotify",
-    hosts: ["open.spotify.com"],
-    id: (url) => (segments(url)[0] === "track" && segments(url).length === 2 ? only(segments(url)[1]) : null),
-    url: (id) => `https://open.spotify.com/track/${id}`,
-  },
-  {
-    musicApp: "apple",
-    hosts: ["music.apple.com"],
-    id: (url) => {
-      const [storefront, kind, id, ...rest] = segments(url);
-      return storefront !== undefined && /^[a-z]{2}$/.test(storefront) && kind === "song" && rest.length === 0 && /^\d+$/.test(id ?? "") ? id! : null;
-    },
-    // The song page keeps the storefront an editor entered: the ID alone doesn't say which.
-    url: (_, page) => `https://music.apple.com${page.pathname}`,
-  },
-  {
-    musicApp: "deezer",
-    hosts: ["www.deezer.com", "deezer.com"],
-    id: (url) => {
-      const parts = segments(url);
-      const [kind, id] = /^[a-z]{2}$/.test(parts[0] ?? "") ? parts.slice(1) : parts;
-      return kind === "track" && /^\d+$/.test(id ?? "") ? id! : null;
-    },
-    url: (id) => `https://www.deezer.com/track/${id}`,
-  },
-  {
-    musicApp: "youtube",
-    hosts: ["www.youtube.com", "youtube.com", "m.youtube.com", "music.youtube.com"],
-    id: (url) => (url.pathname === "/watch" ? only(url.searchParams.get("v")) : null),
-    url: (id) => `https://music.youtube.com/watch?v=${id}`,
-  },
-  {
-    musicApp: "youtube",
-    hosts: ["youtu.be"],
-    id: (url) => (segments(url).length === 1 ? only(segments(url)[0]) : null),
-    url: (id) => `https://music.youtube.com/watch?v=${id}`,
-  },
-  {
-    musicApp: "tidal",
-    hosts: ["tidal.com", "www.tidal.com", "listen.tidal.com"],
-    id: (url) => {
-      const parts = segments(url);
-      const [kind, id] = parts[0] === "browse" ? parts.slice(1) : parts;
-      return kind === "track" && /^\d+$/.test(id ?? "") ? id! : null;
-    },
-    url: (id) => `https://tidal.com/track/${id}`,
-  },
+/** The track page of each music app boppin takes no paste from, and how boppin writes it. A source music app's link is read as a paste of it is (`@boppin/paste`). */
+const TARGET_ONLY_SHAPES: readonly Shape[] = [
   {
     musicApp: "amazon",
     hosts: ["music.amazon.com", "music.amazon.de"],
@@ -231,50 +184,50 @@ const SHAPES: readonly Shape[] = [
     id: (url) => (segments(url)[0] === "track" && segments(url).length === 2 && /^\d+$/.test(segments(url)[1]!) ? segments(url)[1]! : null),
     url: (id) => `https://open.qobuz.com/track/${id}`,
   },
-  {
-    musicApp: "audiomack",
-    hosts: ["audiomack.com"],
-    id: (url) => {
-      const [artist, kind, song, ...rest] = segments(url);
-      return kind === "song" && rest.length === 0 && only(artist) !== null && only(song) !== null ? `${artist}/${song}` : null;
-    },
-    url: (id) => `https://audiomack.com/${id.replace("/", "/song/")}`,
-  },
 ];
 
-export const MUSICBRAINZ_LINK_MUSIC_APPS: readonly MusicAppId[] = [...new Set(SHAPES.map((shape) => shape.musicApp))];
+export const MUSICBRAINZ_LINK_MUSIC_APPS: readonly MusicAppId[] = [...SOURCE_MUSIC_APP_IDS, ...new Set(TARGET_ONLY_SHAPES.map((shape) => shape.musicApp))];
 
 function trackLink(resource: string): MusicAppLink | null {
-  let url: URL;
-  try {
-    url = new URL(resource);
-  } catch {
-    return null;
-  }
+  if (!URL.canParse(resource)) return null;
+  const url = new URL(resource);
   if (url.protocol !== "https:") return null;
-  for (const shape of SHAPES) {
+  const track = readTrackLink(linkUrl(url));
+  if (track !== null) {
+    const written = songUrl(track);
+    return written === null ? null : { musicApp: track.musicApp, trackId: track.id, url: written, match: "isrc" };
+  }
+  for (const shape of TARGET_ONLY_SHAPES) {
     if (!shape.hosts.includes(url.hostname)) continue;
     const id = shape.id(url);
-    if (id === null) continue;
-    return { musicApp: shape.musicApp, trackId: id, url: shape.url(id, url), match: "isrc" };
+    if (id !== null) return { musicApp: shape.musicApp, trackId: id, url: shape.url(id), match: "isrc" };
   }
   return null;
+}
+
+/** Apple Music's song page keeps the storefront an editor entered: the ID alone doesn't say which. YouTube's are all written for YouTube Music, the Catalog's music app. */
+function songUrl(track: TrackRef): string | null {
+  if (track.musicApp !== "apple") return track.canonical;
+  return track.storefront === null ? null : `https://music.apple.com/${track.storefront}/song/${track.id}`;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const TAKEN_IN_PASSING: ReadonlySet<MusicAppId> = new Set(["amazon", "soundcloud", "bandcamp", "qqmusic"]);
+
 /**
  * Its one call gives the track links an editor added to the ISRC's recordings. MusicBrainz allows
  * one call a second per application, and Workers share their egress addresses.
  *
  * It seldom has an Amazon Music or SoundCloud link (#1's research), so a bop missing only those is
- * never queued or due for it: their links are taken when it is asked for another music app.
+ * never queued or due for it: their links are taken when it is asked for another music app. So are
+ * Bandcamp's and QQ Music's: nothing says how often it has them.
  */
 export const musicBrainzFinder: QueuedFinder = {
   name: "musicbrainz",
-  musicApps: MUSICBRAINZ_LINK_MUSIC_APPS.filter((musicApp) => musicApp !== "amazon" && musicApp !== "soundcloud"),
+  musicApps: MUSICBRAINZ_LINK_MUSIC_APPS.filter((musicApp) => !TAKEN_IN_PASSING.has(musicApp)),
   secrets: [],
   canRun: (details) => details.isrc !== null,
   queued: {
