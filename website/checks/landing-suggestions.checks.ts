@@ -220,6 +220,21 @@ test("a Suggestion's cover is tried once: one that fails, or none, shows the dra
   await expect.poll(async () => ({ tries: fails.tries, covers: await covers() })).toEqual({ tries: RULES.suggestionCoverTries, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
 });
 
+test("white space added while a song search is unanswered asks nothing more, and keeps its note and then its rows", async ({ openLanding, site }) => {
+  const answer = held();
+  const { page, suggests } = await openLanding({ suggest: () => ({ rows: site.SUGGESTED_ROWS, delay: answer.until }) });
+  await type(page, "blinding");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => suggests.length).toBe(1);
+  await keys(page, " ");
+  await pause(page);
+  await runOn(page, 500);
+  const finding = await shownNote(page);
+  answer.release();
+  await rowsShow(page);
+  expect({ finding, rows: (await shownRows(page)).length, box: await page.inputValue("#url"), suggests }).toEqual({ finding: FINDING, rows: 5, box: "blinding ", suggests: ["blinding"] });
+});
+
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {
   // The first call answers late, after the second was sent: only the second's rows may show.
   const rows = site.SUGGESTED_ROWS;
