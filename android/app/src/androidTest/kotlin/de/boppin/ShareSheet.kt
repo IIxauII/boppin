@@ -52,23 +52,22 @@ class ShareSheet(private val tag: String) {
     fun tapBoppin() {
         val boppin = boppin() ?: failShowingTheSheet("boppin isn't in the share sheet")
         lookAt("share-sheet")
-        if (tookTheLink(boppin)) return
-        // A tap lost to the sheet rebuilding its rows under it opens nothing: boppin, found afresh, is tapped once more.
+        if (tapAndSeeTheSheetLeave(boppin)) return
+        // A tap lost to the sheet rebuilding its rows under it opens nothing.
         Log.i(tag, "Neither the fold nor the sheet's leaving followed the tap on boppin: tapping it once more")
-        val again = boppin() ?: failShowingTheSheet("boppin left the share sheet")
-        if (!tookTheLink(again)) failShowingTheSheet("the share sheet stayed after the tap on boppin")
+        if (!tapAndSeeTheSheetLeave(boppinAgain())) failShowingTheSheet("the share sheet stayed after the tap on boppin")
     }
 
     /**
      * Taps [boppin], and whether the sheet left after it. A sheet that stays after its fold's Share entry was picked
      * fails here: that tap was the sheet's to answer, and another on boppin would only open the fold again.
      */
-    private fun tookTheLink(boppin: UiObject2): Boolean {
+    private fun tapAndSeeTheSheetLeave(boppin: UiObject2): Boolean {
         try {
             clickTheRowOf(boppin)
         } catch (_: StaleObjectException) {
             // The sheet rebuilds its rows as it fills in, with boppin where it stood (run 49039969946).
-            clickTheRowOf(boppin() ?: failShowingTheSheet("boppin left the share sheet"))
+            clickTheRowOf(boppinAgain())
         }
         val folded = pickTheShareEntry()
         val left = device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) == true
@@ -98,15 +97,21 @@ class ShareSheet(private val tag: String) {
      * Test run 50019724447: 944 ms). A row that takes no click action is tapped where [label] stands.
      */
     private fun clickTheRowOf(label: UiObject2) {
-        val text = label.text ?: return label.click()
-        val center = label.visibleCenter
-        val row = windowRoots().flatMap { it.findAccessibilityNodeInfosByText(text) }
-            .firstOrNull { it.text?.toString() == text && Rect().also(it::getBoundsInScreen).contains(center.x, center.y) }
-            ?.let { found -> generateSequence(found) { it.parent }.firstOrNull { AccessibilityAction.ACTION_CLICK in it.actionList } }
+        val row = nodeOf(label)?.let { node -> generateSequence(node) { it.parent }.firstOrNull { AccessibilityAction.ACTION_CLICK in it.actionList } }
         if (row?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
-        Log.i(tag, "The row of \"$text\" took no click action: tapping it")
+        Log.i(tag, "The row of \"${label.text}\" offers no click action, or didn't take it: tapping it")
         label.click()
     }
+
+    /** The element UiAutomator found as [label]: the one with its words that stands where it does. */
+    private fun nodeOf(label: UiObject2): AccessibilityNodeInfo? {
+        val text = label.text ?: return null
+        val center = label.visibleCenter
+        return windowRoots().flatMap { it.findAccessibilityNodeInfosByText(text) }
+            .firstOrNull { it.text?.toString() == text && Rect().also(it::getBoundsInScreen).contains(center.x, center.y) }
+    }
+
+    private fun boppinAgain(): UiObject2 = boppin() ?: failShowingTheSheet("boppin left the share sheet")
 
     /** Every window's elements, as UiAutomator finds the label in any of them, not only the focused one. */
     private fun windowRoots(): List<AccessibilityNodeInfo> =
