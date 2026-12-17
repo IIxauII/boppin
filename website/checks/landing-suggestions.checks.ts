@@ -1,3 +1,4 @@
+import { RULES } from "../src/look";
 import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
@@ -206,7 +207,7 @@ test("a Suggestion's cover is tried once: one that fails, or none, shows the dra
     );
   await expect.poll(covers).toEqual(["drawn", "the cover", "drawn", "drawn", "drawn"]);
   await page.clock.runFor(5000);
-  expect({ tries: fails.tries, covers: await covers() }).toEqual({ tries: 1, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
+  await expect.poll(async () => ({ tries: fails.tries, covers: await covers() })).toEqual({ tries: RULES.suggestionCoverTries, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
 });
 
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {

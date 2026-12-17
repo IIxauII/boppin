@@ -1,7 +1,7 @@
 import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
 import { inReaderOrder } from "./music-app-order";
 import { ASKED_PATH, type BopPageView } from "./saved-music-app";
-import { coverRulesScript } from "./cover-rules";
+import { coverRetryScript, coverRulesScript } from "./cover-rules";
 import { MEASURES } from "./look";
 import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
 import { bopPageRulesScript } from "./bop-page-rules";
@@ -135,6 +135,7 @@ export interface BopPageContext {
 const SCRIPT = pageScript(`
 ${bopPageRulesScript("bopPageRules")}
 ${coverRulesScript("coverRules")}
+${coverRetryScript("tryTheCoverAgain", "coverRules")}
 
 function listen(livePath, linksPath, reader, openIn) {
   var listening = true, socket = null, doneAt = null;
@@ -219,18 +220,11 @@ function tryTheCover(cover) {
   function failed() {
     tried = coverRules.failed(tried, performance.now());
     draw();
-    later();
-  }
-  function later() {
-    if (tried.nextTryAt !== null) setTimeout(again, Math.max(0, tried.nextTryAt - performance.now()));
-  }
-  // A timer can fire a little before its time as performance.now() counts it: then it waits on.
-  function again() {
-    var before = tried.tries;
-    tried = coverRules.clock(tried, performance.now());
-    if (tried.tries === before) return later();
-    cover.src = address;
-    if (label) label.src = address;
+    tryTheCoverAgain(tried, function (again) {
+      tried = again;
+      cover.src = address;
+      if (label) label.src = address;
+    });
   }
   cover.addEventListener("load", function () { tried = coverRules.loaded(tried); draw(); });
   cover.addEventListener("error", failed);

@@ -61,3 +61,19 @@ export const COVER_RULES = coverRules(INPUTS);
 export function coverRulesScript(name: string): string {
   return `var ${name} = (${coverRules.toString()})(${JSON.stringify(INPUTS)});`;
 }
+
+/**
+ * For a page script: `${name}(tried, retry)` calls `retry` with the cover once its next try has started, if it
+ * has one, by the rules in the page's `var` `rules`. A timer can fire a little before its time as
+ * performance.now() counts it: then it waits on.
+ */
+export function coverRetryScript(name: string, rules: string): string {
+  return `function ${name}(tried, retry) {
+  if (tried.nextTryAt === null) return;
+  setTimeout(function () {
+    var due = ${rules}.clock(tried, performance.now());
+    if (due.tries === tried.tries) ${name}(tried, retry);
+    else retry(due);
+  }, Math.max(0, tried.nextTryAt - performance.now()));
+}`;
+}
