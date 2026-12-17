@@ -1,9 +1,10 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LONGEST_PASTE, type RefusalCode } from "@boppin/paste";
+import { LONGEST_PASTE, REFUSAL_CODES, type RefusalCode } from "@boppin/paste";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
+import { TEXTS } from "@boppin/texts/worker";
 import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
 import { resetBops } from "./bops";
 import { forWorker, HEALTHY, held, keptContext, recordedFetcher, refusalOf, testRouter, type Recorded } from "./helpers";
@@ -24,14 +25,20 @@ const READ = [
 
 type Router = ReturnType<typeof testRouter>;
 
-/** What a paste ended in, as either kind of answer says it. `code` only where the answer names one. */
-type Ended = { bop: true; cache: string | null } | { bop: false; status: number; code: string | null; canRetry: boolean };
+/** What a paste ended in, as either kind of answer says it. */
+type Ended = { bop: true; cache: string | null } | { bop: false; status: number; code: string | undefined; canRetry: boolean };
+
+/** boppin.de's answer names no code, only the Refusal's sentence: its text, then what to paste instead. */
+const codeSaidBy = (sentence = ""): RefusalCode | undefined =>
+  REFUSAL_CODES.find((code) => {
+    const text = TEXTS.en[code];
+    return typeof text === "string" && sentence.startsWith(text);
+  });
 
 /** boppin.de's Paste box, as its script posts, and a boppin app's: each answers in its own kind. */
-const PASTERS: readonly { name: string; namesCode: boolean; refusesWords: RefusalCode; post(router: Router, text: string, ctx: ExecutionContext): Promise<Response>; ended(response: Response): Promise<Ended> }[] = [
+const PASTERS: readonly { name: string; refusesWords: RefusalCode; post(router: Router, text: string, ctx: ExecutionContext): Promise<Response>; ended(response: Response): Promise<Ended> }[] = [
   {
     name: "boppin.de's paste",
-    namesCode: false,
     refusesWords: "songSearchNeedsScript",
     post: (router, text, ctx) =>
       router.fetch(
@@ -40,14 +47,13 @@ const PASTERS: readonly { name: string; namesCode: boolean; refusesWords: Refusa
         ctx,
       ),
     async ended(response) {
-      const answer = await response.json<{ to?: string; canRetry?: boolean }>();
+      const answer = await response.json<{ to?: string; error?: string; canRetry?: boolean }>();
       if (answer.to !== undefined) return { bop: true, cache: response.headers.get("X-Boppin-Cache") };
-      return { bop: false, status: response.status, code: null, canRetry: answer.canRetry === true };
+      return { bop: false, status: response.status, code: codeSaidBy(answer.error), canRetry: answer.canRetry === true };
     },
   },
   {
     name: "a boppin app's bop",
-    namesCode: true,
     refusesWords: "notALink",
     post: (router, text, ctx) => router.fetch(new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }), env, ctx),
     async ended(response) {
@@ -61,10 +67,10 @@ const PASTERS: readonly { name: string; namesCode: boolean; refusesWords: Refusa
   },
 ];
 
-/** A refusal as `paster` answers it; `canRetry` stands in for the refusal's own where a case says whether Try again can help. */
-function refusedAs(paster: (typeof PASTERS)[number], code: string, canRetry?: boolean): Ended {
+/** A refusal as a paste ends in it; `canRetry` stands in for the refusal's own where a case says whether Try again can help. */
+function refusedAs(code: string, canRetry?: boolean): Ended {
   const refusal = refusalOf(code);
-  return { bop: false, status: refusal.status, code: paster.namesCode ? code : null, canRetry: canRetry ?? refusal.tryAgain };
+  return { bop: false, status: refusal.status, code, canRetry: canRetry ?? refusal.tryAgain };
 }
 
 async function pasteOnce(paster: (typeof PASTERS)[number], text: string, routes: Record<string, Recorded> = HEALTHY): Promise<Ended> {
@@ -97,7 +103,7 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
   describe.each(PASTERS)("$name", (paster) => {
     it.each(gaveUp)("refuses with the give-up's own refusal, $note, when a music app doesn't answer, saying Try again can help as the case does", async (one) => {
       const ended = await pasteOnce(paster, `${SPOTIFY_TRACK}4uLU6hMCjMI75M1A2tKUQC`, { ...HEALTHY, [SPOTIFY_TRACK]: { status: 500 } });
-      expect(ended).toEqual(refusedAs(paster, one.note!, one.tryAgain));
+      expect(ended).toEqual(refusedAs(one.note!, one.tryAgain));
     });
 
     it.each(triedAgain)("keeps a paste running after its caller gave up, so Try again finds its bop at once ($is at $atS s)", async (one) => {
@@ -138,7 +144,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
         expect(ended).toEqual({ bop: true, cache: "MISS" });
         return;
       }
-      expect(ended).toEqual(refusedAs(paster, one.then));
+      expect(ended).toEqual(refusedAs(one.then));
     }
 
     it.each(cases)("answers a paste of $length code units with $then", (one) => expectEnds(one, one.padded));
@@ -149,7 +155,7 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
     it.each(longer.flatMap((one) => [one, { ...one, length: one.length * 100 }]))("answers a paste of $length code units, every one outside ASCII, with $then", (one) => expectEnds(one, OUTSIDE_ASCII.repeat(one.length)));
 
     it("reads the longest paste with every code unit outside ASCII, as the words they are", async () => {
-      expect(await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE))).toEqual(refusedAs(paster, paster.refusesWords));
+      expect(await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE))).toEqual(refusedAs(paster.refusesWords));
     });
   });
 });
