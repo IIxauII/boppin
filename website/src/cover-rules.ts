@@ -9,7 +9,6 @@ export interface Cover {
   shows: "the empty sleeve" | "the drawn record" | "the cover";
   /** Tries started so far. */
   tries: number;
-  /** When the next try starts, or null. */
   nextTryAt: number | null;
 }
 
