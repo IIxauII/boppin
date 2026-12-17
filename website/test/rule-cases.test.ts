@@ -6,6 +6,7 @@ import liveLinks from "@boppin/bop/cases/live-links.json";
 import songLine from "@boppin/bop/cases/song-line.json";
 import nextTime from "@boppin/catalog/cases/next-time.json";
 import savedMusicAppFirst from "@boppin/catalog/cases/saved-music-app-first.json";
+import savedMusicAppListed from "@boppin/catalog/cases/saved-music-app-listed.json";
 import linkRow from "@boppin/paste/cases/link-row.json";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
@@ -22,7 +23,7 @@ import { pasteBoxData } from "../src/paste-box";
 import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-rules";
 import { SUGGESTION_RULES, type Holds } from "../src/suggestion-rules";
 import { suggestionsData } from "../src/suggestions";
-import { ASKED_PATH, bopPageDecision, changeDecision, type BopPageView } from "../src/saved-music-app";
+import { ASKED_PATH, bopPageDecision, changeDecision, settingsDecision, SETTINGS_PATH, type BopPageView } from "../src/saved-music-app";
 import { SAVE_OFFER_RULES } from "../src/save-offer-rules";
 import { TURNTABLE } from "../src/turntable";
 import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
@@ -45,6 +46,7 @@ const READ = [
   "../../libs/bop/cases/song-line.json",
   "../../libs/catalog/cases/next-time.json",
   "../../libs/catalog/cases/saved-music-app-first.json",
+  "../../libs/catalog/cases/saved-music-app-listed.json",
   "../../libs/paste/cases/link-row.json",
   "../../libs/paste/cases/longest-paste.json",
   "../../libs/paste/cases/refusal-sentences.json",
@@ -344,6 +346,39 @@ eachCase(
   ({ title, artist, line }) => expect(writeSongLine(title, artist)).toBe(line),
 );
 
+/** A page as a browser asks for it, with the Saved music app's cookie it keeps. */
+function visit(path: string, cookie: string | null): { request: Request; url: URL } {
+  const request = new Request(`https://boppin.test${path}`, { headers: cookie === null ? {} : { Cookie: `saved-music-app=${cookie}` } });
+  return { request, url: new URL(request.url) };
+}
+
+const BOP_WITH_NO_LINK: Bop = { recording: RECORDING, links: [] };
+
+eachCase(
+  "a Saved music app on the list (saved-music-app-listed.json)",
+  savedMusicAppListed as Rule<{ savedMusicApp: string | null; remembered: string[] | null; list: string[] | null; counts: string | null }>,
+  ({ savedMusicApp, remembered, list: read, counts }) =>
+    `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
+  ({ savedMusicApp, remembered, list: read, counts }) => {
+    const settings = settingsDecision(visit(SETTINGS_PATH, savedMusicApp).request, null);
+    // The list is the Catalog, so a case is boppin.de's only where its list stands for the Catalog.
+    const catalog = settings.choices.map(({ musicApp }) => musicApp as string | null);
+    expect(remembered).toBeNull();
+    expect(catalog).toEqual(expect.arrayContaining(read ?? []));
+    expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
+    const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
+    const page = bopPageDecision(request, url, BOP_WITH_NO_LINK);
+    if (page instanceof Response) throw new Error("not the bop page");
+    expect({
+      inSettings: settings.savedMusicApp,
+      ticked: settings.choices.filter(({ saved }) => saved).map(({ musicApp }) => musicApp),
+      onTheBopPage: page.savedMusicApp,
+      autoOpens: page.autoOpen,
+      asks: page.asks,
+    }).toEqual({ inSettings: counts, ticked: [counts], onTheBopPage: counts, autoOpens: counts, asks: counts === null });
+  },
+);
+
 type NextTimeStep = { comes: "opened"; musicApp: string } | { comes: "back" | "Yes" | "Not now" | "leaving the Bop page" | "another Bop page" };
 
 // Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
@@ -354,16 +389,12 @@ eachCase(
     `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${"musicApp" in step ? ` ${step.musicApp}` : ""}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
-    const visit = (path: string): { request: Request; url: URL } => {
-      const request = new Request(`https://boppin.test${path}`, { headers: cookie === null ? {} : { Cookie: `saved-music-app=${cookie}` } });
-      return { request, url: new URL(request.url) };
-    };
     const keep = (response: Response): void => {
       const set = /^saved-music-app=([^;]*)/.exec(response.headers.get("Set-Cookie") ?? "");
       if (set) cookie = set[1] || null;
     };
     const open = (): BopPageView => {
-      const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`);
+      const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
       const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
       if (decision instanceof Response) throw new Error("not the bop page");
       return decision;
@@ -377,12 +408,12 @@ eachCase(
         const opened = SAVE_OFFER_RULES.opened(offer, step.musicApp);
         offer = opened.offer;
         if (opened.writesAsked) {
-          const { request, url } = visit(ASKED_PATH);
+          const { request, url } = visit(ASKED_PATH, cookie);
           keep(changeDecision(request, url));
         }
       } else if (step.comes === "Yes") {
         if (offer.offers === null) continue;
-        const { request, url } = visit(page.saveUrl(offer.offers as Parameters<BopPageView["saveUrl"]>[0]));
+        const { request, url } = visit(page.saveUrl(offer.offers as Parameters<BopPageView["saveUrl"]>[0]), cookie);
         const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
         if (decision instanceof Response) keep(decision);
         page = open();

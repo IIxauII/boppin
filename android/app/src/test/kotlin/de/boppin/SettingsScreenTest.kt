@@ -30,8 +30,9 @@ class SettingsScreenTest {
     private val app = RuntimeEnvironment.getApplication()
 
     private fun settings() {
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { MusicAppsOutcome.Refused(Refusal.noConnection) }
-        compose.setContent { BoppinTheme { SettingsScreen(SavedMusicApp(app), musicApps, onBack = {}) } }
+        val saved = SavedMusicApp(app)
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { MusicAppsOutcome.Refused(Refusal.noConnection) }
+        compose.setContent { BoppinTheme { SettingsScreen(saved, musicApps, onBack = {}) } }
     }
 
     private fun paneTitled(title: String) = SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, title)

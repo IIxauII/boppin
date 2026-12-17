@@ -137,7 +137,7 @@ A bop's real links as sent to a bop page that is already open, while a look for 
 _Avoid_: Live updates, push, stream
 
 **Saved music app**:
-The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's. Each chooses it, or "Ask each time" for none, under "Open links in" on its Settings page; a browser can also save it from a bop page. One that boppin.de's list of music apps no longer holds counts as "Ask each time" until it is listed again.
+The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's. Each chooses it, or "Ask each time" for none, under "Open links in" on its Settings page; a browser can also save it from a bop page. One that boppin.de's list of music apps no longer holds counts as "Ask each time" until it is listed again; a boppin app goes by the list it last read, also after a fresh start.
 _Avoid_: Saved app, remembered service, preferred app, default app
 
 **Auto-open**:

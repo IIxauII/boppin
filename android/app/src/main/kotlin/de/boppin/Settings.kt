@@ -67,27 +67,21 @@ import kotlinx.coroutines.launch
  */
 class SettingsModel(application: Application) : AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
-    val musicApps = MusicAppsList(viewModelScope, BoppinApi(BuildConfig.API_BASE)::musicApps)
-    val firstOpen = FirstOpen(application, saved, ::savedMusicApp)
-
-    /** The Saved music app that counts now, null for Ask each time: what a Claimed link Auto-opens. */
-    fun savedMusicApp(): MusicApp? = SavedMusicApp.counts(saved.musicApp.value, musicApps.lastListed)
+    val musicApps = MusicAppsList(viewModelScope, saved, BoppinApi(BuildConfig.API_BASE)::musicApps)
+    val firstOpen = FirstOpen(application, saved)
 }
 
 /**
  * The Worker's music apps for Settings and the first open's slide 2, read anew each time Settings opens and again on
- * Try again (`../libs/catalog/cases/music-app-list.json`).
+ * Try again (`../libs/catalog/cases/music-app-list.json`). `saved` is told each list read: it counts only while the list
+ * holds it.
  */
-class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend () -> MusicAppsOutcome) {
+class MusicAppsList(private val scope: CoroutineScope, private val saved: SavedMusicApp, private val ask: suspend () -> MusicAppsOutcome) {
     private val current = MutableStateFlow<MusicAppsOutcome?>(null)
     private var asking: Job? = null
 
     /** Null while they are being read. */
     val listed: StateFlow<MusicAppsOutcome?> = current.asStateFlow()
-
-    /** The last list read, kept while the next is read and after one that couldn't be. */
-    var lastListed: MusicApps? = null
-        private set
 
     /** For a screen that comes back, as after a turn of the phone: a read under way goes on. */
     fun loadOnce() {
@@ -101,7 +95,7 @@ class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend 
         asking =
             scope.launch {
                 val outcome = ask()
-                if (outcome is MusicAppsOutcome.Listed) lastListed = outcome.musicApps
+                if (outcome is MusicAppsOutcome.Listed) saved.listed(outcome.musicApps)
                 current.value = outcome
             }
     }
@@ -147,7 +141,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
     }
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val chosen = countedMusicApp(saved, musicApps)
+    val chosen by saved.musicApp.collectAsState()
     val muted = Look.Colours.current.muted
     SettingsPage(stringResource(R.string.settings), onBack, titleShown = false) {
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
@@ -163,14 +157,6 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
     }
 }
 
-/** The Saved music app that counts by the list last read, as it changes ([SavedMusicApp.counts]). */
-@Composable
-private fun countedMusicApp(saved: SavedMusicApp, musicApps: MusicAppsList): MusicApp? {
-    val kept by saved.musicApp.collectAsState()
-    val listed by musicApps.listed.collectAsState()
-    return SavedMusicApp.counts(kept, (listed as? MusicAppsOutcome.Listed)?.musicApps ?: musicApps.lastListed)
-}
-
 /**
  * boppin.de's Change menu: Ask each time, then every music app in the Worker's order for the person's country. A tap
  * saves it, or clears it for Ask each time, and goes back to Settings.
@@ -178,7 +164,7 @@ private fun countedMusicApp(saved: SavedMusicApp, musicApps: MusicAppsList): Mus
 @Composable
 private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    val chosen = countedMusicApp(saved, musicApps)
+    val chosen by saved.musicApp.collectAsState()
     val listed by musicApps.listed.collectAsState()
     val name = stringResource(R.string.musicAppsListLabel)
     SettingsPage(stringResource(R.string.changeMenuLabel), onBack) {

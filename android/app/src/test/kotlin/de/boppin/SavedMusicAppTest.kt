@@ -1,6 +1,9 @@
 package de.boppin
 
+import android.content.Context
 import android.content.pm.ApplicationInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.contentOrNull
@@ -63,29 +66,61 @@ class SavedMusicAppTest {
         assertNull(started().musicApp.value)
     }
 
-    /** Android's own backup may keep the Saved music app and what the first open asked, and carry them to a new phone. */
+    /** Android's own backup may keep the Saved music app, the list it counts by and what the first open asked, and carry them to a new phone. */
     @Test
     fun theBoppinAppMayBeBackedUp() {
         assertNotEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
     }
 
+    /** The list read as Settings and slide 2 read it; null where it can't be read. */
+    private fun SavedMusicApp.reads(list: MusicApps?) =
+        MusicAppsList(CoroutineScope(Dispatchers.Unconfined), this) { list?.let(MusicAppsOutcome::Listed) ?: MusicAppsOutcome.Refused(Refusal.noConnection) }.load()
+
+    /** Settings, Auto-open, Next time? and the Bop page all read `musicApp`, which is the one that counts. */
     @Test
     fun theSavedMusicAppCountsOnlyWhileTheWorkersListHoldsItAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/saved-music-app-listed.json")
-        assertTrue(cases.size >= 7)
+        assertTrue(cases.size >= 13)
         for (case in cases) {
-            val saved = case.getValue("savedMusicApp").jsonPrimitive.contentOrNull?.let { MusicApp(it, it) }
-            val listed = (case.getValue("list") as? JsonArray)?.let { ids -> MusicApps(5, ids.map { MusicApp(it.jsonPrimitive.content, it.jsonPrimitive.content) }) }
-            assertEquals(case.toString(), case.getValue("counts").jsonPrimitive.contentOrNull, SavedMusicApp.counts(saved, listed)?.id)
+            fun list(field: String) = (case.getValue(field) as? JsonArray)?.let { ids -> MusicApps(5, ids.map { MusicApp(it.jsonPrimitive.content, it.jsonPrimitive.content) }) }
+            val counts = case.getValue("counts").jsonPrimitive.contentOrNull
+            app.getSharedPreferences("saved-music-app", Context.MODE_PRIVATE).edit().clear().commit()
+            val earlier = started()
+            case.getValue("savedMusicApp").jsonPrimitive.contentOrNull?.let { earlier.save(MusicApp(it, it)) }
+            list("remembered")?.let { earlier.reads(it) }
+
+            val saved = started()
+            if (list("list") == null) assertEquals("$case, before the read fails", counts, saved.musicApp.value?.id)
+            saved.reads(list("list"))
+            assertEquals(case.toString(), counts, saved.musicApp.value?.id)
+            assertEquals("$case, at the next start", counts, started().musicApp.value?.id)
         }
     }
 
     /** One the list no longer holds stays stored, so it counts again once the list holds it again. */
     @Test
     fun aSavedMusicAppTheListNoLongerHoldsStaysStored() {
-        started().save(deezer)
-        assertNull(SavedMusicApp.counts(started().musicApp.value, MusicApps(5, listOf(tidal))))
-        assertEquals(deezer, started().musicApp.value)
+        val saved = started()
+        saved.save(deezer)
+        saved.listed(MusicApps(5, listOf(tidal)))
+        assertNull(saved.musicApp.value)
+        val restarted = started()
+        restarted.listed(MusicApps(5, listOf(tidal, deezer)))
+        assertEquals(deezer, restarted.musicApp.value)
+    }
+
+    /** The Worker added Tidal after the boppin app last read its list, and a Bop page shows it. */
+    @Test
+    fun aMusicAppSavedFromABopPageCountsThoughTheRememberedListIsOlder() {
+        started().listed(MusicApps(5, listOf(deezer)))
+        val saved = started()
+        val firstOpen = FirstOpen(app, saved)
+        firstOpen.opened(tidal)
+        firstOpen.wentAway()
+        firstOpen.cameBack()
+        firstOpen.answer(yes = true)
+        assertEquals(tidal, saved.musicApp.value)
+        assertEquals(tidal, started().musicApp.value)
     }
 
     /** Whatever the requests to the Worker carry, the Saved music app is not in them. */

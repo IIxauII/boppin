@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 val link = intent.dataString?.let(ClaimedLink::of) ?: return
-                pasteBox.box.open(link, settings.savedMusicApp())
+                pasteBox.box.open(link, settings.saved.musicApp.value)
             }
             Intent.ACTION_SEND -> {
                 // An empty share, or one longer than a paste may be, opens the boppin app as by itself.

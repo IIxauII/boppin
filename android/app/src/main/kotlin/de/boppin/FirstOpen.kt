@@ -9,10 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * The first-open slides, shown once, and the one-time "Go straight to … next time?" question for a person who skipped
  * slide 2 (`../libs/catalog/cases/next-time.json`). Beside the Saved music app, the boppin app keeps only whether each
- * was shown, in a file of its own on the device: which music app was opened stays in memory. `savedMusicApp` is the Saved
- * music app that counts now ([SavedMusicApp.counts]).
+ * was shown, in a file of its own on the device: which music app was opened stays in memory.
  */
-class FirstOpen(context: Context, private val saved: SavedMusicApp, private val savedMusicApp: () -> MusicApp? = { saved.musicApp.value }) {
+class FirstOpen(context: Context, private val saved: SavedMusicApp) {
     private val kept: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val current = MutableStateFlow<MusicApp?>(null)
     private var firstOpened: MusicApp? = null
@@ -57,7 +56,7 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
     fun cameBack() {
         val musicApp = firstOpened
         if (!wentAwayAfterOpening || musicApp == null || nextTimeAsked) return
-        if (savedMusicApp() == null) {
+        if (saved.musicApp.value == null) {
             current.value = musicApp
             askedOn = bopPage
         }
@@ -79,7 +78,7 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
     /** A music app saved in Settings while the question was up is kept: it is the person's later choice. */
     fun answer(yes: Boolean) {
         val musicApp = current.value ?: return
-        if (yes && savedMusicApp() == null) saved.save(musicApp)
+        if (yes && saved.musicApp.value == null) saved.save(musicApp)
         current.value = null
     }
 

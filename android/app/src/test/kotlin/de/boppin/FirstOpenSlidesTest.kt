@@ -45,7 +45,7 @@ class FirstOpenSlidesTest {
     private fun listed(): MusicAppsOutcome = musicAppsOutcome(Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").toString())
 
     private fun slides(ask: suspend () -> MusicAppsOutcome) {
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), ask)
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved, ask)
         compose.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
         compose.onNodeWithText("How to share").assertIsDisplayed()
         compose.onNodeWithText("Tap boppin, and send the link it gives you.").performScrollTo().assertIsDisplayed()
@@ -100,7 +100,7 @@ class FirstOpenSlidesTest {
     @Test
     fun theSlidesComeBackOnTheSlideTheSystemEndedThemOn() {
         val restoration = StateRestorationTester(compose)
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { awaitCancellation() }
+        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { awaitCancellation() }
         restoration.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()

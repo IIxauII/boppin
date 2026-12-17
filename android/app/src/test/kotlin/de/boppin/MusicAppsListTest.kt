@@ -48,7 +48,7 @@ class MusicAppsListTest {
     fun theMusicAppsAreAskedForOnceHoweverOftenTheyAreOpened() =
         runTest {
             var asked = 0
-            val list = MusicAppsList(this) {
+            val list = MusicAppsList(this, SavedMusicApp(app)) {
                 asked++
                 listed
             }
@@ -64,7 +64,7 @@ class MusicAppsListTest {
     fun tryAgainAsksAgainAndShowsNothingUntilItIsAnswered() =
         runTest {
             val answers = ArrayDeque(listOf(offline, listed))
-            val list = MusicAppsList(this) { answers.removeFirst() }
+            val list = MusicAppsList(this, SavedMusicApp(app)) { answers.removeFirst() }
             list.loadOnce()
             advanceUntilIdle()
             assertEquals(offline, list.listed.value)
@@ -76,14 +76,16 @@ class MusicAppsListTest {
 
     private val reads = mutableListOf<CompletableDeferred<MusicAppsOutcome>>()
 
-    private fun heldList() = MusicAppsList(CoroutineScope(Dispatchers.Unconfined)) { CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await() }
+    private val saved = SavedMusicApp(app)
+
+    private fun heldList() = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { CompletableDeferred<MusicAppsOutcome>().also { reads += it }.await() }
 
     private var list by mutableStateOf(heldList())
     private var settingsOpen by mutableStateOf(false)
 
     private fun settings() =
         compose.setContent {
-            BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(SavedMusicApp(app), list, onBack = {}) } }
+            BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(saved, list, onBack = {}) } }
         }
 
     private fun opens(open: Boolean) {
@@ -113,11 +115,12 @@ class MusicAppsListTest {
         }
     }
 
-    /** Each case on the real Settings, which opens, closes and opens again over the list the boppin app keeps. */
+    /** Each case on the real Settings, which opens, closes and opens again, with the list remembered from an earlier read. */
     @Test
     fun settingsShowsTheListAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/music-app-list.json")
         assertTrue(cases.size >= 11)
+        saved.listed(listed.musicApps)
         settings()
         for (case in cases) {
             opens(false)
@@ -167,19 +170,4 @@ class MusicAppsListTest {
         assertEquals("the list", whatTheListShows())
         assertEquals(1, reads.size)
     }
-
-    @Test
-    fun theLastListReadIsKeptWhileTheNextIsReadAndAfterOneThatCouldntBe() =
-        runTest {
-            val answers = ArrayDeque(listOf(listed, offline))
-            val list = MusicAppsList(this) { answers.removeFirst() }
-            assertNull(list.lastListed)
-            list.load()
-            advanceUntilIdle()
-            list.load()
-            assertEquals(listed.musicApps, list.lastListed)
-            advanceUntilIdle()
-            assertEquals(offline, list.listed.value)
-            assertEquals(listed.musicApps, list.lastListed)
-        }
 }

@@ -93,6 +93,7 @@ private final class HeldReads: Sendable {
         let held = HeldReads()
         let list = MusicAppsList(read: { await held.read() })
         let saved = SavedMusicApp(defaults: freshDefaults())
+        saved.listed(try theList.get())
         var reading: [Task<Void, Never>] = []
         for step in rule.then {
             switch step.comes {
