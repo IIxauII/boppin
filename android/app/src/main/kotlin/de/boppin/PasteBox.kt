@@ -54,6 +54,9 @@ class PasteBox(
     }
 
     sealed interface State {
+        /** The box is greyed, and takes no tap, focus or edit: while it waits, and from the bop's coming until the Bop page covers it. */
+        val holdsBox: Boolean get() = this is Waiting || this is Made
+
         data object Ready : State
 
         /**

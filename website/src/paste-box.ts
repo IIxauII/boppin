@@ -199,6 +199,11 @@ document.addEventListener("input", function (event) {
   moveWait(event.target.form, waitRules.changed(wait, event.target.value));
 });
 
+// A read-only box still takes the focus, from a tap or a Tab, and its edge would show it.
+document.addEventListener("focusin", function (event) {
+  if (event.target.id === "url" && boxHeld()) event.target.blur();
+});
+
 // A page the bfcache brings back was left during its wait, or for its bop page. Back stops a wait
 // as a refusal does, without the note, and the box holds the paste; after the bop the box is empty.
 // It shows at rest at once, not the record flying back.

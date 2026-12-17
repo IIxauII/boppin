@@ -38,6 +38,21 @@ const boppingInSight = (page: Page) =>
       }).length,
   );
 
+/** A tap on the box, then the box reached by the keyboard, each with typing and Enter after it: whether either gave it the focus. */
+async function triesToType(page: Page) {
+  const typing = async () => {
+    const { focused } = await holds(page);
+    await keys(page, " x");
+    await page.keyboard.press("Enter");
+    return focused;
+  };
+  await page.locator("#url").click();
+  const tapped = await typing();
+  await page.locator("#url").press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  return { tapped, tabbed: await typing() };
+}
+
 const now = (page: Page) => page.evaluate(() => performance.now());
 
 const rpm = (page: Page) => turning(page, ".deck .platter");
@@ -80,13 +95,11 @@ test("during a wait", async ({ openLanding }) => {
       at2: { ...waiting, told: TAKING_A_WHILE },
     });
   });
-  await page.locator("#url").click();
-  await keys(page, " x");
-  await page.keyboard.press("Enter");
+  const focused = await triesToType(page);
   await runOn(page, RECORD_SETTLES - 2000);
   const fast = await rpm(page);
-  await test.step("the record turns 25 times a minute while it waits, and the box takes no typing and no Enter meanwhile", async () => {
-    expect.soft({ idle, fast, box: (await holds(page)).box, submits, panel: await page.locator(".suggest").isHidden() }).toEqual({ idle: [2], fast: [25], box: SPOTIFY_LINK, submits: [SPOTIFY_LINK], panel: true });
+  await test.step("the record turns 25 times a minute while it waits, and the box takes no focus, no typing and no Enter meanwhile", async () => {
+    expect.soft({ idle, fast, focused, box: (await holds(page)).box, submits, panel: await page.locator(".suggest").isHidden() }).toEqual({ idle: [2], fast: [25], focused: { tapped: false, tabbed: false }, box: SPOTIFY_LINK, submits: [SPOTIFY_LINK], panel: true });
   });
   answer.release();
   await expect(page.locator("#error")).toHaveText(REFUSED);
@@ -233,14 +246,29 @@ test("a page brought back from the browser's cache after it was left during a wa
   expect({ second: posts[1], problems }).toEqual({ second: { by: "script", url: site.SUGGESTED_ROWS[0]!.link }, problems: [] });
 });
 
-test("a page brought back from the browser's cache after its bop landed is at rest with an empty box", async ({ openLanding, site }) => {
-  // A navigation answered with 204 commits nothing, so the landing page stays as it was when it left for the bop page.
-  const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
+/** Keeps the landing page where it is once its bop landed: a navigation answered with 204 commits nothing. Resolves `until` at the navigation. */
+async function holdTheBopPageBack(page: Page, bopPage: string) {
   const left = held();
-  await page.route(`${site.PAGE}*`, async (route) => {
+  await page.route(`${bopPage}*`, async (route) => {
     left.release();
     await route.fulfill({ status: 204 });
   });
+  return left;
+}
+
+test("once the bop came the box stays greyed, and takes no focus and no typing, until the bop page takes its place", async ({ openLanding, site }) => {
+  const { page, submits, problems } = await openLanding();
+  const left = await holdTheBopPageBack(page, site.PAGE);
+  await paste(page, SPOTIFY_LINK);
+  await left.until;
+  const focused = await triesToType(page);
+  const { box, ink, told, note } = await holds(page);
+  expect({ focused, box, ink, told, note, clear: await page.locator(".field .clear").isVisible(), submits, problems }).toEqual({ focused: { tapped: false, tabbed: false }, box: SPOTIFY_LINK, ink: "grey", told: "", note: null, clear: false, submits: [SPOTIFY_LINK], problems: [] });
+});
+
+test("a page brought back from the browser's cache after its bop landed is at rest with an empty box", async ({ openLanding, site }) => {
+  const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
+  const left = await holdTheBopPageBack(page, site.PAGE);
   const rest = await recordPlace(page);
   await paste(page, SPOTIFY_LINK);
   await left.until;

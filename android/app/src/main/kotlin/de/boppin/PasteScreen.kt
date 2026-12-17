@@ -606,8 +606,7 @@ private fun FirstScreenForeground(
             }
             PasteField(
                 text = text,
-                // Full ink is for a wait that ended without a bop: as the Bop page arrives the paste stays greyed.
-                held = state is PasteBox.State.Waiting || state is PasteBox.State.Made,
+                held = state.holdsBox,
                 onChange = box::changed,
                 onGo = box::submit,
                 onClear = box::clear,
@@ -651,7 +650,7 @@ private fun Modifier.centredAt(y: Dp): Modifier =
 
 /**
  * boppin.de's `.field`: the box, its edge in full ink while it has the focus, and the clear button (×) once it holds
- * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no edit.
+ * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no tap, focus or edit.
  */
 @Composable
 private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
@@ -673,7 +672,8 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
         BasicTextField(
             value = text,
             onValueChange = onChange,
-            readOnly = held,
+            // Not `readOnly`, which still takes a tap's focus.
+            enabled = !held,
             modifier =
                 Modifier
                     .weight(1f)

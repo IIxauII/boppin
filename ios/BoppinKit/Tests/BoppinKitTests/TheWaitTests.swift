@@ -381,11 +381,11 @@ private func waitCases() throws -> [WaitCase] {
         case .refused: "refused"
         case .made, .received: "landed"
         }
-        let shown: String? = box.state.landed ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
+        let shown: String? = box.state == .received ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
         let holds = Holds(
             is: state,
             box: shown,
-            ink: shown == nil || shown == "nothing" ? nil : waiting ? "grey" : "full",
+            ink: shown == nil || shown == "nothing" ? nil : box.waitingInSight ? "grey" : "full",
             clearButton: shown == nil ? nil : box.showsClearButton,
             asksFor: !waiting ? nil : claimed ? "the Claimed link" : requests.texts.last.map(Words.named),
             note: box.state.refusal.flatMap(noted),

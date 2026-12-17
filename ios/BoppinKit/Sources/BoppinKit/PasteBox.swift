@@ -110,6 +110,8 @@ public final class PasteBox {
     /// Counts up on each paste sent and each arrival: an answer to a paste the count has moved past is dropped, since
     /// an arrival replaces a paste in flight.
     private var pastes = 0
+    /// The paste in `pastes` whose Bop page has covered the first screen.
+    private var coveredPaste: Int?
     /// The wait in flight, its clock and its request: cancelled when an arrival takes its place.
     private var waiting: Task<PasteOutcome?, Never>?
     /// A Claimed link's wait in flight: cancelled by Back, or when an arrival takes its place.
@@ -149,6 +151,19 @@ public final class PasteBox {
     /// The clear button (×): once the box holds text, never during a wait, nor once it landed under the Bop page.
     public var showsClearButton: Bool {
         !text.isEmpty && state != .bopping && !state.landed
+    }
+
+    /// The Bop page has covered the first screen since the Maker's bop landed: what shows under it is at its rest, for
+    /// Back.
+    public var underBopPage: Bool {
+        state.made != nil && coveredPaste == pastes
+    }
+
+    /// While a wait runs, and after the Maker's bop landed until the Bop page has covered the first screen: the box is
+    /// greyed and takes no tap or focus, and the wordmark is in the top row. A Claimed link's bop lands on the link's own
+    /// screen, which covers the first screen already.
+    public var waitingInSight: Bool {
+        state == .bopping || (state.made != nil && !underBopPage)
     }
 
     /// The refusal in the note is a Claimed link's, whose screen has just closed.
@@ -326,6 +341,11 @@ public final class PasteBox {
         } else if let paste = refusedPaste {
             await bop(paste, cover: refusedCover)
         }
+    }
+
+    /// The Bop page has come all the way over the first screen.
+    public func coveredByBopPage() {
+        coveredPaste = pastes
     }
 
     /// Back from the Bop page: the box is ready for the next paste. Only from a Bop page: the stack an arrival replaces

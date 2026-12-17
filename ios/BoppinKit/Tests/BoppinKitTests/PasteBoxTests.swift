@@ -240,6 +240,23 @@ private struct TypedOrPastedCase: Decodable {
     #expect(!box.showsClearButton)
 }
 
+@MainActor @Test func thePasteBoxStaysGreyedFromTheBopsComingUntilTheBopPageCoversIt() async throws {
+    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
+    #expect(!box.waitingInSight)
+    for time in ["the first paste", "the next one"] {
+        box.text = link
+        await box.submit()
+        #expect(box.state.landed)
+        #expect(box.waitingInSight, "\(time) landed")
+        #expect(!box.underBopPage, "\(time) landed")
+        box.coveredByBopPage()
+        #expect(!box.waitingInSight, "\(time)'s Bop page is over the first screen")
+        #expect(box.underBopPage, "\(time)'s Bop page is over the first screen")
+        box.leftBopPage()
+        #expect(!box.waitingInSight, "back from \(time)'s Bop page")
+    }
+}
+
 @MainActor @Test func aPickedSuggestionsCoverStaysTheRecordsLabelUntilTheBopPage() async throws {
     let cover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")

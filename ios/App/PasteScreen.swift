@@ -18,9 +18,6 @@ struct PasteScreen: View {
     @State private var turntable = Turntable()
     @State private var handOver = RecordHandOver()
     @State private var covers = Covers()
-    /// The Bop page has covered the first screen since the bop landed: the wordmark and the record are back at their
-    /// rest under it, for Back.
-    @State private var underBopPage = false
     /// The screen with no keyboard, measured by the record's layer, which the keyboard never moves.
     @State private var measuredScreen: PasteScreenLayout.Screen?
     /// The arrival Settings was opened in: outside the stack that `.id(box.arrivals)` rebuilds, so a plain flag would
@@ -60,7 +57,7 @@ struct PasteScreen: View {
                 // animation, so the box moves with it.
                 GeometryReader { geometry in
                     if let screen = measuredScreen {
-                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: waitingInSight)
+                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: box.waitingInSight)
                         // Behind: Suggestions open above a resting box, with a hardware keyboard, cover the wordmark.
                         column(layout, screen: screen)
                             .background(alignment: .top) { topRow(layout, screen: screen, width: geometry.size.width) }
@@ -71,7 +68,7 @@ struct PasteScreen: View {
             .background { PaperGrain().ignoresSafeArea() }
             .onDisappear {
                 guard box.state.made != nil else { return }
-                underBopPage = true
+                box.coveredByBopPage()
                 handOver.reset()
                 if let screen = measuredScreen { glide = .still(PasteScreenLayout.record(on: screen)) }
             }
@@ -129,7 +126,6 @@ struct PasteScreen: View {
         .id([box.arrivals, rebuilds])
         // Outside the stack an arrival rebuilds, which would miss the wait it starts in the same update.
         .onChange(of: box.state) { _, state in
-            if state.made == nil { underBopPage = false }
             recordFollows(state)
         }
         // Outside the stack an arrival rebuilds, which would miss the "bopping" its wait starts with.
@@ -234,7 +230,7 @@ struct PasteScreen: View {
                     Task { await box.pick(link, cover: cover) }
                 }
             }
-            PasteField(box: box, greyed: waitingInSight, focused: $boxFocused)
+            PasteField(box: box, greyed: box.waitingInSight, focused: $boxFocused)
                 // Never squeezed: what is above it scrolls instead.
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
@@ -297,12 +293,6 @@ struct PasteScreen: View {
         .accessibilitySortPriority(2)
     }
 
-    /// While a wait runs, and after its landing until the Bop page has covered the first screen, the wordmark is in the
-    /// top row.
-    private var waitingInSight: Bool {
-        box.state == .bopping || (box.state.made != nil && !underBopPage)
-    }
-
     /// A Screens run holds whatever moves: the record is at each place at once, and nothing flies.
     private var screensRunHoldsStill: Bool {
         BuildSettings.main.screensRun
@@ -322,7 +312,7 @@ struct PasteScreen: View {
     /// where the state has it at once.
     private func placeRecord(on screen: PasteScreenLayout.Screen, first: Bool) {
         let rest = PasteScreenLayout.record(.rest, on: screen)
-        let place = box.state.landed && !underBopPage
+        let place = box.state.landed && !box.underBopPage
             ? glide?.place(at: .now) ?? rest
             : firstScreenRecord(for: box.state, on: screen)
         guard first, !screensRunHoldsStill else {

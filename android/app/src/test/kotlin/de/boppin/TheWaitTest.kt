@@ -265,8 +265,9 @@ class TheWaitTest {
             val state = box.state.value
             val waiting = state is PasteBox.State.Waiting
             val named = mapOf(LINK to "the paste", NEWER_LINK to "the newer paste", WORDS to "the typed words", pick to "the pick", "read ${CLAIMED.id}" to "the Claimed link")
-            val landed = state is PasteBox.State.Made
-            val held = if (landed) null else box.text.ifEmpty { "nothing" }.let { named[it] ?: it }
+            // The Receiver's Bop page comes over the Claimed link's screen, which covers the first one.
+            val covered = (state as? PasteBox.State.Made)?.maker == false
+            val text = if (covered) null else box.text.ifEmpty { "nothing" }.let { named[it] ?: it }
             val actual =
                 JsonObject(
                     mapOf(
@@ -279,9 +280,9 @@ class TheWaitTest {
                                     is PasteBox.State.Made -> "landed"
                                 },
                             ),
-                        "box" to text(held),
-                        "ink" to text(if (held == null || held == "nothing") null else if (waiting) "grey" else "full"),
-                        "clearButton" to (if (landed) JsonNull else JsonPrimitive(PasteBoxRules.showsClearButton(box.text, held = waiting))),
+                        "box" to text(text),
+                        "ink" to text(if (text == null || text == "nothing") null else if (state.holdsBox) "grey" else "full"),
+                        "clearButton" to (if (covered) JsonNull else JsonPrimitive(PasteBoxRules.showsClearButton(box.text, held = state.holdsBox))),
                         "asksFor" to text(if (waiting) named[pasted.last()] ?: pasted.last() else null),
                         "note" to text((state as? PasteBox.State.Refused)?.let { RuleCases.note(it.refusal) }),
                         "tryAgain" to JsonPrimitive(box.canTryAgain),

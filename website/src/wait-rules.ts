@@ -34,7 +34,7 @@ export type Answer = { bop: true } | { refused: string; canRetry: boolean } | { 
 
 /** What the first screen draws of a wait. */
 export interface Shows {
-  /** The box greyed and read-only. A landed wait keeps it so until the Bop page takes the screen's place. */
+  /** The box greyed, taking no focus and no typing. A landed wait keeps it so until the Bop page takes the screen's place. */
   boxHeld: boolean;
   /** The record turns at the wait's speed. */
   waiting: boolean;

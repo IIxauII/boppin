@@ -236,13 +236,13 @@ eachCase(
     }
     wait = WAIT_RULES.clock(wait, atS * 1000);
     const shows = WAIT_RULES.shows(wait);
-    const box = wait.is === "landed" ? null : wait.box === "" ? "nothing" : wait.box;
+    const box = wait.box === "" ? "nothing" : wait.box;
     const says = shows.note?.says ?? null;
     expect({
       is: wait.is,
       box,
-      ink: box === null || box === "nothing" ? null : shows.boxHeld ? "grey" : "full",
-      clearButton: box === null ? null : shows.clearButton,
+      ink: box === "nothing" ? null : shows.boxHeld ? "grey" : "full",
+      clearButton: shows.clearButton,
       asksFor: shows.waiting ? wait.asksFor : null,
       note: says === null ? null : typeof says === "string" ? says : says.reason,
       tryAgain: shows.note?.tryAgain ?? false,
