@@ -303,7 +303,6 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
     return !opened.urls.isEmpty
 }
 
-/// A Claimed link opened on the test's time, its bop read as `read`, its Live links' socket `socket`.
 @MainActor private func openedLink(_ read: Data, saved: String?, on time: PageTime, over socket: OpenSocket) async -> (opening: ClaimedLinkOpening, opened: Opened) {
     let opened = Opened()
     let opening = ClaimedLinkOpening(
