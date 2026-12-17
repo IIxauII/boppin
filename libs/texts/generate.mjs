@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 /** English first: the language boppin is written in, and every build's fallback. */
 const LANGUAGES = ["en", "de"];
 
+const WRITTEN_BY = "Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
+
 /**
  * Each store's listing, as fastlane reads it: one file per field and language, named by the field
  * (deliver for the App Store, supply for Google Play). A field names the text it is written from,
@@ -228,7 +230,7 @@ function infoPlistProblems(plist, key, text, language) {
 
 /** Each language's `InfoPlist.strings`, which Xcode compiles into the action's `<language>.lproj/`. */
 function infoPlistStrings(plist, texts, folder) {
-  const header = "/* Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. */";
+  const header = `/* ${WRITTEN_BY} */`;
   return Object.fromEntries(
     LANGUAGES.map((language) => [
       infoPlistStringsFile(folder, language),
@@ -281,7 +283,7 @@ function stringResources(texts, language) {
   });
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
-    "<!-- Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`. -->",
+    `<!-- ${WRITTEN_BY} -->`,
     "<resources>",
     ...strings,
     "</resources>",
@@ -330,7 +332,7 @@ function valuesIn(text) {
 }
 
 function typeScript(texts) {
-  const header = "// Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
+  const header = `// ${WRITTEN_BY}`;
   const types = texts.map(({ key, values }) =>
     values.length === 0 ? `  readonly ${key}: string;` : `  readonly ${key}: (values: { ${values.map((value) => `${value}: string`).join("; ")} }) => string;`,
   );
@@ -400,7 +402,7 @@ function swiftRefusals(texts, path) {
   if (refusals.length === 0) return {};
   return {
     [path]: [
-      "// Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.",
+      `// ${WRITTEN_BY}`,
       "",
       "extension Texts {",
       "    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.",
@@ -421,7 +423,7 @@ function kotlinRefusals(texts, path) {
   const names = (values) => (values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`);
   return {
     [path]: [
-      "// Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.",
+      `// ${WRITTEN_BY}`,
       "",
       "package de.boppin",
       "",
