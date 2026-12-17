@@ -541,6 +541,9 @@ public enum Look {
         public static let lightStrength: Double = 0.2
         /// The grain's strength in dark.
         public static let darkStrength: Double = 0.16
+        /// The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones
+        /// clear.
+        public static let offsetDivisor: Double = 3
     }
 }
 

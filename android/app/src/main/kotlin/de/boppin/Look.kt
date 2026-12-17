@@ -710,5 +710,10 @@ object Look {
         val lightStrength = 0.2
         /** The grain's strength in dark. */
         val darkStrength = 0.16
+        /**
+         * The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones
+         * clear.
+         */
+        val offsetDivisor = 3.0
     }
 }

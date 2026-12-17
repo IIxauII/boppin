@@ -89,7 +89,7 @@ export function websiteLook(): string {
       "The record drawn where a sleeve has no cover: diameters as shares of the sleeve's side, which a CSS radial gradient at closest-side reads as the same percentages.",
       EMPTY_SLEEVE,
     ),
-    ...doc("The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength / 3.", "", "/**"),
+    ...doc("The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor.", "", "/**"),
     "export const GRAIN = {",
     `  ink: { light: "${css(GRAIN.ink.light)}", dark: "${css(GRAIN.ink.dark)}" },`,
     ...Object.entries(GRAIN.values).flatMap(([key, value]) => [...doc(about(value, "website"), "  ", "/**"), `  ${key}: ${JSON.stringify(value.value)},`]),

@@ -130,11 +130,12 @@ export function grainNoise(side: number, baseFrequency: number, octaves: number)
   };
 }
 
-/** The tile's pixels in grey and opacity, two bytes each, row by row: the ink at strength × noise − strength / 3. */
+/** The tile's pixels in grey and opacity, two bytes each, row by row: the ink at strength × noise − strength / offsetDivisor. */
 export function grainPixels(mode: "light" | "dark"): Uint8Array {
-  const { tile, baseFrequency, octaves, lightStrength, darkStrength } = GRAIN.values;
+  const { tile, baseFrequency, octaves, lightStrength, darkStrength, offsetDivisor } = GRAIN.values;
   const side = tile.value as number;
   const strength = (mode === "light" ? lightStrength.value : darkStrength.value) as number;
+  const offset = strength / (offsetDivisor.value as number);
   const ink: Rgba = GRAIN.ink[mode];
   const noise = grainNoise(side, baseFrequency.value as number, octaves.value as number);
   const pixels = new Uint8Array(side * side * 2);
@@ -142,7 +143,7 @@ export function grainPixels(mode: "light" | "dark"): Uint8Array {
     for (let x = 0; x < side; x++) {
       const index = (y * side + x) * 2;
       pixels[index] = ink.r;
-      pixels[index + 1] = Math.round(Math.min(1, Math.max(0, strength * noise(x, y) - strength / 3)) * 255);
+      pixels[index + 1] = Math.round(Math.min(1, Math.max(0, strength * noise(x, y) - offset)) * 255);
     }
   }
   return pixels;

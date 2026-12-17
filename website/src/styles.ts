@@ -17,7 +17,7 @@ function grain(ink: string, strength: number): string {
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${GRAIN.tile}' height='${GRAIN.tile}'><filter id='n'>` +
     `<feTurbulence type='fractalNoise' baseFrequency='${GRAIN.baseFrequency}' numOctaves='${GRAIN.octaves}' stitchTiles='stitch'/>` +
-    `<feColorMatrix values='0 0 0 0 ${channel} 0 0 0 0 ${channel} 0 0 0 0 ${channel} ${strength} 0 0 0 -${(strength / 3).toFixed(3)}'/></filter>` +
+    `<feColorMatrix values='0 0 0 0 ${channel} 0 0 0 0 ${channel} 0 0 0 0 ${channel} ${strength} 0 0 0 -${(strength / GRAIN.offsetDivisor).toFixed(3)}'/></filter>` +
     `<rect width='${GRAIN.tile}' height='${GRAIN.tile}' filter='url(#n)'/></svg>`;
   return `url("data:image/svg+xml,${svg.replace(/</g, "%3C").replace(/>/g, "%3E").replace(/#/g, "%23")}")`;
 }

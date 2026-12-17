@@ -621,7 +621,7 @@ export const EMPTY_SLEEVE = {
 
 /**
  * The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength /
- * 3.
+ * offsetDivisor.
  */
 export const GRAIN = {
   ink: { light: "#000000", dark: "#ffffff" },
@@ -635,4 +635,6 @@ export const GRAIN = {
   lightStrength: 0.2,
   /** The grain's strength in dark. */
   darkStrength: 0.16,
+  /** The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones clear. */
+  offsetDivisor: 3,
 } as const;
