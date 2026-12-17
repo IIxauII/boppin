@@ -6,21 +6,13 @@
   required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
   every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
-- **Written by a script, changed at its source, never here:**
+- **Written by a script, changed at its source, never here.** A written source file says so at its head; these can't:
   - `fastlane/metadata/` (the texts files), and
     the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in
     `fastlane/metadata/android/<language>/images/` (the icon script, `mise run //tools:icons`, from the record in
     `../website/public/favicon.svg` and the wordmark in `../website/src/wordmark.ts`).
-  - `app/src/main/res/values*/strings.xml`
-    and `app/src/main/kotlin/de/boppin/RefusalTexts.kt` (the texts files, `mise run //libs/texts:generate`).
-  - `app/src/main/kotlin/de/boppin/Look.kt` and the
-    paper grain's tile in `app/src/main/res/drawable{,-night}/paper_grain.png` (the look, `../libs/look/src/look.ts`,
+  - the paper grain's tile in `app/src/main/res/drawable{,-night}/paper_grain.png` (the look,
     `mise run //libs/look:write`).
-  - `app/src/main/kotlin/de/boppin/BoppinLinkAddresses.kt`
-    and the claim on boppin.de between its marker comments in `app/src/main/AndroidManifest.xml` (the boppin link
-    addresses, `../libs/bop/src/boppin-link-addresses.ts`, `mise run //libs/bop:addresses`).
-  - the music apps' marks,
-    `app/src/main/res/drawable*/music_app_*.xml` (the Catalog, `mise run //libs/catalog:marks`).
 - **Libraries** (#53): AndroidX, Compose, coroutines, OkHttp, Coil and kotlinx.serialization, each
   added by the ticket that first needs it, JUnit and Robolectric for the unit tests, and Compose's accessibility
   checks (Google's Accessibility Test Framework) for the UI tests. No crash or analytics
