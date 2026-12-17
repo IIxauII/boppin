@@ -29,7 +29,7 @@ class SuggestionsPanelTest {
     @After
     fun stop() = server.close()
 
-    /** `../libs/bop/cases/covers.json`: a Suggestion's cover is tried once, so the record doesn't try it again as its label. */
+    /** `../libs/bop/cases/covers.json`: a cover that failed as a Suggestion's isn't tried again as the record's label. */
     @Test
     fun aSongWhoseCoverFailedIsPickedWithoutIt() {
         repeat(3) { server.enqueue(MockResponse.Builder().code(404).build()) }
@@ -41,6 +41,6 @@ class SuggestionsPanelTest {
             picked.cover == null
         }
         assertEquals(song.copy(cover = null), picked)
-        assertEquals(1, server.requestCount)
+        assertEquals(Look.Rules.suggestionCoverTries, server.requestCount)
     }
 }
