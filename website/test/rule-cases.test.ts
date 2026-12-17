@@ -25,6 +25,7 @@ import { suggestionsData } from "../src/suggestions";
 import { ASKED_PATH, bopPageDecision, changeDecision, type BopPageView } from "../src/saved-music-app";
 import { TURNTABLE } from "../src/turntable";
 import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
+import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING } from "./bops";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule. A case is one line, and so is its test's name.
@@ -122,11 +123,7 @@ eachCase(
   ({ code, en, de }) => expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de }),
 );
 
-const DEEZER_TRACK = "https://www.deezer.com/track/14408104";
-const BOP_WITH_DEEZERS_REAL_LINK: Bop = {
-  recording: { id: "Ab3dE9xZ", isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
-  links: [{ musicApp: "deezer", trackId: "14408104", url: DEEZER_TRACK, match: "isrc" }],
-};
+const BOP_WITH_DEEZERS_REAL_LINK: Bop = { recording: RECORDING, links: [DEEZERS_REAL_LINK] };
 
 // boppin.de runs the cases of a bop page's address: a claimed one may Auto-open, as in the boppin app.
 eachCase(
