@@ -256,12 +256,7 @@ class PasteBox(
      */
     fun open(link: ClaimedLink, savedMusicApp: MusicApp?) {
         arrival.trySend(Unit)
-        waiting?.cancel()
-        waiting = null
-        listening?.cancel()
-        listening = null
-        text = ""
-        current.value = State.Ready
+        startAfresh()
         read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.browserOnly }))
     }
 
@@ -271,14 +266,7 @@ class PasteBox(
      */
     fun arrived(pasted: String) {
         arrival.trySend(Unit)
-        waiting?.cancel()
-        waiting = null
-        listening?.cancel()
-        listening = null
-        autoOpen = null
-        text = ""
-        current.value = State.Ready
-        show(Panel.None)
+        startAfresh()
         changed(pasted)
     }
 
@@ -292,9 +280,16 @@ class PasteBox(
 
     /** Back from the Bop page: an empty box. */
     fun leftBopPage() {
-        text = ""
+        startAfresh()
+    }
+
+    private fun startAfresh() {
+        waiting?.cancel()
+        waiting = null
         listening?.cancel()
         listening = null
+        autoOpen = null
+        text = ""
         current.value = State.Ready
         show(Panel.None)
     }
