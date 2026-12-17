@@ -297,7 +297,7 @@ class ShareEntryTest {
                 entry.state.collect { state ->
                     when (state) {
                         is ShareEntry.State.Waiting -> told += if (state.takingAWhile) "takingAWhile" else "pasteBoxBopping"
-                        is ShareEntry.State.Refused -> told += note(state.refusal) ?: "tryAgain"
+                        is ShareEntry.State.Refused -> told += RuleCases.told(state.refusal)
                         is ShareEntry.State.HandOver -> {}
                     }
                 }
@@ -339,7 +339,7 @@ class ShareEntryTest {
                         "ink" to JsonNull,
                         "clearButton" to JsonNull,
                         "asksFor" to (if (waiting) JsonPrimitive(if (sent.last() == shared) "the share" else sent.last()) else JsonNull),
-                        "note" to ((state as? ShareEntry.State.Refused)?.let { note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
+                        "note" to ((state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
                         "tryAgain" to JsonPrimitive(entry.canTryAgain),
                         "told" to JsonArray(told.map(::JsonPrimitive)),
                         "turnsPerMinute" to (if (waiting) JsonPrimitive(Turntable.WAIT.toInt()) else JsonNull),
@@ -347,13 +347,5 @@ class ShareEntryTest {
                 )
             val expected = JsonObject(case - setOf("builds", "starts", "then", "atS"))
             assertEquals("share${then.joinToString("") { ", ${it.getValue("comes").jsonPrimitive.content} at ${it["atS"]} s" }}, at $atS s", expected, actual)
-        }
-
-    /** The cases name the give-up's message, and any other refusal's as "the reason"; no answer has none. */
-    private fun note(refusal: Refusal): String? =
-        when {
-            refusal.isNoAnswer -> null
-            refusal.code == "musicAppNotAnswering" -> "musicAppNotAnswering"
-            else -> "the reason"
         }
 }

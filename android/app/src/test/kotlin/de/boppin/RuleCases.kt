@@ -11,4 +11,15 @@ object RuleCases {
         Answers.file(path).getValue("cases").jsonArray.map { it.jsonObject }.filter { case ->
             case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" }
         }
+
+    /** `the-wait.json` names the give-up's message, and any other refusal's as "the reason"; no answer has none. */
+    fun note(refusal: Refusal): String? =
+        when {
+            refusal.isNoAnswer -> null
+            refusal.code == Refusal.musicAppNotAnswering.code -> "musicAppNotAnswering"
+            else -> "the reason"
+        }
+
+    /** What a screen reader is told as a wait ends without a bop: the note, or Try again where it shows alone. */
+    fun told(refusal: Refusal): String = note(refusal) ?: "tryAgain"
 }
