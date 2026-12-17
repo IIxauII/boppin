@@ -109,7 +109,7 @@ private func at(_ seconds: Double) -> Duration {
 }
 
 /// A Suggestion picked while its cover still loads: its bop's sleeve gets all its tries of the cover all the same.
-@MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsIsTriedTwice() async throws {
+@MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsGetsAllItsTries() async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let tries = Tries()
     let moments = Moments()
@@ -118,11 +118,13 @@ private func at(_ seconds: Double) -> Duration {
     covers.load(url, for: .suggestion)
     #expect(await eventually { tries.pending == 1 })
     covers.load(url, for: .sleeve)
-    tries.answer(withCover: false)
-    let apart = Duration.seconds(Look.Rules.sleeveCoverApart)
-    #expect(await eventually { moments.waiting.contains(apart) }, "no second try to come")
-    moments.pass(to: apart)
-    #expect(await eventually { tries.pending == 1 })
+    for failed in 1..<Look.Rules.sleeveCoverTries {
+        tries.answer(withCover: false)
+        let next = Duration.seconds(Look.Rules.sleeveCoverApart) * failed
+        #expect(await eventually { moments.waiting.contains(next) }, "no try to come after \(failed)")
+        moments.pass(to: next)
+        #expect(await eventually { tries.pending == 1 })
+    }
     tries.answer(withCover: true)
     #expect(await eventually { covers.picture(url) == 1 })
     #expect(tries.count == Look.Rules.sleeveCoverTries)
