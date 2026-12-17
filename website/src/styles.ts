@@ -1,6 +1,6 @@
 import { MARKS } from "@boppin/catalog";
 import { PHONES_PICK, WIDE_PAGE } from "./first-screen";
-import { COLOUR_PROPERTIES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, TIMES as T } from "./look";
+import { COLOUR_PROPERTIES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, RULES, TIMES as T } from "./look";
 
 // The look is flat black and white (the system setting picks which way round), hairline borders, no
 // shadows and the device's own font; the only colour is album covers and the music apps' own marks.
@@ -106,7 +106,7 @@ button,input{font:inherit;color:inherit}
     var(--vinyl);
   box-shadow:inset 0 0 0 ${px(RECORD.rim)} var(--rim)}
 .disc::after{content:"";position:absolute;inset:${pc((1 - RECORD.spindle) / 2)};border-radius:50%;background:var(--vinyl)}
-.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin ${s(60_000 / RULES.turnsAtRest)} linear infinite}
 .platter.live{animation:none}
 .dust{position:absolute;inset:0;width:100%;height:100%}
 .sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
