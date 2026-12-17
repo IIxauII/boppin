@@ -665,7 +665,7 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
             modifier
                 .fillMaxWidth()
                 // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
-                .background(colours.pasteBoxFill, shape)
+                .paperGrain(ground = colours.pasteBoxFill, shape = shape)
                 .border(BorderStroke(Look.Measures.pasteBoxEdge, if (focused) colours.pasteBoxFocusedEdge else colours.pasteBoxEdge), shape)
                 .padding(Look.Measures.pasteBoxPadding),
         verticalAlignment = Alignment.CenterVertically,
