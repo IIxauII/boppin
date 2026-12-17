@@ -13,7 +13,7 @@
     {"scenario":"A sleeve's cover gets its two tries while or after its Suggestion's one try fails","builds":["ios"],"tests":{"ios":"ios/BoppinKit/Tests/BoppinKitTests/CoverTriesTests.swift#aSleeveAskedForWhileItsSuggestionsCoverLoadsIsTriedTwice"}},
     {"scenario":"A failed cover is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for","builds":["ios"],"tests":{"ios":"ios/BoppinKit/Tests/BoppinKitTests/CoverTriesTests.swift#aCoverThatFailedIsTriedAgainOnlyForANewShowing"}},
     {"scenario":"Android's share sheets show the song's cover in their header when it comes in time","builds":["android"],"tests":{"android":"android/app/src/test/kotlin/de/boppin/SharedCoverTest.kt#aCoverThatComesInTimeIsServedFromTheBoppinAppsOwnAddress"}},
-    {"scenario":"A real link that replaces a search link fades its mark in over 0.3 s","builds":["ios","android"],"tests":{},"gaps":{"ios":"Motion: no test measures it; the Android Recordings and the Screens runs show it.","android":"Motion: no test measures it; the Android Recordings and the Screens runs show it."}},
+    {"scenario":"A real link that replaces a search link fades its mark in over 0.3 s","builds":["ios","android"],"tests":{},"gaps":{"ios":"Motion: no test measures it, and no iOS run films it: the Screens runs take still pictures, and XCTest keeps a video only of a test that failed.","android":"Motion: no test measures it, and no run films it: the stand-in server sends no Live links to the Android Recordings or the Screens runs."}},
     {"scenario":"On iOS the record's slide after a tap on the cover and More apps opening follow Reduce Motion","builds":["ios"],"tests":{},"gaps":{"ios":"A view's animation in App/BopPage.swift, which no unit test reaches."}}
   ]
 }
