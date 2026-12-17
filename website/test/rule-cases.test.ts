@@ -313,7 +313,7 @@ eachCase(
         shown = SUGGESTION_RULES.closed("");
         wait = WAIT_RULES.changed(wait, "");
       } else if (step.comes === "getting the focus") shown = SUGGESTION_RULES.focused(shown);
-      else if (step.comes !== "losing the focus") throw new Error(`no step ${step.comes}`);
+      else if (step.comes !== "losing the focus" && step.comes !== "most of the pause") throw new Error(`no step ${step.comes}`);
     }
     expect({ shows: SUGGESTION_RULES.shows(shown), note: WAIT_RULES.shows(wait).note === null ? null : REASON, box: shown.box, asked }).toEqual(holds);
   },

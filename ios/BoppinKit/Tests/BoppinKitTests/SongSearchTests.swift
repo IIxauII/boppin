@@ -299,6 +299,7 @@ private func settled() async throws {
         let asks = Asks()
         let moments = Moments()
         var now = Duration.zero
+        var typed: (words: String, at: Duration) = ("", .zero)
         let typing = Typing()
         let box = PasteBox(
             makeBop: { _ in .refused(Refusal(code: "notASong", canRetry: false)) },
@@ -313,17 +314,20 @@ private func settled() async throws {
                 let text = step.text ?? ""
                 let old = step.comes == "typed" ? String(text.dropLast()) : box.text
                 box.text = text
+                typed = (text.trimmingCharacters(in: .whitespaces), now)
                 typing.inFlight += 1
                 Task {
                     await box.changed(from: old, to: text)
                     typing.inFlight -= 1
                 }
-            case "the pause":
+            case "the pause", "most of the pause":
                 // The pause passes once the box has started it, or has taken the text in with none: passed before, it
-                // started after on a busy runner and never ended (iOS Build runs 49708953976 and 49711898701).
-                let due = now + pause
-                _ = await eventually { typing.inFlight == 0 || moments.waiting.contains(due) }
-                now = due
+                // started after on a busy runner and never ended (iOS Build runs 49708953976 and 49711898701). Text whose
+                // search is out starts none, and is in flight until the answer.
+                _ = await eventually {
+                    typing.inFlight == 0 || moments.waiting.contains(typed.at + pause) || (asks.pending > 0 && asks.words.last == typed.words)
+                }
+                now += step.comes == "the pause" ? pause : pause * 2 / 3
                 moments.pass(to: now)
             case "songs", "no songs", "no answer":
                 #expect(await eventually { asks.pending > 0 }, "\(rule.says): nothing asked to answer")

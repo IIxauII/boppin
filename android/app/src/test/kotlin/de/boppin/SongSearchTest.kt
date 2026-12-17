@@ -272,54 +272,6 @@ class SongSearchTest {
             assertEquals(5, box.songs().size)
         }
 
-    /** `../libs/paste/cases/suggestions.json`: added white space asks nothing and keeps what shows. */
-    @Test
-    fun whiteSpaceAddedBeforeTheAnswerAsksNothingAndKeepsTheFindingNote() =
-        runTest {
-            val answer = CompletableDeferred<SuggestionsOutcome>()
-            val box =
-                PasteBox(
-                    this,
-                    makeBop = { newSong },
-                    liveBop = { _, _ -> emptyFlow() },
-                    suggest = { words ->
-                        asked += words
-                        answer.await()
-                    },
-                )
-            box.changed("blinding")
-            box.submit()
-            runCurrent()
-            box.changed("blinding ")
-            advanceUntilIdle()
-            assertEquals(PasteBox.Panel.Note(PasteBox.Note.Finding), box.panel.value)
-            assertEquals(listOf("blinding"), asked)
-            answer.complete(suggestions("words.json"))
-            advanceUntilIdle()
-            assertEquals(5, box.songs().size)
-            assertEquals(listOf("blinding"), asked)
-        }
-
-    /** Typing a space is typing: until the words are sent, the pause starts again. */
-    @Test
-    fun whiteSpaceTypedDuringThePauseStartsThePauseAgain() =
-        runTest {
-            val box = songSearch("words.json")
-            for (text in listOf("never", "never ", "never", "never g")) {
-                box.changed(text)
-                advanceTimeBy(PAUSE * 2 / 3)
-                runCurrent()
-                assertEquals("after \"$text\"", emptyList<String>(), asked)
-            }
-            advanceUntilIdle()
-            assertEquals(listOf("never g"), asked)
-            box.changed("never gonna")
-            advanceTimeBy(PAUSE * 2 / 3)
-            box.changed("never gonna ")
-            advanceUntilIdle()
-            assertEquals(listOf("never g", "never gonna"), asked)
-        }
-
     @Test
     fun backFromTheBopPageNoSuggestionsShow() =
         runTest {
@@ -365,6 +317,7 @@ class SongSearchTest {
                     "typed" -> type(step.getValue("text").jsonPrimitive.content, box)
                     "pasted" -> box.changed(step.getValue("text").jsonPrimitive.content)
                     "the pause" -> advanceTimeBy(PAUSE + 1.milliseconds)
+                    "most of the pause" -> advanceTimeBy(PAUSE * 2 / 3)
                     "songs" -> answered.last().complete(suggestions("words.json"))
                     "no songs" -> answered.last().complete(suggestions("none-found.json"))
                     "no answer" -> answered.last().complete(SuggestionsOutcome.Refused(Refusal.noConnection))
