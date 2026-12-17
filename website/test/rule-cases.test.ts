@@ -160,23 +160,22 @@ eachCase(
     sentAtS: number | null;
     doneAtS: number | null;
     shownAtS: number;
-    away: Away;
+    away: (Away & { socket: "closes" | "stays open" }) | null;
     asksAtS: number | null;
+    answeredAtS: number | null;
     then: "real link" | "unchanged";
     stopsListeningAtS: number;
   }>,
-  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, then, stopsListeningAtS }) =>
-    `${musicApp} shows ${shows}, ${sentAtS === null ? "nothing sent" : `${url} sent in a ${type} message at ${sentAtS} s`}, done ${doneAtS === null ? "never" : `at ${doneAtS} s`}${awayFor(away)} → ${then}, stops listening at ${stopsListeningAtS} s`,
+  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, answeredAtS, then, stopsListeningAtS }) =>
+    `${musicApp} shows ${shows}, ${sentAtS === null ? "nothing sent" : `${url} sent in a ${type} message at ${sentAtS} s`}, done ${doneAtS === null ? "never" : `at ${doneAtS} s`}${awayFor(away)}${away === null ? "" : `, the socket ${away.socket}`}${answeredAtS === null ? "" : `, answered at ${answeredAtS} s`} → ${then}, stops listening at ${stopsListeningAtS} s`,
   // boppin.de counts from when the page starts loading, so when it showed changes nothing here.
-  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, asksAtS, then, stopsListeningAtS }) => {
+  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, asksAtS, answeredAtS, then, stopsListeningAtS }) => {
     const doneAt = ms(doneAtS);
     const asksAt = away !== null && BOP_PAGE_RULES.asksOnComingBack(away.backAtS * 1000, doneAt) ? away.backAtS * 1000 : null;
     const link = { musicApp, url };
-    // A link sent while the person was away reaches the page only in the answer to its ask on coming back,
-    // and counts as sent when it was asked for.
-    const sentWhileAway = away !== null && sentAtS !== null && sentAtS >= away.leftAtS && sentAtS < away.backAtS;
+    const missed = away !== null && away.socket === "closes" && sentAtS !== null && sentAtS >= away.leftAtS && sentAtS < away.backAtS;
     const reaches: { links: unknown[]; at: number } | null =
-      sentAtS === null ? null : sentWhileAway ? (asksAt === null ? null : { links: [link], at: asksAt }) : { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
+      sentAtS === null ? null : missed ? (asksAt === null ? null : { links: [link], at: answeredAtS! * 1000 }) : { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
     const replaced = reaches !== null && reaches.links.some((sent) => BOP_PAGE_RULES.replaces(sent, reaches.at, doneAt, () => shows));
     expect({ then: replaced ? "real link" : "unchanged", asksAtS: asksAt === null ? null : asksAt / 1000, stopsListeningAtS: BOP_PAGE_RULES.stopsListeningAt(doneAt) / 1000 }).toEqual({
       then,

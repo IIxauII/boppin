@@ -128,11 +128,10 @@ export interface BopPageContext {
 }
 
 // The page renders data-live only while a look for its bop runs; bopPageRules says how long it
-// listens. A page coming back from the background asks once for the links instead of reopening the
-// socket: iOS kills it in the background (WebKit bug 308073), and #63 saw that within 12 s.
-// #181 settled 2026-12-15 by the owner: boppin.de keeps this catch-up, and the boppin apps have it too
-// (../libs/bop/cases/live-links.json). Without it a link found while the person was away shows only on a
-// reload, and a phone's browser is left in the background whenever its music app opens.
+// listens. iOS kills a background page's socket, and #63 saw that within 12 s, so a page coming back asks for the
+// links found meanwhile and opens the socket again (../libs/bop/cases/live-links.json). #181 settled 2026-12-17
+// by the owner, for boppin.de and the boppin apps. Without it those links show only on a reload, and a phone's
+// browser is left in the background whenever its music app opens.
 const SCRIPT = pageScript(`
 ${bopPageRulesScript("bopPageRules")}
 ${coverRulesScript("coverRules")}
@@ -180,6 +179,9 @@ function listen(livePath, linksPath, reader, openIn) {
   function stop() {
     listening = false;
     clearTimeout(timer);
+    disconnect();
+  }
+  function disconnect() {
     if (!socket) return;
     var open = socket;
     socket = null;
@@ -187,22 +189,25 @@ function listen(livePath, linksPath, reader, openIn) {
     try { open.close(); } catch (error) {}
   }
 
-  // A socket that can't open or drops changes nothing: the links are stored, and a reload shows them.
-  try {
-    socket = new WebSocket(location.origin.replace(/^http/, "ws") + livePath);
-    socket.onmessage = function (event) {
-      var message;
-      try { message = JSON.parse(event.data); } catch (error) { return; }
-      if (!listening) return;
-      var now = performance.now();
-      if (message && message.type === "done") doneAt = now;
-      apply(bopPageRules.linksIn(message), now);
-      if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
-    };
-    socket.onclose = function () { socket = null; };
-  } catch (error) {
-    socket = null;
+  // A socket that can't open or drops changes nothing: the links are stored, and coming back or a reload shows them.
+  function connect() {
+    try {
+      socket = new WebSocket(location.origin.replace(/^http/, "ws") + livePath);
+      socket.onmessage = function (event) {
+        var message;
+        try { message = JSON.parse(event.data); } catch (error) { return; }
+        if (!listening) return;
+        var now = performance.now();
+        if (message && message.type === "done") doneAt = now;
+        apply(bopPageRules.linksIn(message), now);
+        if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
+      };
+      socket.onclose = function () { socket = null; };
+    } catch (error) {
+      socket = null;
+    }
   }
+  connect();
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible") {
@@ -219,12 +224,14 @@ function listen(livePath, linksPath, reader, openIn) {
       stop();
       return;
     }
-    // A socket that survived keeps listening; otherwise this answer is the page's last change.
-    if (!socket || socket.readyState !== WebSocket.OPEN) stop();
-    // The answer's links count as sent when they were asked for, while the page still listened.
+    // Also a socket that still says it is open: Safari says so of one it killed, until it tells its close.
+    disconnect();
+    connect();
+    // The new socket's first message holds the same links, but Safari may never connect a socket opened after the
+    // background (WebKit bug 308073, reported for addresses on a local network), where a fetch still works.
     fetch(linksPath, { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (answer) { if (answer) apply(answer.links, askedAt); })
+      .then(function (answer) { if (answer) apply(answer.links, performance.now()); })
       .catch(function () {});
   });
 }

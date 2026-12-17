@@ -27,26 +27,29 @@ final class PageTime: Sendable {
     }
 }
 
-/// A Live links socket that stays open, also while the person is away, until the test or the page closes it, and sends
-/// what the test gives it.
+/// The Worker's end of a page's Live links: each socket the page opens stays open, also while the person is away, until
+/// the test or the page closes it. The newest one takes what the test sends.
 final class OpenSocket: Sendable {
-    private let messages: AsyncThrowingStream<Data, any Error>
-    private let sending: AsyncThrowingStream<Data, any Error>.Continuation
+    private let sockets = Mutex<[AsyncThrowingStream<Data, any Error>.Continuation]>([])
 
-    init() {
-        (messages, sending) = AsyncThrowingStream<Data, any Error>.makeStream()
-    }
+    /// How many the page has opened.
+    var opened: Int { sockets.withLock { $0.count } }
 
     var open: LiveBop.Socket {
-        { _ in LiveBop.Connection(messages: self.messages, close: { self.close() }) }
+        { _ in
+            let (messages, sender) = AsyncThrowingStream<Data, any Error>.makeStream()
+            self.sockets.withLock { $0.append(sender) }
+            return LiveBop.Connection(messages: messages, close: { sender.finish() })
+        }
     }
 
     func close() {
-        sending.finish()
+        sockets.withLock { $0.last }?.finish()
     }
 
     func send(_ message: [String: Any]) throws {
-        sending.yield(try JSONSerialization.data(withJSONObject: message))
+        let data = try JSONSerialization.data(withJSONObject: message)
+        sockets.withLock { $0.last }?.yield(data)
     }
 }
 

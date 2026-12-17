@@ -74,10 +74,10 @@ public struct LiveLinks: Equatable, Sendable {
         listening(at: time)
     }
 
-    /// The links found meanwhile, as the bop's read answers on coming back: they count as sent when they were asked
-    /// for. Returns the real links that replaced a search link.
+    /// The links found meanwhile, as the bop's read answers on coming back. Returns the real links that replaced a
+    /// search link.
     @discardableResult
-    public mutating func caughtUp(with musicApps: [MusicAppLink], askedAt time: TimeInterval) -> [MusicAppLink] {
+    public mutating func caughtUp(with musicApps: [MusicAppLink], at time: TimeInterval) -> [MusicAppLink] {
         receive(.links(musicApps.filter(\.real).map { LiveLink(id: $0.id, url: $0.url.absoluteString) }), at: time)
     }
 
@@ -107,15 +107,15 @@ public struct LiveLinks: Equatable, Sendable {
 
 /// A Bop page's bop, filling in with Live links while a look runs: from `listen` until the look's done or
 /// `LiveLinks.listenFor` has passed. A socket that can't open or drops changes nothing; the links are stored, and the
-/// next read shows them. Coming back to boppin in that time reads the bop once for the links found meanwhile (#181):
-/// iOS may close the socket in the background, as boppin.de's bop page found in Safari.
+/// next read shows them. Coming back to boppin in that time reads the bop once for the links found meanwhile and opens
+/// the socket again (#181): iOS may close it in the background, as boppin.de's bop page found in Safari.
 @MainActor @Observable
 public final class LiveBop {
     public typealias Socket = @Sendable (URLRequest) -> Connection
     /// Each real link as it replaces a search link, and when the person could see it, for a Claimed link's Auto-open.
     public typealias Found = @MainActor (MusicAppLink, TimeInterval) -> Void
 
-    /// An open socket: its messages as they come, and a way to close it.
+    /// An open socket: its messages as they come, and a way to close it, which ends them.
     public struct Connection: Sendable {
         public let messages: AsyncThrowingStream<Data, any Error>
         public let close: @Sendable () -> Void
@@ -157,8 +157,8 @@ public final class LiveBop {
     private var away = false
     /// Found while the person was away: `found` is told of them on coming back (`../libs/bop/cases/auto-open.json`).
     private var foundAway: [MusicAppLink] = []
-    /// The catch-up's answer was the page's last change: its socket had closed.
-    private var caughtUpForGood = false
+    private var connection: Connection?
+    private let comingsBack = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
     private let api: BoppinAPI
     private let request: URLRequest
     private let socket: Socket
@@ -187,26 +187,38 @@ public final class LiveBop {
     public func listen() async {
         guard listening, !started else { return }
         started = true
-        let connection = socket(request)
-        // A stream whose reader stops early isn't ended, so the socket is closed outright.
-        defer { connection.close() }
-        let messages = connection.messages
         let clock = self.clock
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await clock.wait(LiveLinks.listenFor) }
-            group.addTask {
-                do {
-                    for try await text in messages {
-                        guard let message = LiveMessage(json: text) else { continue }
-                        guard await self.stillListening(after: message) else { return }
-                    }
-                } catch {}
-            }
-            // Whichever ends first: the time for Live links, or the socket's messages.
+            group.addTask { await self.takeLiveLinks() }
+            // Whichever ends first: the time for Live links, or the look.
             _ = await group.next()
             group.cancelAll()
         }
         listening = false
+    }
+
+    /// Returns once the look is done. A socket that dropped is opened again when the person comes back to boppin.
+    private func takeLiveLinks() async {
+        guard await !takeMessages() else { return }
+        for await _ in comingsBack.stream {
+            guard await !takeMessages() else { return }
+        }
+    }
+
+    /// Opens a socket and takes its messages until it closes. Returns whether the page stopped listening.
+    private func takeMessages() async -> Bool {
+        let opened = socket(request)
+        connection = opened
+        // A stream whose reader stops early isn't ended, so the socket is closed outright.
+        defer { opened.close() }
+        do {
+            for try await text in opened.messages {
+                guard let message = LiveMessage(json: text) else { continue }
+                guard stillListening(after: message) else { return true }
+            }
+        } catch {}
+        return false
     }
 
     /// The person left boppin.
@@ -214,19 +226,22 @@ public final class LiveBop {
         away = true
     }
 
-    /// The person came back to boppin: a page still listening reads its bop once for the links found meanwhile, and
-    /// takes them as Live links. A socket still open goes on listening; one that closed meanwhile listens no more.
+    /// The person came back to boppin: a page still listening reads its bop once for the links found meanwhile, takes
+    /// them as Live links, and listens on a new socket. One that closed in the background may not have said so yet.
     public func cameBack() async {
         guard away else { return }
         away = false
-        let askedAt = clock.elapsed()
-        for link in foundAway { found(link, askedAt) }
+        let backAt = clock.elapsed()
+        for link in foundAway { found(link, backAt) }
         foundAway = []
-        guard looking, !caughtUpForGood, links.asks(onComingBackAt: askedAt) else { return }
-        if !listening { caughtUpForGood = true }
+        guard looking, links.asks(onComingBackAt: backAt) else { return }
+        if let connection {
+            comingsBack.continuation.yield()
+            connection.close()
+        }
         guard case .success(let read) = await api.readBop(bop.id) else { return }
         let takenAt = clock.elapsed()
-        for link in links.caughtUp(with: read.bop.musicApps, askedAt: askedAt) {
+        for link in links.caughtUp(with: read.bop.musicApps, at: takenAt) {
             tell(link, foundAt: takenAt)
         }
     }

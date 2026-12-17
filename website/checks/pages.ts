@@ -178,6 +178,8 @@ interface BopPageOptions {
   socket?: ((ws: WebSocketRoute) => void) | null;
   /** The links the links endpoint answers. */
   links?: readonly LiveLink[];
+  /** That answer comes only once this resolves. */
+  linksHeld?: Promise<unknown>;
   /** Runs before the page loads. */
   beforeLoad?: (context: BrowserContext) => Promise<unknown>;
 }
@@ -324,7 +326,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
   },
 
   openBopPage: async ({ newContext, site }, use) => {
-    await use(async ({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], beforeLoad } = {}) => {
+    await use(async ({ cookie = null, looking = true, country = null, script = true, everyMusicAppASearch = false, song = {}, viewport = PHONE, reducedMotion = "no-preference", colorScheme = "light", permissions = [], socket, links = [], linksHeld, beforeLoad } = {}) => {
       const context = await newContext({ reducedMotion, colorScheme, permissions, javaScriptEnabled: script, viewport });
       await noOutsideAddress(context);
       await beforeLoad?.(context);
@@ -338,6 +340,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
       await page.route(`${site.PAGE}*`, async (route) => route.fulfill(await site.render(route.request().url(), cookie, looking, country, everyMusicAppASearch, song)));
       await page.route(site.LINKS, async (route) => {
         seen.linkFetches++;
+        await linksHeld;
         await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(links) });
       });
       let opened!: (ws: WebSocketRoute) => void;

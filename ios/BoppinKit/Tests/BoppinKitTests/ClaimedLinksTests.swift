@@ -102,11 +102,11 @@ private let read = "bop/answers/saved/v1/bops/read"
 
 // MARK: Opening a Claimed link
 
-/// A socket that sends `messages` and closes.
+/// A socket that sends `messages`, then the look's done.
 private func socket(_ messages: [String] = []) -> LiveBop.Socket {
     { _ in
         let stream = AsyncThrowingStream<Data, any Error> { continuation in
-            for message in messages { continuation.yield(Data(message.utf8)) }
+            for message in messages + [#"{"type":"done"}"#] { continuation.yield(Data(message.utf8)) }
             continuation.finish()
         }
         return LiveBop.Connection(messages: stream, close: {})
@@ -207,7 +207,7 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
     #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
 }
 
-/// The socket closed while the person was away: the read on coming back finds Apple Music's real link, taken then.
+/// The socket never opened: the read on coming back finds Apple Music's real link, taken then.
 @MainActor @Test func aRealLinkTakenOnComingBackWithin10sIsAutoOpened() async throws {
     let reads = Mutex(0)
     let (_, looking) = try Answers.answer("\(read)/starts-recheck.json")
@@ -222,8 +222,6 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
     let (opening, opened) = try claimedLink("", saved: "apple", api: api, at: 7)
     await firstScreen().open(opening)
     let page = try bopPage(of: opening)
-    await page.listen()
-    #expect(opened.urls.isEmpty)
     page.wentAway()
     await page.cameBack()
     #expect(reads.withLock { $0 } == 2)
@@ -287,6 +285,7 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
     let page = try bopPage(of: opening)
     let listening = Task { await page.listen() }
     defer { listening.cancel() }
+    #expect(await eventually { socket.opened == 1 }, "\(rule.says): never listened")
 
     let sent = rule.link == "real" && !stored
     let sentWhileAway = sent && rule.foundAtS == rule.away?.backAtS
@@ -297,6 +296,7 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
         #expect(opened.urls.isEmpty, "\(rule.says): opened while the person was away")
         time.pass(to: away.backAtS)
         await page.cameBack()
+        #expect(await eventually { socket.opened == 2 }, "\(rule.says): opened no socket again")
     }
     time.pass(to: rule.foundAtS)
     if sent, !sentWhileAway { try await send(rule.linkFor, on: socket, to: page) }
@@ -323,28 +323,28 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
 }
 
 /// A link that reached the page while the person was away stays on it, and is Auto-opened if they come back in time,
-/// though the page stopped listening meanwhile. The bop's read never holds the link.
-@MainActor @Test(.timeLimit(.minutes(1))) func aLinkSentWhileAwayIsKeptWhenListeningEndsBeforeTheyComeBack() async throws {
-    let endings: [(name: String, end: @MainActor (OpenSocket, PageTime) throws -> Void, backAtS: Double)] = [
-        ("the look's done", { socket, _ in try socket.send(["type": "done"]) }, AutoOpen.within - 5),
-        ("a closed socket", { socket, _ in socket.close() }, AutoOpen.within - 5),
-        ("the end of its time", { _, time in time.pass(to: LiveLinks.listenFor) }, LiveLinks.listenFor + 5),
+/// though the page stopped listening or its socket closed meanwhile. The bop's read never holds the link.
+@MainActor @Test(.timeLimit(.minutes(1))) func aLinkSentWhileAwayIsKeptWhateverEndsBeforeTheyComeBack() async throws {
+    let endings: [(name: String, end: @MainActor (OpenSocket, PageTime) throws -> Void, listensOn: Bool, backAtS: Double)] = [
+        ("the look's done", { socket, _ in try socket.send(["type": "done"]) }, false, AutoOpen.within - 5),
+        ("a closed socket", { socket, _ in socket.close() }, true, AutoOpen.within - 5),
+        ("the end of its time", { _, time in time.pass(to: LiveLinks.listenFor) }, false, LiveLinks.listenFor + 5),
     ]
-    for (name, end, backAtS) in endings {
+    for (name, end, listensOn, backAtS) in endings {
         let time = PageTime()
         let socket = OpenSocket()
         let (opening, opened) = try await openedLink(bopRead(where: "deezer", shows: "search link"), saved: "deezer", on: time, over: socket)
         let page = try bopPage(of: opening)
         let listening = Task { await page.listen() }
         defer { listening.cancel() }
-        #expect(await eventually { time.waitedFor }, "\(name): never listened")
+        #expect(await eventually { time.waitedFor && socket.opened == 1 }, "\(name): never listened")
 
         time.pass(to: 2)
         page.wentAway()
         time.pass(to: 3)
         try await send("deezer", on: socket, to: page)
         try end(socket, time)
-        #expect(await eventually { !page.listening }, "\(name): still listening")
+        #expect(await eventually { page.listening == listensOn }, "\(name)")
         #expect(opened.urls.isEmpty, "\(name): opened while the person was away")
 
         time.pass(to: backAtS)

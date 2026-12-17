@@ -1,6 +1,6 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { RULES } from "../src/look";
-import { APPLE_BUTTON, appleState, appleTurnsReal, expect, installClock, runClockTo, stopClock, test } from "./pages";
+import { APPLE_BUTTON, appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
 
 const order = (page: Page) => page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
 const buttonStyles = (page: Page) => page.locator("a.music-app").evaluateAll((all) => new Set(all.map((a) => { const s = getComputedStyle(a); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.color, s.opacity, s.fontWeight, a.getBoundingClientRect().height].join("|"); })).size);
@@ -292,16 +292,44 @@ for (const [ending, end, backAt] of ENDINGS) {
   });
 }
 
-test("coming back catches up with one fetch and doesn't reopen the socket", async ({ openBopPage, site }) => {
-  const { page, seen, live } = await openBopPage({ socket: (ws) => ws.send(site.wire.snapshot()), links: [site.APPLE_LINK] });
-  // Answered once the page has seen its socket drop.
-  await (await live).close({ code: 1001 });
+// ../libs/bop/cases/live-links.json: a phone's browser drops the socket in the background, or still calls a dead one open.
+for (const drops of [true, false]) {
+  test(`coming back asks once for the links found meanwhile and listens on a new socket, the old one ${drops ? "dropped" : "still open"}`, async ({ openBopPage, site }) => {
+    const sockets: WebSocketRoute[] = [];
+    const { page, seen, live } = await openBopPage({
+      country: "DE",
+      links: [site.APPLE_LINK],
+      socket: (ws) => {
+        sockets.push(ws);
+        ws.send(site.wire.snapshot());
+      },
+    });
+    await live;
+    await setVisibility(page, "hidden");
+    if (drops) await sockets[0]!.close({ code: 1001 });
+    await setVisibility(page, "visible");
+    await appleTurnsReal(page);
+    await expect.poll(() => sockets.length).toBe(2);
+    sockets[1]!.send(site.wire.found([site.TIDAL_LINK]));
+    await expect(page.locator('a.music-app[data-music-app="tidal"]')).toHaveAttribute("href", site.TIDAL_LINK.url);
+    expect({ sockets: seen.sockets, linkFetches: seen.linkFetches }).toEqual({ sockets: 2, linkFetches: 1 });
+  });
+}
+
+test("the answer to an ask that comes after the page stopped listening changes nothing", async ({ openBopPage, site }) => {
+  const answer = held();
+  const { page, seen, live } = await openBopPage({ beforeLoad: installClock, links: [site.APPLE_LINK], linksHeld: answer.until });
+  await live;
+  await stopClock(page);
+  await setVisibility(page, "hidden");
+  await runClockTo(page, RULES.liveLinksFor - 100);
   await setVisibility(page, "visible");
-  await appleTurnsReal(page);
-  await setVisibility(page, "visible");
-  // A second fetch or socket would be counted within this.
+  await expect.poll(() => seen.linkFetches).toBe(1);
+  await runClockTo(page, RULES.liveLinksFor + 100);
+  answer.release();
+  // A wrong swap would show within this.
   await page.waitForTimeout(500);
-  expect({ sockets: seen.sockets, linkFetches: seen.linkFetches }).toEqual({ sockets: 1, linkFetches: 1 });
+  expect((await appleState(page)).search).toBe(true);
 });
 
 const BROKEN_SOCKETS: [string, ((ws: WebSocketRoute) => void) | null][] = [

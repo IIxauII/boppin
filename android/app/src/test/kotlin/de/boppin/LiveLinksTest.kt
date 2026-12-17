@@ -97,6 +97,7 @@ private fun linkMessage(type: String, musicApp: String, url: String): String = "
 /**
  * The Worker's side of a rule case: each socket opened sends a snapshot of the links sent so far, then each message
  * at its time since the bop was asked for, and holds open. A message of a type no boppin app knows is in no snapshot.
+ * A socket opened on coming back answers at `answeredAt`.
  */
 internal class FakeWorker(
     private val scheduler: TestCoroutineScheduler,
@@ -105,14 +106,16 @@ internal class FakeWorker(
     private val url: String,
     private val sentAt: Duration?,
     private val doneAt: Duration?,
+    private val answeredAt: Duration? = null,
 ) {
     /** When each socket opened. */
     val opened = mutableListOf<Duration>()
 
     fun socket(): Flow<String> =
         flow {
+            opened += scheduler.currentTime.milliseconds
+            if (opened.size > 1 && answeredAt != null) delay(answeredAt - opened.last())
             val now = scheduler.currentTime.milliseconds
-            opened += now
             val known = type == "link" || type == "snapshot"
             emit(if (known && sentAt != null && sentAt < now) linkMessage("snapshot", musicApp, url) else """{"type":"snapshot","links":[]}""")
             if (doneAt != null && doneAt < now) emit("""{"type":"done"}""")
@@ -137,14 +140,16 @@ class LiveLinksTest {
     @Test
     fun liveLinksFillTheBopPageAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/live-links.json")
-        assertTrue(cases.size >= 23)
+        assertTrue(cases.size >= 28)
         for (rule in cases) {
             runTest {
+                // This app closes the socket itself as the person leaves.
+                rule.away?.let { assertEquals("closes", it.getValue("socket").jsonPrimitive.content) }
                 val startedAt = testScheduler.timeSource.markNow()
                 val musicApp = rule.getValue("musicApp").jsonPrimitive.content
                 val url = rule.getValue("url").jsonPrimitive.content
                 val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
-                val worker = FakeWorker(testScheduler, rule.getValue("type").jsonPrimitive.content, musicApp, url, rule.time("sentAtS"), rule.time("doneAtS"))
+                val worker = FakeWorker(testScheduler, rule.getValue("type").jsonPrimitive.content, musicApp, url, rule.time("sentAtS"), rule.time("doneAtS"), rule.time("answeredAtS"))
                 val inSight = MutableStateFlow(true)
                 rule.away?.let { away -> launch { inSight.leaveAndComeBack(away) } }
                 delay(rule.time("shownAtS")!!)
