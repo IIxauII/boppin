@@ -165,17 +165,8 @@ jobs:
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
-      # Up to three tries, 90 seconds apart, as in Android Screens: a run on main reads no PR's Gradle cache.
       - name: Build the boppin app and its UI tests
-        working-directory: android
-        run: |
-          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true; }
-          for try in 1 2; do
-            build && exit 0
-            echo "::warning title=Devices::Build $try of 3 failed; trying again in 90 seconds"
-            sleep 90
-          done
-          build
+        run: bash tools/android-debug-build.sh Devices -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true
 
       # No animation and no "not responding" dialog, as in Android Screens. Light, the emulator's own.
       - name: Ready the emulator

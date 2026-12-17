@@ -7,8 +7,9 @@ import { junitTests, secondTry, type Tried, triedLine } from "./ui-test-failures
 /** Runs connectedDebugAndroidTest with the workflow's arguments and these, and gives Gradle's exit status. */
 export type Gradle = (only: string[]) => number;
 
-// As long as the workflows' build step waits between its tries: Maven Central's 429 has come back 9 s after one.
-const BEFORE_GRADLE_AGAIN_SECONDS = 90;
+// As long as the workflows' build step (tools/android-debug-build.sh) waits between its tries: Maven Central's 429 has
+// come back 9 s after one.
+export const BEFORE_GRADLE_AGAIN_SECONDS = Number(readFileSync(new URL("./gradle-again-seconds.txt", import.meta.url), "utf8"));
 
 /**
  * Runs the UI tests of the Android folder `android`, then once more each test that failed, and gives the exit status:

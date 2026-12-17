@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { testsWithSecondTry } from "../second-try.ts";
+import { BEFORE_GRADLE_AGAIN_SECONDS, testsWithSecondTry } from "../second-try.ts";
 
 const RESULTS = "app/build/outputs/androidTest-results/connected/debug";
 const PICTURES = "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/Pixel_9(AVD) - 17";
@@ -108,7 +108,7 @@ describe("the Android UI tests with a second try", () => {
     expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again");
   });
 
-  it("runs Gradle once more, 90 seconds later, when it ended before any test ran, and goes on from there", () => {
+  it("runs Gradle once more, after the wait it has in common with the build, when it ended before any test ran, and goes on from there", () => {
     const { status, asked, said, waited } = tried(
       { status: 1, cases: [], pictures: {} },
       { status: 1, cases: [passed("thePasteBoxEmpty"), failed("theBopPage")], pictures: {} },
@@ -116,8 +116,8 @@ describe("the Android UI tests with a second try", () => {
     );
     expect(status).toBe(0);
     expect(asked).toEqual([[], [], ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"]]);
-    expect(said[0]).toBe("::warning title=Screens::Gradle ended in 1 before any test ran; running it once more in 90 seconds");
-    expect(waited).toEqual([{ seconds: 90, beforeTry: 2 }]);
+    expect(said[0]).toBe(`::warning title=Screens::Gradle ended in 1 before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`);
+    expect(waited).toEqual([{ seconds: BEFORE_GRADLE_AGAIN_SECONDS, beforeTry: 2 }]);
     expect(said.at(-1)).toBe("::warning title=Screens::Failed, then passed when run once more: ScreensTest.theBopPage");
   });
 
