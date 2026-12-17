@@ -349,7 +349,6 @@ enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
  * handshake, is asked again rather than leave the cover missing until the page opens again.
  */
 class CoverTries(private val address: Boolean, private val most: Int) {
-    /** How many tries have started. */
     var tries by mutableIntStateOf(if (address) 1 else 0)
         private set
 
@@ -683,7 +682,6 @@ private fun PassOnButtons(bop: Bop, passOn: PassOn, copyFilled: Boolean) {
     }
 }
 
-/** Placed with its bottom `gap` above the top of where it is aligned. */
 private fun Modifier.above(gap: Dp): Modifier =
     layout { measurable, constraints ->
         val placeable = measurable.measure(constraints)
