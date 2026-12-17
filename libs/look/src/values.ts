@@ -16,12 +16,16 @@ export function hex(value: string): Rgba {
   return { r: parseInt(match[1] ?? "", 16), g: parseInt(match[2] ?? "", 16), b: parseInt(match[3] ?? "", 16), a: 1 };
 }
 
+export function grey(channel: number, a: number): Rgba {
+  return { r: channel, g: channel, b: channel, a };
+}
+
 export function black(a: number): Rgba {
-  return { r: 0, g: 0, b: 0, a };
+  return grey(0, a);
 }
 
 export function white(a: number): Rgba {
-  return { r: 255, g: 255, b: 255, a };
+  return grey(255, a);
 }
 
 /** `top` laid over the opaque `under`, as one opaque colour. */
@@ -86,6 +90,8 @@ export function differs(values: { website: number | string; apps: number } | Omi
   return "apps" in values ? { website: values.website, ios: values.apps, android: values.apps, why } : { ...values, why };
 }
 
+export function valueFor(value: Value, build: "ios" | "android"): number;
+export function valueFor(value: Value, build: Build): number | string;
 export function valueFor(value: Value, build: Build): number | string {
   return typeof value.value === "number" ? value.value : value.value[build];
 }

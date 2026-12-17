@@ -4,15 +4,17 @@
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
 // with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
 // limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
-import { black, differs, hex, over, white, type Colour, type Curve, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
+import { black, differs, hex, over, white, type Colour, type Curve, type Kind, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
 
-const length = (about: string, value: Value["value"]): Value => ({ kind: "length", about, value });
-const text = (about: string, value: Value["value"]): Value => ({ kind: "text", about, value });
-const share = (about: string, value: Value["value"]): Value => ({ kind: "share", about, value });
-const number = (about: string, value: number): Value => ({ kind: "number", about, value });
-const count = (about: string, value: number): Value => ({ kind: "count", about, value });
-const time = (about: string, value: Value["value"]): Value => ({ kind: "time", about, value });
-const angle = (about: string, value: number): Value => ({ kind: "angle", about, value });
+// Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
+const kind = <Accepts extends Value["value"]>(kind: Kind) => <Own extends Accepts>(about: string, value: Own) => ({ kind, about, value });
+const length = kind<Value["value"]>("length");
+const text = kind<Value["value"]>("text");
+const share = kind<Value["value"]>("share");
+const time = kind<Value["value"]>("time");
+const number = kind<number>("number");
+const count = kind<number>("count");
+const angle = kind<number>("angle");
 
 const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
 const WORDMARK_EMS = 3.03;
