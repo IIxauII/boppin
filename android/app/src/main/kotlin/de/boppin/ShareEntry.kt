@@ -8,6 +8,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,8 +36,8 @@ class ShareEntry(
 
         data class Refused(val refusal: Refusal) : State
 
-        /** The bop is made: the Second share sheet takes the Share card's place. */
-        class HandOver(val secondShareSheet: Intent) : State
+        /** The bop is made, which ends the wait: the Second share sheet takes the Share card's place once its cover came, or is late. */
+        class HandOver(val secondShareSheet: Deferred<Intent>) : State
     }
 
     companion object {
@@ -72,11 +74,14 @@ class ShareEntry(
         scope.launch {
             current.value =
                 when (val outcome = Wait.answer({ current.value = State.Waiting(takingAWhile = true) }) { makeBop(text) }) {
-                    is PasteOutcome.Made -> State.HandOver(PassOn(outcome.bop).shareIntent(cover(outcome.bop)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, ownEntries.toTypedArray()))
+                    is PasteOutcome.Made -> State.HandOver(scope.async { secondShareSheet(outcome.bop) })
                     is PasteOutcome.Refused -> State.Refused(outcome.refusal)
                 }
         }
     }
+
+    private suspend fun secondShareSheet(bop: Bop): Intent =
+        PassOn(bop).shareIntent(cover(bop)).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, ownEntries.toTypedArray())
 }
 
 /** Open in boppin's name: an activity-alias of MainActivity in the manifest, with no class to name it by. */

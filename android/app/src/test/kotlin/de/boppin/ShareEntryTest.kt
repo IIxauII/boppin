@@ -2,12 +2,19 @@ package de.boppin
 
 import android.content.ComponentName
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -28,6 +35,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -41,6 +49,12 @@ import kotlin.time.Duration.Companion.seconds
 /** The Share entry's wait runs on the paste's clock (`Wait`), and follows `../libs/paste/cases/the-wait.json`'s share cases. */
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
+    @get:Rule(order = 0)
+    val animationsOff = AnimationsOff()
+
+    @get:Rule(order = 1)
+    val compose = createComposeRule()
+
     private val app = RuntimeEnvironment.getApplication()
     private val ownEntries = listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
 
@@ -56,7 +70,7 @@ class ShareEntryTest {
         try {
             val entry = ShareEntry(scope, api::makeBop, ownEntries)
             entry.share(shared)
-            return entry.state.first { it !is ShareEntry.State.Waiting }
+            return entry.state.first { it !is ShareEntry.State.Waiting }.also { (it as? ShareEntry.State.HandOver)?.secondShareSheet?.await() }
         } finally {
             scope.cancel()
         }
@@ -74,6 +88,10 @@ class ShareEntryTest {
                 CompletableDeferred<PasteOutcome>().also { answers += it }.await()
             },
             ownEntries = ownEntries,
+            cover = {
+                delay(SharedCover.WAIT)
+                null
+            },
         )
 
     private fun TestScope.after(by: Duration) {
@@ -96,7 +114,7 @@ class ShareEntryTest {
         assertEquals(shared, body.getValue("text").jsonPrimitive.content)
         assertFalse(request.url.toString().contains("made"))
 
-        val chooser = (state as? ShareEntry.State.HandOver ?: error("not handed over: $state")).secondShareSheet
+        val chooser = runBlocking { (state as? ShareEntry.State.HandOver ?: error("not handed over: $state")).secondShareSheet.await() }
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         @Suppress("DEPRECATION")
         val send = checkNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
@@ -109,7 +127,7 @@ class ShareEntryTest {
 
     @Test
     fun leavesTheShareEntryAndOpenInBoppinOutOfTheSecondShareSheet() {
-        val chooser = (share() as ShareEntry.State.HandOver).secondShareSheet
+        val chooser = runBlocking { (share() as ShareEntry.State.HandOver).secondShareSheet.await() }
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
         assertEquals(ownEntries.toSet(), excluded.toSet())
@@ -275,17 +293,25 @@ class ShareEntryTest {
 
     /**
      * The wait's rule cases for a share. The bop is the saved new song's, a refusal a Tidal link's, one that can be tried
-     * again a look that failed, and no answer what the API gives without one. The Share card shows no record once the
-     * wait has ended: a bop hands over to the Second share sheet, which covers the card as it opens.
+     * again a look that failed, and no answer what the API gives without one. The record is the Share card's own, and the
+     * cover for the Second share sheet comes as late as it may.
      */
     @Test
     fun theShareEntrysWaitFollowsTheWaitsShareCases() {
         val cases = RuleCases.android("paste/cases/the-wait.json").filter { it.getValue("starts").jsonPrimitive.contentOrNull == "share" }
         assertTrue(cases.size >= 8)
-        for (case in cases) followsTheShareCase(case)
+        var shown by mutableStateOf<ShareEntry.State>(ShareEntry.State.Waiting(takingAWhile = false))
+        compose.setContent { BoppinTheme { ShareCard(shown, tryAgain = {}, close = {}) } }
+        for (case in cases) {
+            followsTheShareCase(case) { state ->
+                shown = state
+                compose.waitForIdle()
+                compose.onAllNodesWithTag("record").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
     }
 
-    private fun followsTheShareCase(case: JsonObject) =
+    private fun followsTheShareCase(case: JsonObject, showsTheRecord: (ShareEntry.State) -> Boolean) =
         runTest {
             sent.clear()
             answers.clear()
@@ -342,7 +368,7 @@ class ShareEntryTest {
                         "note" to ((state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
                         "tryAgain" to JsonPrimitive(entry.canTryAgain),
                         "told" to JsonArray(told.map(::JsonPrimitive)),
-                        "turnsPerMinute" to (if (waiting) JsonPrimitive(Turntable.WAIT.toInt()) else JsonNull),
+                        "turnsPerMinute" to (if (showsTheRecord(state)) JsonPrimitive(Turntable.WAIT.toInt()) else JsonNull),
                     ),
                 )
             val expected = JsonObject(case - setOf("builds", "starts", "then", "atS"))
