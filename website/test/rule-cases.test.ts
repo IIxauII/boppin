@@ -100,14 +100,19 @@ eachCase(
 );
 
 type Away = { leftAtS: number; backAtS: number } | null;
+const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
 const awayFor = (away: Away): string => (away === null ? "" : `, away from ${away.leftAtS} s to ${away.backAtS} s`);
 
-// Leaving boppin and coming back cancels nothing: the page takes a link when it comes, which is all the rule reads.
+// An entry whose link is taken as the person comes back reached the page while they were away: here as they left.
 eachCase(
   autoOpen as Rule<{ savedMusicApp: string | null; who: "Receiver" | "Maker"; linkFor: string; link: "real" | "search"; foundAtS: number; away: Away; then: "auto-open" | "show the bop page" }>,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s${awayFor(away)} → ${then}`,
-  ({ savedMusicApp, who, linkFor, link, foundAtS, then }) =>
-    expect(BOP_PAGE_RULES.autoOpens({ savedMusicApp, maker: who === "Maker" }, { musicApp: linkFor, real: link === "real" }, foundAtS * 1000) ? "auto-open" : "show the bop page").toBe(then),
+  ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => {
+    const reachedAtS = away !== null && foundAtS === away.backAtS ? away.leftAtS : foundAtS;
+    const takenAt = BOP_PAGE_RULES.takesAt(reachedAtS * 1000, ms(away?.leftAtS ?? null), ms(away?.backAtS ?? null));
+    const opens = takenAt !== null && BOP_PAGE_RULES.autoOpens({ savedMusicApp, maker: who === "Maker" }, { musicApp: linkFor, real: link === "real" }, takenAt);
+    expect(opens ? "auto-open" : "show the bop page").toBe(then);
+  },
 );
 
 // boppin.de writes these sentences itself, from the texts the page carries: the Worker writes the rest.
@@ -137,8 +142,6 @@ eachCase(
     expect(autoOpens ? "claimed" : "opened without Auto-open").toBe(is);
   },
 );
-
-const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
 
 eachCase(
   liveLinks as Rule<{

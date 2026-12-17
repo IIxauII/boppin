@@ -1,4 +1,5 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
+import { RULES } from "../src/look";
 import { APPLE_BUTTON, appleState, appleTurnsReal, expect, installClock, runClockTo, stopClock, test } from "./pages";
 
 const order = (page: Page) => page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
@@ -224,6 +225,40 @@ test("a Saved music app's link after 10 s turns its button real and opens nothin
   expect(page.url()).toBe(site.PAGE);
   expect(turned).toBe(true);
 });
+
+const turnsTo = (page: Page, state: "hidden" | "visible") =>
+  page.evaluate((now) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => now });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+
+// ../libs/bop/cases/auto-open.json: a desktop's background tab keeps its socket, and a link sent to it waits for the person.
+for (const [backAt, then] of [
+  [RULES.autoOpenWithin - 2_000, "auto-open"],
+  [RULES.autoOpenWithin + 2_000, "show the bop page"],
+] as const) {
+  test(`a Saved music app's link sent while the person is away is taken when they come back at ${backAt / 1000} s, and they ${then === "auto-open" ? "are Auto-opened" : "see the bop page"}`, async ({ openBopPage, site }) => {
+    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+    const ws = await live;
+    await stopClock(page);
+    await runClockTo(page, 2_000);
+    await turnsTo(page, "hidden");
+    await runClockTo(page, 6_000);
+    ws.send(site.wire.found([site.APPLE_LINK]));
+    // A link the page took at once would turn its button real, or Auto-open, within this.
+    await page.waitForTimeout(800);
+    const whileAway = { url: page.url(), search: (await appleState(page)).search };
+    await runClockTo(page, backAt);
+    await turnsTo(page, "visible");
+    if (then === "auto-open") await expect(page).toHaveURL(site.APPLE_LINK.url);
+    else {
+      await appleTurnsReal(page);
+      await page.waitForTimeout(800);
+      expect(page.url()).toBe(site.PAGE);
+    }
+    expect(whileAway).toEqual({ url: site.PAGE, search: true });
+  });
+}
 
 test("coming back catches up with one fetch and doesn't reopen the socket", async ({ openBopPage, site }) => {
   const { page, seen, live } = await openBopPage({ socket: (ws) => ws.send(site.wire.snapshot()), links: [site.APPLE_LINK] });

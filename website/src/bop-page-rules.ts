@@ -30,6 +30,11 @@ export interface BopPageRules {
   linksIn(message: unknown): unknown[];
   /** Coming back after the person left asks once for the links found meanwhile, while the page still listens. */
   asksOnComingBack(backAtMs: number, doneAtMs: number | null): boolean;
+  /**
+   * When the page takes a link that reached it at `reachedAtMs`: one that reached it while the person was away, from
+   * `leftAtMs` until `backAtMs` (null while they still are), waits for their coming back, and null is still waiting.
+   */
+  takesAt(reachedAtMs: number, leftAtMs: number | null, backAtMs: number | null): number | null;
   /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
   replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
 }
@@ -54,6 +59,9 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
     },
     asksOnComingBack(backAtMs, doneAtMs) {
       return backAtMs < rules.stopsListeningAt(doneAtMs);
+    },
+    takesAt(reachedAtMs, leftAtMs, backAtMs) {
+      return leftAtMs === null || reachedAtMs < leftAtMs || (backAtMs !== null && reachedAtMs >= backAtMs) ? reachedAtMs : backAtMs;
     },
     replaces(link, sentAtMs, doneAtMs, shows) {
       if (sentAtMs >= rules.stopsListeningAt(doneAtMs) || typeof link !== "object" || link === null) return false;
