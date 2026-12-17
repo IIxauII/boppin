@@ -63,10 +63,10 @@ class RecordGoalTest {
         runTest {
             val box = pasteBox()
             pickTheBestMatch(box)
-            assertEquals(RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals(RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelTries = Look.Rules.suggestionCoverTries), box.goal())
             advanceTimeBy(2.seconds)
             runCurrent()
-            assertEquals("still, once it is taking a while", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals("still, once it is taking a while", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelTries = Look.Rules.suggestionCoverTries), box.goal())
         }
 
     /** The pick's cover is the one already loaded, so the label doesn't blank while the bop's own loads. */
@@ -77,7 +77,7 @@ class RecordGoalTest {
             pickTheBestMatch(box)
             answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
             runCurrent()
-            assertEquals(RecordGoal(RecordGoal.Place.Sleeve, label = PICKED_COVER), box.goal())
+            assertEquals(RecordGoal(RecordGoal.Place.Sleeve, label = PICKED_COVER, labelTries = Look.Rules.suggestionCoverTries), box.goal())
         }
 
     @Test
@@ -90,7 +90,7 @@ class RecordGoalTest {
             assertEquals(RecordGoal(RecordGoal.Place.Rest, label = null), box.goal())
             box.tryAgain()
             runCurrent()
-            assertEquals("the pick again", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER), box.goal())
+            assertEquals("the pick again", RecordGoal(RecordGoal.Place.Waiting, label = PICKED_COVER, labelTries = Look.Rules.suggestionCoverTries), box.goal())
         }
 
     @Test

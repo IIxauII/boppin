@@ -423,8 +423,8 @@ internal fun coverLoad(url: String?, tries: Int, pixels: Int = COVER_PIXELS, whi
 
 /** The sleeve's cover, null until it lands: the sleeve shows the drawn record meanwhile and after every try failed. */
 @Composable
-internal fun loadedCover(url: String?, pixels: Int = COVER_PIXELS): Painter? =
-    (coverLoad(url, Look.Rules.sleeveCoverTries, pixels, whileLoading = CoverShows.DrawnRecord) as? CoverLoad.Loaded)?.painter
+internal fun loadedCover(url: String?, tries: Int = Look.Rules.sleeveCoverTries): Painter? =
+    (coverLoad(url, tries, whileLoading = CoverShows.DrawnRecord) as? CoverLoad.Loaded)?.painter
 
 /**
  * Set only by the store listing's screens' tests (`ListingScreensTest`), before the boppin app starts: their Screens

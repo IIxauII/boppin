@@ -334,7 +334,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         waiting = waiting,
                         tellsTheWait = true,
                         says = (state as? PasteBox.State.Waiting)?.takeIf { wordsShown }?.said(LocalResources.current),
-                        label = loadedCover(if (previewingBack) null else goal.label),
+                        label = loadedCover(if (previewingBack) null else goal.label, goal.labelTries),
                         turntable = turntable,
                         turns = !previewingBack,
                         modifier = modifier,

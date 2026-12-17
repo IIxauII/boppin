@@ -117,18 +117,22 @@ object RecordFlight {
 
 /**
  * Where the record goes for what the Paste box is doing, and the cover it carries as its label there: a picked
- * Suggestion's from the pick until the Bop page is there, a pasted link's once the bop lands, none at rest. A refusal or Back takes it back to its
- * rest with its own label.
+ * Suggestion's from the pick until the Bop page is there, a pasted link's once the bop lands, none at rest. A refusal or
+ * Back takes it back to its rest with its own label. The label is tried as often as the cover's own place tries it
+ * (`../libs/bop/cases/covers.json`).
  */
-data class RecordGoal(val place: Place, val label: String?) {
+data class RecordGoal(val place: Place, val label: String?, val labelTries: Int = Look.Rules.sleeveCoverTries) {
     enum class Place { Rest, Waiting, Sleeve }
 
     companion object {
         fun of(state: PasteBox.State): RecordGoal =
             when (state) {
                 PasteBox.State.Ready, is PasteBox.State.Refused -> RecordGoal(Place.Rest, label = null)
-                is PasteBox.State.Waiting -> RecordGoal(Place.Waiting, label = state.cover)
-                is PasteBox.State.Made -> RecordGoal(Place.Sleeve, label = state.picked ?: state.bop.cover)
+                is PasteBox.State.Waiting -> carrying(Place.Waiting, picked = state.cover)
+                is PasteBox.State.Made -> carrying(Place.Sleeve, picked = state.picked, bops = state.bop.cover)
             }
+
+        private fun carrying(place: Place, picked: String?, bops: String? = null): RecordGoal =
+            if (picked != null) RecordGoal(place, picked, Look.Rules.suggestionCoverTries) else RecordGoal(place, bops)
     }
 }
