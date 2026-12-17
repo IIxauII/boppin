@@ -289,6 +289,7 @@ class SongSearchTest {
                 )
             box.changed("blinding")
             box.submit()
+            runCurrent()
             box.changed("blinding ")
             advanceUntilIdle()
             assertEquals(PasteBox.Panel.Note(PasteBox.Note.Finding), box.panel.value)
@@ -297,6 +298,26 @@ class SongSearchTest {
             advanceUntilIdle()
             assertEquals(5, box.songs().size)
             assertEquals(listOf("blinding"), asked)
+        }
+
+    /** Typing a space is typing: until the words are sent, the pause starts again. */
+    @Test
+    fun whiteSpaceTypedDuringThePauseStartsThePauseAgain() =
+        runTest {
+            val box = songSearch("words.json")
+            for (text in listOf("never", "never ", "never", "never g")) {
+                box.changed(text)
+                advanceTimeBy(PAUSE * 2 / 3)
+                runCurrent()
+                assertEquals("after \"$text\"", emptyList<String>(), asked)
+            }
+            advanceUntilIdle()
+            assertEquals(listOf("never g"), asked)
+            box.changed("never gonna")
+            advanceTimeBy(PAUSE * 2 / 3)
+            box.changed("never gonna ")
+            advanceUntilIdle()
+            assertEquals(listOf("never g", "never gonna"), asked)
         }
 
     @Test

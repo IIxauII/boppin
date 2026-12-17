@@ -195,8 +195,8 @@ class PasteBox(
             PasteBoxRules.OnArrival.NoRow -> {
                 val words = PasteBoxRules.songsAskedFor(new) ?: return show(Panel.None)
                 if (words == answeredWords) return stopAsking()
-                // Only white space was added to words waiting for the pause or their answer.
-                if (words == asking?.words) return
+                // Only the white space around the words changed, and their search is out.
+                if (awaitsAnswer(words)) return
                 // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
                 // answer. Songs for other words stay until new ones come.
                 val stays =
@@ -226,7 +226,7 @@ class PasteBox(
         if (words == answeredWords) return
         show(Panel.Note(Note.Finding), keepAsking = words)
         // At once, as on boppin.de, unless these words are already asked for.
-        if (asking?.let { it.words == words && it.sent } != true) ask(words, Duration.ZERO)
+        if (!awaitsAnswer(words)) ask(words, Duration.ZERO)
     }
 
     /** The clear button (×): an empty box, and nothing under it. It shows only while no wait runs ([PasteBoxRules.showsClearButton]). */
@@ -307,6 +307,8 @@ class PasteBox(
         asking?.job?.cancel()
         asking = null
     }
+
+    private fun awaitsAnswer(words: String): Boolean = asking?.let { it.words == words && it.sent } == true
 
     private fun ask(words: String, after: Duration) {
         asking?.job?.cancel()
