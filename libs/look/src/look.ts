@@ -15,6 +15,7 @@ const time = (about: string, value: Value["value"]): Value => ({ kind: "time", a
 const angle = (about: string, value: number): Value => ({ kind: "angle", about, value });
 
 const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
+const IOS_LINE_HEIGHTS = "The iOS boppin app keeps its font's own.";
 const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
 
 const BASE = {
@@ -124,11 +125,14 @@ export const MEASURES = {
   suggestionCoverRadius: length("A Suggestion's cover's corners.", 4),
   suggestionTitle: text("A Suggestion's title, semibold.", 16),
   suggestionTitleTracking: share("A Suggestion's title's letter spacing, a share of its size.", -0.01),
+  suggestionTitleLineHeight: share(`A Suggestion's title's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.3),
   suggestionArtist: text("A Suggestion's artist.", 14),
   suggestionAlbum: text("A Suggestion's album, italic.", 13),
+  suggestionArtistLineHeight: share(`A Suggestion's artist's and album's line height, a share of their size. ${IOS_LINE_HEIGHTS}`, 1.35),
   suggestionsNotePaddingVertical: length("Above and below the Suggestions' note.", 16),
   suggestionsNotePaddingHorizontal: length("Beside the Suggestions' note.", 10),
   suggestionsNote: text("The Suggestions' note.", 15),
+  suggestionsNoteLineHeight: share(`The Suggestions' note's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.4),
   spinner: length("The Suggestions' spinner.", 14),
   spinnerStroke: length("The Suggestions' spinner's stroke.", 2),
 

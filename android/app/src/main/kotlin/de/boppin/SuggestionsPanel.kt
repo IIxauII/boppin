@@ -145,18 +145,18 @@ private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content
 /** Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read. */
 @Composable
 private fun RowScope.RowText(title: String, artist: String, album: String?) {
-    // boppin.de's line heights: Material's own would make each row taller, and fewer of them fit above the keyboard.
+    // Material's own line heights would make each row taller, and fewer of them fit above the keyboard.
     val muted = Look.Colours.current.muted
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
             title,
             fontSize = Look.Measures.suggestionTitle,
-            lineHeight = 1.3.em,
+            lineHeight = Look.Measures.suggestionTitleLineHeight.em,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = Look.Measures.suggestionTitleTracking.em,
         )
-        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = 1.35.em, color = muted)
-        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = 1.35.em, fontStyle = FontStyle.Italic, color = muted)
+        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = Look.Measures.suggestionArtistLineHeight.em, color = muted)
+        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = Look.Measures.suggestionArtistLineHeight.em, fontStyle = FontStyle.Italic, color = muted)
     }
 }
 
@@ -173,7 +173,7 @@ private fun NoteText(note: PasteBox.Note) {
             Texts.says(note, LocalResources.current),
             color = muted,
             fontSize = Look.Measures.suggestionsNote,
-            lineHeight = 1.4.em,
+            lineHeight = Look.Measures.suggestionsNoteLineHeight.em,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
         )

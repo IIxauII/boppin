@@ -181,16 +181,24 @@ export const MEASURES = {
   suggestionTitle: 16,
   /** A Suggestion's title's letter spacing, a share of its size. */
   suggestionTitleTracking: -0.01,
+  /** A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own. */
+  suggestionTitleLineHeight: 1.3,
   /** A Suggestion's artist. */
   suggestionArtist: 14,
   /** A Suggestion's album, italic. */
   suggestionAlbum: 13,
+  /**
+   * A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's own.
+   */
+  suggestionArtistLineHeight: 1.35,
   /** Above and below the Suggestions' note. */
   suggestionsNotePaddingVertical: 16,
   /** Beside the Suggestions' note. */
   suggestionsNotePaddingHorizontal: 10,
   /** The Suggestions' note. */
   suggestionsNote: 15,
+  /** The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own. */
+  suggestionsNoteLineHeight: 1.4,
   /** The Suggestions' spinner. */
   spinner: 14,
   /** The Suggestions' spinner's stroke. */

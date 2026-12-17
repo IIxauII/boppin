@@ -240,7 +240,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .song.on{background:var(--highlighted-row)}
 .song:active{background:var(--pressed-row)}
 .link-mark{display:flex;align-items:center;justify-content:center;color:var(--fg)}
-.suggest .note{padding:${px(M.suggestionsNotePaddingVertical)} ${px(M.suggestionsNotePaddingHorizontal)};font-size:${px(M.suggestionsNote)};line-height:1.4;color:var(--muted);text-align:center}
+.suggest .note{padding:${px(M.suggestionsNotePaddingVertical)} ${px(M.suggestionsNotePaddingHorizontal)};font-size:${px(M.suggestionsNote)};line-height:${M.suggestionsNoteLineHeight};color:var(--muted);text-align:center}
 .suggest .note.finding::after{content:"";display:inline-block;width:${px(M.spinner)};height:${px(M.spinner)};margin-left:10px;vertical-align:-2px;border:${px(M.spinnerStroke)} solid currentColor;
   border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
 /* While a Suggestion's cover loads, the empty sleeve; with none, or where it failed, the drawn record. */
@@ -248,9 +248,9 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .song-cover.drawn{background:${EMPTY_SLEEVE_DRAWING}}
 .song-text{display:grid;min-width:0}
 .song-title,.song-artist,.song-album{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.song-title{font-size:${px(M.suggestionTitle)};font-weight:600;line-height:1.3;letter-spacing:${M.suggestionTitleTracking}em}
-.song-artist{font-size:${px(M.suggestionArtist)};line-height:1.35;color:var(--muted)}
-.song-album{font-size:${px(M.suggestionAlbum)};line-height:1.35;color:var(--muted);font-style:italic}
+.song-title{font-size:${px(M.suggestionTitle)};font-weight:600;line-height:${M.suggestionTitleLineHeight};letter-spacing:${M.suggestionTitleTracking}em}
+.song-artist{font-size:${px(M.suggestionArtist)};line-height:${M.suggestionArtistLineHeight};color:var(--muted)}
+.song-album{font-size:${px(M.suggestionAlbum)};line-height:${M.suggestionArtistLineHeight};color:var(--muted);font-style:italic}
 
 @media (max-width:519px){
   .landing .convert:not(.scripted) .field{flex-wrap:wrap}

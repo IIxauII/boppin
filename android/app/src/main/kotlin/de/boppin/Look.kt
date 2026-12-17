@@ -241,16 +241,25 @@ object Look {
         val suggestionTitle = 16.sp
         /** A Suggestion's title's letter spacing, a share of its size. */
         val suggestionTitleTracking = -0.01f
+        /** A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own. */
+        val suggestionTitleLineHeight = 1.3f
         /** A Suggestion's artist. */
         val suggestionArtist = 14.sp
         /** A Suggestion's album, italic. */
         val suggestionAlbum = 13.sp
+        /**
+         * A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's
+         * own.
+         */
+        val suggestionArtistLineHeight = 1.35f
         /** Above and below the Suggestions' note. */
         val suggestionsNotePaddingVertical = 16.dp
         /** Beside the Suggestions' note. */
         val suggestionsNotePaddingHorizontal = 10.dp
         /** The Suggestions' note. */
         val suggestionsNote = 15.sp
+        /** The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own. */
+        val suggestionsNoteLineHeight = 1.4f
         /** The Suggestions' spinner. */
         val spinner = 14.dp
         /** The Suggestions' spinner's stroke. */

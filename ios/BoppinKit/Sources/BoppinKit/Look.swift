@@ -92,16 +92,23 @@ public enum Look {
         public static let suggestionTitle: CGFloat = 16
         /// A Suggestion's title's letter spacing, a share of its size.
         public static let suggestionTitleTracking: Double = -0.01
+        /// A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own.
+        public static let suggestionTitleLineHeight: Double = 1.3
         /// A Suggestion's artist.
         public static let suggestionArtist: CGFloat = 14
         /// A Suggestion's album, italic.
         public static let suggestionAlbum: CGFloat = 13
+        /// A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's
+        /// own.
+        public static let suggestionArtistLineHeight: Double = 1.35
         /// Above and below the Suggestions' note.
         public static let suggestionsNotePaddingVertical: CGFloat = 16
         /// Beside the Suggestions' note.
         public static let suggestionsNotePaddingHorizontal: CGFloat = 10
         /// The Suggestions' note.
         public static let suggestionsNote: CGFloat = 15
+        /// The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own.
+        public static let suggestionsNoteLineHeight: Double = 1.4
         /// The Suggestions' spinner.
         public static let spinner: CGFloat = 14
         /// The Suggestions' spinner's stroke.
