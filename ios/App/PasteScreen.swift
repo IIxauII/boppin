@@ -425,10 +425,8 @@ private struct PasteField: View {
                 Button {
                     box.clear()
                 } label: {
-                    Image(systemName: "xmark")
-                        .scaledFont(size: 14, weight: .bold, relativeTo: .body)
-                        .foregroundStyle(Look.Colours.muted)
-                        .frame(width: Look.Measures.pasteBoxField, height: Look.Measures.pasteBoxField)
+                    ClearCross()
+                        .frame(minWidth: Look.Measures.clearButton, minHeight: Look.Measures.clearButton)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -440,6 +438,25 @@ private struct PasteField: View {
         // Opaque, as boppin.de's fill over its paper, so the black record never shows through under the text.
         .background { shape.fill(Look.Colours.pasteBoxFill).overlay { PaperGrain.tiles.clipShape(shape) } }
         .overlay(shape.strokeBorder(focused.wrappedValue ? Look.Colours.pasteBoxFocusedEdge : Look.Colours.pasteBoxEdge, lineWidth: Look.Measures.pasteBoxEdge))
+    }
+}
+
+/// The clear button's cross as the look draws it, grown with the box's text.
+private struct ClearCross: View {
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        let side = Look.Measures.clearGlyph * scale
+        let near = Look.Measures.clearGlyphInset * scale
+        let far = side - near
+        Path { cross in
+            cross.move(to: CGPoint(x: near, y: near))
+            cross.addLine(to: CGPoint(x: far, y: far))
+            cross.move(to: CGPoint(x: far, y: near))
+            cross.addLine(to: CGPoint(x: near, y: far))
+        }
+        .stroke(Look.Colours.clearGlyph, style: StrokeStyle(lineWidth: Look.Measures.clearGlyphStroke * scale, lineCap: .round))
+        .frame(width: side, height: side)
     }
 }
 

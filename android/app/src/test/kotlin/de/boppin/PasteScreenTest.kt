@@ -2,6 +2,7 @@ package de.boppin
 
 import android.view.ViewGroup
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,6 +10,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
@@ -40,7 +42,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.seconds
 
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
@@ -252,6 +256,30 @@ class PasteScreenTest {
         compose.onNodeWithTag("paste-box").assert(hasText(""))
         compose.onNodeWithTag("clear").assertDoesNotExist()
         compose.onNode(hasText(ARTISTS.first(), substring = true)).assertDoesNotExist()
+    }
+
+    /** Its picture, as no test of its place or name would notice another cross. */
+    @Test
+    @Config(qualifiers = "+xxhdpi")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun theClearButtonsCrossIsTheLooks() {
+        showPasteScreen()
+        typeWords()
+        val button = compose.onNodeWithTag("clear")
+        val bounds = button.getUnclippedBoundsInRoot()
+        assertNear(Look.Measures.clearButton, bounds.right - bounds.left, "the clear button's width")
+        assertNear(Look.Measures.clearButton, bounds.bottom - bounds.top, "the clear button's height")
+
+        val picture = button.captureToImage()
+        val pixels = picture.toPixelMap()
+        val drawn = (0 until picture.width).flatMap { x -> (0 until picture.height).map { y -> x to y } }.filter { (x, y) -> pixels[x, y] == Look.Colours.light.clearGlyph }
+        val across = Look.Measures.clearGlyph - Look.Measures.clearGlyphInset * 2 + Look.Measures.clearGlyphStroke
+        for (places in listOf(drawn.map { it.first }, drawn.map { it.second })) {
+            with(compose.density) { assertNear(across, (places.max() - places.min()).toDp(), "the cross, from end to end") }
+        }
+        // A row through the cross between its middle and its ends cuts both strokes, each at 45°.
+        val row = (picture.height / 2 + with(compose.density) { 3.dp.roundToPx() }).let { y -> drawn.count { it.second == y } }
+        with(compose.density) { assertNear(Look.Measures.clearGlyphStroke * 2 * sqrt(2f), row.toDp(), "the strokes") }
     }
 
     @Test

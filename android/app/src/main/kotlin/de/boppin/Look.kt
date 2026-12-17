@@ -62,6 +62,8 @@ object Look {
         val pasteBoxFocusedEdge: Color get() = fg
         /** The Paste box's fill. */
         val pasteBoxFill: Color get() = fillSolid
+        /** The clear button's cross. */
+        val clearGlyph: Color get() = muted
         /** The Suggestions panel's edge. */
         val suggestionsEdge: Color get() = lineStrong
         /** The highlighted Suggestion. */
@@ -165,6 +167,18 @@ object Look {
         val pasteBoxEdge = 1.dp
         /** The Paste box's text. */
         val pasteBoxText = 17.sp
+        /**
+         * The clear button's touch area, around its cross. Differs on purpose: Apple asks for 44 pt to touch. Android's
+         * accessibility checks in its Screens run ask for 48 dp to touch. Elsewhere: boppin.de 40 px, the iOS boppin
+         * app 44 pt.
+         */
+        val clearButton = 48.dp
+        /** The square the clear button's cross is drawn in. */
+        val clearGlyph = 18.dp
+        /** From that square's edges to the ends of the cross's strokes. */
+        val clearGlyphInset = 4.5.dp
+        /** The cross's strokes, their ends round. */
+        val clearGlyphStroke = 1.8.dp
         /** From the Paste box's leading edge to its text. */
         val pasteBoxTextInset = 14.dp
         /** From the bottom of the safe area to the Paste box at rest. */

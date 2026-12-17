@@ -211,7 +211,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .field:focus-within{border-color:var(--paste-box-focused-edge)}
 .field input{flex:1;min-width:0;height:${px(M.pasteBoxField)};padding:0 6px 0 ${px(M.pasteBoxTextInset)};border:0;background:transparent;font-size:${px(M.pasteBoxText)};outline:none;text-overflow:ellipsis}
 .field input::placeholder{color:var(--muted);opacity:1}
-.field .clear{display:none;flex:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.field .clear{display:none;flex:none;align-items:center;justify-content:center;width:${px(M.clearButton)};height:${px(M.clearButton)};margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--clear-glyph);cursor:pointer}
 .field .clear:hover{color:var(--fg);background:var(--fill-strong)}
 /* The Paste box's script shows the clear button by the wait's rule: once the box holds text, never during a wait. */
 .clearable .field .clear{display:flex}

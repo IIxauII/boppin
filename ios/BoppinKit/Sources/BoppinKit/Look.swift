@@ -27,6 +27,16 @@ public enum Look {
         public static let pasteBoxEdge: CGFloat = 1
         /// The Paste box's text.
         public static let pasteBoxText: CGFloat = 17
+        /// The clear button's touch area, around its cross. Differs on purpose: Apple asks for 44 pt to touch.
+        /// Android's accessibility checks in its Screens run ask for 48 dp to touch. Elsewhere: boppin.de 40 px, the
+        /// Android boppin app 48 dp.
+        public static let clearButton: CGFloat = 44
+        /// The square the clear button's cross is drawn in.
+        public static let clearGlyph: CGFloat = 18
+        /// From that square's edges to the ends of the cross's strokes.
+        public static let clearGlyphInset: CGFloat = 4.5
+        /// The cross's strokes, their ends round.
+        public static let clearGlyphStroke: CGFloat = 1.8
         /// From the Paste box's leading edge to its text.
         public static let pasteBoxTextInset: CGFloat = 14
         /// From the bottom of the safe area to the Paste box at rest.
@@ -596,6 +606,8 @@ extension Look {
         public static var pasteBoxFocusedEdge: Color { fg }
         /// The Paste box's fill.
         public static var pasteBoxFill: Color { fillSolid }
+        /// The clear button's cross.
+        public static var clearGlyph: Color { muted }
         /// The Suggestions panel's edge.
         public static var suggestionsEdge: Color { lineStrong }
         /// The highlighted Suggestion.

@@ -5,9 +5,16 @@ import { pasteBoxRulesScript } from "./paste-box-rules";
 import { waitRulesScript } from "./wait-rules";
 import { PASTE_ENDPOINT } from "./endpoints";
 import { WIDE_PAGE } from "./first-screen";
+import { MEASURES } from "./look";
 
 /** The paste endpoint's answer to the page's script: where to go, or the message to show in the note, and whether trying again can help. */
 export type PasteAnswer = { to: string } | { error: string; canRetry: boolean };
+
+function clearCross(): SafeHtml {
+  const { clearGlyph: side, clearGlyphInset: near, clearGlyphStroke } = MEASURES;
+  const far = side - near;
+  return html`<svg viewBox="0 0 ${side} ${side}" width="${side}" height="${side}" aria-hidden="true"><path d="M${near} ${near}L${far} ${far}M${far} ${near}L${near} ${far}" stroke="currentColor" stroke-width="${clearGlyphStroke}" stroke-linecap="round"/></svg>`;
+}
 
 /** No `autofocus`: the script gives the box focus on the wide page alone, so a touch screen opens on the first screen whole. */
 export function pasteBox({ language, value, error }: { language: Language; value: string; error: string | null }): SafeHtml {
@@ -16,7 +23,7 @@ export function pasteBox({ language, value, error }: { language: Language; value
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
       <input id="url" name="url" type="text" maxlength="${LONGEST_PASTE}" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
-      <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}">${clearCross()}</button>
       <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
     ${error === null ? "" : html`<p class="error" id="error" role="alert">${error}</p>`}

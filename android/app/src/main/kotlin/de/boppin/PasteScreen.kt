@@ -11,6 +11,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -86,6 +88,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.heading
@@ -703,10 +706,24 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
             },
         )
         if (PasteBoxRules.showsClearButton(text, held)) {
-            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.pasteBoxField).testTag("clear")) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.pasteBoxClear), tint = ink)
+            val clear = stringResource(R.string.pasteBoxClear)
+            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.clearButton).testTag("clear").semantics { contentDescription = clear }) {
+                ClearCross()
             }
         }
+    }
+}
+
+/** The clear button's cross as the look draws it. */
+@Composable
+private fun ClearCross() {
+    val ink = Look.Colours.current.clearGlyph
+    Canvas(Modifier.size(Look.Measures.clearGlyph)) {
+        val near = Look.Measures.clearGlyphInset.toPx()
+        val far = size.width - near
+        val stroke = Look.Measures.clearGlyphStroke.toPx()
+        drawLine(ink, Offset(near, near), Offset(far, far), stroke, StrokeCap.Round)
+        drawLine(ink, Offset(far, near), Offset(near, far), stroke, StrokeCap.Round)
     }
 }
 

@@ -1,8 +1,10 @@
 import { BOP_BUTTON, FINDING, NO_SONG, PHONE_AND_DESKTOP, REFUSED, SPOTIFY_LINK, expect, held, linkRows, paste, pause, rowsShow, runOn, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import { COLOURS, MEASURES } from "../src/look";
 
 const EMPTY_BOX = "Paste a song link, or search for a song.";
 const BARE_LINK = "deezer.com/track/908604612";
 const ISRC = "USUG11904206";
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(", ")})`;
 
 for (const link of [
   "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
@@ -178,6 +180,18 @@ test("the clear button", async ({ openLanding }) => {
   await typeUntilSuggested(page, "blinding lig");
   await test.step("the clear button shows only once the box holds text", async () => {
     expect.soft({ empty, typed: await clear.isVisible() }).toEqual({ empty: false, typed: true });
+  });
+  await test.step("the clear button is the look's: its size, its muted cross and the cross's strokes", async () => {
+    const drawn = await clear.evaluate((button) => {
+      const stroke = button.querySelector("path")!;
+      const style = getComputedStyle(stroke);
+      const cross = stroke.getBoundingClientRect();
+      const around = button.getBoundingClientRect();
+      return { button: [around.width, around.height], cross: [cross.width, cross.height], middle: [cross.x + cross.width / 2 - around.x, cross.y + cross.height / 2 - around.y], ink: style.stroke, stroke: style.strokeWidth, ends: style.strokeLinecap };
+    });
+    const { clearButton, clearGlyph, clearGlyphInset, clearGlyphStroke } = MEASURES;
+    const across = clearGlyph - 2 * clearGlyphInset;
+    expect.soft(drawn).toEqual({ button: [clearButton, clearButton], cross: [across, across], middle: [clearButton / 2, clearButton / 2], ink: rgb(COLOURS.light.clearGlyph), stroke: `${clearGlyphStroke}px`, ends: "round" });
   });
   await test.step("the clear button empties the box, takes the suggestions away and leaves the keyboard in the box, pressed with the mouse or from the keyboard", async () => {
     await clear.click();
