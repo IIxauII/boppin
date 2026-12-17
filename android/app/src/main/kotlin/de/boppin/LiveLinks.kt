@@ -97,11 +97,11 @@ class LiveLinks(bop: Bop) {
 }
 
 /**
- * A Bop page's bop, each time a Live link replaces a search link on it, until the look's done or 35 s after the bop was
- * asked for (`startedAt`), however long a Claimed link's read took. `messages` opens the socket: one that can't open or
- * drops changes nothing, as the links are stored. While boppin is out of sight (`inSight`) no socket is open; coming
- * back while the page still listens opens one again, and its snapshot is the one ask for the links found meanwhile.
- * Collection ending, as when the person leaves the Bop page, closes the socket.
+ * A Bop page's bop, each time a Live link replaces a search link on it, until the look's done or [LiveLinks.LISTEN_FOR]
+ * after the bop was asked for (`startedAt`), however long a Claimed link's read took. `messages` opens the socket: one
+ * that can't open or drops changes nothing, as the links are stored. While boppin is out of sight (`inSight`) no socket
+ * is open; coming back while the page still listens opens one again, and its snapshot is the one ask for the links found
+ * meanwhile. Collection ending, as when the person leaves the Bop page, closes the socket.
  */
 fun liveBop(bop: Bop, messages: () -> Flow<String>, startedAt: TimeMark, inSight: StateFlow<Boolean> = MutableStateFlow(true)): Flow<Bop> =
     channelFlow {

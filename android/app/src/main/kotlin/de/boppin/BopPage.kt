@@ -157,7 +157,7 @@ class RecordHandover(val turntable: Turntable, val shown: Boolean, val sleeveAt:
 object SleeveSizes {
     data class Place(val left: Dp, val top: Dp, val side: Dp)
 
-    /** `min(76%, 300px)` of the page's column; in two columns the whole column. */
+    /** In one column a share of the page's column, up to a most; in two columns the whole column. */
     fun side(column: Dp, twoColumns: Boolean): Dp =
         if (twoColumns) minOf(column, Look.Measures.twoColumnsColumn) else minOf(column * Look.Measures.sleeveShare, Look.Measures.sleeveMost)
 
@@ -189,13 +189,13 @@ object SleeveSizes {
     val FOOTER = Look.Measures.footerLink + Look.Measures.footerBottom
 }
 
-/** boppin.de's `@media (min-width:880px)`: the width from which its Bop page is in two columns. */
+/** The width from which the Bop page is in two columns, as boppin.de's. */
 val TWO_COLUMNS_FROM = Look.Measures.twoColumnsFrom
 
 /**
- * boppin.de's `.bop-page-wrap`, with the cover, the rest and the footer in this order: in one column 468 dp wide at most,
- * from the top; or in two columns 400 dp wide at most, 150 dp apart, centred above the footer. One layout for both, not
- * a composable each, so what the page remembers, such as More apps open, stays when a turn of the window switches them.
+ * boppin.de's `.bop-page-wrap`, with the cover, the rest and the footer in this order: in one column, from the top; or in
+ * two columns, centred above the footer. One layout for both, not a composable each, so what the page remembers, such as
+ * More apps open, stays when a turn of the window switches them.
  */
 @Composable
 private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
