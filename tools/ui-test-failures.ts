@@ -111,7 +111,7 @@ export function triedLine(tried: Tried, attempt: number): string {
   return `UI test ${tried.test} ${tried.ended} on try ${attempt}${tried.reason === "" ? "" : `: ${tried.reason}`}`;
 }
 
-/** Of the tests that failed on the first try, those that passed on the second, and those that didn't. */
+/** A test the second try gives no result for counts as failed twice. */
 export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: string[]; failedTwice: string[] } {
   const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
   const shown = (tried: Tried) => named(...(tried.test.split("#") as [string, string]));
