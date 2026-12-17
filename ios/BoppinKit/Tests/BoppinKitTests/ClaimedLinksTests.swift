@@ -280,17 +280,10 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
 @MainActor private func opensForAReceiver(_ rule: AutoOpenCase) async throws -> Bool {
     let time = PageTime()
     let socket = OpenSocket()
-    let opened = Opened()
     let stored = rule.link == "real" && rule.foundAtS == 0
-    let opening = ClaimedLinkOpening(
-        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
-        savedMusicApp: rule.savedMusicApp.map { MusicApp(id: $0, name: $0) },
-        api: Answers.api(status: 200, body: try bopRead(where: rule.linkFor, shows: stored ? "real link" : "search link")),
-        socket: socket.open,
-        clock: { time.clock() },
-        openMusicApp: { opened.urls.append($0) }
+    let (opening, opened) = try await openedLink(
+        bopRead(where: rule.linkFor, shows: stored ? "real link" : "search link"), saved: rule.savedMusicApp, on: time, over: socket
     )
-    await firstScreen().open(opening)
     let page = try bopPage(of: opening)
     let listening = Task { await page.listen() }
     defer { listening.cancel() }
@@ -310,9 +303,56 @@ private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
     return !opened.urls.isEmpty
 }
 
+/// A Claimed link opened on the test's time, its bop read as `read`, its Live links' socket `socket`.
+@MainActor private func openedLink(_ read: Data, saved: String?, on time: PageTime, over socket: OpenSocket) async -> (opening: ClaimedLinkOpening, opened: Opened) {
+    let opened = Opened()
+    let opening = ClaimedLinkOpening(
+        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        savedMusicApp: saved.map { MusicApp(id: $0, name: $0) },
+        api: Answers.api(status: 200, body: read),
+        socket: socket.open,
+        clock: { time.clock() },
+        openMusicApp: { opened.urls.append($0) }
+    )
+    await firstScreen().open(opening)
+    return (opening, opened)
+}
+
 @MainActor private func send(_ musicApp: String, on socket: OpenSocket, to page: LiveBop) async throws {
     try socket.send(["type": "link", "links": [["id": musicApp, "url": "https://example.com/track/1"]]])
     #expect(await eventually { page.bop.musicApps.contains { $0.id == musicApp && $0.real } }, "the page took no link for \(musicApp)")
+}
+
+/// A link that reached the page while the person was away stays on it, and is Auto-opened if they come back in time,
+/// though the page stopped listening meanwhile. The bop's read never holds the link.
+@MainActor @Test(.timeLimit(.minutes(1))) func aLinkSentWhileAwayIsKeptWhenListeningEndsBeforeTheyComeBack() async throws {
+    let endings: [(name: String, end: @MainActor (OpenSocket, PageTime) throws -> Void, backAtS: Double)] = [
+        ("the look's done", { socket, _ in try socket.send(["type": "done"]) }, AutoOpen.within - 5),
+        ("a closed socket", { socket, _ in socket.close() }, AutoOpen.within - 5),
+        ("the end of its time", { _, time in time.pass(to: LiveLinks.listenFor) }, LiveLinks.listenFor + 5),
+    ]
+    for (name, end, backAtS) in endings {
+        let time = PageTime()
+        let socket = OpenSocket()
+        let (opening, opened) = try await openedLink(bopRead(where: "deezer", shows: "search link"), saved: "deezer", on: time, over: socket)
+        let page = try bopPage(of: opening)
+        let listening = Task { await page.listen() }
+        defer { listening.cancel() }
+        #expect(await eventually { time.waitedFor }, "\(name): never listened")
+
+        time.pass(to: 2)
+        page.wentAway()
+        time.pass(to: 3)
+        try await send("deezer", on: socket, to: page)
+        try end(socket, time)
+        #expect(await eventually { !page.listening }, "\(name): still listening")
+        #expect(opened.urls.isEmpty, "\(name): opened while the person was away")
+
+        time.pass(to: backAtS)
+        await page.cameBack()
+        #expect(page.bop.musicApps.contains { $0.id == "deezer" && $0.real }, "\(name): not kept")
+        #expect(opened.urls.isEmpty != (backAtS < AutoOpen.within), "\(name): back at \(backAtS) s")
+    }
 }
 
 /// The screen closes and the first screen's note says why, with what to paste instead, as every refusal there does.

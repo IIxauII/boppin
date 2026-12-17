@@ -27,7 +27,8 @@ final class PageTime: Sendable {
     }
 }
 
-/// A Live links socket that stays open, also while the person is away, and sends what the test gives it.
+/// A Live links socket that stays open, also while the person is away, until the test or the page closes it, and sends
+/// what the test gives it.
 final class OpenSocket: Sendable {
     private let messages: AsyncThrowingStream<Data, any Error>
     private let sending: AsyncThrowingStream<Data, any Error>.Continuation
@@ -37,7 +38,11 @@ final class OpenSocket: Sendable {
     }
 
     var open: LiveBop.Socket {
-        { _ in LiveBop.Connection(messages: self.messages, close: { self.sending.finish() }) }
+        { _ in LiveBop.Connection(messages: self.messages, close: { self.close() }) }
+    }
+
+    func close() {
+        sending.finish()
     }
 
     func send(_ message: [String: Any]) throws {
