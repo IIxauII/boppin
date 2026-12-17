@@ -175,6 +175,23 @@ private actor Calls {
     #expect(songs.count == 5)
 }
 
+@MainActor @Test(.timeLimit(.minutes(1))) func whiteSpaceAddedToWordsStillAskedForAsksNothingAndKeepsTheirNote() async throws {
+    let asks = Asks()
+    let box = PasteBox(makeBop: { _ in .refused(.noConnection) }, suggest: { await asks.suggest($0) }, pause: .zero)
+    box.text = "never gonna"
+    let search = Task { await box.submit() }
+    #expect(await eventually { asks.pending == 1 })
+    box.text = "never gonna "
+    let space = Task { await box.changed(from: "never gonna", to: "never gonna ") }
+    try await settled()
+    #expect(asks.words == ["never gonna"])
+    #expect(box.panel == .note(.finding))
+    asks.answerAll()
+    await search.value
+    await space.value
+    #expect(box.panel == .note(.noneFound))
+}
+
 @MainActor @Test func backFromTheBopPageNoSuggestionsShow() async throws {
     let box = try songSearch(suggesting: "words.json")
     await type("blinding", into: box)
