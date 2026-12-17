@@ -91,5 +91,6 @@ private struct Reading: View {
                 .frame(maxWidth: .infinity)
         }
         .scrollDisabled(true)
+        .background { PaperGrain().ignoresSafeArea() }
     }
 }
