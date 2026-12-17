@@ -97,26 +97,9 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
             }
             return@Slide
         }
-        val edge = Look.Colours.current.musicAppEdge
         val name = stringResource(R.string.musicAppsListLabel)
         Column(Modifier.semantics { contentDescription = name }, verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
-            for (musicApp in listed.musicApps.musicApps) {
-                val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Look.Measures.musicAppRow)
-                            .border(BorderStroke(1.dp, edge), shape)
-                            .tappableRow(shape) { choose(musicApp) }
-                            .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
-                    horizontalArrangement = Arrangement.spacedBy(Look.Measures.musicAppGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MusicAppMark(musicApp.id, musicApp.name, Look.Measures.musicAppMark)
-                    Text(musicApp.name, fontSize = Look.Measures.musicAppText, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
-                }
-            }
+            for (musicApp in listed.musicApps.musicApps) MusicAppRow(musicApp, onClick = { choose(musicApp) })
         }
     }
 }

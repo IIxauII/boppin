@@ -263,7 +263,7 @@ private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: B
         }
         HorizontalDivider(thickness = Look.Measures.metaRule, color = colours.metaRule)
         Column(Modifier.padding(top = Look.Measures.musicAppsTop), verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
-            for (link in order.shown) MusicAppRow(link, opened)
+            for (link in order.shown) MusicAppLinkRow(link, opened)
             if (order.more.isNotEmpty()) MoreMusicApps(order.more, opened)
         }
     }
@@ -464,35 +464,49 @@ internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
     }
 }
 
-/** A music app's row: its mark and name, and an arrow for a real link or a magnifier for a search link. A tap opens the link. */
+/**
+ * A music app's row, on the Bop page and on slide 2: its mark and name, and what stands at its `end`. `said` is what a
+ * screen reader reads in place of the name.
+ */
 @Composable
-private fun MusicAppRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
-    val context = LocalContext.current
+internal fun MusicAppRow(musicApp: MusicApp, onClick: () -> Unit, said: String? = null, end: @Composable () -> Unit = {}) {
     val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
-    val said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name)
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = Look.Measures.musicAppRow)
                 .border(BorderStroke(1.dp, Look.Colours.current.musicAppEdge), shape)
-                .tappableRow(shape) {
-                    opened(MusicApp(link.id, link.name))
-                    LinkOut.open(context, link.url)
-                }
-                .semantics(mergeDescendants = true) { contentDescription = said }
+                .tappableRow(shape, onClick = onClick)
+                .then(if (said != null) Modifier.semantics(mergeDescendants = true) { contentDescription = said } else Modifier)
                 .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
         horizontalArrangement = Arrangement.spacedBy(Look.Measures.musicAppGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MusicAppMark(link.id, link.name, Look.Measures.musicAppMark)
+        MusicAppMark(musicApp.id, musicApp.name, Look.Measures.musicAppMark)
         Text(
-            link.name,
+            musicApp.name,
             fontSize = Look.Measures.musicAppText,
             fontWeight = FontWeight.SemiBold,
-            // The row says "Open in Spotify"; the name alone would be read after it again.
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp).clearAndSetSemantics {},
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp).then(if (said != null) Modifier.clearAndSetSemantics {} else Modifier),
         )
+        end()
+    }
+}
+
+/** With an arrow for a real link or a magnifier for a search link. A tap opens the link. */
+@Composable
+private fun MusicAppLinkRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
+    val context = LocalContext.current
+    val musicApp = MusicApp(link.id, link.name)
+    MusicAppRow(
+        musicApp,
+        onClick = {
+            opened(musicApp)
+            LinkOut.open(context, link.url)
+        },
+        said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name),
+    ) {
         // Both marks in one box, as boppin.de's `.end`, so a real link found while the page is open swaps in without
         // anything moving.
         Box(Modifier.size(Look.Measures.endMark)) {
@@ -613,7 +627,7 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
         }
         AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             Column(verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
-                for (link in links) MusicAppRow(link, opened)
+                for (link in links) MusicAppLinkRow(link, opened)
             }
         }
     }
