@@ -270,18 +270,19 @@ document.addEventListener("mousedown", function (event) {
   if (event.target.closest && event.target.closest(".suggest")) event.preventDefault();
 });
 
-// A failed cover keeps its place, the drawn record behind it, only while another try is due (../libs/bop/cases/covers.json).
+// A failed cover with no try left gives its place to the drawn record's own markup; one still to be tried keeps it.
 document.addEventListener("error", function (event) {
   var cover = event.target;
   if (!cover.matches || !cover.matches(".suggest img.song-cover")) return;
   cover.tried = suggestionCovers.failed(cover.tried || suggestionCovers.start("Suggestion", true), performance.now());
-  if (cover.tried.nextTryAt === null) {
-    var drawn = document.createElement("template");
-    drawn.innerHTML = DRAWN_COVER;
-    cover.replaceWith(drawn.content.firstChild);
+  var drawn = cover.tried.shows === "the drawn record";
+  if (drawn && cover.tried.nextTryAt === null) {
+    var record = document.createElement("template");
+    record.innerHTML = DRAWN_COVER;
+    cover.replaceWith(record.content.firstChild);
     return;
   }
-  cover.classList.add("drawn");
+  cover.classList.toggle("drawn", drawn);
   tryASuggestionCoverAgain(cover.tried, function (again) {
     cover.tried = again;
     cover.src = cover.getAttribute("src");
