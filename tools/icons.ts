@@ -5,7 +5,8 @@
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { crc32, deflateSync, inflateSync } from "node:zlib";
+import { ASSET_INFO } from "@boppin/look/asset-catalog";
+import { encodePng, holdsImage, pngImage, type PngImage } from "@boppin/look/png";
 import { Resvg } from "@resvg/resvg-js";
 import { WORDMARK_SHAPES, WORDMARK_VIEW_BOX } from "@boppin/website/wordmark";
 
@@ -29,7 +30,7 @@ const ANDROID_DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 
 const IOS_CONTENTS = `${JSON.stringify(
   {
     images: [{ filename: "AppIcon.png", idiom: "universal", platform: "ios", size: `${IOS_SIZE}x${IOS_SIZE}` }],
-    info: { author: "xcode", version: 1 },
+    info: ASSET_INFO,
   },
   null,
   2,
@@ -45,14 +46,6 @@ const ANDROID_ICON = `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 `;
 
-const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-
-/** A PNG before compression: its IHDR chunk's data, and its rows, each led by its filter byte. */
-interface Image {
-  header: Buffer;
-  rows: Buffer;
-}
-
 /**
  * Writes each icon that differs from what is there, and returns the paths it wrote. `play` is Play's
  * fastlane metadata folder: each language folder in it gets the icon and the feature graphic in
@@ -60,7 +53,7 @@ interface Image {
  */
 export async function writeIcons({ favicon, ios, android, play }: { favicon: string; ios: string; android: string; play: string }): Promise<{ changed: string[] }> {
   const shapes = recordShapes(await readFile(favicon, "utf8"));
-  const icons = new Map<string, Image | string>([
+  const icons = new Map<string, PngImage | string>([
     [join(ios, "AppIcon.png"), opaque(draw(shapes, IOS_SIZE, IOS_SIZE, "#fff"), IOS_SIZE, IOS_SIZE)],
     [join(ios, "Contents.json"), IOS_CONTENTS],
   ]);
@@ -83,9 +76,9 @@ export async function writeIcons({ favicon, ios, android, play }: { favicon: str
   const changed: string[] = [];
   for (const [path, icon] of icons) {
     const there = await readFile(path).catch(() => null);
-    if (typeof icon === "string" ? there?.toString("utf8") === icon : sameImage(there, icon)) continue;
+    if (typeof icon === "string" ? there?.toString("utf8") === icon : there !== null && holdsImage(there, icon)) continue;
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, typeof icon === "string" ? icon : encode(icon));
+    await writeFile(path, typeof icon === "string" ? icon : encodePng(icon));
     changed.push(path);
   }
   return { changed };
@@ -148,84 +141,34 @@ function draw(svg: string, width: number, height: number, background?: string): 
 }
 
 /** RGB: Apple refuses an App Store icon with an alpha channel, and Play a feature graphic with one. */
-function opaque(drawn: Buffer, width: number, height: number): Image {
+function opaque(drawn: Buffer, width: number, height: number): PngImage {
   const pixels = Buffer.alloc(width * height * 3);
   for (let at = 0; at < width * height; at++) drawn.copy(pixels, at * 3, at * 4, at * 4 + 3);
-  return image(pixels, width, height, 3);
+  return pngImage(pixels, width, height, 3);
 }
 
 /** RGBA as PNG holds it, each colour no longer multiplied by its alpha. */
-function straight(drawn: Buffer, size: number): Image {
+function straight(drawn: Buffer, size: number): PngImage {
   const pixels = Buffer.from(drawn);
   for (let at = 0; at < pixels.length; at += 4) {
     const alpha = pixels[at + 3]!;
     for (let c = at; c < at + 3; c++) pixels[c] = alpha === 0 ? 0 : Math.round((pixels[c]! * 255) / alpha);
   }
-  return image(pixels, size, size, 4);
+  return pngImage(pixels, size, size, 4);
 }
 
 /**
  * Android's themed icon reads only the alpha of this layer and tints it, so the record's dark
  * becomes the ink and its white label a hole: each pixel is as opaque as it is dark.
  */
-function monochrome(drawn: Buffer, size: number): Image {
+function monochrome(drawn: Buffer, size: number): PngImage {
   const pixels = Buffer.alloc(drawn.length);
   for (let at = 0; at < drawn.length; at += 4) {
     // With colours multiplied by alpha, alpha less the light is the dark: alpha * (1 - luminance).
     const light = 0.2126 * drawn[at]! + 0.7152 * drawn[at + 1]! + 0.0722 * drawn[at + 2]!;
     pixels[at + 3] = Math.max(0, Math.round(drawn[at + 3]! - light));
   }
-  return image(pixels, size, size, 4);
-}
-
-function image(pixels: Buffer, width: number, height: number, channels: 3 | 4): Image {
-  const stride = width * channels;
-  const rows = Buffer.alloc(height * (stride + 1));
-  for (let y = 0; y < height; y++) pixels.copy(rows, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8);
-  return { header, rows };
-}
-
-function encode({ header, rows }: Image): Buffer {
-  return Buffer.concat([
-    SIGNATURE,
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(rows, { level: 9 })),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-/**
- * Compares the image, not the file's bytes: Node's zlib may compress the same rows differently on
- * another machine's CPU.
- */
-function sameImage(file: Buffer | null, { header, rows }: Image): boolean {
-  if (file === null || !file.subarray(0, 8).equals(SIGNATURE)) return false;
-  const chunks = new Map<string, Buffer[]>();
-  for (let at = 8; at + 8 <= file.length; ) {
-    const length = file.readUInt32BE(at);
-    const type = file.toString("latin1", at + 4, at + 8);
-    chunks.set(type, [...(chunks.get(type) ?? []), file.subarray(at + 8, at + 8 + length)]);
-    at += length + 12;
-  }
-  if (!chunks.get("IHDR")?.[0]?.equals(header)) return false;
-  try {
-    return inflateSync(Buffer.concat(chunks.get("IDAT") ?? [])).equals(rows);
-  } catch {
-    return false;
-  }
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const typed = Buffer.concat([Buffer.from(type, "latin1"), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(typed));
-  return Buffer.concat([length, typed, crc]);
+  return pngImage(pixels, size, size, 4);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

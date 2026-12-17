@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@boppin/look": "workspace:*",
     "@boppin/texts": "workspace:*",
     "@boppin/website": "workspace:*",
     "@fontsource-variable/inter": "^5.3.1",
