@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
                 pasteBox.box.open(link, settings.savedMusicApp())
             }
             Intent.ACTION_SEND -> {
-                // An empty share, or one longer than a paste may be, opens the boppin app as by itself, as on iOS.
+                // An empty share, or one longer than a paste may be, opens the boppin app as by itself.
                 val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
                 if (shared != null && ShareEntry.takes(shared)) pasteBox.box.arrived(shared)
             }

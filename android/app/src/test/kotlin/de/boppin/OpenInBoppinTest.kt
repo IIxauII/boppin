@@ -64,7 +64,7 @@ class OpenInBoppinTest {
             assertTrue(box.state.value is PasteBox.State.Made)
         }
 
-    /** As on iOS, a share boppin can't take opens the boppin app as by itself. */
+    /** A share boppin can't take opens the boppin app as by itself. */
     @Test
     fun anEmptyOrTooLongShareIsNotTaken() {
         assertTrue(ShareEntry.takes(LINK))
