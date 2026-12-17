@@ -35,10 +35,7 @@ class RefusalTextTest {
      */
     @Test
     fun aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() {
-        val cases =
-            Answers.file("paste/cases/refusal-sentences.json").getValue("cases").jsonArray
-                .map { it.jsonObject }
-                .filter { case -> case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" } }
+        val cases = RuleCases.android("paste/cases/refusal-sentences.json")
         assertTrue(cases.size > 20)
         val withHint = mapOf("the Paste box" to true, "the Share card" to false)
         for (case in cases) {
