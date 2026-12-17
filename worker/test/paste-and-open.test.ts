@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Bop } from "@boppin/bop";
-import { notALink, Refusal, refused } from "@boppin/paste";
+import { LONGEST_PASTE, notALink, Refusal, refused } from "@boppin/paste";
 import type { Looks, Opened, Pasted } from "../src/looks";
 import { pasteAndOpen, type BopParts } from "../src/paste-and-open";
 import { keptContext } from "./helpers";
@@ -37,7 +37,7 @@ describe("pasteAndOpen: a paste", () => {
 
   it.each([
     ["", "emptyPasteBox"],
-    [`${SPOTIFY_LINK}?si=`.padEnd(2049, "x"), "pasteTooLong"],
+    [`${SPOTIFY_LINK}?si=`.padEnd(LONGEST_PASTE + 1, "x"), "pasteTooLong"],
     ["https://example.com/song", "unknownSite"],
   ])("refuses %j as the link reader does (%s), asking for no paste", async (text, code) => {
     const { bops } = setup({});
