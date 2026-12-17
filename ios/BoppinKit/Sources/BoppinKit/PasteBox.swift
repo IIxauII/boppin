@@ -190,7 +190,10 @@ public final class PasteBox {
                 return
             }
             // Added white space, with the words' search still unanswered.
-            if words == askSent { return }
+            if let asking, words == askSent {
+                await asking.task.value
+                return
+            }
             // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
             // answer. Songs for other words stay until new ones come.
             switch panel {

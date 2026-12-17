@@ -187,9 +187,9 @@ private actor Calls {
     #expect(asks.words == ["never gonna"])
     #expect(box.panel == .note(.finding))
     asks.answerAll()
-    await search.value
     await space.value
     #expect(box.panel == .note(.noneFound))
+    await search.value
 }
 
 @MainActor @Test func backFromTheBopPageNoSuggestionsShow() async throws {
