@@ -200,7 +200,7 @@ test("the clear button empties the box and closes the Suggestions, and hides dur
   expect({ before, cleared, waiting, refused: await clear(), suggests }).toEqual({ before: true, cleared: { box: "", open: false, after: false }, waiting: false, refused: true, suggests: ["blinding lig"] });
 });
 
-test("a Suggestion's cover is tried once: one that fails, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
+test("a Suggestion's cover is tried as often as its rule says: one that fails each try, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
   const FAILS = "https://e-cdns-images.dzcdn.net/images/cover/fails/250x250-000000-80-0-0.jpg";
   const LOADS = "https://e-cdns-images.dzcdn.net/images/cover/loads/250x250-000000-80-0-0.jpg";
   const rows = site.SUGGESTED_ROWS.map((row, index) => ({ ...row, cover: index === 0 ? FAILS : index === 1 ? LOADS : null }));
@@ -216,7 +216,7 @@ test("a Suggestion's cover is tried once: one that fails, or none, shows the dra
       }),
     );
   await expect.poll(covers).toEqual(["drawn", "the cover", "drawn", "drawn", "drawn"]);
-  await page.clock.runFor(5000);
+  await page.clock.runFor(RULES.sleeveCoverApart * RULES.suggestionCoverTries + 1_000);
   await expect.poll(async () => ({ tries: fails.tries, covers: await covers() })).toEqual({ tries: RULES.suggestionCoverTries, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
 });
 
