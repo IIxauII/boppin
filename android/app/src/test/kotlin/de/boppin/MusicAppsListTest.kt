@@ -83,7 +83,7 @@ class MusicAppsListTest {
 
     private fun settings() =
         compose.setContent {
-            BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(SavedMusicApp(app), list, openHowToShare = {}, onBack = {}) } }
+            BoppinTheme { key(list) { if (settingsOpen) SettingsScreen(SavedMusicApp(app), list, onBack = {}) } }
         }
 
     private fun opens(open: Boolean) {
@@ -155,6 +155,17 @@ class MusicAppsListTest {
         assertEquals("being read", whatTheListShows())
         answers(reads.last(), listed)
         assertEquals("the list", whatTheListShows())
+    }
+
+    @Test
+    fun backFromHowToShareSettingsKeepsItsListAndReadsNoOther() {
+        settings()
+        opens(true)
+        answers(reads.single(), listed)
+        compose.onNodeWithText("How to share").performClick()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals("the list", whatTheListShows())
+        assertEquals(1, reads.size)
     }
 
     @Test

@@ -127,8 +127,9 @@ val MusicAppsOutcome?.offersTryAgain: Boolean
  * the boppin app.
  */
 @Composable
-fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShare: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    var howToShare by rememberSaveable { mutableStateOf(false) }
     // Read anew as Settings opens, not again as the phone turns.
     var read by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -137,6 +138,11 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShar
     }
     if (picking) {
         MusicAppPicker(saved, musicApps, onBack = { picking = false })
+        return
+    }
+    // Held by Settings, so coming back from it isn't Settings opening again, which would read the list again.
+    if (howToShare) {
+        HowToShareAlone(done = { howToShare = false })
         return
     }
     BackHandler(onBack = onBack)
@@ -148,7 +154,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShar
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
         }
         HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
-        SettingsRow(stringResource(R.string.howToShare), onClick = openHowToShare) {}
+        SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
         SettingsRow(stringResource(R.string.version), onClick = null) {

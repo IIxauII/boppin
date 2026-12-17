@@ -180,14 +180,12 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
         return
     }
-    // Slide 1 alone, over Settings or the Bop page, which back and Done return to.
     if (howToShare) {
-        BackHandler { howToShare = false }
-        HowToShareSlide(stringResource(R.string.done)) { howToShare = false }
+        HowToShareAlone(done = { howToShare = false })
         return
     }
     if (inSettings) {
-        SettingsScreen(settings.saved, settings.musicApps, openHowToShare = { howToShare = true }, onBack = { inSettings = false })
+        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
         return
     }
     val made = state as? PasteBox.State.Made

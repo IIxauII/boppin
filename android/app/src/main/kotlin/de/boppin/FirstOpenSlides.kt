@@ -75,9 +75,15 @@ fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, done: () -> 
     }
 }
 
-/** Slide 1, also opened alone from Settings and the Bop page's footer. */
+/** Slide 1 alone, over Settings or the Bop page, which back and Done return to. */
 @Composable
-fun HowToShareSlide(button: String, action: () -> Unit) {
+fun HowToShareAlone(done: () -> Unit) {
+    BackHandler(onBack = done)
+    HowToShareSlide(stringResource(R.string.done), action = done)
+}
+
+@Composable
+private fun HowToShareSlide(button: String, action: () -> Unit) {
     Slide(stringResource(R.string.howToShare), bottom = { WideButton(button, filled = true, onClick = action) }) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
