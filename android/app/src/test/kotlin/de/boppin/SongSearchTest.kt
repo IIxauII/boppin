@@ -272,6 +272,33 @@ class SongSearchTest {
             assertEquals(5, box.songs().size)
         }
 
+    /** `../libs/paste/cases/suggestions.json`: added white space asks nothing and keeps what shows. */
+    @Test
+    fun whiteSpaceAddedBeforeTheAnswerAsksNothingAndKeepsTheFindingNote() =
+        runTest {
+            val answer = CompletableDeferred<SuggestionsOutcome>()
+            val box =
+                PasteBox(
+                    this,
+                    makeBop = { newSong },
+                    liveBop = { _, _ -> emptyFlow() },
+                    suggest = { words ->
+                        asked += words
+                        answer.await()
+                    },
+                )
+            box.changed("blinding")
+            box.submit()
+            box.changed("blinding ")
+            advanceUntilIdle()
+            assertEquals(PasteBox.Panel.Note(PasteBox.Note.Finding), box.panel.value)
+            assertEquals(listOf("blinding"), asked)
+            answer.complete(suggestions("words.json"))
+            advanceUntilIdle()
+            assertEquals(5, box.songs().size)
+            assertEquals(listOf("blinding"), asked)
+        }
+
     @Test
     fun backFromTheBopPageNoSuggestionsShow() =
         runTest {

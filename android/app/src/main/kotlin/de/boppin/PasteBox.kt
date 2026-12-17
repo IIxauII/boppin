@@ -195,6 +195,8 @@ class PasteBox(
             PasteBoxRules.OnArrival.NoRow -> {
                 val words = PasteBoxRules.songsAskedFor(new) ?: return show(Panel.None)
                 if (words == answeredWords) return stopAsking()
+                // Only white space was added to words waiting for the pause or their answer.
+                if (words == asking?.words) return
                 // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
                 // answer. Songs for other words stay until new ones come.
                 val stays =
