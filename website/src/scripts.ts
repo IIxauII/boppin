@@ -92,7 +92,7 @@ var turnRecords = function () {};
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
     var r = size / 2, inner = r * ${LOOK.dustInner}, outer = r * ${LOOK.dustOuter};
-    c.fillStyle = c.strokeStyle = getComputedStyle(canvas).getPropertyValue("--dust").trim() || "#fff";
+    c.fillStyle = c.strokeStyle = getComputedStyle(canvas).getPropertyValue("--dust").trim();
     var radius = inner + (${LOOK.scratchPlace} + rand() * ${LOOK.scratchPlaceRange}) * (outer - inner), start = rand() * Math.PI * 2;
     c.globalAlpha = ${LOOK.scratchOpacity}; c.lineWidth = ${LOOK.scratchWidth};
     c.beginPath(); c.arc(r, r, radius, start, start + ${LOOK.scratchLength} + rand() * ${LOOK.scratchLengthRange}); c.stroke();
