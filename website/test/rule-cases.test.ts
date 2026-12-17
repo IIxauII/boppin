@@ -67,7 +67,8 @@ interface Rule<Case> {
 
 const quoted = (value: unknown): string => JSON.stringify(value);
 
-// Each case names the builds that follow it: boppin.de runs only its own.
+// Each case names the builds that follow it: boppin.de runs only its own. `name` stands nowhere else in this
+// file: ../tools/scenarios.ts looks for a scenario's words anywhere in it, so it would take others for a test that is gone.
 function eachCase<Case>(name: string, { rule, cases: all }: Rule<Case>, says: (one: Case) => string, check: (one: Case) => void): void {
   const cases = all.filter(({ builds }) => builds.includes("website"));
   describe(`${name}: ${rule}`, () => {
@@ -79,14 +80,14 @@ function eachCase<Case>(name: string, { rule, cases: all }: Rule<Case>, says: (o
 }
 
 eachCase(
-  "the song search's letters",
+  "the song search's letters (song-search-letters.json)",
   songSearchLetters as Rule<{ text: string; asks: string | null }>,
   ({ text, asks }) => `${quoted(text)} → ${asks === null ? "no songs asked for" : `songs asked for ${quoted(asks)}`}`,
   ({ text, asks }) => expect(PASTE_BOX_RULES.songsAskedFor(text)).toBe(asks),
 );
 
 eachCase(
-  "a link's row",
+  "a link's row (link-row.json)",
   linkRow as Rule<{ text: string; arrived: Arrived; then: OnArrival }>,
   ({ text, arrived, then }) => `${quoted(text)} ${arrived} → ${then}`,
   ({ text, arrived, then }) => expect(PASTE_BOX_RULES.onArrival(text, arrived)).toBe(then),
@@ -95,7 +96,7 @@ eachCase(
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
 
 eachCase(
-  "the Saved music app first",
+  "the Saved music app first (saved-music-app-first.json)",
   savedMusicAppFirst as Rule<{ savedMusicApp: string | null; workerOrder: string[]; shown: number; shows: string[]; moreApps: string[] }>,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
     `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)}`,
@@ -108,7 +109,7 @@ const awayFor = (away: Away): string => (away === null ? "" : `, away from ${awa
 
 // An entry whose link is taken as the person comes back reached the page while they were away: here as they left.
 eachCase(
-  "Auto-open",
+  "Auto-open (auto-open.json)",
   autoOpen as Rule<{ savedMusicApp: string | null; who: "Receiver" | "Maker"; linkFor: string; link: "real" | "search"; foundAtS: number; away: Away; then: "auto-open" | "show the bop page" }>,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => `Saved music app ${savedMusicApp ?? "none"}, ${who}, ${link} link for ${linkFor} found at ${foundAtS} s${awayFor(away)} → ${then}`,
   ({ savedMusicApp, who, linkFor, link, foundAtS, away, then }) => {
@@ -128,7 +129,7 @@ const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> =
 };
 
 eachCase(
-  "the refusal sentences",
+  "the refusal sentences (refusal-sentences.json)",
   refusalSentences as Rule<{ code: string; on: string; en: string; de: string }>,
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
   ({ code, en, de }) => expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de }),
@@ -138,7 +139,7 @@ const BOP_WITH_DEEZERS_REAL_LINK: Bop = { recording: RECORDING, links: [DEEZERS_
 
 // boppin.de runs the cases of a bop page's address: a claimed one may Auto-open, as in the boppin app.
 eachCase(
-  "the boppin link addresses",
+  "the boppin link addresses (boppin-link-addresses.json)",
   boppinLinkAddresses as Rule<{ address: string; is: "claimed" | "opened without Auto-open" | "left to the browser" }>,
   ({ address, is }) => `${address} → ${is}`,
   ({ address, is }) => {
@@ -150,7 +151,7 @@ eachCase(
 );
 
 eachCase(
-  "Live links",
+  "Live links (live-links.json)",
   liveLinks as Rule<{
     musicApp: string;
     shows: ButtonShows;
@@ -213,7 +214,7 @@ type WaitCase = {
 // The cases name what the box holds and what a wait asks for, and those words are the texts here.
 const REASON = "the reason";
 eachCase(
-  "the wait",
+  "the wait (the-wait.json)",
   theWait as Rule<WaitCase>,
   ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
   ({ starts, then, atS, ...holds }) => {
@@ -253,7 +254,7 @@ eachCase(
 );
 
 eachCase(
-  "the longest paste",
+  "the longest paste (longest-paste.json)",
   longestPaste as Rule<{ via: "paste" | "typing" | "share" | "the Worker"; text: string; paddedTo: number | null; then: string }>,
   ({ via, text, paddedTo, then }) => `${via} of ${quoted(text)}${paddedTo === null ? "" : ` padded to ${paddedTo}`} → ${then}`,
   ({ via, text, paddedTo, then }) => {
@@ -273,7 +274,7 @@ type SuggestionsStep = { comes: "typed" | "pasted"; text: string } | { comes: Ex
 
 // A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
-  "the Suggestions",
+  "the Suggestions (suggestions.json)",
   suggestions as Rule<{ then: SuggestionsStep[]; shows: Holds; note: "the reason" | null; box: string; asked: string[] }>,
   ({ then, shows, note }) => `${then.map((step) => ("text" in step ? `${step.comes} ${quoted(step.text)}` : step.comes)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
   ({ then, ...holds }) => {
@@ -320,7 +321,7 @@ eachCase(
 );
 
 eachCase(
-  "the covers",
+  "the covers (covers.json)",
   covers as Rule<{ for: CoverFor; address: boolean; then: { atS: number; comes: "a failure" | "the cover" }[]; atS: number; shows: Cover["shows"]; tries: number }>,
   ({ for: place, address, then, atS, shows, tries }) =>
     `${place}${address ? "" : " with no address"}${then.map(({ atS: at, comes }) => `, ${comes} at ${at} s`).join("")}, at ${atS} s → ${shows}, ${tries} tries`,
@@ -336,7 +337,7 @@ eachCase(
 );
 
 eachCase(
-  "the song in one line",
+  "the song in one line (song-line.json)",
   songLine as Rule<{ title: string; artist: string; line: string }>,
   ({ title, artist, line }) => `${quoted(title)} by ${quoted(artist)} → ${quoted(line)}`,
   ({ title, artist, line }) => expect(writeSongLine(title, artist)).toBe(line),
@@ -346,7 +347,7 @@ type NextTimeStep = { comes: "opened"; musicApp: string } | { comes: "back" | "Y
 
 // Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
 eachCase(
-  "the save offer",
+  "the save offer (next-time.json)",
   nextTime as Rule<{ savedMusicApp: string | null; asked: boolean; then: NextTimeStep[]; asking: boolean; savedAfter: string | null }>,
   ({ savedMusicApp, asked, then, asking, savedAfter }) =>
     `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${"musicApp" in step ? ` ${step.musicApp}` : ""}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
