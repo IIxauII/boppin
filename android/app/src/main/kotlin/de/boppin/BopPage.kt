@@ -349,7 +349,6 @@ enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
  * handshake, is asked again rather than leave the cover missing until the page opens again.
  */
 class CoverTries(private val place: Place, private val address: Boolean) {
-    /** How often a place tries its cover, and what it shows while a try runs. */
     enum class Place(val tries: Int, val whileLoading: CoverShows) {
         Suggestion(Look.Rules.suggestionCoverTries, CoverShows.EmptySleeve),
         Sleeve(Look.Rules.sleeveCoverTries, CoverShows.DrawnRecord),
