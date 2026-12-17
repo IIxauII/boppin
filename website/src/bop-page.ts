@@ -212,7 +212,6 @@ function listen(livePath, linksPath, reader, openIn) {
   });
 }
 
-// The sleeve's cover is tried twice, 2 s apart; the record drawn behind it shows meanwhile and after.
 function tryTheCover(cover) {
   var address = cover.getAttribute("src"), label = document.querySelector("#sleeve img.disc-label");
   var tried = coverRules.start("sleeve", true);
