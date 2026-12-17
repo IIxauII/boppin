@@ -105,10 +105,10 @@ public struct LiveLinks: Equatable, Sendable {
     }
 }
 
-/// A Bop page's bop, filling in with Live links while a look runs: from `listen` until the look's done or 35 s.
-/// A socket that can't open or drops changes nothing; the links are stored, and the next read shows them. Coming back
-/// to boppin in that time reads the bop once for the links found meanwhile (#181): iOS may close the socket in the
-/// background, as boppin.de's bop page found in Safari.
+/// A Bop page's bop, filling in with Live links while a look runs: from `listen` until the look's done or
+/// `LiveLinks.listenFor` has passed. A socket that can't open or drops changes nothing; the links are stored, and the
+/// next read shows them. Coming back to boppin in that time reads the bop once for the links found meanwhile (#181):
+/// iOS may close the socket in the background, as boppin.de's bop page found in Safari.
 @MainActor @Observable
 public final class LiveBop {
     public typealias Socket = @Sendable (URLRequest) -> Connection
@@ -200,7 +200,7 @@ public final class LiveBop {
                     }
                 } catch {}
             }
-            // Whichever ends first: the 35 s, or the socket's messages.
+            // Whichever ends first: the time for Live links, or the socket's messages.
             _ = await group.next()
             group.cancelAll()
         }

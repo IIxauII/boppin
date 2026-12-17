@@ -58,7 +58,7 @@ public final class ShareCard {
 
     public private(set) var state = State.bopping
     /// Everything a screen reader has been told of the waits, in order: "bopping" at a wait's start, that a music app
-    /// is taking a while 2 s in (`BopWait`), and how it ended: a refusal's reason, or Try again where no answer came.
+    /// is taking a while (`BopWait`), and how it ended: a refusal's reason, or Try again where no answer came.
     /// The card shows none of the wait's words, so it announces each as it comes.
     public private(set) var told: [PasteBox.Told] = []
 

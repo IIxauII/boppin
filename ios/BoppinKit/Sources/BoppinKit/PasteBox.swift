@@ -3,7 +3,7 @@ import Observation
 
 /// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste, a pick or an
 /// opened Claimed link starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal, no answer
-/// or the give-up at 10 s, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a
+/// or the give-up, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a
 /// paste's wait from the screen: the give-up is the way out. Text longer than the box takes stays in it and does
 /// nothing (`../libs/paste/cases/longest-paste.json`).
 @MainActor @Observable
@@ -43,7 +43,7 @@ public final class PasteBox {
     }
 
     /// What a screen reader is told of a wait, which shows no words: "bopping" at its start, that a music app is taking
-    /// a while 2 s in, and a refusal's reason as it shows, or Try again where no answer came. A Claimed link's wait
+    /// a while, and a refusal's reason as it shows, or Try again where no answer came. A Claimed link's wait
     /// starts with where the bop is about to open, when there is a Saved music app, and says boppin is taking a while:
     /// opening one asks no music app.
     public enum Told: Equatable, Sendable {

@@ -68,8 +68,8 @@ public final class ClaimedLinkOpening {
     @ObservationIgnored private let socket: LiveBop.Socket
     @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
     @ObservationIgnored private let openMusicApp: @MainActor (URL) -> Void
-    /// Since the read started: the 10 s and the Live links' 35 s count from there, as boppin.de's count from the page's
-    /// loading.
+    /// Since the read started: Auto-open's time and the Live links' count from there, as boppin.de's count from the
+    /// page's loading.
     @ObservationIgnored private var readStarted: LiveBop.Clock?
     @ObservationIgnored private var autoOpened = false
 
@@ -96,8 +96,8 @@ public final class ClaimedLinkOpening {
         savedMusicApp.map { .openingIn($0.name) } ?? .bopping
     }
 
-    /// Reads the bop on the wait's clock (`BopWait`), calling `takingAWhile` 2 s in: its answer, the give-up's refusal at
-    /// 10 s, or nil once the task waiting is cancelled.
+    /// Reads the bop on the wait's clock (`BopWait`): its answer, the give-up's refusal, or nil once the task waiting is
+    /// cancelled.
     func read(sleep: @escaping ShareCard.Sleep, takingAWhile: @MainActor () -> Void) async -> Result<BopAnswer, Refusal>? {
         state = .reading
         readStarted = clock()
