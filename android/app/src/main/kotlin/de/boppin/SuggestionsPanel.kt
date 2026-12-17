@@ -72,8 +72,7 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                     val drawn = PasteScreenLayout.drawnUpward(panel.songs)
                     for ((index, song) in drawn.withIndex()) {
                         key(song.link) {
-                            // Tried once: the empty sleeve while it loads, the drawn record with none or after a failure.
-                            val cover = coverLoad(song.cover, Look.Rules.suggestionCoverTries, ROW_COVER_PIXELS)
+                            val cover = coverLoad(song.cover, CoverTries.Place.Suggestion, ROW_COVER_PIXELS)
                             // A failed cover isn't picked with its song: the record would try it again for its label.
                             val picked = if (cover == CoverLoad.Missing) song.copy(cover = null) else song
                             SuggestionRow(onClick = { pick(picked) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {

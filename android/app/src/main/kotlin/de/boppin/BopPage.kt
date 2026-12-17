@@ -345,10 +345,16 @@ enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
 
 /**
  * The tries of one cover (`../libs/bop/cases/covers.json`): after a failed try the next starts
- * [Look.Rules.sleeveCoverApart] later, up to `most` tries. A load that fails, as when the server breaks off the TLS
+ * [Look.Rules.sleeveCoverApart] later, up to its place's tries. A load that fails, as when the server breaks off the TLS
  * handshake, is asked again rather than leave the cover missing until the page opens again.
  */
-class CoverTries(private val address: Boolean, private val most: Int) {
+class CoverTries(private val place: Place, private val address: Boolean) {
+    /** How often a place tries its cover, and what it shows while a try runs. */
+    enum class Place(val tries: Int, val whileLoading: CoverShows) {
+        Suggestion(Look.Rules.suggestionCoverTries, CoverShows.EmptySleeve),
+        Sleeve(Look.Rules.sleeveCoverTries, CoverShows.DrawnRecord),
+    }
+
     var tries by mutableIntStateOf(if (address) 1 else 0)
         private set
 
@@ -362,18 +368,17 @@ class CoverTries(private val address: Boolean, private val most: Int) {
     /** Waits, and starts the next try, if there is one. */
     suspend fun failed() {
         outcome = false
-        if (tries >= most) return
+        if (tries >= place.tries) return
         delay(Look.Rules.sleeveCoverApart.toLong())
         tries++
         outcome = null
     }
 
-    /** `whileLoading` is what the place shows while a try runs: the empty sleeve for a Suggestion, the drawn record for the sleeve. */
-    fun shows(whileLoading: CoverShows): CoverShows =
+    fun shows(): CoverShows =
         when {
             !address || outcome == false -> CoverShows.DrawnRecord
             outcome == true -> CoverShows.Cover
-            else -> whileLoading
+            else -> place.whileLoading
         }
 }
 
@@ -387,17 +392,16 @@ sealed interface CoverLoad {
 }
 
 /**
- * The cover from the music app's server, tried `tries` times ([CoverTries]), with `whileLoading` meanwhile: the empty
- * sleeve for a Suggestion, the drawn record for the sleeve. Covers come from the music apps' servers,
- * not the stand-in: a Screens run shows a drawn cover of its own in place of each, so its pictures compare, or none at
- * all for the store listing's screens ([screensRunShowsNoCover]).
+ * The cover from the music app's server, tried as [CoverTries] says for its `place`. Covers come from the music apps'
+ * servers, not the stand-in: a Screens run shows a drawn cover of its own in place of each, so its pictures compare, or
+ * none at all for the store listing's screens ([screensRunShowsNoCover]).
  */
 @Composable
-internal fun coverLoad(url: String?, tries: Int, pixels: Int = COVER_PIXELS, whileLoading: CoverShows = CoverShows.EmptySleeve): CoverLoad {
+internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
     if (url == null) return CoverLoad.Missing
     if (BuildConfig.SCREENS_RUN) return if (screensRunShowsNoCover) CoverLoad.Missing else CoverLoad.Loaded(painterResource(R.drawable.stand_in_cover))
     val platform = LocalPlatformContext.current
-    val cover = remember(url, tries) { CoverTries(address = true, most = tries) }
+    val cover = remember(url, place) { CoverTries(place, address = true) }
     // A new painter is a new request: Coil keeps no failed load to answer it from.
     val painter =
         key(url, cover.tries) {
@@ -413,7 +417,7 @@ internal fun coverLoad(url: String?, tries: Int, pixels: Int = COVER_PIXELS, whi
         }
     }
     val loaded = (state as? AsyncImagePainter.State.Success)?.painter
-    val shows = cover.shows(whileLoading).takeUnless { it == CoverShows.Cover && loaded == null } ?: whileLoading
+    val shows = cover.shows().takeUnless { it == CoverShows.Cover && loaded == null } ?: place.whileLoading
     return when (shows) {
         CoverShows.Cover -> CoverLoad.Loaded(checkNotNull(loaded))
         CoverShows.DrawnRecord -> CoverLoad.Missing
@@ -423,8 +427,8 @@ internal fun coverLoad(url: String?, tries: Int, pixels: Int = COVER_PIXELS, whi
 
 /** The sleeve's cover, null until it lands: the sleeve shows the drawn record meanwhile and after every try failed. */
 @Composable
-internal fun loadedCover(url: String?, tries: Int = Look.Rules.sleeveCoverTries): Painter? =
-    (coverLoad(url, tries, whileLoading = CoverShows.DrawnRecord) as? CoverLoad.Loaded)?.painter
+internal fun loadedCover(url: String?, place: CoverTries.Place = CoverTries.Place.Sleeve): Painter? =
+    (coverLoad(url, place) as? CoverLoad.Loaded)?.painter
 
 /**
  * Set only by the store listing's screens' tests (`ListingScreensTest`), before the boppin app starts: their Screens
