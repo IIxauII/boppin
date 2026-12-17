@@ -97,7 +97,6 @@ function setupSuggestions(form) {
 function suggestPanel() { return document.querySelector(".suggest"); }
 function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
 
-// The pause runs again at each keystroke; a call for words no longer asked for is dropped.
 function move(next, keystroke) {
   suggested = next;
   if (!suggested.pausing || keystroke) clearTimeout(pending.timer);
