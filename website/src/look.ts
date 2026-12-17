@@ -336,11 +336,16 @@ export const MEASURES = {
   moreAppsText: 16,
   /** Between More apps' marks and its words. */
   moreAppsGap: 12,
+  /**
+   * Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music apps'
+   * marks.
+   */
+  moreAppsStackInset: 0,
   /** Each mark in More apps' stack. */
   moreAppsMark: 22,
-  /** How far each mark in the stack overlaps the one before. */
+  /** How far each mark in the stack overlaps the one before, their rings left out. */
   moreAppsMarkOverlap: 6,
-  /** The ring of the page's colour around each mark in the stack. */
+  /** The ring of the page's colour around each mark in the stack. It takes no room. */
   moreAppsMarkRing: 2,
   /** How many more apps. */
   moreAppsCount: 14,

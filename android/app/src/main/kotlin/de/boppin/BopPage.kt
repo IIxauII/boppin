@@ -75,6 +75,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -543,10 +544,10 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
     val context = LocalContext.current
     val mark = remember(id) { MusicAppMarks.drawable(context, id) }
     if (mark != null) {
-        Image(painterResource(mark), contentDescription = null, modifier = modifier.size(size))
+        Image(painterResource(mark), contentDescription = null, modifier = modifier.size(size).testTag("mark"))
         return
     }
-    Box(modifier.size(size).background(Look.Colours.current.unknownMark, CircleShape), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).testTag("mark").background(Look.Colours.current.unknownMark, CircleShape), contentAlignment = Alignment.Center) {
         Text(
             remember(name) { MusicAppMarks.initial(name) },
             // Sized by the mark, not the person's text size, as the drawn marks are: the line too, which at the largest
@@ -573,7 +574,6 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
     val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
     // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
     val stacked = links.filter { it.id !in neverStacked }.take(MARKS_STACKED)
-    val ringed = Look.Measures.moreAppsMark + Look.Measures.moreAppsMarkRing * 2
     val step = Look.Measures.moreAppsMark - Look.Measures.moreAppsMarkOverlap
     Column(verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
         Row(
@@ -604,13 +604,13 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
         ) {
             if (stacked.isNotEmpty()) {
                 // Each mark in a ring of the page's colour, over the one before it, as boppin.de's `.stack`.
-                Box(Modifier.padding(start = 4.dp).width(ringed + step * (stacked.size - 1))) {
+                Box(Modifier.padding(start = Look.Measures.moreAppsStackInset).width(Look.Measures.moreAppsMark + step * (stacked.size - 1))) {
                     stacked.forEachIndexed { index, link ->
                         MusicAppMark(
                             link.id,
                             link.name,
                             Look.Measures.moreAppsMark,
-                            Modifier.offset(x = step * index).background(colours.bg, CircleShape).padding(Look.Measures.moreAppsMarkRing),
+                            Modifier.offset(x = step * index).drawBehind { drawCircle(colours.bg, radius = size.minDimension / 2 + Look.Measures.moreAppsMarkRing.toPx()) },
                         )
                     }
                 }

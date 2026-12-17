@@ -1,5 +1,5 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
-import { RULES } from "../src/look";
+import { MEASURES, RULES } from "../src/look";
 import { APPLE_BUTTON, appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
 
 const order = (page: Page) => page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
@@ -151,6 +151,14 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
     });
   });
 }
+
+test('the marks in "More apps" start in line with the music apps\' marks above, each over the one before', async ({ openBopPage }) => {
+  const { page } = await openBopPage({ country: "DE", looking: false });
+  const marks = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })));
+  const [above] = await marks("a.music-app:visible .ic");
+  const step = MEASURES.moreAppsMark - MEASURES.moreAppsMarkOverlap;
+  expect(await marks("details.more .stack .ic")).toEqual([0, 1, 2, 3].map((index) => ({ left: above!.left + MEASURES.moreAppsStackInset + index * step, width: MEASURES.moreAppsMark })));
+});
 
 test('"More apps" without the page\'s script', async ({ openBopPage }) => {
   const { page } = await openBopPage({ country: "DE", script: false, looking: false });

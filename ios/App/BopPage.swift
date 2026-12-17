@@ -349,12 +349,11 @@ private struct MoreMusicApps: View {
                         HStack(spacing: -Look.Measures.moreAppsMarkOverlap) {
                             ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
-                                    .background(Circle().fill(Look.Colours.bg))
-                                    .padding(Look.Measures.moreAppsMarkRing)
-                                    .background(Circle().fill(Look.Colours.bg))
+                                    // The ring, as boppin.de's shadow is: it takes no room.
+                                    .background(Circle().fill(Look.Colours.bg).padding(-Look.Measures.moreAppsMarkRing))
                             }
                         }
-                        .padding(.leading, 4)
+                        .padding(.leading, Look.Measures.moreAppsStackInset)
                         Text(Texts.moreMusicApps)
                             .scaledFont(size: Look.Measures.moreAppsText, weight: .medium, relativeTo: .body)
                     }

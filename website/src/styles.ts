@@ -325,7 +325,7 @@ ${SHADES}
 .more summary::-webkit-details-marker{display:none}
 .more summary:hover{background:var(--highlighted-row)}
 .more summary:active{background:var(--pressed-row)}
-.more .stack{display:flex;flex:none;padding-left:${px(M.moreAppsMarkOverlap)}}
+.more .stack{display:flex;flex:none;padding-left:${px(M.moreAppsStackInset + M.moreAppsMarkOverlap)}}
 .more .stack .ic{display:block;width:${px(M.moreAppsMark)};height:${px(M.moreAppsMark)};margin-left:-${px(M.moreAppsMarkOverlap)};border-radius:50%;background:var(--bg);box-shadow:0 0 0 ${px(M.moreAppsMarkRing)} var(--bg)}
 .more .count{margin-left:auto;font-size:${px(M.moreAppsCount)};color:var(--muted)}
 .more .chev{flex:none;width:${px(M.moreAppsChevron)};height:${px(M.moreAppsChevron)};color:var(--muted);transition:transform ${s(T.moreAppsChevron)} ease}

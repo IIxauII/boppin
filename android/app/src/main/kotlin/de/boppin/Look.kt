@@ -398,11 +398,16 @@ object Look {
         val moreAppsText = 16.sp
         /** Between More apps' marks and its words. */
         val moreAppsGap = 12.dp
+        /**
+         * Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music
+         * apps' marks.
+         */
+        val moreAppsStackInset = 0.dp
         /** Each mark in More apps' stack. */
         val moreAppsMark = 22.dp
-        /** How far each mark in the stack overlaps the one before. */
+        /** How far each mark in the stack overlaps the one before, their rings left out. */
         val moreAppsMarkOverlap = 6.dp
-        /** The ring of the page's colour around each mark in the stack. */
+        /** The ring of the page's colour around each mark in the stack. It takes no room. */
         val moreAppsMarkRing = 2.dp
         /** How many more apps. */
         val moreAppsCount = 14.sp

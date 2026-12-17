@@ -245,11 +245,14 @@ public enum Look {
         public static let moreAppsText: CGFloat = 16
         /// Between More apps' marks and its words.
         public static let moreAppsGap: CGFloat = 12
+        /// Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music
+        /// apps' marks.
+        public static let moreAppsStackInset: CGFloat = 0
         /// Each mark in More apps' stack.
         public static let moreAppsMark: CGFloat = 22
-        /// How far each mark in the stack overlaps the one before.
+        /// How far each mark in the stack overlaps the one before, their rings left out.
         public static let moreAppsMarkOverlap: CGFloat = 6
-        /// The ring of the page's colour around each mark in the stack.
+        /// The ring of the page's colour around each mark in the stack. It takes no room.
         public static let moreAppsMarkRing: CGFloat = 2
         /// How many more apps.
         public static let moreAppsCount: CGFloat = 14
