@@ -214,18 +214,11 @@ describe("changeDecision: /change", () => {
   });
 });
 
-describe("the page asks its question once (next-time.json)", () => {
-  const asks = (cookie: string | null, who: Who) => {
-    const { request: req, url } = request(`/s/${ID}?show=1`, cookie, who);
-    return (bopPageDecision(req, url, BOP) as BopPageView).asks;
-  };
-  it.each<[string, string | null, Who, boolean]>([
-    ["no music app: asks", null, "person", true],
-    ["asked before: asks no more", "saved-music-app=asked", "person", false],
-    ["a music app saved: never asks", "saved-music-app=deezer", "person", false],
-    ["a Preview bot: never asks", null, "bot", false],
-  ])("%s", (_name, cookie, who, expected) => {
-    expect(asks(cookie, who)).toBe(expected);
+// What a person is asked is next-time.json's, which rule-cases.test.ts runs.
+describe("the page asks its question once", () => {
+  it("a Preview bot: never asks", () => {
+    const { request: req, url } = request(`/s/${ID}?show=1`, null, "bot");
+    expect((bopPageDecision(req, url, BOP) as BopPageView).asks).toBe(false);
   });
   it("treats an asked cookie as no Saved music app", () => {
     const { request: req, url } = request(`/s/${ID}`, "saved-music-app=asked", "person");
