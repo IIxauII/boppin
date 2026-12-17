@@ -181,6 +181,17 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
   }
 }
 
+for (const [locale, names] of [["en-US", ["Test group", "Google Play (test)"]], ["de-DE", ["Testgruppe", "Google Play (Test)"]]] as const) {
+  test(`on an Android phone 320 wide in ${locale}, the test's buttons stack when side by side they wouldn't fit, each whole inside the card`, async ({ openSite }) => {
+    const { page } = await openSite({ userAgent: ANDROID_PHONE, viewport: { width: 320, height: 640 }, locale });
+    const buttons = storeButtons(page);
+    await expect(buttons).toHaveText([...names]);
+    const box = (await card(page).boundingBox())!;
+    const fits = await buttons.evaluateAll((links) => links.map((link) => ({ whole: link.scrollWidth <= link.clientWidth, height: link.getBoundingClientRect().height, left: link.getBoundingClientRect().left, right: link.getBoundingClientRect().right })));
+    expect(fits.every(({ whole, height, left, right }) => whole && height <= 50 && left >= box.x && right <= box.x + box.width)).toBe(true);
+  });
+}
+
 for (const [store, address] of [["App Store", APP_STORE], ["Google Play", GOOGLE_PLAY]] as const) {
   test(`without a script, the ${store} button is a link named ${store} that leaves to its listing`, async ({ openSite }) => {
     const { page } = await openSite({ script: false, userAgent: COMPUTER, viewport: DESKTOP, storeListings: TWO_PUBLIC });

@@ -389,8 +389,8 @@ ${SHADES}
 .app-card .icon{grid-row:1/span 2;display:block;width:56px;height:56px;border-radius:13px;border:1px solid var(--line-strong)}
 .app-card h2{align-self:end;font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
 .app-card p{align-self:start;font-size:15px;line-height:1.35;color:var(--muted)}
-.app-card .stores{grid-column:1/-1;display:flex;gap:8px;margin-top:12px}
-.app-card .btn{flex:1;padding:0 14px}
+.app-card .stores{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.app-card .btn{flex:1;min-width:max-content;padding:0 14px}
 .app-card .btn svg{flex:none}
 @media (min-width:880px){.settings{padding-top:40px}}
 
