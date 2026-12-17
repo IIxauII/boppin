@@ -55,7 +55,7 @@ export interface PageOptions {
   variesOn?: string[];
 }
 
-// The pages' one rule that turns every animation off with Reduce Motion doesn't reach a view
+// The pages' one rule that stops what moves with Reduce Motion doesn't reach a view
 // transition's pseudo-elements, so a page opts in only without it.
 const VIEW_TRANSITION_OPT_IN = "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}";
 

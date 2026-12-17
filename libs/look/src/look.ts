@@ -260,10 +260,10 @@ export const TIMES = {
   rise: time("The record rising to the wait, and going back after a refusal.", 650),
   reduceMotionFade: time(
     "With Reduce Motion: out where it is and in where it goes, each, in place of a move.",
-    differs({ website: 0, apps: 150 }, "boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move."),
+    differs({ website: 0, apps: 150 }, "With Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move."),
   ),
   wordmarkMove: time("The wordmark moving between its rest and the top row.", 450),
-  noteFadeIn: time("A refusal's note fading in; not with Reduce Motion.", 220),
+  noteFadeIn: time("A refusal's note fading in, with Reduce Motion too: a fade moves nothing.", 220),
   noteAfterClaimedLink: time("Before a refusal's note fades in after a Claimed link's screen.", 250),
   slideOut: time("The Bop page's record sliding half out of the sleeve.", 900),
   slideOutDelay: time("Before the Bop page's record slides out.", 150),

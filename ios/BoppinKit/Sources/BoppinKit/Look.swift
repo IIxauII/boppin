@@ -338,13 +338,13 @@ public enum Look {
         public static let launchDelay: Double = 0.1
         /// The record rising to the wait, and going back after a refusal.
         public static let rise: Double = 0.65
-        /// With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose:
-        /// boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move.
+        /// With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With
+        /// Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move.
         /// Elsewhere: boppin.de 0 ms, the Android boppin app 150 ms.
         public static let reduceMotionFade: Double = 0.15
         /// The wordmark moving between its rest and the top row.
         public static let wordmarkMove: Double = 0.45
-        /// A refusal's note fading in; not with Reduce Motion.
+        /// A refusal's note fading in, with Reduce Motion too: a fade moves nothing.
         public static let noteFadeIn: Double = 0.22
         /// Before a refusal's note fades in after a Claimed link's screen.
         public static let noteAfterClaimedLink: Double = 0.25

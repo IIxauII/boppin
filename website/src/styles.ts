@@ -406,5 +406,6 @@ ${SHADES}
 .doc-wrap code{font:400 .92em/1 var(--mono);padding:1px 5px;border-radius:6px;background:var(--fill-strong)}
 .doc-wrap .updated{margin-top:6px;font-size:14px;color:var(--muted)}
 
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* A refusal's note still fades in: a fade moves nothing. */
+@media (prefers-reduced-motion:reduce){*:not(.error),*::before,*::after{animation:none!important}*,*::before,*::after{transition:none!important}}
 `;

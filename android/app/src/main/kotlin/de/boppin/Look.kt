@@ -502,14 +502,14 @@ object Look {
         /** The record rising to the wait, and going back after a refusal. */
         val rise = 650
         /**
-         * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose:
-         * boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move.
+         * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With
+         * Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move.
          * Elsewhere: boppin.de 0 ms, the iOS boppin app 150 ms.
          */
         val reduceMotionFade = 150
         /** The wordmark moving between its rest and the top row. */
         val wordmarkMove = 450
-        /** A refusal's note fading in; not with Reduce Motion. */
+        /** A refusal's note fading in, with Reduce Motion too: a fade moves nothing. */
         val noteFadeIn = 220
         /** Before a refusal's note fades in after a Claimed link's screen. */
         val noteAfterClaimedLink = 250

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { RULES } from "../src/look";
+import { RULES, TIMES } from "../src/look";
 import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, holdTheBopPageBack, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
@@ -184,15 +184,31 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
   });
 });
 
-test("a refusal's note fades in over 0.22 s, and shows at once with Reduce Motion, never with the link's row", async ({ openLanding }) => {
+test("a refusal's note fades in, with Reduce Motion too, and never shows with the link's row", async ({ openLanding }) => {
   const fade = async (reducedMotion: "no-preference" | "reduce") => {
     const { page } = await openLanding({ answer: "refused", reducedMotion });
     await paste(page, "https://example.com/x");
     await expect(page.locator("#error")).toHaveText(REFUSED);
-    const note = await page.locator(".error").evaluate((shown) => ({ name: getComputedStyle(shown).animationName, duration: getComputedStyle(shown).animationDuration }));
-    return { ...note, linkRow: await page.locator(".suggest").isVisible() };
+    const fades = await page.locator(".error").evaluate((shown: HTMLElement) => {
+      const { animationName, animationDuration } = getComputedStyle(shown);
+      // Run again, as the note's own may have ended before the check looks.
+      shown.style.animation = "none";
+      void shown.offsetWidth;
+      shown.style.animation = "";
+      const [fade] = shown.getAnimations();
+      if (!fade) return null;
+      const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
+      const changes = (fade.effect as KeyframeEffect).getKeyframes().flatMap(Object.keys).filter((name) => !everyKeyframes.includes(name));
+      fade.pause();
+      fade.currentTime = 0;
+      const first = getComputedStyle(shown).opacity;
+      fade.finish();
+      return { animationName, animationDuration, changes: [...new Set(changes)], from: first, to: getComputedStyle(shown).opacity };
+    });
+    return { fades, linkRow: await page.locator(".suggest").isVisible() };
   };
-  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: { name: "note-in", duration: "0.22s", linkRow: false }, still: { name: "none", duration: "0s", linkRow: false } });
+  const faded = { fades: { animationName: "note-in", animationDuration: `${TIMES.noteFadeIn / 1000}s`, changes: ["opacity"], from: "0", to: "1" }, linkRow: false };
+  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: faded, still: faded });
 });
 
 test("a refused pick leaves the typed words in the box, and Try again asks for the pick again", async ({ openLanding, site }) => {

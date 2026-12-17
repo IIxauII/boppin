@@ -440,14 +440,14 @@ export const TIMES = {
   /** The record rising to the wait, and going back after a refusal. */
   rise: 650,
   /**
-   * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: boppin.de
-   * turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move. Elsewhere: the iOS
-   * boppin app 150 ms, the Android boppin app 150 ms.
+   * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With Reduce
+   * Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move. Elsewhere:
+   * the iOS boppin app 150 ms, the Android boppin app 150 ms.
    */
   reduceMotionFade: 0,
   /** The wordmark moving between its rest and the top row. */
   wordmarkMove: 450,
-  /** A refusal's note fading in; not with Reduce Motion. */
+  /** A refusal's note fading in, with Reduce Motion too: a fade moves nothing. */
   noteFadeIn: 220,
   /** Before a refusal's note fades in after a Claimed link's screen. */
   noteAfterClaimedLink: 250,
