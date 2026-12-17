@@ -4,7 +4,7 @@ import { valueFor, type Build, type Value } from "../src/values.ts";
 export const REPO = new URL("../../../", import.meta.url);
 
 export function header(comment: string): string {
-  return `${comment} Written by ../libs/look/scripts/write.ts from ../libs/look/src/look.ts: change the look there and run
+  return `${comment} Written by libs/look/scripts/write.ts from libs/look/src/look.ts: change the look there and run
 ${comment} \`mise run //libs/look:write\`, never here. \`mise run check\` fails while this file is stale.
 `;
 }

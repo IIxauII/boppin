@@ -1,4 +1,4 @@
-// Written by ../libs/look/scripts/write.ts from ../libs/look/src/look.ts: change the look there and run
+// Written by libs/look/scripts/write.ts from libs/look/src/look.ts: change the look there and run
 // `mise run //libs/look:write`, never here. `mise run check` fails while this file is stale.
 
 import SwiftUI
