@@ -17,7 +17,6 @@ const unasked = (): never => {
   throw new Error("not asked for in this test");
 };
 
-/** `kept` is what the request was asked to keep running after its answer. */
 function setup(looks: Partial<Looks>, store: BopParts["store"] = { open: unasked }) {
   const { ctx, kept } = keptContext();
   const parts: BopParts = { looks: { paste: unasked, open: unasked, ...looks }, store };
