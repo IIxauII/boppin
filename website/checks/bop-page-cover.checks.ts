@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, serveCover, test } from "./pages";
 
-// The sleeve's cover is tried twice, 2 s apart (../../libs/bop/cases/covers.json), the drawn record showing meanwhile and after.
+// The sleeve's cover is tried twice, 2 s apart (../libs/bop/cases/covers.json), the drawn record showing meanwhile and after.
 const COVER = "https://e-cdns-images.dzcdn.net/images/cover/never/1000x1000-000000-80-0-0.jpg";
 
 const sleeve = (page: Page) =>
