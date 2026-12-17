@@ -1,5 +1,5 @@
 import { RULES } from "../src/look";
-import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, REFUSED, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
 const NO_OPTION = { options: 0, expanded: "false", active: null };
@@ -181,13 +181,20 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
   expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({ closed: true, reopened: true, blurred: true, submits: [] });
 });
 
-test("the clear button empties the box and closes the Suggestions", async ({ openLanding }) => {
-  const { page, suggests } = await openLanding();
+test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({ openLanding }) => {
+  const answer = held();
+  const { page, suggests } = await openLanding({ held: answer.until, answer: "refused" });
+  const clear = () => page.locator(".field .clear").isVisible();
   await typeUntilSuggested(page, "blinding lig");
-  const before = await page.locator(".field .clear").isVisible();
+  const before = await clear();
   await page.click(".field .clear");
   await page.clock.runFor(500);
-  expect({ before, box: await page.inputValue("#url"), open: await page.locator(".suggest").isVisible(), after: await page.locator(".field .clear").isVisible(), suggests }).toEqual({ before: true, box: "", open: false, after: false, suggests: ["blinding lig"] });
+  const cleared = { box: await page.inputValue("#url"), open: await page.locator(".suggest").isVisible(), after: await clear() };
+  await paste(page, SPOTIFY_LINK);
+  const waiting = await clear();
+  answer.release();
+  await expect(page.locator("#error")).toHaveText(REFUSED);
+  expect({ before, cleared, waiting, refused: await clear(), suggests }).toEqual({ before: true, cleared: { box: "", open: false, after: false }, waiting: false, refused: true, suggests: ["blinding lig"] });
 });
 
 test("a Suggestion's cover is tried once: one that fails, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
