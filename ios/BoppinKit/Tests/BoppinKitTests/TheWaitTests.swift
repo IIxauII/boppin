@@ -189,6 +189,7 @@ private struct WaitCase: Decodable {
     let box: String?
     let ink: String?
     let clearButton: Bool?
+    let pickedLabel: Bool?
     let asksFor: String?
     let note: String?
     let tryAgain: Bool
@@ -197,8 +198,8 @@ private struct WaitCase: Decodable {
 
     var holds: Holds {
         Holds(
-            is: `is`, box: box, ink: ink, clearButton: clearButton, asksFor: asksFor, note: note, tryAgain: tryAgain, told: told,
-            turnsPerMinute: turnsPerMinute
+            is: `is`, box: box, ink: ink, clearButton: clearButton, pickedLabel: pickedLabel, asksFor: asksFor, note: note,
+            tryAgain: tryAgain, told: told, turnsPerMinute: turnsPerMinute
         )
     }
 
@@ -216,6 +217,7 @@ private struct Holds: Equatable, CustomStringConvertible {
     let box: String?
     let ink: String?
     let clearButton: Bool?
+    let pickedLabel: Bool?
     let asksFor: String?
     let note: String?
     let tryAgain: Bool
@@ -224,8 +226,9 @@ private struct Holds: Equatable, CustomStringConvertible {
 
     var description: String {
         let clear = clearButton.map { $0 ? "with" : "without" } ?? "-"
+        let label = pickedLabel.map { $0 ? "the pick's" : "not the pick's" } ?? "-"
         let turns = turnsPerMinute.map { "\($0) turns a minute" } ?? "no record"
-        return "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
+        return "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, label \(label), asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
     }
 }
 
@@ -235,6 +238,7 @@ private enum Words {
     static let newerPaste = "https://www.deezer.com/track/908604612"
     static let typedWords = "never gonna"
     static let pick = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
+    static let pickCover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
     /// The paste with its last letter taken away, as a person types.
     static let changedText = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ"
 
@@ -302,7 +306,7 @@ private func waitCases() throws -> [WaitCase] {
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the paste started no wait")
         case "pick":
             box.text = Words.typedWords
-            Task { await box.pick(Words.pick) }
+            Task { await box.pick(Words.pick, cover: Words.pickCover) }
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the pick started no wait")
         case "Claimed link", "Claimed link, Saved music app":
             let opening = claimedLink(reads, saved: rule.starts == "Claimed link, Saved music app")
@@ -387,6 +391,7 @@ private func waitCases() throws -> [WaitCase] {
             box: shown,
             ink: shown == nil || shown == "nothing" ? nil : box.waitingInSight ? "grey" : "full",
             clearButton: shown == nil ? nil : box.showsClearButton,
+            pickedLabel: shown == nil ? nil : box.label == Words.pickCover,
             asksFor: !waiting ? nil : claimed ? "the Claimed link" : requests.texts.last.map(Words.named),
             note: box.state.refusal.flatMap(noted),
             tryAgain: box.canTryAgain,
@@ -456,6 +461,7 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
             box: nil,
             ink: nil,
             clearButton: nil,
+            pickedLabel: nil,
             asksFor: waiting ? "the share" : nil,
             note: card.state.refusal.flatMap(noted),
             tryAgain: card.canTryAgain,

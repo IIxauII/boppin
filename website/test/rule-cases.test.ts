@@ -203,6 +203,7 @@ type WaitCase = {
   box: string | null;
   ink: "grey" | "full" | null;
   clearButton: boolean | null;
+  pickedLabel: boolean | null;
   asksFor: string | null;
   note: "the reason" | "musicAppNotAnswering" | null;
   tryAgain: boolean;
@@ -218,8 +219,8 @@ eachCase(
   ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map(({ atS: at, comes, to }) => `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${at} s`).join("")}, at ${atS} s`,
   ({ starts, then, atS, ...holds }) => {
     let wait = WAIT_RULES.atRest("");
-    if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste");
-    if (starts === "pick") wait = WAIT_RULES.start(WAIT_RULES.atRest("the typed words"), 0, "the typed words", "the pick");
+    if (starts === "paste") wait = WAIT_RULES.start(wait, 0, "the paste", "the paste", null);
+    if (starts === "pick") wait = WAIT_RULES.start(WAIT_RULES.atRest("the typed words"), 0, "the typed words", "the pick", "the pick's cover");
     let tapped = false;
     for (const { atS: at, comes, to } of then) {
       const now = at * 1000;
@@ -231,7 +232,7 @@ eachCase(
       else if (comes === "Back") wait = WAIT_RULES.back(wait);
       else if (comes === "Try again") wait = WAIT_RULES.tryAgain(wait, now);
       else if (comes === "a change to the box") wait = WAIT_RULES.changed(wait, "the changed text");
-      else if (comes === "a newer paste") wait = WAIT_RULES.start(wait, now, "the newer paste", "the newer paste");
+      else if (comes === "a newer paste") wait = WAIT_RULES.start(wait, now, "the newer paste", "the newer paste", null);
       else tapped = !tapped;
     }
     wait = WAIT_RULES.clock(wait, atS * 1000);
@@ -243,6 +244,7 @@ eachCase(
       box,
       ink: box === "nothing" ? null : shows.boxHeld ? "grey" : "full",
       clearButton: shows.clearButton,
+      pickedLabel: shows.label === "the pick's cover",
       asksFor: shows.waiting ? wait.asksFor : null,
       note: says === null ? null : typeof says === "string" ? says : says.reason,
       tryAgain: shows.note?.tryAgain ?? false,
@@ -284,7 +286,7 @@ eachCase(
       const picked = shown.holds === "songs" ? "the first song" : shown.rowsFor;
       if (picked === null) throw new Error("nothing to pick");
       shown = SUGGESTION_RULES.closed(shown.box);
-      wait = WAIT_RULES.start(wait, 0, shown.box, picked);
+      wait = WAIT_RULES.start(wait, 0, shown.box, picked, null);
     };
     for (const step of then) {
       if ("text" in step) {
@@ -293,7 +295,7 @@ eachCase(
         shown = SUGGESTION_RULES.arrived(shown, step.text, arrived);
         if (PASTE_BOX_RULES.onArrival(step.text, arrived) === "bop") {
           shown = SUGGESTION_RULES.closed(step.text);
-          wait = WAIT_RULES.start(wait, 0, step.text, step.text);
+          wait = WAIT_RULES.start(wait, 0, step.text, step.text, null);
         }
       } else if (step.comes === "the pause") {
         const paused = SUGGESTION_RULES.paused(shown);

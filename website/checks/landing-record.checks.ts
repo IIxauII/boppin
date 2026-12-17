@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { RULES } from "../src/look";
 import type { Screen } from "./pages";
-import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, paste, runClockTo, serveCover, test, turning, typeUntilSuggested, whenStill } from "./pages";
+import { DESKTOP_WITH_A_MOUSE, NOT_ANSWERING, PHONES_PICK_SCREENS, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, WIDE_TOUCH_SCREEN, expect, held, holdTheBopPageBack, paste, runClockTo, serveCover, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
 // lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
@@ -110,6 +110,17 @@ test("a picked Suggestion's cover is the record's label from the pick, a refusal
   await paste(page, SPOTIFY_LINK);
   const pasted = await label(page);
   expect({ atRest, picked, refused, again, pasted, problems }).toEqual({ atRest: "boppin's own", picked: COVER, refused: "boppin's own", again: COVER, pasted: "boppin's own", problems: [] });
+});
+
+test("a picked Suggestion's cover stays the record's label once its bop came, until the bop page takes its place", async ({ openLanding, site }) => {
+  const rows = site.SUGGESTED_ROWS.map((row, index) => (index === 0 ? { ...row, cover: COVER } : row));
+  const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH, suggest: () => ({ rows, delay: 0 }) });
+  await serveCover(page, COVER);
+  const left = await holdTheBopPageBack(page, site.PAGE);
+  await typeUntilSuggested(page, "blinding lig");
+  await page.keyboard.press("Enter");
+  await left.until;
+  expect({ lands: await page.locator("body").evaluate((body) => body.classList.contains("record-lands")), label: await label(page), problems }).toEqual({ lands: true, label: COVER, problems: [] });
 });
 
 /** Tells the check how each page after the landing page was revealed: by a view transition that ran, by one skipped, or plainly; and the names of what the transition moved or faded. */

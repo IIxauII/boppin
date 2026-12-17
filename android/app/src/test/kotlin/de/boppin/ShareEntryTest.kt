@@ -371,6 +371,7 @@ class ShareEntryTest {
                         "box" to JsonNull,
                         "ink" to JsonNull,
                         "clearButton" to JsonNull,
+                        "pickedLabel" to JsonNull,
                         "asksFor" to (if (waiting) JsonPrimitive(if (sent.last() == shared) "the share" else sent.last()) else JsonNull),
                         "note" to ((state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
                         "tryAgain" to JsonPrimitive(entry.canTryAgain),

@@ -64,8 +64,6 @@ function clearHooks() {
 var wait = waitRules.atRest("");
 var waitTimer = 0;
 var waitPost = null;
-// A picked Suggestion's cover, the record's label while its wait holds the box.
-var waitCover = null;
 var ownLabel = null;
 
 // The bop button is only for a page without this script. With it, Enter and the rows by the box
@@ -114,7 +112,7 @@ function drawWait(form) {
   // The record waits up, by CSS, while the box is held, and stays up for the landing (record-landing.ts).
   document.body.classList.toggle("record-waits", shows.boxHeld);
   document.body.classList.toggle("record-lands", wait.is === "landed");
-  labelRecord(shows.boxHeld ? waitCover : null);
+  labelRecord(shows.label);
   turnRecords(shows.waiting);
   if (!shows.note) clearError(input);
   else showError(form, shows.note.says === null ? null : shows.note.says === "musicAppNotAnswering" ? pageSays("give-up") : shows.note.says.reason, shows.note.tryAgain);
@@ -226,10 +224,9 @@ function convert(form, picked, cover) {
   var input = form.elements.url;
   if (boxHeld()) return;
   if (!picked && !input.value.trim()) { input.focus(); return; }
-  waitCover = cover || null;
   // The box keeps what was typed for a pick, so a refused pick leaves the typed words in it.
   wait = waitRules.changed(wait, input.value);
-  moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value));
+  moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value, cover || null));
   input.blur();
   post(form);
 }

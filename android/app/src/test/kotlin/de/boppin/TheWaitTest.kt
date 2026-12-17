@@ -283,6 +283,7 @@ class TheWaitTest {
                         "box" to text(text),
                         "ink" to text(if (text == null || text == "nothing") null else if (state.holdsBox) "grey" else "full"),
                         "clearButton" to (if (covered) JsonNull else JsonPrimitive(PasteBoxRules.showsClearButton(box.text, held = state.holdsBox))),
+                        "pickedLabel" to (if (covered) JsonNull else JsonPrimitive(song != null && RecordGoal.of(state).label == checkNotNull(song.cover))),
                         "asksFor" to text(if (waiting) named[pasted.last()] ?: pasted.last() else null),
                         "note" to text((state as? PasteBox.State.Refused)?.let { RuleCases.note(it.refusal) }),
                         "tryAgain" to JsonPrimitive(box.canTryAgain),

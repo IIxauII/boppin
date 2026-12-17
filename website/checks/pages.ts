@@ -469,6 +469,16 @@ export function held() {
   return { until, release };
 }
 
+/** Keeps the landing page where it is once its bop landed: a navigation answered with 204 commits nothing. Resolves `until` at the navigation. */
+export async function holdTheBopPageBack(page: Page, bopPage: string) {
+  const left = held();
+  await page.route(`${bopPage}*`, async (route) => {
+    left.release();
+    await route.fulfill({ status: 204 });
+  });
+  return left;
+}
+
 // Where its script runs, the landing page's clock stands still from the start. In real time, keys
 // typed on a busy runner can come further apart than the pause that sends a suggestion call, and a
 // check that counts the calls then fails for it.

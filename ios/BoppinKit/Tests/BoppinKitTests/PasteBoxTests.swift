@@ -257,14 +257,6 @@ private struct TypedOrPastedCase: Decodable {
     }
 }
 
-@MainActor @Test func aPickedSuggestionsCoverStaysTheRecordsLabelUntilTheBopPage() async throws {
-    let cover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
-    let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
-    await box.pick(link, cover: cover)
-    #expect(box.state.landed)
-    #expect(box.label == cover)
-}
-
 @MainActor @Test func backFromTheBopPageTheBoxIsEmptyAndReady() async throws {
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
     box.text = link

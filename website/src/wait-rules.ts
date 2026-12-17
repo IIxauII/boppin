@@ -24,6 +24,8 @@ export interface Wait {
   box: string;
   /** What the wait asks for, or what was refused: Try again asks for it again. */
   asksFor: string | null;
+  /** The cover of the Suggestion it asks for, null for a paste. */
+  cover: string | null;
   note: { says: NoteSays; tryAgain: boolean } | null;
   saidTakingAWhile: boolean;
   told: Told[];
@@ -43,11 +45,13 @@ export interface Shows {
   note: Wait["note"];
   /** The clear button (×): once the box holds text, never during a wait. */
   clearButton: boolean;
+  /** The picked Suggestion's cover, the record's label until the Bop page takes the screen's place; null for the record's own. */
+  label: string | null;
 }
 
 export interface WaitRules {
   atRest(box: string): Wait;
-  start(wait: Wait, now: number, box: string, asksFor: string): Wait;
+  start(wait: Wait, now: number, box: string, asksFor: string, cover: string | null): Wait;
   /** When `clock` next changes the wait, or null when it never does. */
   due(wait: Wait): number | null;
   /** The wait as it stands at `now`, with the 2 s line and the give-up in. */
@@ -69,10 +73,10 @@ export interface WaitRules {
 export function waitRules(inputs: WaitInputs): WaitRules {
   const rules: WaitRules = {
     atRest(box) {
-      return { is: "at rest", wait: 0, startedAt: 0, box, asksFor: null, note: null, saidTakingAWhile: false, told: [] };
+      return { is: "at rest", wait: 0, startedAt: 0, box, asksFor: null, cover: null, note: null, saidTakingAWhile: false, told: [] };
     },
-    start(wait, now, box, asksFor) {
-      return { is: "waiting", wait: wait.wait + 1, startedAt: now, box, asksFor, note: null, saidTakingAWhile: false, told: wait.told.concat(["pasteBoxBopping"]) };
+    start(wait, now, box, asksFor, cover) {
+      return { is: "waiting", wait: wait.wait + 1, startedAt: now, box, asksFor, cover, note: null, saidTakingAWhile: false, told: wait.told.concat(["pasteBoxBopping"]) };
     },
     due(wait) {
       if (wait.is !== "waiting") return null;
@@ -98,27 +102,29 @@ export function waitRules(inputs: WaitInputs): WaitRules {
     tryAgain(wait, now) {
       const at = rules.clock(wait, now);
       if (at.is !== "refused" || !at.note || !at.note.tryAgain || at.asksFor === null) return at;
-      return rules.start(at, now, at.box, at.asksFor);
+      return rules.start(at, now, at.box, at.asksFor, at.cover);
     },
     changed(wait, box) {
       if (wait.is === "waiting") return wait;
-      return Object.assign({}, wait, { is: "at rest", box, asksFor: null, note: null });
+      return Object.assign({}, wait, { is: "at rest", box, asksFor: null, cover: null, note: null });
     },
     // A wait stops as a refusal does, without the note; back from the Bop page the box is empty.
     back(wait) {
-      if (wait.is === "waiting") return Object.assign({}, wait, { is: "at rest", asksFor: null });
-      if (wait.is === "landed") return Object.assign({}, wait, { is: "at rest", box: "", asksFor: null });
+      if (wait.is === "waiting") return Object.assign({}, wait, { is: "at rest", asksFor: null, cover: null });
+      if (wait.is === "landed") return Object.assign({}, wait, { is: "at rest", box: "", asksFor: null, cover: null });
       return wait;
     },
     shows(wait) {
       const waiting = wait.is === "waiting";
+      const boxHeld = waiting || wait.is === "landed";
       const latest = wait.told[wait.told.length - 1];
       return {
-        boxHeld: waiting || wait.is === "landed",
+        boxHeld,
         waiting,
         statusLine: waiting && (latest === "pasteBoxBopping" || latest === "takingAWhile") ? latest : null,
         note: wait.is === "refused" ? wait.note : null,
-        clearButton: !waiting && wait.is !== "landed" && wait.box !== "",
+        clearButton: !boxHeld && wait.box !== "",
+        label: boxHeld ? wait.cover : null,
       };
     },
   };

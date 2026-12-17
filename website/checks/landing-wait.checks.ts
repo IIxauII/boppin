@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { RULES } from "../src/look";
-import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
+import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, holdTheBopPageBack, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
 // hand: what shows and what a screen reader is told at a given moment of it.
@@ -245,16 +245,6 @@ test("a page brought back from the browser's cache after it was left during a wa
   await expect.poll(() => posts.length).toBe(2);
   expect({ second: posts[1], problems }).toEqual({ second: { by: "script", url: site.SUGGESTED_ROWS[0]!.link }, problems: [] });
 });
-
-/** Keeps the landing page where it is once its bop landed: a navigation answered with 204 commits nothing. Resolves `until` at the navigation. */
-async function holdTheBopPageBack(page: Page, bopPage: string) {
-  const left = held();
-  await page.route(`${bopPage}*`, async (route) => {
-    left.release();
-    await route.fulfill({ status: 204 });
-  });
-  return left;
-}
 
 test("once the bop came the box stays greyed, and takes no focus and no typing, until the bop page takes its place", async ({ openLanding, site }) => {
   const { page, submits, problems } = await openLanding();
