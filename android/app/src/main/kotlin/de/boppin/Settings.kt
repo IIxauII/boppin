@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 class SettingsModel(application: Application) : AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
     val musicApps = MusicAppsList(viewModelScope, BoppinApi(BuildConfig.API_BASE)::musicApps)
-    val firstOpen = FirstOpen(application, saved, listed = { musicApps.lastListed })
+    val firstOpen = FirstOpen(application, saved, ::savedMusicApp)
 
     /** The Saved music app that counts now, null for Ask each time: what a Claimed link Auto-opens. */
     fun savedMusicApp(): MusicApp? = SavedMusicApp.counts(saved.musicApp.value, musicApps.lastListed)

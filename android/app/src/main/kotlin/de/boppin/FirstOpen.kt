@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * The first-open slides, shown once, and the one-time "Go straight to … next time?" question for a person who skipped
  * slide 2 (`../libs/catalog/cases/next-time.json`). Beside the Saved music app, the boppin app keeps only whether each
- * was shown, in a file of its own on the device: which music app was opened stays in memory. `listed` is the Worker's
- * last list of music apps, by which the Saved music app counts ([SavedMusicApp.counts]).
+ * was shown, in a file of its own on the device: which music app was opened stays in memory. `savedMusicApp` is the Saved
+ * music app that counts now ([SavedMusicApp.counts]).
  */
-class FirstOpen(context: Context, private val saved: SavedMusicApp, private val listed: () -> MusicApps? = { null }) {
+class FirstOpen(context: Context, private val saved: SavedMusicApp, private val savedMusicApp: () -> MusicApp? = { saved.musicApp.value }) {
     private val kept: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val current = MutableStateFlow<MusicApp?>(null)
     private var firstOpened: MusicApp? = null
@@ -76,8 +76,6 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
         if (yes && savedMusicApp() == null) saved.save(musicApp)
         current.value = null
     }
-
-    private fun savedMusicApp(): MusicApp? = SavedMusicApp.counts(saved.musicApp.value, listed())
 
     private fun settleNextTime() {
         nextTimeAsked = true
