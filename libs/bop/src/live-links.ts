@@ -17,8 +17,4 @@ export interface LinksAnswer {
 /** What a bop page's socket gets, as JSON. */
 export type LiveMessage = ({ type: "snapshot" | "link" } & LinksAnswer) | { type: "done" };
 
-/**
- * A paste's request lives up to 30 s after its answer; the lock outlasts it a little. A bop page
- * listens that long from loading.
- */
 export const LOOK_LOCK_MS = RULES.liveLinksFor.value;
