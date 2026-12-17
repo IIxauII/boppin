@@ -23,6 +23,7 @@ import { PASTE_BOX_RULES, type Arrived, type OnArrival } from "../src/paste-box-
 import { SUGGESTION_RULES, type Holds } from "../src/suggestion-rules";
 import { suggestionsData } from "../src/suggestions";
 import { ASKED_PATH, bopPageDecision, changeDecision, type BopPageView } from "../src/saved-music-app";
+import { SAVE_OFFER_RULES } from "../src/save-offer-rules";
 import { TURNTABLE } from "../src/turntable";
 import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING } from "./bops";
@@ -349,29 +350,32 @@ eachCase(
       if (decision instanceof Response) throw new Error("not the bop page");
       return decision;
     };
+    // The page holds its question only where bopPageDecision says it asks, and Yes's link loads the page again.
     let page = open();
-    let shown = false;
-    let offer: string | null = null;
+    let offer = SAVE_OFFER_RULES.start();
     for (const step of then) {
       if (step.comes === "opened") {
-        // While the question shows, another music app opened moves it there: it is still the one question.
-        if (offer !== null) offer = step.musicApp;
-        else if (page.asks && !shown) {
-          shown = true;
-          offer = step.musicApp;
+        if (!page.asks) continue;
+        const opened = SAVE_OFFER_RULES.opened(offer, step.musicApp);
+        offer = opened.offer;
+        if (opened.writesAsked) {
           const { request, url } = visit(ASKED_PATH);
           keep(changeDecision(request, url));
         }
-      } else if (step.comes === "Yes" && offer !== null) {
-        const { request, url } = visit(page.saveUrl(offer as Parameters<BopPageView["saveUrl"]>[0]));
+      } else if (step.comes === "Yes") {
+        if (offer.offers === null) continue;
+        const { request, url } = visit(page.saveUrl(offer.offers as Parameters<BopPageView["saveUrl"]>[0]));
         const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
         if (decision instanceof Response) keep(decision);
-        offer = null;
-      } else if (step.comes === "another Bop page") {
         page = open();
-        shown = false;
-      } else offer = null;
+        offer = SAVE_OFFER_RULES.start();
+      } else if (step.comes === "Not now") offer = SAVE_OFFER_RULES.notNow(offer);
+      else if (step.comes === "leaving the Bop page") offer = SAVE_OFFER_RULES.start();
+      else if (step.comes === "another Bop page") {
+        page = open();
+        offer = SAVE_OFFER_RULES.start();
+      } else throw new Error(`no step ${step.comes}`);
     }
-    expect({ asking: offer !== null, savedAfter: open().savedMusicApp }).toEqual(holds);
+    expect({ asking: offer.offers !== null, savedAfter: open().savedMusicApp }).toEqual(holds);
   },
 );

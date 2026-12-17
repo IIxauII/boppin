@@ -5,6 +5,7 @@ import { coverRetryScript, coverRulesScript } from "./cover-rules";
 import { MEASURES } from "./look";
 import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
 import { bopPageRulesScript } from "./bop-page-rules";
+import { saveOfferRulesScript } from "./save-offer-rules";
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { musicAppIcon } from "./music-app-icons";
 import { html, trusted, type SafeHtml } from "./html";
@@ -246,21 +247,22 @@ var address = body.getAttribute("data-address");
 if (address) history.replaceState(history.state, "", address + location.hash);
 var live = body.getAttribute("data-live");
 if (live) listen(live, body.getAttribute("data-links"), { savedMusicApp: body.getAttribute("data-auto-open") || null, maker: body.hasAttribute("data-address") }, [body.getAttribute("data-open-in-before"), body.getAttribute("data-open-in-after")]);
-// The page asks its question once (../libs/catalog/cases/next-time.json), and only where the page holds it:
-// never while a music app is saved, or once asked. The Saved music app's cookie keeps that it asked. While
-// it shows, another music app opened moves it there; once it went, it doesn't come back.
+// The page holds its question only where it may ask it: never while a music app is saved, or once asked.
 var offer = document.querySelector(".save-offer");
 if (!offer) return;
-var asking = null;
+${saveOfferRulesScript("saveOfferRules")}
+var offering = saveOfferRules.start(), asking = null;
 
 document.addEventListener("click", function (event) {
   var musicApp = event.target.closest("a.music-app");
   if (musicApp) {
-    if (asking && offer.hidden) return;
+    var step = saveOfferRules.opened(offering, musicApp.getAttribute("data-music-app"));
+    offering = step.offer;
+    if (offering.offers === null) return;
     offer.querySelector("[data-save-offer-name]").textContent = musicApp.getAttribute("data-name");
     offer.querySelector("[data-save-offer-yes]").href = musicApp.getAttribute("data-save");
     offer.hidden = false;
-    if (!asking) {
+    if (step.writesAsked) {
       asking = new AbortController();
       fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true, signal: asking.signal }).catch(function () {});
     }
@@ -268,7 +270,9 @@ document.addEventListener("click", function (event) {
   }
   // Yes writes the same cookie: an answer still on its way would put "asked" over the music app just saved.
   if (event.target.closest("[data-save-offer-yes]")) asking.abort();
-  if (event.target.closest("[data-save-offer-no]")) offer.hidden = true;
+  if (!event.target.closest("[data-save-offer-no]")) return;
+  offering = saveOfferRules.notNow(offering);
+  offer.hidden = true;
 });`);
 
 /** The song in one line (`@boppin/bop/cases/song-line.json`): the page's title and what Share passes on. */
