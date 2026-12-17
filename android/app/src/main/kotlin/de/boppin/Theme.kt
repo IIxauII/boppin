@@ -44,27 +44,6 @@ fun BoppinTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colors, content = content)
 }
 
-/** The colours the screens used before `Look` held them, by their old names. New code reads `Look.Colours.current`. */
-object BoppinColors {
-    /** The record's black, the same in light and dark, so it is read outside a composition too. */
-    val vinyl: Color get() = Look.Colours.light.vinyl
-
-    val muted: Color
-        @Composable get() = Look.Colours.current.muted
-
-    val line: Color
-        @Composable get() = Look.Colours.current.line
-
-    val fill: Color
-        @Composable get() = Look.Colours.current.fill
-
-    val sleeve: Color
-        @Composable get() = Look.Colours.current.sleeve
-
-    val lineStrong: Color
-        @Composable get() = Look.Colours.current.lineStrong
-}
-
 /**
  * boppin.de's paper grain: [ground], then `Look.Grain.drawable` repeated at `Look.Grain.tile` over it, both within
  * [shape]. The tile is drawn in light and dark (`drawable-night`).
