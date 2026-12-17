@@ -1,8 +1,5 @@
 package de.boppin
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,24 +46,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 /**
- * The Share card while the Share entry waits or says why it can't. Once the bop is made it fades away with its dimming,
- * as iOS's slides away, and nothing of boppin's shows until the Second share sheet opens.
- */
-@Composable
-fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
-    AnimatedVisibility(visible = state !is ShareEntry.State.HandOver, enter = EnterTransition.None, exit = fadeOut()) {
-        ShareCardOverTheMusicApp(state, tryAgain, close)
-    }
-}
-
-/**
  * The Share card: boppin's own small card at the bottom of the screen, over the music app dimmed behind it, while the
  * Share entry makes the bop or to say why it can't, as iOS's is (`../ios/BoppinKit/Sources/BoppinKit/ShareCardView.swift`).
  * While it waits it shows the record turning at the wait's speed and Close, and no words (#305): the record tells a
- * screen reader. A tap on the dimmed music app closes it too, as on iOS.
+ * screen reader. A tap on the dimmed music app closes it too, as on iOS. It goes at once when the bop is made, though the
+ * Second share sheet may still wait for its cover: the wait has ended.
  */
 @Composable
-private fun ShareCardOverTheMusicApp(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
+fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
+    if (state is ShareEntry.State.HandOver) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -93,8 +81,6 @@ private fun ShareCardOverTheMusicApp(state: ShareEntry.State, tryAgain: () -> Un
         ) {
             when (state) {
                 is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close)
-                // As it fades away. The wait has ended, so the record's words go (#297).
-                is ShareEntry.State.HandOver -> Waiting(says = null, close = close)
                 is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
             }
         }
@@ -102,7 +88,7 @@ private fun ShareCardOverTheMusicApp(state: ShareEntry.State, tryAgain: () -> Un
 }
 
 @Composable
-private fun Waiting(says: String?, close: () -> Unit) {
+private fun Waiting(says: String, close: () -> Unit) {
     val colours = Look.Colours.current
     Row(
         Modifier.fillMaxWidth().padding(

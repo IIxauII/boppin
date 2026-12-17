@@ -139,4 +139,17 @@ class ShareCardTest {
         compose.onNodeWithContentDescription("Close").assertDoesNotExist()
         compose.onAllNodes(anyText).assertCountEquals(0)
     }
+
+    @Test
+    fun aHandOverTakesTheCardAwayAtOnce() {
+        show(ShareEntry.State.Waiting(takingAWhile = false))
+        compose.onNodeWithTag("record").assertExists()
+        compose.mainClock.autoAdvance = false
+        state = ShareEntry.State.HandOver(CompletableDeferred())
+        compose.mainClock.advanceTimeByFrame()
+        // The test's dispatcher brings the new state only now, for the next frame.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("record").assertDoesNotExist()
+    }
 }
