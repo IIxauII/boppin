@@ -1,5 +1,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { LONGEST_PASTE, type RefusalCode } from "@boppin/paste";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
@@ -27,10 +28,11 @@ type Router = ReturnType<typeof testRouter>;
 type Ended = { bop: true; cache: string | null } | { bop: false; status: number; code: string | null; canRetry: boolean };
 
 /** boppin.de's Paste box, as its script posts, and a boppin app's: each answers in its own kind. */
-const PASTERS: readonly { name: string; namesCode: boolean; post(router: Router, text: string, ctx: ExecutionContext): Promise<Response>; ended(response: Response): Promise<Ended> }[] = [
+const PASTERS: readonly { name: string; namesCode: boolean; refusesWords: RefusalCode; post(router: Router, text: string, ctx: ExecutionContext): Promise<Response>; ended(response: Response): Promise<Ended> }[] = [
   {
     name: "boppin.de's paste",
     namesCode: false,
+    refusesWords: "songSearchNeedsScript",
     post: (router, text, ctx) =>
       router.fetch(
         new Request(`${ORIGIN}/api/v1/paste`, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url: text }).toString() }),
@@ -46,6 +48,7 @@ const PASTERS: readonly { name: string; namesCode: boolean; post(router: Router,
   {
     name: "a boppin app's bop",
     namesCode: true,
+    refusesWords: "notALink",
     post: (router, text, ctx) => router.fetch(new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) }), env, ctx),
     async ended(response) {
       if (response.ok) {
@@ -114,21 +117,34 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
 });
 
 describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
-  const cases = forWorker(longestPaste.cases).map((one) => ({ ...one, length: one.paddedTo ?? one.text.length, padded: one.paddedTo === null ? one.text : one.text.padEnd(one.paddedTo, "x") }));
+  // Three bytes of UTF-8, so nine once a form writes each as %XX: the most any code unit takes.
+  const OUTSIDE_ASCII = "語";
+  const padWith = (one: (typeof longestPaste.cases)[number], padding: string) => (one.paddedTo === null ? one.text : one.text.padEnd(one.paddedTo, padding));
+  const cases = forWorker(longestPaste.cases).map((one) => ({ ...one, length: one.paddedTo ?? one.text.length, padded: padWith(one, "x"), outsideAscii: padWith(one, OUTSIDE_ASCII) }));
 
   it("has a case of each end naming the Worker", () => {
     expect(cases.map((one) => one.then).sort()).toEqual(["pasteTooLong", "read"]);
   });
 
   describe.each(PASTERS)("$name", (paster) => {
-    it.each(cases)("answers a paste of $length code units with $then", async (one) => {
-      const ended = await pasteOnce(paster, one.padded);
+    async function expectEnds(one: (typeof cases)[number], text: string): Promise<void> {
+      const ended = await pasteOnce(paster, text);
       if (one.then === "read") {
         expect(ended).toEqual({ bop: true, cache: "MISS" });
         return;
       }
       const refusal = refusalOf(one.then);
       expect(ended).toEqual({ bop: false, status: refusal.status, code: paster.namesCode ? one.then : null, canRetry: refusal.tryAgain });
+    }
+
+    it.each(cases)("answers a paste of $length code units with $then", (one) => expectEnds(one, one.padded));
+
+    it.each(cases)("answers a paste of $length code units padded outside ASCII with $then", (one) => expectEnds(one, one.outsideAscii));
+
+    it("reads the longest paste with every code unit outside ASCII, as the words they are", async () => {
+      const refusal = refusalOf(paster.refusesWords);
+      const ended = await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE));
+      expect(ended).toEqual({ bop: false, status: refusal.status, code: paster.namesCode ? paster.refusesWords : null, canRetry: refusal.tryAgain });
     });
   });
 });

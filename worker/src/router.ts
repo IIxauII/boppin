@@ -1,5 +1,5 @@
 import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, settingsPage, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
-import { Refusal, refused, songSearchWords } from "@boppin/paste";
+import { LONGEST_PASTE, Refusal, refused, songSearchWords } from "@boppin/paste";
 import { BOP_PAGE_ENDPOINT_NAMES, BOP_PAGE_FOLDER } from "@boppin/bop";
 import { TEXTS, type Language } from "@boppin/texts/worker";
 import { readSmall } from "./lib/http";
@@ -26,7 +26,8 @@ export interface RouterOptions {
   endedVersions?: ReadonlySet<string>;
 }
 
-const MAX_BODY_BYTES = 8 * 1024;
+// A form writes each UTF-16 code unit as at most three bytes of UTF-8, and each byte as %XX.
+const FORM_BYTES_PER_CODE_UNIT = 3 * 3;
 
 // The browser's endpoints answer at the versioned addresses the pages call, and at the unversioned
 // ones a page loaded before a deploy still calls (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
@@ -65,7 +66,7 @@ function plain(text: string, status: number, headers: HeadersInit = {}): Respons
 async function readField(request: Request, name: string): Promise<string | null> {
   const type = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (!type.includes("application/x-www-form-urlencoded")) return null;
-  const text = await readSmall(request.body, MAX_BODY_BYTES);
+  const text = await readSmall(request.body, `${name}=`.length + LONGEST_PASTE * FORM_BYTES_PER_CODE_UNIT);
   return text === null ? null : (new URLSearchParams(text).get(name) ?? "");
 }
 
