@@ -150,12 +150,12 @@ class NextTimeOnTheBopPageTest {
 
     private val question = "Go straight to Deezer next time?"
 
-    /** Back from the Bop page with the question up dismisses it: the next bop isn't asked about the last one's music app. */
-    @Test
-    fun leavingTheBopPageDismissesNextTime() {
-        val settings = SettingsModel(RuntimeEnvironment.getApplication())
-        val bop = Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Made(bop, looking = false) }, liveBop = { _, _ -> emptyFlow() })
+    /** Not before [pastTheSlides] has run. */
+    private val settings by lazy { SettingsModel(RuntimeEnvironment.getApplication()) }
+    private val made = PasteOutcome.Made(Answers.bop("bop/answers/saved/v1/bops/new-song.json"), looking = false)
+    private val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { made }, liveBop = { _, _ -> emptyFlow() }, readBop = { made })
+
+    private fun askedOnTheBopPage() {
         compose.setContent { BoppinTheme { PasteScreen(box, settings) } }
         compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
         compose.waitForIdle()
@@ -163,6 +163,12 @@ class NextTimeOnTheBopPageTest {
         settings.firstOpen.wentAway()
         settings.firstOpen.cameBack()
         compose.onNodeWithText(question).assertIsDisplayed()
+    }
+
+    /** Back from the Bop page with the question up dismisses it: the next bop isn't asked about the last one's music app. */
+    @Test
+    fun leavingTheBopPageDismissesNextTime() {
+        askedOnTheBopPage()
 
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag("paste-box").performTextInput("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
@@ -170,5 +176,15 @@ class NextTimeOnTheBopPageTest {
         compose.onNodeWithText("Never Gonna Give You Up").assertExists()
         compose.onNodeWithText(question).assertDoesNotExist()
         assertNull(settings.saved.musicApp.value)
+    }
+
+    @Test
+    fun aClaimedLinkToTheSameSongDismissesNextTime() {
+        askedOnTheBopPage()
+
+        compose.runOnIdle { box.open(ClaimedLink(made.bop.id, browserOnly = false), savedMusicApp = null) }
+
+        compose.onNodeWithText("Never Gonna Give You Up").assertExists()
+        compose.onNodeWithText(question).assertDoesNotExist()
     }
 }

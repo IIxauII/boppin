@@ -70,6 +70,12 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
         if (bopPage != askedOn) current.value = null
     }
 
+    /** The Bop page goes, by Back or for what arrived, and the question with it: the next one may be the same song's. */
+    fun leftBopPage() {
+        bopPage = null
+        current.value = null
+    }
+
     /** A music app saved in Settings while the question was up is kept: it is the person's later choice. */
     fun answer(yes: Boolean) {
         val musicApp = current.value ?: return

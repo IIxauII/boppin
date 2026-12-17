@@ -167,12 +167,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val flight = remember { FlyingRecord(goal.place) }
     val claimed = (state as? PasteBox.State.Waiting)?.claimed
     val claimedScreen = remember { ClaimedLinkScreenMotion() }
-    // A Claimed link or Open in boppin's text comes over whatever was open, as iOS rebuilds its stack: Settings and How
-    // to share go.
+    // A Claimed link or Open in boppin's text comes over whatever was open, as iOS rebuilds its stack: Settings, How to
+    // share and the Bop page go.
     LaunchedEffect(box) {
         box.arrivals.collect {
             inSettings = false
             howToShare = false
+            settings.firstOpen.leftBopPage()
         }
     }
     if (slides) {
@@ -205,8 +206,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 flight.restAfterTheBopPage()
                 claimedScreen.goneWithTheBopPage()
                 box.leftBopPage()
-                // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
-                settings.firstOpen.answer(yes = false)
+                settings.firstOpen.leftBopPage()
             } finally {
                 backGesture = null
             }
