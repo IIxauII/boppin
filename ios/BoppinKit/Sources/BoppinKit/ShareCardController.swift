@@ -124,7 +124,7 @@ open class ShareCardController: UIViewController {
     }
 }
 
-/// The short link alone for the Second share sheet, with the link metadata its header shows: "title · artist" over
+/// The short link alone for the Second share sheet, with the link metadata its header shows: `PassOn.header` over
 /// the link's host, which the system adds, and `ShareSheetRecord` as the icon. The cover is its image: Messages sends
 /// this metadata as it is, never boppin.de's preview, so a chat shows the cover only if it is in here.
 private final class SecondShareSheetItem: NSObject, UIActivityItemSource {
