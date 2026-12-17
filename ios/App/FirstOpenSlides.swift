@@ -84,7 +84,7 @@ private struct WhereLinksOpenSlide: View {
                             .padding(.trailing, Look.Measures.musicAppPaddingTrailing)
                             .outlined(minHeight: Look.Measures.musicAppRow, radius: Look.Measures.musicAppRadius)
                         }
-                        .foregroundStyle(Look.Colours.fg)
+                        .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
                     }
                 }
             } else {

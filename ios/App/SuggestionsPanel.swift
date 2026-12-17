@@ -67,17 +67,19 @@ private struct RowButton<Label: View>: View {
                 .frame(maxWidth: .infinity, minHeight: Look.Measures.suggestionRow, alignment: .leading)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(RowStyle())
+        .buttonStyle(RowStyle(radius: Look.Measures.suggestionRowRadius))
         .accessibilityElement(children: .combine)
     }
 }
 
 /// A tapped row's grey, the same in every build.
-private struct RowStyle: ButtonStyle {
+struct RowStyle: ButtonStyle {
+    let radius: CGFloat
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(Look.Colours.fg)
-            .background(configuration.isPressed ? Look.Colours.pressedRow : Color.clear, in: RoundedRectangle(cornerRadius: Look.Measures.suggestionRowRadius))
+            .background(configuration.isPressed ? Look.Colours.pressedRow : Color.clear, in: RoundedRectangle(cornerRadius: radius))
     }
 }
 

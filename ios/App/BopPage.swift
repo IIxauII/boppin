@@ -252,7 +252,7 @@ private struct MusicAppRow: View {
             .contentShape(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius))
             .overlay(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
         }
-        .foregroundStyle(Look.Colours.fg)
+        .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(\.openURL, OpenURLAction { url in
@@ -379,7 +379,7 @@ private struct MoreMusicApps: View {
                     )
                 )
             }
-            .foregroundStyle(Look.Colours.fg)
+            .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
             .accessibilityLabel(Text(Texts.moreMusicApps))
             // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
             .accessibilityValue(Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
