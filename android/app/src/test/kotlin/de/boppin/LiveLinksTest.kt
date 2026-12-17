@@ -39,7 +39,7 @@ private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private fun saved(name: String): String = Answers.message("$LIVE/$name.json")
 
 /** A bop whose `musicApp` shows what a rule case says, beside Spotify's real link. */
-private fun bop(musicApp: String, shows: String): Bop {
+internal fun bop(musicApp: String, shows: String): Bop {
     val spotify = MusicAppLink("spotify", "Spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", real = true)
     val shown =
         when (shows) {
@@ -50,7 +50,7 @@ private fun bop(musicApp: String, shows: String): Bop {
     return Bop("Ab3dE9xZ", "https://boppin.de/s/Ab3dE9xZ", "Never Gonna Give You Up", "Rick Astley", null, null, 5, listOf(spotify) + shown)
 }
 
-private fun JsonObject.time(key: String): Duration? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
+internal fun JsonObject.time(key: String): Duration? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
 
 /** A socket that sends each message at its time since it opened, then closes, fails or holds open, and records whether it was closed. */
 private class FakeSocket(
@@ -87,7 +87,7 @@ private fun linkMessage(type: String, musicApp: String, url: String): String = "
  * The Worker's side of a rule case: each socket opened sends a snapshot of the links sent so far, then each message
  * at its time since the bop was asked for, and holds open. A message of a type no boppin app knows is in no snapshot.
  */
-private class FakeWorker(
+internal class FakeWorker(
     private val scheduler: TestCoroutineScheduler,
     private val type: String,
     private val musicApp: String,
