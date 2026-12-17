@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
+import { forWorker } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
@@ -74,7 +75,7 @@ describe("Apple's claim file", () => {
 
   // The rest of a case is the boppin app's to read: its host, its scheme, and an address the claim can't leave out.
   describe("claims the addresses the rule cases say", () => {
-    const followed = cases.filter(({ builds }) => builds.includes("worker"));
+    const followed = forWorker(cases);
 
     it("has cases", () => {
       expect(followed.length).toBeGreaterThan(20);

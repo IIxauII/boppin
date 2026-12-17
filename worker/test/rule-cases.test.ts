@@ -1,13 +1,12 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Refusal, REFUSAL_CODES, type RefusalCode, type RefusalFacts } from "@boppin/paste";
 import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
 import type { Fetcher } from "../src/types";
 import { resetBops } from "./bops";
-import { HEALTHY, keptContext, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { forWorker, HEALTHY, keptContext, recordedFetcher, refusalOf, testRouter, type Recorded } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const SPOTIFY_TRACK = "https://open.spotify.com/track/";
@@ -22,13 +21,6 @@ const READ = [
   "../../libs/paste/cases/song-search-letters.json",
   "../../libs/paste/cases/the-wait.json",
 ];
-
-const forWorker = <C extends Case>(cases: readonly C[]): C[] => cases.filter((one) => one.builds.includes("worker"));
-
-function refusalOf(code: string): Refusal {
-  expect(REFUSAL_CODES).toContain(code);
-  return new Refusal({ code: code as RefusalCode, values: {} } as RefusalFacts);
-}
 
 type Router = ReturnType<typeof testRouter>;
 

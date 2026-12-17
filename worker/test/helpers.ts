@@ -1,3 +1,5 @@
+import { expect } from "vitest";
+import { Refusal, REFUSAL_CODES, type RefusalFacts } from "@boppin/paste";
 import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bop-store";
 import { log } from "../src/lib/log";
@@ -142,4 +144,12 @@ export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[]
   const kept: Promise<unknown>[] = [];
   const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
   return { ctx, kept };
+}
+
+export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] => cases.filter((one) => one.builds.includes("worker"));
+
+/** A case gives its code as a plain string from JSON, so it is checked to be a Refusal code first. */
+export function refusalOf(code: string, values: Partial<Record<string, string>> = {}): Refusal {
+  expect(REFUSAL_CODES).toContain(code);
+  return new Refusal({ code, values } as RefusalFacts);
 }
