@@ -1,11 +1,6 @@
 import BoppinKit
 import SwiftUI
 
-/// Which of the First-open slides shows, kept with the scene (`FirstOpenSlidesCover`).
-enum FirstOpenSlide: Int {
-    case closed, howToShare, whereLinksOpen
-}
-
 /// The two slides a new person sees once, on first open: how to share, then where boppin links should open.
 struct FirstOpenSlides: View {
     @Binding var slide: FirstOpenSlide
@@ -23,7 +18,8 @@ struct FirstOpenSlides: View {
                 }
             } else {
                 HowToShareSlide(button: Texts.next) {
-                    if FirstOpen.skipsWhereLinksOpen(list.listed) { done() } else { slide = .whereLinksOpen }
+                    let next = FirstOpen.slideAfterHowToShare(list.listed)
+                    if next == .closed { done() } else { slide = next }
                 }
             }
         }
@@ -198,15 +194,9 @@ private struct FirstOpenSlidesCover: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if !firstOpen.slidesShown {
-                    firstOpen.slidesOpened()
-                    slide = .howToShare
-                    open = true
-                } else if slide != .closed && Self.restoresSlide {
-                    open = true
-                } else {
-                    slide = .closed
-                }
+                let opensOn = firstOpen.slideOnOpening(kept: Self.restoresSlide ? slide : .closed)
+                slide = opensOn
+                open = opensOn != .closed
             }
             .fullScreenCover(isPresented: $open) {
                 FirstOpenSlides(slide: $slide) {

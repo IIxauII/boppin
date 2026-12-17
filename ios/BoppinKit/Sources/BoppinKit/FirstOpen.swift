@@ -1,12 +1,17 @@
 import Foundation
 import Observation
 
+/// Which of the First-open slides shows. The scene keeps it by its raw value.
+public enum FirstOpenSlide: Int, Sendable {
+    case closed, howToShare, whereLinksOpen
+}
+
 /// The first-open slides, shown once, and the one-time "Go straight to … next time?" question for a person who
 /// skipped slide 2. Beside the Saved music app, the boppin app keeps only whether each was shown: which music app was
 /// opened stays in memory.
 @MainActor @Observable public final class FirstOpen {
     /// Set as the slides open, not as they close, so a person who leaves on slide 1 doesn't see them again.
-    public private(set) var slidesShown: Bool
+    private var slidesShown: Bool
     /// Also set by a choice on slide 2: that person has their answer.
     public private(set) var nextTimeAsked: Bool
     public private(set) var asking: MusicApp?
@@ -25,9 +30,18 @@ import Observation
         nextTimeAsked = defaults.bool(forKey: Self.nextTimeKey)
     }
 
-    public func slidesOpened() {
+    /// The slide the boppin app opens on (`../libs/catalog/cases/first-open-slides.json`). `kept` is the one the scene
+    /// kept: the slide that showed when the system ended the boppin app, none when the person closed it.
+    public func slideOnOpening(kept: FirstOpenSlide) -> FirstOpenSlide {
+        guard !slidesShown else { return kept }
         slidesShown = true
         defaults.set(true, forKey: Self.slidesKey)
+        return .howToShare
+    }
+
+    /// Next on slide 1.
+    public static func slideAfterHowToShare(_ listed: Result<MusicApps, Refusal>?) -> FirstOpenSlide {
+        skipsWhereLinksOpen(listed) ? .closed : .whereLinksOpen
     }
 
     public func chose(_ musicApp: MusicApp) {

@@ -65,9 +65,10 @@ import kotlinx.coroutines.launch
  * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
  * activity as the Paste box does.
  */
-class SettingsModel(application: Application) : AndroidViewModel(application) {
+class SettingsModel(application: Application, askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps) :
+    AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
-    val musicApps = MusicAppsList(viewModelScope, saved, BoppinApi(BuildConfig.API_BASE)::musicApps)
+    val musicApps = MusicAppsList(viewModelScope, saved, askMusicApps)
     val firstOpen = FirstOpen(application, saved)
 }
 

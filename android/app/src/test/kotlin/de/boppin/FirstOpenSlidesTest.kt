@@ -1,7 +1,16 @@
 package de.boppin
 
+import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -16,6 +25,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -94,21 +106,49 @@ class FirstOpenSlidesTest {
     }
 
     /**
-     * The system ending the boppin app during the slides keeps their saved state, as the saved-state restore here does:
-     * the person comes back to the slide they were on, not slide 1. The music apps are still being read.
+     * Over the whole first screen, which says whether the slides open. The system keeps the saved state of the boppin app
+     * it ends, as the restore here does, and drops it when the person closes boppin. Each start has a model of its own.
      */
     @Test
-    fun theSlidesComeBackOnTheSlideTheSystemEndedThemOn() {
+    fun theFirstOpenSlidesOpenAndComeBackAsTheRuleCasesSay() {
+        val cases = RuleCases.android("catalog/cases/first-open-slides.json")
+        assertTrue(cases.size >= 10)
         val restoration = StateRestorationTester(compose)
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { awaitCancellation() }
-        restoration.setContent { BoppinTheme { FirstOpenSlides(firstOpen, musicApps, done = { done = true }) } }
-        compose.onNodeWithText("Next").performClick()
-        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
-        restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("Where should boppin links open?").assertIsDisplayed()
-        compose.onNodeWithText("How to share").assertDoesNotExist()
-        assertFalse(done)
+        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
+        var settings: SettingsModel? by mutableStateOf(null)
+        var task by mutableIntStateOf(0)
+        restoration.setContent { settings?.let { key(task) { BoppinTheme { PasteScreen(box, it) } } } }
+        for (case in cases) {
+            for (file in listOf("first-open", "saved-music-app")) app.getSharedPreferences(file, Context.MODE_PRIVATE).edit().clear().commit()
+            var endedByTheSystem = false
+            for (step in case.getValue("then").jsonArray) {
+                when (val comes = step.jsonObject.getValue("comes").jsonPrimitive.content) {
+                    "opens" -> {
+                        if (!endedByTheSystem) task++
+                        settings = SettingsModel(app) { listed() }
+                        if (endedByTheSystem) restoration.emulateSavedInstanceStateRestore()
+                    }
+                    "Next" -> compose.onNodeWithText("Next").performClick()
+                    "Not now" -> compose.onNodeWithText("Not now").performClick()
+                    "a music app" -> compose.onNodeWithText("Deezer").performScrollTo().performClick()
+                    "the system ends boppin" -> endedByTheSystem = true
+                    "the person closes boppin" -> endedByTheSystem = false
+                    else -> error("no step $comes")
+                }
+                compose.waitForIdle()
+            }
+            val shows =
+                when {
+                    shows(hasText("How to share")) -> "slide 1"
+                    shows(hasText("Where should boppin links open?")) -> "slide 2"
+                    shows(hasTestTag("paste-box")) -> "the first screen"
+                    else -> "nothing"
+                }
+            assertEquals(case.toString(), case.getValue("shows").jsonPrimitive.content, shows)
+        }
     }
+
+    private fun shows(matcher: SemanticsMatcher): Boolean = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
     @Test
     fun howToShareNamesOpenInBoppin() {
