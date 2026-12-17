@@ -38,7 +38,7 @@ private struct GrainTiles: View {
 }
 
 /// In a Screens run, the grain steps aside while a UI test audits a screen, and comes back before the next picture
-/// (`audit` in `../../../UITests/AccessibilityAudit.swift`): Apple's contrast audit reads the grain's dots as the ground
+/// (`audit` in `UITests/AccessibilityAudit.swift`): Apple's contrast audit reads the grain's dots as the ground
 /// and failed black text on it, whose colours pass on every dot (iOS Screens run 49683170183), while the pictures still
 /// show the grain. A Darwin notification, not a launch argument, as the test signals the app and the Share entry while
 /// they run. Outside a Screens run nothing listens.
