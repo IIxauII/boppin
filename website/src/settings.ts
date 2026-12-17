@@ -35,7 +35,7 @@ function readerPhone(userAgent: string | null): StoreListing["phone"] | null {
   return null;
 }
 
-const shown = (listing: StoreListing) => listing.public || listing.test !== undefined;
+const shown = (listing: StoreListing) => listing.public || listing.testGroup !== undefined;
 
 /** The shown listings a reader's phone can use, every shown one on a computer, in the listings' own order. */
 function storesFor(request: Request, storeListings: readonly StoreListing[]): StoreListing[] {
@@ -43,17 +43,10 @@ function storesFor(request: Request, storeListings: readonly StoreListing[]): St
   return storeListings.filter((listing) => shown(listing) && (phone === null || listing.phone === phone));
 }
 
-/** A public listing's button leads to the store; a test's leads to its group, the first of its two steps. */
+/** A public listing's entry leads to the store, a test's to its Google Group. */
 function entry(listing: StoreListing, language: Language): { name: string; url: string } {
-  if (listing.public || listing.test === undefined) return { name: listing.name, url: listing.url[language] };
-  return { name: TEXTS[language].storeTest({ store: listing.name }), url: listing.test.group };
-}
-
-/** A test's second step, Play's opt-in page, as words before a link and the link's own words. */
-function testSteps(listing: StoreListing, language: Language): { first: string; then: string; optIn: string } | null {
-  if (listing.public || listing.test === undefined) return null;
-  const texts = TEXTS[language];
-  return { first: texts.storeTestFirst({ phone: listing.phone }), then: texts.storeTestThen({ store: listing.name }), optIn: listing.test.optIn };
+  if (listing.public || listing.testGroup === undefined) return { name: listing.name, url: listing.url[language] };
+  return { name: TEXTS[language].storeTest({ store: listing.name }), url: listing.testGroup };
 }
 
 function openLinksIn(view: SettingsView, language: Language): SafeHtml {
@@ -73,8 +66,7 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
 function appCard(stores: readonly StoreListing[], language: Language): SafeHtml | "" {
   if (stores.length === 0) return "";
   const buttons = stores.map((listing) => entry(listing, language)).map(({ name, url }) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
-  const tests = stores.flatMap((listing) => testSteps(listing, language) ?? []).map(({ first, then, optIn }) => html`<p class="test-steps">${first} <a href="${optIn}">${then}</a>.</p>`);
-  return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${boppinFor(stores, language)}</h2><p>${TEXTS[language].boppinAppLine}</p><div class="stores">${buttons}</div>${tests}</section>`;
+  return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${boppinFor(stores, language)}</h2><p>${TEXTS[language].boppinAppLine}</p><div class="stores">${buttons}</div></section>`;
 }
 
 function body(view: SettingsView, stores: readonly StoreListing[], language: Language): SafeHtml {
@@ -104,8 +96,7 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
   if (stores.length === 0) return [];
   const line = (listing: StoreListing) => {
     const { name, url } = entry(listing, "en");
-    const steps = testSteps(listing, "en");
-    return `- ${mdLink(name, url)}${steps === null ? "" : `: ${mdText(steps.first)} ${mdLink(steps.then, steps.optIn)}.`}`;
+    return `- ${mdLink(name, url)}`;
   };
   return [`## ${mdText(boppinFor(stores, "en"))}`, stores.map(line).join("\n")];
 }

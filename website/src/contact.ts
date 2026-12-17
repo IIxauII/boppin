@@ -6,15 +6,15 @@ export const SOURCE_CODE = "https://github.com/IIxauII/boppin";
 
 /**
  * `name` and `phone` are trademarks, so they stay as they are in every language. A listing not yet public shows
- * its `test` instead, when it has one: Play's closed test, which the developer account must run before Play lets
- * the app reach production, takes testers from a Google Group, and Play's opt-in page turns away anyone not in it.
+ * its `testGroup` instead, when it has one: Play's closed test, which the developer account must run before Play
+ * lets the app reach production, takes its testers from that Google Group, whose description links Play's opt-in page.
  */
 export type StoreListing = {
   name: string;
   phone: "iPhone" | "Android";
   url: Record<Language, string>;
   public: boolean;
-  test?: { group: string; optIn: string };
+  testGroup?: string;
 };
 
 /**
@@ -34,6 +34,6 @@ export const STORE_LISTINGS: readonly StoreListing[] = [
     phone: "Android",
     url: { en: "https://play.google.com/store/apps/details?id=de.boppin", de: "https://play.google.com/store/apps/details?id=de.boppin" },
     public: false,
-    test: { group: "https://groups.google.com/g/bopping-test", optIn: "https://play.google.com/apps/testing/de.boppin" },
+    testGroup: "https://groups.google.com/g/bopping-test",
   },
 ];

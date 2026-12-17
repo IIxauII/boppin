@@ -10,8 +10,6 @@
   "boppinFor": { "builds": ["website"], "text": "boppin für {phones}" },
   "boppinAppLine": { "builds": ["website"], "text": "Teile einen Song direkt aus deiner Musik-App." },
   "storeTest": { "builds": ["website"], "text": "{store} (Test)" },
-  "storeTestFirst": { "builds": ["website"], "text": "Für den {phone}-Test tritt zuerst der Gruppe bei und" },
-  "storeTestThen": { "builds": ["website"], "text": "melde dich dann bei {store} als Tester an" },
   "changeMenuLabel": { "builds": ["website", "ios", "android"], "text": "Links öffnen in" },
   "askEachTime": { "builds": ["website", "ios", "android"], "text": "Jedes Mal fragen" },
   "pageMissingTitle": { "builds": ["worker"], "text": "404" },

@@ -136,7 +136,6 @@ const TWO_PUBLIC = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }
 
 const card = (page: Page) => page.locator(".app-card");
 const storeButtons = (page: Page) => card(page).locator(".stores").getByRole("link");
-const testSteps = (page: Page) => card(page).locator(".test-steps");
 
 /** The card's place: under Source code, and the last thing on the page. */
 async function lastUnderSourceCode(page: Page): Promise<void> {
@@ -147,9 +146,9 @@ async function lastUnderSourceCode(page: Page): Promise<void> {
 }
 
 const READERS = [
-  { reader: "an iPhone", userAgent: IPHONE, viewport: PHONE, onePublic: { title: "boppin for iPhone", stores: ["App Store"], testSteps: 0 }, twoPublic: { title: "boppin for iPhone", stores: ["App Store"], testSteps: 0 } },
-  { reader: "an Android phone", userAgent: ANDROID_PHONE, viewport: PHONE, onePublic: { title: "boppin for Android", stores: ["Google Play (test)"], testSteps: 1 }, twoPublic: { title: "boppin for Android", stores: ["Google Play"], testSteps: 0 } },
-  { reader: "a computer", userAgent: COMPUTER, viewport: DESKTOP, onePublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play (test)"], testSteps: 1 }, twoPublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play"], testSteps: 0 } },
+  { reader: "an iPhone", userAgent: IPHONE, viewport: PHONE, onePublic: { title: "boppin for iPhone", stores: ["App Store"] }, twoPublic: { title: "boppin for iPhone", stores: ["App Store"] } },
+  { reader: "an Android phone", userAgent: ANDROID_PHONE, viewport: PHONE, onePublic: { title: "boppin for Android", stores: ["Google Play (test)"] }, twoPublic: { title: "boppin for Android", stores: ["Google Play"] } },
+  { reader: "a computer", userAgent: COMPUTER, viewport: DESKTOP, onePublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play (test)"] }, twoPublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play"] } },
 ];
 
 for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
@@ -160,9 +159,8 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
       await expect(card(page)).toBeVisible();
       await lastUnderSourceCode(page);
       await expect(card(page).getByRole("heading", { level: 2 })).toHaveText(due.title);
-      await expect(card(page).locator("p:not(.test-steps)")).toHaveText("Share a song straight from your music app.");
+      await expect(card(page).locator("p")).toHaveText("Share a song straight from your music app.");
       await expect(storeButtons(page)).toHaveText(due.stores);
-      await expect(testSteps(page)).toHaveCount(due.testSteps);
       expect(await card(page).locator("img.icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       const boxes = await storeButtons(page).evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })));
       expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
@@ -182,20 +180,19 @@ for (const [store, address] of [["App Store", APP_STORE], ["Google Play", GOOGLE
   });
 }
 
-test("on an Android phone, Google Play's test button leads to the Google Group, and the line under it to Play's opt-in page", async ({ openSite }) => {
+test("without a script, the Google Play (test) button is a link named Google Play (test) that leaves to the test's Google Group", async ({ openSite }) => {
   const { page } = await openSite({ script: false, userAgent: ANDROID_PHONE, viewport: PHONE });
-  await expect(storeButtons(page)).toHaveAttribute("href", "https://groups.google.com/g/bopping-test");
-  await expect(testSteps(page)).toHaveText("For the Android test, join the group first, then become a tester on Google Play.");
-  const optIn = testSteps(page).getByRole("link", { name: "become a tester on Google Play", exact: true });
-  await expect(optIn).toHaveAttribute("href", "https://play.google.com/apps/testing/de.boppin");
-  await optIn.click();
-  await expect(page).toHaveURL("https://play.google.com/apps/testing/de.boppin");
+  const button = page.getByRole("link", { name: "Google Play (test)", exact: true });
+  await expect(button).toHaveAttribute("href", "https://groups.google.com/g/bopping-test");
+  await expect(button.locator("svg.leaves")).toHaveCount(1);
+  await button.click();
+  await expect(page).toHaveURL("https://groups.google.com/g/bopping-test");
 });
 
 test("the German page names the phone in German, keeps the stores' names, and sends the App Store button to Apple's German page", async ({ openSite }) => {
   const { page } = await openSite({ userAgent: COMPUTER, viewport: DESKTOP, storeListings: TWO_PUBLIC, locale: "de-DE" });
   await expect(card(page).getByRole("heading", { level: 2 })).toHaveText("boppin für iPhone und Android");
-  await expect(card(page).locator("p:not(.test-steps)")).toHaveText("Teile einen Song direkt aus deiner Musik-App.");
+  await expect(card(page).locator("p")).toHaveText("Teile einen Song direkt aus deiner Musik-App.");
   await expect(storeButtons(page)).toHaveText(["App Store", "Google Play"]);
   await expect(storeButtons(page).first()).toHaveAttribute("href", "https://apps.apple.com/de/app/id6841894901");
 });
