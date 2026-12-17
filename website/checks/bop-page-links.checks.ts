@@ -232,7 +232,7 @@ const setVisibility = (page: Page, state: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"));
   }, state);
 
-// ../libs/bop/cases/auto-open.json: a desktop's background tab keeps its socket, and a link sent to it waits for the person.
+// ../libs/bop/cases/auto-open.json: a desktop's background tab keeps its socket, and a link sent to it shows at once, but its Auto-open waits for the person.
 for (const [backAt, then] of [
   [RULES.autoOpenWithin - 2_000, "auto-open"],
   [RULES.autoOpenWithin + 2_000, "show the bop page"],
