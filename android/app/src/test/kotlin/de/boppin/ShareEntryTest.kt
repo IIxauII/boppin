@@ -198,7 +198,7 @@ class ShareEntryTest {
         runTest {
             val entry = entry()
             entry.share(shared)
-            after(9.9.seconds)
+            after(Wait.GIVE_UP - 100.milliseconds)
             assertEquals(ShareEntry.State.Waiting(takingAWhile = true), entry.state.value)
             after(100.milliseconds)
             assertEquals(ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), entry.state.value)
@@ -210,7 +210,7 @@ class ShareEntryTest {
         runTest {
             val entry = entry()
             entry.share(shared)
-            after(10.seconds)
+            after(Wait.GIVE_UP)
             answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
             after(5.seconds)
             assertEquals(ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), entry.state.value)

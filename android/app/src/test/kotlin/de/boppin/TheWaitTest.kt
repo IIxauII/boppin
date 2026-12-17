@@ -102,7 +102,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(9.9.seconds)
+            after(Wait.GIVE_UP - 100.milliseconds)
             assertEquals(PasteBox.State.Waiting(takingAWhile = true), box.state.value)
             after(100.milliseconds)
             assertEquals(PasteBox.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), box.state.value)
@@ -114,7 +114,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(10.seconds)
+            after(Wait.GIVE_UP)
             answers.single().complete(newSong)
             after(5.seconds)
             assertEquals(PasteBox.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), box.state.value)
@@ -177,7 +177,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(10.seconds)
+            after(Wait.GIVE_UP)
             box.tryAgain()
             after(1.seconds)
             answers.first().complete(newSong)
