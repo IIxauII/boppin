@@ -145,6 +145,9 @@ describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
 
     it.each(cases)("answers a paste of $length code units padded outside ASCII with $then", (one) => expectEnds(one, one.outsideAscii));
 
+    const longer = cases.filter((one) => one.then !== "read");
+    it.each(longer.flatMap((one) => [one, { ...one, length: one.length * 100 }]))("answers a paste of $length code units, every one outside ASCII, with $then", (one) => expectEnds(one, OUTSIDE_ASCII.repeat(one.length)));
+
     it("reads the longest paste with every code unit outside ASCII, as the words they are", async () => {
       expect(await pasteOnce(paster, OUTSIDE_ASCII.repeat(LONGEST_PASTE))).toEqual(refusedAs(paster, paster.refusesWords));
     });
