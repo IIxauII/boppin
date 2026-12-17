@@ -2,7 +2,7 @@ import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/pa
 import { TEXTS, type Language } from "@boppin/texts/website";
 import { html, trusted, type SafeHtml } from "./html";
 import { SUGGESTION_ROWS_ENDPOINT } from "./endpoints";
-import { coverRulesScript } from "./cover-rules";
+import { coverRetryScript, coverRulesScript } from "./cover-rules";
 import { MEASURES, TIMES } from "./look";
 import { suggestionRulesScript } from "./suggestion-rules";
 
@@ -62,6 +62,7 @@ export const SUGGESTIONS_SCRIPT = `// Suggestions as you type (#157): the paste 
 // keeps the rows' markup, and asks.
 ${suggestionRulesScript("suggestionRules", "pasteBoxRules")}
 ${coverRulesScript("suggestionCovers")}
+${coverRetryScript("tryASuggestionCoverAgain", "suggestionCovers")}
 var suggested = suggestionRules.closed("");
 var pending = { timer: 0, call: null, words: null };
 var NOTES = { songSearchFinding: pageSays("note-finding"), songSearchNone: pageSays("note-none"), songSearchShort: pageSays("note-short"), songSearchEmpty: pageSays("note-empty"), songSearchLimit: pageSays("note-limit"), songSearchDown: pageSays("note-down") };
@@ -97,7 +98,6 @@ function setupSuggestions(form) {
 function suggestPanel() { return document.querySelector(".suggest"); }
 function suggestRows() { var panel = suggestPanel(); return panel ? Array.prototype.slice.call(panel.querySelectorAll("[role=option]")) : []; }
 
-// The pause runs again at each keystroke; a call for words no longer asked for is dropped.
 function move(next, keystroke) {
   suggested = next;
   if (!suggested.pausing || keystroke) clearTimeout(pending.timer);
@@ -270,15 +270,27 @@ document.addEventListener("mousedown", function (event) {
   if (event.target.closest && event.target.closest(".suggest")) event.preventDefault();
 });
 
-// A Suggestion's cover is tried once (../libs/bop/cases/covers.json): the drawn record takes the place of one that failed.
+// A failed cover with no try left gives its place to the drawn record's own markup; one still to be tried keeps it.
 document.addEventListener("error", function (event) {
   var cover = event.target;
   if (!cover.matches || !cover.matches(".suggest img.song-cover")) return;
-  var tried = suggestionCovers.failed(suggestionCovers.start("Suggestion", true), performance.now());
-  if (tried.shows !== "the drawn record") return;
-  var drawn = document.createElement("template");
-  drawn.innerHTML = DRAWN_COVER;
-  cover.replaceWith(drawn.content.firstChild);
+  cover.tried = suggestionCovers.failed(cover.tried || suggestionCovers.start("Suggestion", true), performance.now());
+  var drawn = cover.tried.shows === "the drawn record";
+  if (drawn && cover.tried.nextTryAt === null) {
+    var record = document.createElement("template");
+    record.innerHTML = DRAWN_COVER;
+    cover.replaceWith(record.content.firstChild);
+    return;
+  }
+  cover.classList.toggle("drawn", drawn);
+  tryASuggestionCoverAgain(cover.tried, function (again) {
+    cover.tried = again;
+    cover.src = cover.getAttribute("src");
+  });
+}, true);
+document.addEventListener("load", function (event) {
+  var cover = event.target;
+  if (cover.matches && cover.matches(".suggest img.song-cover")) cover.classList.remove("drawn");
 }, true);
 
 document.addEventListener("input", function (event) {

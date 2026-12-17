@@ -3,93 +3,144 @@ import Foundation
 import Synchronization
 import Testing
 
-private struct LiveLinksRuleCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let musicApp: String
-        let shows: String
-        let type: String
-        let url: String
-        let sentAtS: Double?
-        let doneAtS: Double?
-        let shownAtS: Double
-        let away: Away?
-        let asksAtS: Double?
-        let then: String
-        let stopsListeningAtS: Double
-    }
+private struct LiveLinksCase: Decodable {
+    let musicApp: String
+    let shows: String
+    let type: String
+    let url: String
+    let sentAtS: Double?
+    let doneAtS: Double?
+    let shownAtS: Double
+    let away: Away?
+    let asksAtS: Double?
+    let answeredAtS: Double?
+    let then: String
+    let stopsListeningAtS: Double
 
     struct Away: Decodable {
         let leftAtS: Double
         let backAtS: Double
+        let socket: Socket
     }
 
-    let cases: [Case]
-}
-
-/// A bop whose `musicApp` shows what the rule case says, beside Spotify's real link.
-private func bop(where musicApp: String, shows: String) throws -> Bop {
-    var musicApps: [[String: Any]] = [["id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "real": true]]
-    switch shows {
-    case "search link": musicApps.append(["id": musicApp, "name": musicApp, "url": "https://example.com/search?q=rick", "real": false])
-    case "real link": musicApps.append(["id": musicApp, "name": musicApp, "url": "https://example.com/track/1", "real": true])
-    default: break
+    enum Socket: String, Decodable {
+        case closes
+        case staysOpen = "stays open"
     }
-    let bop: [String: Any] = [
-        "id": "Ab3dE9xZ", "shortLink": "https://boppin.de/s/Ab3dE9xZ", "title": "Never Gonna Give You Up", "artist": "Rick Astley",
-        "shown": 5, "musicApps": musicApps,
-    ]
-    return try JSONDecoder().decode(Bop.self, from: JSONSerialization.data(withJSONObject: bop))
 }
 
-private func message(_ json: [String: Any]) throws -> LiveMessage {
-    try #require(LiveMessage(json: JSONSerialization.data(withJSONObject: json)))
+/// What comes in a rule case, in the order taken where two come at once.
+private enum Comes: Int {
+    case stillListening, link, leaving, comingBack, done, stopped
 }
 
-/// Times count from when the bop was asked for, however late the page showed (`shownAtS`): a Claimed link's clock
-/// starts with its read (`ClaimedLinkOpening`). A message sent while the person was away reaches the page only with
-/// what it asks for on coming back.
-@Test func liveLinksFillTheBopPageAsTheRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "bop/cases/live-links.json")
-    let cases = try JSONDecoder().decode(LiveLinksRuleCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
-    #expect(cases.count >= 23)
+/// A Claimed link's Bop page, run on the test's time: its bop is asked for at 0 s and read at `shownAtS`.
+@MainActor @Test(.timeLimit(.minutes(1))) func liveLinksFillTheBopPageAsTheRuleCasesSay() async throws {
+    let cases: [LiveLinksCase] = try Answers.ruleCases("bop/cases/live-links.json")
+    #expect(cases.count >= 31)
     for rule in cases {
-        let before = try bop(where: rule.musicApp, shows: rule.shows)
-        let away = rule.away.map { $0.leftAtS..<$0.backAtS }
-        var events: [(at: Double, message: LiveMessage?)] = []
-        if let sent = rule.sentAtS, away?.contains(sent) != true {
-            let json: [String: Any] = ["type": rule.type, "links": [["id": rule.musicApp, "url": rule.url]]]
-            events.append((sent, LiveMessage(json: try JSONSerialization.data(withJSONObject: json))))
-        }
-        if let done = rule.doneAtS { events.append((done, .done)) }
-        var live = LiveLinks(before)
-        var asked: Double?
-        for event in events.sorted(by: { $0.at < $1.at }) {
-            // A message of a type the page doesn't know reads as none.
-            if let message = event.message { live.receive(message, at: event.at) }
-        }
-        if let back = rule.away?.backAtS, live.asks(onComingBackAt: back) {
-            asked = back
-            // What the bop's read answers then: the link, once sent, stored as real.
-            let stored = rule.sentAtS.map { $0 <= back } ?? false
-            let read = before.musicApps.map { link in
-                stored && link.id == rule.musicApp && !link.real
-                    ? MusicAppLink(id: link.id, name: link.name, url: URL(string: rule.url)!, real: true)
-                    : link
+        let name = "\(rule.type) \(rule.shows), sent at \(String(describing: rule.sentAtS)), done at \(String(describing: rule.doneAtS)), shown at \(rule.shownAtS), away \(String(describing: rule.away))"
+        let time = PageTime()
+        let socket = OpenSocket()
+        let readsAt = Mutex<[Double]>([])
+        let asStored = try bopRead(where: rule.musicApp, shows: rule.shows)
+        let withTheLink = try bopRead(where: rule.musicApp, shows: "real link", url: rule.url)
+        let api = BoppinAPI(base: BuildSettings.boppinDe) { request in
+            let first = readsAt.withLock { reads in
+                reads.append(time.seconds)
+                return reads.count == 1
             }
-            live.caughtUp(with: read, askedAt: back)
+            if let answeredAt = first ? rule.shownAtS : rule.answeredAtS { time.pass(to: answeredAt) }
+            let found = rule.sentAtS.map { $0 <= time.seconds } ?? false
+            return (!first && found ? withTheLink : asStored, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        let name = "\(rule.type) \(rule.shows), sent at \(String(describing: rule.sentAtS)), done at \(String(describing: rule.doneAtS)), away \(String(describing: away))"
-        #expect(asked == rule.asksAtS, "\(name)")
-        #expect(live.stopsListeningAt == rule.stopsListeningAtS, "\(name)")
-        let shown = live.bop.musicApps.first { $0.id == rule.musicApp }
-        switch rule.then {
-        case "real link":
-            #expect(shown == MusicAppLink(id: rule.musicApp, name: rule.musicApp, url: URL(string: rule.url)!, real: true), "\(name)")
-        default:
-            #expect(live.bop == before, "\(name)")
+        let opening = ClaimedLinkOpening(
+            ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+            savedMusicApp: nil,
+            api: api,
+            socket: socket.open,
+            clock: { time.clock() },
+            openMusicApp: { _ in }
+        )
+        await PasteBox(makeBop: { _ in .refused(.noConnection) }).open(opening)
+        let page = try #require(opening.state.bopPage, "\(name)")
+        let before = page.bop
+        let listening = Task { await page.listen() }
+        defer { listening.cancel() }
+        #expect(await eventually { time.waitedFor && socket.opened == 1 }, "\(name): never listened")
+
+        var coming: [(atS: Double, comes: Comes)] = [(rule.stopsListeningAtS - 0.1, .stillListening), (rule.stopsListeningAtS, .stopped)]
+        let missed = rule.away.flatMap { away in rule.sentAtS.map { away.socket == .closes && away.leftAtS..<away.backAtS ~= $0 } } ?? false
+        if let sent = rule.sentAtS, !missed { coming.append((sent, .link)) }
+        if let done = rule.doneAtS { coming.append((done, .done)) }
+        if let away = rule.away {
+            coming.append((away.leftAtS, .leaving))
+            coming.append((away.backAtS, .comingBack))
+        }
+        let real = MusicAppLink(id: rule.musicApp, name: rule.musicApp, url: URL(string: rule.url)!, real: true)
+
+        for next in coming.sorted(by: { ($0.atS, $0.comes.rawValue) < ($1.atS, $1.comes.rawValue) }) {
+            time.pass(to: next.atS)
+            switch next.comes {
+            case .stillListening:
+                #expect(page.listening, "\(name): listens no more at \(next.atS) s")
+            case .link:
+                try socket.send(["type": rule.type, "links": [["id": rule.musicApp, "url": rule.url]]])
+                if rule.then == "real link" {
+                    #expect(await eventually { page.bop.musicApps.contains(real) }, "\(name): not taken")
+                } else {
+                    // Given the time to show, were it taken.
+                    try await Task.sleep(for: .milliseconds(20))
+                }
+            case .leaving:
+                page.wentAway()
+                if rule.away?.socket == .closes { socket.close() }
+            case .comingBack:
+                await page.cameBack()
+                if rule.asksAtS != nil, time.seconds < rule.stopsListeningAtS {
+                    #expect(await eventually { socket.opened == 2 }, "\(name): opened no socket again")
+                }
+            case .done:
+                try socket.send(["type": "done"])
+            case .stopped:
+                #expect(await eventually { !page.listening }, "\(name): still listening at \(next.atS) s")
+            }
+        }
+
+        let asksAt = readsAt.withLock { Array($0.dropFirst()) }
+        #expect(asksAt == (rule.asksAtS.map { [$0] } ?? []), "\(name)")
+        if rule.asksAtS == nil { #expect(socket.opened == 1, "\(name): opened a socket again") }
+        if rule.then == "real link" {
+            #expect(page.bop.musicApps.contains(real), "\(name)")
+        } else {
+            #expect(page.bop == before, "\(name)")
         }
     }
+}
+
+/// The Maker's Bop page, its link pasted a while after the Paste box was made and its bop slow to come.
+@MainActor @Test(.timeLimit(.minutes(1))) func aPastedBopsLiveLinksCountFromThePaste() async throws {
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    let time = PageTime()
+    let box = PasteBox(
+        makeBop: { _ in
+            time.pass(to: 6)
+            return .made(made, looking: true)
+        },
+        clock: { time.clock() }
+    )
+    time.pass(to: 1)
+    await box.pick("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+    let page = LiveBop(try #require(box.state.made), looking: true, api: BoppinAPI(base: BuildSettings.boppinDe), socket: OpenSocket().open, clock: box.askedAt)
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { time.waitedFor })
+    time.pass(to: 1 + Look.Rules.liveLinksFor - 0.1)
+    // Given the time to stop, were its time over.
+    try await Task.sleep(for: .milliseconds(20))
+    #expect(page.listening)
+    time.pass(to: 1 + Look.Rules.liveLinksFor)
+    #expect(await eventually { !page.listening })
 }
 
 @Test func everySavedLiveMessageIsRead() throws {
@@ -155,15 +206,17 @@ private final class FakeSocket: Sendable {
     var open: LiveBop.Socket {
         { request in
             self.state.withLock { $0.requests.append(request) }
-            let messages = AsyncThrowingStream<Data, any Error> { continuation in
-                for message in self.messages { continuation.yield(message) }
-                if self.fails {
-                    continuation.finish(throwing: URLError(.badServerResponse))
-                } else if !self.holdsOpen {
-                    continuation.finish()
-                }
+            let (messages, sender) = AsyncThrowingStream<Data, any Error>.makeStream()
+            for message in self.messages { sender.yield(message) }
+            if self.fails {
+                sender.finish(throwing: URLError(.badServerResponse))
+            } else if !self.holdsOpen {
+                sender.finish()
             }
-            return LiveBop.Connection(messages: messages, close: { self.state.withLock { $0.closed = true } })
+            return LiveBop.Connection(messages: messages, close: {
+                self.state.withLock { $0.closed = true }
+                sender.finish()
+            })
         }
     }
 }
@@ -224,7 +277,7 @@ private func saved(_ name: String) throws -> Data {
         ("https://boppin.de", "wss://boppin.de/api/v1/bops/Ab3dE9xZ/live"),
         ("http://127.0.0.1:8787", "ws://127.0.0.1:8787/api/v1/bops/Ab3dE9xZ/live"),
     ] {
-        let socket = FakeSocket()
+        let socket = FakeSocket([try saved("done")])
         await LiveBop(before, looking: true, api: BoppinAPI(base: URL(string: base)!), socket: socket.open, clock: fakeClock()).listen()
         let request = try #require(socket.requests.first)
         #expect(socket.requests.count == 1)
@@ -256,11 +309,14 @@ private func saved(_ name: String) throws -> Data {
     #expect(page.bop == before)
 }
 
-@MainActor @Test func aSocketThatFailsChangesNothing() async throws {
-    let (page, before) = try await newSongPage(on: FakeSocket(fails: true))
-    await page.listen()
+@MainActor @Test(.timeLimit(.minutes(1))) func aSocketThatFailsChangesNothing() async throws {
+    let socket = FakeSocket(fails: true)
+    let (page, before) = try await newSongPage(on: socket)
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { socket.closed })
     #expect(page.bop == before)
-    #expect(!page.listening)
+    #expect(socket.requests.count == 1)
 }
 
 @MainActor @Test func aPageListensOnce() async throws {
@@ -296,45 +352,31 @@ private func readCounting(_ reads: Reads) throws -> BoppinAPI {
     }
 }
 
-/// iOS may close the socket while boppin is in the background: coming back reads the bop once for what it missed, and
-/// that answer is the page's last change.
-@MainActor @Test func comingBackToAPageStillListeningAsksOnceForTheLinksFoundMeanwhile() async throws {
+/// iOS may close the socket while boppin is in the background, or leave a dead one that has not said so yet.
+@MainActor @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+func eachComingBackToAPageStillListeningAsksOnceAndOpensTheSocketAgain(closed: Bool) async throws {
     let reads = Reads()
     let before = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
     let found = FoundLinks()
-    let page = LiveBop(before, looking: true, api: try readCounting(reads), socket: FakeSocket(fails: true).open, clock: fakeClock(at: 10)) { link, _ in
+    let socket = FakeSocket(holdsOpen: !closed)
+    let page = LiveBop(before, looking: true, api: try readCounting(reads), socket: socket.open, clock: fakeClock(at: 10)) { link, _ in
         found.ids.append(link.id)
     }
-    await page.listen()
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { socket.requests.count == 1 && socket.closed == closed })
     await page.cameBack()
     #expect(reads.made == 0, "asked with no going away")
 
-    page.wentAway()
-    await page.cameBack()
-    #expect(reads.made == 1)
+    for times in 1...2 {
+        page.wentAway()
+        await page.cameBack()
+        #expect(reads.made == times)
+        #expect(await eventually { socket.requests.count == times + 1 }, "opened no socket again")
+    }
     #expect(page.bop.musicApps.first { $0.id == "apple" }?.real == true)
     #expect(found.ids == ["apple"])
-
-    page.wentAway()
-    await page.cameBack()
-    #expect(reads.made == 1, "asked again after the socket had closed")
-}
-
-@MainActor @Test(.timeLimit(.minutes(1))) func aPageWhoseSocketStaysOpenAsksOnEachComingBackAndListensOn() async throws {
-    let reads = Reads()
-    let before = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
-    let socket = FakeSocket(holdsOpen: true)
-    let page = LiveBop(before, looking: true, api: try readCounting(reads), socket: socket.open, clock: fakeClock(at: 10))
-    let listening = Task { await page.listen() }
-    #expect(await eventually { !socket.requests.isEmpty })
-    page.wentAway()
-    await page.cameBack()
-    page.wentAway()
-    await page.cameBack()
-    #expect(reads.made == 2)
     #expect(page.listening)
-    listening.cancel()
-    await listening.value
 }
 
 @MainActor @Test func comingBackToAPageThatStoppedListeningAsksNothing() async throws {

@@ -1,16 +1,12 @@
 import BoppinKit
 import SwiftUI
 
-/// Which of the First-open slides shows, kept with the scene (`FirstOpenSlidesCover`).
-enum FirstOpenSlide: Int {
-    case closed, howToShare, whereLinksOpen
-}
-
 /// The two slides a new person sees once, on first open: how to share, then where boppin links should open.
 struct FirstOpenSlides: View {
     @Binding var slide: FirstOpenSlide
     let done: () -> Void
     @Environment(FirstOpen.self) private var firstOpen
+    @Environment(SavedMusicApp.self) private var saved
     @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
 
     var body: some View {
@@ -22,16 +18,16 @@ struct FirstOpenSlides: View {
                 }
             } else {
                 HowToShareSlide(button: Texts.next) {
-                    if FirstOpen.skipsWhereLinksOpen(list.listed) { done() } else { slide = .whereLinksOpen }
+                    let next = FirstOpen.slideAfterHowToShare(list.listed)
+                    if next == .closed { done() } else { slide = next }
                 }
             }
         }
         // Read while slide 1 is up, so slide 2 usually opens on the list.
-        .task { await list.load() }
+        .task { await list.load(telling: saved) }
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
             if skipped && slide == .whereLinksOpen { done() }
         }
-        .tellsSavedMusicApp(list)
     }
 }
 
@@ -84,7 +80,7 @@ private struct WhereLinksOpenSlide: View {
                             .padding(.trailing, Look.Measures.musicAppPaddingTrailing)
                             .outlined(minHeight: Look.Measures.musicAppRow, radius: Look.Measures.musicAppRadius)
                         }
-                        .foregroundStyle(Look.Colours.fg)
+                        .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
                     }
                 }
             } else {
@@ -198,15 +194,9 @@ private struct FirstOpenSlidesCover: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                if !firstOpen.slidesShown {
-                    firstOpen.slidesOpened()
-                    slide = .howToShare
-                    open = true
-                } else if slide != .closed && Self.restoresSlide {
-                    open = true
-                } else {
-                    slide = .closed
-                }
+                let opensOn = firstOpen.slideOnOpening(kept: Self.restoresSlide ? slide : .closed)
+                slide = opensOn
+                open = opensOn != .closed
             }
             .fullScreenCover(isPresented: $open) {
                 FirstOpenSlides(slide: $slide) {
@@ -241,6 +231,7 @@ struct NextTimeCard: View {
 
     var body: some View {
         if let musicApp = firstOpen.asking {
+            let shape = RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
             let question = Texts.nextTimeQuestion(musicApp.name)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -259,8 +250,8 @@ struct NextTimeCard: View {
                 }
             }
             .padding(16)
-            .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
-            .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.fg))
+            .background { shape.fill(Look.Colours.bg).overlay { PaperGrain.tiles.clipShape(shape) } }
+            .overlay(shape.strokeBorder(Look.Colours.fg))
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
             .accessibilityElement(children: .contain)

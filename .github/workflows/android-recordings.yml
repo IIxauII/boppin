@@ -137,17 +137,9 @@ jobs:
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The stand-in's address reaches BuildConfig (android/gradle.properties), and the Screens run's stillness
-      # stays off, so the record turns and flies. Up to three tries, 90 seconds apart, as in Android Screens.
+      # stays off, so the record turns and flies.
       - name: Build the boppin app and its UI tests
-        working-directory: android
-        run: |
-          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=false; }
-          for try in 1 2; do
-            build && exit 0
-            echo "::warning title=Recordings::Build $try of 3 failed; trying again in 90 seconds"
-            sleep 90
-          done
-          build
+        run: bash tools/android-debug-build.sh Recordings -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=false
 
       # No "not responding" dialog, as in Android Screens. Light, the emulator's own; the animations are each run's.
       - name: Ready the emulator

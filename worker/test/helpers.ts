@@ -1,3 +1,5 @@
+import { expect } from "vitest";
+import { Refusal, REFUSAL_CODES, type RefusalFacts } from "@boppin/paste";
 import { createRouter, type RouterOptions } from "../src/router";
 import type { BopStore } from "../src/bop-store";
 import { log } from "../src/lib/log";
@@ -143,3 +145,25 @@ export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[]
   const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
   return { ctx, kept };
 }
+
+export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] => cases.filter((one) => one.builds.includes("worker"));
+
+/** A case gives its code as a plain string from JSON, so it is checked to be a Refusal code first. */
+export function refusalOf(code: string, values: Partial<Record<string, string>> = {}): Refusal {
+  expect(REFUSAL_CODES).toContain(code);
+  return new Refusal({ code, values } as RefusalFacts);
+}
+
+export function held(prefix: string, routes: Record<string, Recorded | (() => Recorded)> = HEALTHY): FakeFetcher & { release: () => void } {
+  const fake = recordedFetcher(routes);
+  let release: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => (release = resolve));
+  const fetch: Fetcher = async (url, init) => {
+    if (url.startsWith(prefix)) await waiting;
+    return fake.fetch(url, init);
+  };
+  return { fetch, calls: fake.calls, release };
+}
+
+/** Apple is asked only by a paste's look, which keeps running while it is held. */
+export const appleHeld = () => held("https://itunes.apple.com/");

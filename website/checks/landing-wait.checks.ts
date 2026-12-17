@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
+import { RULES, TIMES } from "../src/look";
+import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, holdTheBopPageBack, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
 // hand: what shows and what a screen reader is told at a given moment of it.
@@ -36,6 +37,21 @@ const boppingInSight = (page: Page) =>
         return element.checkVisibility() && box.width > 1 && box.height > 1;
       }).length,
   );
+
+/** A tap on the box, then the box reached by the keyboard, each with typing and Enter after it: whether either gave it the focus. */
+async function triesToType(page: Page) {
+  const typing = async () => {
+    const { focused } = await holds(page);
+    await keys(page, " x");
+    await page.keyboard.press("Enter");
+    return focused;
+  };
+  await page.locator("#url").click();
+  const tapped = await typing();
+  await page.locator("#url").press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  return { tapped, tabbed: await typing() };
+}
 
 const now = (page: Page) => page.evaluate(() => performance.now());
 
@@ -79,13 +95,11 @@ test("during a wait", async ({ openLanding }) => {
       at2: { ...waiting, told: TAKING_A_WHILE },
     });
   });
-  await page.locator("#url").click();
-  await keys(page, " x");
-  await page.keyboard.press("Enter");
+  const focused = await triesToType(page);
   await runOn(page, RECORD_SETTLES - 2000);
   const fast = await rpm(page);
-  await test.step("the record turns 25 times a minute while it waits, and the box takes no typing and no Enter meanwhile", async () => {
-    expect.soft({ idle, fast, box: (await holds(page)).box, submits, panel: await page.locator(".suggest").isHidden() }).toEqual({ idle: [2], fast: [25], box: SPOTIFY_LINK, submits: [SPOTIFY_LINK], panel: true });
+  await test.step("the record turns 25 times a minute while it waits, and the box takes no focus, no typing and no Enter meanwhile", async () => {
+    expect.soft({ idle, fast, focused, box: (await holds(page)).box, submits, panel: await page.locator(".suggest").isHidden() }).toEqual({ idle: [2], fast: [25], focused: { tapped: false, tabbed: false }, box: SPOTIFY_LINK, submits: [SPOTIFY_LINK], panel: true });
   });
   answer.release();
   await expect(page.locator("#error")).toHaveText(REFUSED);
@@ -95,20 +109,22 @@ test("during a wait", async ({ openLanding }) => {
   });
 });
 
-test("the give-up at 10 s", async ({ openLanding, site }) => {
+const GIVES_UP_AT = `${RULES.giveUp / 1000} s`;
+
+test(`the give-up at ${GIVES_UP_AT}`, async ({ openLanding, site }) => {
   // The first post's bop comes only after the give-up; Try again's post gets its bop at once.
   const late = held();
   const { page, posts, loads, problems } = await openLanding({ held: late.until });
   const start = await now(page);
   await paste(page, SPOTIFY_LINK);
-  await runClockTo(page, start + 1 + 9_900);
-  const at9_9 = await holds(page);
-  await runClockTo(page, start + 1 + 10_000);
-  const at10 = await holds(page);
-  await test.step("the wait gives up 10 s in with its refusal and Try again, the paste in the box in full ink", async () => {
-    expect.soft({ at9_9, at10, role: await page.locator("#error").getAttribute("role") }).toEqual({
-      at9_9: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
-      at10: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
+  await runClockTo(page, start + 1 + RULES.giveUp - 100);
+  const justBefore = await holds(page);
+  await runClockTo(page, start + 1 + RULES.giveUp);
+  const atGiveUp = await holds(page);
+  await test.step(`the wait gives up ${GIVES_UP_AT} in with its refusal and Try again, the paste in the box in full ink`, async () => {
+    expect.soft({ justBefore, atGiveUp, role: await page.locator("#error").getAttribute("role") }).toEqual({
+      justBefore: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
+      atGiveUp: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
       role: "alert",
     });
   });
@@ -168,15 +184,31 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
   });
 });
 
-test("a refusal's note fades in over 0.22 s, and shows at once with Reduce Motion, never with the link's row", async ({ openLanding }) => {
+test("a refusal's note fades in, with Reduce Motion too, and never shows with the link's row", async ({ openLanding }) => {
   const fade = async (reducedMotion: "no-preference" | "reduce") => {
     const { page } = await openLanding({ answer: "refused", reducedMotion });
     await paste(page, "https://example.com/x");
     await expect(page.locator("#error")).toHaveText(REFUSED);
-    const note = await page.locator(".error").evaluate((shown) => ({ name: getComputedStyle(shown).animationName, duration: getComputedStyle(shown).animationDuration }));
-    return { ...note, linkRow: await page.locator(".suggest").isVisible() };
+    const fades = await page.locator(".error").evaluate((shown: HTMLElement) => {
+      const { animationName, animationDuration } = getComputedStyle(shown);
+      // Run again, as the note's own may have ended before the check looks.
+      shown.style.animation = "none";
+      void shown.offsetWidth;
+      shown.style.animation = "";
+      const [fade] = shown.getAnimations();
+      if (!fade) return null;
+      const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
+      const changes = (fade.effect as KeyframeEffect).getKeyframes().flatMap(Object.keys).filter((name) => !everyKeyframes.includes(name));
+      fade.pause();
+      fade.currentTime = 0;
+      const first = getComputedStyle(shown).opacity;
+      fade.finish();
+      return { animationName, animationDuration, changes: [...new Set(changes)], from: first, to: getComputedStyle(shown).opacity };
+    });
+    return { fades, linkRow: await page.locator(".suggest").isVisible() };
   };
-  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: { name: "note-in", duration: "0.22s", linkRow: false }, still: { name: "none", duration: "0s", linkRow: false } });
+  const faded = { fades: { animationName: "note-in", animationDuration: `${TIMES.noteFadeIn / 1000}s`, changes: ["opacity"], from: "0", to: "1" }, linkRow: false };
+  expect({ moving: await fade("no-preference"), still: await fade("reduce") }).toEqual({ moving: faded, still: faded });
 });
 
 test("a refused pick leaves the typed words in the box, and Try again asks for the pick again", async ({ openLanding, site }) => {
@@ -230,14 +262,19 @@ test("a page brought back from the browser's cache after it was left during a wa
   expect({ second: posts[1], problems }).toEqual({ second: { by: "script", url: site.SUGGESTED_ROWS[0]!.link }, problems: [] });
 });
 
+test("once the bop came the box stays greyed, and takes no focus and no typing, until the bop page takes its place", async ({ openLanding, site }) => {
+  const { page, submits, problems } = await openLanding();
+  const left = await holdTheBopPageBack(page, site.PAGE);
+  await paste(page, SPOTIFY_LINK);
+  await left.until;
+  const focused = await triesToType(page);
+  const { box, ink, told, note } = await holds(page);
+  expect({ focused, box, ink, told, note, clear: await page.locator(".field .clear").isVisible(), submits, problems }).toEqual({ focused: { tapped: false, tabbed: false }, box: SPOTIFY_LINK, ink: "grey", told: "", note: null, clear: false, submits: [SPOTIFY_LINK], problems: [] });
+});
+
 test("a page brought back from the browser's cache after its bop landed is at rest with an empty box", async ({ openLanding, site }) => {
-  // A navigation answered with 204 commits nothing, so the landing page stays as it was when it left for the bop page.
   const { page, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
-  const left = held();
-  await page.route(`${site.PAGE}*`, async (route) => {
-    left.release();
-    await route.fulfill({ status: 204 });
-  });
+  const left = await holdTheBopPageBack(page, site.PAGE);
   const rest = await recordPlace(page);
   await paste(page, SPOTIFY_LINK);
   await left.until;

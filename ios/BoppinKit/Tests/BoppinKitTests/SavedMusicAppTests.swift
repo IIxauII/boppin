@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// A device's own defaults, as the boppin app's, but apart from every other test's.
-private func freshDefaults() -> UserDefaults {
+func freshDefaults() -> UserDefaults {
     let suite = "boppin-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
     defaults.removePersistentDomain(forName: suite)
@@ -54,32 +54,40 @@ private let tidal = MusicApp(id: "tidal", name: "Tidal")
     #expect(restarted.name == nil)
 }
 
-private struct ListedCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let savedMusicApp: String?
-        let list: [String]?
-        let counts: String?
-    }
-
-    let cases: [Case]
+private struct ListedCase: Decodable {
+    let savedMusicApp: String?
+    let remembered: [String]?
+    let list: [String]?
+    let counts: String?
 }
 
-/// Settings, Auto-open and Next time? all read the Saved music app's `id`, which is the one that counts.
-@MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-listed.json")
-    let cases = try JSONDecoder().decode(ListedCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
-    #expect(cases.count >= 7)
+private func musicApps(_ ids: [String]) -> MusicApps {
+    MusicApps(shown: 5, musicApps: ids.map { MusicApp(id: $0, name: $0) })
+}
+
+/// Settings, Auto-open, Next time? and the Bop page all read the Saved music app's `id`, which is the one that counts. A
+/// launch is a new `SavedMusicApp` over the same defaults, as the boppin app makes it before it opens any link.
+@MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() async throws {
+    let cases: [ListedCase] = try Answers.ruleCases("catalog/cases/saved-music-app-listed.json")
+    #expect(cases.count >= 13)
     for rule in cases {
-        let saved = SavedMusicApp(defaults: freshDefaults())
-        if let id = rule.savedMusicApp { saved.save(MusicApp(id: id, name: id)) }
-        if let list = rule.list {
-            saved.listed(MusicApps(shown: 5, musicApps: list.map { MusicApp(id: $0, name: $0) }))
+        let defaults = freshDefaults()
+        let earlier = SavedMusicApp(defaults: defaults)
+        if let id = rule.savedMusicApp { earlier.save(MusicApp(id: id, name: id)) }
+        if let remembered = rule.remembered {
+            let read = Result<MusicApps, Refusal>.success(musicApps(remembered))
+            await MusicAppsList(read: { read }).load(telling: earlier)
         }
-        let said = "\(rule.savedMusicApp ?? "none") saved, listed \(String(describing: rule.list))"
-        #expect(SavedMusicApp.counts(rule.savedMusicApp, list: rule.list) == rule.counts, "\(said)")
+        let said = "\(rule.savedMusicApp ?? "none") saved, \(String(describing: rule.remembered)) remembered, \(String(describing: rule.list)) read"
+
+        let saved = SavedMusicApp(defaults: defaults)
+        if rule.list == nil { #expect(saved.id == rule.counts, "\(said), before the read fails") }
+        let answer: Result<MusicApps, Refusal> = if let list = rule.list { .success(musicApps(list)) } else { .failure(.noConnection) }
+        await MusicAppsList(read: { answer }).load(telling: saved)
+
         #expect(saved.id == rule.counts, "\(said)")
         #expect(saved.musicApp?.id == rule.counts, "\(said)")
+        #expect(SavedMusicApp(defaults: defaults).id == rule.counts, "\(said), at the next launch")
     }
 }
 
@@ -90,9 +98,23 @@ private struct ListedCases: Decodable {
     saved.listed(MusicApps(shown: 5, musicApps: [tidal]))
     #expect(saved.id == nil)
     #expect(saved.name == nil)
-    #expect(SavedMusicApp(defaults: defaults).id == "deezer")
-    saved.listed(MusicApps(shown: 5, musicApps: [tidal, deezer]))
-    #expect(saved.musicApp == deezer)
+    let restarted = SavedMusicApp(defaults: defaults)
+    restarted.listed(MusicApps(shown: 5, musicApps: [tidal, deezer]))
+    #expect(restarted.musicApp == deezer)
+}
+
+/// The Worker added Tidal after the boppin app last read its list, and a Bop page shows it.
+@MainActor @Test func aMusicAppSavedFromABopPageCountsThoughTheRememberedListIsOlder() {
+    let defaults = freshDefaults()
+    SavedMusicApp(defaults: defaults).listed(MusicApps(shown: 5, musicApps: [deezer]))
+    let saved = SavedMusicApp(defaults: defaults)
+    let firstOpen = FirstOpen(saved: saved, defaults: defaults)
+    firstOpen.opened(tidal)
+    firstOpen.wentAway()
+    firstOpen.cameBack()
+    firstOpen.answer(yes: true)
+    #expect(saved.musicApp == tidal)
+    #expect(SavedMusicApp(defaults: defaults).musicApp == tidal)
 }
 
 /// The boppin app keeps its Saved music app in its standard defaults: whatever the requests carry, it is not there.

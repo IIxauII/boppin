@@ -317,6 +317,7 @@ class SongSearchTest {
                     "typed" -> type(step.getValue("text").jsonPrimitive.content, box)
                     "pasted" -> box.changed(step.getValue("text").jsonPrimitive.content)
                     "the pause" -> advanceTimeBy(PAUSE + 1.milliseconds)
+                    "most of the pause" -> advanceTimeBy(PAUSE * 2 / 3)
                     "songs" -> answered.last().complete(suggestions("words.json"))
                     "no songs" -> answered.last().complete(suggestions("none-found.json"))
                     "no answer" -> answered.last().complete(SuggestionsOutcome.Refused(Refusal.noConnection))

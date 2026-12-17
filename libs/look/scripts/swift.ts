@@ -1,41 +1,31 @@
 // The iOS boppin app's look: ios/BoppinKit/Sources/BoppinKit/Look.swift, in BoppinKit so the Share card has it too.
-import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
-import type { Rgba, Value } from "../src/values.ts";
-import { about, doc, header } from "./common.ts";
+import { valueFor, type Rgba, type Ring, type Value } from "../src/values.ts";
+import { ABOUT, declared, doc, header } from "./common.ts";
 
 export const SWIFT_LOOK = "ios/BoppinKit/Sources/BoppinKit/Look.swift";
 
-/** The name of the paper grain's image set in the app's asset catalog. */
 export const GRAIN_IMAGE_SET = "PaperGrain";
 
-function own(value: Value): number {
-  const number = typeof value.value === "number" ? value.value : value.value.ios;
-  if (typeof number !== "number") throw new Error(`the iOS boppin app has no number for ${value.about}`);
-  return number;
+function typed(value: Value): string {
+  const n = valueFor(value, "ios");
+  switch (value.kind) {
+    case "length":
+    case "text":
+      return `CGFloat = ${n}`;
+    case "count":
+      return `Int = ${n}`;
+    case "time":
+      return `Double = ${n / 1000}`;
+    default:
+      return `Double = ${n}`;
+  }
 }
 
-function constant(name: string, value: Value, indent: string): string[] {
-  const n = own(value);
-  const typed = ((): string => {
-    switch (value.kind) {
-      case "length":
-      case "text":
-        return `CGFloat = ${n}`;
-      case "count":
-        return `Int = ${n}`;
-      case "time":
-        return `Double = ${n / 1000}`;
-      default:
-        return `Double = ${n}`;
-    }
-  })();
-  return [...doc(about(value, "ios"), indent, "///"), `${indent}public static let ${name}: ${typed}`];
-}
+const constants = (entries: Record<string, Value>) => declared(entries, "ios", "        ", "///", (name, value) => `public static let ${name}: ${typed(value)}`);
 
-function constants(entries: Record<string, Value>, indent: string): string[] {
-  return Object.entries(entries).flatMap(([name, value]) => constant(name, value, indent));
-}
+const ring = ({ fadeIn, from, to, fadeOut }: Ring) => `Ring(fadeIn: ${fadeIn}, from: ${from}, to: ${to}, fadeOut: ${fadeOut})`;
 
 const rgba = ({ r, g, b, a }: Rgba) => `(${r}, ${g}, ${b}, ${a})`;
 
@@ -44,8 +34,6 @@ function colour(name: string, about: string, light: Rgba, dark: Rgba): string[] 
 }
 
 export function swiftLook(): string {
-  const ring = (each: { fadeIn: number; from: number; to: number; fadeOut: number }) =>
-    `Ring(fadeIn: ${each.fadeIn}, from: ${each.from}, to: ${each.to}, fadeOut: ${each.fadeOut})`;
   const lines = [
     header("//"),
     "import SwiftUI",
@@ -61,20 +49,41 @@ export function swiftLook(): string {
     "public enum Look {",
     "    /// Sizes in points, text sizes in points at the default text size, shares as fractions.",
     "    public enum Measures {",
-    ...constants(MEASURES, "        "),
+    ...constants(MEASURES),
     "    }",
     "",
     "    /// Times in seconds.",
     "    public enum Times {",
-    ...constants(TIMES, "        "),
+    ...constants(TIMES),
     "    }",
     "",
-    "    /// The numbers the rule cases pin: times in seconds, turns a minute.",
+    "    /// A cubic Bézier from (0, 0) to (1, 1) by two control points: how far a move is at each moment of its time.",
+    "    public struct Curve: Equatable, Sendable {",
+    "        public let x1: Double",
+    "        public let y1: Double",
+    "        public let x2: Double",
+    "        public let y2: Double",
+    "",
+    "        /// A move along the curve in `duration` seconds.",
+    "        public func animation(duration: Double) -> Animation {",
+    "            .timingCurve(x1, y1, x2, y2, duration: duration)",
+    "        }",
+    "    }",
+    "",
+    ...doc(`${ABOUT.curves}.`, "    ", "///"),
+    "    public enum Curves {",
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+      ...doc(about, "        ", "///"),
+      `        public static let ${name} = Curve(x1: ${x1}, y1: ${y1}, x2: ${x2}, y2: ${y2})`,
+    ]),
+    "    }",
+    "",
+    ...doc(ABOUT.rules("seconds"), "    ", "///"),
     "    public enum Rules {",
-    ...constants(RULES, "        "),
+    ...constants(RULES),
     "    }",
     "",
-    "    /// The turning record: fractions of its radius unless a value says otherwise.",
+    ...doc(ABOUT.record, "    ", "///"),
     "    public enum Record {",
     "        /// A ring of the record: plain inside `fadeIn`, whole from `from` to `to`, gone after `fadeOut`. boppin.de",
     "        /// draws the fades; a boppin app draws `from` to `to`.",
@@ -92,30 +101,26 @@ export function swiftLook(): string {
     "            public let opacity: Double",
     "        }",
     "",
-    "        /// Where the grooves show; the vinyl between them is plain.",
+    ...doc(ABOUT.grooveBands, "        ", "///"),
     `        public static let grooveBands: [Ring] = [${RECORD.grooveBands.map(ring).join(", ")}]`,
-    "        /// The ring the sheen shows in.",
+    ...doc(ABOUT.sheenRing, "        ", "///"),
     `        public static let sheenRing = ${ring(RECORD.sheenRing)}`,
-    "        /// The sheen's stops around its turn, clear before the first and after the last.",
+    ...doc(ABOUT.sheenStops, "        ", "///"),
     "        public static let sheenStops: [SheenStop] = [",
     ...RECORD.sheenStops.map((stop) => `            SheenStop(location: ${stop.at}, white: ${stop.grey} / 255, opacity: ${stop.a}),`),
     "        ]",
-    ...constants(RECORD.values, "        "),
+    ...constants(RECORD.values),
     "    }",
     "",
-    "    /// The record drawn where a sleeve has no cover: diameters as shares of the sleeve's side.",
+    ...doc(`${ABOUT.emptySleeve}.`, "    ", "///"),
     "    public enum EmptySleeve {",
-    ...constants(EMPTY_SLEEVE, "        "),
+    ...constants(EMPTY_SLEEVE),
     "    }",
     "",
-    ...doc(
-      `The paper grain behind every screen: the image set ${GRAIN_IMAGE_SET}, a tile the script draws in light and dark, repeated at its size in points.`,
-      "    ",
-      "///",
-    ),
+    ...doc(ABOUT.grain(`the image set ${GRAIN_IMAGE_SET}`, "points"), "    ", "///"),
     "    public enum Grain {",
     `        public static let imageName = "${GRAIN_IMAGE_SET}"`,
-    ...constants(GRAIN.values, "        "),
+    ...constants(GRAIN.values),
     "    }",
     "}",
     "",

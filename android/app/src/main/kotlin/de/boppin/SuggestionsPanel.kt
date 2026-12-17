@@ -72,9 +72,11 @@ fun SuggestionsPanel(panel: PasteBox.Panel, pick: (Suggestion) -> Unit, pickLink
                     val drawn = PasteScreenLayout.drawnUpward(panel.songs)
                     for ((index, song) in drawn.withIndex()) {
                         key(song.link) {
-                            SuggestionRow(onClick = { pick(song) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
-                                // Tried once: the empty sleeve while it loads, the drawn record with none or after a failure.
-                                Sleeve(coverLoad(song.cover, Look.Rules.suggestionCoverTries, ROW_COVER_PIXELS), Modifier.size(Look.Measures.suggestionCover))
+                            val cover = coverLoad(song.cover, CoverTries.Place.Suggestion, ROW_COVER_PIXELS)
+                            // A failed cover isn't picked with its song: the record would try it again for its label.
+                            val picked = if (cover == CoverLoad.Missing) song.copy(cover = null) else song
+                            SuggestionRow(onClick = { pick(picked) }, readingIndex = PasteScreenLayout.readingIndex(index, drawn.size)) {
+                                Sleeve(cover, Modifier.size(Look.Measures.suggestionCover))
                                 RowText(song.title, song.artist, song.album)
                             }
                         }
@@ -143,18 +145,18 @@ private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content
 /** Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read. */
 @Composable
 private fun RowScope.RowText(title: String, artist: String, album: String?) {
-    // boppin.de's line heights: Material's own would make each row taller, and fewer of them fit above the keyboard.
+    // Material's own line heights would make each row taller, and fewer of them fit above the keyboard.
     val muted = Look.Colours.current.muted
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
             title,
             fontSize = Look.Measures.suggestionTitle,
-            lineHeight = 1.3.em,
+            lineHeight = Look.Measures.suggestionTitleLineHeight.em,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = Look.Measures.suggestionTitleTracking.em,
         )
-        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = 1.35.em, color = muted)
-        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = 1.35.em, fontStyle = FontStyle.Italic, color = muted)
+        Text(artist, fontSize = Look.Measures.suggestionArtist, lineHeight = Look.Measures.suggestionArtistLineHeight.em, color = muted)
+        if (album != null) Text(album, fontSize = Look.Measures.suggestionAlbum, lineHeight = Look.Measures.suggestionArtistLineHeight.em, fontStyle = FontStyle.Italic, color = muted)
     }
 }
 
@@ -171,7 +173,7 @@ private fun NoteText(note: PasteBox.Note) {
             Texts.says(note, LocalResources.current),
             color = muted,
             fontSize = Look.Measures.suggestionsNote,
-            lineHeight = 1.4.em,
+            lineHeight = Look.Measures.suggestionsNoteLineHeight.em,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite },
         )

@@ -120,20 +120,22 @@ const noAnswerNote = (page: Page) =>
     return { alone: note.classList.contains("alone"), tryAgain: note.querySelector<HTMLElement>(".try-again")!.innerText.trim(), sentenceSeen: sentence.getBoundingClientRect().height > 1 };
   });
 
-test("a paste without an answer shows Try again alone, posts no plain form, and Try again asks once more", async ({ openLanding }) => {
-  const { page, posts, problems } = await openLanding({ answer: "fail-fetch" });
-  await paste(page, SPOTIFY_LINK);
-  await expect(page.locator(".error .try-again")).toBeVisible();
-  const note = await noAnswerNote(page);
-  await page.click(".error .try-again");
-  await expect.poll(() => posts.length).toBe(2);
-  expect({ note, posts, now: page.url(), problems: problems.filter((problem) => !problem.includes("net::")) }).toEqual({
-    note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
-    posts: [{ by: "script", url: SPOTIFY_LINK }, { by: "script", url: SPOTIFY_LINK }],
-    now: LANDING,
-    problems: [],
+for (const [without, answer] of [["without an answer", "fail-fetch"], ["whose answer can't be read", "error page"]] as const) {
+  test(`a paste ${without} shows Try again alone, posts no plain form, and Try again asks once more`, async ({ openLanding }) => {
+    const { page, posts, problems } = await openLanding({ answer });
+    await paste(page, SPOTIFY_LINK);
+    await expect(page.locator(".error .try-again")).toBeVisible();
+    const note = await noAnswerNote(page);
+    await page.click(".error .try-again");
+    await expect.poll(() => posts.length).toBe(2);
+    expect({ note, posts, now: page.url(), problems: problems.filter((problem) => !problem.includes("net::")) }).toEqual({
+      note: { alone: true, tryAgain: "Try again", sentenceSeen: false },
+      posts: [{ by: "script", url: SPOTIFY_LINK }, { by: "script", url: SPOTIFY_LINK }],
+      now: LANDING,
+      problems: [],
+    });
   });
-});
+}
 
 test("a picked song without an answer shows Try again alone, the words kept in the box, posts no plain form, and Try again asks for the song once more", async ({ openLanding, site }) => {
   const { page, posts } = await openLanding({ answer: "fail-fetch" });

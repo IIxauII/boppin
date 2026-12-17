@@ -29,7 +29,7 @@ export function pasteFailedPage(
 ): Response {
   const state = {
     shows: "paste-failed",
-    // The form body may be up to 8 kB: the box takes no more than the longest paste.
+    // The form body may hold more than the longest paste, which is all the box takes.
     pasted: failure.pasted.slice(0, LONGEST_PASTE),
     error: failure.message(readerLanguage(request.headers.get("Accept-Language"))),
     englishError: failure.message("en"),

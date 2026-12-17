@@ -14,7 +14,6 @@ def warn_owner(line)
   $stdout.puts("::warning::#{line}")
 end
 
-# How long a lane waits before it asks the store again.
 POLL_SECONDS = 15
 
 # The build-number job's rule: one past the highest build number the store has taken, since it refuses one it took

@@ -1,3 +1,5 @@
+import { RULES } from "@boppin/look/rules";
+
 export interface SongRow {
   link: string;
   title: string;
@@ -10,4 +12,4 @@ export interface SongRow {
 export type SuggestRefusal = "limit" | "down";
 
 /** From #143's limits. The landing script holds itself to it too, to save the request. */
-export const SUGGEST_MIN_CHARS = 3;
+export const SUGGEST_MIN_CHARS = RULES.songSearchLetters.value;

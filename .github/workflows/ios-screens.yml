@@ -233,9 +233,9 @@ jobs:
 
       # Safari's first launch on a simulator just booted has taken over a minute, longer than a test waits for it:
       # in the job whose tests leave for it, it is opened here once, on the stand-in's own page, and closed again. The
-      # stand-in's log has the page's request once from curl above, and a second time when Safari has loaded it.
-      # A warm-up only: when the simulator won't open the page, which it has refused with a timeout, or the step
-      # runs out of its minutes, the tests still run. It has taken up to 2 minutes.
+      # stand-in's log has the page's request once from the stand-in action's own curl, and a second time when Safari
+      # has loaded it. A warm-up only: when the simulator won't open the page, which it has refused with a timeout, or
+      # the step runs out of its minutes, the tests still run. It has taken up to 2 minutes.
       - name: Open Safari once
         if: matrix.safari == 'only'
         timeout-minutes: 3

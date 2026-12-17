@@ -20,8 +20,9 @@ struct BopPage: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
 
-    init(bop: Bop, looking: Bool, maker: Bool, landing: Bool = false) {
-        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker, landing: landing)
+    init(bop: Bop, looking: Bool, askedAt: LiveBop.Clock, maker: Bool, landing: Bool = false) {
+        let api = BoppinAPI(base: BuildSettings.main.apiBase)
+        self.init(liveBop: LiveBop(bop, looking: looking, api: api, clock: askedAt), maker: maker, landing: landing)
     }
 
     /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.
@@ -173,7 +174,7 @@ private struct CoverAndRecord: View {
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
             covers?.loadAnew(bop.cover, for: .sleeve)
-            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
+            withAnimation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
                 recordOut = true
             }
         }
@@ -181,7 +182,7 @@ private struct CoverAndRecord: View {
 
     private func tapped() {
         copy(passOn)
-        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.tap)) { spinning.toggle() }
+        withAnimation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.tap)) { spinning.toggle() }
         copies += 1
     }
 }
@@ -251,7 +252,7 @@ private struct MusicAppRow: View {
             .contentShape(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius))
             .overlay(RoundedRectangle(cornerRadius: Look.Measures.musicAppRadius).strokeBorder(Look.Colours.musicAppEdge))
         }
-        .foregroundStyle(Look.Colours.fg)
+        .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
         .accessibilityLabel(link.real ? Texts.openIn(link.name) : Texts.searchIn(link.name))
         // A Link opens through this action, so the tap is seen without taking the link's trait from VoiceOver.
         .environment(\.openURL, OpenURLAction { url in
@@ -268,7 +269,7 @@ private struct MusicAppRow: View {
         Text(link.name).scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
     }
 
-    /// A real link's arrow fades in where its search link's magnifier was, as on boppin.de.
+    /// The magnifier giving way to the real link's arrow is boppin.de's.
     private var arrow: some View {
         ZStack {
             if link.real {
@@ -348,12 +349,11 @@ private struct MoreMusicApps: View {
                         HStack(spacing: -Look.Measures.moreAppsMarkOverlap) {
                             ForEach(links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
-                                    .background(Circle().fill(Look.Colours.bg))
-                                    .padding(Look.Measures.moreAppsMarkRing)
-                                    .background(Circle().fill(Look.Colours.bg))
+                                    // The ring, as boppin.de's shadow is: it takes no room.
+                                    .background(Circle().fill(Look.Colours.bg).padding(-Look.Measures.moreAppsMarkRing))
                             }
                         }
-                        .padding(.leading, 4)
+                        .padding(.leading, Look.Measures.moreAppsStackInset)
                         Text(Texts.moreMusicApps)
                             .scaledFont(size: Look.Measures.moreAppsText, weight: .medium, relativeTo: .body)
                     }
@@ -378,7 +378,7 @@ private struct MoreMusicApps: View {
                     )
                 )
             }
-            .foregroundStyle(Look.Colours.fg)
+            .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
             .accessibilityLabel(Text(Texts.moreMusicApps))
             // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
             .accessibilityValue(Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
@@ -461,7 +461,6 @@ private struct PassOnButtons: View {
     }
 }
 
-/// Where "Copied" shows: over the sleeve's bottom, or above Copy.
 private enum CopiedPlace {
     case overSleeve, aboveCopy
 }

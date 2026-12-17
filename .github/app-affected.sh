@@ -5,10 +5,10 @@
 # decided go to stderr, into the run's log.
 #
 # By path, not by mise's graph (owner's decision, 10 Dec 2026). A library reaches a boppin app two ways: as
-# files a script writes into the app's folder (the texts files, the marks, the icon, the look), which the Checks
-# workflow fails while they are stale, and as the saved answers and rule cases the app's tests read. By the
-# graph, an Android text or an edit to an Android workflow started the iOS jobs too, on the Mac runners every
-# PR's iOS Build waits for.
+# files a script writes into the app's folder (the texts files, the marks, the icon, the look, the boppin link
+# addresses), which the Checks workflow fails while they are stale, and as the saved answers and rule cases the
+# app's tests read. By the graph, an Android text or an edit to an Android workflow started the iOS jobs too, on
+# the Mac runners every PR's iOS Build waits for.
 #
 # Needs only bash and git: the `affected` jobs install nothing.
 set -euo pipefail
@@ -40,8 +40,8 @@ reads=(
 )
 # boppin.de's claim file for the iOS boppin app: a unit test holds the Claimed links rule against it.
 [ "$app" != ios ] || reads+=("^website/public/\.well-known/apple-app-site-association$")
-# What runs its UI tests in Screens and Devices, and a failed one once more.
-[ "$app" != android ] || reads+=("^tools/(android-ui-tests|second-try|ui-test-failures)\.ts$")
+# What builds its UI tests, and what runs them in Screens and Devices, a failed one once more.
+[ "$app" != android ] || reads+=("^tools/(android-debug-build\.sh|gradle-again-seconds\.txt|(android-ui-tests|second-try|ui-test-failures)\.ts)$")
 
 # Without rename detection, which lists a moved file under its new path alone: one moved out of the app's
 # folder would decide nothing.

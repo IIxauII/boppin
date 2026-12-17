@@ -1,4 +1,4 @@
-// Written by ../libs/look/scripts/write.ts from ../libs/look/src/look.ts: change the look there and run
+// Written by libs/look/scripts/write.ts from libs/look/src/look.ts: change the look there and run
 // `mise run //libs/look:write`, never here. `mise run check` fails while this file is stale.
 
 /**
@@ -27,6 +27,7 @@ export const COLOURS = {
     pasteBoxEdge: "rgba(0,0,0,0.12)",
     pasteBoxFocusedEdge: "#000000",
     pasteBoxFill: "#f5f5f5",
+    clearGlyph: "#5c5c5c",
     suggestionsEdge: "rgba(0,0,0,0.28)",
     highlightedRow: "rgba(0,0,0,0.08)",
     pressedRow: "rgba(0,0,0,0.08)",
@@ -65,6 +66,7 @@ export const COLOURS = {
     pasteBoxEdge: "rgba(255,255,255,0.14)",
     pasteBoxFocusedEdge: "#ffffff",
     pasteBoxFill: "#0f0f0f",
+    clearGlyph: "#9a9a9a",
     suggestionsEdge: "rgba(255,255,255,0.32)",
     highlightedRow: "rgba(255,255,255,0.11)",
     pressedRow: "rgba(255,255,255,0.11)",
@@ -85,8 +87,8 @@ export const COLOURS = {
 } as const;
 
 export const COLOUR_PROPERTIES = {
-  light: "--bg:#ffffff;--fg:#000000;--muted:#5c5c5c;--line:rgba(0,0,0,0.12);--line-strong:rgba(0,0,0,0.28);--fill:rgba(0,0,0,0.04);--fill-strong:rgba(0,0,0,0.08);--sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.07);--rim:transparent;--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#f5f5f5;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--bg);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
-  dark: "--bg:#000000;--fg:#ffffff;--muted:#9a9a9a;--line:rgba(255,255,255,0.14);--line-strong:rgba(255,255,255,0.32);--fill:rgba(255,255,255,0.06);--fill-strong:rgba(255,255,255,0.11);--sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.08);--rim:rgba(255,255,255,0.2);--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#0f0f0f;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--sleeve);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
+  light: "--bg:#ffffff;--fg:#000000;--muted:#5c5c5c;--line:rgba(0,0,0,0.12);--line-strong:rgba(0,0,0,0.28);--fill:rgba(0,0,0,0.04);--fill-strong:rgba(0,0,0,0.08);--sleeve:#f2f2f2;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.07);--rim:transparent;--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#f5f5f5;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--clear-glyph:var(--muted);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--bg);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
+  dark: "--bg:#000000;--fg:#ffffff;--muted:#9a9a9a;--line:rgba(255,255,255,0.14);--line-strong:rgba(255,255,255,0.32);--fill:rgba(255,255,255,0.06);--fill-strong:rgba(255,255,255,0.11);--sleeve:#161616;--vinyl:#0b0b0b;--groove:rgba(255,255,255,0.08);--rim:rgba(255,255,255,0.2);--label:#ffffff;--label-ink:#0b0b0b;--dust:#ffffff;--scrim:rgba(0,0,0,0.25);--shadow:rgba(0,0,0,0.2);--fill-solid:#0f0f0f;--paste-box-edge:var(--line);--paste-box-focused-edge:var(--fg);--paste-box-fill:var(--fill-solid);--clear-glyph:var(--muted);--suggestions-edge:var(--line-strong);--highlighted-row:var(--fill-strong);--pressed-row:var(--fill-strong);--cover-sleeve:var(--sleeve);--refusal-note-edge:var(--fg);--try-again-edge:var(--line-strong);--meta-rule:var(--line);--round-button-edge:var(--line-strong);--music-app-edge:var(--line-strong);--unknown-mark:var(--fill-strong);--share-card-ground:var(--sleeve);--share-card-close:var(--fill-strong);--share-card-close-edge:var(--line-strong);--empty-sleeve-ground:var(--sleeve);--empty-sleeve-record:var(--vinyl);--empty-sleeve-label:var(--label)",
 } as const;
 
 /** Sizes in CSS pixels, shares as fractions. A string is CSS, where boppin.de's size scales with the window. */
@@ -107,6 +109,18 @@ export const MEASURES = {
   pasteBoxEdge: 1,
   /** The Paste box's text. */
   pasteBoxText: 17,
+  /**
+   * The clear button's touch area, around its cross. Differs on purpose: Apple asks for 44 pt to touch. Android's
+   * accessibility checks in its Screens run ask for 48 dp to touch. Elsewhere: the iOS boppin app 44 pt, the Android
+   * boppin app 48 dp.
+   */
+  clearButton: 40,
+  /** The square the clear button's cross is drawn in. */
+  clearGlyph: 18,
+  /** From that square's edges to the ends of the cross's strokes. */
+  clearGlyphInset: 4.5,
+  /** The cross's strokes, their ends round. */
+  clearGlyphStroke: 1.8,
   /** From the Paste box's leading edge to its text. */
   pasteBoxTextInset: 14,
   /** From the bottom of the safe area to the Paste box at rest. */
@@ -149,6 +163,10 @@ export const MEASURES = {
    * window; the boppin apps' sizes are fixed. Elsewhere: the iOS boppin app 220 pt, the Android boppin app 220 dp.
    */
   wordmarkAtRest: "calc(3.03*clamp(64px,19vw,112px))",
+  /** The wordmark's width in ems of its letters, as it is drawn. */
+  wordmarkEms: 3.03,
+  /** The wordmark's height in ems of its letters, as it is drawn. */
+  wordmarkHeightEms: 0.988,
   /**
    * Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title, record
    * and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top margin, a share
@@ -181,16 +199,24 @@ export const MEASURES = {
   suggestionTitle: 16,
   /** A Suggestion's title's letter spacing, a share of its size. */
   suggestionTitleTracking: -0.01,
+  /** A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own. */
+  suggestionTitleLineHeight: 1.3,
   /** A Suggestion's artist. */
   suggestionArtist: 14,
   /** A Suggestion's album, italic. */
   suggestionAlbum: 13,
+  /**
+   * A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's own.
+   */
+  suggestionArtistLineHeight: 1.35,
   /** Above and below the Suggestions' note. */
   suggestionsNotePaddingVertical: 16,
   /** Beside the Suggestions' note. */
   suggestionsNotePaddingHorizontal: 10,
   /** The Suggestions' note. */
   suggestionsNote: 15,
+  /** The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own. */
+  suggestionsNoteLineHeight: 1.4,
   /** The Suggestions' spinner. */
   spinner: 14,
   /** The Suggestions' spinner's stroke. */
@@ -324,11 +350,16 @@ export const MEASURES = {
   moreAppsText: 16,
   /** Between More apps' marks and its words. */
   moreAppsGap: 12,
+  /**
+   * Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music apps'
+   * marks.
+   */
+  moreAppsStackInset: 0,
   /** Each mark in More apps' stack. */
   moreAppsMark: 22,
-  /** How far each mark in the stack overlaps the one before. */
+  /** How far each mark in the stack overlaps the one before, their rings left out. */
   moreAppsMarkOverlap: 6,
-  /** The ring of the page's colour around each mark in the stack. */
+  /** The ring of the page's colour around each mark in the stack. It takes no room. */
   moreAppsMarkRing: 2,
   /** How many more apps. */
   moreAppsCount: 14,
@@ -409,14 +440,14 @@ export const TIMES = {
   /** The record rising to the wait, and going back after a refusal. */
   rise: 650,
   /**
-   * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: boppin.de
-   * turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move. Elsewhere: the iOS
-   * boppin app 150 ms, the Android boppin app 150 ms.
+   * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With Reduce
+   * Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move. Elsewhere:
+   * the iOS boppin app 150 ms, the Android boppin app 150 ms.
    */
   reduceMotionFade: 0,
   /** The wordmark moving between its rest and the top row. */
   wordmarkMove: 450,
-  /** A refusal's note fading in; not with Reduce Motion. */
+  /** A refusal's note fading in, with Reduce Motion too: a fade moves nothing. */
   noteFadeIn: 220,
   /** Before a refusal's note fades in after a Claimed link's screen. */
   noteAfterClaimedLink: 250,
@@ -443,12 +474,23 @@ export const TIMES = {
   realLinkFade: 300,
   /** After the last letter typed, before the Suggestions are asked for. */
   suggestionsPause: 300,
+  /**
+   * How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the
+   * boppin apps alone.
+   */
+  secondShareSheetCover: 600,
   /** How long Copied shows. */
   copied: 1600,
   /** Copied rising as it shows. */
   copiedIn: 200,
   /** More apps' chevron turning. */
   moreAppsChevron: 200,
+} as const;
+
+/** The curves the moves follow, as CSS reads them. */
+export const CURVES = {
+  /** How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place. */
+  move: "cubic-bezier(0.2,0.8,0.2,1)",
 } as const;
 
 /** The numbers the rule cases pin: times in milliseconds, turns a minute. */
@@ -490,6 +532,11 @@ export const RULES = {
    * (`libs/paste/cases/longest-paste.json`).
    */
   longestPaste: 2048,
+  /**
+   * How many letters a Song search needs, in Unicode code points counted after trimming
+   * (`libs/paste/cases/song-search-letters.json`).
+   */
+  songSearchLetters: 3,
 } as const;
 
 /** The turning record: fractions of its radius unless a value says otherwise. */
@@ -554,8 +601,10 @@ export const RECORD = {
   speckOpacityRange: 0.22,
   /** A speck's radius at least. */
   speckRadius: 0.3,
-  /** Up to this much more, by the fifth power of a random number. */
+  /** Up to this much more, by a random number to speckRadiusPower. */
   speckRadiusRange: 0.7,
+  /** The power of that random number: the higher, the fewer specks are large. */
+  speckRadiusPower: 5,
   /** The scratch's opacity. */
   scratchOpacity: 0.12,
   /** The scratch's line. */
@@ -591,7 +640,7 @@ export const EMPTY_SLEEVE = {
 
 /**
  * The paper grain: an feTurbulence tile. Each pixel is the ink at an opacity of strength × the noise's red − strength /
- * 3.
+ * offsetDivisor.
  */
 export const GRAIN = {
   ink: { light: "#000000", dark: "#ffffff" },
@@ -605,4 +654,6 @@ export const GRAIN = {
   lightStrength: 0.2,
   /** The grain's strength in dark. */
   darkStrength: 0.16,
+  /** The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones clear. */
+  offsetDivisor: 3,
 } as const;

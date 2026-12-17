@@ -30,6 +30,8 @@ on:
       - android/app/src/androidTest/kotlin/de/boppin/Claims.kt
       - android/app/src/androidTest/kotlin/de/boppin/StandInApps.kt
       - android/app/src/androidTest/kotlin/de/boppin/Capture.kt
+      - tools/android-debug-build.sh
+      - tools/gradle-again-seconds.txt
       - .github/workflows/android-live.yml
       - .github/actions/name-commit/action.yml
       - .github/actions/save-to-run/action.yml
@@ -116,18 +118,9 @@ jobs:
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The debug build a person would get, no Screens run's: its cover is the real one and the record turns. Only the
-      # site it talks to is passed (android/gradle.properties). Up to three tries, 90 seconds apart, as in Android
-      # Devices: a run on main reads no PR's Gradle cache.
+      # site it talks to is passed (android/gradle.properties).
       - name: Build the boppin app and its UI tests
-        working-directory: android
-        run: |
-          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$BASE"; }
-          for try in 1 2; do
-            build && exit 0
-            echo "::warning title=Live test::Build $try of 3 failed; trying again in 90 seconds"
-            sleep 90
-          done
-          build
+        run: bash tools/android-debug-build.sh "Live test" -Pboppin.apiBase="$BASE"
 
       # No animation and no "not responding" dialog, as in Android Devices.
       - name: Ready the emulator

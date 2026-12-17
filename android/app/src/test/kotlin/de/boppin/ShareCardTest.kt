@@ -1,6 +1,5 @@
 package de.boppin
 
-import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -129,13 +129,27 @@ class ShareCardTest {
         assertEquals(1, closed)
     }
 
-    /** Until the Second share sheet takes the card's place, the record stays, its words gone with the wait. */
+    /** The Second share sheet may still wait for the cover: nothing of boppin's shows until it opens. */
     @Test
     fun aHandOverEndsTheWaitsWords() {
         show(ShareEntry.State.Waiting(takingAWhile = true))
-        state = ShareEntry.State.HandOver(Intent())
+        state = ShareEntry.State.HandOver(CompletableDeferred())
         compose.waitForIdle()
-        compose.onNodeWithTag("record").assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+        compose.onNodeWithTag("record").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close").assertDoesNotExist()
         compose.onAllNodes(anyText).assertCountEquals(0)
+    }
+
+    @Test
+    fun aHandOverTakesTheCardAwayAtOnce() {
+        show(ShareEntry.State.Waiting(takingAWhile = false))
+        compose.onNodeWithTag("record").assertExists()
+        compose.mainClock.autoAdvance = false
+        state = ShareEntry.State.HandOver(CompletableDeferred())
+        compose.mainClock.advanceTimeByFrame()
+        // The test's dispatcher brings the new state only now, for the next frame.
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithTag("record").assertDoesNotExist()
     }
 }

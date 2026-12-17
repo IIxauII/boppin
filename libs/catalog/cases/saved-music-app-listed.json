@@ -1,12 +1,18 @@
 {
-  "rule": "A Saved music app counts only while the Worker's list of music apps holds it: one the list no longer holds counts as Ask each time, in Settings, for Auto-open and for Next time?, and stays stored, so it counts again once the list holds it again. A list that couldn't be read changes nothing. `list` is the Worker's list by ids, or null where it couldn't be read; `counts` is the Saved music app that counts, null for Ask each time. `builds` names the builds that follow a case.",
+  "rule": "A Saved music app counts only while the Worker's list of music apps holds it: one the list no longer holds counts as Ask each time, in Settings, for Auto-open, for Next time? and on the Bop page, and stays stored, so it counts again once the list holds it again. A list that couldn't be read changes nothing; an empty one that was read counts as read. A boppin app remembers the last list it read across launches, so a fresh start counts by it at once, before any list is read. Saving a music app from a Bop page puts it on the remembered list: the Worker listed it there, though that list was read before. boppin.de's list is the Catalog itself, always at hand, so it remembers none; its cookie loses a Saved music app the Catalog no longer holds once boppin.de asks its own question, which the same cookie remembers. `remembered` is the list read last in an earlier launch, by ids, null where none was; `list` is the one read in this launch, null where it couldn't be read; `counts` is the Saved music app that counts, null for Ask each time. `builds` names the builds that follow a case.",
   "cases": [
-    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": ["spotify", "deezer", "apple"], "counts": "deezer" },
-    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": ["spotify", "apple"], "counts": null },
-    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": null, "counts": "deezer" },
-    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "list": [], "counts": null },
-    { "builds": ["ios", "android"], "savedMusicApp": null, "list": ["spotify", "deezer"], "counts": null },
-    { "builds": ["ios", "android"], "savedMusicApp": null, "list": null, "counts": null },
-    { "builds": ["ios", "android"], "savedMusicApp": "a-new-music-app", "list": ["spotify", "a-new-music-app"], "counts": "a-new-music-app" }
+    { "builds": ["website", "ios", "android"], "savedMusicApp": "deezer", "remembered": null, "list": ["spotify", "deezer", "apple"], "counts": "deezer" },
+    { "builds": ["website", "ios", "android"], "savedMusicApp": "a-gone-music-app", "remembered": null, "list": ["spotify", "deezer", "apple"], "counts": null },
+    { "builds": ["website", "ios", "android"], "savedMusicApp": null, "remembered": null, "list": ["spotify", "deezer"], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": null, "list": ["spotify", "apple"], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": null, "list": null, "counts": "deezer" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": null, "list": [], "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": null, "remembered": null, "list": null, "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "a-new-music-app", "remembered": null, "list": ["spotify", "a-new-music-app"], "counts": "a-new-music-app" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": ["spotify", "apple"], "list": null, "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": ["spotify", "deezer"], "list": null, "counts": "deezer" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": [], "list": null, "counts": null },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": ["spotify", "apple"], "list": ["spotify", "deezer", "apple"], "counts": "deezer" },
+    { "builds": ["ios", "android"], "savedMusicApp": "deezer", "remembered": ["spotify", "deezer"], "list": ["spotify", "apple"], "counts": null }
   ]
 }

@@ -102,7 +102,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(9.9.seconds)
+            after(Wait.GIVE_UP - 100.milliseconds)
             assertEquals(PasteBox.State.Waiting(takingAWhile = true), box.state.value)
             after(100.milliseconds)
             assertEquals(PasteBox.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), box.state.value)
@@ -114,7 +114,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(10.seconds)
+            after(Wait.GIVE_UP)
             answers.single().complete(newSong)
             after(5.seconds)
             assertEquals(PasteBox.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), box.state.value)
@@ -177,7 +177,7 @@ class TheWaitTest {
         runTest {
             val box = pasteBox()
             box.changed(LINK)
-            after(10.seconds)
+            after(Wait.GIVE_UP)
             box.tryAgain()
             after(1.seconds)
             answers.first().complete(newSong)
@@ -217,7 +217,7 @@ class TheWaitTest {
                 box.state.collect { state ->
                     when (state) {
                         is PasteBox.State.Waiting -> told += said.getValue(state.says)
-                        is PasteBox.State.Refused -> told += told(state.refusal)
+                        is PasteBox.State.Refused -> told += RuleCases.told(state.refusal)
                         else -> {}
                     }
                 }
@@ -265,8 +265,9 @@ class TheWaitTest {
             val state = box.state.value
             val waiting = state is PasteBox.State.Waiting
             val named = mapOf(LINK to "the paste", NEWER_LINK to "the newer paste", WORDS to "the typed words", pick to "the pick", "read ${CLAIMED.id}" to "the Claimed link")
-            val landed = state is PasteBox.State.Made
-            val held = if (landed) null else box.text.ifEmpty { "nothing" }.let { named[it] ?: it }
+            // The Receiver's Bop page comes over the Claimed link's screen, which covers the first one.
+            val covered = (state as? PasteBox.State.Made)?.maker == false
+            val text = if (covered) null else box.text.ifEmpty { "nothing" }.let { named[it] ?: it }
             val actual =
                 JsonObject(
                     mapOf(
@@ -279,11 +280,12 @@ class TheWaitTest {
                                     is PasteBox.State.Made -> "landed"
                                 },
                             ),
-                        "box" to text(held),
-                        "ink" to text(if (held == null || held == "nothing") null else if (waiting) "grey" else "full"),
-                        "clearButton" to (if (landed) JsonNull else JsonPrimitive(PasteBoxRules.showsClearButton(box.text, held = waiting))),
+                        "box" to text(text),
+                        "ink" to text(if (text == null || text == "nothing") null else if (state.holdsBox) "grey" else "full"),
+                        "clearButton" to (if (covered) JsonNull else JsonPrimitive(PasteBoxRules.showsClearButton(box.text, held = state.holdsBox))),
+                        "pickedLabel" to (if (covered) JsonNull else JsonPrimitive(song != null && RecordGoal.of(state).label == checkNotNull(song.cover))),
                         "asksFor" to text(if (waiting) named[pasted.last()] ?: pasted.last() else null),
-                        "note" to text((state as? PasteBox.State.Refused)?.let { note(it.refusal) }),
+                        "note" to text((state as? PasteBox.State.Refused)?.let { RuleCases.note(it.refusal) }),
                         "tryAgain" to JsonPrimitive(box.canTryAgain),
                         "told" to JsonArray(told.map(::JsonPrimitive)),
                         "turnsPerMinute" to JsonPrimitive(Turntable.turnsPerMinute(waiting = waiting, tapped = tapped).toInt()),
@@ -303,15 +305,4 @@ class TheWaitTest {
         )
 
     private fun text(value: String?): JsonElement = value?.let(::JsonPrimitive) ?: JsonNull
-
-    /** The cases name the give-up's message, and any other refusal's as "the reason"; no answer has none. */
-    private fun note(refusal: Refusal): String? =
-        when {
-            refusal.isNoAnswer -> null
-            refusal.code == "musicAppNotAnswering" -> "musicAppNotAnswering"
-            else -> "the reason"
-        }
-
-    /** What a screen reader is told as a wait ends without a bop: the note, or Try again where it shows alone. */
-    private fun told(refusal: Refusal): String = note(refusal) ?: "tryAgain"
 }

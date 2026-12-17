@@ -1,4 +1,8 @@
-import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
+import type { Page } from "@playwright/test";
+import suggestionsCases from "@boppin/paste/cases/suggestions.json" with { type: "json" };
+import { TEXTS } from "@boppin/texts/website";
+import { RULES, TIMES } from "../src/look";
+import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, REFUSED, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
 const KEEP_TYPING = "Keep typing: a song search needs 3 letters.";
 const NO_OPTION = { options: 0, expanded: "false", active: null };
@@ -180,16 +184,23 @@ test("Escape closes the suggestions, an arrow key opens them again, and leaving 
   expect({ closed, reopened, blurred: await page.locator(".suggest").isVisible(), submits }).toEqual({ closed: true, reopened: true, blurred: true, submits: [] });
 });
 
-test("the clear button empties the box and closes the Suggestions", async ({ openLanding }) => {
-  const { page, suggests } = await openLanding();
+test("the clear button empties the box and closes the Suggestions, and hides during a wait", async ({ openLanding }) => {
+  const answer = held();
+  const { page, suggests } = await openLanding({ held: answer.until, answer: "refused" });
+  const clear = () => page.locator(".field .clear").isVisible();
   await typeUntilSuggested(page, "blinding lig");
-  const before = await page.locator(".field .clear").isVisible();
+  const before = await clear();
   await page.click(".field .clear");
   await page.clock.runFor(500);
-  expect({ before, box: await page.inputValue("#url"), open: await page.locator(".suggest").isVisible(), after: await page.locator(".field .clear").isVisible(), suggests }).toEqual({ before: true, box: "", open: false, after: false, suggests: ["blinding lig"] });
+  const cleared = { box: await page.inputValue("#url"), open: await page.locator(".suggest").isVisible(), after: await clear() };
+  await paste(page, SPOTIFY_LINK);
+  const waiting = await clear();
+  answer.release();
+  await expect(page.locator("#error")).toHaveText(REFUSED);
+  expect({ before, cleared, waiting, refused: await clear(), suggests }).toEqual({ before: true, cleared: { box: "", open: false, after: false }, waiting: false, refused: true, suggests: ["blinding lig"] });
 });
 
-test("a Suggestion's cover is tried once: one that fails, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
+test("a Suggestion's cover is tried as often as its rule says: one that fails each try, or none, shows the drawn record, and one that loads shows", async ({ openLanding, site }) => {
   const FAILS = "https://e-cdns-images.dzcdn.net/images/cover/fails/250x250-000000-80-0-0.jpg";
   const LOADS = "https://e-cdns-images.dzcdn.net/images/cover/loads/250x250-000000-80-0-0.jpg";
   const rows = site.SUGGESTED_ROWS.map((row, index) => ({ ...row, cover: index === 0 ? FAILS : index === 1 ? LOADS : null }));
@@ -205,8 +216,23 @@ test("a Suggestion's cover is tried once: one that fails, or none, shows the dra
       }),
     );
   await expect.poll(covers).toEqual(["drawn", "the cover", "drawn", "drawn", "drawn"]);
-  await page.clock.runFor(5000);
-  expect({ tries: fails.tries, covers: await covers() }).toEqual({ tries: 1, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
+  await page.clock.runFor(RULES.sleeveCoverApart * RULES.suggestionCoverTries + 1_000);
+  await expect.poll(async () => ({ tries: fails.tries, covers: await covers() })).toEqual({ tries: RULES.suggestionCoverTries, covers: ["drawn", "the cover", "drawn", "drawn", "drawn"] });
+});
+
+test("white space added while a song search is unanswered asks nothing more, and keeps its note and then its rows", async ({ openLanding, site }) => {
+  const answer = held();
+  const { page, suggests } = await openLanding({ suggest: () => ({ rows: site.SUGGESTED_ROWS, delay: answer.until }) });
+  await type(page, "blinding");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => suggests.length).toBe(1);
+  await keys(page, " ");
+  await pause(page);
+  await runOn(page, 500);
+  const finding = await shownNote(page);
+  answer.release();
+  await rowsShow(page);
+  expect({ finding, rows: (await shownRows(page)).length, box: await page.inputValue("#url"), suggests }).toEqual({ finding: FINDING, rows: 5, box: "blinding ", suggests: ["blinding"] });
 });
 
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {
@@ -314,6 +340,58 @@ test(`on ${DESKTOP_WITH_A_MOUSE.name}, in a window too short for the rows under 
   await page.keyboard.press("ArrowUp");
   expect(await page.locator(".suggest [role=option]:last-child").evaluate((row) => Math.round(row.getBoundingClientRect().bottom))).toBeLessThanOrEqual(height);
 });
+
+type SuggestionsCase = { builds: string[]; then: { comes: string; text?: string }[]; shows: string; box: string; asked: string[] };
+
+/** What the Suggestions show, by the names suggestions.json gives it. */
+const suggestionsShow = (page: Page) =>
+  page.evaluate((says) => {
+    const panel = document.querySelector<HTMLElement>(".suggest")!;
+    if (panel.hidden) return "nothing";
+    const linkRow = panel.querySelector("#suggest-link .song-title")?.textContent;
+    if (linkRow) return says.rows[linkRow] ?? linkRow;
+    if (panel.querySelector("[role=option]")) return "songs";
+    const note = panel.querySelector(".note:not([hidden])")?.textContent ?? "";
+    return says.notes[note] ?? note;
+  }, { rows: { [TEXTS.en.songSearchLinkRow]: "link row", [TEXTS.en.songSearchIsrcRow]: "isrc row" }, notes: { [TEXTS.en.songSearchNone]: "songSearchNone" } });
+
+/** Types on to `text`, or takes back what the box holds more. */
+async function typeTo(page: Page, text: string) {
+  const holds = await page.inputValue("#url");
+  if (text.startsWith(holds)) return type(page, text.slice(holds.length));
+  for (let left = holds.length; left > text.length; left--) {
+    await page.keyboard.press("Backspace");
+    await page.clock.runFor(60);
+  }
+}
+
+// What suggestionRules has no say in, the page alone does: it could close the Suggestions as the box loses the focus, and
+// its timer is the pause. suggestions.json's entries for both run here.
+for (const [rule, step] of [
+  ["losing the focus keeps the Suggestions", "losing the focus"],
+  ["white space typed during the typing pause starts the pause again", "most of the pause"],
+] as const) {
+  for (const { then, shows, box, asked } of (suggestionsCases.cases as SuggestionsCase[]).filter(({ builds, then }) => builds.includes("website") && then.some(({ comes }) => comes === step))) {
+    test(`${rule}: ${then.map(({ comes, text }) => (text === undefined ? comes : `${comes} ${JSON.stringify(text)}`)).join(", ")} → shows ${shows}`, async ({ openLanding, site }) => {
+      const answer = held();
+      const { page, suggests } = await openLanding({ suggest: () => ({ rows: then.some(({ comes }) => comes === "songs") ? site.SUGGESTED_ROWS : [], delay: answer.until }) });
+      for (const { comes, text } of then) {
+        if (comes === "typed") await typeTo(page, text!);
+        else if (comes === "the pause") await pause(page);
+        else if (comes === "most of the pause") await runOn(page, (TIMES.suggestionsPause * 2) / 3);
+        else if (comes === "songs" || comes === "no songs") {
+          answer.release();
+          await expect.poll(() => suggestionsShow(page)).toBe(comes === "songs" ? "songs" : "songSearchNone");
+        } else if (comes === "losing the focus") {
+          await page.evaluate(() => document.getElementById("url")!.blur());
+          await runOn(page, 500);
+        } else if (comes === "getting the focus") await page.focus("#url");
+        else throw new Error(`no step ${comes}`);
+      }
+      await expect.poll(async () => ({ shows: await suggestionsShow(page), box: await page.inputValue("#url"), asked: suggests })).toEqual({ shows, box, asked });
+    });
+  }
+}
 
 test("without the script there is no combobox and no suggestion call, and Enter submits the words", async ({ openLanding }) => {
   const { page, submits, suggests } = await openLanding({ script: false });

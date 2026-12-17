@@ -41,7 +41,7 @@ struct BoppinApp: App {
     private static func savedMusicAppAtLaunch() -> SavedMusicApp {
         let saved = SavedMusicApp()
         if BuildSettings.main.screensRun, ProcessInfo.processInfo.environment["BOPPIN_KEEPS_SAVED_MUSIC_APP"] != "YES" {
-            saved.clear()
+            saved.reset()
         }
         return saved
     }

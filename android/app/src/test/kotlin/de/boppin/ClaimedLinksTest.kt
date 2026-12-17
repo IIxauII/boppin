@@ -4,8 +4,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,9 +45,7 @@ class ClaimedLinksTest {
     /** What the boppin app makes of an address, and whether Android 14, which takes every query, hands it over. */
     @Test
     fun boppinLinkAddressesFollowTheRuleCases() {
-        val cases =
-            Answers.file("bop/cases/boppin-link-addresses.json").getValue("cases").jsonArray.map { it.jsonObject }
-                .filter { case -> case.getValue("builds").jsonArray.any { it.jsonPrimitive.content == "android" } }
+        val cases = RuleCases.android("bop/cases/boppin-link-addresses.json")
         assertTrue(cases.size > 20)
         for (case in cases) {
             val address = case.getValue("address").jsonPrimitive.content

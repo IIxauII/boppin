@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ARTWORK_SOURCES } from "@boppin/catalog";
 import { html } from "../src/html";
 import { messagePage, pageResponse, type PageOptions } from "../src/layout";
+import { MEASURES } from "../src/look";
+import { WORDMARK_VIEW_BOX } from "../src/wordmark";
 
 const OPTIONS: PageOptions = {
   language: "en",
@@ -82,6 +84,11 @@ describe("pageResponse", () => {
       plainPage: (await pageResponse(OPTIONS).text()).includes("@view-transition"),
     }).toEqual({ optIn: ["@view-transition{navigation:auto}"], onlyWithoutReduceMotion: true, headScript: true, firstFrameWaitsFor: true, plainPage: false });
   });
+});
+
+it("gives the wordmark the room its drawing takes, 1000 units to the em", () => {
+  const [, , width, height] = WORDMARK_VIEW_BOX.split(" ").map(Number);
+  expect([MEASURES.wordmarkEms * 1000, MEASURES.wordmarkHeightEms * 1000]).toEqual([width, height]);
 });
 
 describe("messagePage", () => {

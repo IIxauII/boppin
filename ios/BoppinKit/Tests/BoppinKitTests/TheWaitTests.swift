@@ -147,19 +147,20 @@ private func at(_ seconds: Double) -> Duration {
     PasteBox(makeBop: requests.makeBop, pause: .zero, sleep: moments.sleep)
 }
 
-/// Waits for wait number `number` to have sent its request and set its clock at `start`: 2 s on, and the give-up.
+/// Waits for wait number `number` to have sent its request and set its clock at `start`.
 @MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async -> Bool {
     await started(number, at: start, sent: { requests.texts.count }, moments)
 }
 
 @MainActor private func started(_ number: Int, at start: Duration, sent: () -> Int, _ moments: Moments) async -> Bool {
     await eventually {
-        sent() == number && moments.waiting.contains(start + .seconds(2)) && moments.waiting.contains(start + .seconds(10))
+        sent() == number && moments.waiting.contains(start + IntoTheWait.takingAWhile)
+            && moments.waiting.contains(start + IntoTheWait.givesUp)
     }
 }
 
-/// Lets time pass to `time` one clock at a time, each telling the screen reader one thing (the line at 2 s, or the
-/// give-up), so two that fall due together come in their order.
+/// Lets time pass to `time` one clock at a time, each telling the screen reader one thing (that it takes a while,
+/// or the give-up), so two that fall due together come in their order.
 @MainActor private func pass(to time: Duration, _ box: PasteBox, _ moments: Moments) async {
     await pass(to: time, told: { box.told.count }, moments)
 }
@@ -174,44 +175,40 @@ private func at(_ seconds: Double) -> Duration {
     moments.pass(to: time)
 }
 
-private struct WaitCases: Decodable {
+private struct WaitCase: Decodable {
     struct Then: Decodable {
         let atS: Double
         let comes: String
         let to: Int?
     }
 
-    struct Case: Decodable {
-        let builds: [String]
-        let starts: String?
-        let then: [Then]
-        let atS: Double
-        let `is`: String
-        let box: String?
-        let ink: String?
-        let clearButton: Bool?
-        let asksFor: String?
-        let note: String?
-        let tryAgain: Bool
-        let told: [String]
-        let turnsPerMinute: Double?
+    let starts: String?
+    let then: [Then]
+    let atS: Double
+    let `is`: String
+    let box: String?
+    let ink: String?
+    let clearButton: Bool?
+    let pickedLabel: Bool?
+    let asksFor: String?
+    let note: String?
+    let tryAgain: Bool
+    let told: [String]
+    let turnsPerMinute: Double?
 
-        var holds: Holds {
-            Holds(
-                is: `is`, box: box, ink: ink, clearButton: clearButton, asksFor: asksFor, note: note, tryAgain: tryAgain, told: told,
-                turnsPerMinute: turnsPerMinute
-            )
-        }
-
-        var says: String {
-            let events = then.map { event in
-                ", \(event.comes)\(event.to.map { wait in " to wait \(wait)" } ?? "") at \(event.atS) s"
-            }
-            return "\(starts ?? "no wait")\(events.joined()), at \(atS) s"
-        }
+    var holds: Holds {
+        Holds(
+            is: `is`, box: box, ink: ink, clearButton: clearButton, pickedLabel: pickedLabel, asksFor: asksFor, note: note,
+            tryAgain: tryAgain, told: told, turnsPerMinute: turnsPerMinute
+        )
     }
 
-    let cases: [Case]
+    var says: String {
+        let events = then.map { event in
+            ", \(event.comes)\(event.to.map { wait in " to wait \(wait)" } ?? "") at \(event.atS) s"
+        }
+        return "\(starts ?? "no wait")\(events.joined()), at \(atS) s"
+    }
 }
 
 /// What holds at a moment, in the rule cases' words.
@@ -220,6 +217,7 @@ private struct Holds: Equatable, CustomStringConvertible {
     let box: String?
     let ink: String?
     let clearButton: Bool?
+    let pickedLabel: Bool?
     let asksFor: String?
     let note: String?
     let tryAgain: Bool
@@ -228,8 +226,9 @@ private struct Holds: Equatable, CustomStringConvertible {
 
     var description: String {
         let clear = clearButton.map { $0 ? "with" : "without" } ?? "-"
+        let label = pickedLabel.map { $0 ? "the pick's" : "not the pick's" } ?? "-"
         let turns = turnsPerMinute.map { "\($0) turns a minute" } ?? "no record"
-        return "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
+        return "\(`is`), box \(box ?? "-") in \(ink ?? "-") ink \(clear) the clear button, label \(label), asks for \(asksFor ?? "-"), note \(note ?? "-"), Try again \(tryAgain), told \(told), \(turns)"
     }
 }
 
@@ -239,6 +238,7 @@ private enum Words {
     static let newerPaste = "https://www.deezer.com/track/908604612"
     static let typedWords = "never gonna"
     static let pick = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
+    static let pickCover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
     /// The paste with its last letter taken away, as a person types.
     static let changedText = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQ"
 
@@ -266,9 +266,8 @@ private func named(_ told: PasteBox.Told) -> String {
 
 /// The cases the iOS boppin app follows: a paste's or a pick's Back during its wait is boppin.de's and Android's
 /// alone, since only a Claimed link's wait has a Back here.
-private func waitCases() throws -> [WaitCases.Case] {
-    let file = Answers.libs.appending(path: "paste/cases/the-wait.json")
-    return try JSONDecoder().decode(WaitCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+private func waitCases() throws -> [WaitCase] {
+    try Answers.ruleCases("paste/cases/the-wait.json")
 }
 
 /// The rule cases boppin.de's wait is tested against, run through the Paste box with its requests answered by the
@@ -307,7 +306,7 @@ private func waitCases() throws -> [WaitCases.Case] {
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the paste started no wait")
         case "pick":
             box.text = Words.typedWords
-            Task { await box.pick(Words.pick) }
+            Task { await box.pick(Words.pick, cover: Words.pickCover) }
             #expect(await started(1, at: .zero, requests, moments), "\(rule.says): the pick started no wait")
         case "Claimed link", "Claimed link, Saved music app":
             let opening = claimedLink(reads, saved: rule.starts == "Claimed link, Saved music app")
@@ -386,12 +385,13 @@ private func waitCases() throws -> [WaitCases.Case] {
         case .refused: "refused"
         case .made, .received: "landed"
         }
-        let shown: String? = box.state.landed ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
+        let shown: String? = box.state == .received ? nil : box.text.isEmpty ? "nothing" : Words.named(box.text)
         let holds = Holds(
             is: state,
             box: shown,
-            ink: shown == nil || shown == "nothing" ? nil : waiting ? "grey" : "full",
+            ink: shown == nil || shown == "nothing" ? nil : box.waitingInSight ? "grey" : "full",
             clearButton: shown == nil ? nil : box.showsClearButton,
+            pickedLabel: shown == nil ? nil : box.label == Words.pickCover,
             asksFor: !waiting ? nil : claimed ? "the Claimed link" : requests.texts.last.map(Words.named),
             note: box.state.refusal.flatMap(noted),
             tryAgain: box.canTryAgain,
@@ -461,6 +461,7 @@ private let lookFailedAnswer = "paste/answers/saved/v1/bops/look-failed.json"
             box: nil,
             ink: nil,
             clearButton: nil,
+            pickedLabel: nil,
             asksFor: waiting ? "the share" : nil,
             note: card.state.refusal.flatMap(noted),
             tryAgain: card.canTryAgain,
@@ -485,17 +486,17 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     let box = PasteBox(api: try api(answering: "bop/answers/by-hand/v1/bops/answers-after-20-s.json", after: .seconds(20), on: moments), sleep: moments.sleep)
     box.text = Words.paste
     let wait = Task { await box.changed(from: "", to: Words.paste) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(box.state == .bopping)
     #expect(box.told == [.bopping])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(box.told == [.bopping])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.bopping, .takingAWhile] })
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(box.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await wait.value
     #expect(box.state == .refused(.notBoppinsAnswer))
     #expect(box.canTryAgain)
@@ -548,7 +549,7 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     #expect(box.panel == .none)
     #expect(box.told == [.bopping])
 
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.bopping, .takingAWhile] })
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
     await arrival.value
@@ -569,8 +570,8 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     let arrival = Task { await box.arrived(Words.newerPaste) }
     #expect(await started(2, at: .seconds(1), requests, moments))
     await first.value
-    #expect(moments.waiting == [.seconds(3), .seconds(11)])
-    moments.pass(to: .seconds(2))
+    #expect(moments.waiting == [IntoTheWait.takingAWhile + .seconds(1), IntoTheWait.givesUp + .seconds(1)])
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(box.told == [.bopping, .bopping])
 
     requests.answer(2, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
@@ -608,18 +609,18 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
         openMusicApp: { _ in }
     )
     let wait = Task { await box.open(opening) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(box.state == .bopping)
     #expect(box.claimed === opening)
     #expect(box.told == [.openingIn("Deezer")])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(box.told == [.openingIn("Deezer")])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.openingIn("Deezer"), .boppinTakingAWhile] })
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(box.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await wait.value
     #expect(box.state == .refused(.notBoppinsAnswer))
     #expect(box.claimed == nil)
@@ -683,7 +684,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     await paste.value
     #expect(box.text.isEmpty)
     #expect(box.claimed === opening)
-    #expect(moments.waiting == [.seconds(3), .seconds(11)])
+    #expect(moments.waiting == [IntoTheWait.takingAWhile + .seconds(1), IntoTheWait.givesUp + .seconds(1)])
 
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
     try await Task.sleep(for: .milliseconds(20))

@@ -1,4 +1,4 @@
-// Written by ../libs/look/scripts/write.ts from ../libs/look/src/look.ts: change the look there and run
+// Written by libs/look/scripts/write.ts from libs/look/src/look.ts: change the look there and run
 // `mise run //libs/look:write`, never here. `mise run check` fails while this file is stale.
 
 import SwiftUI
@@ -27,6 +27,16 @@ public enum Look {
         public static let pasteBoxEdge: CGFloat = 1
         /// The Paste box's text.
         public static let pasteBoxText: CGFloat = 17
+        /// The clear button's touch area, around its cross. Differs on purpose: Apple asks for 44 pt to touch.
+        /// Android's accessibility checks in its Screens run ask for 48 dp to touch. Elsewhere: boppin.de 40 px, the
+        /// Android boppin app 48 dp.
+        public static let clearButton: CGFloat = 44
+        /// The square the clear button's cross is drawn in.
+        public static let clearGlyph: CGFloat = 18
+        /// From that square's edges to the ends of the cross's strokes.
+        public static let clearGlyphInset: CGFloat = 4.5
+        /// The cross's strokes, their ends round.
+        public static let clearGlyphStroke: CGFloat = 1.8
         /// From the Paste box's leading edge to its text.
         public static let pasteBoxTextInset: CGFloat = 14
         /// From the bottom of the safe area to the Paste box at rest.
@@ -61,6 +71,10 @@ public enum Look {
         /// window; the boppin apps' sizes are fixed. Elsewhere: boppin.de `calc(3.03*clamp(64px,19vw,112px))`, the
         /// Android boppin app 220 dp.
         public static let wordmarkAtRest: CGFloat = 220
+        /// The wordmark's width in ems of its letters, as it is drawn.
+        public static let wordmarkEms: Double = 3.03
+        /// The wordmark's height in ems of its letters, as it is drawn.
+        public static let wordmarkHeightEms: Double = 0.988
         /// Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title,
         /// record and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top
         /// margin, a share of the window's height. Elsewhere: boppin.de `max(24px,calc(var(--h)*.19))`, the Android
@@ -92,16 +106,23 @@ public enum Look {
         public static let suggestionTitle: CGFloat = 16
         /// A Suggestion's title's letter spacing, a share of its size.
         public static let suggestionTitleTracking: Double = -0.01
+        /// A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own.
+        public static let suggestionTitleLineHeight: Double = 1.3
         /// A Suggestion's artist.
         public static let suggestionArtist: CGFloat = 14
         /// A Suggestion's album, italic.
         public static let suggestionAlbum: CGFloat = 13
+        /// A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's
+        /// own.
+        public static let suggestionArtistLineHeight: Double = 1.35
         /// Above and below the Suggestions' note.
         public static let suggestionsNotePaddingVertical: CGFloat = 16
         /// Beside the Suggestions' note.
         public static let suggestionsNotePaddingHorizontal: CGFloat = 10
         /// The Suggestions' note.
         public static let suggestionsNote: CGFloat = 15
+        /// The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own.
+        public static let suggestionsNoteLineHeight: Double = 1.4
         /// The Suggestions' spinner.
         public static let spinner: CGFloat = 14
         /// The Suggestions' spinner's stroke.
@@ -234,11 +255,14 @@ public enum Look {
         public static let moreAppsText: CGFloat = 16
         /// Between More apps' marks and its words.
         public static let moreAppsGap: CGFloat = 12
+        /// Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music
+        /// apps' marks.
+        public static let moreAppsStackInset: CGFloat = 0
         /// Each mark in More apps' stack.
         public static let moreAppsMark: CGFloat = 22
-        /// How far each mark in the stack overlaps the one before.
+        /// How far each mark in the stack overlaps the one before, their rings left out.
         public static let moreAppsMarkOverlap: CGFloat = 6
-        /// The ring of the page's colour around each mark in the stack.
+        /// The ring of the page's colour around each mark in the stack. It takes no room.
         public static let moreAppsMarkRing: CGFloat = 2
         /// How many more apps.
         public static let moreAppsCount: CGFloat = 14
@@ -314,13 +338,13 @@ public enum Look {
         public static let launchDelay: Double = 0.1
         /// The record rising to the wait, and going back after a refusal.
         public static let rise: Double = 0.65
-        /// With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose:
-        /// boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move.
+        /// With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With
+        /// Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move.
         /// Elsewhere: boppin.de 0 ms, the Android boppin app 150 ms.
         public static let reduceMotionFade: Double = 0.15
         /// The wordmark moving between its rest and the top row.
         public static let wordmarkMove: Double = 0.45
-        /// A refusal's note fading in; not with Reduce Motion.
+        /// A refusal's note fading in, with Reduce Motion too: a fade moves nothing.
         public static let noteFadeIn: Double = 0.22
         /// Before a refusal's note fades in after a Claimed link's screen.
         public static let noteAfterClaimedLink: Double = 0.25
@@ -343,12 +367,34 @@ public enum Look {
         public static let realLinkFade: Double = 0.3
         /// After the last letter typed, before the Suggestions are asked for.
         public static let suggestionsPause: Double = 0.3
+        /// How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In
+        /// the boppin apps alone.
+        public static let secondShareSheetCover: Double = 0.6
         /// How long Copied shows.
         public static let copied: Double = 1.6
         /// Copied rising as it shows.
         public static let copiedIn: Double = 0.2
         /// More apps' chevron turning.
         public static let moreAppsChevron: Double = 0.2
+    }
+
+    /// A cubic Bézier from (0, 0) to (1, 1) by two control points: how far a move is at each moment of its time.
+    public struct Curve: Equatable, Sendable {
+        public let x1: Double
+        public let y1: Double
+        public let x2: Double
+        public let y2: Double
+
+        /// A move along the curve in `duration` seconds.
+        public func animation(duration: Double) -> Animation {
+            .timingCurve(x1, y1, x2, y2, duration: duration)
+        }
+    }
+
+    /// The curves the moves follow.
+    public enum Curves {
+        /// How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.
+        public static let move = Curve(x1: 0.2, y1: 0.8, x2: 0.2, y2: 1)
     }
 
     /// The numbers the rule cases pin: times in seconds, turns a minute.
@@ -383,6 +429,9 @@ public enum Look {
         /// The longest text boppin takes, in UTF-16 code units counted before any trimming
         /// (`libs/paste/cases/longest-paste.json`).
         public static let longestPaste: Int = 2048
+        /// How many letters a Song search needs, in Unicode code points counted after trimming
+        /// (`libs/paste/cases/song-search-letters.json`).
+        public static let songSearchLetters: Int = 3
     }
 
     /// The turning record: fractions of its radius unless a value says otherwise.
@@ -457,8 +506,10 @@ public enum Look {
         public static let speckOpacityRange: Double = 0.22
         /// A speck's radius at least.
         public static let speckRadius: Double = 0.3
-        /// Up to this much more, by the fifth power of a random number.
+        /// Up to this much more, by a random number to speckRadiusPower.
         public static let speckRadiusRange: Double = 0.7
+        /// The power of that random number: the higher, the fewer specks are large.
+        public static let speckRadiusPower: Double = 5
         /// The scratch's opacity.
         public static let scratchOpacity: Double = 0.12
         /// The scratch's line.
@@ -503,6 +554,9 @@ public enum Look {
         public static let lightStrength: Double = 0.2
         /// The grain's strength in dark.
         public static let darkStrength: Double = 0.16
+        /// The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones
+        /// clear.
+        public static let offsetDivisor: Double = 3
     }
 }
 
@@ -552,6 +606,8 @@ extension Look {
         public static var pasteBoxFocusedEdge: Color { fg }
         /// The Paste box's fill.
         public static var pasteBoxFill: Color { fillSolid }
+        /// The clear button's cross.
+        public static var clearGlyph: Color { muted }
         /// The Suggestions panel's edge.
         public static var suggestionsEdge: Color { lineStrong }
         /// The highlighted Suggestion.

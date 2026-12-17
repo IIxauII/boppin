@@ -54,6 +54,9 @@ class PasteBox(
     }
 
     sealed interface State {
+        /** The box is greyed, and takes no tap, focus or edit: while it waits, and from the bop's coming until the Bop page covers it. */
+        val holdsBox: Boolean get() = this is Waiting || this is Made
+
         data object Ready : State
 
         /**
@@ -177,7 +180,7 @@ class PasteBox(
 
     /**
      * A refusal goes once the box changes. A link that arrives pasted bops at once, a typed one gets its row
-     * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3 letters
+     * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, once they are enough letters
      * (`../libs/paste/cases/song-search-letters.json`). Text longer than boppin takes stays in the box, and nothing
      * else happens (`../libs/paste/cases/longest-paste.json`).
      */
@@ -195,6 +198,8 @@ class PasteBox(
             PasteBoxRules.OnArrival.NoRow -> {
                 val words = PasteBoxRules.songsAskedFor(new) ?: return show(Panel.None)
                 if (words == answeredWords) return stopAsking()
+                // Only the white space around the words changed, and their search is out.
+                if (awaitsAnswer(words)) return
                 // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
                 // answer. Songs for other words stay until new ones come.
                 val stays =
@@ -224,7 +229,7 @@ class PasteBox(
         if (words == answeredWords) return
         show(Panel.Note(Note.Finding), keepAsking = words)
         // At once, as on boppin.de, unless these words are already asked for.
-        if (asking?.let { it.words == words && it.sent } != true) ask(words, Duration.ZERO)
+        if (!awaitsAnswer(words)) ask(words, Duration.ZERO)
     }
 
     /** The clear button (×): an empty box, and nothing under it. It shows only while no wait runs ([PasteBoxRules.showsClearButton]). */
@@ -256,12 +261,7 @@ class PasteBox(
      */
     fun open(link: ClaimedLink, savedMusicApp: MusicApp?) {
         arrival.trySend(Unit)
-        waiting?.cancel()
-        waiting = null
-        listening?.cancel()
-        listening = null
-        text = ""
-        current.value = State.Ready
+        startAfresh()
         read(Claimed(link, opensIn = savedMusicApp.takeUnless { link.browserOnly }))
     }
 
@@ -271,14 +271,7 @@ class PasteBox(
      */
     fun arrived(pasted: String) {
         arrival.trySend(Unit)
-        waiting?.cancel()
-        waiting = null
-        listening?.cancel()
-        listening = null
-        autoOpen = null
-        text = ""
-        current.value = State.Ready
-        show(Panel.None)
+        startAfresh()
         changed(pasted)
     }
 
@@ -292,9 +285,16 @@ class PasteBox(
 
     /** Back from the Bop page: an empty box. */
     fun leftBopPage() {
-        text = ""
+        startAfresh()
+    }
+
+    private fun startAfresh() {
+        waiting?.cancel()
+        waiting = null
         listening?.cancel()
         listening = null
+        autoOpen = null
+        text = ""
         current.value = State.Ready
         show(Panel.None)
     }
@@ -310,6 +310,8 @@ class PasteBox(
         asking?.job?.cancel()
         asking = null
     }
+
+    private fun awaitsAnswer(words: String): Boolean = asking?.let { it.words == words && it.sent } == true
 
     private fun ask(words: String, after: Duration) {
         asking?.job?.cancel()
@@ -397,8 +399,7 @@ class PasteBox(
 
 /** The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`). */
 object PasteBoxRules {
-    /** `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts. */
-    const val MIN_LETTERS = 3
+    val MIN_LETTERS = Look.Rules.songSearchLetters
 
     /** The longest text boppin takes, in UTF-16 code units before any trimming. */
     val LONGEST_PASTE = Look.Rules.longestPaste

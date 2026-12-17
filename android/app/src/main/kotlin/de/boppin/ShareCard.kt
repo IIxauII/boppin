@@ -49,10 +49,13 @@ import androidx.compose.ui.unit.dp
  * The Share card: boppin's own small card at the bottom of the screen, over the music app dimmed behind it, while the
  * Share entry makes the bop or to say why it can't, as iOS's is (`../ios/BoppinKit/Sources/BoppinKit/ShareCardView.swift`).
  * While it waits it shows the record turning at the wait's speed and Close, and no words (#305): the record tells a
- * screen reader. A tap on the dimmed music app closes it too, as on iOS.
+ * screen reader. A tap on the dimmed music app closes it too, as on iOS. It goes at once when the bop is made, though the
+ * Second share sheet may still wait for its cover: the wait has ended. A test gives the record its `turntable`, to read
+ * how it turns; without one, the wait after a Try again starts on a new one, from rest.
  */
 @Composable
-fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) {
+fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }) {
+    if (state is ShareEntry.State.HandOver) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -78,9 +81,7 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) 
                 .verticalScroll(rememberScrollState()),
         ) {
             when (state) {
-                is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close)
-                // Until the Second share sheet covers it. The wait has ended, so the record's words go (#297).
-                is ShareEntry.State.HandOver -> Waiting(says = null, close = close)
+                is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close, turntable = turntable)
                 is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
             }
         }
@@ -88,7 +89,7 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit) 
 }
 
 @Composable
-private fun Waiting(says: String?, close: () -> Unit) {
+private fun Waiting(says: String, close: () -> Unit, turntable: Turntable) {
     val colours = Look.Colours.current
     Row(
         Modifier.fillMaxWidth().padding(
@@ -99,7 +100,14 @@ private fun Waiting(says: String?, close: () -> Unit) {
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TurningRecord(Modifier.size(Look.Measures.shareCardRecord), waiting = true, tellsTheWait = true, says = says, tappable = false)
+        TurningRecord(
+            Modifier.size(Look.Measures.shareCardRecord),
+            waiting = true,
+            tellsTheWait = true,
+            says = says,
+            tappable = false,
+            turntable = turntable,
+        )
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = close,

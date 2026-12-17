@@ -11,6 +11,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -70,6 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
@@ -86,6 +88,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.heading
@@ -167,12 +170,13 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     val flight = remember { FlyingRecord(goal.place) }
     val claimed = (state as? PasteBox.State.Waiting)?.claimed
     val claimedScreen = remember { ClaimedLinkScreenMotion() }
-    // A Claimed link or Open in boppin's text comes over whatever was open, as iOS rebuilds its stack: Settings and How
-    // to share go.
+    // A Claimed link or Open in boppin's text comes over whatever was open, as iOS rebuilds its stack: Settings, How to
+    // share and the Bop page go.
     LaunchedEffect(box) {
         box.arrivals.collect {
             inSettings = false
             howToShare = false
+            settings.firstOpen.leftBopPage()
         }
     }
     if (slides) {
@@ -180,14 +184,12 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
         FirstOpenSlides(settings.firstOpen, settings.musicApps, done = { slides = false })
         return
     }
-    // Slide 1 alone, over Settings or the Bop page, which back and Done return to.
     if (howToShare) {
-        BackHandler { howToShare = false }
-        HowToShareSlide(stringResource(R.string.done)) { howToShare = false }
+        HowToShareAlone(done = { howToShare = false })
         return
     }
     if (inSettings) {
-        SettingsScreen(settings.saved, settings.musicApps, openHowToShare = { howToShare = true }, onBack = { inSettings = false })
+        SettingsScreen(settings.saved, settings.musicApps, onBack = { inSettings = false })
         return
     }
     val made = state as? PasteBox.State.Made
@@ -207,8 +209,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                 flight.restAfterTheBopPage()
                 claimedScreen.goneWithTheBopPage()
                 box.leftBopPage()
-                // "next time?" belongs to the Bop page it was asked on: left unanswered, it was dismissed.
-                settings.firstOpen.answer(yes = false)
+                settings.firstOpen.leftBopPage()
             } finally {
                 backGesture = null
             }
@@ -222,7 +223,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = slideEasing)) }
+    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = Look.Curves.move)) }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
@@ -336,7 +337,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         waiting = waiting,
                         tellsTheWait = true,
                         says = (state as? PasteBox.State.Waiting)?.takeIf { wordsShown }?.said(LocalResources.current),
-                        label = loadedCover(if (previewingBack) null else goal.label),
+                        label = loadedCover(if (previewingBack) null else goal.label, goal.labelFrom),
                         turntable = turntable,
                         turns = !previewingBack,
                         modifier = modifier,
@@ -509,7 +510,7 @@ private class ClaimedLinkScreenMotion {
         val to = if (on) 1f else 0f
         if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
         this.still = still
-        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else slideEasing), still)
+        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else Look.Curves.move), still)
     }
 
     /** Back from the Receiver's Bop page: the first screen at rest at once, as the page goes. */
@@ -608,8 +609,7 @@ private fun FirstScreenForeground(
             }
             PasteField(
                 text = text,
-                // Full ink is for a wait that ended without a bop: as the Bop page arrives the paste stays greyed.
-                held = state is PasteBox.State.Waiting || state is PasteBox.State.Made,
+                held = state.holdsBox,
                 onChange = box::changed,
                 onGo = box::submit,
                 onClear = box::clear,
@@ -627,7 +627,7 @@ private fun FirstScreenForeground(
 /** The wordmark, at its rest above the record or small in the top row beside the Settings button while the keyboard is up or a wait runs. */
 @Composable
 private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
-    val motion = tween<Dp>(durationMillis = Look.Times.wordmarkMove, easing = slideEasing)
+    val motion = tween<Dp>(durationMillis = Look.Times.wordmarkMove, easing = Look.Curves.move)
     val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
     val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")
     Image(
@@ -653,7 +653,7 @@ private fun Modifier.centredAt(y: Dp): Modifier =
 
 /**
  * boppin.de's `.field`: the box, its edge in full ink while it has the focus, and the clear button (×) once it holds
- * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no edit.
+ * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no tap, focus or edit.
  */
 @Composable
 private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
@@ -667,7 +667,7 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
             modifier
                 .fillMaxWidth()
                 // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
-                .background(colours.pasteBoxFill, shape)
+                .paperGrain(ground = colours.pasteBoxFill, shape = shape)
                 .border(BorderStroke(Look.Measures.pasteBoxEdge, if (focused) colours.pasteBoxFocusedEdge else colours.pasteBoxEdge), shape)
                 .padding(Look.Measures.pasteBoxPadding),
         verticalAlignment = Alignment.CenterVertically,
@@ -675,7 +675,8 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
         BasicTextField(
             value = text,
             onValueChange = onChange,
-            readOnly = held,
+            // Not `readOnly`, which still takes a tap's focus.
+            enabled = !held,
             modifier =
                 Modifier
                     .weight(1f)
@@ -705,10 +706,24 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
             },
         )
         if (PasteBoxRules.showsClearButton(text, held)) {
-            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.pasteBoxField).testTag("clear")) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.pasteBoxClear), tint = ink)
+            val clear = stringResource(R.string.pasteBoxClear)
+            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.clearButton).testTag("clear").semantics { contentDescription = clear }) {
+                ClearCross()
             }
         }
+    }
+}
+
+/** The clear button's cross as the look draws it. */
+@Composable
+private fun ClearCross() {
+    val ink = Look.Colours.current.clearGlyph
+    Canvas(Modifier.size(Look.Measures.clearGlyph)) {
+        val near = Look.Measures.clearGlyphInset.toPx()
+        val far = size.width - near
+        val stroke = Look.Measures.clearGlyphStroke.toPx()
+        drawLine(ink, Offset(near, near), Offset(far, far), stroke, StrokeCap.Round)
+        drawLine(ink, Offset(far, near), Offset(near, far), stroke, StrokeCap.Round)
     }
 }
 

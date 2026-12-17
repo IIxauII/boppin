@@ -1,5 +1,6 @@
 import BoppinKit
 import SwiftUI
+import UIKit
 
 /// Where boppin links open, and everything else in one place. Links out open in the browser, never in an in-app
 /// browser, which would cost the boppin app its 4+ rating.
@@ -7,13 +8,16 @@ struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
     // A new screen each time Settings opens, so each opening reads the list anew.
     @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
+    @State private var openLinksIn = false
     @State private var howToShare = false
 
     var body: some View {
         List {
             Section {
-                NavigationLink {
-                    MusicAppPicker(list: list)
+                // Not a NavigationLink, whose press a List shows its own way, whatever its button style. Its chevron is
+                // drawn here in its place.
+                Button {
+                    openLinksIn = true
                 } label: {
                     SettingsRow(Texts.changeMenuLabel) {
                         if let name = saved.name {
@@ -21,8 +25,13 @@ struct SettingsScreen: View {
                         } else {
                             Text(Texts.askEachTime)
                         }
+                        Image(systemName: "chevron.forward")
+                            .scaledFont(size: 14, weight: .semibold, relativeTo: .body)
+                            .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                            .accessibilityHidden(true)
                     }
                 }
+                .greyWhilePressed()
             }
             Section {
                 Button {
@@ -30,7 +39,7 @@ struct SettingsScreen: View {
                 } label: {
                     SettingsRow(Texts.howToShare) { EmptyView() }
                 }
-                .tint(.primary)
+                .greyWhilePressed()
             }
             Section {
                 LinkOut(destination: Boppin.privacy, label: Texts.privacyLink)
@@ -62,28 +71,49 @@ struct SettingsScreen: View {
         // own, which opening Open links in doesn't cancel.
         .onAppear {
             guard list.reads == 0 else { return }
-            Task { await list.load() }
+            Task { await list.load(telling: saved) }
         }
-        .tellsSavedMusicApp(list)
+        .navigationDestination(isPresented: $openLinksIn) { MusicAppPicker(list: list) }
         .howToShare(isPresented: $howToShare)
     }
 }
 
-extension View {
-    /// Tells the Saved music app each list of music apps read: it counts only while the list holds it.
-    func tellsSavedMusicApp(_ list: MusicAppsList) -> some View {
-        modifier(TellsSavedMusicApp(list: list))
+private extension View {
+    /// A row's button in a List, its row in boppin's grey while it is pressed, in place of the List's own highlight.
+    func greyWhilePressed() -> some View {
+        modifier(GreyWhilePressed())
     }
 }
 
-private struct TellsSavedMusicApp: ViewModifier {
-    let list: MusicAppsList
-    @Environment(SavedMusicApp.self) private var saved
+private struct GreyWhilePressed: ViewModifier {
+    @State private var pressed = false
 
     func body(content: Content) -> some View {
-        content.onChange(of: list.listed) { _, listed in
-            if case .success(let musicApps)? = listed { saved.listed(musicApps) }
-        }
+        content
+            .buttonStyle(ListRowStyle(pressed: $pressed))
+            .listRowBackground(pressed ? PressedGround() : nil)
+    }
+}
+
+private struct ListRowStyle: ButtonStyle {
+    @Binding var pressed: Bool
+
+    /// Over the insets a List puts around the label, so the whole row takes the tap, as it does by itself only with the
+    /// List's own button style. The row's cell takes no touch past its edge.
+    private static let reach: CGFloat = 20
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(Look.Colours.fg)
+            .contentShape(Rectangle().inset(by: -Self.reach))
+            .onChange(of: configuration.isPressed) { _, isPressed in pressed = isPressed }
+    }
+}
+
+/// The grey lets what is behind it through, and a row's own background takes the place of the List's.
+private struct PressedGround: View {
+    var body: some View {
+        Color(uiColor: .secondarySystemGroupedBackground).overlay { Look.Colours.pressedRow }
     }
 }
 
@@ -116,9 +146,7 @@ private struct LinkOut: View {
                 Image(systemName: "arrow.up.right").accessibilityHidden(true)
             }
         }
-        // A List tints a link's text with the accent colour over its own style; the system blue on white fails the
-        // contrast audit.
-        .tint(.primary)
+        .greyWhilePressed()
     }
 }
 
@@ -155,7 +183,7 @@ struct MusicAppPicker: View {
                         }
                         if list.canTryAgain {
                             Button {
-                                Task { await list.load() }
+                                Task { await list.load(telling: saved) }
                             } label: {
                                 Text(Texts.tryAgain).frame(minHeight: Look.Measures.tryAgain)
                             }
@@ -188,9 +216,8 @@ struct MusicAppPicker: View {
             }
             .scaledFont(size: 17, relativeTo: .body)
             .frame(minHeight: 44)
-            .contentShape(Rectangle())
         }
-        .foregroundStyle(.primary)
         .accessibilityAddTraits(chosen ? .isSelected : [])
+        .greyWhilePressed()
     }
 }

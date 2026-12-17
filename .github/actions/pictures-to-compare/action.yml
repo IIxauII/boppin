@@ -38,12 +38,9 @@ runs:
         run-id: ${{ inputs.reused-run }}
         github-token: ${{ github.token }}
 
-    - shell: bash
-      env:
-        APP: ${{ inputs.app }}
-        REUSED_RUN: ${{ inputs.reused-run }}
-        PICTURES_OF: ${{ inputs.pictures-of }}
-      run: |
-        mkdir -p "${OUT:?}/screens" "$OUT/looked-at" "$OUT/diffs"
-        echo "$PICTURES_OF" > "$OUT/commit.txt"
-        [ -z "$REUSED_RUN" ] || echo "The pictures are [run $REUSED_RUN]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$REUSED_RUN)'s, of $PICTURES_OF: ${SHA:?} differs from it only in $APP/references.txt." | tee -a "$GITHUB_STEP_SUMMARY"
+    - uses: ./.github/actions/name-commit
+      with:
+        folders: screens looked-at diffs
+        commit: ${{ inputs.pictures-of }}
+        summary: >-
+          ${{ inputs.reused-run != '' && format('The pictures are [run {0}]({1}/{2}/actions/runs/{0})''s, of {3}: {4} differs from it only in {5}/references.txt.', inputs.reused-run, github.server_url, github.repository, inputs.pictures-of, env.SHA, inputs.app) || '' }}

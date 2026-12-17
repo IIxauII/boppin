@@ -18,9 +18,6 @@ struct PasteScreen: View {
     @State private var turntable = Turntable()
     @State private var handOver = RecordHandOver()
     @State private var covers = Covers()
-    /// The Bop page has covered the first screen since the bop landed: the wordmark and the record are back at their
-    /// rest under it, for Back.
-    @State private var underBopPage = false
     /// The screen with no keyboard, measured by the record's layer, which the keyboard never moves.
     @State private var measuredScreen: PasteScreenLayout.Screen?
     /// The arrival Settings was opened in: outside the stack that `.id(box.arrivals)` rebuilds, so a plain flag would
@@ -60,7 +57,7 @@ struct PasteScreen: View {
                 // animation, so the box moves with it.
                 GeometryReader { geometry in
                     if let screen = measuredScreen {
-                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: waitingInSight)
+                        let layout = PasteScreenLayout(screen: screen, bottomInset: geometry.safeAreaInsets.bottom, waiting: box.waitingInSight)
                         // Behind: Suggestions open above a resting box, with a hardware keyboard, cover the wordmark.
                         column(layout, screen: screen)
                             .background(alignment: .top) { topRow(layout, screen: screen, width: geometry.size.width) }
@@ -71,7 +68,7 @@ struct PasteScreen: View {
             .background { PaperGrain().ignoresSafeArea() }
             .onDisappear {
                 guard box.state.made != nil else { return }
-                underBopPage = true
+                box.coveredByBopPage()
                 handOver.reset()
                 if let screen = measuredScreen { glide = .still(PasteScreenLayout.record(on: screen)) }
             }
@@ -100,7 +97,7 @@ struct PasteScreen: View {
             .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
-                    BopPage(bop: bop, looking: looking, maker: true, landing: true)
+                    BopPage(bop: bop, looking: looking, askedAt: box.askedAt, maker: true, landing: true)
                 }
             }
             .showsClaimedLinks(box, presented: $presented, fadingOut: fadingOut)
@@ -129,7 +126,6 @@ struct PasteScreen: View {
         .id([box.arrivals, rebuilds])
         // Outside the stack an arrival rebuilds, which would miss the wait it starts in the same update.
         .onChange(of: box.state) { _, state in
-            if state.made == nil { underBopPage = false }
             recordFollows(state)
         }
         // Outside the stack an arrival rebuilds, which would miss the "bopping" its wait starts with.
@@ -234,7 +230,7 @@ struct PasteScreen: View {
                     Task { await box.pick(link, cover: cover) }
                 }
             }
-            PasteField(box: box, greyed: waitingInSight, focused: $boxFocused)
+            PasteField(box: box, greyed: box.waitingInSight, focused: $boxFocused)
                 // Never squeezed: what is above it scrolls instead.
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
@@ -270,7 +266,7 @@ struct PasteScreen: View {
                 .position(x: width / 2, y: layout.wordmarkCenter - screen.top)
                 .opacity(layout.topRowShown ? 1 : 0)
                 .accessibilityHidden(!layout.topRowShown)
-                .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.wordmarkMove), value: layout.wordmark)
+                .animation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.wordmarkMove), value: layout.wordmark)
             if layout.topRowShown {
                 Button {
                     settingsOpen.wrappedValue = true
@@ -297,12 +293,6 @@ struct PasteScreen: View {
         .accessibilitySortPriority(2)
     }
 
-    /// While a wait runs, and after its landing until the Bop page has covered the first screen, the wordmark is in the
-    /// top row.
-    private var waitingInSight: Bool {
-        box.state == .bopping || (box.state.made != nil && !underBopPage)
-    }
-
     /// A Screens run holds whatever moves: the record is at each place at once, and nothing flies.
     private var screensRunHoldsStill: Bool {
         BuildSettings.main.screensRun
@@ -322,7 +312,7 @@ struct PasteScreen: View {
     /// where the state has it at once.
     private func placeRecord(on screen: PasteScreenLayout.Screen, first: Bool) {
         let rest = PasteScreenLayout.record(.rest, on: screen)
-        let place = box.state.landed && !underBopPage
+        let place = box.state.landed && !box.underBopPage
             ? glide?.place(at: .now) ?? rest
             : firstScreenRecord(for: box.state, on: screen)
         guard first, !screensRunHoldsStill else {
@@ -353,14 +343,15 @@ struct PasteScreen: View {
             glide = .still(PasteScreenLayout.record(.rest, on: screen))
             return
         }
-        guard state.made != nil else {
+        guard let bop = state.made else {
             // A Claimed link's record is handed over from the start of its wait.
             if !claimedWaiting { handOver.reset() }
             let place = firstScreenRecord(for: state, on: screen)
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
-        covers.loadAnew(box.label, for: .sleeve)
+        // Not `box.label`: a pick's is its Suggestion's cover, which is tried once.
+        covers.loadAnew(bop.cover, for: .sleeve)
         handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
     }
 
@@ -434,10 +425,8 @@ private struct PasteField: View {
                 Button {
                     box.clear()
                 } label: {
-                    Image(systemName: "xmark")
-                        .scaledFont(size: 14, weight: .bold, relativeTo: .body)
-                        .foregroundStyle(Look.Colours.muted)
-                        .frame(width: Look.Measures.pasteBoxField, height: Look.Measures.pasteBoxField)
+                    ClearCross()
+                        .frame(minWidth: Look.Measures.clearButton, minHeight: Look.Measures.clearButton)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -449,6 +438,25 @@ private struct PasteField: View {
         // Opaque, as boppin.de's fill over its paper, so the black record never shows through under the text.
         .background { shape.fill(Look.Colours.pasteBoxFill).overlay { PaperGrain.tiles.clipShape(shape) } }
         .overlay(shape.strokeBorder(focused.wrappedValue ? Look.Colours.pasteBoxFocusedEdge : Look.Colours.pasteBoxEdge, lineWidth: Look.Measures.pasteBoxEdge))
+    }
+}
+
+/// The clear button's cross as the look draws it, grown with the box's text.
+private struct ClearCross: View {
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        let side = Look.Measures.clearGlyph * scale
+        let near = Look.Measures.clearGlyphInset * scale
+        let far = side - near
+        Path { cross in
+            cross.move(to: CGPoint(x: near, y: near))
+            cross.addLine(to: CGPoint(x: far, y: far))
+            cross.move(to: CGPoint(x: far, y: near))
+            cross.addLine(to: CGPoint(x: near, y: far))
+        }
+        .stroke(Look.Colours.clearGlyph, style: StrokeStyle(lineWidth: Look.Measures.clearGlyphStroke * scale, lineCap: .round))
+        .frame(width: side, height: side)
     }
 }
 

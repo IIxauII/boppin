@@ -2,9 +2,8 @@
 // reference code for feTurbulence (https://www.w3.org/TR/SVG11/filters.html#feTurbulenceElement), fractal noise,
 // stitched so the tile repeats with no seam. A browser stitches the filter's region, a little wider than the
 // tile, so its tile shows a seam no one sees; this one has none.
-import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { GRAIN } from "../src/look.ts";
-import type { Rgba } from "../src/values.ts";
+import { pngImage, type PngImage } from "./png.ts";
 
 const B_SIZE = 0x100;
 const BM = 0xff;
@@ -24,7 +23,8 @@ interface Lattice {
   gradient: [number, number][];
 }
 
-// Channel 0, red, alone: the grain's colour matrix reads no other. The seed is feTurbulence's default, 0.
+// Channel 0, red, alone: the grain's colour matrix reads no other. The seed is feTurbulence's
+// default, 0, which the reference code starts from as 1.
 function lattice(): Lattice {
   let seed = 1;
   const gradients: [number, number][][] = [[], [], [], []];
@@ -130,79 +130,21 @@ export function grainNoise(side: number, baseFrequency: number, octaves: number)
   };
 }
 
-/** The tile's pixels in grey and opacity, two bytes each, row by row: the ink at strength × noise − strength / 3. */
-export function grainPixels(mode: "light" | "dark"): Uint8Array {
-  const { tile, baseFrequency, octaves, lightStrength, darkStrength } = GRAIN.values;
-  const side = tile.value as number;
-  const strength = (mode === "light" ? lightStrength.value : darkStrength.value) as number;
-  const ink: Rgba = GRAIN.ink[mode];
-  const noise = grainNoise(side, baseFrequency.value as number, octaves.value as number);
+/** The tile in grey and opacity: the ink at strength × noise − strength / offsetDivisor. */
+export function grainTile(mode: "light" | "dark"): PngImage {
+  const { tile, baseFrequency, octaves, lightStrength, darkStrength, offsetDivisor } = GRAIN.values;
+  const side = tile.value;
+  const strength = (mode === "light" ? lightStrength : darkStrength).value;
+  const offset = strength / offsetDivisor.value;
+  const ink = GRAIN.ink[mode];
+  const noise = grainNoise(side, baseFrequency.value, octaves.value);
   const pixels = new Uint8Array(side * side * 2);
   for (let y = 0; y < side; y++) {
     for (let x = 0; x < side; x++) {
       const index = (y * side + x) * 2;
       pixels[index] = ink.r;
-      pixels[index + 1] = Math.round(Math.min(1, Math.max(0, strength * noise(x, y) - strength / 3)) * 255);
+      pixels[index + 1] = Math.round(Math.min(1, Math.max(0, strength * noise(x, y) - offset)) * 255);
     }
   }
-  return pixels;
-}
-
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const out = new Uint8Array(12 + data.length);
-  const view = new DataView(out.buffer);
-  view.setUint32(0, data.length);
-  out.set(new TextEncoder().encode(type), 4);
-  out.set(data, 8);
-  view.setUint32(8 + data.length, crc32(out.subarray(4, 8 + data.length)));
-  return out;
-}
-
-const SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
-
-/** A grey and opacity PNG, 8 bits each, every row unfiltered. */
-export function png(side: number, pixels: Uint8Array): Uint8Array {
-  const header = new Uint8Array(13);
-  const view = new DataView(header.buffer);
-  view.setUint32(0, side);
-  view.setUint32(4, side);
-  header.set([8, 4, 0, 0, 0], 8);
-  const rows = new Uint8Array(side * (side * 2 + 1));
-  for (let y = 0; y < side; y++) rows.set(pixels.subarray(y * side * 2, (y + 1) * side * 2), y * (side * 2 + 1) + 1);
-  const parts = [SIGNATURE, chunk("IHDR", header), chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", new Uint8Array())];
-  const out = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
-/** The pixels of a PNG that `png` wrote, so a file is compared by what it shows, not by how zlib packed it. */
-export function pngPixels(file: Uint8Array): { side: number; pixels: Uint8Array } | undefined {
-  const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
-  if (!SIGNATURE.every((byte, index) => file[index] === byte)) return undefined;
-  let at = 8;
-  let side = 0;
-  const data: Uint8Array[] = [];
-  while (at + 8 <= file.length) {
-    const size = view.getUint32(at);
-    const type = new TextDecoder().decode(file.subarray(at + 4, at + 8));
-    const body = file.subarray(at + 8, at + 8 + size);
-    if (type === "IHDR") {
-      if (body[8] !== 8 || body[9] !== 4) return undefined;
-      side = new DataView(body.buffer, body.byteOffset).getUint32(0);
-    }
-    if (type === "IDAT") data.push(body);
-    at += 12 + size;
-  }
-  const rows = inflateSync(Buffer.concat(data));
-  const pixels = new Uint8Array(side * side * 2);
-  for (let y = 0; y < side; y++) {
-    const start = y * (side * 2 + 1);
-    if (rows[start] !== 0) return undefined;
-    pixels.set(rows.subarray(start + 1, start + 1 + side * 2), y * side * 2);
-  }
-  return { side, pixels };
+  return pngImage(pixels, side, side, 2);
 }

@@ -3,23 +3,18 @@ import Foundation
 import Synchronization
 import Testing
 
-private struct CoverCases: Decodable {
+private struct CoverCase: Decodable {
     struct Answer: Decodable {
         let atS: Double
         let comes: String
     }
 
-    struct Case: Decodable {
-        let builds: [String]
-        let `for`: String
-        let address: Bool
-        let then: [Answer]
-        let atS: Double
-        let shows: String
-        let tries: Int
-    }
-
-    let cases: [Case]
+    let `for`: String
+    let address: Bool
+    let then: [Answer]
+    let atS: Double
+    let shows: String
+    let tries: Int
 }
 
 /// Each try of a cover, held until the test answers it, and what the tries came to once they ended.
@@ -73,12 +68,9 @@ private func at(_ seconds: Double) -> Duration {
     .milliseconds(Int((seconds * 1000).rounded()))
 }
 
-/// The rule cases boppin.de's covers are tested against: a Suggestion's tried once with the empty sleeve while it loads,
-/// the Bop page's sleeve's twice, 2 s apart, with the drawn record until it comes; each try answered at the cases'
-/// moments on the test's own clock.
+/// The rule cases boppin.de's covers are tested against, each try answered at the cases' moments on the test's own clock.
 @MainActor @Test(.timeLimit(.minutes(1))) func coversAreTriedAsTheCoversRuleCasesSay() async throws {
-    let file = Answers.libs.appending(path: "bop/cases/covers.json")
-    let cases = try JSONDecoder().decode(CoverCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [CoverCase] = try Answers.ruleCases("bop/cases/covers.json")
     #expect(cases.count >= 15)
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let shows: [String: CoverTries.Shows] = ["the empty sleeve": .emptySleeve, "the drawn record": .drawnRecord, "the cover": .cover]
@@ -116,8 +108,10 @@ private func at(_ seconds: Double) -> Duration {
     }
 }
 
-/// A Suggestion picked while its cover still loads: its bop's sleeve tries the cover twice all the same.
-@MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsIsTriedTwice() async throws {
+/// A Suggestion picked while its cover still loads, or once it failed: its bop's sleeve gets all its tries of the cover
+/// all the same.
+@MainActor @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+func aSleeveAskedForWhileOrAfterItsSuggestionsCoverFailsGetsAllItsTries(afterItFailed: Bool) async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let tries = Tries()
     let moments = Moments()
@@ -125,15 +119,22 @@ private func at(_ seconds: Double) -> Duration {
     let covers = CoverLoads<Int>(fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
     covers.load(url, for: .suggestion)
     #expect(await eventually { tries.pending == 1 })
+    if afterItFailed {
+        tries.answer(withCover: false)
+        #expect(await eventually { covers.shows(url, for: .suggestion) == .drawnRecord })
+    }
     covers.load(url, for: .sleeve)
-    tries.answer(withCover: false)
-    let apart = Duration.seconds(Look.Rules.sleeveCoverApart)
-    #expect(await eventually { moments.waiting.contains(apart) }, "no second try to come")
-    moments.pass(to: apart)
     #expect(await eventually { tries.pending == 1 })
+    for failed in 1..<Look.Rules.sleeveCoverTries {
+        tries.answer(withCover: false)
+        let next = Duration.seconds(Look.Rules.sleeveCoverApart) * failed
+        #expect(await eventually { moments.waiting.contains(next) }, "no try to come after \(failed)")
+        moments.pass(to: next)
+        #expect(await eventually { tries.pending == 1 })
+    }
     tries.answer(withCover: true)
     #expect(await eventually { covers.picture(url) == 1 })
-    #expect(tries.count == 2)
+    #expect(tries.count == Look.Rules.sleeveCoverTries + (afterItFailed ? Look.Rules.suggestionCoverTries : 0))
 }
 
 /// A cover that failed is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for.

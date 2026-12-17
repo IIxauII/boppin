@@ -12,7 +12,7 @@ const val ANSWER_TIMEOUT_MILLIS = 30_000L
  * (app/src/debug/AndroidManifest.xml). Older Android has no such permission.
  */
 fun letTheAppReachTheStandIn() {
-    if (Build.VERSION.SDK_INT < 37) return
+    if (Build.VERSION.SDK_INT < ANDROID_17) return
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.uiAutomation.grantRuntimePermission(instrumentation.targetContext.packageName, "android.permission.ACCESS_LOCAL_NETWORK")
 }

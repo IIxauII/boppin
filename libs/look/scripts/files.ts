@@ -1,25 +1,20 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs write.ts with
 // nothing built.
-import { GRAIN } from "../src/look.ts";
-import { grainPixels, png } from "./grain.ts";
+import { ASSET_INFO, xcodeJson } from "./asset-catalog.ts";
+import { grainTile } from "./grain.ts";
 import { GRAIN_DRAWABLE, KOTLIN_LOOK, kotlinLook } from "./kotlin.ts";
+import type { PngImage } from "./png.ts";
 import { GRAIN_IMAGE_SET, SWIFT_LOOK, swiftLook } from "./swift.ts";
 import { WEBSITE_LOOK, websiteLook } from "./website.ts";
 
-// As Xcode writes it, so opening the project in Xcode leaves the file as it is.
-function xcodeJson(value: unknown): string {
-  return `${JSON.stringify(value, null, 2).replace(/^(\s*"[^"]*"):/gm, "$1 :")}\n`;
-}
-
 const GRAIN_FILE = "paper-grain";
 
-/** Every file the look is written into, by its path from the repo's root: text, or a picture's bytes. */
-export function lookFiles(): Map<string, string | Uint8Array> {
-  const side = GRAIN.values.tile.value as number;
-  const light = png(side, grainPixels("light"));
-  const dark = png(side, grainPixels("dark"));
+/** Every file the look is written into, by its path from the repo's root: text, or a picture. */
+export function lookFiles(): Map<string, string | PngImage> {
+  const light = grainTile("light");
+  const dark = grainTile("dark");
   const imageSet = `ios/App/Assets.xcassets/${GRAIN_IMAGE_SET}.imageset`;
-  return new Map<string, string | Uint8Array>([
+  return new Map<string, string | PngImage>([
     [WEBSITE_LOOK, websiteLook()],
     [SWIFT_LOOK, swiftLook()],
     [KOTLIN_LOOK, kotlinLook()],
@@ -30,7 +25,7 @@ export function lookFiles(): Map<string, string | Uint8Array> {
           { filename: `${GRAIN_FILE}.png`, idiom: "universal" },
           { appearances: [{ appearance: "luminosity", value: "dark" }], filename: `${GRAIN_FILE}-dark.png`, idiom: "universal" },
         ],
-        info: { author: "xcode", version: 1 },
+        info: ASSET_INFO,
       }),
     ],
     [`${imageSet}/${GRAIN_FILE}.png`, light],

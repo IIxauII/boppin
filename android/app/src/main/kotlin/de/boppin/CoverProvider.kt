@@ -57,7 +57,7 @@ class CoverProvider : ContentProvider() {
         /** The picture types a cover is passed on in, by the extension it is saved with. */
         val EXTENSIONS = mapOf("jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")
 
-        private val NAME = Regex("""[A-Za-z0-9]*\.(jpg|png|webp)""")
+        private val NAME = Regex("""[A-Za-z0-9]*\.(${EXTENSIONS.keys.joinToString("|")})""")
 
         fun folder(context: Context): File = File(context.cacheDir, "shared-covers").apply { mkdirs() }
 

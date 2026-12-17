@@ -48,6 +48,9 @@ importers:
 
   libs/catalog:
     devDependencies:
+      '@boppin/look':
+        specifier: workspace:*
+        version: link:../look
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -139,6 +142,9 @@ importers:
 
   tools:
     devDependencies:
+      '@boppin/look':
+        specifier: workspace:*
+        version: link:../libs/look
       '@boppin/texts':
         specifier: workspace:*
         version: link:../libs/texts

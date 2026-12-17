@@ -28,8 +28,3 @@ export const BROWSER_MEANING = [MUSIC_APP_PARAM, MADE, SHOW] as const;
 export function bopPagePath(shareId: string): string {
   return `/${BOP_PAGE_FOLDER}/${shareId}`;
 }
-
-/** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
-export function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING)[number]): boolean {
-  return query.getAll(name).some((value) => value !== "");
-}

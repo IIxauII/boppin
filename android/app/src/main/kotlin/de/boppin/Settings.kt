@@ -65,42 +65,38 @@ import kotlinx.coroutines.launch
  * The Saved music app, the first open's slides and question, and the Worker's music apps once read, outliving the
  * activity as the Paste box does.
  */
-class SettingsModel(application: Application) : AndroidViewModel(application) {
+class SettingsModel(application: Application, askMusicApps: suspend () -> MusicAppsOutcome = BoppinApi(BuildConfig.API_BASE)::musicApps) :
+    AndroidViewModel(application) {
     val saved = SavedMusicApp(application)
-    val musicApps = MusicAppsList(viewModelScope, BoppinApi(BuildConfig.API_BASE)::musicApps)
-    val firstOpen = FirstOpen(application, saved, listed = { musicApps.lastListed })
-
-    /** The Saved music app that counts now, null for Ask each time: what a Claimed link Auto-opens. */
-    fun savedMusicApp(): MusicApp? = SavedMusicApp.counts(saved.musicApp.value, musicApps.lastListed)
+    val musicApps = MusicAppsList(viewModelScope, saved, askMusicApps)
+    val firstOpen = FirstOpen(application, saved)
 }
 
 /**
  * The Worker's music apps for Settings and the first open's slide 2, read anew each time Settings opens and again on
- * Try again (`../libs/catalog/cases/music-app-list.json`).
+ * Try again (`../libs/catalog/cases/music-app-list.json`). `saved` is told each list read: it counts only while the list
+ * holds it.
  */
-class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend () -> MusicAppsOutcome) {
+class MusicAppsList(private val scope: CoroutineScope, private val saved: SavedMusicApp, private val ask: suspend () -> MusicAppsOutcome) {
     private val current = MutableStateFlow<MusicAppsOutcome?>(null)
     private var asking: Job? = null
 
     /** Null while they are being read. */
     val listed: StateFlow<MusicAppsOutcome?> = current.asStateFlow()
 
-    /** The last list read, kept while the next is read and after one that couldn't be. */
-    var lastListed: MusicApps? = null
-        private set
-
+    /** For a screen that comes back, as after a turn of the phone: a read under way goes on. */
     fun loadOnce() {
-        if (current.value == null) load()
+        if (current.value == null && asking?.isActive != true) load()
     }
 
-    /** A read under way isn't asked again. */
+    /** In place of a read under way, whose answer is dropped. */
     fun load() {
-        if (asking?.isActive == true) return
+        asking?.cancel()
         current.value = null
         asking =
             scope.launch {
                 val outcome = ask()
-                if (outcome is MusicAppsOutcome.Listed) lastListed = outcome.musicApps
+                if (outcome is MusicAppsOutcome.Listed) saved.listed(outcome.musicApps)
                 current.value = outcome
             }
     }
@@ -126,8 +122,9 @@ val MusicAppsOutcome?.offersTryAgain: Boolean
  * the boppin app.
  */
 @Composable
-fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShare: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
+    var howToShare by rememberSaveable { mutableStateOf(false) }
     // Read anew as Settings opens, not again as the phone turns.
     var read by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -138,30 +135,27 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, openHowToShar
         MusicAppPicker(saved, musicApps, onBack = { picking = false })
         return
     }
+    // Held by Settings, so coming back from it isn't Settings opening again, which would read the list again.
+    if (howToShare) {
+        HowToShareAlone(done = { howToShare = false })
+        return
+    }
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    val chosen = countedMusicApp(saved, musicApps)
+    val chosen by saved.musicApp.collectAsState()
     val muted = Look.Colours.current.muted
     SettingsPage(stringResource(R.string.settings), onBack, titleShown = false) {
         SettingsRow(stringResource(R.string.changeMenuLabel), onClick = { picking = true }) {
             Text(chosen?.name ?: stringResource(R.string.askEachTime), color = muted, fontSize = 17.sp)
         }
         HorizontalDivider(thickness = 1.dp, color = Look.Colours.current.line)
-        SettingsRow(stringResource(R.string.howToShare), onClick = openHowToShare) {}
+        SettingsRow(stringResource(R.string.howToShare), onClick = { howToShare = true }) {}
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
         SettingsRow(stringResource(R.string.version), onClick = null) {
-            Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = muted, fontSize = 17.sp)
+            Text(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = muted, fontSize = 17.sp)
         }
     }
-}
-
-/** The Saved music app that counts by the list last read, as it changes ([SavedMusicApp.counts]). */
-@Composable
-private fun countedMusicApp(saved: SavedMusicApp, musicApps: MusicAppsList): MusicApp? {
-    val kept by saved.musicApp.collectAsState()
-    val listed by musicApps.listed.collectAsState()
-    return SavedMusicApp.counts(kept, (listed as? MusicAppsOutcome.Listed)?.musicApps ?: musicApps.lastListed)
 }
 
 /**
@@ -171,7 +165,7 @@ private fun countedMusicApp(saved: SavedMusicApp, musicApps: MusicAppsList): Mus
 @Composable
 private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    val chosen = countedMusicApp(saved, musicApps)
+    val chosen by saved.musicApp.collectAsState()
     val listed by musicApps.listed.collectAsState()
     val name = stringResource(R.string.musicAppsListLabel)
     SettingsPage(stringResource(R.string.changeMenuLabel), onBack) {
@@ -203,6 +197,9 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
         }
     }
 }
+
+/** The release's version and its build (`../libs/catalog/cases/version.json`). */
+internal fun versionShown(version: String, build: Int): String = "$version ($build)"
 
 /** A row of the picker, with the system's radio button, which TalkBack reads as selected or not. */
 @Composable

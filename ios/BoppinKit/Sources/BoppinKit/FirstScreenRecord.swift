@@ -42,11 +42,12 @@ public enum RecordMotion {
     public static let bounceDepth = Look.Measures.landingBounceDepth
     public static var landingLasts: Double { bounceStarts + bounce }
 
-    /// boppin.de's `cubic-bezier(.2,.8,.2,1)`: how far a move is at `x`, both from 0 to 1.
+    /// How far a move along `Look.Curves.move` is at `x`, both from 0 to 1.
     public static func curve(_ x: Double) -> Double {
         guard x > 0 else { return 0 }
         guard x < 1 else { return 1 }
-        // The bezier's x and y at parameter s, for control points (0.2, 0.8) and (0.2, 1).
+        let move = Look.Curves.move
+        // The bezier's x or y at parameter s, for its control points' x's or y's.
         func bezier(_ s: Double, _ p1: Double, _ p2: Double) -> Double {
             3 * (1 - s) * (1 - s) * s * p1 + 3 * (1 - s) * s * s * p2 + s * s * s
         }
@@ -54,9 +55,9 @@ public enum RecordMotion {
         var low = 0.0, high = 1.0
         for _ in 0..<40 {
             let s = (low + high) / 2
-            if bezier(s, 0.2, 0.2) < x { low = s } else { high = s }
+            if bezier(s, move.x1, move.x2) < x { low = s } else { high = s }
         }
-        return bezier((low + high) / 2, 0.8, 1)
+        return bezier((low + high) / 2, move.y1, move.y2)
     }
 
     /// How far right of its place half out of the sleeve the Bop page's record is `t` seconds into the landing, for a

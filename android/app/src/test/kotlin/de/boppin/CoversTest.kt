@@ -24,12 +24,13 @@ class CoversTest {
         assertTrue(cases.size >= 15)
         for (case in cases) {
             runTest {
-                val sleeve = case.getValue("for").jsonPrimitive.content == "sleeve"
-                val cover =
-                    CoverTries(
-                        address = case.getValue("address").jsonPrimitive.boolean,
-                        most = if (sleeve) Look.Rules.sleeveCoverTries else Look.Rules.suggestionCoverTries,
-                    )
+                val place =
+                    when (val place = case.getValue("for").jsonPrimitive.content) {
+                        "Suggestion" -> CoverTries.Place.Suggestion
+                        "sleeve" -> CoverTries.Place.Sleeve
+                        else -> error("no place $place")
+                    }
+                val cover = CoverTries(place, address = case.getValue("address").jsonPrimitive.boolean)
                 for (step in case.getValue("then").jsonArray.map { it.jsonObject }) {
                     launch {
                         delay(step.getValue("atS").jsonPrimitive.double.seconds)
@@ -42,10 +43,9 @@ class CoversTest {
                 }
                 advanceTimeBy(case.getValue("atS").jsonPrimitive.double.seconds)
                 runCurrent()
-                val shows = cover.shows(whileLoading = if (sleeve) CoverShows.DrawnRecord else CoverShows.EmptySleeve)
                 val name = case.toString()
                 val said = mapOf(CoverShows.EmptySleeve to "the empty sleeve", CoverShows.DrawnRecord to "the drawn record", CoverShows.Cover to "the cover")
-                assertEquals(name, case.getValue("shows").jsonPrimitive.content, said.getValue(shows))
+                assertEquals(name, case.getValue("shows").jsonPrimitive.content, said.getValue(cover.shows()))
                 assertEquals(name, case.getValue("tries").jsonPrimitive.int, cover.tries)
             }
         }

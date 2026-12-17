@@ -75,9 +75,15 @@ fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, done: () -> 
     }
 }
 
-/** Slide 1, also opened alone from Settings and the Bop page's footer. */
+/** Slide 1 alone, over Settings or the Bop page, which back and Done return to. */
 @Composable
-fun HowToShareSlide(button: String, action: () -> Unit) {
+fun HowToShareAlone(done: () -> Unit) {
+    BackHandler(onBack = done)
+    HowToShareSlide(stringResource(R.string.done), action = done)
+}
+
+@Composable
+private fun HowToShareSlide(button: String, action: () -> Unit) {
     Slide(stringResource(R.string.howToShare), bottom = { WideButton(button, filled = true, onClick = action) }) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Step(stringResource(R.string.howToShareTapShare)) { StepIcon(R.drawable.ic_share) }
@@ -97,26 +103,9 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
             }
             return@Slide
         }
-        val edge = Look.Colours.current.musicAppEdge
         val name = stringResource(R.string.musicAppsListLabel)
         Column(Modifier.semantics { contentDescription = name }, verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
-            for (musicApp in listed.musicApps.musicApps) {
-                val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = Look.Measures.musicAppRow)
-                            .border(BorderStroke(1.dp, edge), shape)
-                            .tappableRow(shape) { choose(musicApp) }
-                            .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
-                    horizontalArrangement = Arrangement.spacedBy(Look.Measures.musicAppGap),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    MusicAppMark(musicApp.id, musicApp.name, Look.Measures.musicAppMark)
-                    Text(musicApp.name, fontSize = Look.Measures.musicAppText, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
-                }
-            }
+            for (musicApp in listed.musicApps.musicApps) MusicAppRow(musicApp, onClick = { choose(musicApp) })
         }
     }
 }

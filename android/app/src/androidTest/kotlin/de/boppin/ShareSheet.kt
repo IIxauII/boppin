@@ -121,5 +121,4 @@ class ShareSheet(private val tag: String) {
     }
 }
 
-/** Android 17's API level, which folds an app's share targets under one entry. */
-private const val ANDROID_17 = 37
+const val ANDROID_17 = 37

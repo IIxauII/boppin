@@ -72,7 +72,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
 
 // Messages sends the Second share sheet's link metadata as it is, never boppin.de's preview: the cover goes only if
 // it is in there.
-@Test @MainActor func theSecondShareSheetGetsACoverThatArrivesWithin600ms() async throws {
+@Test @MainActor func theSecondShareSheetGetsACoverThatArrivesInTime() async throws {
     let moments = Moments()
     let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { url in
         #expect(url == cover)
@@ -80,25 +80,25 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
         return coverBytes
     })
     let picture = Task { await card.cover(of: made) }
-    #expect(await eventually { moments.waiting == [.milliseconds(300), .milliseconds(600)] })
+    #expect(await eventually { moments.waiting == [.milliseconds(300), ShareCard.coverWait] })
 
     moments.pass(to: .milliseconds(300))
     #expect(await picture.value == coverBytes)
     #expect(await eventually { moments.waiting.isEmpty })
 }
 
-@Test(.timeLimit(.minutes(1))) @MainActor func aCoverLaterThan600msIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
+@Test(.timeLimit(.minutes(1))) @MainActor func aLateCoverIsLeftOutWithoutWaitingForItsDownloadToStop() async throws {
     let moments = Moments()
     let card = ShareCard(api: try api(answering: "bop/answers/saved/v1/bops/new-song.json"), sleep: moments.sleep, fetchCover: { _ in
         try await Task.detached { try await moments.sleep(.seconds(3)) }.value
         return coverBytes
     })
     let picture = Task { await card.cover(of: made) }
-    #expect(await eventually { moments.waiting == [.milliseconds(600), .seconds(3)] })
+    #expect(await eventually { moments.waiting == [ShareCard.coverWait, .seconds(3)] })
 
-    moments.pass(to: .milliseconds(599))
-    #expect(moments.waiting == [.milliseconds(600), .seconds(3)])
-    moments.pass(to: .milliseconds(600))
+    moments.pass(to: ShareCard.coverWait - .milliseconds(1))
+    #expect(moments.waiting == [ShareCard.coverWait, .seconds(3)])
+    moments.pass(to: ShareCard.coverWait)
     #expect(await picture.value == nil)
     #expect(moments.waiting == [.seconds(3)])
     moments.pass(to: .seconds(3))
@@ -122,14 +122,13 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(await card.cover(of: noCover) == nil)
 }
 
-@Test(arguments: [
-    ("Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up – Rick Astley"),
-    ("Blade Runner Blues", "Vangelis", "Blade Runner Blues – Vangelis"),
-    ("99 Luftballons", "Nena", "99 Luftballons – Nena"),
-])
-func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist: String, header: String) {
-    let handOver = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: title, artist: artist)
-    #expect(handOver.header == header)
+@Test func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist() throws {
+    let cases: [SongLineCase] = try Answers.ruleCases("bop/cases/song-line.json")
+    #expect(cases.count >= 5)
+    for rule in cases {
+        let handOver = ShareCard.HandOver(link: made.link, title: rule.title, artist: rule.artist)
+        #expect(handOver.header == rule.line)
+    }
 }
 
 @Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt10sWithTryAgain() async throws {
@@ -138,23 +137,23 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     let card = ShareCard(api: api, sleep: moments.sleep)
     #expect(card.told.isEmpty)
     let bopping = Task { await card.bop(rickAstley) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(card.state == .bopping)
     #expect(card.words(locale: english) == nil)
     #expect(card.told == [.bopping])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(card.told == [.bopping])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { card.told == [.bopping, .takingAWhile] })
     #expect(card.state == .bopping)
     #expect(card.words(locale: english) == nil)
     #expect(card.words(locale: german) == nil)
     #expect(Texts.spoken(.bopping, locale: english) == "bopping")
     #expect(Texts.spoken(.takingAWhile, locale: english) == "A music app is taking a while.")
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(card.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await bopping.value
 
     #expect(card.state == .refused(notAnswering))
@@ -177,7 +176,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await bopping.value
     #expect(card.state == .refused(notAnswering))
     #expect(moments.waiting == [.seconds(20)])
@@ -194,7 +193,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { card.told == [.bopping, .takingAWhile] })
     moments.pass(to: .seconds(3))
     await bopping.value
@@ -212,7 +211,7 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(card.state == .handingOver(made))
     #expect(moments.waiting.isEmpty)
 
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     #expect(card.state == .handingOver(made))
     #expect(card.told == [.bopping])
 }
@@ -249,29 +248,21 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(Texts.spoken(.tryAgain, locale: german) == "Noch mal versuchen")
 }
 
-struct LongestPasteCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let via: String
-        let text: String
-        let paddedTo: Int?
-        let then: String
+struct LongestPasteCase: Decodable {
+    let via: String
+    let text: String
+    let paddedTo: Int?
+    let then: String
 
-        /// `text` padded with "x" to `paddedTo` UTF-16 code units.
-        var padded: String {
-            guard let paddedTo else { return text }
-            return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
-        }
+    var padded: String {
+        guard let paddedTo else { return text }
+        return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
     }
-
-    let cases: [Case]
 }
 
-/// The iOS boppin app's cases of the longest paste.
-func longestPasteCases(via: String) throws -> [LongestPasteCases.Case] {
-    let file = Answers.libs.appending(path: "paste/cases/longest-paste.json")
-    return try JSONDecoder().decode(LongestPasteCases.self, from: Data(contentsOf: file)).cases
-        .filter { $0.builds.contains("ios") && $0.via == via }
+func longestPasteCases(via: String) throws -> [LongestPasteCase] {
+    let cases: [LongestPasteCase] = try Answers.ruleCases("paste/cases/longest-paste.json")
+    return cases.filter { $0.via == via }
 }
 
 /// A share that is empty, white space alone or longer than the Paste box takes ends with no Share card and no message;

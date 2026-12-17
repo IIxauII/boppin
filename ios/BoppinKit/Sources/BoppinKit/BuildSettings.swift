@@ -9,7 +9,7 @@ public struct BuildSettings: Equatable, Sendable {
     /// Whether the build is for a Screens run: whatever moves on its own holds still (the record turning
     /// and sliding in, the Paste box's blinking cursor), so its pictures compare.
     public let screensRun: Bool
-    /// The release's version and its build, as Settings shows them: `1.4.0 (52)`.
+    /// The release's version and its build, as Settings shows them (`../libs/catalog/cases/version.json`).
     public let version: String
 
     public static let boppinDe = URL(string: "https://boppin.de")!

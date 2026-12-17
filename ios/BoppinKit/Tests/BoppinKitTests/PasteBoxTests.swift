@@ -57,22 +57,16 @@ private actor Pasted {
     #expect(await pasted.texts.isEmpty)
 }
 
-private struct LinkRowCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let text: String
-        let arrived: String
-        let then: String
-    }
-
-    let cases: [Case]
+private struct LinkRowCase: Decodable {
+    let text: String
+    let arrived: String
+    let then: String
 }
 
 /// The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
 /// anything else gets none.
 @Test func whatArrivingTextDoesFollowsTheLinkRowRuleCases() throws {
-    let file = Answers.libs.appending(path: "paste/cases/link-row.json")
-    let cases = try JSONDecoder().decode(LinkRowCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [LinkRowCase] = try Answers.ruleCases("paste/cases/link-row.json")
     #expect(cases.count > 10)
     let then: [String: PasteBoxRules.OnArrival] = ["bop": .bop, "link row": .linkRow, "isrc row": .isrcRow, "no row": .noRow]
     for rule in cases {
@@ -81,41 +75,29 @@ private struct LinkRowCases: Decodable {
     }
 }
 
-private struct SongSearchLetterCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let text: String
-        let asks: String?
-    }
-
-    let cases: [Case]
+private struct SongSearchLetterCase: Decodable {
+    let text: String
+    let asks: String?
 }
 
 /// The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link.
 @Test func suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "paste/cases/song-search-letters.json")
-    let cases = try JSONDecoder().decode(SongSearchLetterCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [SongSearchLetterCase] = try Answers.ruleCases("paste/cases/song-search-letters.json")
     #expect(cases.count > 5)
     for rule in cases {
         #expect(PasteBoxRules.songsAskedFor(rule.text) == rule.asks, "\(rule.text)")
     }
 }
 
-private struct TypedOrPastedCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let before: String
-        let after: String
-        let arrived: String
-    }
-
-    let cases: [Case]
+private struct TypedOrPastedCase: Decodable {
+    let before: String
+    let after: String
+    let arrived: String
 }
 
 /// A paste is an edit that puts in more than one character, as the rule cases the Android boppin app follows too say.
 @Test func howTextArrivedFollowsTheTypedOrPastedRuleCases() throws {
-    let file = Answers.libs.appending(path: "paste/cases/typed-or-pasted.json")
-    let cases = try JSONDecoder().decode(TypedOrPastedCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [TypedOrPastedCase] = try Answers.ruleCases("paste/cases/typed-or-pasted.json")
     #expect(cases.count > 5)
     for rule in cases {
         #expect(PasteBoxRules.arrivedPasted(from: rule.before, to: rule.after) == (rule.arrived == "pasted"), "\(rule.before) to \(rule.after)")
@@ -159,7 +141,6 @@ private struct TypedOrPastedCases: Decodable {
 
 @Test func theLongestPasteIsTheOneLimitOfTheBoxAndOpenInBoppin() {
     let longest = String(repeating: "x", count: PasteBoxRules.longestPaste)
-    #expect(PasteBoxRules.longestPaste == 2048)
     #expect(PasteAddress(text: longest) != nil)
     #expect(PasteAddress(text: longest + "x") == nil)
     // Counted in UTF-16 code units: an emoji is two.
@@ -259,12 +240,21 @@ private struct TypedOrPastedCases: Decodable {
     #expect(!box.showsClearButton)
 }
 
-@MainActor @Test func aPickedSuggestionsCoverStaysTheRecordsLabelUntilTheBopPage() async throws {
-    let cover = URL(string: "https://cdn-images.dzcdn.net/images/cover/pick/250x250.jpg")!
+@MainActor @Test func thePasteBoxStaysGreyedFromTheBopsComingUntilTheBopPageCoversIt() async throws {
     let box = try pasteBox(answering: "bop/answers/saved/v1/bops/new-song.json")
-    await box.pick(link, cover: cover)
-    #expect(box.state.landed)
-    #expect(box.label == cover)
+    #expect(!box.waitingInSight)
+    for time in ["the first paste", "the next one"] {
+        box.text = link
+        await box.submit()
+        #expect(box.state.landed)
+        #expect(box.waitingInSight, "\(time) landed")
+        #expect(!box.underBopPage, "\(time) landed")
+        box.coveredByBopPage()
+        #expect(!box.waitingInSight, "\(time)'s Bop page is over the first screen")
+        #expect(box.underBopPage, "\(time)'s Bop page is over the first screen")
+        box.leftBopPage()
+        #expect(!box.waitingInSight, "back from \(time)'s Bop page")
+    }
 }
 
 @MainActor @Test func backFromTheBopPageTheBoxIsEmptyAndReady() async throws {

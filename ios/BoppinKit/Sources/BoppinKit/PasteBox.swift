@@ -3,7 +3,7 @@ import Observation
 
 /// The Paste box on the boppin app's first screen: what is in it, and where a paste has got to. A paste, a pick or an
 /// opened Claimed link starts a wait (`../libs/paste/cases/the-wait.json`), which ends in the bop, a refusal, no answer
-/// or the give-up at 10 s, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a
+/// or the give-up, and a Claimed link's also in Back; an answer after it ended is dropped. Nothing stops a
 /// paste's wait from the screen: the give-up is the way out. Text longer than the box takes stays in it and does
 /// nothing (`../libs/paste/cases/longest-paste.json`).
 @MainActor @Observable
@@ -43,7 +43,7 @@ public final class PasteBox {
     }
 
     /// What a screen reader is told of a wait, which shows no words: "bopping" at its start, that a music app is taking
-    /// a while 2 s in, and a refusal's reason as it shows, or Try again where no answer came. A Claimed link's wait
+    /// a while, and a refusal's reason as it shows, or Try again where no answer came. A Claimed link's wait
     /// starts with where the bop is about to open, when there is a Saved music app, and says boppin is taking a while:
     /// opening one asks no music app.
     public enum Told: Equatable, Sendable {
@@ -86,6 +86,11 @@ public final class PasteBox {
     /// The Claimed link whose screen is pushed over the first screen, while its wait runs and on its Bop page.
     public private(set) var claimed: ClaimedLinkOpening?
 
+    /// Started as each wait's bop is asked for: its Bop page's Live links count from there
+    /// (`../libs/bop/cases/live-links.json`).
+    @ObservationIgnored public private(set) var askedAt: LiveBop.Clock
+
+    @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
     private let sleep: ShareCard.Sleep
@@ -105,6 +110,8 @@ public final class PasteBox {
     /// Counts up on each paste sent and each arrival: an answer to a paste the count has moved past is dropped, since
     /// an arrival replaces a paste in flight.
     private var pastes = 0
+    /// The paste in `pastes` whose Bop page has covered the first screen.
+    private var coveredPaste: Int?
     /// The wait in flight, its clock and its request: cancelled when an arrival takes its place.
     private var waiting: Task<PasteOutcome?, Never>?
     /// A Claimed link's wait in flight: cancelled by Back, or when an arrival takes its place.
@@ -125,8 +132,11 @@ public final class PasteBox {
         makeBop: @escaping @Sendable (String) async -> PasteOutcome,
         suggest: @escaping @Sendable (String) async -> SuggestionsOutcome = { _ in .songs([]) },
         pause: Duration = .seconds(Look.Times.suggestionsPause),
-        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }
+        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) },
+        clock: @escaping @Sendable () -> LiveBop.Clock = { .startingNow() }
     ) {
+        self.clock = clock
+        askedAt = clock()
         self.makeBop = makeBop
         self.suggest = suggest
         self.pause = pause
@@ -143,14 +153,27 @@ public final class PasteBox {
         !text.isEmpty && state != .bopping && !state.landed
     }
 
+    /// The Bop page has covered the first screen since the Maker's bop landed: what shows under it is at its rest, for
+    /// Back.
+    public var underBopPage: Bool {
+        state.made != nil && coveredPaste == pastes
+    }
+
+    /// While a wait runs, and after the Maker's bop landed until the Bop page has covered the first screen: the box is
+    /// greyed and takes no tap or focus, and the wordmark is in the top row. A Claimed link's bop lands on the link's own
+    /// screen, which covers the first screen already.
+    public var waitingInSight: Bool {
+        state == .bopping || (state.made != nil && !underBopPage)
+    }
+
     /// The refusal in the note is a Claimed link's, whose screen has just closed.
     public var refusedClaimedLink: Bool {
         state.refusal != nil && refusedClaim != nil
     }
 
     /// Each change to `text`. A refusal goes once the box changes. A link that arrives pasted bops at once, a
-    /// typed one gets its row (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3
-    /// letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
+    /// typed one gets its row (`../libs/paste/cases/link-row.json`); words are asked for after the pause, once they are
+    /// enough letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
     /// newer ones replace them.
     public func changed(from old: String, to new: String) async {
         if let fromOutside = textFromOutside {
@@ -179,6 +202,11 @@ public final class PasteBox {
             }
             if words == answeredWords {
                 stopAsking()
+                return
+            }
+            // Added white space, with the words' search still unanswered.
+            if let asking, words == askSent {
+                await asking.task.value
                 return
             }
             // A note is for the text it was shown for, but a refusal's is for the time: it stays until the next
@@ -315,6 +343,11 @@ public final class PasteBox {
         }
     }
 
+    /// The Bop page has come all the way over the first screen.
+    public func coveredByBopPage() {
+        coveredPaste = pastes
+    }
+
     /// Back from the Bop page: the box is ready for the next paste. Only from a Bop page: the stack an arrival replaces
     /// may still report its Bop page gone while the arrival bops.
     public func leftBopPage() {
@@ -394,6 +427,7 @@ public final class PasteBox {
         told.append(.bopping)
         pastes += 1
         let sent = pastes
+        askedAt = clock()
         let makeBop = makeBop, sleep = sleep
         let wait = Task {
             await BopWait.answerOrGiveUp(paste, makeBop: makeBop, sleep: sleep) {
@@ -424,8 +458,7 @@ public final class PasteBox {
 
 /// The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`).
 public enum PasteBoxRules {
-    /// `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts.
-    public static let minLetters = 3
+    public static let minLetters = Look.Rules.songSearchLetters
     /// The longest text the box takes, in UTF-16 code units as the Worker counts. Longer text stays in the box and does
     /// nothing.
     public static let longestPaste = Look.Rules.longestPaste

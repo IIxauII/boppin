@@ -10,7 +10,7 @@ import Testing
     "never gonna give you up",
     "Herbert Grönemeyer – Männer 🎸🇩🇪",
     "a+b=c 100% / ; @ & ? # ~ ' \" \n second line",
-    String(repeating: "a", count: 2048),
+    String(repeating: "a", count: PasteBoxRules.longestPaste),
 ])
 func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     let address = try #require(PasteAddress(text: text))
@@ -23,12 +23,13 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     #expect(address.url.absoluteString == "boppin://paste?text=https%3A%2F%2Fx%2Ede%2Fa%3Fb%3D1%26c%3D2%23d%20%C3%BC")
 }
 
-@Test func emptyOrTooLongTextHasNoAddress() {
+@Test func emptyBlankOrTooLongTextHasNoAddress() {
     #expect(PasteAddress(text: "") == nil)
-    #expect(PasteAddress(text: String(repeating: "a", count: 2049)) == nil)
-    // Counted as the Worker counts, in UTF-16: 1024 emoji are 2048.
-    #expect(PasteAddress(text: String(repeating: "🎶", count: 1024)) != nil)
-    #expect(PasteAddress(text: String(repeating: "🎶", count: 1025)) == nil)
+    #expect(PasteAddress(text: " \n ") == nil)
+    #expect(PasteAddress(text: String(repeating: "a", count: PasteBoxRules.longestPaste + 1)) == nil)
+    // Counted as the Worker counts, in UTF-16: an emoji is two.
+    #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2)) != nil)
+    #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2 + 1)) == nil)
 }
 
 // MARK: Discarded
@@ -44,13 +45,14 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     "boppin://paste?",
     "boppin://paste?text",
     "boppin://paste?text=",
+    "boppin://paste?text=%20%0A",
     "boppin://paste?words=hello",
     "boppin://paste?text=hello&text=again",
     "boppin://paste?text=hello&from=elsewhere",
     "boppin://paste?text=hello#more",
     "boppin://someone@paste?text=hello",
     "boppin://paste:8080?text=hello",
-    "boppin://paste?text=\(String(repeating: "a", count: 2049))",
+    "boppin://paste?text=\(String(repeating: "a", count: PasteBoxRules.longestPaste + 1))",
 ])
 func anythingElseIsNoAddress(address: String) throws {
     #expect(PasteAddress(try #require(URL(string: address))) == nil)

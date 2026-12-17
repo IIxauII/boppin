@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -260,8 +259,7 @@ class PasteBoxTest {
             val cases = RuleCases.android("paste/cases/longest-paste.json").filter { it.getValue("via").jsonPrimitive.content != "share" }
             assertTrue(cases.size >= 5)
             for (case in cases) {
-                val given = case.getValue("text").jsonPrimitive.content
-                val text = given + "x".repeat(case.getValue("paddedTo").jsonPrimitive.int - given.length)
+                val text = RuleCases.padded(case)
                 val asked = mutableListOf<String>()
                 pasted.clear()
                 val box =

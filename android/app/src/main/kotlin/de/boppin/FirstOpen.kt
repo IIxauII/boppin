@@ -9,10 +9,9 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * The first-open slides, shown once, and the one-time "Go straight to … next time?" question for a person who skipped
  * slide 2 (`../libs/catalog/cases/next-time.json`). Beside the Saved music app, the boppin app keeps only whether each
- * was shown, in a file of its own on the device: which music app was opened stays in memory. `listed` is the Worker's
- * last list of music apps, by which the Saved music app counts ([SavedMusicApp.counts]).
+ * was shown, in a file of its own on the device: which music app was opened stays in memory.
  */
-class FirstOpen(context: Context, private val saved: SavedMusicApp, private val listed: () -> MusicApps? = { null }) {
+class FirstOpen(context: Context, private val saved: SavedMusicApp) {
     private val kept: SharedPreferences = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val current = MutableStateFlow<MusicApp?>(null)
     private var firstOpened: MusicApp? = null
@@ -57,7 +56,7 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
     fun cameBack() {
         val musicApp = firstOpened
         if (!wentAwayAfterOpening || musicApp == null || nextTimeAsked) return
-        if (savedMusicApp() == null) {
+        if (saved.musicApp.value == null) {
             current.value = musicApp
             askedOn = bopPage
         }
@@ -70,14 +69,18 @@ class FirstOpen(context: Context, private val saved: SavedMusicApp, private val 
         if (bopPage != askedOn) current.value = null
     }
 
-    /** A music app saved in Settings while the question was up is kept: it is the person's later choice. */
-    fun answer(yes: Boolean) {
-        val musicApp = current.value ?: return
-        if (yes && savedMusicApp() == null) saved.save(musicApp)
+    /** The Bop page goes, by Back or for what arrived, and the question with it: the next one may be the same song's. */
+    fun leftBopPage() {
+        bopPage = null
         current.value = null
     }
 
-    private fun savedMusicApp(): MusicApp? = SavedMusicApp.counts(saved.musicApp.value, listed())
+    /** A music app saved in Settings while the question was up is kept: it is the person's later choice. */
+    fun answer(yes: Boolean) {
+        val musicApp = current.value ?: return
+        if (yes && saved.musicApp.value == null) saved.save(musicApp)
+        current.value = null
+    }
 
     private fun settleNextTime() {
         nextTimeAsked = true

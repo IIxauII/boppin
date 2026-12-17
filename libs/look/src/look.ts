@@ -4,17 +4,21 @@
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
 // with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
 // limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
-import { black, differs, hex, over, white, type Colour, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
+import { black, differs, hex, over, white, type Colour, type Curve, type Kind, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
 
-const length = (about: string, value: Value["value"]): Value => ({ kind: "length", about, value });
-const text = (about: string, value: Value["value"]): Value => ({ kind: "text", about, value });
-const share = (about: string, value: Value["value"]): Value => ({ kind: "share", about, value });
-const number = (about: string, value: number): Value => ({ kind: "number", about, value });
-const count = (about: string, value: number): Value => ({ kind: "count", about, value });
-const time = (about: string, value: Value["value"]): Value => ({ kind: "time", about, value });
-const angle = (about: string, value: number): Value => ({ kind: "angle", about, value });
+// Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
+const kind = <Accepts extends Value["value"]>(kind: Kind) => <Own extends Accepts>(about: string, value: Own) => ({ kind, about, value });
+const length = kind<Value["value"]>("length");
+const text = kind<Value["value"]>("text");
+const share = kind<Value["value"]>("share");
+const time = kind<Value["value"]>("time");
+const number = kind<number>("number");
+const count = kind<number>("count");
+const angle = kind<number>("angle");
 
 const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
+const WORDMARK_EMS = 3.03;
+const IOS_LINE_HEIGHTS = "The iOS boppin app keeps its font's own.";
 const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
 
 const BASE = {
@@ -56,6 +60,7 @@ export const ROLES = {
   pasteBoxEdge: { about: "The Paste box's edge.", light: "line", dark: "line" },
   pasteBoxFocusedEdge: { about: "The Paste box's edge while it has the focus: full ink.", light: "fg", dark: "fg" },
   pasteBoxFill: { about: "The Paste box's fill.", light: "fillSolid", dark: "fillSolid" },
+  clearGlyph: { about: "The clear button's cross.", light: "muted", dark: "muted" },
   suggestionsEdge: { about: "The Suggestions panel's edge.", light: "lineStrong", dark: "lineStrong" },
   highlightedRow: { about: "The highlighted Suggestion.", light: "fillStrong", dark: "fillStrong" },
   pressedRow: { about: "A tapped row, the same in every build: a Suggestion, a music app, a row in Settings.", light: "fillStrong", dark: "fillStrong" },
@@ -84,6 +89,10 @@ export const MEASURES = {
   pasteBoxRadius: length("The Paste box's corners.", 16),
   pasteBoxEdge: length("The Paste box's edge.", 1),
   pasteBoxText: text("The Paste box's text.", 17),
+  clearButton: length("The clear button's touch area, around its cross.", differs({ website: 40, ios: 44, android: 48 }, `Apple asks for 44 pt to touch. ${ANDROID_TOUCH_TARGETS}`)),
+  clearGlyph: length("The square the clear button's cross is drawn in.", 18),
+  clearGlyphInset: length("From that square's edges to the ends of the cross's strokes.", 4.5),
+  clearGlyphStroke: length("The cross's strokes, their ends round.", 1.8),
   pasteBoxTextInset: length("From the Paste box's leading edge to its text.", 14),
   restGap: length("From the bottom of the safe area to the Paste box at rest.", 12),
   keyboardGap: length("From the keyboard to the Paste box it carries.", 8),
@@ -104,7 +113,9 @@ export const MEASURES = {
   ),
   recordUnderBox: length("How far the record at rest runs under the Paste box.", 24),
   recordAtRestShown: share("The share of the record at rest left of the screen's right edge.", 0.7),
-  wordmarkAtRest: length("The wordmark's width at rest.", differs({ website: "calc(3.03*clamp(64px,19vw,112px))", apps: 220 }, SCALES_WITH_THE_WINDOW)),
+  wordmarkAtRest: length("The wordmark's width at rest.", differs({ website: `calc(${WORDMARK_EMS}*clamp(64px,19vw,112px))`, apps: 220 }, SCALES_WITH_THE_WINDOW)),
+  wordmarkEms: number("The wordmark's width in ems of its letters, as it is drawn.", WORDMARK_EMS),
+  wordmarkHeightEms: number("The wordmark's height in ems of its letters, as it is drawn.", 0.988),
   wordmarkAtRestPlace: length(
     "Below the top of the safe area: the wordmark's middle at rest.",
     differs({ website: "max(24px,calc(var(--h)*.19))", apps: 142 }, `${SCALES_WITH_THE_WINDOW} boppin.de's is the hero's top margin, a share of the window's height.`),
@@ -124,11 +135,14 @@ export const MEASURES = {
   suggestionCoverRadius: length("A Suggestion's cover's corners.", 4),
   suggestionTitle: text("A Suggestion's title, semibold.", 16),
   suggestionTitleTracking: share("A Suggestion's title's letter spacing, a share of its size.", -0.01),
+  suggestionTitleLineHeight: share(`A Suggestion's title's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.3),
   suggestionArtist: text("A Suggestion's artist.", 14),
   suggestionAlbum: text("A Suggestion's album, italic.", 13),
+  suggestionArtistLineHeight: share(`A Suggestion's artist's and album's line height, a share of their size. ${IOS_LINE_HEIGHTS}`, 1.35),
   suggestionsNotePaddingVertical: length("Above and below the Suggestions' note.", 16),
   suggestionsNotePaddingHorizontal: length("Beside the Suggestions' note.", 10),
   suggestionsNote: text("The Suggestions' note.", 15),
+  suggestionsNoteLineHeight: share(`The Suggestions' note's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.4),
   spinner: length("The Suggestions' spinner.", 14),
   spinnerStroke: length("The Suggestions' spinner's stroke.", 2),
 
@@ -198,9 +212,10 @@ export const MEASURES = {
   moreAppsDashGap: length("More apps' dashed edge: each gap.", 3),
   moreAppsText: text("More apps' words, medium.", 16),
   moreAppsGap: length("Between More apps' marks and its words.", 12),
+  moreAppsStackInset: length("Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music apps' marks.", 0),
   moreAppsMark: length("Each mark in More apps' stack.", 22),
-  moreAppsMarkOverlap: length("How far each mark in the stack overlaps the one before.", 6),
-  moreAppsMarkRing: length("The ring of the page's colour around each mark in the stack.", 2),
+  moreAppsMarkOverlap: length("How far each mark in the stack overlaps the one before, their rings left out.", 6),
+  moreAppsMarkRing: length("The ring of the page's colour around each mark in the stack. It takes no room.", 2),
   moreAppsCount: text("How many more apps.", 14),
   moreAppsChevron: length("More apps' chevron.", 18),
   footerText: text("The footer.", 13),
@@ -247,10 +262,10 @@ export const TIMES = {
   rise: time("The record rising to the wait, and going back after a refusal.", 650),
   reduceMotionFade: time(
     "With Reduce Motion: out where it is and in where it goes, each, in place of a move.",
-    differs({ website: 0, apps: 150 }, "boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move."),
+    differs({ website: 0, apps: 150 }, "With Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move."),
   ),
   wordmarkMove: time("The wordmark moving between its rest and the top row.", 450),
-  noteFadeIn: time("A refusal's note fading in; not with Reduce Motion.", 220),
+  noteFadeIn: time("A refusal's note fading in, with Reduce Motion too: a fade moves nothing.", 220),
   noteAfterClaimedLink: time("Before a refusal's note fades in after a Claimed link's screen.", 250),
   slideOut: time("The Bop page's record sliding half out of the sleeve.", 900),
   slideOutDelay: time("Before the Bop page's record slides out.", 150),
@@ -266,10 +281,15 @@ export const TIMES = {
   landingBounce: time("The record's bounce as it lands: a little further into the sleeve and back out.", 650),
   realLinkFade: time("A real link's mark fading in where its search link's was.", 300),
   suggestionsPause: time("After the last letter typed, before the Suggestions are asked for.", 300),
+  secondShareSheetCover: time("How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the boppin apps alone.", 600),
   copied: time("How long Copied shows.", 1600),
   copiedIn: time("Copied rising as it shows.", 200),
   moreAppsChevron: time("More apps' chevron turning.", 200),
 } satisfies Record<string, Value>;
+
+export const CURVES = {
+  move: { about: "How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.", x1: 0.2, y1: 0.8, x2: 0.2, y2: 1 },
+} satisfies Record<string, Curve>;
 
 /**
  * The turning record, as boppin.de draws it in CSS and the boppin apps in code. Fractions of the radius, unless
@@ -311,7 +331,8 @@ export const RECORD = {
     speckOpacity: number("A speck's opacity at least.", 0.1),
     speckOpacityRange: number("Up to this much more.", 0.22),
     speckRadius: number("A speck's radius at least.", 0.3),
-    speckRadiusRange: number("Up to this much more, by the fifth power of a random number.", 0.7),
+    speckRadiusRange: number("Up to this much more, by a random number to speckRadiusPower.", 0.7),
+    speckRadiusPower: number("The power of that random number: the higher, the fewer specks are large.", 5),
     scratchOpacity: number("The scratch's opacity.", 0.12),
     scratchWidth: length("The scratch's line.", 0.5),
     scratchPlace: number("The scratch's radius: this far across the dust's ring at least.", 0.25),
@@ -333,8 +354,8 @@ export const EMPTY_SLEEVE = {
 
 /**
  * The paper grain behind every page and screen: SVG's feTurbulence, fractal noise, stitched into a square tile.
- * Each pixel is the ink at an opacity of strength × the noise's red − strength / 3. The script draws the tile
- * for the boppin apps.
+ * Each pixel is the ink at an opacity of strength × the noise's red − strength / offsetDivisor. The script draws
+ * the tile for the boppin apps.
  */
 export const GRAIN = {
   ink: { about: "The grain's ink.", light: black(1), dark: white(1) } satisfies Colour,
@@ -344,5 +365,6 @@ export const GRAIN = {
     octaves: count("The noise's octaves.", 3),
     lightStrength: number("The grain's strength in light.", 0.2),
     darkStrength: number("The grain's strength in dark.", 0.16),
+    offsetDivisor: number("The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones clear.", 3),
   } satisfies Record<string, Value>,
 };

@@ -52,20 +52,15 @@ import Testing
     #expect(listed == .failure(Refusal(code: "appTooOld", canRetry: false)))
 }
 
-private struct ListCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let then: [Step]
-        let shows: String
-        let tryAgain: Bool
-        let reads: Int
-    }
+private struct ListCase: Decodable {
+    let then: [Step]
+    let shows: String
+    let tryAgain: Bool
+    let reads: Int
 
     struct Step: Decodable {
         let comes: String
     }
-
-    let cases: [Case]
 }
 
 /// The Worker's list as the test answers it: each read waits until the test gives its answer.
@@ -91,18 +86,19 @@ private final class HeldReads: Sendable {
 /// A Settings that `opens` is a new screen with a new list in the boppin app; one list stands for them here, as only
 /// what each opening reads and shows is compared.
 @MainActor @Test func settingsReadsTheListOfMusicAppsAsTheRuleCasesSay() async throws {
-    let file = Answers.libs.appending(path: "catalog/cases/music-app-list.json")
-    let cases = try JSONDecoder().decode(ListCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [ListCase] = try Answers.ruleCases("catalog/cases/music-app-list.json")
     #expect(cases.count >= 11)
     let theList = try await Answers.api(answering: "catalog/answers/saved/v1/music-apps/DE.json").musicApps()
     for rule in cases {
         let held = HeldReads()
         let list = MusicAppsList(read: { await held.read() })
+        let saved = SavedMusicApp(defaults: freshDefaults())
+        saved.listed(try theList.get())
         var reading: [Task<Void, Never>] = []
         for step in rule.then {
             switch step.comes {
             case "opens", "Try again":
-                reading.append(Task { await list.load() })
+                reading.append(Task { await list.load(telling: saved) })
                 #expect(await eventually { held.asked })
             case "closes": break
             case "the list", "no answer", "a refusal":

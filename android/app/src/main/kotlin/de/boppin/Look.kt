@@ -1,8 +1,9 @@
-// Written by ../libs/look/scripts/write.ts from ../libs/look/src/look.ts: change the look there and run
+// Written by libs/look/scripts/write.ts from libs/look/src/look.ts: change the look there and run
 // `mise run //libs/look:write`, never here. `mise run check` fails while this file is stale.
 
 package de.boppin
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -61,6 +62,8 @@ object Look {
         val pasteBoxFocusedEdge: Color get() = fg
         /** The Paste box's fill. */
         val pasteBoxFill: Color get() = fillSolid
+        /** The clear button's cross. */
+        val clearGlyph: Color get() = muted
         /** The Suggestions panel's edge. */
         val suggestionsEdge: Color get() = lineStrong
         /** The highlighted Suggestion. */
@@ -164,6 +167,18 @@ object Look {
         val pasteBoxEdge = 1.dp
         /** The Paste box's text. */
         val pasteBoxText = 17.sp
+        /**
+         * The clear button's touch area, around its cross. Differs on purpose: Apple asks for 44 pt to touch. Android's
+         * accessibility checks in its Screens run ask for 48 dp to touch. Elsewhere: boppin.de 40 px, the iOS boppin
+         * app 44 pt.
+         */
+        val clearButton = 48.dp
+        /** The square the clear button's cross is drawn in. */
+        val clearGlyph = 18.dp
+        /** From that square's edges to the ends of the cross's strokes. */
+        val clearGlyphInset = 4.5.dp
+        /** The cross's strokes, their ends round. */
+        val clearGlyphStroke = 1.8.dp
         /** From the Paste box's leading edge to its text. */
         val pasteBoxTextInset = 14.dp
         /** From the bottom of the safe area to the Paste box at rest. */
@@ -207,6 +222,10 @@ object Look {
          * boppin app 220 pt.
          */
         val wordmarkAtRest = 220.dp
+        /** The wordmark's width in ems of its letters, as it is drawn. */
+        val wordmarkEms = 3.03
+        /** The wordmark's height in ems of its letters, as it is drawn. */
+        val wordmarkHeightEms = 0.988
         /**
          * Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title,
          * record and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top
@@ -240,16 +259,25 @@ object Look {
         val suggestionTitle = 16.sp
         /** A Suggestion's title's letter spacing, a share of its size. */
         val suggestionTitleTracking = -0.01f
+        /** A Suggestion's title's line height, a share of its size. The iOS boppin app keeps its font's own. */
+        val suggestionTitleLineHeight = 1.3f
         /** A Suggestion's artist. */
         val suggestionArtist = 14.sp
         /** A Suggestion's album, italic. */
         val suggestionAlbum = 13.sp
+        /**
+         * A Suggestion's artist's and album's line height, a share of their size. The iOS boppin app keeps its font's
+         * own.
+         */
+        val suggestionArtistLineHeight = 1.35f
         /** Above and below the Suggestions' note. */
         val suggestionsNotePaddingVertical = 16.dp
         /** Beside the Suggestions' note. */
         val suggestionsNotePaddingHorizontal = 10.dp
         /** The Suggestions' note. */
         val suggestionsNote = 15.sp
+        /** The Suggestions' note's line height, a share of its size. The iOS boppin app keeps its font's own. */
+        val suggestionsNoteLineHeight = 1.4f
         /** The Suggestions' spinner. */
         val spinner = 14.dp
         /** The Suggestions' spinner's stroke. */
@@ -384,11 +412,16 @@ object Look {
         val moreAppsText = 16.sp
         /** Between More apps' marks and its words. */
         val moreAppsGap = 12.dp
+        /**
+         * Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music
+         * apps' marks.
+         */
+        val moreAppsStackInset = 0.dp
         /** Each mark in More apps' stack. */
         val moreAppsMark = 22.dp
-        /** How far each mark in the stack overlaps the one before. */
+        /** How far each mark in the stack overlaps the one before, their rings left out. */
         val moreAppsMarkOverlap = 6.dp
-        /** The ring of the page's colour around each mark in the stack. */
+        /** The ring of the page's colour around each mark in the stack. It takes no room. */
         val moreAppsMarkRing = 2.dp
         /** How many more apps. */
         val moreAppsCount = 14.sp
@@ -469,14 +502,14 @@ object Look {
         /** The record rising to the wait, and going back after a refusal. */
         val rise = 650
         /**
-         * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose:
-         * boppin.de turns off every animation with Reduce Motion (#305); the boppin apps fade in place of a move.
+         * With Reduce Motion: out where it is and in where it goes, each, in place of a move. Differs on purpose: With
+         * Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move.
          * Elsewhere: boppin.de 0 ms, the iOS boppin app 150 ms.
          */
         val reduceMotionFade = 150
         /** The wordmark moving between its rest and the top row. */
         val wordmarkMove = 450
-        /** A refusal's note fading in; not with Reduce Motion. */
+        /** A refusal's note fading in, with Reduce Motion too: a fade moves nothing. */
         val noteFadeIn = 220
         /** Before a refusal's note fades in after a Claimed link's screen. */
         val noteAfterClaimedLink = 250
@@ -503,12 +536,25 @@ object Look {
         val realLinkFade = 300
         /** After the last letter typed, before the Suggestions are asked for. */
         val suggestionsPause = 300
+        /**
+         * How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In
+         * the boppin apps alone.
+         */
+        val secondShareSheetCover = 600
         /** How long Copied shows. */
         val copied = 1600
         /** Copied rising as it shows. */
         val copiedIn = 200
         /** More apps' chevron turning. */
         val moreAppsChevron = 200
+    }
+
+    /** The curves the moves follow. */
+    object Curves {
+        /**
+         * How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.
+         */
+        val move = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
     }
 
     /** The numbers the rule cases pin: times in milliseconds, turns a minute. */
@@ -550,6 +596,11 @@ object Look {
          * (`libs/paste/cases/longest-paste.json`).
          */
         val longestPaste = 2048
+        /**
+         * How many letters a Song search needs, in Unicode code points counted after trimming
+         * (`libs/paste/cases/song-search-letters.json`).
+         */
+        val songSearchLetters = 3
     }
 
     /** The turning record: fractions of its radius unless a value says otherwise. */
@@ -628,8 +679,10 @@ object Look {
         val speckOpacityRange = 0.22
         /** A speck's radius at least. */
         val speckRadius = 0.3
-        /** Up to this much more, by the fifth power of a random number. */
+        /** Up to this much more, by a random number to speckRadiusPower. */
         val speckRadiusRange = 0.7
+        /** The power of that random number: the higher, the fewer specks are large. */
+        val speckRadiusPower = 5.0
         /** The scratch's opacity. */
         val scratchOpacity = 0.12
         /** The scratch's line. */
@@ -676,5 +729,10 @@ object Look {
         val lightStrength = 0.2
         /** The grain's strength in dark. */
         val darkStrength = 0.16
+        /**
+         * The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones
+         * clear.
+         */
+        val offsetDivisor = 3.0
     }
 }

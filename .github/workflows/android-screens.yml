@@ -198,18 +198,8 @@ jobs:
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
       # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
-      # Up to three tries, 90 seconds apart: Maven Central has turned a runner's downloads away with 429 Too
-      # Many Requests, for minutes at a time, on a PR whose Gradle cache didn't hold the libraries yet.
       - name: Build the boppin app and its UI tests
-        working-directory: android
-        run: |
-          build() { ./gradlew assembleDebug assembleDebugAndroidTest -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true; }
-          for try in 1 2; do
-            build && exit 0
-            echo "::warning title=Screens::Build $try of 3 failed; trying again in 90 seconds"
-            sleep 90
-          done
-          build
+        run: bash tools/android-debug-build.sh Screens -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true
 
       # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
       # dark, the job's theme, its text size: 200 %, the largest Settings offers, and the phone's own cutout and

@@ -109,6 +109,21 @@ class LargeWindowsTest {
     }
 
     @Test
+    fun theMarksInMoreAppsStartInLineWithTheMusicAppsMarksAboveEachOverTheOneBefore() {
+        bopPageAt(400.dp)
+        val marks = compose.onAllNodesWithTag("mark", useUnmergedTree = true)
+        val places = List(marks.fetchSemanticsNodes().size) { marks[it].getUnclippedBoundsInRoot() }
+        val (above, stacked) = places.partition { it.top < places.last().top }
+        val step = Look.Measures.moreAppsMark - Look.Measures.moreAppsMarkOverlap
+        assertTrue("${stacked.size} marks in More apps", stacked.size > 1)
+        stacked.forEachIndexed { index, mark ->
+            val expected = above.first().left + Look.Measures.moreAppsStackInset + step * index
+            assertEquals("mark $index's left", expected.value, mark.left.value, 1f)
+            assertEquals("mark $index's width", Look.Measures.moreAppsMark.value, (mark.right - mark.left).value, 1f)
+        }
+    }
+
+    @Test
     fun moreAppsStaysOpenWhenTheWindowWidensIntoTwoColumns() {
         val restoration = StateRestorationTester(compose)
         val bop = Answers.bop(UNKNOWN_MUSIC_APP)

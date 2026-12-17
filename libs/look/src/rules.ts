@@ -1,6 +1,7 @@
-// The numbers the rule cases in libs/*/cases/ pin: the waits, the limits and the record's speeds. Plain values with no
-// imports, so @boppin/paste and @boppin/bop read them as they are (`@boppin/look/rules`); the writers check each is a
-// Value and write it into every build with the rest of the look.
+// The numbers the rule cases in libs/*/cases/ pin: the waits, the limits and the record's speeds. No case pins
+// turnsHovered, which only boppin.de has: it is here beside the other speeds. Plain values with no imports, so
+// @boppin/paste and @boppin/bop read them as they are (`@boppin/look/rules`); the writers check each is a Value and
+// write it into every build with the rest of the look.
 
 export const RULES = {
   takingAWhile: {
@@ -34,5 +35,10 @@ export const RULES = {
     kind: "count",
     about: "The longest text boppin takes, in UTF-16 code units counted before any trimming (`libs/paste/cases/longest-paste.json`).",
     value: 2048,
+  },
+  songSearchLetters: {
+    kind: "count",
+    about: "How many letters a Song search needs, in Unicode code points counted after trimming (`libs/paste/cases/song-search-letters.json`).",
+    value: 3,
   },
 } as const;

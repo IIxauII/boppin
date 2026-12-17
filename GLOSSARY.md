@@ -113,7 +113,7 @@ A call in a line that a paste waits for: an ISRC source's, when the source share
 _Avoid_: Priority call, front-of-line call, synchronous call
 
 **Bop page**:
-What a bop's short link opens, showing the song with a link to it in each music app: a page on boppin.de, or the same view in the boppin app. A paste or a picked Suggestion lands on it. Coming back to it while its look for the song's links still runs asks once for the links found meanwhile, on boppin.de and in the boppin apps alike; a link or cover in an answer that can't be read costs that link or cover alone. On boppin.de it offers to save the music app a link was opened in, once, and never while a music app is saved, and "Stop auto-opening" at its foot clears the Saved music app and comes back to it. Its foot has no link to Settings.
+What a bop's short link opens, showing the song with a link to it in each music app: a page on boppin.de, or the same view in the boppin app. A paste or a picked Suggestion lands on it. Coming back to it while its look for the song's links still runs asks once for the links found meanwhile and listens on for new ones, on boppin.de and in the boppin apps alike; a link or cover in an answer that can't be read costs that link or cover alone. On boppin.de it offers to save the music app a link was opened in, once, and never while a music app is saved, and "Stop auto-opening" at its foot clears the Saved music app and comes back to it. Its foot has no link to Settings.
 _Avoid_: Share page, song page, result page, bop screen
 
 **Record**:
@@ -137,7 +137,7 @@ A bop's real links as sent to a bop page that is already open, while a look for 
 _Avoid_: Live updates, push, stream
 
 **Saved music app**:
-The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's. Each chooses it, or "Ask each time" for none, under "Open links in" on its Settings page; a browser can also save it from a bop page. One that boppin.de's list of music apps no longer holds counts as "Ask each time" until it is listed again.
+The one music app a browser, or the boppin app on a device, has chosen to open boppin links in. It belongs to that browser, or to the boppin app on that device, not to a person, and neither one sees the other's. Each chooses it, or "Ask each time" for none, under "Open links in" on its Settings page; a browser can also save it from a bop page. One that boppin.de's list of music apps no longer holds counts as "Ask each time" until it is listed again; a boppin app goes by the list it last read, also after a fresh start.
 _Avoid_: Saved app, remembered service, preferred app, default app
 
 **Auto-open**:
@@ -163,7 +163,7 @@ An action at the end of the action list of a music app's share sheet, named by i
 _Avoid_: Share action, link action, action extension
 
 **Open in boppin**:
-A second way into the boppin app from a music app's share sheet, named by its title: it opens the boppin app, which takes what was shared as a paste and lands on its Bop page, with nothing of boppin's shown on the way. On iOS it is an action at the end of the share sheet's action list; only when iOS doesn't open the boppin app does it show the Share card, saying "Something went wrong" with Close. On Android it is an entry beside the Share entry in the app row, and a share it can't take, empty or longer than a paste may be, opens the boppin app as if by itself; from Android 17 the share sheet folds the two under one "boppin" entry that asks which, until one has been used (#388). How to share names it on both phones.
+A second way into the boppin app from a music app's share sheet, named by its title: it opens the boppin app, which takes what was shared as a paste and lands on its Bop page, with nothing of boppin's shown on the way. On iOS it is an action at the end of the share sheet's action list; only when iOS doesn't open the boppin app does it show the Share card, saying "Something went wrong" with Close, and a share it can't take, empty or longer than a paste may be, ends it with nothing shown. On Android it is an entry beside the Share entry in the app row, and a share it can't take opens the boppin app as if by itself; from Android 17 the share sheet folds the two under one "boppin" entry that asks which, until one has been used (#388). How to share names it on both phones.
 _Avoid_: Open action, app action, action extension
 
 **Share card**:

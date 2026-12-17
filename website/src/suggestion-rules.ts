@@ -17,7 +17,6 @@ export type Holds =
   | "songSearchDown";
 
 export interface Suggestions {
-  /** The box's text. */
   box: string;
   holds: Holds;
   /** The text the songs, the link's row or none found are for: the words asked for, or the link. */
@@ -43,9 +42,7 @@ export interface Step {
 export interface SuggestionRules {
   /** Nothing shows or is asked for: at the start, and after the clear button, a pick or a paste's wait. */
   closed(box: string): Suggestions;
-  /** The box's text changed: typed, or pasted. */
   arrived(suggestions: Suggestions, text: string, arrived: Arrived): Suggestions;
-  /** The pause after the last keystroke passed. */
   paused(suggestions: Suggestions): Step;
   /** An answer for `words`, dropped unless they are still asked for. */
   answered(suggestions: Suggestions, words: string, answer: SuggestionsAnswer): Suggestions;

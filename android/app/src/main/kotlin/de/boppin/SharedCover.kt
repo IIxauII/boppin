@@ -2,16 +2,11 @@ package de.boppin
 
 import android.content.Context
 import android.net.Uri
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import java.io.File
-import java.io.IOException
-import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 
 /**
@@ -35,27 +30,7 @@ class SharedCover(context: Context, private val client: OkHttpClient = covers) {
             } catch (_: IllegalArgumentException) {
                 return null
             }
-        val call = client.newCall(request)
-        return suspendCancellableCoroutine { continuation ->
-            continuation.invokeOnCancellation { call.cancel() }
-            call.enqueue(
-                object : Callback {
-                    override fun onFailure(call: Call, e: IOException) {
-                        continuation.resume(null)
-                    }
-
-                    override fun onResponse(call: Call, response: Response) {
-                        val saved =
-                            try {
-                                response.use { save(it, id) }
-                            } catch (_: IOException) {
-                                null
-                            }
-                        continuation.resume(saved)
-                    }
-                },
-            )
-        }
+        return client.newCall(request).answered { save(it, id) }
     }
 
     /** One cover at a time: the one shared before goes, as no sheet still reads it. */
@@ -71,8 +46,7 @@ class SharedCover(context: Context, private val client: OkHttpClient = covers) {
     }
 
     companion object {
-        /** As long as iOS's Share card waits for its cover. */
-        val WAIT = 600.milliseconds
+        val WAIT = Look.Times.secondShareSheetCover.milliseconds
 
         private val covers = OkHttpClient()
     }

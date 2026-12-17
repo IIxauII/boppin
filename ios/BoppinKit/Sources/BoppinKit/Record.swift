@@ -32,7 +32,7 @@ public struct Dust: Equatable, Sendable {
             let d = (inner * inner + random.next() * (outer * outer - inner * inner)).squareRoot()
             let a = random.next() * .pi * 2
             let opacity = Look.Record.speckOpacity + random.next() * Look.Record.speckOpacityRange
-            return Speck(x: d * cos(a), y: d * sin(a), radius: Look.Record.speckRadius + pow(random.next(), 5) * Look.Record.speckRadiusRange, opacity: opacity)
+            return Speck(x: d * cos(a), y: d * sin(a), radius: Look.Record.speckRadius + pow(random.next(), Look.Record.speckRadiusPower) * Look.Record.speckRadiusRange, opacity: opacity)
         }
     }
 

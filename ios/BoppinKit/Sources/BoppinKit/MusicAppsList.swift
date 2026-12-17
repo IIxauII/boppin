@@ -28,13 +28,15 @@ import Observation
         if case .failure(let refusal)? = listed { refusal.canRetry } else { false }
     }
 
-    /// Opening, and Try again. An answer to an earlier read, come late, is passed by.
-    public func load() async {
+    /// Opening, and Try again. An answer to an earlier read, come late, is passed by. `saved` is told the list here, not
+    /// by a screen, which may have closed by then: it counts only while the list holds it.
+    public func load(telling saved: SavedMusicApp) async {
         reads += 1
         let this = reads
         listed = nil
         let answer = await read()
         guard this == reads else { return }
         listed = answer
+        if case .success(let musicApps) = answer { saved.listed(musicApps) }
     }
 }

@@ -1,18 +1,15 @@
 import { MARKS } from "@boppin/catalog";
 import { PHONES_PICK, WIDE_PAGE } from "./first-screen";
-import { COLOUR_PROPERTIES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, TIMES as T } from "./look";
+import { COLOUR_PROPERTIES, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, RULES, TIMES as T } from "./look";
 
 // The look is flat black and white (the system setting picks which way round), hairline borders, no
 // shadows and the device's own font; the only colour is album covers and the music apps' own marks.
 // A page is one request and loads no font.
 
-// Every colour, measure and time the look file holds comes from look.ts, which libs/look writes.
+// Every colour, measure, time and curve the look file holds comes from look.ts, which libs/look writes.
 const px = (value: number | string): string => (typeof value === "number" ? `${value}px` : value);
 const s = (ms: number): string => `${ms / 1000}s`;
 const pc = (share: number): string => `${Math.round(share * 10000) / 100}%`;
-
-/** The wordmark's width in ems: its font size is its width over this. */
-const WORDMARK_EMS = 3.03;
 
 /** The paper grain's tile, in the ink of one scheme: black or white, as the look file names it. */
 function grain(ink: string, strength: number): string {
@@ -20,7 +17,7 @@ function grain(ink: string, strength: number): string {
   const svg =
     `<svg xmlns='http://www.w3.org/2000/svg' width='${GRAIN.tile}' height='${GRAIN.tile}'><filter id='n'>` +
     `<feTurbulence type='fractalNoise' baseFrequency='${GRAIN.baseFrequency}' numOctaves='${GRAIN.octaves}' stitchTiles='stitch'/>` +
-    `<feColorMatrix values='0 0 0 0 ${channel} 0 0 0 0 ${channel} 0 0 0 0 ${channel} ${strength} 0 0 0 -${(strength / 3).toFixed(3)}'/></filter>` +
+    `<feColorMatrix values='0 0 0 0 ${channel} 0 0 0 0 ${channel} 0 0 0 0 ${channel} ${strength} 0 0 0 -${(strength / GRAIN.offsetDivisor).toFixed(3)}'/></filter>` +
     `<rect width='${GRAIN.tile}' height='${GRAIN.tile}' filter='url(#n)'/></svg>`;
   return `url("data:image/svg+xml,${svg.replace(/</g, "%3C").replace(/>/g, "%3E").replace(/#/g, "%23")}")`;
 }
@@ -82,7 +79,7 @@ button,input{font:inherit;color:inherit}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 .wordmark{display:inline-flex;text-decoration:none;color:var(--fg)}
-.wordmark svg{display:block;width:${WORDMARK_EMS}em;height:.988em;fill:currentColor}
+.wordmark svg{display:block;width:${M.wordmarkEms}em;height:${M.wordmarkHeightEms}em;fill:currentColor}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 20px;border:1px solid var(--line-strong);
   border-radius:12px;font:500 15px/1 var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}
 .btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -106,7 +103,7 @@ button,input{font:inherit;color:inherit}
     var(--vinyl);
   box-shadow:inset 0 0 0 ${px(RECORD.rim)} var(--rim)}
 .disc::after{content:"";position:absolute;inset:${pc((1 - RECORD.spindle) / 2)};border-radius:50%;background:var(--vinyl)}
-.platter{position:absolute;inset:0;border-radius:50%;animation:spin 30s linear infinite}
+.platter{position:absolute;inset:0;border-radius:50%;animation:spin ${s(60_000 / RULES.turnsAtRest)} linear infinite}
 .platter.live{animation:none}
 .dust{position:absolute;inset:0;width:100%;height:100%}
 .sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;mix-blend-mode:color-dodge;
@@ -127,8 +124,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .landing,.plain,.hero{pointer-events:none}
 .wrap>*,.hero>*,.message>*,.foot>*{pointer-events:auto}
 .deck{position:fixed;z-index:-1;left:var(--x);top:var(--y);width:var(--d);height:var(--d);pointer-events:none;
-  transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter ${s(T.launch)} ${s(T.launchDelay)} cubic-bezier(.2,.8,.2,1) backwards;
+  transition:transform .6s ${CURVES.move}}
+.deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter ${s(T.launch)} ${s(T.launchDelay)} ${CURVES.move} backwards;
   transform:perspective(1600px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 @keyframes enter{from{transform:translateX(100vw)}}
 .plain .foot>a{border-radius:999px;background:var(--paper)}
@@ -159,7 +156,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
    --pan is how far the browser panned the view over the page for the keyboard, which the page follows. */
 @media ${PHONES_PICK}{
   .landing{--h:var(--rest-height,100dvh);--rest:calc(${px(M.restGap)} + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - ${px(M.pasteBoxHeight)});
-    --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s cubic-bezier(.2,.8,.2,1);--wordmark-move:${s(T.wordmarkMove)} cubic-bezier(.2,.8,.2,1);
+    --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s ${CURVES.move};--wordmark-move:${s(T.wordmarkMove)} ${CURVES.move};
     --room:calc(var(--box-top) - ${px(M.suggestionsGap)} - var(--top-row));
     --d:max(${px(M.recordAtRestLeast)},min(${px(M.recordAtRestMost)},130vw,var(--box-top) + ${px(M.recordUnderBox)} - ${M.recordAtRestClearAbove}));
     --x:calc(50vw + min(${px(M.column / 2)},50vw) - var(--d)*${M.recordAtRestShown});--y:calc(var(--box-top) + ${px(M.recordUnderBox)} - var(--d))}
@@ -173,7 +170,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .landing .suggest,.landing .suggest ul{display:flex;flex-direction:column-reverse}
   .keyboard-up{--room:calc(var(--box-top) + var(--rest) - var(--keyboard) - ${px(M.keyboardGap + M.suggestionsGap)} - var(--top-row))}
   .keyboard-up .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
-  .keyboard-up .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${WORDMARK_EMS})}
+  .keyboard-up .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${M.wordmarkEms})}
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - ${px(M.keyboardGap)}))}
   .keyboard-up .wrap,.keyboard-up .settings-button,.keyboard-up .deck{translate:0 var(--pan,0px)}
   /* The wait (.record-waits, set by the Paste box's script while it holds the box): the record rises to the
@@ -190,10 +187,10 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
     .landing{--cover:min(${px(M.twoColumnsColumn)},(min(100vw,${px(M.twoColumns)}) - ${px(M.twoColumnsGap + 2 * M.twoColumnsPaddingHorizontal)})/2);
       --wait-y:calc(${px(M.twoColumnsPaddingTop)} + (max(100dvh,694px) - 134px)/2 - var(--wait-d)/2)}
   }
-  .landing .deck{--rise:${s(T.rise)} cubic-bezier(.2,.8,.2,1);transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
+  .landing .deck{--rise:${s(T.rise)} ${CURVES.move};transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
   .record-waits .deck{left:calc(50% - var(--wait-d)/2);top:var(--wait-y);width:var(--wait-d);height:var(--wait-d)}
   .record-waits .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
-  .record-waits .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${WORDMARK_EMS})}
+  .record-waits .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${M.wordmarkEms})}
 }
 /* A page the browser brings back shows at rest at once. */
 .at-once *{transition:none!important}
@@ -206,7 +203,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 
 .wrap{flex:1;width:100%;max-width:${px(M.column)};margin:0 auto;padding:40px ${px(M.columnPadding)} 16px;display:flex;flex-direction:column;justify-content:center}
 .hero{text-align:center}
-.hero .wordmark{font-size:calc(${M.wordmarkAtRest} / ${WORDMARK_EMS})}
+.hero .wordmark{font-size:calc(${M.wordmarkAtRest} / ${M.wordmarkEms})}
 .convert{margin-top:32px}
 /* The fill is solid, as the record can pass under the box. Its edge is inside its height. */
 .field{display:flex;align-items:center;gap:8px;padding:${px(M.pasteBoxPadding - M.pasteBoxEdge)};background:var(--grain) var(--paste-box-fill);border:${px(M.pasteBoxEdge)} solid var(--paste-box-edge);
@@ -214,7 +211,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .field:focus-within{border-color:var(--paste-box-focused-edge)}
 .field input{flex:1;min-width:0;height:${px(M.pasteBoxField)};padding:0 6px 0 ${px(M.pasteBoxTextInset)};border:0;background:transparent;font-size:${px(M.pasteBoxText)};outline:none;text-overflow:ellipsis}
 .field input::placeholder{color:var(--muted);opacity:1}
-.field .clear{display:none;flex:none;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.field .clear{display:none;flex:none;align-items:center;justify-content:center;width:${px(M.clearButton)};height:${px(M.clearButton)};margin-left:-6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--clear-glyph);cursor:pointer}
 .field .clear:hover{color:var(--fg);background:var(--fill-strong)}
 /* The Paste box's script shows the clear button by the wait's rule: once the box holds text, never during a wait. */
 .clearable .field .clear{display:flex}
@@ -240,7 +237,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .song.on{background:var(--highlighted-row)}
 .song:active{background:var(--pressed-row)}
 .link-mark{display:flex;align-items:center;justify-content:center;color:var(--fg)}
-.suggest .note{padding:${px(M.suggestionsNotePaddingVertical)} ${px(M.suggestionsNotePaddingHorizontal)};font-size:${px(M.suggestionsNote)};line-height:1.4;color:var(--muted);text-align:center}
+.suggest .note{padding:${px(M.suggestionsNotePaddingVertical)} ${px(M.suggestionsNotePaddingHorizontal)};font-size:${px(M.suggestionsNote)};line-height:${M.suggestionsNoteLineHeight};color:var(--muted);text-align:center}
 .suggest .note.finding::after{content:"";display:inline-block;width:${px(M.spinner)};height:${px(M.spinner)};margin-left:10px;vertical-align:-2px;border:${px(M.spinnerStroke)} solid currentColor;
   border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
 /* While a Suggestion's cover loads, the empty sleeve; with none, or where it failed, the drawn record. */
@@ -248,9 +245,9 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .song-cover.drawn{background:${EMPTY_SLEEVE_DRAWING}}
 .song-text{display:grid;min-width:0}
 .song-title,.song-artist,.song-album{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.song-title{font-size:${px(M.suggestionTitle)};font-weight:600;line-height:1.3;letter-spacing:${M.suggestionTitleTracking}em}
-.song-artist{font-size:${px(M.suggestionArtist)};line-height:1.35;color:var(--muted)}
-.song-album{font-size:${px(M.suggestionAlbum)};line-height:1.35;color:var(--muted);font-style:italic}
+.song-title{font-size:${px(M.suggestionTitle)};font-weight:600;line-height:${M.suggestionTitleLineHeight};letter-spacing:${M.suggestionTitleTracking}em}
+.song-artist{font-size:${px(M.suggestionArtist)};line-height:${M.suggestionArtistLineHeight};color:var(--muted)}
+.song-album{font-size:${px(M.suggestionAlbum)};line-height:${M.suggestionArtistLineHeight};color:var(--muted);font-style:italic}
 
 @media (max-width:519px){
   .landing .convert:not(.scripted) .field{flex-wrap:wrap}
@@ -263,14 +260,14 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .cover{position:relative;isolation:isolate;width:min(${pc(M.sleeveShare)},${px(M.sleeveMost)});margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transform:translateX(-${pc(M.sleeveLeftOfMiddle)}) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 .cover .disc{position:absolute;z-index:-1;top:${pc(M.recordInSleeveInset)};left:${pc(M.recordInSleeveInset)};width:${pc(M.recordInSleeve)};transform:translateX(${pc(M.recordOut)});
-  transition:transform ${s(T.tap)} cubic-bezier(.2,.8,.2,1);animation:slide ${s(T.slideOut)} ${s(T.slideOutDelay)} cubic-bezier(.2,.8,.2,1) backwards}
+  transition:transform ${s(T.tap)} ${CURVES.move};animation:slide ${s(T.slideOut)} ${s(T.slideOutDelay)} ${CURVES.move} backwards}
 /* The landing (record-landing.ts): the landing page's waiting record and the Bop page's are one in the
    view transition, which moves it into its place half out of the sleeve. The sleeve is named too: a name
    only the new page has is painted on top, so the record ends behind it. Landed so, the record goes 6% of
    its width further in and back out as it settles, and no second one slides out. */
 .landing.record-waits .deck .disc,.cover .disc{view-transition-name:record}
 .cover .art{view-transition-name:sleeve}
-::view-transition-group(record){animation-duration:${s(T.landing)};animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-group(record){animation-duration:${s(T.landing)};animation-timing-function:${CURVES.move}}
 ::view-transition-old(record),::view-transition-new(record){animation-duration:.3s}
 .record-landed .cover .disc{animation:settle ${s(T.landingBounce)} ${s(T.landingBounceFrom)} ease-in-out}
 @keyframes settle{50%{transform:translateX(${pc(M.recordOut - M.landingBounceDepth)})}}
@@ -328,7 +325,7 @@ ${SHADES}
 .more summary::-webkit-details-marker{display:none}
 .more summary:hover{background:var(--highlighted-row)}
 .more summary:active{background:var(--pressed-row)}
-.more .stack{display:flex;flex:none;padding-left:${px(M.moreAppsMarkOverlap)}}
+.more .stack{display:flex;flex:none;padding-left:${px(M.moreAppsStackInset + M.moreAppsMarkOverlap)}}
 .more .stack .ic{display:block;width:${px(M.moreAppsMark)};height:${px(M.moreAppsMark)};margin-left:-${px(M.moreAppsMarkOverlap)};border-radius:50%;background:var(--bg);box-shadow:0 0 0 ${px(M.moreAppsMarkRing)} var(--bg)}
 .more .count{margin-left:auto;font-size:${px(M.moreAppsCount)};color:var(--muted)}
 .more .chev{flex:none;width:${px(M.moreAppsChevron)};height:${px(M.moreAppsChevron)};color:var(--muted);transition:transform ${s(T.moreAppsChevron)} ease}
@@ -338,13 +335,13 @@ ${SHADES}
    arrow. Both sit in one box, so a real link found while the page is open swaps in without anything
    moving; reduced motion drops the fade with every other transition. */
 .music-app .end{position:relative;flex:none;margin-left:auto;width:${px(M.endMark)};height:${px(M.endMark)};color:var(--muted)}
-.music-app .end svg{position:absolute;inset:0;width:${px(M.endMark)};height:${px(M.endMark)};transition:opacity ${s(T.realLinkFade)} ease,transform ${s(T.realLinkFade)} cubic-bezier(.2,.8,.2,1)}
+.music-app .end svg{position:absolute;inset:0;width:${px(M.endMark)};height:${px(M.endMark)};transition:opacity ${s(T.realLinkFade)} ease,transform ${s(T.realLinkFade)} ${CURVES.move}}
 .music-app .find,.music-app.is-search .go{opacity:0;transform:scale(${M.endMarkFadeScale})}
 .music-app.is-search .find{opacity:1;transform:none}
 /* The one pane of glass, on purpose: it floats over the page, and it is small and only there when asked. */
 .save-offer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
   display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;padding:16px;border-radius:16px;border:1px solid var(--line-strong);
-  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s ${CURVES.move}}
 .save-offer p{flex:1 1 100%;font-size:16px;line-height:1.4}
 .save-offer .btn{flex:1;min-height:46px;padding:0 14px;font-size:14px}
 .save-offer .yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -409,5 +406,6 @@ ${SHADES}
 .doc-wrap code{font:400 .92em/1 var(--mono);padding:1px 5px;border-radius:6px;background:var(--fill-strong)}
 .doc-wrap .updated{margin-top:6px;font-size:14px;color:var(--muted)}
 
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* A refusal's note still fades in: a fade moves nothing. */
+@media (prefers-reduced-motion:reduce){*:not(.error),*::before,*::after{animation:none!important}*,*::before,*::after{transition:none!important}}
 `;

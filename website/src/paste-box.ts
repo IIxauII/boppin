@@ -5,9 +5,16 @@ import { pasteBoxRulesScript } from "./paste-box-rules";
 import { waitRulesScript } from "./wait-rules";
 import { PASTE_ENDPOINT } from "./endpoints";
 import { WIDE_PAGE } from "./first-screen";
+import { MEASURES } from "./look";
 
 /** The paste endpoint's answer to the page's script: where to go, or the message to show in the note, and whether trying again can help. */
 export type PasteAnswer = { to: string } | { error: string; canRetry: boolean };
+
+function clearCross(): SafeHtml {
+  const { clearGlyph: side, clearGlyphInset: near, clearGlyphStroke } = MEASURES;
+  const far = side - near;
+  return html`<svg viewBox="0 0 ${side} ${side}" width="${side}" height="${side}" aria-hidden="true"><path d="M${near} ${near}L${far} ${far}M${far} ${near}L${near} ${far}" stroke="currentColor" stroke-width="${clearGlyphStroke}" stroke-linecap="round"/></svg>`;
+}
 
 /** No `autofocus`: the script gives the box focus on the wide page alone, so a touch screen opens on the first screen whole. */
 export function pasteBox({ language, value, error }: { language: Language; value: string; error: string | null }): SafeHtml {
@@ -16,7 +23,7 @@ export function pasteBox({ language, value, error }: { language: Language; value
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
     <div class="field">
       <input id="url" name="url" type="text" maxlength="${LONGEST_PASTE}" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${texts.pasteBoxPlaceholder}" value="${value}"${error === null ? "" : html` aria-describedby="error"`}>
-      <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="clear" type="button" data-clear aria-label="${texts.pasteBoxClear}">${clearCross()}</button>
       <button class="btn primary" type="submit"><span class="label">${texts.pasteBoxBop}</span></button>
     </div>
     ${error === null ? "" : html`<p class="error" id="error" role="alert">${error}</p>`}
@@ -64,8 +71,6 @@ function clearHooks() {
 var wait = waitRules.atRest("");
 var waitTimer = 0;
 var waitPost = null;
-// A picked Suggestion's cover, the record's label while its wait holds the box.
-var waitCover = null;
 var ownLabel = null;
 
 // The bop button is only for a page without this script. With it, Enter and the rows by the box
@@ -114,7 +119,7 @@ function drawWait(form) {
   // The record waits up, by CSS, while the box is held, and stays up for the landing (record-landing.ts).
   document.body.classList.toggle("record-waits", shows.boxHeld);
   document.body.classList.toggle("record-lands", wait.is === "landed");
-  labelRecord(shows.boxHeld ? waitCover : null);
+  labelRecord(shows.label);
   turnRecords(shows.waiting);
   if (!shows.note) clearError(input);
   else showError(form, shows.note.says === null ? null : shows.note.says === "musicAppNotAnswering" ? pageSays("give-up") : shows.note.says.reason, shows.note.tryAgain);
@@ -136,7 +141,8 @@ function moveWait(form, next) {
 
 // The answer says where to go rather than being the page, so the bop page is opened once, by a
 // plain navigation. An answer to a wait that is over is dropped. No connection, or an answer that is
-// none of these, is no answer: Try again shows alone.
+// none of these, is no answer: Try again shows alone. The boppin apps say of an answer they can't read that a
+// music service isn't answering: settled 2026-12-17 by the owner, the difference stays.
 function post(form) {
   var asked = wait.wait, call = new AbortController();
   waitPost = call;
@@ -198,6 +204,11 @@ document.addEventListener("input", function (event) {
   moveWait(event.target.form, waitRules.changed(wait, event.target.value));
 });
 
+// A read-only box still takes the focus, from a tap or a Tab, and its edge would show it.
+document.addEventListener("focusin", function (event) {
+  if (event.target.id === "url" && boxHeld()) event.target.blur();
+});
+
 // A page the bfcache brings back was left during its wait, or for its bop page. Back stops a wait
 // as a refusal does, without the note, and the box holds the paste; after the bop the box is empty.
 // It shows at rest at once, not the record flying back.
@@ -220,10 +231,9 @@ function convert(form, picked, cover) {
   var input = form.elements.url;
   if (boxHeld()) return;
   if (!picked && !input.value.trim()) { input.focus(); return; }
-  waitCover = cover || null;
   // The box keeps what was typed for a pick, so a refused pick leaves the typed words in it.
   wait = waitRules.changed(wait, input.value);
-  moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value));
+  moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value, cover || null));
   input.blur();
   post(form);
 }
