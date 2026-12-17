@@ -194,7 +194,7 @@ interface BopPage {
   live: Promise<WebSocketRoute>;
 }
 
-type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch";
+type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch" | "error page";
 
 /** `delay` is how long the answer takes: milliseconds, or until a promise of the check's resolves. */
 type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number | Promise<unknown> };
@@ -217,7 +217,7 @@ interface LandingOptions {
   /**
    * How the paste endpoint answers: "bop" as the Worker answers a paste that makes the bop (JSON to
    * the script, the bop page to a form post), "refused" as it answers one it refuses that trying
-   * again can't help, "refused, can be tried again" one it can, "fail-fetch" by failing the
+   * again can't help, "refused, can be tried again" one it can, "error page" as another server between does, "fail-fetch" by failing the
    * script's post (a plain submit then gets the bop). A function answers each post in turn, counted from 0.
    */
   answer?: PasteAnswering | ((post: number) => PasteAnswering);
@@ -438,6 +438,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
         const answering = typeof answer === "function" ? answer(posts.length - 1) : answer;
         await held;
         if (answering === "fail-fetch" && by === "script") return route.abort();
+        if (answering === "error page") return route.fulfill({ status: 502, contentType: "text/html", body: "<title>502 Bad Gateway</title>" });
         // The page may have dropped the post meanwhile: its give-up and Back abort it.
         if (answering === "refused" || answering === "refused, can be tried again") {
           return route.fulfill(await site.renderRefused(by === "script", route.request().url(), url ?? "", answering === "refused" ? "unknown site" : "music app not answering")).catch(() => {});

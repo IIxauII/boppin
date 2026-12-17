@@ -136,7 +136,8 @@ function moveWait(form, next) {
 
 // The answer says where to go rather than being the page, so the bop page is opened once, by a
 // plain navigation. An answer to a wait that is over is dropped. No connection, or an answer that is
-// none of these, is no answer: Try again shows alone.
+// none of these, is no answer: Try again shows alone. The boppin apps say of an answer they can't read that a
+// music service isn't answering: settled 2026-12-17 by the owner, the difference stays.
 function post(form) {
   var asked = wait.wait, call = new AbortController();
   waitPost = call;
