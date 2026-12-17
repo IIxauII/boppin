@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { RULES } from "../src/look";
 import { LANDING, NOT_ANSWERING, PHONE_WITH_TOUCH, RECORD_SETTLES, REFUSED, SPOTIFY_LINK, expect, held, keys, paste, rowsShow, runClockTo, runOn, test, turning, typeUntilSuggested, whenStill } from "./pages";
 
 // The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
@@ -95,20 +96,22 @@ test("during a wait", async ({ openLanding }) => {
   });
 });
 
-test("the give-up at 10 s", async ({ openLanding, site }) => {
+const GIVES_UP_AT = `${RULES.giveUp / 1000} s`;
+
+test(`the give-up at ${GIVES_UP_AT}`, async ({ openLanding, site }) => {
   // The first post's bop comes only after the give-up; Try again's post gets its bop at once.
   const late = held();
   const { page, posts, loads, problems } = await openLanding({ held: late.until });
   const start = await now(page);
   await paste(page, SPOTIFY_LINK);
-  await runClockTo(page, start + 1 + 9_900);
-  const at9_9 = await holds(page);
-  await runClockTo(page, start + 1 + 10_000);
-  const at10 = await holds(page);
-  await test.step("the wait gives up 10 s in with its refusal and Try again, the paste in the box in full ink", async () => {
-    expect.soft({ at9_9, at10, role: await page.locator("#error").getAttribute("role") }).toEqual({
-      at9_9: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
-      at10: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
+  await runClockTo(page, start + 1 + RULES.giveUp - 100);
+  const justBefore = await holds(page);
+  await runClockTo(page, start + 1 + RULES.giveUp);
+  const atGiveUp = await holds(page);
+  await test.step(`the wait gives up ${GIVES_UP_AT} in with its refusal and Try again, the paste in the box in full ink`, async () => {
+    expect.soft({ justBefore, atGiveUp, role: await page.locator("#error").getAttribute("role") }).toEqual({
+      justBefore: { box: SPOTIFY_LINK, ink: "grey", told: TAKING_A_WHILE, note: null, tryAgain: null, focused: false },
+      atGiveUp: { box: SPOTIFY_LINK, ink: "full", told: "", note: NOT_ANSWERING, tryAgain: "Try again", focused: false },
       role: "alert",
     });
   });

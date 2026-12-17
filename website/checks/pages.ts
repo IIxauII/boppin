@@ -13,6 +13,7 @@ import type { LiveLink } from "@boppin/bop";
 import type { SuggestRefusal } from "@boppin/paste";
 import type { Song } from "./render";
 import type { StoreListing } from "../src/contact";
+import { RULES } from "../src/look";
 
 export { expect };
 
@@ -137,8 +138,8 @@ export const whenStill = (page: Page) =>
     const moving = [".deck", ".hero"].flatMap((selector) => document.querySelector(selector)!.getAnimations({ subtree: true })).filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
     await Promise.all(moving.map((animation) => animation.finished.catch(() => {})));
   });
-/** Longer than the record takes to reach any speed and straighten, and a nudge to fade; shorter than the wait's 10 s give-up. */
-export const RECORD_SETTLES = 9_500;
+/** Longer than the record takes to reach any speed and straighten, and a nudge to fade; shorter than the wait's give-up. */
+export const RECORD_SETTLES = RULES.giveUp - 500;
 export const CLIPBOARD_ALLOWED = ["clipboard-read", "clipboard-write"];
 export const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 /** The speed in rpm of each turning the script runs on a record's platter: one, once the script took the record over. */
