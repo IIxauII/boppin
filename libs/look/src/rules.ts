@@ -35,4 +35,9 @@ export const RULES = {
     about: "The longest text boppin takes, in UTF-16 code units counted before any trimming (`libs/paste/cases/longest-paste.json`).",
     value: 2048,
   },
+  songSearchLetters: {
+    kind: "count",
+    about: "How many letters a Song search needs, in Unicode code points counted after trimming (`libs/paste/cases/song-search-letters.json`).",
+    value: 3,
+  },
 } as const;

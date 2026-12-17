@@ -180,7 +180,7 @@ class PasteBox(
 
     /**
      * A refusal goes once the box changes. A link that arrives pasted bops at once, a typed one gets its row
-     * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3 letters
+     * (`../libs/paste/cases/link-row.json`); words are asked for after the pause, once they are enough letters
      * (`../libs/paste/cases/song-search-letters.json`). Text longer than boppin takes stays in the box, and nothing
      * else happens (`../libs/paste/cases/longest-paste.json`).
      */
@@ -399,8 +399,7 @@ class PasteBox(
 
 /** The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`). */
 object PasteBoxRules {
-    /** `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts. */
-    const val MIN_LETTERS = 3
+    val MIN_LETTERS = Look.Rules.songSearchLetters
 
     /** The longest text boppin takes, in UTF-16 code units before any trimming. */
     val LONGEST_PASTE = Look.Rules.longestPaste

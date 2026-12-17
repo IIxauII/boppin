@@ -490,6 +490,11 @@ export const RULES = {
    * (`libs/paste/cases/longest-paste.json`).
    */
   longestPaste: 2048,
+  /**
+   * How many letters a Song search needs, in Unicode code points counted after trimming
+   * (`libs/paste/cases/song-search-letters.json`).
+   */
+  songSearchLetters: 3,
 } as const;
 
 /** The turning record: fractions of its radius unless a value says otherwise. */

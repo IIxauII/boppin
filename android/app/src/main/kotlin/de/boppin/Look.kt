@@ -550,6 +550,11 @@ object Look {
          * (`libs/paste/cases/longest-paste.json`).
          */
         val longestPaste = 2048
+        /**
+         * How many letters a Song search needs, in Unicode code points counted after trimming
+         * (`libs/paste/cases/song-search-letters.json`).
+         */
+        val songSearchLetters = 3
     }
 
     /** The turning record: fractions of its radius unless a value says otherwise. */

@@ -383,6 +383,9 @@ public enum Look {
         /// The longest text boppin takes, in UTF-16 code units counted before any trimming
         /// (`libs/paste/cases/longest-paste.json`).
         public static let longestPaste: Int = 2048
+        /// How many letters a Song search needs, in Unicode code points counted after trimming
+        /// (`libs/paste/cases/song-search-letters.json`).
+        public static let songSearchLetters: Int = 3
     }
 
     /// The turning record: fractions of its radius unless a value says otherwise.

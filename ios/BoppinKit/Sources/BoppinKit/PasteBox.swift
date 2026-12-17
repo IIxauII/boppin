@@ -172,8 +172,8 @@ public final class PasteBox {
     }
 
     /// Each change to `text`. A refusal goes once the box changes. A link that arrives pasted bops at once, a
-    /// typed one gets its row (`../libs/paste/cases/link-row.json`); words are asked for after the pause, from 3
-    /// letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
+    /// typed one gets its row (`../libs/paste/cases/link-row.json`); words are asked for after the pause, once they are
+    /// enough letters (`../libs/paste/cases/song-search-letters.json`). Returns once those words are answered, or
     /// newer ones replace them.
     public func changed(from old: String, to new: String) async {
         if let fromOutside = textFromOutside {
@@ -458,8 +458,7 @@ public final class PasteBox {
 
 /// The Paste box's rules the boppin apps share with boppin.de's (`../website/src/paste-box-rules.ts`).
 public enum PasteBoxRules {
-    /// `SUGGEST_MIN_CHARS` in ../libs/paste/src/suggestions.ts.
-    public static let minLetters = 3
+    public static let minLetters = Look.Rules.songSearchLetters
     /// The longest text the box takes, in UTF-16 code units as the Worker counts. Longer text stays in the box and does
     /// nothing.
     public static let longestPaste = Look.Rules.longestPaste
