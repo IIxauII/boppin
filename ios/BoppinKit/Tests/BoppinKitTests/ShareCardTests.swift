@@ -122,14 +122,13 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(await card.cover(of: noCover) == nil)
 }
 
-@Test(arguments: [
-    ("Never Gonna Give You Up", "Rick Astley", "Never Gonna Give You Up – Rick Astley"),
-    ("Blade Runner Blues", "Vangelis", "Blade Runner Blues – Vangelis"),
-    ("99 Luftballons", "Nena", "99 Luftballons – Nena"),
-])
-func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist: String, header: String) {
-    let handOver = ShareCard.HandOver(link: URL(string: "https://boppin.de/s/Ab3dE9xZ")!, title: title, artist: artist)
-    #expect(handOver.header == header)
+@Test func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist() throws {
+    let cases: [SongLineCase] = try Answers.ruleCases("bop/cases/song-line.json")
+    #expect(cases.count >= 5)
+    for rule in cases {
+        let handOver = ShareCard.HandOver(link: made.link, title: rule.title, artist: rule.artist)
+        #expect(handOver.header == rule.line)
+    }
 }
 
 @Test @MainActor func theWaitShowsNoWordsAndTellsAScreenReaderBoppingThenTakingAWhileFrom2sAndGivesUpAt10sWithTryAgain() async throws {

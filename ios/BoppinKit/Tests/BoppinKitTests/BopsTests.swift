@@ -150,7 +150,7 @@ private actor Sent {
     #expect(passOn.header == "Never Gonna Give You Up – Rick Astley")
 }
 
-private struct SongLineCase: Decodable {
+struct SongLineCase: Decodable {
     let title: String
     let artist: String
     let line: String
