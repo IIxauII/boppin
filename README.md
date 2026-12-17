@@ -1,7 +1,8 @@
 # boppin
 - Web: <https://boppin.de>
 - iOS: <https://apps.apple.com/de/app/boppin-music/id6841894901>
-- Android (test): <https://groups.google.com/g/bopping-test>
+- Android test group: <https://groups.google.com/g/bopping-test>
+- Android (test): <https://play.google.com/apps/testing/de.boppin>
 
 ![A share page](https://github.com/IIxauII/boppin/blob/screenshots/screenshots/e4a5048d67f6fdaa41d3f362005d4dd77b5b0a94/share-blade-runner-blues-1280-light.webp?raw=true)
 

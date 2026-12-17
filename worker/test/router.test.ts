@@ -1016,7 +1016,7 @@ describe("GET /settings", () => {
 
   it.each([
     ["an iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1", /<section class="app-card">.*<h2>boppin for iPhone<\/h2>.*<a class="btn primary" href="https:\/\/apps\.apple\.com\/app\/id6841894901">App Store<svg/s],
-    ["an Android phone, while Google Play's listing is in a test", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36", /<section class="app-card">.*<h2>boppin for Android<\/h2>.*<a class="btn primary" href="https:\/\/groups\.google\.com\/g\/bopping-test">Google Play \(test\)<svg/s],
+    ["an Android phone, while Google Play's listing is in a test", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36", /<section class="app-card">.*<h2>boppin for Android<\/h2>.*<a class="btn primary" href="https:\/\/groups\.google\.com\/g\/bopping-test">Test group<svg.*<a class="btn primary" href="https:\/\/play\.google\.com\/apps\/testing\/de\.boppin">Google Play \(test\)<svg/s],
   ] as const)("ends on the card for the boppin app as %s sees it", async (_, userAgent, card) => {
     const { request } = setup();
     const page = await (await request("/settings", { headers: { "User-Agent": userAgent } })).text();
