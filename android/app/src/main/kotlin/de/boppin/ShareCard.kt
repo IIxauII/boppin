@@ -51,10 +51,10 @@ import androidx.compose.ui.unit.dp
  * While it waits it shows the record turning at the wait's speed and Close, and no words (#305): the record tells a
  * screen reader. A tap on the dimmed music app closes it too, as on iOS. It goes at once when the bop is made, though the
  * Second share sheet may still wait for its cover: the wait has ended. A test gives the record its `turntable`, to read
- * how it turns.
+ * how it turns; without one, the wait after a Try again starts on a new one, from rest.
  */
 @Composable
-fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, turntable: Turntable? = null) {
+fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }) {
     if (state is ShareEntry.State.HandOver) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
@@ -81,7 +81,7 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, 
                 .verticalScroll(rememberScrollState()),
         ) {
             when (state) {
-                is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close, turntable = turntable ?: remember { Turntable() })
+                is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close, turntable = turntable)
                 is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
             }
         }
