@@ -112,7 +112,7 @@ public struct LiveLinks: Equatable, Sendable {
 @MainActor @Observable
 public final class LiveBop {
     public typealias Socket = @Sendable (URLRequest) -> Connection
-    /// Each real link as it replaces a search link, and when, for a Claimed link's Auto-open.
+    /// Each real link as it replaces a search link, and when the person could see it, for a Claimed link's Auto-open.
     public typealias Found = @MainActor (MusicAppLink, TimeInterval) -> Void
 
     /// An open socket: its messages as they come, and a way to close it.
@@ -155,6 +155,8 @@ public final class LiveBop {
     private var started = false
     private let looking: Bool
     private var away = false
+    /// Found while the person was away: `found` is told of them on coming back (`../libs/bop/cases/auto-open.json`).
+    private var foundAway: [MusicAppLink] = []
     /// The catch-up's answer was the page's last change: its socket had closed.
     private var caughtUpForGood = false
     private let api: BoppinAPI
@@ -218,19 +220,30 @@ public final class LiveBop {
         guard away else { return }
         away = false
         let askedAt = clock.elapsed()
+        for link in foundAway { found(link, askedAt) }
+        foundAway = []
         guard looking, !caughtUpForGood, links.asks(onComingBackAt: askedAt) else { return }
         if !listening { caughtUpForGood = true }
         guard case .success(let read) = await api.readBop(bop.id) else { return }
         let takenAt = clock.elapsed()
         for link in links.caughtUp(with: read.bop.musicApps, askedAt: askedAt) {
-            found(link, takenAt)
+            tell(link, foundAt: takenAt)
+        }
+    }
+
+    /// Tells `found` of a real link, or keeps it for coming back while the person is away.
+    func tell(_ link: MusicAppLink, foundAt time: TimeInterval) {
+        if away {
+            foundAway.append(link)
+        } else {
+            found(link, time)
         }
     }
 
     private func stillListening(after message: LiveMessage) -> Bool {
         let now = clock.elapsed()
         for link in links.receive(message, at: now) {
-            found(link, now)
+            tell(link, foundAt: now)
         }
         return links.listening(at: now)
     }

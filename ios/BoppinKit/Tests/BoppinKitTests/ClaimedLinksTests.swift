@@ -50,36 +50,6 @@ private struct ClaimFile: Decodable {
     #expect(entitlements?["com.apple.developer.associated-domains"] as? [String] == ["applinks:boppin.de"])
 }
 
-// MARK: The Auto-open rule
-
-private struct AutoOpenCase: Decodable {
-    let savedMusicApp: String?
-    let who: String
-    let linkFor: String
-    let link: String
-    let foundAtS: Double
-    let away: Away?
-    let then: String
-
-    struct Away: Decodable {
-        let leftAtS: Double
-        let backAtS: Double
-    }
-}
-
-/// `foundAtS` is when the page takes the link, on coming back too: leaving boppin cancels nothing
-/// (`aRealLinkTakenOnComingBackWithin10sIsAutoOpened`).
-@Test func autoOpenFollowsTheRuleCases() throws {
-    let cases: [AutoOpenCase] = try Answers.ruleCases("bop/cases/auto-open.json")
-    #expect(cases.count >= 17)
-    for rule in cases {
-        let link = MusicAppLink(id: rule.linkFor, name: rule.linkFor, url: URL(string: "https://example.com/\(rule.link)")!, real: rule.link == "real")
-        let opens = AutoOpen.opens(link, foundAt: rule.foundAtS, savedMusicApp: rule.savedMusicApp, maker: rule.who == "Maker")
-        let away = rule.away.map { ", away \($0.leftAtS) to \($0.backAtS) s" } ?? ""
-        #expect(opens == (rule.then == "auto-open"), "\(rule.who), saved \(rule.savedMusicApp ?? "none"), \(rule.link) link for \(rule.linkFor) at \(rule.foundAtS) s\(away)")
-    }
-}
-
 // MARK: The read
 
 private let read = "bop/answers/saved/v1/bops/read"
@@ -158,6 +128,7 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
     address: String = "https://boppin.de/s/Ab3dE9xZ",
     api: BoppinAPI? = nil,
     messages: [String] = [],
+    isAway: Bool = false,
     at seconds: Double = 1
 ) throws -> (opening: ClaimedLinkOpening, opened: Opened) {
     let opened = Opened()
@@ -167,6 +138,7 @@ private func clock(at seconds: Double) -> LiveBop.Clock {
         api: try api ?? Answers.api(answering: "\(read)/\(answer).json"),
         socket: socket(messages),
         clock: { clock(at: seconds) },
+        isAway: { isAway },
         openMusicApp: { opened.urls.append($0) }
     )
     return (opening, opened)
@@ -256,6 +228,91 @@ private let appleFound = #"{"type":"link","links":[{"id":"apple","url":"https://
     await page.cameBack()
     #expect(reads.withLock { $0 } == 2)
     #expect(opened.urls == [URL(string: "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421")!])
+}
+
+@MainActor @Test func aRealLinkStoredInABopReadWhileAwayIsAutoOpenedOnComingBackInTime() async throws {
+    for (back, opens) in [(0.0, true), (AutoOpen.within, false)] {
+        let (opening, opened) = try claimedLink("known-bop", saved: "deezer", isAway: true, at: back)
+        await firstScreen().open(opening)
+        #expect(opened.urls.isEmpty, "opened while the person was away")
+        try await bopPage(of: opening).cameBack()
+        #expect(opened.urls.isEmpty != opens, "back at \(back) s")
+    }
+}
+
+private struct AutoOpenCase: Decodable {
+    let savedMusicApp: String?
+    let who: String
+    let linkFor: String
+    let link: String
+    let foundAtS: Double
+    let away: Away?
+    let then: String
+
+    struct Away: Decodable {
+        let leftAtS: Double
+        let backAtS: Double
+    }
+
+    var says: String {
+        let left = away.map { ", away \($0.leftAtS) to \($0.backAtS) s" } ?? ""
+        return "\(who), saved \(savedMusicApp ?? "none"), \(link) link for \(linkFor) at \(foundAtS) s\(left)"
+    }
+}
+
+@MainActor @Test(.timeLimit(.minutes(1))) func autoOpenFollowsTheRuleCases() async throws {
+    let cases: [AutoOpenCase] = try Answers.ruleCases("bop/cases/auto-open.json")
+    #expect(cases.count >= 17)
+    for rule in cases {
+        let opens = try await rule.who == "Maker" ? opensForTheMaker(rule) : opensForAReceiver(rule)
+        #expect(opens == (rule.then == "auto-open"), "\(rule.says)")
+    }
+}
+
+/// The Maker's Bop page is no Claimed link's and has nothing to open a music app with: the rule alone is asked.
+private func opensForTheMaker(_ rule: AutoOpenCase) -> Bool {
+    let link = MusicAppLink(id: rule.linkFor, name: rule.linkFor, url: URL(string: "https://example.com/track/1")!, real: rule.link == "real")
+    return AutoOpen.opens(link, foundAt: rule.foundAtS, savedMusicApp: rule.savedMusicApp, maker: true)
+}
+
+/// Opens a Claimed link and leaves boppin as the case says. A real link is stored at 0 s, else it comes over the socket:
+/// at `foundAtS`, or while the person is away when that is when they come back.
+@MainActor private func opensForAReceiver(_ rule: AutoOpenCase) async throws -> Bool {
+    let time = PageTime()
+    let socket = OpenSocket()
+    let opened = Opened()
+    let stored = rule.link == "real" && rule.foundAtS == 0
+    let opening = ClaimedLinkOpening(
+        ClaimedLink(URL(string: "https://boppin.de/s/Ab3dE9xZ")!)!,
+        savedMusicApp: rule.savedMusicApp.map { MusicApp(id: $0, name: $0) },
+        api: Answers.api(status: 200, body: try bopRead(where: rule.linkFor, shows: stored ? "real link" : "search link")),
+        socket: socket.open,
+        clock: { time.clock() },
+        openMusicApp: { opened.urls.append($0) }
+    )
+    await firstScreen().open(opening)
+    let page = try bopPage(of: opening)
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+
+    let sent = rule.link == "real" && !stored
+    let sentWhileAway = sent && rule.foundAtS == rule.away?.backAtS
+    if let away = rule.away {
+        time.pass(to: away.leftAtS)
+        page.wentAway()
+        if sentWhileAway { try await send(rule.linkFor, on: socket, to: page) }
+        #expect(opened.urls.isEmpty, "\(rule.says): opened while the person was away")
+        time.pass(to: away.backAtS)
+        await page.cameBack()
+    }
+    time.pass(to: rule.foundAtS)
+    if sent, !sentWhileAway { try await send(rule.linkFor, on: socket, to: page) }
+    return !opened.urls.isEmpty
+}
+
+@MainActor private func send(_ musicApp: String, on socket: OpenSocket, to page: LiveBop) async throws {
+    try socket.send(["type": "link", "links": [["id": musicApp, "url": "https://example.com/track/1"]]])
+    #expect(await eventually { page.bop.musicApps.contains { $0.id == musicApp && $0.real } }, "the page took no link for \(musicApp)")
 }
 
 /// The screen closes and the first screen's note says why, with what to paste instead, as every refusal there does.

@@ -67,19 +67,22 @@ public final class ClaimedLinkOpening {
     @ObservationIgnored private let api: BoppinAPI
     @ObservationIgnored private let socket: LiveBop.Socket
     @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
+    @ObservationIgnored private let isAway: @MainActor () -> Bool
     @ObservationIgnored private let openMusicApp: @MainActor (URL) -> Void
     /// Since the read started: Auto-open's time and the Live links' count from there, as boppin.de's count from the
     /// page's loading.
     @ObservationIgnored private var readStarted: LiveBop.Clock?
     @ObservationIgnored private var autoOpened = false
 
-    /// `openMusicApp` opens a real link: in its music app, or in the browser where that isn't installed.
+    /// `isAway` is whether boppin is in the background, where a read can end. `openMusicApp` opens a real link: in its
+    /// music app, or in the browser where that isn't installed.
     public init(
         _ link: ClaimedLink,
         savedMusicApp: MusicApp?,
         api: BoppinAPI,
         socket: @escaping LiveBop.Socket = { LiveBop.webSocket($0) },
         clock: @escaping @Sendable () -> LiveBop.Clock = { .startingNow() },
+        isAway: @escaping @MainActor () -> Bool = { false },
         openMusicApp: @escaping @MainActor (URL) -> Void
     ) {
         self.link = link
@@ -87,6 +90,7 @@ public final class ClaimedLinkOpening {
         self.api = api
         self.socket = socket
         self.clock = clock
+        self.isAway = isAway
         self.openMusicApp = openMusicApp
     }
 
@@ -110,14 +114,16 @@ public final class ClaimedLinkOpening {
         )
     }
 
-    /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored.
+    /// The read's bop: its Bop page, Auto-opened at once if the Saved music app's real link is stored, or on coming back
+    /// when the read ended while the person was away.
     func show(_ answer: BopAnswer) {
         let page = LiveBop(answer.bop, looking: answer.looking, api: api, socket: socket, clock: readStarted ?? clock()) { [weak self] link, time in
             self?.found(link, at: time)
         }
         state = .bopPage(page)
+        if isAway() { page.wentAway() }
         if let stored = answer.bop.musicApps.first(where: { $0.id == savedMusicApp?.id }) {
-            found(stored, at: 0)
+            page.tell(stored, foundAt: 0)
         }
     }
 
