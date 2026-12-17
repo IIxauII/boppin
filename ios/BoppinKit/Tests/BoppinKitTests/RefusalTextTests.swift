@@ -5,25 +5,19 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-private struct RefusalSentenceCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let code: String
-        let values: [String: String]
-        let pasteInstead: Refusal.PasteInstead?
-        let on: String
-        let en: String
-        let de: String
-    }
-
-    let cases: [Case]
+private struct RefusalSentenceCase: Decodable {
+    let code: String
+    let values: [String: String]
+    let pasteInstead: Refusal.PasteInstead?
+    let on: String
+    let en: String
+    let de: String
 }
 
 /// The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them: under the Paste box
 /// with what to paste instead, on the Share card without it.
 @Test func aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "paste/cases/refusal-sentences.json")
-    let cases = try JSONDecoder().decode(RefusalSentenceCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [RefusalSentenceCase] = try Answers.ruleCases("paste/cases/refusal-sentences.json")
     #expect(cases.count > 20)
     let withHint = ["the Paste box": true, "the Share card": false]
     for rule in cases {

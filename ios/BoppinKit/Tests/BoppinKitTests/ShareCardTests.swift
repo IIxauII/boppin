@@ -249,27 +249,21 @@ func theSecondShareSheetsHeaderNamesTheTitleThenTheArtist(title: String, artist:
     #expect(Texts.spoken(.tryAgain, locale: german) == "Noch mal versuchen")
 }
 
-struct LongestPasteCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let via: String
-        let text: String
-        let paddedTo: Int?
-        let then: String
+struct LongestPasteCase: Decodable {
+    let via: String
+    let text: String
+    let paddedTo: Int?
+    let then: String
 
-        var padded: String {
-            guard let paddedTo else { return text }
-            return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
-        }
+    var padded: String {
+        guard let paddedTo else { return text }
+        return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
     }
-
-    let cases: [Case]
 }
 
-func longestPasteCases(via: String) throws -> [LongestPasteCases.Case] {
-    let file = Answers.libs.appending(path: "paste/cases/longest-paste.json")
-    return try JSONDecoder().decode(LongestPasteCases.self, from: Data(contentsOf: file)).cases
-        .filter { $0.builds.contains("ios") && $0.via == via }
+func longestPasteCases(via: String) throws -> [LongestPasteCase] {
+    let cases: [LongestPasteCase] = try Answers.ruleCases("paste/cases/longest-paste.json")
+    return cases.filter { $0.via == via }
 }
 
 /// A share that is empty, white space alone or longer than the Paste box takes ends with no Share card and no message;

@@ -3,23 +3,18 @@ import Foundation
 import Synchronization
 import Testing
 
-private struct CoverCases: Decodable {
+private struct CoverCase: Decodable {
     struct Answer: Decodable {
         let atS: Double
         let comes: String
     }
 
-    struct Case: Decodable {
-        let builds: [String]
-        let `for`: String
-        let address: Bool
-        let then: [Answer]
-        let atS: Double
-        let shows: String
-        let tries: Int
-    }
-
-    let cases: [Case]
+    let `for`: String
+    let address: Bool
+    let then: [Answer]
+    let atS: Double
+    let shows: String
+    let tries: Int
 }
 
 /// Each try of a cover, held until the test answers it, and what the tries came to once they ended.
@@ -77,8 +72,7 @@ private func at(_ seconds: Double) -> Duration {
 /// the Bop page's sleeve's twice, 2 s apart, with the drawn record until it comes; each try answered at the cases'
 /// moments on the test's own clock.
 @MainActor @Test(.timeLimit(.minutes(1))) func coversAreTriedAsTheCoversRuleCasesSay() async throws {
-    let file = Answers.libs.appending(path: "bop/cases/covers.json")
-    let cases = try JSONDecoder().decode(CoverCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [CoverCase] = try Answers.ruleCases("bop/cases/covers.json")
     #expect(cases.count >= 15)
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let shows: [String: CoverTries.Shows] = ["the empty sleeve": .emptySleeve, "the drawn record": .drawnRecord, "the cover": .cover]

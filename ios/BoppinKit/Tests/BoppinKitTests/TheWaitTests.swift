@@ -174,44 +174,39 @@ private func at(_ seconds: Double) -> Duration {
     moments.pass(to: time)
 }
 
-private struct WaitCases: Decodable {
+private struct WaitCase: Decodable {
     struct Then: Decodable {
         let atS: Double
         let comes: String
         let to: Int?
     }
 
-    struct Case: Decodable {
-        let builds: [String]
-        let starts: String?
-        let then: [Then]
-        let atS: Double
-        let `is`: String
-        let box: String?
-        let ink: String?
-        let clearButton: Bool?
-        let asksFor: String?
-        let note: String?
-        let tryAgain: Bool
-        let told: [String]
-        let turnsPerMinute: Double?
+    let starts: String?
+    let then: [Then]
+    let atS: Double
+    let `is`: String
+    let box: String?
+    let ink: String?
+    let clearButton: Bool?
+    let asksFor: String?
+    let note: String?
+    let tryAgain: Bool
+    let told: [String]
+    let turnsPerMinute: Double?
 
-        var holds: Holds {
-            Holds(
-                is: `is`, box: box, ink: ink, clearButton: clearButton, asksFor: asksFor, note: note, tryAgain: tryAgain, told: told,
-                turnsPerMinute: turnsPerMinute
-            )
-        }
-
-        var says: String {
-            let events = then.map { event in
-                ", \(event.comes)\(event.to.map { wait in " to wait \(wait)" } ?? "") at \(event.atS) s"
-            }
-            return "\(starts ?? "no wait")\(events.joined()), at \(atS) s"
-        }
+    var holds: Holds {
+        Holds(
+            is: `is`, box: box, ink: ink, clearButton: clearButton, asksFor: asksFor, note: note, tryAgain: tryAgain, told: told,
+            turnsPerMinute: turnsPerMinute
+        )
     }
 
-    let cases: [Case]
+    var says: String {
+        let events = then.map { event in
+            ", \(event.comes)\(event.to.map { wait in " to wait \(wait)" } ?? "") at \(event.atS) s"
+        }
+        return "\(starts ?? "no wait")\(events.joined()), at \(atS) s"
+    }
 }
 
 /// What holds at a moment, in the rule cases' words.
@@ -266,9 +261,8 @@ private func named(_ told: PasteBox.Told) -> String {
 
 /// The cases the iOS boppin app follows: a paste's or a pick's Back during its wait is boppin.de's and Android's
 /// alone, since only a Claimed link's wait has a Back here.
-private func waitCases() throws -> [WaitCases.Case] {
-    let file = Answers.libs.appending(path: "paste/cases/the-wait.json")
-    return try JSONDecoder().decode(WaitCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+private func waitCases() throws -> [WaitCase] {
+    try Answers.ruleCases("paste/cases/the-wait.json")
 }
 
 /// The rule cases boppin.de's wait is tested against, run through the Paste box with its requests answered by the

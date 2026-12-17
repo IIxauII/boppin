@@ -54,21 +54,15 @@ private let tidal = MusicApp(id: "tidal", name: "Tidal")
     #expect(restarted.name == nil)
 }
 
-private struct ListedCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let savedMusicApp: String?
-        let list: [String]?
-        let counts: String?
-    }
-
-    let cases: [Case]
+private struct ListedCase: Decodable {
+    let savedMusicApp: String?
+    let list: [String]?
+    let counts: String?
 }
 
 /// Settings, Auto-open and Next time? all read the Saved music app's `id`, which is the one that counts.
 @MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "catalog/cases/saved-music-app-listed.json")
-    let cases = try JSONDecoder().decode(ListedCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [ListedCase] = try Answers.ruleCases("catalog/cases/saved-music-app-listed.json")
     #expect(cases.count >= 7)
     for rule in cases {
         let saved = SavedMusicApp(defaults: freshDefaults())

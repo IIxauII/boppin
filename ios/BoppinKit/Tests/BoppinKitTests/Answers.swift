@@ -26,6 +26,18 @@ enum Answers {
             .map { "\(folder)/\($0)" }
     }
 
+    /// The rule cases at `path` that name the iOS boppin app among their `builds` (root `CLAUDE.md`, "Rule cases"), as the
+    /// file has them.
+    static func ruleCaseObjects(_ path: String) throws -> [[String: Any]] {
+        let file = try JSONSerialization.jsonObject(with: Data(contentsOf: libs.appending(path: path))) as? [String: Any]
+        guard let cases = file?["cases"] as? [[String: Any]] else { throw Unreadable(path: path) }
+        return cases.filter { ($0["builds"] as? [String])?.contains("ios") == true }
+    }
+
+    static func ruleCases<Rule: Decodable>(_ path: String) throws -> [Rule] {
+        try JSONDecoder().decode([Rule].self, from: JSONSerialization.data(withJSONObject: ruleCaseObjects(path)))
+    }
+
     /// A message on the Live links socket, saved as `{ request, message }`.
     static func liveMessage(_ path: String) throws -> LiveMessage {
         guard let read = LiveMessage(json: try liveMessageText(path)) else { throw Unreadable(path: path) }

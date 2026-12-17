@@ -187,26 +187,21 @@ private actor Calls {
 
 // MARK: The Suggestions' rule cases
 
-private struct SuggestionsCases: Decodable {
+private struct SuggestionsCase: Decodable {
     struct Step: Decodable {
         let comes: String
         let text: String?
     }
 
-    struct Case: Decodable {
-        let builds: [String]
-        let then: [Step]
-        let shows: String
-        let note: String?
-        let box: String
-        let asked: [String]
+    let then: [Step]
+    let shows: String
+    let note: String?
+    let box: String
+    let asked: [String]
 
-        var says: String {
-            then.map { step in step.text.map { "\(step.comes) \"\($0)\"" } ?? step.comes }.joined(separator: ", ")
-        }
+    var says: String {
+        then.map { step in step.text.map { "\(step.comes) \"\($0)\"" } ?? step.comes }.joined(separator: ", ")
     }
-
-    let cases: [Case]
 }
 
 /// How many texts the Paste box is still taking in, each on a task of its own.
@@ -278,8 +273,7 @@ private func settled() async throws {
 /// The rule cases boppin.de's Suggestions are tested against, step by step, through the Paste box on the test's clock:
 /// typed text arrives as at its last keystroke, and the pause in typing is boppin.de's.
 @MainActor @Test(.timeLimit(.minutes(1))) func theSuggestionsFollowTheirRuleCases() async throws {
-    let file = Answers.libs.appending(path: "paste/cases/suggestions.json")
-    let cases = try JSONDecoder().decode(SuggestionsCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [SuggestionsCase] = try Answers.ruleCases("paste/cases/suggestions.json")
     #expect(cases.count > 15)
     let song = Suggestion(link: "https://www.deezer.com/track/908604612", title: "Never Gonna Give You Up", artist: "Rick Astley", album: nil, cover: nil)
     let pause = Duration.seconds(Look.Times.suggestionsPause)

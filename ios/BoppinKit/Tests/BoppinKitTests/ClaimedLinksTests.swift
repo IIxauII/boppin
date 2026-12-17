@@ -5,25 +5,19 @@ import Testing
 
 // MARK: Which addresses are claimed
 
-private struct AddressCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let address: String
-        let kind: String
+private struct AddressCase: Decodable {
+    let address: String
+    let kind: String
 
-        enum CodingKeys: String, CodingKey {
-            case builds, address, kind = "is"
-        }
+    enum CodingKeys: String, CodingKey {
+        case address, kind = "is"
     }
-
-    let cases: [Case]
 }
 
 /// What the boppin app makes of an address iOS hands it. Apple's claim file is held against the same cases by
 /// `../worker/test/apple-claim.test.ts`.
 @Test func boppinLinkAddressesFollowTheRuleCases() throws {
-    let file = Answers.libs.appending(path: "bop/cases/boppin-link-addresses.json")
-    let cases = try JSONDecoder().decode(AddressCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [AddressCase] = try Answers.ruleCases("bop/cases/boppin-link-addresses.json")
     #expect(cases.count > 20)
     for rule in cases {
         let link = ClaimedLink(try #require(URL(string: rule.address)))
@@ -58,31 +52,25 @@ private struct ClaimFile: Decodable {
 
 // MARK: The Auto-open rule
 
-private struct AutoOpenCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let savedMusicApp: String?
-        let who: String
-        let linkFor: String
-        let link: String
-        let foundAtS: Double
-        let away: Away?
-        let then: String
-    }
+private struct AutoOpenCase: Decodable {
+    let savedMusicApp: String?
+    let who: String
+    let linkFor: String
+    let link: String
+    let foundAtS: Double
+    let away: Away?
+    let then: String
 
     struct Away: Decodable {
         let leftAtS: Double
         let backAtS: Double
     }
-
-    let cases: [Case]
 }
 
 /// `foundAtS` is when the page takes the link, on coming back too: leaving boppin cancels nothing
 /// (`aRealLinkTakenOnComingBackWithin10sIsAutoOpened`).
 @Test func autoOpenFollowsTheRuleCases() throws {
-    let file = Answers.libs.appending(path: "bop/cases/auto-open.json")
-    let cases = try JSONDecoder().decode(AutoOpenCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [AutoOpenCase] = try Answers.ruleCases("bop/cases/auto-open.json")
     #expect(cases.count >= 17)
     for rule in cases {
         let link = MusicAppLink(id: rule.linkFor, name: rule.linkFor, url: URL(string: "https://example.com/\(rule.link)")!, real: rule.link == "real")

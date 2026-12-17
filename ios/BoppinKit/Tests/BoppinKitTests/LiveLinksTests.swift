@@ -3,28 +3,23 @@ import Foundation
 import Synchronization
 import Testing
 
-private struct LiveLinksRuleCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let musicApp: String
-        let shows: String
-        let type: String
-        let url: String
-        let sentAtS: Double?
-        let doneAtS: Double?
-        let shownAtS: Double
-        let away: Away?
-        let asksAtS: Double?
-        let then: String
-        let stopsListeningAtS: Double
-    }
+private struct LiveLinksCase: Decodable {
+    let musicApp: String
+    let shows: String
+    let type: String
+    let url: String
+    let sentAtS: Double?
+    let doneAtS: Double?
+    let shownAtS: Double
+    let away: Away?
+    let asksAtS: Double?
+    let then: String
+    let stopsListeningAtS: Double
 
     struct Away: Decodable {
         let leftAtS: Double
         let backAtS: Double
     }
-
-    let cases: [Case]
 }
 
 /// A bop whose `musicApp` shows what the rule case says, beside Spotify's real link.
@@ -50,8 +45,7 @@ private func message(_ json: [String: Any]) throws -> LiveMessage {
 /// starts with its read (`ClaimedLinkOpening`). A message sent while the person was away reaches the page only with
 /// what it asks for on coming back.
 @Test func liveLinksFillTheBopPageAsTheRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "bop/cases/live-links.json")
-    let cases = try JSONDecoder().decode(LiveLinksRuleCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [LiveLinksCase] = try Answers.ruleCases("bop/cases/live-links.json")
     #expect(cases.count >= 23)
     for rule in cases {
         let before = try bop(where: rule.musicApp, shows: rule.shows)

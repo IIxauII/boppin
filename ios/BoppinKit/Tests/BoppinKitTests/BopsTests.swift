@@ -150,21 +150,15 @@ private actor Sent {
     #expect(passOn.header == "Never Gonna Give You Up – Rick Astley")
 }
 
-private struct SongLineCases: Decodable {
-    struct Case: Decodable {
-        let builds: [String]
-        let title: String
-        let artist: String
-        let line: String
-    }
-
-    let cases: [Case]
+private struct SongLineCase: Decodable {
+    let title: String
+    let artist: String
+    let line: String
 }
 
 /// The Bop page's share sheet and the Second share sheet both write it with `PassOn.header`.
 @Test func theSongInOneLineIsAsTheRuleCasesSay() throws {
-    let file = Answers.libs.appending(path: "bop/cases/song-line.json")
-    let cases = try JSONDecoder().decode(SongLineCases.self, from: Data(contentsOf: file)).cases.filter { $0.builds.contains("ios") }
+    let cases: [SongLineCase] = try Answers.ruleCases("bop/cases/song-line.json")
     #expect(cases.count >= 5)
     for rule in cases {
         #expect(PassOn.header(title: rule.title, artist: rule.artist) == rule.line)
@@ -173,12 +167,10 @@ private struct SongLineCases: Decodable {
 
 /// Each case is the saved new song with its `musicApps` and `cover` replaced, read as a paste's answer.
 @Test func oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() async throws {
-    let file = Answers.libs.appending(path: "bop/cases/reading-a-bop.json")
-    let read = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-    let ios = try #require(read["cases"] as? [[String: Any]]).filter { ($0["builds"] as? [String])?.contains("ios") == true }
-    #expect(ios.count >= 15)
+    let cases = try Answers.ruleCaseObjects("bop/cases/reading-a-bop.json")
+    #expect(cases.count >= 15)
     let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/new-song.json")
-    for rule in ios {
+    for rule in cases {
         var answer = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         var bop = try #require(answer["bop"] as? [String: Any])
         bop["musicApps"] = rule["musicApps"]
