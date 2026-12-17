@@ -52,6 +52,17 @@ internal fun bop(musicApp: String, shows: String): Bop {
 
 internal fun JsonObject.time(key: String): Duration? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
 
+/** When a rule case's person leaves boppin and comes back, null where they stay. */
+internal val JsonObject.away: JsonObject? get() = getValue("away") as? JsonObject
+
+/** Whether boppin is in sight goes as `away` says, on the test's own clock. */
+internal suspend fun MutableStateFlow<Boolean>.leaveAndComeBack(away: JsonObject) {
+    delay(away.time("leftAtS")!!)
+    value = false
+    delay(away.time("backAtS")!! - away.time("leftAtS")!!)
+    value = true
+}
+
 /** A socket that sends each message at its time since it opened, then closes, fails or holds open, and records whether it was closed. */
 private class FakeSocket(
     private val sends: List<Pair<Duration, String>>,
@@ -135,14 +146,7 @@ class LiveLinksTest {
                 val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
                 val worker = FakeWorker(testScheduler, rule.getValue("type").jsonPrimitive.content, musicApp, url, rule.time("sentAtS"), rule.time("doneAtS"))
                 val inSight = MutableStateFlow(true)
-                (rule.getValue("away") as? JsonObject)?.let { away ->
-                    launch {
-                        delay(away.time("leftAtS")!!)
-                        inSight.value = false
-                        delay(away.time("backAtS")!! - away.time("leftAtS")!!)
-                        inSight.value = true
-                    }
-                }
+                rule.away?.let { away -> launch { inSight.leaveAndComeBack(away) } }
                 delay(rule.time("shownAtS")!!)
                 val shown = liveBop(before, worker::socket, startedAt, inSight).toList().lastOrNull() ?: before
                 val name = rule.toString()
