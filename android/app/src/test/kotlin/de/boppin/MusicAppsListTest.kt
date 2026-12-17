@@ -145,6 +145,19 @@ class MusicAppsListTest {
     }
 
     @Test
+    fun openedAgainWhileTheListIsBeingReadSettingsReadsItAnewAndDropsTheEarlierAnswer() {
+        settings()
+        opens(true)
+        opens(false)
+        opens(true)
+        assertEquals(2, reads.size)
+        answers(reads.first(), offline)
+        assertEquals("being read", whatTheListShows())
+        answers(reads.last(), listed)
+        assertEquals("the list", whatTheListShows())
+    }
+
+    @Test
     fun theLastListReadIsKeptWhileTheNextIsReadAndAfterOneThatCouldntBe() =
         runTest {
             val answers = ArrayDeque(listOf(listed, offline))

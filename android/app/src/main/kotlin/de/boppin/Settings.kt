@@ -89,13 +89,14 @@ class MusicAppsList(private val scope: CoroutineScope, private val ask: suspend 
     var lastListed: MusicApps? = null
         private set
 
+    /** For a screen that comes back, as after a turn of the phone: a read under way goes on. */
     fun loadOnce() {
-        if (current.value == null) load()
+        if (current.value == null && asking?.isActive != true) load()
     }
 
-    /** A read under way isn't asked again. */
+    /** In place of a read under way, whose answer is dropped. */
     fun load() {
-        if (asking?.isActive == true) return
+        asking?.cancel()
         current.value = null
         asking =
             scope.launch {
