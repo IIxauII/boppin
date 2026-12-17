@@ -266,27 +266,27 @@ public final class LiveBop {
     // Public for the init's default argument, which a caller outside the package evaluates.
     public nonisolated static func webSocket(_ request: URLRequest) -> Connection {
         let task = URLSession.shared.webSocketTask(with: request)
-        let messages = AsyncThrowingStream<Data, any Error> { continuation in
-            let reader = Task {
-                do {
-                    while true {
-                        switch try await task.receive() {
-                        case .string(let text): continuation.yield(Data(text.utf8))
-                        case .data(let data): continuation.yield(data)
-                        @unknown default: continue
-                        }
+        let (messages, continuation) = AsyncThrowingStream<Data, any Error>.makeStream()
+        let reader = Task {
+            do {
+                while true {
+                    switch try await task.receive() {
+                    case .string(let text): continuation.yield(Data(text.utf8))
+                    case .data(let data): continuation.yield(data)
+                    @unknown default: continue
                     }
-                } catch {
-                    continuation.finish(throwing: error)
                 }
+            } catch {
+                continuation.finish(throwing: error)
             }
-            continuation.onTermination = { _ in
-                reader.cancel()
-                task.cancel(with: .goingAway, reason: nil)
-            }
-            task.resume()
         }
-        return Connection(messages: messages, close: { task.cancel(with: .goingAway, reason: nil) })
+        continuation.onTermination = { _ in
+            reader.cancel()
+            task.cancel(with: .goingAway, reason: nil)
+        }
+        task.resume()
+        // Ends the messages itself: a socket iOS killed in the background may not answer its cancelling at once.
+        return Connection(messages: messages, close: { continuation.finish() })
     }
 }
 
