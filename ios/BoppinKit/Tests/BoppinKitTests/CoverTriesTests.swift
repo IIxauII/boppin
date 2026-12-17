@@ -108,8 +108,10 @@ private func at(_ seconds: Double) -> Duration {
     }
 }
 
-/// A Suggestion picked while its cover still loads: its bop's sleeve gets all its tries of the cover all the same.
-@MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsGetsAllItsTries() async throws {
+/// A Suggestion picked while its cover still loads, or once it failed: its bop's sleeve gets all its tries of the cover
+/// all the same.
+@MainActor @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+func aSleeveAskedForWhileOrAfterItsSuggestionsCoverFailsGetsAllItsTries(afterItFailed: Bool) async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let tries = Tries()
     let moments = Moments()
@@ -117,7 +119,12 @@ private func at(_ seconds: Double) -> Duration {
     let covers = CoverLoads<Int>(fetch: { try await tries.fetch($0) }, sleep: moments.sleep)
     covers.load(url, for: .suggestion)
     #expect(await eventually { tries.pending == 1 })
+    if afterItFailed {
+        tries.answer(withCover: false)
+        #expect(await eventually { covers.shows(url, for: .suggestion) == .drawnRecord })
+    }
     covers.load(url, for: .sleeve)
+    #expect(await eventually { tries.pending == 1 })
     for failed in 1..<Look.Rules.sleeveCoverTries {
         tries.answer(withCover: false)
         let next = Duration.seconds(Look.Rules.sleeveCoverApart) * failed
@@ -127,7 +134,7 @@ private func at(_ seconds: Double) -> Duration {
     }
     tries.answer(withCover: true)
     #expect(await eventually { covers.picture(url) == 1 })
-    #expect(tries.count == Look.Rules.sleeveCoverTries)
+    #expect(tries.count == Look.Rules.sleeveCoverTries + (afterItFailed ? Look.Rules.suggestionCoverTries : 0))
 }
 
 /// A cover that failed is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for.
