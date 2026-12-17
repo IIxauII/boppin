@@ -353,14 +353,15 @@ struct PasteScreen: View {
             glide = .still(PasteScreenLayout.record(.rest, on: screen))
             return
         }
-        guard state.made != nil else {
+        guard let bop = state.made else {
             // A Claimed link's record is handed over from the start of its wait.
             if !claimedWaiting { handOver.reset() }
             let place = firstScreenRecord(for: state, on: screen)
             glide = screensRunHoldsStill ? .still(place) : current.turned(to: place, at: now, reduceMotion: reduceMotion)
             return
         }
-        covers.loadAnew(box.label, for: .sleeve)
+        // Not `box.label`: a pick's is its Suggestion's cover, which is tried once.
+        covers.loadAnew(bop.cover, for: .sleeve)
         handOver.land(turning: screensRunHoldsStill || reduceMotion ? nil : turntable)
     }
 
