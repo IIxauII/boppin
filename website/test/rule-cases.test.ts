@@ -243,7 +243,6 @@ eachCase(
   },
 );
 
-// The longest paste: nothing happens with longer text, pasted or typed, and Enter on it changes nothing.
 eachCase(
   longestPaste as Rule<{ via: "paste" | "typing" | "share" | "the Worker"; text: string; paddedTo: number | null; then: string }>,
   ({ via, text, paddedTo, then }) => `${via} of ${quoted(text)}${paddedTo === null ? "" : ` padded to ${paddedTo}`} → ${then}`,
@@ -262,7 +261,7 @@ eachCase(
 
 type SuggestionsStep = { comes: "typed" | "pasted"; text: string } | { comes: Exclude<string, "typed" | "pasted"> };
 
-// The Suggestions with the wait they start: a pick or a paste starts it, and its refusal's note is the wait's.
+// A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
   suggestions as Rule<{ then: SuggestionsStep[]; shows: Holds; note: "the reason" | null; box: string; asked: string[] }>,
   ({ then, shows, note }) => `${then.map((step) => ("text" in step ? `${step.comes} ${quoted(step.text)}` : step.comes)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
