@@ -1,14 +1,18 @@
 # boppin
-
-<https://boppin.de>
+- Web: <https://boppin.de>
+- iOS: <https://apps.apple.com/de/app/boppin-music/id6841894901>
 
 ![A share page](https://github.com/IIxauII/boppin/blob/screenshots/screenshots/e4a5048d67f6fdaa41d3f362005d4dd77b5b0a94/share-blade-runner-blues-1280-light.webp?raw=true)
 
-## What it does
+## Usage Web
 
 - **Paste a song link or search for a song**, and get one short link: `boppin.de/s/<id>`.
 - **A friend opens it** and sees the cover and one button per music app.
 - **Picked an app once?** Next time the link opens the track there straight away.
+
+## Additional Features Mobile App
+
+- share actions (share song via boppin, open song via boppin)
 
 ## Supported providers
 
@@ -27,11 +31,13 @@
 mise install
 mise run install
 pnpm -C worker run migrate:local
+
+# serves on http://localhost:8787
 pnpm -C worker run dev
+
+#pre PR check
 mise run check
 ```
-
-`pnpm -C worker run dev` serves on <http://localhost:8787>; `mise run check` is the gate before a PR. Merging to `main` deploys.
 
 More: [glossary](GLOSSARY.md).
 
