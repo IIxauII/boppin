@@ -42,6 +42,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowLog
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -49,10 +50,7 @@ import kotlin.time.Duration.Companion.seconds
 /** The Share entry's wait runs on the paste's clock (`Wait`), and follows `../libs/paste/cases/the-wait.json`'s share cases. */
 @RunWith(RobolectricTestRunner::class)
 class ShareEntryTest {
-    @get:Rule(order = 0)
-    val animationsOff = AnimationsOff()
-
-    @get:Rule(order = 1)
+    @get:Rule
     val compose = createComposeRule()
 
     private val app = RuntimeEnvironment.getApplication()
@@ -293,25 +291,34 @@ class ShareEntryTest {
 
     /**
      * The wait's rule cases for a share. The bop is the saved new song's, a refusal a Tidal link's, one that can be tried
-     * again a look that failed, and no answer what the API gives without one. The record is the Share card's own, and the
-     * cover for the Second share sheet comes as late as it may.
+     * again a look that failed, and no answer what the API gives without one. The record's speed is read from the angles the
+     * Share card draws it at, and the cover for the Second share sheet comes as late as it may.
      */
     @Test
     fun theShareEntrysWaitFollowsTheWaitsShareCases() {
         val cases = RuleCases.android("paste/cases/the-wait.json").filter { it.getValue("starts").jsonPrimitive.contentOrNull == "share" }
         assertTrue(cases.size >= 8)
         var shown by mutableStateOf<ShareEntry.State>(ShareEntry.State.Waiting(takingAWhile = false))
-        compose.setContent { BoppinTheme { ShareCard(shown, tryAgain = {}, close = {}) } }
+        val turntable = Turntable()
+        // The record turns for ever: the test's clock moves only when told.
+        compose.mainClock.autoAdvance = false
+        compose.setContent { BoppinTheme { ShareCard(shown, tryAgain = {}, close = {}, turntable) } }
         for (case in cases) {
             followsTheShareCase(case) { state ->
                 shown = state
                 compose.waitForIdle()
-                compose.onAllNodesWithTag("record").fetchSemanticsNodes().isNotEmpty()
+                // The record eases to its speed first.
+                compose.mainClock.advanceTimeBy(8_000)
+                val before = turntable.degrees
+                compose.mainClock.advanceTimeBy(1_000)
+                val degreesASecond = (turntable.degrees - before).mod(360.0)
+                val shows = compose.onAllNodesWithTag("record").fetchSemanticsNodes().isNotEmpty()
+                if (shows) (degreesASecond / 6).roundToInt() else null
             }
         }
     }
 
-    private fun followsTheShareCase(case: JsonObject, showsTheRecord: (ShareEntry.State) -> Boolean) =
+    private fun followsTheShareCase(case: JsonObject, turnsPerMinute: (ShareEntry.State) -> Int?) =
         runTest {
             sent.clear()
             answers.clear()
@@ -368,7 +375,7 @@ class ShareEntryTest {
                         "note" to ((state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
                         "tryAgain" to JsonPrimitive(entry.canTryAgain),
                         "told" to JsonArray(told.map(::JsonPrimitive)),
-                        "turnsPerMinute" to (if (showsTheRecord(state)) JsonPrimitive(Turntable.WAIT.toInt()) else JsonNull),
+                        "turnsPerMinute" to (turnsPerMinute(state)?.let(::JsonPrimitive) ?: JsonNull),
                     ),
                 )
             val expected = JsonObject(case - setOf("builds", "starts", "then", "atS"))
