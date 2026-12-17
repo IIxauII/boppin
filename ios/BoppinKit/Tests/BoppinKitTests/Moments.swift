@@ -1,3 +1,4 @@
+import BoppinKit
 import Foundation
 import Synchronization
 
@@ -62,6 +63,12 @@ final class Moments: Sendable {
     var waiting: [Duration] {
         timeline.withLock { $0.waiting.map(\.until).sorted() }
     }
+}
+
+/// Into a wait for a bop, when the test's clock has it taking a while and giving up.
+enum IntoTheWait {
+    static let takingAWhile = Duration.seconds(Look.Rules.takingAWhile)
+    static let givesUp = Duration.seconds(Look.Rules.giveUp)
 }
 
 /// Waits in real time, at most 5 s, for what the Share card or Open in boppin does on a task of its own.

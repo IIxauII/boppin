@@ -137,23 +137,23 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let card = ShareCard(api: api, sleep: moments.sleep)
     #expect(card.told.isEmpty)
     let bopping = Task { await card.bop(rickAstley) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(card.state == .bopping)
     #expect(card.words(locale: english) == nil)
     #expect(card.told == [.bopping])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(card.told == [.bopping])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { card.told == [.bopping, .takingAWhile] })
     #expect(card.state == .bopping)
     #expect(card.words(locale: english) == nil)
     #expect(card.words(locale: german) == nil)
     #expect(Texts.spoken(.bopping, locale: english) == "bopping")
     #expect(Texts.spoken(.takingAWhile, locale: english) == "A music app is taking a while.")
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(card.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await bopping.value
 
     #expect(card.state == .refused(notAnswering))
@@ -176,7 +176,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await bopping.value
     #expect(card.state == .refused(notAnswering))
     #expect(moments.waiting == [.seconds(20)])
@@ -193,7 +193,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     let bopping = Task { await card.bop(rickAstley) }
     #expect(await eventually { moments.waiting.count == 3 })
 
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { card.told == [.bopping, .takingAWhile] })
     moments.pass(to: .seconds(3))
     await bopping.value
@@ -211,7 +211,7 @@ private func api(answering path: String, sent: Sent = Sent(), after delay: Durat
     #expect(card.state == .handingOver(made))
     #expect(moments.waiting.isEmpty)
 
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     #expect(card.state == .handingOver(made))
     #expect(card.told == [.bopping])
 }

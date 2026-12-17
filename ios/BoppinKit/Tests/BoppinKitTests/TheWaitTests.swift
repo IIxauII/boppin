@@ -147,19 +147,20 @@ private func at(_ seconds: Double) -> Duration {
     PasteBox(makeBop: requests.makeBop, pause: .zero, sleep: moments.sleep)
 }
 
-/// Waits for wait number `number` to have sent its request and set its clock at `start`: 2 s on, and the give-up.
+/// Waits for wait number `number` to have sent its request and set its clock at `start`.
 @MainActor private func started(_ number: Int, at start: Duration, _ requests: Requests, _ moments: Moments) async -> Bool {
     await started(number, at: start, sent: { requests.texts.count }, moments)
 }
 
 @MainActor private func started(_ number: Int, at start: Duration, sent: () -> Int, _ moments: Moments) async -> Bool {
     await eventually {
-        sent() == number && moments.waiting.contains(start + .seconds(2)) && moments.waiting.contains(start + .seconds(10))
+        sent() == number && moments.waiting.contains(start + IntoTheWait.takingAWhile)
+            && moments.waiting.contains(start + IntoTheWait.givesUp)
     }
 }
 
-/// Lets time pass to `time` one clock at a time, each telling the screen reader one thing (the line at 2 s, or the
-/// give-up), so two that fall due together come in their order.
+/// Lets time pass to `time` one clock at a time, each telling the screen reader one thing (that it takes a while,
+/// or the give-up), so two that fall due together come in their order.
 @MainActor private func pass(to time: Duration, _ box: PasteBox, _ moments: Moments) async {
     await pass(to: time, told: { box.told.count }, moments)
 }
@@ -479,17 +480,17 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     let box = PasteBox(api: try api(answering: "bop/answers/by-hand/v1/bops/answers-after-20-s.json", after: .seconds(20), on: moments), sleep: moments.sleep)
     box.text = Words.paste
     let wait = Task { await box.changed(from: "", to: Words.paste) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(box.state == .bopping)
     #expect(box.told == [.bopping])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(box.told == [.bopping])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.bopping, .takingAWhile] })
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(box.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await wait.value
     #expect(box.state == .refused(.notBoppinsAnswer))
     #expect(box.canTryAgain)
@@ -542,7 +543,7 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     #expect(box.panel == .none)
     #expect(box.told == [.bopping])
 
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.bopping, .takingAWhile] })
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
     await arrival.value
@@ -563,8 +564,8 @@ private func api(answering path: String, after delay: Duration, on moments: Mome
     let arrival = Task { await box.arrived(Words.newerPaste) }
     #expect(await started(2, at: .seconds(1), requests, moments))
     await first.value
-    #expect(moments.waiting == [.seconds(3), .seconds(11)])
-    moments.pass(to: .seconds(2))
+    #expect(moments.waiting == [IntoTheWait.takingAWhile + .seconds(1), IntoTheWait.givesUp + .seconds(1)])
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(box.told == [.bopping, .bopping])
 
     requests.answer(2, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
@@ -602,18 +603,18 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
         openMusicApp: { _ in }
     )
     let wait = Task { await box.open(opening) }
-    #expect(await eventually { moments.waiting == [.seconds(2), .seconds(10), .seconds(20)] })
+    #expect(await eventually { moments.waiting == [IntoTheWait.takingAWhile, IntoTheWait.givesUp, .seconds(20)] })
     #expect(box.state == .bopping)
     #expect(box.claimed === opening)
     #expect(box.told == [.openingIn("Deezer")])
 
-    moments.pass(to: .milliseconds(1999))
+    moments.pass(to: IntoTheWait.takingAWhile - .milliseconds(1))
     #expect(box.told == [.openingIn("Deezer")])
-    moments.pass(to: .seconds(2))
+    moments.pass(to: IntoTheWait.takingAWhile)
     #expect(await eventually { box.told == [.openingIn("Deezer"), .boppinTakingAWhile] })
-    moments.pass(to: .milliseconds(9999))
+    moments.pass(to: IntoTheWait.givesUp - .milliseconds(1))
     #expect(box.state == .bopping)
-    moments.pass(to: .seconds(10))
+    moments.pass(to: IntoTheWait.givesUp)
     await wait.value
     #expect(box.state == .refused(.notBoppinsAnswer))
     #expect(box.claimed == nil)
@@ -677,7 +678,7 @@ func aScreenReaderIsToldAClaimedLinksWaitInTheDevicesLanguage(locale: Locale, op
     await paste.value
     #expect(box.text.isEmpty)
     #expect(box.claimed === opening)
-    #expect(moments.waiting == [.seconds(3), .seconds(11)])
+    #expect(moments.waiting == [IntoTheWait.takingAWhile + .seconds(1), IntoTheWait.givesUp + .seconds(1)])
 
     requests.answer(1, with: try await outcome("bop/answers/saved/v1/bops/new-song.json"))
     try await Task.sleep(for: .milliseconds(20))
