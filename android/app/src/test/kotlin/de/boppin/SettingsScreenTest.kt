@@ -12,6 +12,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +67,17 @@ class SettingsScreenTest {
     @Test
     fun theVersionShowsWithItsBuildNumber() {
         settings()
-        compose.onNodeWithText("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theVersionIsShownAsTheRuleCasesSay() {
+        val cases = RuleCases.android("catalog/cases/version.json")
+        assertTrue(cases.size >= 2)
+        for (case in cases) {
+            val shown = versionShown(case.getValue("version").jsonPrimitive.content, case.getValue("build").jsonPrimitive.int)
+            assertEquals(case.getValue("shows").jsonPrimitive.content, shown)
+        }
     }
 
     /** `../libs/catalog/cases/music-app-list.json`: with no answer, Try again alone, with no sentence. */

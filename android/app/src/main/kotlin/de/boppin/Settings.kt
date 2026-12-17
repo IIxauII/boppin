@@ -153,7 +153,7 @@ fun SettingsScreen(saved: SavedMusicApp, musicApps: MusicAppsList, onBack: () ->
         LinkOutRow(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
         LinkOutRow(stringResource(R.string.sourceCode)) { LinkOut.open(context, Boppin.SOURCE_CODE) }
         SettingsRow(stringResource(R.string.version), onClick = null) {
-            Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = muted, fontSize = 17.sp)
+            Text(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), color = muted, fontSize = 17.sp)
         }
     }
 }
@@ -197,6 +197,9 @@ private fun MusicAppPicker(saved: SavedMusicApp, musicApps: MusicAppsList, onBac
         }
     }
 }
+
+/** The release's version and its build (`../libs/catalog/cases/version.json`). */
+internal fun versionShown(version: String, build: Int): String = "$version ($build)"
 
 /** A row of the picker, with the system's radio button, which TalkBack reads as selected or not. */
 @Composable
