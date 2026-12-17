@@ -10,7 +10,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { HEALTHY, held, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
@@ -75,17 +75,7 @@ function bodyData(page: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
 
-/** Holds every request to Apple until `release`. */
-function appleHeld(routes: Record<string, Recorded | (() => Recorded)> = HEALTHY) {
-  const fake = recordedFetcher(routes);
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => (release = resolve));
-  const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith("https://itunes.apple.com/")) await held;
-    return fake.fetch(url, init);
-  };
-  return { fetch, release };
-}
+const appleHeld = () => held("https://itunes.apple.com/");
 
 /** A bop page's socket: every message it got, and whether it was closed. */
 async function listen(request: Requester, id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {

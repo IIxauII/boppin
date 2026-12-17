@@ -4,9 +4,8 @@ import longestPaste from "@boppin/paste/cases/longest-paste.json";
 import songSearchLetters from "@boppin/paste/cases/song-search-letters.json";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import type { BopAnswer, RefusalAnswer } from "../src/app-endpoints";
-import type { Fetcher } from "../src/types";
 import { resetBops } from "./bops";
-import { forWorker, HEALTHY, keptContext, recordedFetcher, refusalOf, testRouter, type Recorded } from "./helpers";
+import { forWorker, HEALTHY, held, keptContext, recordedFetcher, refusalOf, testRouter, type Recorded } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const SPOTIFY_TRACK = "https://open.spotify.com/track/";
@@ -59,18 +58,6 @@ const PASTERS: readonly { name: string; namesCode: boolean; post(router: Router,
   },
 ];
 
-/** Every request to Spotify waits for `release`. */
-function spotifyHeld(routes: Record<string, Recorded> = HEALTHY) {
-  const fake = recordedFetcher(routes);
-  let release: () => void = () => {};
-  const waiting = new Promise<void>((resolve) => (release = resolve));
-  const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith(SPOTIFY_TRACK)) await waiting;
-    return fake.fetch(url, init);
-  };
-  return { fetch, release };
-}
-
 async function pasteOnce(paster: (typeof PASTERS)[number], text: string, routes: Record<string, Recorded> = HEALTHY): Promise<Ended> {
   const router = testRouter(recordedFetcher(routes).fetch);
   const ctx = createExecutionContext();
@@ -106,7 +93,7 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
     });
 
     it.each(triedAgain)("keeps a paste running after its caller gave up, so Try again finds its bop at once ($is at $atS s)", async (one) => {
-      const spotify = spotifyHeld();
+      const spotify = held(SPOTIFY_TRACK);
       const router = testRouter(spotify.fetch);
       const { ctx: gaveUpOn, kept } = keptContext();
       const text = `${SPOTIFY_TRACK}4uLU6hMCjMI75M1A2tKUQC`;

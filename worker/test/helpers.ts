@@ -153,3 +153,14 @@ export function refusalOf(code: string, values: Partial<Record<string, string>> 
   expect(REFUSAL_CODES).toContain(code);
   return new Refusal({ code, values } as RefusalFacts);
 }
+
+export function held(prefix: string, routes: Record<string, Recorded | (() => Recorded)> = HEALTHY): { fetch: Fetcher; release: () => void } {
+  const fake = recordedFetcher(routes);
+  let release: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => (release = resolve));
+  const fetch: Fetcher = async (url, init) => {
+    if (url.startsWith(prefix)) await waiting;
+    return fake.fetch(url, init);
+  };
+  return { fetch, release };
+}
