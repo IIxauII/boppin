@@ -11,9 +11,6 @@ const px = (value: number | string): string => (typeof value === "number" ? `${v
 const s = (ms: number): string => `${ms / 1000}s`;
 const pc = (share: number): string => `${Math.round(share * 10000) / 100}%`;
 
-/** The wordmark's width in ems: its font size is its width over this. */
-const WORDMARK_EMS = 3.03;
-
 /** The paper grain's tile, in the ink of one scheme: black or white, as the look file names it. */
 function grain(ink: string, strength: number): string {
   const channel = parseInt(ink.slice(1, 3), 16) / 255;
@@ -82,7 +79,7 @@ button,input{font:inherit;color:inherit}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 .wordmark{display:inline-flex;text-decoration:none;color:var(--fg)}
-.wordmark svg{display:block;width:${WORDMARK_EMS}em;height:.988em;fill:currentColor}
+.wordmark svg{display:block;width:${M.wordmarkEms}em;height:${M.wordmarkHeightEms}em;fill:currentColor}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:0 20px;border:1px solid var(--line-strong);
   border-radius:12px;font:500 15px/1 var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .15s ease,opacity .15s ease}
 .btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -173,7 +170,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .landing .suggest,.landing .suggest ul{display:flex;flex-direction:column-reverse}
   .keyboard-up{--room:calc(var(--box-top) + var(--rest) - var(--keyboard) - ${px(M.keyboardGap + M.suggestionsGap)} - var(--top-row))}
   .keyboard-up .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
-  .keyboard-up .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${WORDMARK_EMS})}
+  .keyboard-up .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${M.wordmarkEms})}
   .keyboard-up .convert{transform:translateY(calc(var(--rest) - var(--keyboard) - ${px(M.keyboardGap)}))}
   .keyboard-up .wrap,.keyboard-up .settings-button,.keyboard-up .deck{translate:0 var(--pan,0px)}
   /* The wait (.record-waits, set by the Paste box's script while it holds the box): the record rises to the
@@ -193,7 +190,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
   .landing .deck{--rise:${s(T.rise)} ${CURVES.move};transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
   .record-waits .deck{left:calc(50% - var(--wait-d)/2);top:var(--wait-y);width:var(--wait-d);height:var(--wait-d)}
   .record-waits .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
-  .record-waits .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${WORDMARK_EMS})}
+  .record-waits .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${M.wordmarkEms})}
 }
 /* A page the browser brings back shows at rest at once. */
 .at-once *{transition:none!important}
@@ -206,7 +203,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 
 .wrap{flex:1;width:100%;max-width:${px(M.column)};margin:0 auto;padding:40px ${px(M.columnPadding)} 16px;display:flex;flex-direction:column;justify-content:center}
 .hero{text-align:center}
-.hero .wordmark{font-size:calc(${M.wordmarkAtRest} / ${WORDMARK_EMS})}
+.hero .wordmark{font-size:calc(${M.wordmarkAtRest} / ${M.wordmarkEms})}
 .convert{margin-top:32px}
 /* The fill is solid, as the record can pass under the box. Its edge is inside its height. */
 .field{display:flex;align-items:center;gap:8px;padding:${px(M.pasteBoxPadding - M.pasteBoxEdge)};background:var(--grain) var(--paste-box-fill);border:${px(M.pasteBoxEdge)} solid var(--paste-box-edge);

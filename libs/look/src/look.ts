@@ -15,6 +15,7 @@ const time = (about: string, value: Value["value"]): Value => ({ kind: "time", a
 const angle = (about: string, value: number): Value => ({ kind: "angle", about, value });
 
 const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
+const WORDMARK_EMS = 3.03;
 const IOS_LINE_HEIGHTS = "The iOS boppin app keeps its font's own.";
 const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
 
@@ -105,7 +106,9 @@ export const MEASURES = {
   ),
   recordUnderBox: length("How far the record at rest runs under the Paste box.", 24),
   recordAtRestShown: share("The share of the record at rest left of the screen's right edge.", 0.7),
-  wordmarkAtRest: length("The wordmark's width at rest.", differs({ website: "calc(3.03*clamp(64px,19vw,112px))", apps: 220 }, SCALES_WITH_THE_WINDOW)),
+  wordmarkAtRest: length("The wordmark's width at rest.", differs({ website: `calc(${WORDMARK_EMS}*clamp(64px,19vw,112px))`, apps: 220 }, SCALES_WITH_THE_WINDOW)),
+  wordmarkEms: number("The wordmark's width in ems of its letters, as it is drawn.", WORDMARK_EMS),
+  wordmarkHeightEms: number("The wordmark's height in ems of its letters, as it is drawn.", 0.988),
   wordmarkAtRestPlace: length(
     "Below the top of the safe area: the wordmark's middle at rest.",
     differs({ website: "max(24px,calc(var(--h)*.19))", apps: 142 }, `${SCALES_WITH_THE_WINDOW} boppin.de's is the hero's top margin, a share of the window's height.`),

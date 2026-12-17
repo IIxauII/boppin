@@ -61,6 +61,10 @@ public enum Look {
         /// window; the boppin apps' sizes are fixed. Elsewhere: boppin.de `calc(3.03*clamp(64px,19vw,112px))`, the
         /// Android boppin app 220 dp.
         public static let wordmarkAtRest: CGFloat = 220
+        /// The wordmark's width in ems of its letters, as it is drawn.
+        public static let wordmarkEms: Double = 3.03
+        /// The wordmark's height in ems of its letters, as it is drawn.
+        public static let wordmarkHeightEms: Double = 0.988
         /// Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title,
         /// record and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top
         /// margin, a share of the window's height. Elsewhere: boppin.de `max(24px,calc(var(--h)*.19))`, the Android

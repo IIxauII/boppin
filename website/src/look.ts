@@ -149,6 +149,10 @@ export const MEASURES = {
    * window; the boppin apps' sizes are fixed. Elsewhere: the iOS boppin app 220 pt, the Android boppin app 220 dp.
    */
   wordmarkAtRest: "calc(3.03*clamp(64px,19vw,112px))",
+  /** The wordmark's width in ems of its letters, as it is drawn. */
+  wordmarkEms: 3.03,
+  /** The wordmark's height in ems of its letters, as it is drawn. */
+  wordmarkHeightEms: 0.988,
   /**
    * Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title, record
    * and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top margin, a share

@@ -208,6 +208,10 @@ object Look {
          * boppin app 220 pt.
          */
         val wordmarkAtRest = 220.dp
+        /** The wordmark's width in ems of its letters, as it is drawn. */
+        val wordmarkEms = 3.03
+        /** The wordmark's height in ems of its letters, as it is drawn. */
+        val wordmarkHeightEms = 0.988
         /**
          * Below the top of the safe area: the wordmark's middle at rest. Differs on purpose: boppin.de's song title,
          * record and wordmark scale with the window; the boppin apps' sizes are fixed. boppin.de's is the hero's top
