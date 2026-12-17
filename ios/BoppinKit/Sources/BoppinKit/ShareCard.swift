@@ -115,7 +115,8 @@ public final class ShareCard {
             state = .handingOver(HandOver(bop))
         case .refused(let refusal):
             state = .refused(refusal)
-            told.append(.ended(by: refusal))
+            // Without `pasteInstead`, as `words` shows it: a share sheet has nothing to paste into.
+            told.append(.ended(by: Refusal(code: refusal.code, values: refusal.values, canRetry: refusal.canRetry)))
         }
     }
 

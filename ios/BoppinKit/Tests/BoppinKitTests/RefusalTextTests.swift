@@ -5,26 +5,38 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-private struct RefusalSentenceCase: Decodable {
-    let code: String
-    let values: [String: String]
-    let pasteInstead: Refusal.PasteInstead?
-    let on: String
-    let en: String
-    let de: String
-}
-
-/// The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them: under the Paste box
-/// with what to paste instead, on the Share card without it.
-@Test func aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() throws {
-    let cases: [RefusalSentenceCase] = try Answers.ruleCases("paste/cases/refusal-sentences.json")
+/// The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them, each answered to a paste
+/// or a share: what shows and what a screen reader is told say the same.
+@MainActor @Test func aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() async throws {
+    let cases = try Answers.ruleCaseObjects("paste/cases/refusal-sentences.json")
     #expect(cases.count > 20)
-    let withHint = ["the Paste box": true, "the Share card": false]
+    let link = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
     for rule in cases {
-        let refusal = Refusal(code: rule.code, values: rule.values, canRetry: false, pasteInstead: rule.pasteInstead)
-        let hint = try #require(withHint[rule.on], "\(rule.on)")
-        #expect(Texts.says(refusal, locale: english, withHint: hint) == rule.en, "\(rule.code) on \(rule.on)")
-        #expect(Texts.says(refusal, locale: german, withHint: hint) == rule.de, "\(rule.code) on \(rule.on)")
+        var refusal = rule
+        refusal["canRetry"] = false
+        let api = Answers.api(status: 422, body: try JSONSerialization.data(withJSONObject: ["refusal": refusal]))
+        let place = try #require(rule["on"] as? String)
+        let name = "\(rule["code"] ?? "no code") on \(place)"
+        for (language, locale) in [("en", english), ("de", german)] {
+            let sentence = try #require(rule[language] as? String)
+            switch place {
+            case "the Paste box":
+                let box = PasteBox(api: api)
+                await box.pick(link)
+                let shown = try #require(box.state.refusal, "\(name)")
+                #expect(Texts.says(shown, locale: locale) == sentence, "\(name)")
+                let told = try #require(box.told.last, "\(name)")
+                #expect(Texts.spoken(told, locale: locale) == sentence, "\(name), told")
+            case "the Share card":
+                let card = ShareCard(api: api)
+                await card.bop(link)
+                #expect(card.words(locale: locale) == sentence, "\(name)")
+                let told = try #require(card.told.last, "\(name)")
+                #expect(Texts.spoken(told, locale: locale) == sentence, "\(name), told")
+            default:
+                Issue.record("no way to show a refusal on \(place)")
+            }
+        }
     }
 }
 
