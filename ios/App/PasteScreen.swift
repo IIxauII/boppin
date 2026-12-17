@@ -100,7 +100,7 @@ struct PasteScreen: View {
             .navigationDestination(isPresented: settingsOpen) { SettingsScreen() }
             .navigationDestination(isPresented: makerLanded) {
                 if case .made(let bop, let looking) = box.state {
-                    BopPage(bop: bop, looking: looking, maker: true, landing: true)
+                    BopPage(bop: bop, looking: looking, askedAt: box.askedAt, maker: true, landing: true)
                 }
             }
             .showsClaimedLinks(box, presented: $presented, fadingOut: fadingOut)

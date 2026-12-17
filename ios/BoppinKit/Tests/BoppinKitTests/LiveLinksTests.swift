@@ -106,6 +106,29 @@ private enum Comes: Int {
     }
 }
 
+/// The Maker's Bop page, whose bop took 5 s to come.
+@MainActor @Test(.timeLimit(.minutes(1))) func aPastedBopsLiveLinksCountFromThePaste() async throws {
+    let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
+    let time = PageTime()
+    time.pass(to: 1)
+    let box = PasteBox(
+        makeBop: { _ in
+            time.pass(to: 6)
+            return .made(made, looking: true)
+        },
+        clock: { time.clock() }
+    )
+    await box.pick("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC")
+    let page = LiveBop(try #require(box.state.made), looking: true, api: BoppinAPI(base: BuildSettings.boppinDe), socket: OpenSocket().open, clock: box.askedAt)
+    let listening = Task { await page.listen() }
+    defer { listening.cancel() }
+    #expect(await eventually { time.waitedFor })
+    time.pass(to: 1 + Look.Rules.liveLinksFor - 0.1)
+    #expect(page.listening)
+    time.pass(to: 1 + Look.Rules.liveLinksFor)
+    #expect(await eventually { !page.listening })
+}
+
 @Test func everySavedLiveMessageIsRead() throws {
     let folder = "bop/answers/saved/v1/bops/live"
     let messages = try Answers.files(in: folder).filter { !$0.hasSuffix("no-such-bop.json") }.map(Answers.liveMessage)

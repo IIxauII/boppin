@@ -20,8 +20,9 @@ struct BopPage: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.scenePhase) private var scenePhase
 
-    init(bop: Bop, looking: Bool, maker: Bool, landing: Bool = false) {
-        self.init(liveBop: LiveBop(bop, looking: looking, api: BoppinAPI(base: BuildSettings.main.apiBase)), maker: maker, landing: landing)
+    init(bop: Bop, looking: Bool, askedAt: LiveBop.Clock, maker: Bool, landing: Bool = false) {
+        let api = BoppinAPI(base: BuildSettings.main.apiBase)
+        self.init(liveBop: LiveBop(bop, looking: looking, api: api, clock: askedAt), maker: maker, landing: landing)
     }
 
     /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.

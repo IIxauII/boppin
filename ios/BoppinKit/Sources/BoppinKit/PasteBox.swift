@@ -86,6 +86,11 @@ public final class PasteBox {
     /// The Claimed link whose screen is pushed over the first screen, while its wait runs and on its Bop page.
     public private(set) var claimed: ClaimedLinkOpening?
 
+    /// Started as each wait's bop is asked for: its Bop page's Live links count from there
+    /// (`../libs/bop/cases/live-links.json`).
+    @ObservationIgnored public private(set) var askedAt: LiveBop.Clock
+
+    @ObservationIgnored private let clock: @Sendable () -> LiveBop.Clock
     private let makeBop: @Sendable (String) async -> PasteOutcome
     private let suggest: @Sendable (String) async -> SuggestionsOutcome
     private let sleep: ShareCard.Sleep
@@ -125,8 +130,11 @@ public final class PasteBox {
         makeBop: @escaping @Sendable (String) async -> PasteOutcome,
         suggest: @escaping @Sendable (String) async -> SuggestionsOutcome = { _ in .songs([]) },
         pause: Duration = .seconds(Look.Times.suggestionsPause),
-        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) }
+        sleep: @escaping ShareCard.Sleep = { try await Task.sleep(for: $0) },
+        clock: @escaping @Sendable () -> LiveBop.Clock = { .startingNow() }
     ) {
+        self.clock = clock
+        askedAt = clock()
         self.makeBop = makeBop
         self.suggest = suggest
         self.pause = pause
@@ -394,6 +402,7 @@ public final class PasteBox {
         told.append(.bopping)
         pastes += 1
         let sent = pastes
+        askedAt = clock()
         let makeBop = makeBop, sleep = sleep
         let wait = Task {
             await BopWait.answerOrGiveUp(paste, makeBop: makeBop, sleep: sleep) {
