@@ -241,6 +241,7 @@ struct NextTimeCard: View {
 
     var body: some View {
         if let musicApp = firstOpen.asking {
+            let shape = RoundedRectangle(cornerRadius: Look.Measures.buttonRadius)
             let question = Texts.nextTimeQuestion(musicApp.name)
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -259,8 +260,8 @@ struct NextTimeCard: View {
                 }
             }
             .padding(16)
-            .background(Look.Colours.bg, in: RoundedRectangle(cornerRadius: Look.Measures.buttonRadius))
-            .overlay(RoundedRectangle(cornerRadius: Look.Measures.buttonRadius).strokeBorder(Look.Colours.fg))
+            .background { shape.fill(Look.Colours.bg).overlay { PaperGrain.tiles.clipShape(shape) } }
+            .overlay(shape.strokeBorder(Look.Colours.fg))
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
             .accessibilityElement(children: .contain)

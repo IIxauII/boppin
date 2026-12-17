@@ -12,7 +12,7 @@ public struct PaperGrain: View {
             .accessibilityHidden(true)
     }
 
-    /// The grain alone, over a ground of the view's own: the Paste box's, the Share card's.
+    /// The grain alone, over a ground of the view's own: the Paste box's, the Share card's, the Next time? card's.
     public static var tiles: some View {
         GrainTiles()
     }
