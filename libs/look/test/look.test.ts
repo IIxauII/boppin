@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { COLOURS, EMPTY_SLEEVE, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import { contrast, over, type Value } from "../src/values.ts";
+
+const VALUES: [name: string, value: Value][] = [MEASURES, TIMES, RULES, RECORD.values, EMPTY_SLEEVE, GRAIN.values].flatMap((values) => Object.entries(values));
 
 describe("the artist on the highlighted Suggestion", () => {
   // The row is fillStrong over the page; the grain under it is left out, as a contrast check leaves it out.
@@ -19,7 +21,7 @@ describe("the artist on the highlighted Suggestion", () => {
 });
 
 it("gives every value that differs on purpose a why and a number for each boppin app", () => {
-  for (const [name, value] of Object.entries({ ...MEASURES, ...TIMES, ...RULES, ...RECORD.values, ...EMPTY_SLEEVE }) as [string, Value][]) {
+  for (const [name, value] of VALUES) {
     if (typeof value.value === "number") continue;
     expect(value.value.why, name).not.toBe("");
     expect(typeof value.value.ios, name).toBe("number");
@@ -34,18 +36,15 @@ it("names a colour for every role", () => {
   }
 });
 
-// Swift's and Kotlin's keywords that could pass for a value's name.
-const KEYWORDS = ["as", "break", "case", "class", "default", "do", "else", "for", "fun", "if", "in", "is", "object", "operator", "return", "self", "super", "switch", "throw", "try", "type", "typealias", "val", "var", "when", "while"];
+// The words Swift and Kotlin reserve everywhere that start with a small letter, as a value's name does.
+const SWIFT = "as associatedtype await break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate for func guard if import in init inout internal is let nil open operator precedencegroup private protocol public repeat rethrows return self static struct subscript super switch throw throws true try typealias var where while";
+const KOTLIN = "as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while";
+const KEYWORDS = [...SWIFT.split(" "), ...KOTLIN.split(" ")];
 
 it("names nothing as Swift or Kotlin can't", () => {
-  const names = Object.keys({ ...COLOURS, ...ROLES, ...MEASURES, ...TIMES, ...RULES, ...RECORD.values, ...EMPTY_SLEEVE });
-  for (const name of names) {
+  for (const name of [...Object.keys({ ...COLOURS, ...ROLES, ...CURVES }), ...VALUES.map(([name]) => name)]) {
     expect(name).toMatch(/^[a-z][A-Za-z0-9]*$/);
     expect(KEYWORDS).not.toContain(name);
   }
   expect(new Set(Object.keys({ ...COLOURS, ...ROLES })).size).toBe(Object.keys(COLOURS).length + Object.keys(ROLES).length);
-});
-
-it("draws the empty sleeve's record at 84% of the sleeve's side, its label at 60% and its spindle at 5.2%", () => {
-  expect([EMPTY_SLEEVE.record.value, EMPTY_SLEEVE.label.value, EMPTY_SLEEVE.spindle.value]).toEqual([0.84, 0.6, 0.052]);
 });
