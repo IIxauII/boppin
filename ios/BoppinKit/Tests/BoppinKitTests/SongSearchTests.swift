@@ -232,7 +232,6 @@ private final class Asks: Sendable {
         }
     }
 
-    /// Answers the latest words asked for that still wait.
     func answerLatest(with outcome: SuggestionsOutcome) {
         held.withLock { $0.waiting.popLast() }?.resume(returning: outcome)
     }

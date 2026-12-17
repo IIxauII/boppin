@@ -257,7 +257,6 @@ struct LongestPasteCases: Decodable {
         let paddedTo: Int?
         let then: String
 
-        /// `text` padded with "x" to `paddedTo` UTF-16 code units.
         var padded: String {
             guard let paddedTo else { return text }
             return text + String(repeating: "x", count: max(0, paddedTo - text.utf16.count))
@@ -267,7 +266,6 @@ struct LongestPasteCases: Decodable {
     let cases: [Case]
 }
 
-/// The iOS boppin app's cases of the longest paste.
 func longestPasteCases(via: String) throws -> [LongestPasteCases.Case] {
     let file = Answers.libs.appending(path: "paste/cases/longest-paste.json")
     return try JSONDecoder().decode(LongestPasteCases.self, from: Data(contentsOf: file)).cases

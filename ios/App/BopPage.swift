@@ -268,7 +268,7 @@ private struct MusicAppRow: View {
         Text(link.name).scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
     }
 
-    /// A real link's arrow fades in where its search link's magnifier was, as on boppin.de.
+    /// The change is boppin.de's.
     private var arrow: some View {
         ZStack {
             if link.real {
@@ -461,7 +461,6 @@ private struct PassOnButtons: View {
     }
 }
 
-/// Where "Copied" shows: over the sleeve's bottom, or above Copy.
 private enum CopiedPlace {
     case overSleeve, aboveCopy
 }
