@@ -351,6 +351,25 @@ public enum Look {
         public static let moreAppsChevron: Double = 0.2
     }
 
+    /// A cubic Bézier from (0, 0) to (1, 1) by two control points: how far a move is at each moment of its time.
+    public struct Curve: Equatable, Sendable {
+        public let x1: Double
+        public let y1: Double
+        public let x2: Double
+        public let y2: Double
+
+        /// A move along the curve in `duration` seconds.
+        public func animation(duration: Double) -> Animation {
+            .timingCurve(x1, y1, x2, y2, duration: duration)
+        }
+    }
+
+    /// The curves the moves follow.
+    public enum Curves {
+        /// How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.
+        public static let move = Curve(x1: 0.2, y1: 0.8, x2: 0.2, y2: 1)
+    }
+
     /// The numbers the rule cases pin: times in seconds, turns a minute.
     public enum Rules {
         /// Into a wait, when a screen reader is told it is taking a while (`libs/paste/cases/the-wait.json`).

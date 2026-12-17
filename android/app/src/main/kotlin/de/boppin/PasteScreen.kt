@@ -220,7 +220,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = slideEasing)) }
+    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = Look.Curves.move)) }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
@@ -507,7 +507,7 @@ private class ClaimedLinkScreenMotion {
         val to = if (on) 1f else 0f
         if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
         this.still = still
-        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else slideEasing), still)
+        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else Look.Curves.move), still)
     }
 
     /** Back from the Receiver's Bop page: the first screen at rest at once, as the page goes. */
@@ -624,7 +624,7 @@ private fun FirstScreenForeground(
 /** The wordmark, at its rest above the record or small in the top row beside the Settings button while the keyboard is up or a wait runs. */
 @Composable
 private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
-    val motion = tween<Dp>(durationMillis = Look.Times.wordmarkMove, easing = slideEasing)
+    val motion = tween<Dp>(durationMillis = Look.Times.wordmarkMove, easing = Look.Curves.move)
     val width by animateDpAsState(layout.wordmark.width, motion, label = "wordmark width")
     val center by animateDpAsState(layout.wordmarkCenter, motion, label = "wordmark centre")
     Image(

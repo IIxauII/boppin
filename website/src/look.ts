@@ -451,6 +451,12 @@ export const TIMES = {
   moreAppsChevron: 200,
 } as const;
 
+/** The curves the moves follow, as CSS reads them. */
+export const CURVES = {
+  /** How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place. */
+  move: "cubic-bezier(0.2,0.8,0.2,1)",
+} as const;
+
 /** The numbers the rule cases pin: times in milliseconds, turns a minute. */
 export const RULES = {
   /** Into a wait, when a screen reader is told it is taking a while (`libs/paste/cases/the-wait.json`). */

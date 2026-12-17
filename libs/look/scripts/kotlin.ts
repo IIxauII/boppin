@@ -1,5 +1,5 @@
 // The Android boppin app's look: android/app/src/main/kotlin/de/boppin/Look.kt.
-import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import type { Rgba, Value } from "../src/values.ts";
 import { about, doc, header } from "./common.ts";
@@ -68,6 +68,7 @@ export function kotlinLook(): string {
     header("//"),
     "package de.boppin",
     "",
+    "import androidx.compose.animation.core.CubicBezierEasing",
     "import androidx.compose.foundation.isSystemInDarkTheme",
     "import androidx.compose.runtime.Composable",
     "import androidx.compose.ui.graphics.Color",
@@ -106,6 +107,14 @@ export function kotlinLook(): string {
     "    /** Times in milliseconds. */",
     "    object Times {",
     ...constants(TIMES, "        "),
+    "    }",
+    "",
+    "    /** The curves the moves follow. */",
+    "    object Curves {",
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+      ...doc(about, "        ", "/**"),
+      `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map(float).join(", ")})`,
+    ]),
     "    }",
     "",
     "    /** The numbers the rule cases pin: times in milliseconds, turns a minute. */",

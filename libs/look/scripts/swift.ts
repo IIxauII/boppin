@@ -1,5 +1,5 @@
 // The iOS boppin app's look: ios/BoppinKit/Sources/BoppinKit/Look.swift, in BoppinKit so the Share card has it too.
-import { COLOURS, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import type { Rgba, Value } from "../src/values.ts";
 import { about, doc, header } from "./common.ts";
@@ -67,6 +67,27 @@ export function swiftLook(): string {
     "    /// Times in seconds.",
     "    public enum Times {",
     ...constants(TIMES, "        "),
+    "    }",
+    "",
+    "    /// A cubic Bézier from (0, 0) to (1, 1) by two control points: how far a move is at each moment of its time.",
+    "    public struct Curve: Equatable, Sendable {",
+    "        public let x1: Double",
+    "        public let y1: Double",
+    "        public let x2: Double",
+    "        public let y2: Double",
+    "",
+    "        /// A move along the curve in `duration` seconds.",
+    "        public func animation(duration: Double) -> Animation {",
+    "            .timingCurve(x1, y1, x2, y2, duration: duration)",
+    "        }",
+    "    }",
+    "",
+    "    /// The curves the moves follow.",
+    "    public enum Curves {",
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+      ...doc(about, "        ", "///"),
+      `        public static let ${name} = Curve(x1: ${x1}, y1: ${y1}, x2: ${x2}, y2: ${y2})`,
+    ]),
     "    }",
     "",
     "    /// The numbers the rule cases pin: times in seconds, turns a minute.",

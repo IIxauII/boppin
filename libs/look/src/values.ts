@@ -90,6 +90,15 @@ export function valueFor(value: Value, build: Build): number | string {
   return typeof value.value === "number" ? value.value : value.value[build];
 }
 
+/** How far a move is at each moment of its time: a cubic Bézier from (0, 0) to (1, 1) by two control points, as CSS's cubic-bezier() takes them. */
+export interface Curve {
+  about: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 /** A ring of the record, as fractions of its radius: plain inside `fadeIn`, whole from `from` to `to`, gone after `fadeOut`. boppin.de draws the fades; the boppin apps draw `from` to `to` with hard edges. */
 export interface Ring {
   fadeIn: number;

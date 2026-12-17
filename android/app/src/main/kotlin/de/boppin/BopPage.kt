@@ -3,7 +3,6 @@ package de.boppin
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -285,7 +284,7 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
     // system's animator scale shortens it, to nothing when animations are off.
     val out = remember { Animatable(if (BuildConfig.SCREENS_RUN || handover != null) SleeveSizes.OUT else 0f) }
     LaunchedEffect(Unit) {
-        out.animateTo(SleeveSizes.OUT, tween(durationMillis = Look.Times.slideOut, delayMillis = Look.Times.slideOutDelay, easing = slideEasing))
+        out.animateTo(SleeveSizes.OUT, tween(durationMillis = Look.Times.slideOut, delayMillis = Look.Times.slideOutDelay, easing = Look.Curves.move))
     }
     val description =
         bop.album?.let { stringResource(R.string.coverOf, it) } ?: stringResource(R.string.coverArtFor, bop.title)
@@ -328,7 +327,7 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
                         copies++
                         spinning = !spinning
                         scope.launch {
-                            out.animateTo(if (spinning) SleeveSizes.OUT_SPINNING else SleeveSizes.OUT, tween(durationMillis = Look.Times.tap, easing = slideEasing))
+                            out.animateTo(if (spinning) SleeveSizes.OUT_SPINNING else SleeveSizes.OUT, tween(durationMillis = Look.Times.tap, easing = Look.Curves.move))
                         }
                     },
             )
@@ -336,9 +335,6 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
         }
     }
 }
-
-/** boppin.de's `cubic-bezier(.2,.8,.2,1)` (`../website/src/styles.ts`), for the first screen's moves and the Bop page's. */
-internal val slideEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /** What a cover's place shows while it is tried (`../libs/bop/cases/covers.json`). */
 enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
@@ -521,7 +517,7 @@ private fun MusicAppLinkRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
 
 @Composable
 private fun EndMark(icon: Int, shown: Boolean) {
-    val spec = tween<Float>(durationMillis = Look.Times.realLinkFade, easing = slideEasing)
+    val spec = tween<Float>(durationMillis = Look.Times.realLinkFade, easing = Look.Curves.move)
     val alpha by animateFloatAsState(if (shown) 1f else 0f, spec, label = "alpha")
     val scale by animateFloatAsState(if (shown) 1f else Look.Measures.endMarkFadeScale, spec, label = "scale")
     Icon(

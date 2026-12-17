@@ -174,7 +174,7 @@ private struct CoverAndRecord: View {
         .containerRelativeFrame(.horizontal) { width, _ in CGFloat(PasteScreenLayout.sleeveSide(width: Double(width))) }
         .onAppear {
             covers?.loadAnew(bop.cover, for: .sleeve)
-            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
+            withAnimation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.slideOut).delay(Look.Times.slideOutDelay)) {
                 recordOut = true
             }
         }
@@ -182,7 +182,7 @@ private struct CoverAndRecord: View {
 
     private func tapped() {
         copy(passOn)
-        withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.tap)) { spinning.toggle() }
+        withAnimation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.tap)) { spinning.toggle() }
         copies += 1
     }
 }

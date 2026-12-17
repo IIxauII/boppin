@@ -81,7 +81,7 @@ object RecordFlight {
         override val flying = Look.Times.rise
         override val fadesIn = true
 
-        override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int) = between(from, to, slideEasing.transform(millis.toFloat() / flying))
+        override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int) = between(from, to, Look.Curves.move.transform(millis.toFloat() / flying))
     }
 
     /**
@@ -99,7 +99,7 @@ object RecordFlight {
         override val flying = BOUNCE_FROM + BOUNCE
 
         override fun flown(from: PasteScreenLayout.Record, to: PasteScreenLayout.Record, millis: Int): PasteScreenLayout.Record {
-            val slid = between(from, to, slideEasing.transform((millis.toFloat() / SLIDE).coerceAtMost(1f)))
+            val slid = between(from, to, Look.Curves.move.transform((millis.toFloat() / SLIDE).coerceAtMost(1f)))
             val bounce = ((millis - BOUNCE_FROM).toFloat() / BOUNCE).coerceIn(0f, 1f)
             return slid.copy(x = slid.x - to.diameter * BOUNCE_DEPTH * sin(PI * bounce).toFloat())
         }

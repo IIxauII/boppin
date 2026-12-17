@@ -3,6 +3,7 @@
 
 package de.boppin
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -509,6 +510,14 @@ object Look {
         val copiedIn = 200
         /** More apps' chevron turning. */
         val moreAppsChevron = 200
+    }
+
+    /** The curves the moves follow. */
+    object Curves {
+        /**
+         * How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.
+         */
+        val move = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
     }
 
     /** The numbers the rule cases pin: times in milliseconds, turns a minute. */

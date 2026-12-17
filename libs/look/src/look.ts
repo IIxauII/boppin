@@ -4,7 +4,7 @@
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
 // with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
 // limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
-import { black, differs, hex, over, white, type Colour, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
+import { black, differs, hex, over, white, type Colour, type Curve, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
 
 const length = (about: string, value: Value["value"]): Value => ({ kind: "length", about, value });
 const text = (about: string, value: Value["value"]): Value => ({ kind: "text", about, value });
@@ -270,6 +270,10 @@ export const TIMES = {
   copiedIn: time("Copied rising as it shows.", 200),
   moreAppsChevron: time("More apps' chevron turning.", 200),
 } satisfies Record<string, Value>;
+
+export const CURVES = {
+  move: { about: "How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.", x1: 0.2, y1: 0.8, x2: 0.2, y2: 1 },
+} satisfies Record<string, Curve>;
 
 /**
  * The turning record, as boppin.de draws it in CSS and the boppin apps in code. Fractions of the radius, unless

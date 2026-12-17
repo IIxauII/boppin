@@ -266,7 +266,7 @@ struct PasteScreen: View {
                 .position(x: width / 2, y: layout.wordmarkCenter - screen.top)
                 .opacity(layout.topRowShown ? 1 : 0)
                 .accessibilityHidden(!layout.topRowShown)
-                .animation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: Look.Times.wordmarkMove), value: layout.wordmark)
+                .animation(reduceMotion ? nil : Look.Curves.move.animation(duration: Look.Times.wordmarkMove), value: layout.wordmark)
             if layout.topRowShown {
                 Button {
                     settingsOpen.wrappedValue = true

@@ -1,12 +1,12 @@
 import { MARKS } from "@boppin/catalog";
 import { PHONES_PICK, WIDE_PAGE } from "./first-screen";
-import { COLOUR_PROPERTIES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, RULES, TIMES as T } from "./look";
+import { COLOUR_PROPERTIES, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES as M, RECORD, RULES, TIMES as T } from "./look";
 
 // The look is flat black and white (the system setting picks which way round), hairline borders, no
 // shadows and the device's own font; the only colour is album covers and the music apps' own marks.
 // A page is one request and loads no font.
 
-// Every colour, measure and time the look file holds comes from look.ts, which libs/look writes.
+// Every colour, measure, time and curve the look file holds comes from look.ts, which libs/look writes.
 const px = (value: number | string): string => (typeof value === "number" ? `${value}px` : value);
 const s = (ms: number): string => `${ms / 1000}s`;
 const pc = (share: number): string => `${Math.round(share * 10000) / 100}%`;
@@ -127,8 +127,8 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .landing,.plain,.hero{pointer-events:none}
 .wrap>*,.hero>*,.message>*,.foot>*{pointer-events:auto}
 .deck{position:fixed;z-index:-1;left:var(--x);top:var(--y);width:var(--d);height:var(--d);pointer-events:none;
-  transition:transform .6s cubic-bezier(.2,.8,.2,1)}
-.deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter ${s(T.launch)} ${s(T.launchDelay)} cubic-bezier(.2,.8,.2,1) backwards;
+  transition:transform .6s ${CURVES.move}}
+.deck .disc{width:100%;height:100%;pointer-events:auto;animation:enter ${s(T.launch)} ${s(T.launchDelay)} ${CURVES.move} backwards;
   transform:perspective(1600px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 @keyframes enter{from{transform:translateX(100vw)}}
 .plain .foot>a{border-radius:999px;background:var(--paper)}
@@ -159,7 +159,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
    --pan is how far the browser panned the view over the page for the keyboard, which the page follows. */
 @media ${PHONES_PICK}{
   .landing{--h:var(--rest-height,100dvh);--rest:calc(${px(M.restGap)} + var(--rest-inset,env(safe-area-inset-bottom,0px)));--box-top:calc(var(--h) - var(--rest) - ${px(M.pasteBoxHeight)});
-    --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s cubic-bezier(.2,.8,.2,1);--wordmark-move:${s(T.wordmarkMove)} cubic-bezier(.2,.8,.2,1);
+    --top-row:calc(max(16px,env(safe-area-inset-top)) + ${px(M.topRow)});--ride:.28s ${CURVES.move};--wordmark-move:${s(T.wordmarkMove)} ${CURVES.move};
     --room:calc(var(--box-top) - ${px(M.suggestionsGap)} - var(--top-row));
     --d:max(${px(M.recordAtRestLeast)},min(${px(M.recordAtRestMost)},130vw,var(--box-top) + ${px(M.recordUnderBox)} - ${M.recordAtRestClearAbove}));
     --x:calc(50vw + min(${px(M.column / 2)},50vw) - var(--d)*${M.recordAtRestShown});--y:calc(var(--box-top) + ${px(M.recordUnderBox)} - var(--d))}
@@ -190,7 +190,7 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
     .landing{--cover:min(${px(M.twoColumnsColumn)},(min(100vw,${px(M.twoColumns)}) - ${px(M.twoColumnsGap + 2 * M.twoColumnsPaddingHorizontal)})/2);
       --wait-y:calc(${px(M.twoColumnsPaddingTop)} + (max(100dvh,694px) - 134px)/2 - var(--wait-d)/2)}
   }
-  .landing .deck{--rise:${s(T.rise)} cubic-bezier(.2,.8,.2,1);transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
+  .landing .deck{--rise:${s(T.rise)} ${CURVES.move};transition:left var(--rise),top var(--rise),width var(--rise),height var(--rise)}
   .record-waits .deck{left:calc(50% - var(--wait-d)/2);top:var(--wait-y);width:var(--wait-d);height:var(--wait-d)}
   .record-waits .hero{margin-top:calc(max(16px,env(safe-area-inset-top)) + 4px)}
   .record-waits .hero .wordmark{font-size:calc(${px(M.wordmarkInTopRow)} / ${WORDMARK_EMS})}
@@ -263,14 +263,14 @@ body{--d:max(280px,min(130vw,760px,100dvh - 340px));--x:calc(100vw - var(--d)*.7
 .cover{position:relative;isolation:isolate;width:min(${pc(M.sleeveShare)},${px(M.sleeveMost)});margin:0 auto;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transform:translateX(-${pc(M.sleeveLeftOfMiddle)}) perspective(1000px) rotateX(var(--lean-x,0deg)) rotateY(var(--lean-y,0deg))}
 .cover .disc{position:absolute;z-index:-1;top:${pc(M.recordInSleeveInset)};left:${pc(M.recordInSleeveInset)};width:${pc(M.recordInSleeve)};transform:translateX(${pc(M.recordOut)});
-  transition:transform ${s(T.tap)} cubic-bezier(.2,.8,.2,1);animation:slide ${s(T.slideOut)} ${s(T.slideOutDelay)} cubic-bezier(.2,.8,.2,1) backwards}
+  transition:transform ${s(T.tap)} ${CURVES.move};animation:slide ${s(T.slideOut)} ${s(T.slideOutDelay)} ${CURVES.move} backwards}
 /* The landing (record-landing.ts): the landing page's waiting record and the Bop page's are one in the
    view transition, which moves it into its place half out of the sleeve. The sleeve is named too: a name
    only the new page has is painted on top, so the record ends behind it. Landed so, the record goes 6% of
    its width further in and back out as it settles, and no second one slides out. */
 .landing.record-waits .deck .disc,.cover .disc{view-transition-name:record}
 .cover .art{view-transition-name:sleeve}
-::view-transition-group(record){animation-duration:${s(T.landing)};animation-timing-function:cubic-bezier(.2,.8,.2,1)}
+::view-transition-group(record){animation-duration:${s(T.landing)};animation-timing-function:${CURVES.move}}
 ::view-transition-old(record),::view-transition-new(record){animation-duration:.3s}
 .record-landed .cover .disc{animation:settle ${s(T.landingBounce)} ${s(T.landingBounceFrom)} ease-in-out}
 @keyframes settle{50%{transform:translateX(${pc(M.recordOut - M.landingBounceDepth)})}}
@@ -338,13 +338,13 @@ ${SHADES}
    arrow. Both sit in one box, so a real link found while the page is open swaps in without anything
    moving; reduced motion drops the fade with every other transition. */
 .music-app .end{position:relative;flex:none;margin-left:auto;width:${px(M.endMark)};height:${px(M.endMark)};color:var(--muted)}
-.music-app .end svg{position:absolute;inset:0;width:${px(M.endMark)};height:${px(M.endMark)};transition:opacity ${s(T.realLinkFade)} ease,transform ${s(T.realLinkFade)} cubic-bezier(.2,.8,.2,1)}
+.music-app .end svg{position:absolute;inset:0;width:${px(M.endMark)};height:${px(M.endMark)};transition:opacity ${s(T.realLinkFade)} ease,transform ${s(T.realLinkFade)} ${CURVES.move}}
 .music-app .find,.music-app.is-search .go{opacity:0;transform:scale(${M.endMarkFadeScale})}
 .music-app.is-search .find{opacity:1;transform:none}
 /* The one pane of glass, on purpose: it floats over the page, and it is small and only there when asked. */
 .save-offer{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;width:min(440px,calc(100vw - 24px));
   display:flex;flex-wrap:wrap;align-items:center;gap:12px 10px;padding:16px;border-radius:16px;border:1px solid var(--line-strong);
-  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+  background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:rise .28s ${CURVES.move}}
 .save-offer p{flex:1 1 100%;font-size:16px;line-height:1.4}
 .save-offer .btn{flex:1;min-height:46px;padding:0 14px;font-size:14px}
 .save-offer .yes{background:var(--fg);color:var(--bg);border-color:var(--fg)}
