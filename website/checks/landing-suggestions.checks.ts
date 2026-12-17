@@ -1,3 +1,6 @@
+import type { Page } from "@playwright/test";
+import suggestionsCases from "@boppin/paste/cases/suggestions.json" with { type: "json" };
+import { TEXTS } from "@boppin/texts/website";
 import { RULES } from "../src/look";
 import { DESKTOP_WITH_A_MOUSE, FINDING, NO_SONG, REFUSED, SCREENS, SPOTIFY_LINK, expect, held, highlighted, keys, paste, pause, rowsShow, runOn, serveCover, shownNote, shownRows, test, toldNote, type, typeUntilSuggested } from "./pages";
 
@@ -322,6 +325,42 @@ test(`on ${DESKTOP_WITH_A_MOUSE.name}, in a window too short for the rows under 
   await page.keyboard.press("ArrowUp");
   expect(await page.locator(".suggest [role=option]:last-child").evaluate((row) => Math.round(row.getBoundingClientRect().bottom))).toBeLessThanOrEqual(height);
 });
+
+type SuggestionsCase = { builds: string[]; then: { comes: string; text?: string }[]; shows: string; box: string; asked: string[] };
+
+/** What the Suggestions show, by the names suggestions.json gives it. */
+const suggestionsShow = (page: Page) =>
+  page.evaluate((says) => {
+    const panel = document.querySelector<HTMLElement>(".suggest")!;
+    if (panel.hidden) return "nothing";
+    const linkRow = panel.querySelector("#suggest-link .song-title")?.textContent;
+    if (linkRow) return says.rows[linkRow] ?? linkRow;
+    if (panel.querySelector("[role=option]")) return "songs";
+    const note = panel.querySelector(".note:not([hidden])")?.textContent ?? "";
+    return says.notes[note] ?? note;
+  }, { rows: { [TEXTS.en.songSearchLinkRow]: "link row", [TEXTS.en.songSearchIsrcRow]: "isrc row" }, notes: { [TEXTS.en.songSearchNone]: "songSearchNone" } });
+
+// Nothing in suggestionRules listens for the box losing the focus, so only the page could close the Suggestions then:
+// suggestions.json's entries for it run here.
+for (const { then, shows, box, asked } of (suggestionsCases.cases as SuggestionsCase[]).filter(({ builds, then }) => builds.includes("website") && then.some(({ comes }) => comes === "losing the focus"))) {
+  test(`losing the focus keeps the Suggestions: ${then.map(({ comes, text }) => (text === undefined ? comes : `${comes} ${JSON.stringify(text)}`)).join(", ")} → shows ${shows}`, async ({ openLanding, site }) => {
+    const answer = held();
+    const { page, suggests } = await openLanding({ suggest: () => ({ rows: then.some(({ comes }) => comes === "songs") ? site.SUGGESTED_ROWS : [], delay: answer.until }) });
+    for (const { comes, text } of then) {
+      if (comes === "typed") await type(page, text!);
+      else if (comes === "the pause") await pause(page);
+      else if (comes === "songs" || comes === "no songs") {
+        answer.release();
+        await expect.poll(() => suggestionsShow(page)).toBe(comes === "songs" ? "songs" : "songSearchNone");
+      } else if (comes === "losing the focus") {
+        await page.evaluate(() => document.getElementById("url")!.blur());
+        await runOn(page, 500);
+      } else if (comes === "getting the focus") await page.focus("#url");
+      else throw new Error(`no step ${comes}`);
+    }
+    expect({ shows: await suggestionsShow(page), box: await page.inputValue("#url"), asked: suggests }).toEqual({ shows, box, asked });
+  });
+}
 
 test("without the script there is no combobox and no suggestion call, and Enter submits the words", async ({ openLanding }) => {
   const { page, submits, suggests } = await openLanding({ script: false });
