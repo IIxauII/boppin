@@ -10,7 +10,7 @@ import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerTrackJson from "./fixtures/deezer-track.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-import { HEALTHY, held, recordedFetcher, testRouter } from "./helpers";
+import { appleHeld, HEALTHY, recordedFetcher, testRouter } from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 import { musicBrainzCalls, musicBrainzHeld, musicBrainzSearches } from "./musicbrainz";
@@ -74,8 +74,6 @@ function bodyData(page: string): Record<string, string> {
   const body = /<body ([^>]*)>/.exec(page)?.[1] ?? "";
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
-
-const appleHeld = () => held("https://itunes.apple.com/");
 
 /** A bop page's socket: every message it got, and whether it was closed. */
 async function listen(request: Requester, id: string): Promise<{ messages: LiveMessage[]; closed: Promise<void> }> {

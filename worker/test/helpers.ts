@@ -154,7 +154,7 @@ export function refusalOf(code: string, values: Partial<Record<string, string>> 
   return new Refusal({ code, values } as RefusalFacts);
 }
 
-export function held(prefix: string, routes: Record<string, Recorded | (() => Recorded)> = HEALTHY): { fetch: Fetcher; release: () => void } {
+export function held(prefix: string, routes: Record<string, Recorded | (() => Recorded)> = HEALTHY): FakeFetcher & { release: () => void } {
   const fake = recordedFetcher(routes);
   let release: () => void = () => {};
   const waiting = new Promise<void>((resolve) => (release = resolve));
@@ -162,5 +162,8 @@ export function held(prefix: string, routes: Record<string, Recorded | (() => Re
     if (url.startsWith(prefix)) await waiting;
     return fake.fetch(url, init);
   };
-  return { fetch, release };
+  return { fetch, calls: fake.calls, release };
 }
+
+/** Apple is asked only by a paste's look, which keeps running while it is held. */
+export const appleHeld = () => held("https://itunes.apple.com/");
