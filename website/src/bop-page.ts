@@ -140,7 +140,8 @@ ${coverRetryScript("tryTheCoverAgain", "coverRules")}
 
 function listen(livePath, linksPath, reader, openIn) {
   var listening = true, socket = null, doneAt = null;
-  // A desktop's background tab keeps its socket: what it sends meanwhile waits for the person to come back.
+  // A desktop's background tab keeps its socket: a link it sends meanwhile shows at once, and only its
+  // Auto-open waits for the person to come back, even past the end of listening.
   var leftAt = document.visibilityState === "hidden" ? performance.now() : null, held = [];
   var timer = setTimeout(stop, Math.max(0, bopPageRules.stopsListeningAt(null) - performance.now()));
 
@@ -160,7 +161,12 @@ function listen(livePath, linksPath, reader, openIn) {
     if (openIn[0]) name.prepend(srOnly(openIn[0]));
     if (openIn[1]) name.append(srOnly(openIn[1]));
     button.classList.remove("is-search");
-    if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, performance.now())) location.replace(link.url);
+    var now = performance.now(), takenAt = bopPageRules.takesAt(now, leftAt, null);
+    if (takenAt === null) held.push({ link: link, at: now });
+    else autoOpen(link, takenAt);
+  }
+  function autoOpen(link, takenAt) {
+    if (bopPageRules.autoOpens(reader, { musicApp: link.musicApp, real: true }, takenAt)) location.replace(link.url);
   }
   function srOnly(text) {
     var span = document.createElement("span");
@@ -190,9 +196,7 @@ function listen(livePath, linksPath, reader, openIn) {
       if (!listening) return;
       var now = performance.now();
       if (message && message.type === "done") doneAt = now;
-      var takenAt = bopPageRules.takesAt(now, leftAt, null);
-      if (takenAt === null) held.push({ links: bopPageRules.linksIn(message), at: now });
-      else apply(bopPageRules.linksIn(message), takenAt);
+      apply(bopPageRules.linksIn(message), now);
       if (now >= bopPageRules.stopsListeningAt(doneAt)) stop();
     };
     socket.onclose = function () { socket = null; };
@@ -208,13 +212,13 @@ function listen(livePath, linksPath, reader, openIn) {
     var askedAt = performance.now(), left = leftAt, waiting = held;
     leftAt = null;
     held = [];
+    waiting.forEach(function (taken) { autoOpen(taken.link, bopPageRules.takesAt(taken.at, left, askedAt)); });
     if (!listening) return;
     // A timer held back in the background may not have fired yet.
     if (!bopPageRules.asksOnComingBack(askedAt, doneAt)) {
       stop();
       return;
     }
-    waiting.forEach(function (sent) { apply(sent.links, bopPageRules.takesAt(sent.at, left, askedAt)); });
     // A socket that survived keeps listening; otherwise this answer is the page's last change.
     if (!socket || socket.readyState !== WebSocket.OPEN) stop();
     // The answer's links count as sent when they were asked for, while the page still listened.

@@ -245,9 +245,10 @@ for (const [backAt, then] of [
     await turnsTo(page, "hidden");
     await runClockTo(page, 6_000);
     ws.send(site.wire.found([site.APPLE_LINK]));
-    // A link the page took at once would turn its button real, or Auto-open, within this.
+    await appleTurnsReal(page);
+    // An Auto-open while nobody looks would navigate within this.
     await page.waitForTimeout(800);
-    const whileAway = { url: page.url(), search: (await appleState(page)).search };
+    const whileAway = page.url();
     await runClockTo(page, backAt);
     await turnsTo(page, "visible");
     if (then === "auto-open") await expect(page).toHaveURL(site.APPLE_LINK.url);
@@ -256,7 +257,38 @@ for (const [backAt, then] of [
       await page.waitForTimeout(800);
       expect(page.url()).toBe(site.PAGE);
     }
-    expect(whileAway).toEqual({ url: site.PAGE, search: true });
+    expect(whileAway).toBe(site.PAGE);
+  });
+}
+
+// ../libs/bop/cases/live-links.json and auto-open.json: a link that reached the page before it stopped listening is kept.
+const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
+  ["the look's done", async (_, ws, done) => ws.send(done), RULES.autoOpenWithin - 5_000],
+  ["the socket's close", (_, ws) => ws.close({ code: 1001 }), RULES.autoOpenWithin - 5_000],
+  [`${RULES.liveLinksFor / 1000} s`, (page) => runClockTo(page, RULES.liveLinksFor + 1_000), RULES.liveLinksFor + 5_000],
+];
+for (const [ending, end, backAt] of ENDINGS) {
+  test(`a Saved music app's link sent while the person is away is kept when ${ending} comes before they come back at ${backAt / 1000} s`, async ({ openBopPage, site }) => {
+    const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
+    const ws = await live;
+    await stopClock(page);
+    await runClockTo(page, 2_000);
+    await turnsTo(page, "hidden");
+    await runClockTo(page, 3_000);
+    ws.send(site.wire.found([site.APPLE_LINK]));
+    await appleTurnsReal(page);
+    await runClockTo(page, 4_000);
+    await end(page, ws, site.wire.done());
+    // A message or a close takes a moment to reach the page.
+    await page.waitForTimeout(200);
+    await runClockTo(page, backAt);
+    await turnsTo(page, "visible");
+    if (backAt < RULES.autoOpenWithin) await expect(page).toHaveURL(site.APPLE_LINK.url);
+    else {
+      // A wrong Auto-open would navigate within this.
+      await page.waitForTimeout(800);
+      expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({ url: site.PAGE, href: site.APPLE_LINK.url });
+    }
   });
 }
 
