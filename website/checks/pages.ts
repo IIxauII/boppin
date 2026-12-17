@@ -13,7 +13,7 @@ import type { LiveLink } from "@boppin/bop";
 import type { SuggestRefusal } from "@boppin/paste";
 import type { Song } from "./render";
 import type { StoreListing } from "../src/contact";
-import { RULES } from "../src/look";
+import { RULES, TIMES } from "../src/look";
 
 export { expect };
 
@@ -483,7 +483,7 @@ export async function type(page: Page, text: string) {
 }
 
 /** The pause in typing that sends a suggestion call. */
-export const pause = (page: Page) => page.clock.runFor(300);
+export const pause = (page: Page) => page.clock.runFor(TIMES.suggestionsPause);
 
 /**
  * For a check that nothing more is sent: the page's script runs on for `ms` of its clock, and a call
