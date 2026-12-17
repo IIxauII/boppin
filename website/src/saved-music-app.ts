@@ -5,7 +5,7 @@
 import { isPreviewBot } from "./bots";
 import { redirect } from "./redirect";
 import { countryOrder, isMusicAppId, type Country, type MusicAppId } from "@boppin/catalog";
-import { bopPagePath, hasBrowserMeaning, isRealMatch, MADE, MUSIC_APP_PARAM, SHARE_ID_PATTERN, SHOW, type MusicAppLink, type Bop } from "@boppin/bop";
+import { bopPagePath, type BROWSER_MEANING, isRealMatch, MADE, MUSIC_APP_PARAM, SHARE_ID_PATTERN, SHOW, type MusicAppLink, type Bop } from "@boppin/bop";
 import { BOP_PAGE_RULES, type AutoOpenReader } from "./bop-page-rules";
 
 const COOKIE = "saved-music-app";
@@ -109,6 +109,11 @@ function stopUrl(shareId: string): string {
 function autoOpenLink(bop: Bop, autoOpenReader: AutoOpenReader): MusicAppLink | null {
   const link = bop.links.find((candidate) => candidate.musicApp === autoOpenReader.savedMusicApp);
   return link !== undefined && BOP_PAGE_RULES.autoOpens(autoOpenReader, { musicApp: link.musicApp, real: isRealMatch(link.match) }, 0) ? link : null;
+}
+
+/** Apple's claim can't leave out an item whose value is empty without leaving out every address, so no build reads one. */
+function hasBrowserMeaning(query: URLSearchParams, name: (typeof BROWSER_MEANING)[number]): boolean {
+  return query.getAll(name).some((value) => value !== "");
 }
 
 export function bopPageDecision(request: Request, url: URL, bop: Bop): Response | BopPageView {
