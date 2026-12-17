@@ -18,7 +18,7 @@ import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.util.concurrent.TimeUnit
 
-/** The cover a share sheet shows in its header, fetched within iOS's wait and served from the boppin app's own address. */
+/** The cover a share sheet shows in its header, fetched within the wait and served from the boppin app's own address. */
 @RunWith(RobolectricTestRunner::class)
 class SharedCoverTest {
     private val app = RuntimeEnvironment.getApplication()

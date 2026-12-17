@@ -266,6 +266,7 @@ export const TIMES = {
   landingBounce: time("The record's bounce as it lands: a little further into the sleeve and back out.", 650),
   realLinkFade: time("A real link's mark fading in where its search link's was.", 300),
   suggestionsPause: time("After the last letter typed, before the Suggestions are asked for.", 300),
+  secondShareSheetCover: time("How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the boppin apps alone.", 600),
   copied: time("How long Copied shows.", 1600),
   copiedIn: time("Copied rising as it shows.", 200),
   moreAppsChevron: time("More apps' chevron turning.", 200),

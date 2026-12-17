@@ -46,8 +46,7 @@ class SharedCover(context: Context, private val client: OkHttpClient = covers) {
     }
 
     companion object {
-        /** As long as iOS's Share card waits for its cover. */
-        val WAIT = 600.milliseconds
+        val WAIT = Look.Times.secondShareSheetCover.milliseconds
 
         private val covers = OkHttpClient()
     }

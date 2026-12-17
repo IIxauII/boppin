@@ -343,6 +343,9 @@ public enum Look {
         public static let realLinkFade: Double = 0.3
         /// After the last letter typed, before the Suggestions are asked for.
         public static let suggestionsPause: Double = 0.3
+        /// How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In
+        /// the boppin apps alone.
+        public static let secondShareSheetCover: Double = 0.6
         /// How long Copied shows.
         public static let copied: Double = 1.6
         /// Copied rising as it shows.

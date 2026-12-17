@@ -504,6 +504,11 @@ object Look {
         val realLinkFade = 300
         /** After the last letter typed, before the Suggestions are asked for. */
         val suggestionsPause = 300
+        /**
+         * How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In
+         * the boppin apps alone.
+         */
+        val secondShareSheetCover = 600
         /** How long Copied shows. */
         val copied = 1600
         /** Copied rising as it shows. */

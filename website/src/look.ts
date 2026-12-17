@@ -443,6 +443,11 @@ export const TIMES = {
   realLinkFade: 300,
   /** After the last letter typed, before the Suggestions are asked for. */
   suggestionsPause: 300,
+  /**
+   * How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the
+   * boppin apps alone.
+   */
+  secondShareSheetCover: 600,
   /** How long Copied shows. */
   copied: 1600,
   /** Copied rising as it shows. */
