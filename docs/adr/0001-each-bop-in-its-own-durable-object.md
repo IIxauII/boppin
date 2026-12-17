@@ -32,7 +32,7 @@ The bop rules stay in the bop store (`worker/src/bop-store.ts`). The object only
 each write in one transaction.
 
 One number sits outside it: the look lock's length (`LOOK_LOCK_MS`), exported from `libs/bop/src/live-links.ts` with
-its value from `liveLinksFor` in `libs/look/src/rules.ts`, because the share page listens for exactly that long and
+its value from `liveLinksFor` in `libs/look/src/rules.ts`, because the bop page listens for exactly that long and
 page code can't import the bop store, which pulls in `cloudflare:workers` through `worker/src/bop-object.ts`. The rule
 that uses the number (`lookLock`) stays in the bop store.
 
