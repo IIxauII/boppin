@@ -10,7 +10,7 @@ import Testing
     "never gonna give you up",
     "Herbert Grönemeyer – Männer 🎸🇩🇪",
     "a+b=c 100% / ; @ & ? # ~ ' \" \n second line",
-    String(repeating: "a", count: 2048),
+    String(repeating: "a", count: PasteBoxRules.longestPaste),
 ])
 func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     let address = try #require(PasteAddress(text: text))
@@ -25,10 +25,10 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
 
 @Test func emptyOrTooLongTextHasNoAddress() {
     #expect(PasteAddress(text: "") == nil)
-    #expect(PasteAddress(text: String(repeating: "a", count: 2049)) == nil)
-    // Counted as the Worker counts, in UTF-16: 1024 emoji are 2048.
-    #expect(PasteAddress(text: String(repeating: "🎶", count: 1024)) != nil)
-    #expect(PasteAddress(text: String(repeating: "🎶", count: 1025)) == nil)
+    #expect(PasteAddress(text: String(repeating: "a", count: PasteBoxRules.longestPaste + 1)) == nil)
+    // Counted as the Worker counts, in UTF-16: an emoji is two.
+    #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2)) != nil)
+    #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2 + 1)) == nil)
 }
 
 // MARK: Discarded
@@ -50,7 +50,7 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     "boppin://paste?text=hello#more",
     "boppin://someone@paste?text=hello",
     "boppin://paste:8080?text=hello",
-    "boppin://paste?text=\(String(repeating: "a", count: 2049))",
+    "boppin://paste?text=\(String(repeating: "a", count: PasteBoxRules.longestPaste + 1))",
 ])
 func anythingElseIsNoAddress(address: String) throws {
     #expect(PasteAddress(try #require(URL(string: address))) == nil)
