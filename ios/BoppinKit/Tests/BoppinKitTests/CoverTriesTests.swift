@@ -68,9 +68,7 @@ private func at(_ seconds: Double) -> Duration {
     .milliseconds(Int((seconds * 1000).rounded()))
 }
 
-/// The rule cases boppin.de's covers are tested against: a Suggestion's tried once with the empty sleeve while it loads,
-/// the Bop page's sleeve's twice, 2 s apart, with the drawn record until it comes; each try answered at the cases'
-/// moments on the test's own clock.
+/// The rule cases boppin.de's covers are tested against, each try answered at the cases' moments on the test's own clock.
 @MainActor @Test(.timeLimit(.minutes(1))) func coversAreTriedAsTheCoversRuleCasesSay() async throws {
     let cases: [CoverCase] = try Answers.ruleCases("bop/cases/covers.json")
     #expect(cases.count >= 15)
@@ -110,7 +108,7 @@ private func at(_ seconds: Double) -> Duration {
     }
 }
 
-/// A Suggestion picked while its cover still loads: its bop's sleeve tries the cover twice all the same.
+/// A Suggestion picked while its cover still loads: its bop's sleeve gets all its tries of the cover all the same.
 @MainActor @Test(.timeLimit(.minutes(1))) func aSleeveAskedForWhileItsSuggestionsCoverLoadsIsTriedTwice() async throws {
     let url = URL(string: "https://cdn-images.dzcdn.net/images/cover/x/250x250.jpg")!
     let tries = Tries()
@@ -127,7 +125,7 @@ private func at(_ seconds: Double) -> Duration {
     #expect(await eventually { tries.pending == 1 })
     tries.answer(withCover: true)
     #expect(await eventually { covers.picture(url) == 1 })
-    #expect(tries.count == 2)
+    #expect(tries.count == Look.Rules.sleeveCoverTries)
 }
 
 /// A cover that failed is tried again by the next Suggestions or Bop page that shows it, not by the one it failed for.
