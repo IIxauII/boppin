@@ -1046,7 +1046,7 @@ describe("GET /settings", () => {
     const { request } = setup();
     const asked = await (await request("/settings", { headers: { Accept: "text/markdown", "Accept-Language": "de", Cookie: "saved-music-app=apple" } })).text();
     expect(asked).toContain("# Settings\n\nOpen links in: Apple Music");
-    expect(asked).toContain(`[Privacy policy and terms](${ORIGIN}/privacy)`);
+    expect(asked).toContain(`[Privacy and terms](${ORIGIN}/privacy)`);
     expect(asked).toContain("[Source code](https://github.com/IIxauII/boppin)");
   });
 });

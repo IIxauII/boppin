@@ -111,7 +111,7 @@ export function settingsPage(request: Request, storeListings: readonly StoreList
       [
         `# ${TEXTS.en.settings}`,
         `${mdText(TEXTS.en.changeMenuLabel)}: ${mdText(view.savedMusicApp === null ? TEXTS.en.askEachTime : musicAppName(view.savedMusicApp))}`,
-        mdLink(TEXTS.en.privacyTitle, `${origin}/privacy`),
+        mdLink(TEXTS.en.privacyLink, `${origin}/privacy`),
         mdLink(TEXTS.en.sourceCode, SOURCE_CODE),
         ...storesMarkdown(storeListings),
       ].join("\n\n"),
