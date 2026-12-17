@@ -15,7 +15,7 @@ interface SentenceCase {
 
 const cases = forWorker(refusalSentences.cases as SentenceCase[]);
 
-describe(refusalSentences.rule, () => {
+describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${refusalSentences.rule}`, () => {
   it("has a case for every Refusal code", () => {
     expect([...new Set(cases.map(({ code }) => code))].sort()).toEqual([...REFUSAL_CODES].sort());
   });
