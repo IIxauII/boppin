@@ -392,6 +392,8 @@ ${SHADES}
 .app-card .stores{grid-column:1/-1;display:flex;gap:8px;margin-top:12px}
 .app-card .btn{flex:1;padding:0 14px}
 .app-card .btn svg{flex:none}
+.app-card .test-steps{grid-column:1/-1;margin-top:10px;font-size:14px;line-height:1.45;color:var(--muted)}
+.app-card .test-steps a{color:var(--fg);font-weight:600;text-underline-offset:3px}
 @media (min-width:880px){.settings{padding-top:40px}}
 
 .doc-wrap{flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 24px}

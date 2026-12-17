@@ -13,6 +13,9 @@ export interface Texts {
   readonly andList: (values: { last: string; list: string }) => string;
   readonly boppinFor: (values: { phones: string }) => string;
   readonly boppinAppLine: string;
+  readonly storeTest: (values: { store: string }) => string;
+  readonly storeTestFirst: (values: { phone: string }) => string;
+  readonly storeTestThen: (values: { store: string }) => string;
   readonly changeMenuLabel: string;
   readonly askEachTime: string;
   readonly musicAppNotAnswering: string;
@@ -114,6 +117,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     andList: (values) => values.list + " and " + values.last,
     boppinFor: (values) => "boppin for " + values.phones,
     boppinAppLine: "Share a song straight from your music app.",
+    storeTest: (values) => values.store + " (test)",
+    storeTestFirst: (values) => "For the " + values.phone + " test, join the group first, then",
+    storeTestThen: (values) => "become a tester on " + values.store,
     changeMenuLabel: "Open links in",
     askEachTime: "Ask each time",
     musicAppNotAnswering: "A music service isn't answering right now. Try again in a minute.",
@@ -213,6 +219,9 @@ export const TEXTS: Readonly<Record<Language, Texts>> = {
     andList: (values) => values.list + " und " + values.last,
     boppinFor: (values) => "boppin für " + values.phones,
     boppinAppLine: "Teile einen Song direkt aus deiner Musik-App.",
+    storeTest: (values) => values.store + " (Test)",
+    storeTestFirst: (values) => "Für den " + values.phone + "-Test tritt zuerst der Gruppe bei und",
+    storeTestThen: (values) => "melde dich dann bei " + values.store + " als Tester an",
     changeMenuLabel: "Links öffnen in",
     askEachTime: "Jedes Mal fragen",
     musicAppNotAnswering: "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal.",

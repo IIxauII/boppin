@@ -30,7 +30,10 @@ const USER_AGENTS = {
   "no user agent": null,
 } as const;
 
+const GROUP = "https://groups.google.com/g/bopping-test";
+const OPT_IN = "https://play.google.com/apps/testing/de.boppin";
 const ONE_PUBLIC: readonly StoreListing[] = STORE_LISTINGS;
+const NONE_SHOWN: readonly StoreListing[] = STORE_LISTINGS.map(({ name, phone, url }) => ({ name, phone, url, public: false }));
 const TWO_PUBLIC: readonly StoreListing[] = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }));
 
 async function markdown(userAgent: string | null, listings: readonly StoreListing[], language = "en"): Promise<string> {
@@ -42,9 +45,10 @@ async function markdown(userAgent: string | null, listings: readonly StoreListin
 
 describe("the Settings page's markdown", () => {
   describe.each(Object.entries(USER_AGENTS))("for %s", (_, userAgent) => {
-    it("lists the App Store, while it is the one public store listing, after Source code", async () => {
-      expect(await markdown(userAgent, ONE_PUBLIC)).toMatch(
-        /\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n\n## boppin for iPhone\n\n- \[App Store\]\(https:\/\/apps\.apple\.com\/app\/id6841894901\)\n$/,
+    it("lists the App Store, while it is the one public store listing, then Google Play's test and its two steps, after Source code", async () => {
+      expect((await markdown(userAgent, ONE_PUBLIC)).split("[Source code](https://github.com/IIxauII/boppin)\n\n")[1]).toBe(
+        "## boppin for iPhone and Android\n\n- [App Store](https://apps.apple.com/app/id6841894901)\n" +
+          `- [Google Play (test)](${GROUP}): For the Android test, join the group first, then [become a tester on Google Play](${OPT_IN}).\n`,
       );
     });
 
@@ -61,8 +65,8 @@ describe("the Settings page's markdown", () => {
     expect(text).toContain("- [App Store](https://apps.apple.com/app/id6841894901)");
   });
 
-  it("lists no store when no listing is public", async () => {
-    const text = await markdown(USER_AGENTS["Chrome on a computer"], STORE_LISTINGS.map((listing) => ({ ...listing, public: false })));
+  it("lists no store when no listing is public or in a test", async () => {
+    const text = await markdown(USER_AGENTS["Chrome on a computer"], NONE_SHOWN);
     expect(text).toMatch(/\[Source code\]\(https:\/\/github\.com\/IIxauII\/boppin\)\n$/);
   });
 });
@@ -75,6 +79,10 @@ describe("the store listings", () => {
     ]);
   });
 
+  it("give Google Play, while it isn't public, a test: the Google Group first, then Play's opt-in page", () => {
+    expect(STORE_LISTINGS.map((listing) => listing.test)).toEqual([undefined, { group: GROUP, optIn: OPT_IN }]);
+  });
+
   it("send a German reader to Apple's German page and Google Play's one address", () => {
     expect(STORE_LISTINGS.map((listing) => listing.url.de)).toEqual([
       "https://apps.apple.com/de/app/id6841894901",
@@ -85,17 +93,29 @@ describe("the store listings", () => {
 
 const APP_STORE = { en: "https://apps.apple.com/app/id6841894901", de: "https://apps.apple.com/de/app/id6841894901" };
 const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=de.boppin";
-type Card = { title: string; line: string; buttons: [string, string][] } | null;
+type Card = { title: string; line: string; buttons: [string, string][]; testSteps: [string, string, string][] } | null;
 const LINE = { en: "Share a song straight from your music app.", de: "Teile einen Song direkt aus deiner Musik-App." };
+const TEST_BUTTON = { en: "Google Play (test)", de: "Google Play (Test)" };
+const TEST_STEPS = {
+  en: ["For the Android test, join the group first, then", "become a tester on Google Play", OPT_IN],
+  de: ["Für den Android-Test tritt zuerst der Gruppe bei und", "melde dich dann bei Google Play als Tester an", OPT_IN],
+} satisfies Record<string, [string, string, string]>;
 const iPhoneCard = (language: "en" | "de"): Card => ({
   title: language === "en" ? "boppin for iPhone" : "boppin für iPhone",
   line: LINE[language],
   buttons: [["App Store", APP_STORE[language]]],
+  testSteps: [],
 });
 const androidCard = (language: "en" | "de"): Card => ({
   title: language === "en" ? "boppin for Android" : "boppin für Android",
   line: LINE[language],
   buttons: [["Google Play", GOOGLE_PLAY]],
+  testSteps: [],
+});
+const androidTestCard = (language: "en" | "de"): Card => ({
+  ...androidCard(language)!,
+  buttons: [[TEST_BUTTON[language], GROUP]],
+  testSteps: [TEST_STEPS[language]],
 });
 const bothCard = (language: "en" | "de"): Card => ({
   title: language === "en" ? "boppin for iPhone and Android" : "boppin für iPhone und Android",
@@ -104,6 +124,15 @@ const bothCard = (language: "en" | "de"): Card => ({
     ["App Store", APP_STORE[language]],
     ["Google Play", GOOGLE_PLAY],
   ],
+  testSteps: [],
+});
+const bothTestCard = (language: "en" | "de"): Card => ({
+  ...bothCard(language)!,
+  buttons: [
+    ["App Store", APP_STORE[language]],
+    [TEST_BUTTON[language], GROUP],
+  ],
+  testSteps: [TEST_STEPS[language]],
 });
 
 const READERS: { reader: keyof typeof USER_AGENTS; language: "en" | "de"; onePublic: Card; twoPublic: Card }[] = [
@@ -111,14 +140,14 @@ const READERS: { reader: keyof typeof USER_AGENTS; language: "en" | "de"; onePub
   { reader: "Chrome on an iPhone", language: "de", onePublic: iPhoneCard("de"), twoPublic: iPhoneCard("de") },
   { reader: "an in-app browser on an iPhone", language: "en", onePublic: iPhoneCard("en"), twoPublic: iPhoneCard("en") },
   { reader: "an iPad naming itself", language: "de", onePublic: iPhoneCard("de"), twoPublic: iPhoneCard("de") },
-  { reader: "Safari on an iPad calling itself a Mac", language: "en", onePublic: iPhoneCard("en"), twoPublic: bothCard("en") },
-  { reader: "Chrome on Android", language: "en", onePublic: null, twoPublic: androidCard("en") },
-  { reader: "Samsung Internet on Android", language: "de", onePublic: null, twoPublic: androidCard("de") },
-  { reader: "an Android tablet", language: "en", onePublic: null, twoPublic: androidCard("en") },
-  { reader: "Chrome on a computer", language: "de", onePublic: iPhoneCard("de"), twoPublic: bothCard("de") },
-  { reader: "Firefox on a computer", language: "en", onePublic: iPhoneCard("en"), twoPublic: bothCard("en") },
-  { reader: "Safari on a Mac", language: "de", onePublic: iPhoneCard("de"), twoPublic: bothCard("de") },
-  { reader: "no user agent", language: "en", onePublic: iPhoneCard("en"), twoPublic: bothCard("en") },
+  { reader: "Safari on an iPad calling itself a Mac", language: "en", onePublic: bothTestCard("en"), twoPublic: bothCard("en") },
+  { reader: "Chrome on Android", language: "en", onePublic: androidTestCard("en"), twoPublic: androidCard("en") },
+  { reader: "Samsung Internet on Android", language: "de", onePublic: androidTestCard("de"), twoPublic: androidCard("de") },
+  { reader: "an Android tablet", language: "en", onePublic: androidTestCard("en"), twoPublic: androidCard("en") },
+  { reader: "Chrome on a computer", language: "de", onePublic: bothTestCard("de"), twoPublic: bothCard("de") },
+  { reader: "Firefox on a computer", language: "en", onePublic: bothTestCard("en"), twoPublic: bothCard("en") },
+  { reader: "Safari on a Mac", language: "de", onePublic: bothTestCard("de"), twoPublic: bothCard("de") },
+  { reader: "no user agent", language: "en", onePublic: bothTestCard("en"), twoPublic: bothCard("en") },
 ];
 
 function visit(userAgent: string | null, language: string, listings: readonly StoreListing[]): Response {
@@ -139,6 +168,7 @@ function cardIn(html: string): { card: Card; last: boolean } {
     title: /<h2>([^<]*)<\/h2>/.exec(inside)?.[1] ?? "",
     line: /<p>([^<]*)<\/p>/.exec(inside)?.[1] ?? "",
     buttons: [...inside.matchAll(/<a class="btn primary" href="([^"]*)">([^<]*)<svg[^>]*class="leaves"/g)].map(([, href, name]) => [name!, href!] as [string, string]),
+    testSteps: [...inside.matchAll(/<p class="test-steps">([^<]*) <a href="([^"]*)">([^<]*)<\/a>\.<\/p>/g)].map(([, first, href, then]) => [first!, then!, href!] as [string, string, string]),
   };
   return { card, last: html.lastIndexOf("https://github.com/IIxauII/boppin") < found.index };
 }
@@ -146,7 +176,7 @@ function cardIn(html: string): { card: Card; last: boolean } {
 describe("the Settings page's card for the boppin app", () => {
   describe.each(READERS)("for $reader, in $language", ({ reader, language, onePublic, twoPublic }) => {
     it.each([
-      ["only the App Store public", ONE_PUBLIC, onePublic],
+      ["only the App Store public, Google Play in a test", ONE_PUBLIC, onePublic],
       ["both stores public", TWO_PUBLIC, twoPublic],
     ] as const)("with %s, shows the card due, last under Source code, and varies on the user agent", async (_, listings, due) => {
       const response = visit(USER_AGENTS[reader], language, listings);
@@ -162,8 +192,7 @@ describe("the Settings page's card for the boppin app", () => {
     expect(await visit(null, "en", ONE_PUBLIC).text()).toMatch(/<section class="app-card"><img class="icon" src="\/apple-touch-icon\.png" alt=""/);
   });
 
-  it("shows no card when no store listing is public", async () => {
-    const none = STORE_LISTINGS.map((listing) => ({ ...listing, public: false }));
-    expect(await visit(USER_AGENTS["Chrome on a computer"], "en", none).text()).not.toContain(`<section class="app-card"`);
+  it("shows no card when no store listing is public or in a test", async () => {
+    expect(await visit(USER_AGENTS["Chrome on a computer"], "en", NONE_SHOWN).text()).not.toContain(`<section class="app-card"`);
   });
 });

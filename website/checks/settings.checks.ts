@@ -135,7 +135,8 @@ const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=de.boppin";
 const TWO_PUBLIC = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }));
 
 const card = (page: Page) => page.locator(".app-card");
-const storeButtons = (page: Page) => card(page).getByRole("link");
+const storeButtons = (page: Page) => card(page).locator(".stores").getByRole("link");
+const testSteps = (page: Page) => card(page).locator(".test-steps");
 
 /** The card's place: under Source code, and the last thing on the page. */
 async function lastUnderSourceCode(page: Page): Promise<void> {
@@ -146,25 +147,22 @@ async function lastUnderSourceCode(page: Page): Promise<void> {
 }
 
 const READERS = [
-  { reader: "an iPhone", userAgent: IPHONE, viewport: PHONE, onePublic: { title: "boppin for iPhone", stores: ["App Store"] }, twoPublic: { title: "boppin for iPhone", stores: ["App Store"] } },
-  { reader: "an Android phone", userAgent: ANDROID_PHONE, viewport: PHONE, onePublic: null, twoPublic: { title: "boppin for Android", stores: ["Google Play"] } },
-  { reader: "a computer", userAgent: COMPUTER, viewport: DESKTOP, onePublic: { title: "boppin for iPhone", stores: ["App Store"] }, twoPublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play"] } },
+  { reader: "an iPhone", userAgent: IPHONE, viewport: PHONE, onePublic: { title: "boppin for iPhone", stores: ["App Store"], testSteps: 0 }, twoPublic: { title: "boppin for iPhone", stores: ["App Store"], testSteps: 0 } },
+  { reader: "an Android phone", userAgent: ANDROID_PHONE, viewport: PHONE, onePublic: { title: "boppin for Android", stores: ["Google Play (test)"], testSteps: 1 }, twoPublic: { title: "boppin for Android", stores: ["Google Play"], testSteps: 0 } },
+  { reader: "a computer", userAgent: COMPUTER, viewport: DESKTOP, onePublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play (test)"], testSteps: 1 }, twoPublic: { title: "boppin for iPhone and Android", stores: ["App Store", "Google Play"], testSteps: 0 } },
 ];
 
 for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
-  for (const [stores, storeListings, due] of [["only the App Store public", STORE_LISTINGS, onePublic], ["both stores public", TWO_PUBLIC, twoPublic]] as const) {
-    test(`as ${reader} sees it with ${stores}, Settings ${due === null ? "shows no card" : `ends on the card for the boppin app, under Source code, with ${due.stores.join(" and ")}`}`, async ({ openSite }) => {
+  for (const [stores, storeListings, due] of [["only the App Store public, Google Play in a test", STORE_LISTINGS, onePublic], ["both stores public", TWO_PUBLIC, twoPublic]] as const) {
+    test(`as ${reader} sees it with ${stores}, Settings ends on the card for the boppin app, under Source code, with ${due.stores.join(" and ")}`, async ({ openSite }) => {
       const { page } = await openSite({ userAgent, viewport, storeListings });
       await expect(page.locator(".settings .group").first().locator("summary")).toContainText("Open links in");
-      if (due === null) {
-        await expect(card(page)).toHaveCount(0);
-        return;
-      }
       await expect(card(page)).toBeVisible();
       await lastUnderSourceCode(page);
       await expect(card(page).getByRole("heading", { level: 2 })).toHaveText(due.title);
-      await expect(card(page).locator("p")).toHaveText("Share a song straight from your music app.");
+      await expect(card(page).locator("p:not(.test-steps)")).toHaveText("Share a song straight from your music app.");
       await expect(storeButtons(page)).toHaveText(due.stores);
+      await expect(testSteps(page)).toHaveCount(due.testSteps);
       expect(await card(page).locator("img.icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       const boxes = await storeButtons(page).evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) })));
       expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
@@ -184,10 +182,20 @@ for (const [store, address] of [["App Store", APP_STORE], ["Google Play", GOOGLE
   });
 }
 
+test("on an Android phone, Google Play's test button leads to the Google Group, and the line under it to Play's opt-in page", async ({ openSite }) => {
+  const { page } = await openSite({ script: false, userAgent: ANDROID_PHONE, viewport: PHONE });
+  await expect(storeButtons(page)).toHaveAttribute("href", "https://groups.google.com/g/bopping-test");
+  await expect(testSteps(page)).toHaveText("For the Android test, join the group first, then become a tester on Google Play.");
+  const optIn = testSteps(page).getByRole("link", { name: "become a tester on Google Play", exact: true });
+  await expect(optIn).toHaveAttribute("href", "https://play.google.com/apps/testing/de.boppin");
+  await optIn.click();
+  await expect(page).toHaveURL("https://play.google.com/apps/testing/de.boppin");
+});
+
 test("the German page names the phone in German, keeps the stores' names, and sends the App Store button to Apple's German page", async ({ openSite }) => {
   const { page } = await openSite({ userAgent: COMPUTER, viewport: DESKTOP, storeListings: TWO_PUBLIC, locale: "de-DE" });
   await expect(card(page).getByRole("heading", { level: 2 })).toHaveText("boppin für iPhone und Android");
-  await expect(card(page).locator("p")).toHaveText("Teile einen Song direkt aus deiner Musik-App.");
+  await expect(card(page).locator("p:not(.test-steps)")).toHaveText("Teile einen Song direkt aus deiner Musik-App.");
   await expect(storeButtons(page)).toHaveText(["App Store", "Google Play"]);
   await expect(storeButtons(page).first()).toHaveAttribute("href", "https://apps.apple.com/de/app/id6841894901");
 });
@@ -202,13 +210,15 @@ test("unfolding Open links in pushes the card down", async ({ openSite }) => {
 
 for (const colorScheme of ["light", "dark"] as const) {
   for (const viewport of [PHONE, DESKTOP]) {
-    test(`in ${colorScheme} mode at ${viewport.width} × ${viewport.height} the card's buttons are the page's filled button, in its ink on its fill`, async ({ openSite }) => {
-      const { page } = await openSite({ userAgent: COMPUTER, viewport, storeListings: TWO_PUBLIC, colorScheme });
-      const colours = await storeButtons(page).evaluateAll((links) => links.map((link) => ({ background: getComputedStyle(link).backgroundColor, ink: getComputedStyle(link).color })));
-      const filled = { background: PAGE_COLOURS[colorScheme].ink, ink: PAGE_COLOURS[colorScheme].background };
-      expect(colours).toEqual([filled, filled]);
-      const fits = await storeButtons(page).evaluateAll((links) => links.every((link) => link.scrollWidth <= link.clientWidth && link.getBoundingClientRect().height <= 50));
-      expect(fits).toBe(true);
-    });
+    for (const [stores, storeListings] of [["both stores public", TWO_PUBLIC], ["Google Play in a test", STORE_LISTINGS]] as const) {
+      test(`in ${colorScheme} mode at ${viewport.width} × ${viewport.height}, with ${stores}, the card's buttons are the page's filled button, in its ink on its fill`, async ({ openSite }) => {
+        const { page } = await openSite({ userAgent: COMPUTER, viewport, storeListings, colorScheme });
+        const colours = await storeButtons(page).evaluateAll((links) => links.map((link) => ({ background: getComputedStyle(link).backgroundColor, ink: getComputedStyle(link).color })));
+        const filled = { background: PAGE_COLOURS[colorScheme].ink, ink: PAGE_COLOURS[colorScheme].background };
+        expect(colours).toEqual([filled, filled]);
+        const fits = await storeButtons(page).evaluateAll((links) => links.every((link) => link.scrollWidth <= link.clientWidth && link.getBoundingClientRect().height <= 50));
+        expect(fits).toBe(true);
+      });
+    }
   }
 }
