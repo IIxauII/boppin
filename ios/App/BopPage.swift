@@ -269,7 +269,7 @@ private struct MusicAppRow: View {
         Text(link.name).scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
     }
 
-    /// The change is boppin.de's.
+    /// The magnifier giving way to the real link's arrow is boppin.de's.
     private var arrow: some View {
         ZStack {
             if link.real {
