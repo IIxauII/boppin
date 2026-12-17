@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// A device's own defaults, as the boppin app's, but apart from every other test's.
-private func freshDefaults() -> UserDefaults {
+func freshDefaults() -> UserDefaults {
     let suite = "boppin-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
     defaults.removePersistentDomain(forName: suite)
@@ -61,15 +61,18 @@ private struct ListedCase: Decodable {
 }
 
 /// Settings, Auto-open and Next time? all read the Saved music app's `id`, which is the one that counts.
-@MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() throws {
+@MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() async throws {
     let cases: [ListedCase] = try Answers.ruleCases("catalog/cases/saved-music-app-listed.json")
     #expect(cases.count >= 7)
     for rule in cases {
         let saved = SavedMusicApp(defaults: freshDefaults())
         if let id = rule.savedMusicApp { saved.save(MusicApp(id: id, name: id)) }
-        if let list = rule.list {
-            saved.listed(MusicApps(shown: 5, musicApps: list.map { MusicApp(id: $0, name: $0) }))
+        let answer: Result<MusicApps, Refusal> = if let list = rule.list {
+            .success(MusicApps(shown: 5, musicApps: list.map { MusicApp(id: $0, name: $0) }))
+        } else {
+            .failure(.noConnection)
         }
+        await MusicAppsList(read: { answer }).load(telling: saved)
         let said = "\(rule.savedMusicApp ?? "none") saved, listed \(String(describing: rule.list))"
         #expect(SavedMusicApp.counts(rule.savedMusicApp, list: rule.list) == rule.counts, "\(said)")
         #expect(saved.id == rule.counts, "\(said)")

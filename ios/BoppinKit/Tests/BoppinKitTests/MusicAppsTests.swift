@@ -92,11 +92,12 @@ private final class HeldReads: Sendable {
     for rule in cases {
         let held = HeldReads()
         let list = MusicAppsList(read: { await held.read() })
+        let saved = SavedMusicApp(defaults: freshDefaults())
         var reading: [Task<Void, Never>] = []
         for step in rule.then {
             switch step.comes {
             case "opens", "Try again":
-                reading.append(Task { await list.load() })
+                reading.append(Task { await list.load(telling: saved) })
                 #expect(await eventually { held.asked })
             case "closes": break
             case "the list", "no answer", "a refusal":

@@ -62,28 +62,9 @@ struct SettingsScreen: View {
         // own, which opening Open links in doesn't cancel.
         .onAppear {
             guard list.reads == 0 else { return }
-            Task { await list.load() }
+            Task { await list.load(telling: saved) }
         }
-        .tellsSavedMusicApp(list)
         .howToShare(isPresented: $howToShare)
-    }
-}
-
-extension View {
-    /// Tells the Saved music app each list of music apps read: it counts only while the list holds it.
-    func tellsSavedMusicApp(_ list: MusicAppsList) -> some View {
-        modifier(TellsSavedMusicApp(list: list))
-    }
-}
-
-private struct TellsSavedMusicApp: ViewModifier {
-    let list: MusicAppsList
-    @Environment(SavedMusicApp.self) private var saved
-
-    func body(content: Content) -> some View {
-        content.onChange(of: list.listed) { _, listed in
-            if case .success(let musicApps)? = listed { saved.listed(musicApps) }
-        }
     }
 }
 
@@ -155,7 +136,7 @@ struct MusicAppPicker: View {
                         }
                         if list.canTryAgain {
                             Button {
-                                Task { await list.load() }
+                                Task { await list.load(telling: saved) }
                             } label: {
                                 Text(Texts.tryAgain).frame(minHeight: Look.Measures.tryAgain)
                             }

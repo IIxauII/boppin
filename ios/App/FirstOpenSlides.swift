@@ -11,6 +11,7 @@ struct FirstOpenSlides: View {
     @Binding var slide: FirstOpenSlide
     let done: () -> Void
     @Environment(FirstOpen.self) private var firstOpen
+    @Environment(SavedMusicApp.self) private var saved
     @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
 
     var body: some View {
@@ -27,11 +28,10 @@ struct FirstOpenSlides: View {
             }
         }
         // Read while slide 1 is up, so slide 2 usually opens on the list.
-        .task { await list.load() }
+        .task { await list.load(telling: saved) }
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
             if skipped && slide == .whereLinksOpen { done() }
         }
-        .tellsSavedMusicApp(list)
     }
 }
 
