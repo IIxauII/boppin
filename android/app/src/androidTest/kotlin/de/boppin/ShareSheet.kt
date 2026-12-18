@@ -94,21 +94,11 @@ class ShareSheet(private val tag: String) {
         if (Build.VERSION.SDK_INT < ANDROID_17) return
         if (device.wait(Until.hasObject(inTheFold(openInBoppin)), 3_000) != true) return
         // The dialog draws its rows after its title: Android Live Test run 49835618411 found the screen blank between.
-        val entry = device.wait(Until.findObject(inTheFold(Boppin.NAME)), 5_000)
-            ?: failShowingTheSheet("the folded boppin offers no Share entry")
-        val probe = InstrumentationRegistry.getArguments().getString("probe").orEmpty()
-        if (probe.startsWith("rebuild-") && !probed) {
-            probed = true
-            Log.i(tag, "PROBE: changing a package under the open fold")
-            val out = instrumentation.uiAutomation.executeShellCommand("pm disable-user --user 0 com.google.android.apps.bard")
-            Log.i(tag, "PROBE: " + android.os.ParcelFileDescriptor.AutoCloseInputStream(out).bufferedReader().readText())
-            Thread.sleep(probe.removePrefix("rebuild-").toLong())
-        }
-        clickTheRowOf(entry)
-        Log.i(tag, "PROBE: clicked the fold's Share entry")
+        clickTheRowOf(
+            device.wait(Until.findObject(inTheFold(Boppin.NAME)), 5_000)
+                ?: failShowingTheSheet("the folded boppin offers no Share entry")
+        )
     }
-
-    private var probed = false
 
     /**
      * The fold's row named [words]. Its id tells it from the fold's title, boppin too but android:id/title, and from
