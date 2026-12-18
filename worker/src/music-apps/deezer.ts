@@ -13,7 +13,7 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
   return {
     async source(track) {
       const song = await getTrack(fetcher, track.id);
-      return { meta: song as TrackMeta, link: sourceLink(song, track.id) };
+      return { meta: song, link: sourceLink(song, track.id) };
     },
 
     async isrc(isrc) {
@@ -150,7 +150,7 @@ async function isQuotaError(response: Response): Promise<boolean> {
   } catch {
     return false;
   } finally {
-    await reader.cancel().catch(() => undefined);
+    await reader.cancel().catch(() => {});
   }
 }
 

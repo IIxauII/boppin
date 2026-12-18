@@ -172,7 +172,7 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
   it("closes the connection without answering for a hand-written answer that drops it, as a lost connection does", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`] });
-    await expect(fetch(`${standIn.url}/api/v1/bops/NoAnswer`)).rejects.toThrow();
+    await expect(fetch(`${standIn.url}/api/v1/bops/NoAnswer`)).rejects.toThrow("fetch failed");
   });
 
   it("never answers with a hand-written answer in place of a missing one, though some hold no country", async () => {

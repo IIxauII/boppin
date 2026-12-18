@@ -9,7 +9,7 @@ description = "Run vitest under Node"
 run = "pnpm test"
 
 [tasks.lint]
-description = "Run oxlint: mistakes only, by the root .oxlintrc.jsonc"
+description = "Run oxlint, by the root .oxlintrc.jsonc"
 run = "pnpm run lint"
 
 [tasks.icons]

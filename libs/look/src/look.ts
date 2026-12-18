@@ -20,16 +20,17 @@ import {
 } from "./values.ts";
 
 // Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
+type Accepted<Of extends Kind> = Of extends "number" | "count" | "angle" ? number : Value["value"];
 const kind =
-  <Accepts extends Value["value"]>(kind: Kind) =>
-  <Own extends Accepts>(about: string, value: Own) => ({ kind, about, value });
-const length = kind<Value["value"]>("length");
-const text = kind<Value["value"]>("text");
-const share = kind<Value["value"]>("share");
-const time = kind<Value["value"]>("time");
-const number = kind<number>("number");
-const count = kind<number>("count");
-const angle = kind<number>("angle");
+  <Of extends Kind>(kind: Of) =>
+  <Own extends Accepted<Of>>(about: string, value: Own) => ({ kind, about, value });
+const length = kind("length");
+const text = kind("text");
+const share = kind("share");
+const time = kind("time");
+const number = kind("number");
+const count = kind("count");
+const angle = kind("angle");
 
 const SCALES_WITH_THE_WINDOW =
   "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";

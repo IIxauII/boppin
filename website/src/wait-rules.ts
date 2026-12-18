@@ -150,7 +150,8 @@ export function waitRules(inputs: WaitInputs): WaitRules {
     shows(wait) {
       const waiting = wait.is === "waiting";
       const boxHeld = waiting || wait.is === "landed";
-      const latest = wait.told[wait.told.length - 1];
+      // Not `at(-1)`: it runs in the page, and Safari has that only from 15.4.
+      const [latest] = wait.told.slice(-1);
       return {
         boxHeld,
         waiting,

@@ -31,7 +31,7 @@ reads=(
   "^libs/[^/]+/(answers|cases)/"
   # What its Screens and Devices runs run beside the app.
   "^tools/(stand-in|compare)/"
-  "^tools/(plan-screens|screens-plan)\.ts$"
+  "^tools/(plan-screens|screens-plan|stderr)\.ts$"
   # Its workflows, the actions they share with the other app's, and what they all run with.
   "^\.github/workflows/$app-"
   "^\.github/actions/"

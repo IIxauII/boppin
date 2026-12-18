@@ -18,13 +18,13 @@ import {
 } from "@playwright/test";
 import type { LiveLink } from "@boppin/bop";
 import type { SuggestRefusal } from "@boppin/paste";
-import type { Song } from "./render";
+import type * as render from "./render";
 import type { StoreListing } from "../src/contact";
 import { RULES, TIMES } from "../src/look";
 
 export { expect };
 
-type Site = typeof import("./render");
+export type Site = typeof render;
 type Viewport = { width: number; height: number };
 
 declare global {
@@ -206,7 +206,7 @@ interface BopPageOptions {
   /** Renders a search link for every Catalog music app. */
   everyMusicAppASearch?: boolean;
   /** Another title, artist or album. */
-  song?: Song;
+  song?: render.Song;
   viewport?: Viewport;
   reducedMotion?: "reduce" | "no-preference";
   colorScheme?: "light" | "dark";
@@ -470,13 +470,13 @@ export const test = base.extend<Fixtures, { site: Site }>({
             ),
           );
           const answer = await pages[pathname]?.(url, headers);
-          if (answer !== undefined) return void response.writeHead(answer.status, answer.headers).end(answer.body);
+          if (answer !== undefined) response.writeHead(answer.status, answer.headers).end(answer.body);
           // The Worker serves public/ for every other path, Settings' app icon among it.
-          if (pathname in PUBLIC_FILES)
-            return void response
+          else if (pathname in PUBLIC_FILES)
+            response
               .writeHead(200, { "Content-Type": PUBLIC_FILES[pathname]! })
               .end(readFileSync(new URL(`../public${pathname}`, import.meta.url)));
-          response.writeHead(404).end();
+          else response.writeHead(404).end();
         };
         const server = createServer((request, response) => void serve(request, response));
         servers.push(server);
@@ -550,7 +550,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
             const url = route.request().url();
             loads.push(url);
             await route.fulfill(
-              failed !== null ? await site.renderPasteFailed(url, failed) : await site.renderLanding(url),
+              failed === null ? await site.renderLanding(url) : await site.renderPasteFailed(url, failed),
             );
           },
         );

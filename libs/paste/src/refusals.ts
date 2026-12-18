@@ -51,7 +51,8 @@ export type RefusalCode = keyof typeof REFUSALS;
 export const REFUSAL_CODES = Object.keys(REFUSALS) as RefusalCode[];
 
 // Named by the code's text, so a code with no text in libs/texts fails the typecheck here.
-type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : Record<never, never>;
+type NoValues = Record<string, never>;
+type ValuesOf<Text> = Text extends (values: infer Values) => string ? Values : NoValues;
 export type RefusalValues<Code extends RefusalCode> = ValuesOf<Texts[Code]>;
 
 /** A Refusal as plain data, as it crosses the look's steps. */
@@ -84,7 +85,7 @@ export class Refusal extends Error {
 /** `refused("isrcNotFound", { isrc })`; a code whose text needs no values takes none. */
 export function refused<Code extends RefusalCode>(
   code: Code,
-  ...values: keyof RefusalValues<Code> extends never ? [] : [RefusalValues<Code>]
+  ...values: RefusalValues<Code> extends NoValues ? [] : [RefusalValues<Code>]
 ): Refusal {
   return new Refusal({ code, values: values[0] ?? {} } as RefusalFacts);
 }

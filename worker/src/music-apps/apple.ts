@@ -30,27 +30,27 @@ const MAX_PAGE_CHECKS = 3;
 
 /** One per isolate (see ThrottleGate): a broken cache never fails a look. */
 export function itunesGate(sharedCache: () => Cache | null): ItunesGate {
-  return new Gate(sharedCache);
+  return { [GATE]: new ThrottleGate(GATE_KEY, sharedCache) };
 }
 
-const GATE_BRAND = Symbol("ItunesGate");
+const GATE = Symbol("ItunesGate");
 
 /** Opaque: only `appleAccess` reads or closes it. */
 export interface ItunesGate {
-  readonly [GATE_BRAND]: true;
+  readonly [GATE]: ThrottleGate;
 }
 
 export interface AppleAccessDeps {
   gate: ItunesGate;
   /** Production passes `applePagesOverBinding`, so each page read is an invocation of its own; omitted, pages are read in-process. */
   pages?: ApplePages | undefined;
-  now(): number;
-  log(entry: Record<string, unknown>): void;
+  now: () => number;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 /** Built per invocation: pages over the STEPS binding need `this.env`, which exists only inside one. */
 export function appleAccess(deps: AppleAccessDeps): AppleAccess {
-  const gate = deps.gate as Gate;
+  const gate = deps.gate[GATE];
 
   async function viaItunes<T>(call: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false }> {
     if (!(await gate.isOpen(deps.now()))) return { ok: false };
@@ -60,7 +60,7 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
       if (error instanceof ThrottledError) {
         deps.log({ event: "itunes_throttled", retryAfterSeconds: error.retryAfterSeconds });
         // Read again: each refusal starts a fresh back-off from when it came.
-        await gate.close(deps.now());
+        await gate.close(deps.now(), BACKOFF_SECONDS);
       } else {
         deps.log({ event: "itunes_failed", error: describe(error) });
       }
@@ -98,7 +98,7 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
             url: `${WEB}/${country}/song/${id}`,
             match: "source",
           };
-          return { meta: song as TrackMeta, link };
+          return { meta: song, link };
         },
 
         async findRealLink(details) {
@@ -160,23 +160,6 @@ export function applePagesOverBinding(binding: ApplePageCalls): ApplePages {
  */
 const BACKOFF_SECONDS = 600;
 const GATE_KEY = "https://gate.boppin.invalid/itunes";
-
-class Gate implements ItunesGate {
-  readonly [GATE_BRAND] = true as const;
-  private readonly gate: ThrottleGate;
-
-  constructor(sharedCache: () => Cache | null) {
-    this.gate = new ThrottleGate(GATE_KEY, sharedCache);
-  }
-
-  isOpen(now: number): Promise<boolean> {
-    return this.gate.isOpen(now);
-  }
-
-  close(now: number): Promise<void> {
-    return this.gate.close(now, BACKOFF_SECONDS);
-  }
-}
 
 interface ItunesSong {
   wrapperType?: string;

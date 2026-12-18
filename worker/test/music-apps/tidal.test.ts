@@ -378,7 +378,12 @@ describe("TIDAL's search, as an ISRC source", () => {
     let slept = 0;
     const { sent, logged, search } = setup(
       { [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: THROTTLED },
-      { sleep: async () => void slept++ },
+      {
+        sleep: () => {
+          slept++;
+          return Promise.resolve();
+        },
+      },
     );
     expect(await search(ADELE)).toEqual({ isrcs: [], links: [], details: {}, failed: false, calls: 2 });
     expect(slept).toBe(0);

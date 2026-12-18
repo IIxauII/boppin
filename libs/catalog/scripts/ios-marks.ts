@@ -20,20 +20,22 @@ function imageSet(id: string, mark: Mark): Map<string, string> {
   const files = new Map<string, string>();
   const images: object[] = [];
   const properties: Record<string, unknown> = { "preserves-vector-representation": true };
-  if (mark.shades !== undefined) {
-    files.set(`${id}.svg`, svg(mark.shades.light, mark.body));
-    files.set(`${id}-dark.svg`, svg(mark.shades.dark, mark.body));
-    images.push({ filename: `${id}.svg`, idiom: "universal" });
-    images.push({
-      appearances: [{ appearance: "luminosity", value: "dark" }],
-      filename: `${id}-dark.svg`,
-      idiom: "universal",
-    });
-  } else {
+  if (mark.shades === undefined) {
     const ink = mark.fill === "currentColor";
     files.set(`${id}.svg`, svg(ink ? INK : mark.fill, mark.body));
     images.push({ filename: `${id}.svg`, idiom: "universal" });
     if (ink) properties["template-rendering-intent"] = "template";
+  } else {
+    files.set(`${id}.svg`, svg(mark.shades.light, mark.body));
+    files.set(`${id}-dark.svg`, svg(mark.shades.dark, mark.body));
+    images.push(
+      { filename: `${id}.svg`, idiom: "universal" },
+      {
+        appearances: [{ appearance: "luminosity", value: "dark" }],
+        filename: `${id}-dark.svg`,
+        idiom: "universal",
+      },
+    );
   }
   files.set("Contents.json", xcodeJson({ images, info: ASSET_INFO, properties }));
   return files;

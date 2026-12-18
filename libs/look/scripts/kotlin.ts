@@ -27,6 +27,8 @@ function literal(value: Value): string {
       return float(n);
     case "number":
       return double(n);
+    default:
+      return value.kind satisfies never;
   }
 }
 

@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { type App, type Artifact, type Job, type Lookups, planScreens, type Run } from "./screens-plan.ts";
+import { stderrOf } from "./stderr.ts";
 
 const DEVICE: Record<App, string> = { ios: "simulator", android: "emulator" };
 
@@ -22,17 +23,14 @@ function said(command: string, args: string[]): string {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
     // What git or gh said last, for the run's summary, in place of Node's message, which is the whole command.
-    const last = String((error as { stderr?: unknown }).stderr ?? "")
-      .trim()
-      .split("\n")
-      .at(-1);
-    throw new Error(last || (error instanceof Error ? error.message : String(error)));
+    const last = stderrOf(error).trim().split("\n").at(-1) ?? "";
+    throw new Error(last === "" ? (error instanceof Error ? error.message : String(error)) : last, { cause: error });
   }
 }
 
 // gh fills {owner}/{repo} from GH_REPO or the checkout's remote.
-function github<T>(path: string, jq: string): T {
-  return JSON.parse(said("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, "--jq", jq])) as T;
+function github(path: string, jq: string): unknown {
+  return JSON.parse(said("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, "--jq", jq]));
 }
 
 const look: Lookups = {
@@ -46,17 +44,17 @@ const look: Lookups = {
   },
   runsOn(commit) {
     // Any other label on the PR starts a run that skips every job: it has nothing to read.
-    const ids = github<number[]>(
+    const ids = github(
       `workflows/${workflow}/runs?head_sha=${commit}&per_page=100`,
       '[.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.conclusion != "skipped") | .id]',
-    );
+    ) as number[];
     return ids.map((id): Run => ({
       id,
-      jobs: github<Job[]>(
+      jobs: github(
         `runs/${id}/jobs?per_page=100`,
         '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]',
-      ),
-      artifacts: github<Artifact[]>(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]"),
+      ) as Job[],
+      artifacts: github(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]") as Artifact[],
     }));
   },
 };

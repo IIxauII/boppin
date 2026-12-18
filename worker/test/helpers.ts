@@ -32,8 +32,8 @@ export const HEALTHY: Record<string, Recorded> = {
 };
 
 export interface TestLooksOptions {
-  now(): number;
-  log(entry: Record<string, unknown>): void;
+  now: () => number;
+  log: (entry: Record<string, unknown>) => void;
   /** Keep one across pastes to see it stay closed. */
   itunesGate: ItunesGate;
   /** Keep one across pastes to keep its token. One of its own for each `Looks` by default. */
@@ -75,7 +75,7 @@ export function testLooksFor(
   return parts.forRequest(options.steps?.(inProcess) ?? inProcess);
 }
 
-/** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
+/** One isolate: its parts are built as src/isolate.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
 export function testRouter(
   fetcher: Fetcher,
   options: { now?: (() => number) | undefined; log?: (entry: Record<string, unknown>) => void } & Pick<
@@ -127,8 +127,8 @@ export function trackedBody(parts: string[] = [], options: { failWith?: Error } 
       pull(controller) {
         const part = parts[pulled++];
         if (part !== undefined) controller.enqueue(encoder.encode(part));
-        else if (options.failWith !== undefined) controller.error(options.failWith);
-        else controller.close();
+        else if (options.failWith === undefined) controller.close();
+        else controller.error(options.failWith);
       },
       cancel() {
         cancelled = true;

@@ -152,7 +152,7 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
         : segments.length === 0
           ? url.searchParams.get("r")
           : null;
-    if (id != null && SHARE_ID_PATTERN.test(id)) return { kind: "bop", id };
+    if (id !== undefined && id !== null && SHARE_ID_PATTERN.test(id)) return { kind: "bop", id };
     throw refused("boppinLinkNotABop");
   }
 
@@ -199,6 +199,8 @@ function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef
     // Its bare domain stays a link, and is refused as its https link is.
     case "no-path":
       throw unknownSite();
+    default:
+      return read satisfies never;
   }
 }
 

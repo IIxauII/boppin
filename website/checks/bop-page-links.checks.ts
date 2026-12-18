@@ -473,10 +473,7 @@ test("a found link swaps in for every Catalog music app with a link host", async
       .locator("a.music-app")
       .evaluateAll((all: HTMLAnchorElement[]) =>
         Object.fromEntries(
-          all.map((a) => [
-            a.getAttribute("data-music-app"),
-            a.classList.contains("is-search") ? "still a search link" : a.href,
-          ]),
+          all.map((a) => [a.dataset.musicApp, a.classList.contains("is-search") ? "still a search link" : a.href]),
         ),
       );
   await expect
@@ -498,8 +495,8 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
     ({ button, ids }) => {
       const apple = document.querySelector(button)!;
       for (const id of ids) {
-        const copy = apple.cloneNode(true) as Element;
-        copy.setAttribute("data-music-app", id);
+        const copy = apple.cloneNode(true) as HTMLElement;
+        copy.dataset.musicApp = id;
         apple.after(copy);
       }
     },
@@ -529,5 +526,5 @@ test("with no look running the page opens no socket", async ({ openBopPage }) =>
   // A socket would be counted within this.
   await page.waitForTimeout(800);
   expect(seen.sockets).toBe(0);
-  expect(await page.evaluate(() => document.body.hasAttribute("data-live"))).toBe(false);
+  expect(await page.evaluate(() => "live" in document.body.dataset)).toBe(false);
 });

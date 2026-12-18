@@ -27,7 +27,9 @@ const unasked = (): never => {
   throw new Error("not asked for in this test");
 };
 
-function setup(looks: Partial<Looks>, store: BopParts["store"] = { open: unasked }) {
+const UNASKED_STORE: BopParts["store"] = { open: unasked };
+
+function setup(looks: Partial<Looks>, store = UNASKED_STORE) {
   const { ctx, kept } = keptContext();
   const parts: BopParts = { looks: { paste: unasked, open: unasked, ...looks }, store };
   return { bops: pasteAndOpen(parts, ctx), kept };

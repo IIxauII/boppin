@@ -11,14 +11,16 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char);
 }
 
-function render(value: unknown): string {
+type Markup = SafeHtml | string | number | false | null | undefined | readonly Markup[];
+
+function render(value: Markup): string {
   if (value instanceof SafeHtml) return value.value;
-  if (Array.isArray(value)) return value.map(render).join("");
   if (value === null || value === undefined || value === false) return "";
+  if (typeof value === "object") return value.map(render).join("");
   return escapeHtml(String(value));
 }
 
-export function html(strings: TemplateStringsArray, ...values: unknown[]): SafeHtml {
+export function html(strings: TemplateStringsArray, ...values: Markup[]): SafeHtml {
   let out = strings[0] ?? "";
   for (let i = 0; i < values.length; i++) out += render(values[i]) + (strings[i + 1] ?? "");
   return new SafeHtml(out);

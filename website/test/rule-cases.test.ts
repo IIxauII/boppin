@@ -388,7 +388,7 @@ eachCase(
         shown = paused.suggestions;
         if (paused.ask !== null) asked.push(paused.ask);
       } else if (step.comes === "songs" || step.comes === "no songs" || step.comes === "no answer") {
-        shown = SUGGESTION_RULES.answered(shown, asked[asked.length - 1] ?? "", step.comes);
+        shown = SUGGESTION_RULES.answered(shown, asked.at(-1) ?? "", step.comes);
       } else if (step.comes === "a pick") pick();
       else if (step.comes === "a refusal")
         wait = WAIT_RULES.answer(wait, wait.wait, 0, { refused: REASON, canRetry: false });
@@ -473,7 +473,7 @@ eachCase(
     expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
     const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
     const page = bopPageDecision(request, url, BOP_WITH_NO_LINK);
-    if (page instanceof Response) throw new Error("not the bop page");
+    if (page instanceof Response) throw new TypeError("not the bop page");
     expect({
       inSettings: settings.savedMusicApp,
       ticked: settings.choices.filter(({ saved }) => saved).map(({ musicApp }) => musicApp),
@@ -509,13 +509,13 @@ eachCase(
   ({ savedMusicApp, asked, then, ...holds }) => {
     let cookie = savedMusicApp ?? (asked ? "asked" : null);
     const keep = (response: Response): void => {
-      const set = /^saved-music-app=([^;]*)/.exec(response.headers.get("Set-Cookie") ?? "");
-      if (set) cookie = set[1] || null;
+      const set = /^saved-music-app=([^;]+)?/.exec(response.headers.get("Set-Cookie") ?? "");
+      if (set) cookie = set[1] ?? null;
     };
     const open = (): BopPageView => {
       const { request, url } = visit(`/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`, cookie);
       const decision = bopPageDecision(request, url, BOP_WITH_DEEZERS_REAL_LINK);
-      if (decision instanceof Response) throw new Error("not the bop page");
+      if (decision instanceof Response) throw new TypeError("not the bop page");
       return decision;
     };
     // The page holds its question only where bopPageDecision says it asks, and Yes's link loads the page again.

@@ -30,18 +30,18 @@ export const musicBrainzSearches: MusicBrainzSearch[] = [];
  */
 export function musicBrainzFetch(url: string): Promise<Response> | null {
   const isrc = /^https:\/\/musicbrainz\.org\/ws\/2\/isrc\/([^?]+)/.exec(url)?.[1];
-  const search = /^https:\/\/musicbrainz\.org\/ws\/2\/recording\?/.test(url)
+  const search = url.startsWith("https://musicbrainz.org/ws/2/recording?")
     ? new URL(url).searchParams.get("query")
     : null;
   if (isrc === undefined && search === null) return null;
   return (async () => {
     let recorded: Recorded;
-    if (search !== null) {
-      musicBrainzSearches.push({ query: search, at: Date.now() });
-      recorded = await searchAnswer(search);
-    } else {
+    if (search === null) {
       musicBrainzCalls.push({ isrc: isrc!, at: Date.now() });
       recorded = await answer(decodeURIComponent(isrc!));
+    } else {
+      musicBrainzSearches.push({ query: search, at: Date.now() });
+      recorded = await searchAnswer(search);
     }
     return recordedResponse(recorded);
   })();
@@ -61,12 +61,12 @@ export function musicBrainzSearchAnswers(next: SearchAnswer): void {
  * test resolves: a promise from the test's request would keep the line's object from taking calls.
  */
 export function musicBrainzHeld(answers: Record<string, Recorded>): { release(): void } {
-  let held = true;
+  const line = { held: true };
   musicBrainzAnswers(async (isrc) => {
-    while (held) await new Promise((resolve) => setTimeout(resolve, 10));
+    while (line.held) await new Promise((resolve) => setTimeout(resolve, 10));
     return answers[isrc] ?? NOT_FOUND(isrc);
   });
-  return { release: () => void (held = false) };
+  return { release: () => void (line.held = false) };
 }
 
 /** Back to knowing no ISRC and no recording; with `calls`, the calls seen so far are forgotten too. */
