@@ -5,9 +5,9 @@ const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elas
 const TRACK_PAGE = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/track\//u;
 
 export interface BandcampAnswers {
-  search: Recorded;
+  readonly search: Recorded;
   /** By track page link. */
-  pages: Record<string, Recorded>;
+  readonly pages: Readonly<Record<string, Recorded>>;
 }
 
 const NOTHING: BandcampAnswers = { search: { body: searchNoneJson }, pages: {} };
@@ -33,7 +33,7 @@ export function bandcampAnswers(next: Partial<BandcampAnswers>): void {
 }
 
 /** Back to finding no track; with `calls`, the calls seen so far are forgotten too. */
-export function forgetBandcamp(what: { calls: boolean }): void {
+export function forgetBandcamp(what: { readonly calls: boolean }): void {
   answers = NOTHING;
   if (what.calls) bandcampCalls.length = 0;
 }

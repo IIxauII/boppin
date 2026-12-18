@@ -22,34 +22,39 @@ import type { SongSuggest } from "./song-search";
 
 export interface MusicAppsAnswer {
   /** How many of `musicApps` come before More apps. */
-  shown: number;
-  musicApps: { id: MusicAppId; name: string }[];
+  readonly shown: number;
+  readonly musicApps: readonly { readonly id: MusicAppId; readonly name: string }[];
 }
 
 export interface SuggestionsAnswer {
   /** Words get songs. A link or an ISRC gets none: the boppin app shows its "Bop this link" row. */
-  kind: "words" | "link" | "isrc";
+  readonly kind: "words" | "link" | "isrc";
   /** Up to five, in Deezer's order. A picked one's `link` is the text the boppin app pastes. */
-  songs: SongRow[];
+  readonly songs: readonly SongRow[];
 }
 
 /** Everything a bop page shows, so the boppin app holds no Catalog. */
 export interface BopAnswer {
-  bop: {
-    id: string;
+  readonly bop: {
+    readonly id: string;
     /** The Receiver's address: never with the Maker's `?made=1`. */
-    shortLink: string;
-    title: string;
-    artist: string;
-    album: string | null;
-    cover: string | null;
+    readonly shortLink: string;
+    readonly title: string;
+    readonly artist: string;
+    readonly album: string | null;
+    readonly cover: string | null;
     /** How many of `musicApps` come before More apps. */
-    shown: number;
+    readonly shown: number;
     /** In the Worker's order for the request's country. Only a `real` link is Auto-opened. */
-    musicApps: { id: MusicAppId; name: string; url: string; real: boolean }[];
+    readonly musicApps: readonly {
+      readonly id: MusicAppId;
+      readonly name: string;
+      readonly url: string;
+      readonly real: boolean;
+    }[];
   };
   /** True while any look for the bop runs, not only one this call started: the boppin app listens for Live links then. */
-  looking: boolean;
+  readonly looking: boolean;
 }
 
 /**
@@ -57,38 +62,41 @@ export interface BopAnswer {
  * by `code` and fills in `values`, and shows one generic text for a code it doesn't know.
  */
 export interface RefusalAnswer {
-  refusal: {
-    code: RefusalCode;
-    values: Readonly<Record<string, string>>;
-    canRetry: boolean;
+  readonly refusal: {
+    readonly code: RefusalCode;
+    readonly values: Readonly<Record<string, string>>;
+    readonly canRetry: boolean;
     /**
      * What the Paste box says to paste instead, after the Refusal's own text, naming the switched-on
      * source music apps; null when the text says enough. The share entry leaves it out.
      */
-    pasteInstead: { kind: PasteInstead; musicApps: { id: SourceMusicAppId; name: string }[] } | null;
+    readonly pasteInstead: {
+      readonly kind: PasteInstead;
+      readonly musicApps: readonly { readonly id: SourceMusicAppId; readonly name: string }[];
+    } | null;
   };
 }
 
 /** What an app endpoint is answered with, put together for each request as the router does. */
 export interface AppParts {
-  looks: Looks;
-  store: Pick<BopStore, "open" | "connect">;
+  readonly looks: Looks;
+  readonly store: Pick<BopStore, "open" | "connect">;
   /** The switched-on ones, which a Refusal's `pasteInstead` names. */
-  sourceMusicApps: readonly { id: SourceMusicAppId }[];
+  readonly sourceMusicApps: readonly { readonly id: SourceMusicAppId }[];
 }
 
 interface AppCall {
-  url: URL;
-  bops: PasteAndOpen;
-  parts: AppParts;
+  readonly url: URL;
+  readonly bops: PasteAndOpen;
+  readonly parts: AppParts;
   /** The browser's song search, under the same Visitor limit: boppin apps and browsers are treated alike. */
-  suggest: SongSuggest;
+  readonly suggest: SongSuggest;
 }
 
 interface Endpoint {
-  methods: readonly string[];
+  readonly methods: readonly string[];
   /** Throws a Refusal to refuse. */
-  answer(request: Request, call: AppCall): Response | Promise<Response>;
+  readonly answer: (request: Request, call: AppCall) => Response | Promise<Response>;
 }
 
 /** The answers depend on the request's country, which no shared cache keys on. */
@@ -97,9 +105,9 @@ const PRIVATE = { "Cache-Control": "private, no-store" };
 const named = <Id extends MusicAppId>(ids: readonly Id[]) => ids.map((id) => ({ id, name: musicAppName(id) }));
 
 export function refusalAnswer(
-  refusal: Refusal,
-  sourceMusicApps: readonly { id: SourceMusicAppId }[],
-  init: { status?: number; headers?: Record<string, string> } = {},
+  refusal: Readonly<Refusal>,
+  sourceMusicApps: readonly { readonly id: SourceMusicAppId }[],
+  init: { readonly status?: number; readonly headers?: Readonly<Record<string, string>> } = {},
 ): Response {
   const answer: RefusalAnswer = {
     refusal: {
@@ -270,7 +278,12 @@ export async function appEndpoint(
     ctx,
     parts,
     suggest,
-  }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts; suggest: SongSuggest },
+  }: {
+    readonly endedVersions: ReadonlySet<string>;
+    readonly ctx: ExecutionContext;
+    readonly parts: AppParts;
+    readonly suggest: SongSuggest;
+  },
 ): Promise<Response> {
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];

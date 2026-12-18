@@ -14,7 +14,8 @@ function audiomack(answer: Recorded) {
 
 const pasted = (url: string) => pastedSong("audiomack", url);
 
-const edited = (changes: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(oembedJson), ...changes });
+const edited = (changes: Readonly<Record<string, unknown>>) =>
+  JSON.stringify({ ...JSON.parse(oembedJson), ...changes });
 
 describe("Audiomack look: the pasted song (recorded oEmbed)", () => {
   it("reads the song from one oEmbed call, and links to the song's own link, not the pasted alias", async () => {

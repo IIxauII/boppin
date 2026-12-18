@@ -85,9 +85,9 @@ describe("YouTube Music search finder", () => {
   });
 
   it("takes no music video or re-upload, only a Topic channel's", async () => {
-    const officialOnly = structuredClone(searchRick);
-    officialOnly.items = officialOnly.items.filter((item) => !item.snippet.channelTitle.endsWith(" - Topic"));
-    const fake = youtube({ body: JSON.stringify(officialOnly) });
+    const items: ReadonlyArray<{ readonly snippet: { readonly channelTitle: string } }> = searchRick.items;
+    const officialOnly = items.filter((item) => !item.snippet.channelTitle.endsWith(" - Topic"));
+    const fake = youtube({ body: JSON.stringify({ ...searchRick, items: officialOnly }) });
     expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toBeNull();
     expect(fake.calls).toHaveLength(1);
   });
@@ -113,7 +113,7 @@ describe("YouTube Music search finder", () => {
   it.each([
     ["the key is rejected", { status: 400, body: keyInvalidJson }, "key_rejected"],
     ["the day's quota is spent", { status: 403, body: quotaExceededJson }, "youtube_refused"],
-  ])("answers no call made when %s", async (_, refused, event) => {
+  ])("answers no call made when %s", async (_, refused: Recorded, event) => {
     const events: Record<string, unknown>[] = [];
     const fake = youtube(refused);
     await expect(findYouTubeLink(fake.fetch, RICK, SECRETS, (entry) => void events.push(entry))).rejects.toBeInstanceOf(
@@ -211,7 +211,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     ["the video is private or can't be embedded", { status: 401, body: "Unauthorized" }],
   ])(
     "says YouTube Music has no song at the link when %s, without spending a unit on its details",
-    async (_, oembed) => {
+    async (_, oembed: Recorded) => {
       const { fake, source } = pastedFrom(oembed);
       const error = await source().catch((caught: unknown) => caught);
       expect(error).toBeInstanceOf(Refusal);
@@ -228,7 +228,7 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   it.each([
     ["the key is rejected", { status: 400, body: keyInvalidJson }, "key_rejected"],
     ["the day's quota is spent", { status: 403, body: quotaExceededJson }, "youtube_refused"],
-  ])("says a music service isn't answering when %s, and logs it once", async (_, refused, event) => {
+  ])("says a music service isn't answering when %s, and logs it once", async (_, refused: Recorded, event) => {
     const { events, source } = pastedFrom({ body: oembedRickTopicJson }, refused);
     const error = await source().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(Refusal);

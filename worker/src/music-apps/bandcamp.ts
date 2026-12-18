@@ -7,7 +7,7 @@ import { asIsrc, linkIn, type TrackOf, bandcampLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
-import { log } from "../lib/log";
+import { log, type Log } from "../lib/log";
 import {
   artistsMatch,
   canMatchFuzzily,
@@ -36,16 +36,20 @@ export function bandcampLook(fetcher: Fetcher): BandcampLook {
 }
 
 export interface BandcampLook {
-  source(track: TrackOf<"bandcamp">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"bandcamp">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 /**
  * `unusable`: Bandcamp answered, but not with something boppin can read (its client challenge, a
  * changed shape, a block). `failed`: no answer came (a timeout, a network error, an HTTP error).
  */
-type TrackRead = { kind: "found"; track: TrackMeta } | { kind: "missing" } | Unusable | Failed;
-type Unusable = { kind: "unusable"; reason: string };
-type Failed = { kind: "failed"; error: Error };
+type TrackRead =
+  | { readonly kind: "found"; readonly track: TrackMeta }
+  | { readonly kind: "missing" }
+  | Unusable
+  | Failed;
+type Unusable = { readonly kind: "unusable"; readonly reason: string };
+type Failed = { readonly kind: "failed"; readonly error: Error };
 
 /**
  * The page's first JSON-LD block ends 32 to 36 kB in; its `data-tralbum` ends up to 92 kB in and
@@ -112,9 +116,9 @@ function parseTrackPage(html: string): TrackMeta | null {
 }
 
 interface SearchHit {
-  title: string;
-  artist: string;
-  track: TrackOf<"bandcamp">;
+  readonly title: string;
+  readonly artist: string;
+  readonly track: TrackOf<"bandcamp">;
 }
 
 /**
@@ -124,11 +128,7 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findBandcampLink(
-  fetcher: Fetcher,
-  details: TrackMeta,
-  logTo: (entry: Record<string, unknown>) => void,
-): Promise<MusicAppLink | null> {
+export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, logTo: Log): Promise<MusicAppLink | null> {
   const hits = await search(fetcher, `${details.artist} ${titleForSearch(details.title)}`.trim());
   if (!Array.isArray(hits)) {
     logTo({ event: "bandcamp_unusable_answer", call: "search", reason: hits.reason });

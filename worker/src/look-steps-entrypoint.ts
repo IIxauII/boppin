@@ -62,7 +62,7 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, apple.App
     return this.inProcess.recordPaste(look);
   }
 
-  recordFound(id: string, links: MusicAppLink[]): Promise<void> {
+  recordFound(id: string, links: readonly MusicAppLink[]): Promise<void> {
     return this.inProcess.recordFound(id, links);
   }
 

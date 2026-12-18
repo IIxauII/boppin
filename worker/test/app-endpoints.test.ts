@@ -18,7 +18,7 @@ beforeEach(resetBops);
 
 async function request(
   path: string,
-  init: RequestInit & { country?: string; endedVersions?: ReadonlySet<string> } = {},
+  init: RequestInit & { readonly country?: string; readonly endedVersions?: ReadonlySet<string> } = {},
 ): Promise<Response> {
   const router = testRouter(recordedFetcher(HEALTHY).fetch, { endedVersions: init.endedVersions });
   const ctx = createExecutionContext();

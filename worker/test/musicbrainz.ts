@@ -1,13 +1,13 @@
 import { recordedResponse, type Recorded } from "./recorded";
 
 export interface MusicBrainzCall {
-  isrc: string;
-  at: number;
+  readonly isrc: string;
+  readonly at: number;
 }
 
 export interface MusicBrainzSearch {
-  query: string;
-  at: number;
+  readonly query: string;
+  readonly at: number;
 }
 
 type Answer = (isrc: string) => Recorded | Promise<Recorded>;
@@ -47,7 +47,7 @@ export function musicBrainzFetch(url: string): Promise<Response> | null {
   })();
 }
 
-export function musicBrainzAnswers(next: Answer | Record<string, Recorded>): void {
+export function musicBrainzAnswers(next: Answer | Readonly<Record<string, Recorded>>): void {
   answer = typeof next === "function" ? next : (isrc) => next[isrc] ?? NOT_FOUND(isrc);
 }
 
@@ -65,7 +65,7 @@ export function musicBrainzSearchAnswers(next: SearchAnswer): void {
  * Holds every MusicBrainz answer until `release`. The line waits on a timer, not on a promise the
  * test resolves: a promise from the test's request would keep the line's object from taking calls.
  */
-export function musicBrainzHeld(answers: Record<string, Recorded>): { release(): void } {
+export function musicBrainzHeld(answers: Readonly<Record<string, Recorded>>): { readonly release: () => void } {
   const line = { held: true };
   musicBrainzAnswers(async (isrc) => {
     while (line.held) await scheduler.wait(10);
@@ -75,7 +75,7 @@ export function musicBrainzHeld(answers: Record<string, Recorded>): { release():
 }
 
 /** Back to knowing no ISRC and no recording; with `calls`, the calls seen so far are forgotten too. */
-export function forgetMusicBrainz(what: { calls: boolean }): void {
+export function forgetMusicBrainz(what: { readonly calls: boolean }): void {
   answer = NOT_FOUND;
   searchAnswer = NO_RECORDING;
   if (what.calls) {

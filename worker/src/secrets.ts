@@ -6,9 +6,9 @@ import { field, text } from "./lib/json";
  * not in the list at all, and nothing asks it or waits for it.
  */
 export interface NeedsSecrets {
-  secrets: readonly string[];
+  readonly secrets: readonly string[];
   /** Worker secrets that turn a part of the entry on: handed to it when set, never switching it off. */
-  switches?: readonly string[];
+  readonly switches?: readonly string[];
 }
 
 export type SecretValues = Readonly<Record<string, string>>;

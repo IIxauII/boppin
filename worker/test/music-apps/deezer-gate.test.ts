@@ -4,13 +4,13 @@ import type { SharedCache } from "../../src/types";
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { BROKEN_CACHE, inTurn, recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { BROKEN_CACHE, inTurn, recordedFetcher, sharedCache, type Recorded, type Routes } from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
 
 /** One isolate's Worker-wide fetcher, watched; `clock` is the time in seconds. */
-function isolate(routes: Record<string, Recorded | (() => Recorded)>, options: { cache?: SharedCache | null } = {}) {
+function isolate(routes: Routes, options: { readonly cache?: SharedCache | null } = {}) {
   const clock = { seconds: 1000 };
   const now = () => clock.seconds * 1000;
   const gate = deezerGate(() => options.cache ?? null);

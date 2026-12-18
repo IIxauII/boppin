@@ -8,7 +8,7 @@ import { WIDE_PAGE } from "./first-screen";
 import { MEASURES } from "./look";
 
 /** The paste endpoint's answer to the page's script: where to go, or the message to show in the note, and whether trying again can help. */
-export type PasteAnswer = { to: string } | { error: string; canRetry: boolean };
+export type PasteAnswer = { readonly to: string } | { readonly error: string; readonly canRetry: boolean };
 
 function clearCross(): SafeHtml {
   const { clearGlyph: side, clearGlyphInset: near, clearGlyphStroke } = MEASURES;

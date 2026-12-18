@@ -9,7 +9,6 @@ import {
   readUntil,
   retryAfterSeconds,
   USER_AGENT,
-  type Answer,
 } from "../src/lib/http";
 import type { Fetcher } from "../src/types";
 import { trackedBody } from "./helpers";
@@ -20,9 +19,9 @@ const HEAD_READ = { label: "X", read: { until: "</head>", maxBytes: 1024 } };
 
 function answering(answer: () => Response | Promise<Response>): {
   fetch: Fetcher;
-  requests: Array<{ url: string; init: RequestInit | undefined }>;
+  requests: Array<{ readonly url: string; readonly init: RequestInit | undefined }>;
 } {
-  const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
+  const requests: Array<{ readonly url: string; readonly init: RequestInit | undefined }> = [];
   return {
     requests,
     fetch: (url, init) => {
@@ -41,7 +40,7 @@ function rejecting(value: unknown): Fetcher {
 
 const refusing = (text: string) => answering(() => new Response(text, { status: 403 })).fetch;
 
-function errorOf(answer: Answer<unknown>): unknown {
+function errorOf(answer: { readonly kind: string; readonly error?: unknown }): unknown {
   if (answer.kind !== "failed") throw new Error(`answered as ${answer.kind}, not as failed`);
   return answer.error;
 }
@@ -180,7 +179,7 @@ describe("ask: one request to a music app", () => {
     [403, {}, 60],
   ])(
     "calls a status the caller names as a refusal refused, with its Retry-After, and releases the body unread (%d)",
-    async (status, headers, seconds) => {
+    async (status, headers: Readonly<Record<string, string>>, seconds) => {
       const body = trackedBody(["slow down"]);
       const answer = await ask(answering(() => new Response(body.stream, { status, headers })).fetch, TARGET, {
         ...JSON_READ,
@@ -299,7 +298,7 @@ describe("ask: one request to a music app", () => {
   });
 });
 
-function chunked(parts: string[]): Response {
+function chunked(parts: readonly string[]): Response {
   const encoder = new TextEncoder();
   return new Response(
     new ReadableStream<Uint8Array>({

@@ -1,12 +1,12 @@
 import { RULES } from "@boppin/look/rules";
 
 export interface SongRow {
-  link: string;
-  title: string;
-  artist: string;
+  readonly link: string;
+  readonly title: string;
+  readonly artist: string;
   /** Only when another row has the same title and artist, to tell the two apart. */
-  album: string | null;
-  cover: string | null;
+  readonly album: string | null;
+  readonly cover: string | null;
 }
 
 export type SuggestRefusal = "limit" | "down";

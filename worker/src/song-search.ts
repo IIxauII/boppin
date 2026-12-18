@@ -1,7 +1,7 @@
 // A song search makes no bop by itself: it answers with Suggestions, and picking one pastes its
 // Deezer link through the paste path (#144). Nothing is kept between calls (#161).
 
-import { describe } from "./lib/log";
+import { describe, type Log } from "./lib/log";
 import { searchSongs, type SongHit } from "./music-apps/deezer";
 import type { Fetcher } from "./types";
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
@@ -15,10 +15,10 @@ export type SongSuggest = (words: string) => Promise<SongRow[] | SuggestRefusal>
 const SUGGEST_HITS = 5;
 
 export interface SongSuggestDeps {
-  fetcher: Fetcher;
-  allowed(): Promise<boolean>;
-  throttled(): Promise<boolean>;
-  log: (entry: Record<string, unknown>) => void;
+  readonly fetcher: Fetcher;
+  readonly allowed: () => Promise<boolean>;
+  readonly throttled: () => Promise<boolean>;
+  readonly log: Log;
 }
 
 /**

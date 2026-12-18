@@ -18,7 +18,7 @@ import throttledText from "../fixtures/itunes-429.txt?raw";
 import lookupJson from "../fixtures/itunes-lookup.json?raw";
 import search from "../fixtures/itunes-search.json";
 import searchJson from "../fixtures/itunes-search.json?raw";
-import { BROKEN_CACHE, recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { BROKEN_CACHE, recordedFetcher, sharedCache, type Recorded, type Routes } from "../helpers";
 import { textLike } from "../matchers";
 
 const SOURCE = {
@@ -42,12 +42,12 @@ const pasted = (id: string, storefront: string | null): TrackRef & { musicApp: "
 const THROTTLED = { status: 429, body: throttledText, headers: { "Retry-After": "28" } };
 
 interface AccessOptions {
-  gate?: ItunesGate;
-  pages?: ApplePages;
-  now?: () => number;
+  readonly gate?: ItunesGate;
+  readonly pages?: ApplePages;
+  readonly now?: () => number;
 }
 
-function apple(routes: Record<string, Recorded | (() => Recorded)>, options: AccessOptions = {}) {
+function apple(routes: Routes, options: AccessOptions = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   let calls = 0;
@@ -237,7 +237,8 @@ const PAGES_ANSWER = {
   "https://music.apple.com/de/song/": { body: songHtml },
 };
 
-const itunesCalls = (calls: string[]) => calls.filter((url) => url.startsWith("https://itunes.apple.com/")).length;
+const itunesCalls = (calls: readonly string[]) =>
+  calls.filter((url) => url.startsWith("https://itunes.apple.com/")).length;
 
 describe("Apple access: the iTunes throttle gate", () => {
   it("skips the API entirely, on later looks too, once it has throttled", async () => {
@@ -255,7 +256,7 @@ describe("Apple access: the iTunes throttle gate", () => {
   it.each([
     ["429", THROTTLED, 28],
     ["403", { status: 403 }, 60],
-  ])("takes a %s from the API as a refusal that starts the back-off", async (_, refusal, seconds) => {
+  ])("takes a %s from the API as a refusal that starts the back-off", async (_, refusal: Recorded, seconds) => {
     let time = 1;
     const { fake, logged, look } = apple(
       { "https://itunes.apple.com/": refusal, ...PAGES_ANSWER },
@@ -467,15 +468,15 @@ describe("Apple access: what a look answers", () => {
 
 const SONG = { title: "Song", artist: "Artist", album: "Album", durationMs: 200_000, artworkUrl: null, isrc: null };
 interface Release {
-  id: string;
-  title: string;
-  album: string;
-  durationMs?: number;
+  readonly id: string;
+  readonly title: string;
+  readonly album: string;
+  readonly durationMs?: number;
 }
 const hitUrl = (id: string) => `https://music.apple.com/de/album/x/1?i=${id}`;
 
 /** Built by hand rather than recorded: one recording can't give several releases of a song that all fit. */
-function pagesListing(releases: Release[]) {
+function pagesListing(releases: readonly Release[]) {
   const elsewhere = pagesElsewhere({
     appleSearchPage: () =>
       Promise.resolve(

@@ -18,12 +18,12 @@ export type MusicAppId =
 export type Host = string;
 
 export interface MusicAppInfo {
-  id: MusicAppId;
-  name: string;
-  searchUrl(query: string): string;
+  readonly id: MusicAppId;
+  readonly name: string;
+  readonly searchUrl: (query: string) => string;
   /** A music app without any gets no real links. */
-  linkHosts?: readonly Host[];
-  artworkHosts?: readonly Host[];
+  readonly linkHosts?: readonly Host[];
+  readonly artworkHosts?: readonly Host[];
 }
 
 const q = encodeURIComponent;

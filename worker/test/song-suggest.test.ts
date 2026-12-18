@@ -7,7 +7,7 @@ import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import deezerBlindingLightsJson from "./fixtures/deezer-track-blinding-lights.json?raw";
 import hallelujahJeffBuckley from "./fixtures/deezer-songs-hallelujah-jeff-buckley.json";
 import neverGonna from "./fixtures/deezer-songs-never-gonna-give-you-up.json";
-import { HEALTHY, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import { HEALTHY, recordedFetcher, testRouter, type Routes } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
@@ -16,14 +16,14 @@ const HALLELUJAH_JEFF_BUCKLEY = "https://api.deezer.com/search?q=hallelujah%20je
 const NEVER_GONNA = "https://api.deezer.com/search?q=never%20gonna%20give%20you%20up&limit=5";
 
 interface Row {
-  link: string;
-  title: string;
-  artist: string;
-  album: string | null;
-  cover: string | null;
+  readonly link: string;
+  readonly title: string;
+  readonly artist: string;
+  readonly album: string | null;
+  readonly cover: string | null;
 }
 
-function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { now?: () => number } = {}) {
+function setup(routes: Routes, options: { readonly now?: () => number } = {}) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry), now: options.now });
@@ -33,7 +33,7 @@ function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { n
     contexts.push(ctx);
     return router.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
   };
-  const post = (path: string, body: Record<string, string>, init: RequestInit = {}) =>
+  const post = (path: string, body: Readonly<Record<string, string>>, init: RequestInit = {}) =>
     request(path, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },

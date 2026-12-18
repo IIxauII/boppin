@@ -30,7 +30,7 @@ const SPOTIFY: MusicAppLink = {
   url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
   match: "source",
 };
-const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name);
+const names = (list: readonly { readonly name: string }[]) => list.map((entry) => entry.name);
 const now = () => T0;
 const log = () => {};
 

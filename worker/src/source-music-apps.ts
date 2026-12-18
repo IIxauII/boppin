@@ -1,4 +1,5 @@
 import type { AppleLook } from "./music-apps/apple";
+import type { Log } from "./lib/log";
 import { audiomackLook } from "./music-apps/audiomack";
 import { bandcampLook } from "./music-apps/bandcamp";
 import { deezerLook } from "./music-apps/deezer";
@@ -17,29 +18,35 @@ import {
 } from "@boppin/paste";
 import type { Fetcher, TrackMeta } from "./types";
 
-export interface SourceMusicApp<P extends string = SourceMusicAppId> extends NeedsSecrets {
-  id: P;
-  links: SourceMusicAppLinks;
+interface SourceReader<P extends string> {
   /**
    * Throws a `Refusal` with the message for the person who pasted when the music app has no song at the link or isn't
    * answering; any other throw is the music app failing.
    *
    * A method, not a function-typed property: only a method's parameters are compared both ways, which
    * lets one music app's entry sit in a list of all. The `source` step's find by `id` keeps another music app's
-   * track away from it.
+   * track away from it. `Readonly`, below, makes it readonly and leaves it a method.
    */
-  source(track: TrackOf<P>, tools: SourceMusicAppTools): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  source(
+    track: TrackOf<P>,
+    tools: SourceMusicAppTools,
+  ): Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
+}
+
+export interface SourceMusicApp<P extends string = SourceMusicAppId> extends NeedsSecrets, Readonly<SourceReader<P>> {
+  readonly id: P;
+  readonly links: SourceMusicAppLinks;
 }
 
 /** Requests through `fetcher`, `apple` and `tidal` are counted. */
 export interface SourceMusicAppTools {
-  fetcher: Fetcher;
-  apple: AppleLook;
+  readonly fetcher: Fetcher;
+  readonly apple: AppleLook;
   /** Holds the Tidal finder's token. */
-  tidal: TidalLook;
+  readonly tidal: TidalLook;
   /** The source music app's own, by the names it gave. */
-  secrets: SecretValues;
-  log: (entry: Record<string, unknown>) => void;
+  readonly secrets: SecretValues;
+  readonly log: Log;
 }
 
 type Entries = { [P in SourceMusicAppId]: Omit<SourceMusicApp<P>, "links"> };

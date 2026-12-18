@@ -1,4 +1,5 @@
 import type { RouterOptions } from "./router";
+import type { Log } from "./lib/log";
 import { itunesGate, type ItunesGate } from "./music-apps/apple";
 import { deezerGate, watchDeezer } from "./music-apps/deezer";
 import { tidalAccess, type TidalAccess } from "./music-apps/tidal";
@@ -8,11 +9,11 @@ import { visitorAllowed } from "./visitor-limit";
 
 export interface IsolateBase {
   /** As it reaches the network: `isolateParts` puts the watch for Deezer's refusals around it. */
-  fetcher: Fetcher;
-  now: () => number;
-  log: (entry: Record<string, unknown>) => void;
+  readonly fetcher: Fetcher;
+  readonly now: () => number;
+  readonly log: Log;
   /** What the isolates of one data centre share; null where there is none. */
-  sharedCache: () => SharedCache | null;
+  readonly sharedCache: () => SharedCache | null;
 }
 
 export interface IsolateParts {
@@ -21,7 +22,7 @@ export interface IsolateParts {
   readonly watched: Fetcher;
   readonly tidal: TidalAccess;
   /** The suggestions go through `watched`, under the visitor limit. */
-  routerOptions: (looksFor: RouterOptions["looksFor"]) => RouterOptions;
+  readonly routerOptions: (looksFor: RouterOptions["looksFor"]) => RouterOptions;
 }
 
 /**

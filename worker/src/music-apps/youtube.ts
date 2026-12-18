@@ -9,7 +9,7 @@ import { BudgetSpent, NotAnswered, musicAppNotAnswering, noSongAt } from "../lib
 import { type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
 import { field, list } from "../lib/json";
-import { log } from "../lib/log";
+import { log, type Log } from "../lib/log";
 import { pickBestMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import type { SecretValues } from "../secrets";
@@ -18,8 +18,6 @@ import type { Candidate, Fetcher, TrackMeta } from "../types";
 import { findInnerTubeLink, INNERTUBE_SWITCH } from "./innertube";
 
 export const YOUTUBE_SECRETS = ["YOUTUBE_API_KEY"] as const;
-
-type Log = (entry: Record<string, unknown>) => void;
 
 const API = "https://www.googleapis.com/youtube/v3";
 const OEMBED = "https://www.youtube.com/oembed";
@@ -69,7 +67,7 @@ export async function findYouTubeLink(
 }
 
 export interface YouTubeLook {
-  source(track: TrackOf<"youtube">): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (track: TrackOf<"youtube">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 /**

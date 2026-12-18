@@ -5,8 +5,8 @@ const SEARCH = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg";
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
 
 export interface QqMusicAnswers {
-  search: Recorded;
-  detail: Recorded;
+  readonly search: Recorded;
+  readonly detail: Recorded;
 }
 
 const NOTHING: QqMusicAnswers = { search: { body: searchNoneJson }, detail: { status: 500 } };
@@ -27,7 +27,7 @@ export function qqMusicAnswers(next: Partial<QqMusicAnswers>): void {
 }
 
 /** Back to finding no song; with `calls`, the calls seen so far are forgotten too. */
-export function forgetQqMusic(what: { calls: boolean }): void {
+export function forgetQqMusic(what: { readonly calls: boolean }): void {
   answers = NOTHING;
   if (what.calls) qqMusicCalls.length = 0;
 }

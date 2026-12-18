@@ -3,6 +3,7 @@ import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createRouter } from "../src/router";
 import type { MusicAppLink } from "@boppin/bop";
+import type { Log } from "../src/lib/log";
 import type { TrackRef } from "@boppin/paste";
 import { bindingSteps, type Steps } from "../src/look-steps";
 import { songSuggest } from "../src/song-search";
@@ -11,7 +12,7 @@ import { looksEnded, resetBops } from "./bops";
 import searchPageHtml from "./fixtures/apple-search.html?raw";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import { itunesGate as newItunesGate } from "../src/music-apps/apple";
-import { HEALTHY, recordedFetcher, testLooksFor, type Recorded } from "./helpers";
+import { HEALTHY, recordedFetcher, testLooksFor, type Routes } from "./helpers";
 
 const META: TrackMeta = {
   title: "Never Gonna Give You Up",
@@ -126,7 +127,7 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
   const fake = recordedFetcher(HEALTHY);
   const logged: Array<Record<string, unknown>> = [];
   const itunesGate = newItunesGate(() => null);
-  const log = (entry: Record<string, unknown>) => void logged.push(entry);
+  const log: Log = (entry) => void logged.push(entry);
   const router = createRouter({
     looksFor: (workerEnv) =>
       testLooksFor(workerEnv, fake.fetch, {
@@ -217,7 +218,7 @@ async function onceAppleIsIn(location: string): Promise<Record<string, string>> 
  * Answers the music apps from recordings. The steps run in this test's isolate, so they see this
  * stub. The queued finders' lines have a fetcher of their own (`test/lines.ts`).
  */
-function musicAppsAnswer(routes: Record<string, Recorded>) {
+function musicAppsAnswer(routes: Routes) {
   const fake = recordedFetcher(routes);
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
     fake.fetch(input instanceof Request ? input.url : String(input), init),

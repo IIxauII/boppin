@@ -22,30 +22,33 @@ const MAX_WAIT_SECONDS = 5;
 const MAX_QUERY_LENGTH = 256;
 
 export interface TidalAccessDeps {
-  now: () => number;
-  sharedCache: () => SharedCache | null;
-  sleep?: (ms: number) => Promise<void>;
+  readonly now: () => number;
+  readonly sharedCache: () => SharedCache | null;
+  readonly sleep?: (ms: number) => Promise<void>;
 }
 
 /** Built once per isolate, so its token outlives the invocation that fetched it. */
 export interface TidalAccess {
-  forLook(fetcher: Fetcher): TidalLook;
+  readonly forLook: (fetcher: Fetcher) => TidalLook;
 }
 
 export interface TidalLook {
   /** The most popular of TIDAL's tracks with the ISRC, or null when TIDAL has none. Throws when TIDAL fails. */
-  findByIsrc(isrc: string, secrets: SecretValues): Promise<MusicAppLink | null>;
+  readonly findByIsrc: (isrc: string, secrets: SecretValues) => Promise<MusicAppLink | null>;
   /**
    * The ISRC of the search hit the fuzzy rule takes for `details`, or null. A paste is waiting, so
    * a refused call isn't sent again: it throws ThrottledError at once. Throws when TIDAL fails.
    */
-  searchIsrc(details: TrackMeta, secrets: SecretValues): Promise<string | null>;
+  readonly searchIsrc: (details: TrackMeta, secrets: SecretValues) => Promise<string | null>;
   /**
    * A pasted track's details, marked `notKept`: TIDAL's Developer Terms (v3.0) allow only
    * "temporary caching" of its metadata and cover art, so they serve to find the song on another
    * music app (#95). Throws a Refusal when TIDAL lacks the track or doesn't answer.
    */
-  source(track: TrackOf<"tidal">, secrets: SecretValues): Promise<{ meta: TrackMeta; link: MusicAppLink }>;
+  readonly source: (
+    track: TrackOf<"tidal">,
+    secrets: SecretValues,
+  ) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
 export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
@@ -55,7 +58,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
   async function token(
     fetcher: Fetcher,
     secrets: SecretValues,
-    options: { fetchNew: boolean; patient: boolean },
+    options: { readonly fetchNew: boolean; readonly patient: boolean },
   ): Promise<{ value: string; fetchedNow: boolean }> {
     const clientId = secrets.TIDAL_CLIENT_ID ?? "";
     if (!options.fetchNew) {
@@ -136,7 +139,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     secrets: SecretValues,
     url: string,
     label: string,
-    { patient = true }: { patient?: boolean } = {},
+    { patient = true }: { readonly patient?: boolean } = {},
   ): Promise<unknown> {
     const send = (bearer: string) =>
       waitingOutOneRefusal(
@@ -201,9 +204,9 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
 
 interface Token {
   /** A token belongs to the client it was fetched for: a changed secret mustn't keep the old one. */
-  clientId: string;
-  value: string;
-  expiresAt: number;
+  readonly clientId: string;
+  readonly value: string;
+  readonly expiresAt: number;
 }
 
 const mirrorKey = (clientId: string): string => `https://tidal.boppin.invalid/token/${encodeURIComponent(clientId)}`;

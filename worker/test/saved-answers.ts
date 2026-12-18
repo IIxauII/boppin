@@ -3,11 +3,11 @@ import { expect } from "vitest";
 /** What the request was and what the Worker answered: the form the website's and the boppin apps' tests read. */
 export interface SavedAnswer {
   /** Method and path, as `GET /api/v1/music-apps`. */
-  request: string;
+  readonly request: string;
   /** The country Cloudflare gave the request, when the answer depends on it. */
-  country?: string;
-  status: number;
-  body: unknown;
+  readonly country?: string;
+  readonly status: number;
+  readonly body: unknown;
 }
 
 /**
@@ -16,7 +16,7 @@ export interface SavedAnswer {
  */
 export async function expectSavedAnswer(
   path: string,
-  { request, country, response }: { request: string; country?: string; response: Response },
+  { request, country, response }: { readonly request: string; readonly country?: string; readonly response: Response },
 ): Promise<void> {
   const saved: SavedAnswer = {
     request,
@@ -30,8 +30,8 @@ export async function expectSavedAnswer(
 /** One message a socket got, in place of an answer: a socket's messages have no status. */
 export interface SavedMessage {
   /** Method and path, the bop's ID as `<id>`: `GET /api/v1/bops/<id>/live`. */
-  request: string;
-  message: unknown;
+  readonly request: string;
+  readonly message: unknown;
 }
 
 export async function expectSavedMessage(path: string, saved: SavedMessage): Promise<void> {

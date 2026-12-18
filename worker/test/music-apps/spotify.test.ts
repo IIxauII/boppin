@@ -5,7 +5,7 @@ import embedHtml from "../fixtures/spotify-embed.html?raw";
 import embedNotFoundHtml from "../fixtures/spotify-embed-notfound.html?raw";
 import embedTwoArtistsHtml from "../fixtures/spotify-embed-two-artists.html?raw";
 import trackHtml from "../fixtures/spotify-track.html?raw";
-import { networkDown, pastedSong, recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, pastedSong, recordedFetcher, type Recorded, type Routes } from "../helpers";
 
 const ID = "4uLU6hMCjMI75M1A2tKUQC";
 const PAGE = `https://open.spotify.com/track/${ID}`;
@@ -23,7 +23,7 @@ const timesOut = (): Recorded => {
   throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
 };
 
-function spotify(routes: Record<string, Recorded | (() => Recorded)>) {
+function spotify(routes: Routes) {
   const fake = recordedFetcher(routes);
   return { fake, look: spotifyLook(fake.fetch) };
 }
@@ -84,7 +84,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
     ["is blocked", { status: 403 }],
     ["times out", timesOut],
     ["can't be reached", networkDown],
-  ])("reads the embed page when the track page %s", async (_, fails) => {
+  ])("reads the embed page when the track page %s", async (_, fails: Recorded | (() => Recorded)) => {
     const { fake, look } = spotify({ [PAGE]: fails, [EMBED]: { body: embedHtml } });
     const { meta, link } = await look.source(PASTED);
     expect(meta).toMatchObject({ title: "Never Gonna Give You Up", artist: "Rick Astley", durationMs: 213_573 });
@@ -126,7 +126,7 @@ describe("Spotify look: the pasted track (recorded responses)", () => {
     ],
     ["is blocked", { status: 403 }],
     ["fails", { status: 500 }],
-  ])("reports Spotify as unavailable when the track page fails and the embed page %s", async (_, embed) => {
+  ])("reports Spotify as unavailable when the track page fails and the embed page %s", async (_, embed: Recorded) => {
     const { fake, look } = spotify({ [PAGE]: { status: 403 }, [EMBED]: embed });
     const failure = look.source(PASTED);
     await expect(failure).rejects.toBeInstanceOf(Refusal);

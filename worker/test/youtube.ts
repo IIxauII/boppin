@@ -7,9 +7,9 @@ const INNERTUBE = "https://music.youtube.com/youtubei/v1/search";
 export const YOUTUBE_TEST_KEY = "test-key";
 
 export interface YouTubeAnswers {
-  search: Recorded;
-  videos: Recorded;
-  innerTube: Recorded;
+  readonly search: Recorded;
+  readonly videos: Recorded;
+  readonly innerTube: Recorded;
 }
 
 const NOTHING: YouTubeAnswers = {
@@ -49,12 +49,12 @@ export function youTubeSecrets(): Record<string, string> {
  * Tests run without the key, so the YouTube finder is switched off. This sets the test key until
  * `forgetYouTube`, and with `innerTube` the InnerTube fallback's switch.
  */
-export function switchOnYouTube(options: { innerTube?: boolean } = {}): void {
+export function switchOnYouTube(options: { readonly innerTube?: boolean } = {}): void {
   secrets = { YOUTUBE_API_KEY: YOUTUBE_TEST_KEY, ...(options.innerTube === true ? { [INNERTUBE_SWITCH]: "on" } : {}) };
 }
 
 /** Back to finding no video; with `calls`, the calls seen so far are forgotten too and the finder is switched off again. */
-export function forgetYouTube(what: { calls: boolean }): void {
+export function forgetYouTube(what: { readonly calls: boolean }): void {
   answers = NOTHING;
   if (what.calls) {
     youTubeCalls.length = 0;

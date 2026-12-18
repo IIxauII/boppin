@@ -13,10 +13,10 @@ import type { Candidate, Fetcher, TrackMeta } from "./types";
 
 /** What a paste without an ISRC gives its sources: the pasted track, and the details its music app gave. */
 export interface IsrcAsk {
-  track: TrackRef;
-  details: TrackMeta;
+  readonly track: TrackRef;
+  readonly details: TrackMeta;
   /** When the paste stops waiting, in ms since the epoch: a call that would start later isn't made. */
-  until: number;
+  readonly until: number;
 }
 
 /**
@@ -24,57 +24,57 @@ export interface IsrcAsk {
  * source learned on the way, kept as a finder's are.
  */
 export interface IsrcAnswer {
-  isrcs: string[];
-  links: MusicAppLink[];
-  details: FoundDetails;
+  readonly isrcs: readonly string[];
+  readonly links: readonly MusicAppLink[];
+  readonly details: FoundDetails;
 }
 
 export interface IsrcsFound extends IsrcAnswer {
   /** True when the source failed, as opposed to answering "no match". */
-  failed: boolean;
-  calls: number;
+  readonly failed: boolean;
+  readonly calls: number;
 }
 
 /** What the chain needs to know of a source to decide whether and when to ask it. */
 export interface IsrcSourcePlan {
-  name: string;
+  readonly name: string;
   /** `by-track`: the pasted music app's own API, asked only for a paste from `musicApp`. `by-name`: a search, kept only through the fuzzy rule. */
-  kind: "by-track" | "by-name";
+  readonly kind: "by-track" | "by-name";
   /** `queued`: its call waits in a line (`src/line.ts`), at the front. */
-  wait: "direct" | "queued";
+  readonly wait: "direct" | "queued";
   /** The music app it asks: when it fails and no source finds an ISRC, the paste says a music service isn't answering, not that the song wasn't found. */
-  musicApp?: MusicAppId;
+  readonly musicApp?: MusicAppId;
 }
 
 interface IsrcSourceBase extends IsrcSourcePlan, NeedsSecrets {
   /** Throws when the music app fails. Gives no ISRC for details it can't search on. */
-  find(ask: IsrcAsk, tools: IsrcTools): Promise<IsrcAnswer>;
+  readonly find: (ask: IsrcAsk, tools: IsrcTools) => Promise<IsrcAnswer>;
 }
 
 export interface DirectIsrcSource extends IsrcSourceBase {
-  wait: "direct";
+  readonly wait: "direct";
 }
 
 export interface QueuedIsrcSource extends IsrcSourceBase {
-  wait: "queued";
+  readonly wait: "queued";
   /** The queued finder whose line its call waits in: they share the route's limit. */
-  line: string;
+  readonly line: string;
   /** Made by the line's object for `tools.line`. Throws when the call fails. */
-  inLine(details: TrackMeta, fetcher: Fetcher): Promise<string[]>;
+  readonly inLine: (details: TrackMeta, fetcher: Fetcher) => Promise<readonly string[]>;
 }
 
 export type IsrcSource = DirectIsrcSource | QueuedIsrcSource;
 
 /** Requests through `deezer`, `tidal`, `fetcher` and `line` are counted. */
 export interface IsrcTools {
-  deezer: DeezerLook;
+  readonly deezer: DeezerLook;
   /** Holds the Tidal finder's token. */
-  tidal: TidalLook;
-  fetcher: Fetcher;
+  readonly tidal: TidalLook;
+  readonly fetcher: Fetcher;
   /** The source's own, by the names it gave. */
-  secrets: SecretValues;
+  readonly secrets: SecretValues;
   /** A queued source's `inLine`, waited for at the front of its line. Throws when the call fails. */
-  line: (details: TrackMeta) => Promise<string[]>;
+  readonly line: (details: TrackMeta) => Promise<readonly string[]>;
 }
 
 const NO_ISRC: IsrcAnswer = { isrcs: [], links: [], details: {} };
@@ -154,7 +154,7 @@ const MOST_CONFIRMED = 3;
  * track, after a second search.
  */
 async function confirmOnDeezer(listed: readonly string[], details: TrackMeta, deezer: DeezerLook): Promise<IsrcAnswer> {
-  const confirmed: { isrc: string; link: MusicAppLink | null; details: FoundDetails }[] = [];
+  const confirmed: { readonly isrc: string; readonly link: MusicAppLink | null; readonly details: FoundDetails }[] = [];
   let contradicted = false;
   let unchecked: Error | null = null;
   for (const isrc of listed.slice(0, MOST_CONFIRMED)) {
@@ -195,11 +195,11 @@ export const ISRC_WAIT_MS = 3000;
 export type FindIsrcs = (source: string, ask: IsrcAsk) => Promise<IsrcsFound>;
 
 export interface IsrcChain extends IsrcAnswer {
-  failed: boolean;
+  readonly failed: boolean;
   /** True when a source tied to a music app failed, so a miss is a music app not answering. */
-  musicAppFailed: boolean;
+  readonly musicAppFailed: boolean;
   /** True when the wait ran out before a source found an ISRC. */
-  ranOut: boolean;
+  readonly ranOut: boolean;
 }
 
 /**
