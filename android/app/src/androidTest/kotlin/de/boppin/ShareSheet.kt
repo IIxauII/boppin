@@ -42,13 +42,7 @@ class ShareSheet(private val tag: String) {
         device.wait(Until.hasObject(By.scrollable(true)), ANSWER_TIMEOUT_MILLIS)
         repeat(4) {
             // The rows below the screen's edge may not be there at all until the sheet opens to them.
-            device.wait(Until.hasObject(By.text(Boppin.NAME)), 5_000)
-            try {
-                heldStill(::boppinButNotOpenInBoppin)?.takeIf(::onScreen)?.let { return it }
-            } catch (_: StaleObjectException) {
-                // The sheet rebuilt its rows while they were read.
-                return@repeat
-            }
+            heldStill(::shareEntryOrFold)?.takeIf(::onScreen)?.let { return it }
             showMore()
         }
         return null
@@ -59,7 +53,7 @@ class ShareSheet(private val tag: String) {
      * top row does so on Android 17 as well, above the folded boppin, when the sheet ranks them that high (Android
      * Live Test run 50263436112).
      */
-    private fun boppinButNotOpenInBoppin(): UiObject2? =
+    private fun shareEntryOrFold(): UiObject2? =
         device.findObjects(By.text(Boppin.NAME)).firstOrNull { it.parent?.hasObject(By.text(openInBoppin)) == false }
 
     /** Taps boppin in the sheet, which goes as the Share entry takes the link. */
@@ -67,16 +61,18 @@ class ShareSheet(private val tag: String) {
         val boppin = boppin() ?: failShowingTheSheet("boppin isn't in the share sheet")
         lookAt("share-sheet")
         if (tapAndSeeTheSheetLeave(boppin)) return
-        // The sheet rebuilds its lists when any app on the phone changes, as Google's do after a boot. A tap that meets
-        // the empty lists is lost, and one on the fold's Share entry closes the fold too (Android Live Test run
-        // 50268959606).
+        // The sheet rebuilds its lists when any app on the phone changes, as Google's do after a boot. A tap while they
+        // are empty is lost, and one on the fold's Share entry closes the fold too (Android Live Test run 50268959606).
         Log.i(tag, "The share sheet stayed after the tap on boppin: tapping it once more")
         if (!tapAndSeeTheSheetLeave(boppinAgain())) {
             failShowingTheSheet("the share sheet stayed after two taps on boppin")
         }
     }
 
-    /** Taps [boppin], and the Share entry in its fold if one opens. Whether the sheet left after it. */
+    /**
+     * Whether the sheet left after the tap. boppin is also gone from a sheet that stays, while it rebuilds its lists
+     * (1.7 s in Android Live Test run 50267096727), so it must stay gone.
+     */
     private fun tapAndSeeTheSheetLeave(boppin: UiObject2): Boolean {
         try {
             clickTheRowOf(boppin)
@@ -85,7 +81,8 @@ class ShareSheet(private val tag: String) {
             clickTheRowOf(boppinAgain())
         }
         pickTheShareEntry()
-        return device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) == true
+        return device.wait(Until.gone(By.text(Boppin.NAME)), 10_000) == true &&
+            device.wait(Until.hasObject(By.text(Boppin.NAME)), 4_000) != true
     }
 
     /**
@@ -174,14 +171,21 @@ class ShareSheet(private val tag: String) {
         listOfNotNull(node.takeIf { it.isScrollable }) +
             (0 until node.childCount).mapNotNull(node::getChild).flatMap(::scrollablesIn)
 
-    /** What [find] finds once it stays put: the sheet slides as it opens, and a tap goes where boppin was found. */
+    /**
+     * What [find] finds once it is there and stays put: the sheet slides as it opens, and a tap goes where boppin was
+     * found.
+     */
     private fun heldStill(find: () -> UiObject2?): UiObject2? {
-        var last = find()?.visibleBounds ?: return null
+        var last: Rect? = null
         repeat(20) {
+            val found = try {
+                find()?.let { it to it.visibleBounds }
+            } catch (_: StaleObjectException) {
+                null
+            }
+            if (found != null && found.second == last) return found.first
+            last = found?.second
             Thread.sleep(250)
-            val found = find() ?: return null
-            if (found.visibleBounds == last) return found
-            last = found.visibleBounds
         }
         return null
     }
