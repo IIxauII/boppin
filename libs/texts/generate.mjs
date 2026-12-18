@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 /** English first: the language boppin is written in, and every build's fallback. */
 const LANGUAGES = ["en", "de"];
 
-const WRITTEN_BY = "Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
+const WRITTEN_BY =
+  "Written by libs/texts/generate.mjs from en.json and de.json. Change those, then run `mise run //libs/texts:generate`.";
 
 /**
  * Each store's listing, as fastlane reads it: one file per field and language, named by the field
@@ -68,15 +69,32 @@ const BUILDS = {
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
   listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
-  ios: { write: (texts, paths) => ({ [paths.stringCatalog]: stringCatalog(texts), ...swiftRefusals(texts, paths.iosRefusals) }) },
+  ios: {
+    write: (texts, paths) => ({
+      [paths.stringCatalog]: stringCatalog(texts),
+      ...swiftRefusals(texts, paths.iosRefusals),
+    }),
+  },
   android: {
     write: (texts, paths) => ({
-      ...Object.fromEntries(LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)])),
+      ...Object.fromEntries(
+        LANGUAGES.map((language) => [stringsFile(paths.androidResources, language), stringResources(texts, language)]),
+      ),
       ...kotlinRefusals(texts, paths.androidRefusals),
     }),
   },
-  ...Object.fromEntries(Object.entries(STORES).map(([build, store]) => [build, { write: (texts, paths) => metadata(store, texts, paths[build]) }])),
-  ...Object.fromEntries(Object.entries(INFO_PLISTS).map(([build, plist]) => [build, { write: (texts, paths) => infoPlistStrings(plist, texts, paths[build]) }])),
+  ...Object.fromEntries(
+    Object.entries(STORES).map(([build, store]) => [
+      build,
+      { write: (texts, paths) => metadata(store, texts, paths[build]) },
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(INFO_PLISTS).map(([build, plist]) => [
+      build,
+      { write: (texts, paths) => infoPlistStrings(plist, texts, paths[build]) },
+    ]),
+  ),
 };
 
 const VALUE = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
@@ -120,10 +138,14 @@ export async function generate({ from, ...paths }) {
  */
 function owned(paths) {
   const fields = Object.entries(STORES).flatMap(([build, store]) =>
-    Object.values(store.fields).flatMap(({ file }) => LANGUAGES.map((language) => fieldFile(paths[build], language, file))),
+    Object.values(store.fields).flatMap(({ file }) =>
+      LANGUAGES.map((language) => fieldFile(paths[build], language, file)),
+    ),
   );
   const strings = LANGUAGES.map((language) => stringsFile(paths.androidResources, language));
-  const plists = Object.keys(INFO_PLISTS).flatMap((build) => LANGUAGES.map((language) => infoPlistStringsFile(paths[build], language)));
+  const plists = Object.keys(INFO_PLISTS).flatMap((build) =>
+    LANGUAGES.map((language) => infoPlistStringsFile(paths[build], language)),
+  );
   return [paths.to, paths.stringCatalog, paths.iosRefusals, paths.androidRefusals, ...strings, ...fields, ...plists];
 }
 
@@ -134,7 +156,8 @@ async function filesIn(paths) {
     const stats = await stat(path).catch(() => null);
     if (stats?.isFile()) files.add(path);
     if (!stats?.isDirectory()) continue;
-    for (const entry of await readdir(path, { recursive: true, withFileTypes: true })) if (entry.isFile()) files.add(join(entry.parentPath, entry.name));
+    for (const entry of await readdir(path, { recursive: true, withFileTypes: true }))
+      if (entry.isFile()) files.add(join(entry.parentPath, entry.name));
   }
   return files;
 }
@@ -145,13 +168,16 @@ async function filesIn(paths) {
  */
 async function read(from) {
   const files = {};
-  for (const language of LANGUAGES) files[language] = JSON.parse(await readFile(join(from, `${language}.json`), "utf8"));
+  for (const language of LANGUAGES)
+    files[language] = JSON.parse(await readFile(join(from, `${language}.json`), "utf8"));
   const keys = [...new Set(LANGUAGES.flatMap((language) => Object.keys(files[language])))];
   const problems = [];
   const texts = [];
   for (const key of keys) {
     // Not files[language][key] alone: a key such as "constructor" would find Object.prototype's.
-    const entries = Object.fromEntries(LANGUAGES.map((language) => [language, Object.hasOwn(files[language], key) ? files[language][key] : undefined]));
+    const entries = Object.fromEntries(
+      LANGUAGES.map((language) => [language, Object.hasOwn(files[language], key) ? files[language][key] : undefined]),
+    );
     const found = problemsWith(key, entries);
     if (found.length > 0) {
       problems.push(...found.map((problem) => `${key}: ${problem}`));
@@ -166,7 +192,10 @@ async function read(from) {
       text: Object.fromEntries(LANGUAGES.map((language) => [language, files[language][key].text])),
     });
   }
-  if (problems.length > 0) throw new Error(`The texts in ${from} have ${problems.length === 1 ? "a problem" : "problems"}:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
+  if (problems.length > 0)
+    throw new Error(
+      `The texts in ${from} have ${problems.length === 1 ? "a problem" : "problems"}:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
+    );
   return texts;
 }
 
@@ -176,27 +205,38 @@ function problemsWith(key, entries) {
   const missing = LANGUAGES.filter((language) => entries[language] === undefined);
   if (missing.length > 0) return [`missing in ${missing.map((language) => `${language}.json`).join(" and ")}`];
   const malformed = LANGUAGES.filter((language) => !isEntry(entries[language]));
-  if (malformed.length > 0) return malformed.map((language) => `not { "builds": [...], "text": "..." } in ${language}.json, with an optional "refusal": true`);
+  if (malformed.length > 0)
+    return malformed.map(
+      (language) => `not { "builds": [...], "text": "..." } in ${language}.json, with an optional "refusal": true`,
+    );
 
   const problems = [];
   for (const language of LANGUAGES) {
     const { builds, text } = entries[language];
     if (builds.length === 0) problems.push(`names no build in ${language}.json`);
-    for (const build of builds) if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
-    for (const build of builds.filter((build) => Object.hasOwn(STORES, build))) problems.push(...storeProblems(STORES[build], key, text, language));
-    for (const build of builds.filter((build) => Object.hasOwn(INFO_PLISTS, build))) problems.push(...infoPlistProblems(INFO_PLISTS[build], key, text, language));
+    for (const build of builds)
+      if (!Object.hasOwn(BUILDS, build)) problems.push(`${JSON.stringify(build)} in ${language}.json is no build`);
+    for (const build of builds.filter((build) => Object.hasOwn(STORES, build)))
+      problems.push(...storeProblems(STORES[build], key, text, language));
+    for (const build of builds.filter((build) => Object.hasOwn(INFO_PLISTS, build)))
+      problems.push(...infoPlistProblems(INFO_PLISTS[build], key, text, language));
     if (/[{}]/.test(text.replace(VALUE, ""))) problems.push(`a { or } in ${language}.json that isn't a value`);
     // Refused rather than written as %%: whether iOS reads a text with no value as a format depends
     // on the call, so neither spelling is right everywhere.
-    if (builds.includes("ios") && text.includes("%")) problems.push(`a % in ${language}.json, which iOS would read as a value`);
-    if (builds.includes("android") && text.includes("%")) problems.push(`a % in ${language}.json, which Android would read as a value`);
+    if (builds.includes("ios") && text.includes("%"))
+      problems.push(`a % in ${language}.json, which iOS would read as a value`);
+    if (builds.includes("android") && text.includes("%"))
+      problems.push(`a % in ${language}.json, which Android would read as a value`);
   }
   // R.string.<name> is a Java field.
-  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key)) problems.push("a word Java reserves, which can't name a string resource");
+  if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key))
+    problems.push("a word Java reserves, which can't name a string resource");
   const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
-  if (new Set(builds).size > 1) problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
+  if (new Set(builds).size > 1)
+    problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
   const refusalIn = LANGUAGES.filter((language) => entries[language].refusal === true);
-  if (refusalIn.length > 0 && refusalIn.length < LANGUAGES.length) problems.push(`a refusal in ${refusalIn.map((language) => `${language}.json`).join(" and ")} only`);
+  if (refusalIn.length > 0 && refusalIn.length < LANGUAGES.length)
+    problems.push(`a refusal in ${refusalIn.map((language) => `${language}.json`).join(" and ")} only`);
 
   const values = Object.fromEntries(LANGUAGES.map((language) => [language, valuesIn(entries[language].text)]));
   const lone = LANGUAGES.flatMap((language) => {
@@ -210,22 +250,31 @@ function problemsWith(key, entries) {
 /** A store shows a text as it is, so a value would show as `{name}`; and each field has its limit. */
 function storeProblems(store, key, text, language) {
   if (!Object.hasOwn(store.fields, key)) {
-    return [`no field of ${store.name}'s listing, named in ${language}.json: those are ${Object.keys(store.fields).join(", ")}`];
+    return [
+      `no field of ${store.name}'s listing, named in ${language}.json: those are ${Object.keys(store.fields).join(", ")}`,
+    ];
   }
   const problems = [];
   if (valuesIn(text).length > 0) problems.push(`a value in ${language}.json, which ${store.name} would show as it is`);
   const { file, limit, inBytes } = store.fields[key];
   const length = inBytes ? new TextEncoder().encode(text).length : [...text].length;
-  if (length > limit) problems.push(`${length} ${inBytes ? "bytes" : "characters"} in ${language}.json, over ${store.name}'s ${limit} for ${file}`);
+  if (length > limit)
+    problems.push(
+      `${length} ${inBytes ? "bytes" : "characters"} in ${language}.json, over ${store.name}'s ${limit} for ${file}`,
+    );
   return problems;
 }
 
 /** An Info.plist shows a text as it is, so a value would show as `{name}`. */
 function infoPlistProblems(plist, key, text, language) {
   if (!Object.hasOwn(plist.keys, key)) {
-    return [`no key of ${plist.name}'s Info.plist, named in ${language}.json: those are ${Object.keys(plist.keys).join(", ")}`];
+    return [
+      `no key of ${plist.name}'s Info.plist, named in ${language}.json: those are ${Object.keys(plist.keys).join(", ")}`,
+    ];
   }
-  return valuesIn(text).length > 0 ? [`a value in ${language}.json, which ${plist.name}'s Info.plist would show as it is`] : [];
+  return valuesIn(text).length > 0
+    ? [`a value in ${language}.json, which ${plist.name}'s Info.plist would show as it is`]
+    : [];
 }
 
 /** Each language's `InfoPlist.strings`, which Xcode compiles into the action's `<language>.lproj/`. */
@@ -234,7 +283,11 @@ function infoPlistStrings(plist, texts, folder) {
   return Object.fromEntries(
     LANGUAGES.map((language) => [
       infoPlistStringsFile(folder, language),
-      [header, ...texts.map(({ key, text }) => `${stringsLiteral(plist.keys[key])} = ${stringsLiteral(text[language])};`), ""].join("\n"),
+      [
+        header,
+        ...texts.map(({ key, text }) => `${stringsLiteral(plist.keys[key])} = ${stringsLiteral(text[language])};`),
+        "",
+      ].join("\n"),
     ]),
   );
 }
@@ -250,7 +303,11 @@ function stringsLiteral(text) {
 
 /** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
 function metadata(store, texts, folder) {
-  return Object.fromEntries(texts.flatMap(({ key, text }) => LANGUAGES.map((language) => [fieldFile(folder, language, store.fields[key].file), text[language]])));
+  return Object.fromEntries(
+    texts.flatMap(({ key, text }) =>
+      LANGUAGES.map((language) => [fieldFile(folder, language, store.fields[key].file), text[language]]),
+    ),
+  );
 }
 
 function fieldFile(folder, language, file) {
@@ -260,7 +317,9 @@ function fieldFile(folder, language, file) {
 const JAVA_KEYWORDS = new Set(
   `abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally
   float for goto if implements import instanceof int interface long native new package private protected public return short
-  static strictfp super switch synchronized this throw throws transient try void volatile while true false null`.split(/\s+/),
+  static strictfp super switch synchronized this throw throws transient try void volatile while true false null`.split(
+    /\s+/,
+  ),
 );
 
 /**
@@ -278,7 +337,8 @@ function stringsFile(folder, language) {
 function stringResources(texts, language) {
   const strings = texts.flatMap(({ key, values, text }) => {
     const number = (name) => `%${values.indexOf(name) + 1}$s`;
-    const comment = values.length === 0 ? [] : [`    <!-- ${values.map((name) => `${number(name)} is {${name}}`).join(", ")}. -->`];
+    const comment =
+      values.length === 0 ? [] : [`    <!-- ${values.map((name) => `${number(name)} is {${name}}`).join(", ")}. -->`];
     return [...comment, `    <string name="${key}">${androidString(text[language], number)}</string>`];
   });
   return [
@@ -334,10 +394,15 @@ function valuesIn(text) {
 function typeScript(texts) {
   const header = `// ${WRITTEN_BY}`;
   const types = texts.map(({ key, values }) =>
-    values.length === 0 ? `  readonly ${key}: string;` : `  readonly ${key}: (values: { ${values.map((value) => `${value}: string`).join("; ")} }) => string;`,
+    values.length === 0
+      ? `  readonly ${key}: string;`
+      : `  readonly ${key}: (values: { ${values.map((value) => `${value}: string`).join("; ")} }) => string;`,
   );
   const languages = LANGUAGES.map((language) => {
-    const entries = texts.map(({ key, values, text }) => `    ${key}: ${values.length === 0 ? JSON.stringify(text[language]) : `(values) => ${expression(text[language])}`},`);
+    const entries = texts.map(
+      ({ key, values, text }) =>
+        `    ${key}: ${values.length === 0 ? JSON.stringify(text[language]) : `(values) => ${expression(text[language])}`},`,
+    );
     return [`  ${language}: {`, ...entries, "  },"].join("\n");
   });
   return [
@@ -365,9 +430,13 @@ function stringCatalog(texts) {
     texts.map(({ key, values, text }) => {
       const number = (name) => `%${values.indexOf(name) + 1}$@`;
       const localizations = Object.fromEntries(
-        LANGUAGES.map((language) => [language, { stringUnit: { state: "translated", value: text[language].replace(VALUE, (_, name) => number(name)) } }]),
+        LANGUAGES.map((language) => [
+          language,
+          { stringUnit: { state: "translated", value: text[language].replace(VALUE, (_, name) => number(name)) } },
+        ]),
       );
-      const comment = values.length === 0 ? {} : { comment: `${values.map((name) => `${number(name)} is {${name}}`).join(", ")}.` };
+      const comment =
+        values.length === 0 ? {} : { comment: `${values.map((name) => `${number(name)} is {${name}}`).join(", ")}.` };
       return [key, { ...comment, extractionState: "manual", localizations }];
     }),
   );
@@ -408,7 +477,10 @@ function swiftRefusals(texts, path) {
       "    /// The value names each refusal's text holds, in the String Catalog's order: sorted, as `%1$@`, `%2$@`.",
       "    /// A code missing here is unknown to this boppin app.",
       "    static let refusalValues: [String: [String]] = [",
-      ...refusals.map(({ key, values }) => `        ${JSON.stringify(key)}: [${values.map((name) => JSON.stringify(name)).join(", ")}],`),
+      ...refusals.map(
+        ({ key, values }) =>
+          `        ${JSON.stringify(key)}: [${values.map((name) => JSON.stringify(name)).join(", ")}],`,
+      ),
       "    ]",
       "}",
       "",
@@ -420,7 +492,8 @@ function swiftRefusals(texts, path) {
 function kotlinRefusals(texts, path) {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
-  const names = (values) => (values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`);
+  const names = (values) =>
+    values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`;
   return {
     [path]: [
       `// ${WRITTEN_BY}`,
@@ -469,7 +542,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     });
     if (process.argv.includes("--check") && changed.length > 0) {
       const files = changed.map((path) => relative(root, path)).join(", ");
-      console.error(`The written texts didn't match en.json and de.json: ${files}. They are rewritten now: commit them.`);
+      console.error(
+        `The written texts didn't match en.json and de.json: ${files}. They are rewritten now: commit them.`,
+      );
       process.exitCode = 1;
     }
   } catch (error) {

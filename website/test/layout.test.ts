@@ -15,7 +15,9 @@ const OPTIONS: PageOptions = {
   markdown: () => "Hi",
 };
 
-async function nonces(response: Response): Promise<{ style: string; script: string; styleTag: string; scriptTag: string }> {
+async function nonces(
+  response: Response,
+): Promise<{ style: string; script: string; styleTag: string; scriptTag: string }> {
   const policy = response.headers.get("Content-Security-Policy") ?? "";
   const page = await response.text();
   return {
@@ -78,11 +80,19 @@ describe("pageResponse", () => {
     const head = page.slice(0, page.indexOf("</head>"));
     expect({
       optIn: page.match(/@view-transition\{[^}]*\}/g),
-      onlyWithoutReduceMotion: head.includes("@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}"),
+      onlyWithoutReduceMotion: head.includes(
+        "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}",
+      ),
       headScript: head.includes(`<script nonce="${nonce}">void 1;</script>`),
       firstFrameWaitsFor: head.includes('<link rel="expect" href="#sleeve" blocking="render">'),
       plainPage: (await pageResponse(OPTIONS).text()).includes("@view-transition"),
-    }).toEqual({ optIn: ["@view-transition{navigation:auto}"], onlyWithoutReduceMotion: true, headScript: true, firstFrameWaitsFor: true, plainPage: false });
+    }).toEqual({
+      optIn: ["@view-transition{navigation:auto}"],
+      onlyWithoutReduceMotion: true,
+      headScript: true,
+      firstFrameWaitsFor: true,
+      plainPage: false,
+    });
   });
 });
 

@@ -3,7 +3,17 @@ import type { Candidate, TrackMeta } from "../types";
 export const DURATION_TOLERANCE_MS = 3000;
 
 // Letters NFKD doesn't decompose.
-const LETTER_MAP: Record<string, string> = { "ß": "ss", "ø": "o", "æ": "ae", "œ": "oe", "ł": "l", "đ": "d", "ð": "d", "þ": "th", "ı": "i" };
+const LETTER_MAP: Record<string, string> = {
+  ß: "ss",
+  ø: "o",
+  æ: "ae",
+  œ: "oe",
+  ł: "l",
+  đ: "d",
+  ð: "d",
+  þ: "th",
+  ı: "i",
+};
 
 // Version notes that describe the same recording in another music app.
 const NOISE =
@@ -137,7 +147,11 @@ export function canMatchFuzzily(details: TrackMeta): boolean {
 }
 
 export function isFuzzyMatch(source: TrackMeta, candidate: TrackMeta): boolean {
-  return titlesMatch(source.title, candidate.title) && artistsMatch(source.artist, candidate.artist) && lengthsOrAlbumsMatch(source, candidate);
+  return (
+    titlesMatch(source.title, candidate.title) &&
+    artistsMatch(source.artist, candidate.artist) &&
+    lengthsOrAlbumsMatch(source, candidate)
+  );
 }
 
 export function sameLiteralTitle(a: string, b: string): boolean {
@@ -150,14 +164,18 @@ function rank(source: TrackMeta, candidate: Candidate): [number, number, number,
     sameLiteralTitle(candidate.title, source.title) ? 0 : 1,
     sameAlbum(source.album, candidate.album) ? 0 : 1,
     // Without a length on one side there is no closest one: the music app's own order decides.
-    source.durationMs === null || candidate.durationMs === null ? 0 : Math.abs(candidate.durationMs - source.durationMs),
+    source.durationMs === null || candidate.durationMs === null
+      ? 0
+      : Math.abs(candidate.durationMs - source.durationMs),
   ];
 }
 
 /** A fuzzy match that `pickBestMatch` could rank below another only by length. */
 export function isFullMatch(source: TrackMeta, candidate: Candidate): boolean {
   const [unplayable, otherTitle, otherAlbum] = rank(source, candidate);
-  return isFuzzyMatch(source, candidate) && unplayable === 0 && otherTitle === 0 && (otherAlbum === 0 || !namesAlbum(source));
+  return (
+    isFuzzyMatch(source, candidate) && unplayable === 0 && otherTitle === 0 && (otherAlbum === 0 || !namesAlbum(source))
+  );
 }
 
 /**

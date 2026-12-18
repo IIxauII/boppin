@@ -59,7 +59,8 @@ export function testRuns(log: string): TestRun[] {
       continue;
     }
     const said = SAID.exec(line);
-    if (said && last !== undefined && last.test === named(said[1], said[2])) last.reasons.push((said[3] ?? "").trim().slice(0, REASON_LENGTH));
+    if (said && last !== undefined && last.test === named(said[1], said[2]))
+      last.reasons.push((said[3] ?? "").trim().slice(0, REASON_LENGTH));
   }
   return runs.map(({ test, tries, reasons }) => ({ test, outcome: outcome(tries), reasons }));
 }
@@ -84,7 +85,11 @@ export function junitTests(xml: string): Tried[] {
     const failure = FAILURE.exec(body);
     if (failure) {
       const said = attributesOf(failure[2] ?? "").message ?? unescaped(failure[3] ?? "");
-      const reason = said.split("\n").map((line) => line.trim()).find((line) => line !== "") ?? "";
+      const reason =
+        said
+          .split("\n")
+          .map((line) => line.trim())
+          .find((line) => line !== "") ?? "";
       return { test: `${classname}#${name}`, ended: "failed", reason };
     }
     return { test: `${classname}#${name}`, ended: /<skipped\b/.test(body) ? "skipped" : "passed", reason: "" };
@@ -160,7 +165,9 @@ export function tableLines(job: string, count: JobCount): string[] {
   const failing = [...count.tests]
     .filter(([, test]) => test.failed + test.passedAgain > 0)
     .sort(([a, x], [b, y]) => y.failed + y.passedAgain - (x.failed + x.passedAgain) || a.localeCompare(b));
-  const lines = [`${job}: ${count.jobs} ${count.jobs === 1 ? "job" : "jobs"}, ${failing.length === 0 ? "no test failed" : "failed | failed, then passed | ran"}`];
+  const lines = [
+    `${job}: ${count.jobs} ${count.jobs === 1 ? "job" : "jobs"}, ${failing.length === 0 ? "no test failed" : "failed | failed, then passed | ran"}`,
+  ];
   for (const [name, test] of failing) {
     lines.push(`  ${pad(test.failed)} | ${pad(test.passedAgain)} | ${pad(test.ran)}  ${name}`);
     const reasons = [...test.reasons].sort(([, x], [, y]) => y - x);

@@ -81,7 +81,9 @@ for (const workflow of WORKFLOWS) {
     countJob(count, log);
   });
 
-  console.log(`${workflow}: ${runs.length} runs since ${since} that ended in success or failure${gone > 0 ? `, ${gone} jobs' logs not read` : ""}`);
+  console.log(
+    `${workflow}: ${runs.length} runs since ${since} that ended in success or failure${gone > 0 ? `, ${gone} jobs' logs not read` : ""}`,
+  );
   for (const [name, count] of [...counts].sort(([a], [b]) => a.localeCompare(b))) {
     for (const line of tableLines(name, count)) console.log(line);
   }

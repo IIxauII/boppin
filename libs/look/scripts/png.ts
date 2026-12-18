@@ -13,7 +13,12 @@ export interface PngImage {
 }
 
 /** Of grey and opacity, red, green and blue, or those and opacity, by how many channels a pixel has. */
-export function pngImage(pixels: Uint8Array, width: number, height: number, channels: keyof typeof COLOUR_TYPES): PngImage {
+export function pngImage(
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  channels: keyof typeof COLOUR_TYPES,
+): PngImage {
   const header = new Uint8Array(13);
   const view = new DataView(header.buffer);
   view.setUint32(0, width);
@@ -36,7 +41,12 @@ function chunk(type: string, data: Uint8Array): Uint8Array {
 }
 
 export function encodePng({ header, rows }: PngImage): Uint8Array {
-  return Buffer.concat([SIGNATURE, chunk("IHDR", header), chunk("IDAT", deflateSync(rows, { level: 9 })), chunk("IEND", new Uint8Array())]);
+  return Buffer.concat([
+    SIGNATURE,
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(rows, { level: 9 })),
+    chunk("IEND", new Uint8Array()),
+  ]);
 }
 
 /**
@@ -44,11 +54,12 @@ export function encodePng({ header, rows }: PngImage): Uint8Array {
  * machine's CPU.
  */
 export function holdsImage(file: Uint8Array, { header, rows }: PngImage): boolean {
-  const same = (one: Uint8Array | undefined, other: Uint8Array) => one !== undefined && Buffer.compare(one, other) === 0;
+  const same = (one: Uint8Array | undefined, other: Uint8Array) =>
+    one !== undefined && Buffer.compare(one, other) === 0;
   if (!same(file.subarray(0, SIGNATURE.length), SIGNATURE)) return false;
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
   const chunks = new Map<string, Uint8Array[]>();
-  for (let at = SIGNATURE.length; at + 8 <= file.length; ) {
+  for (let at = SIGNATURE.length; at + 8 <= file.length;) {
     const length = view.getUint32(at);
     const type = new TextDecoder().decode(file.subarray(at + 4, at + 8));
     chunks.set(type, [...(chunks.get(type) ?? []), file.subarray(at + 8, at + 8 + length)]);

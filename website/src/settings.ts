@@ -14,7 +14,9 @@ import { readerCountry } from "./reader-country";
 import { settingsDecision, type SettingsView } from "./saved-music-app";
 
 const icon = (path: string, className: string, size: number) =>
-  trusted(`<svg class="${className}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`);
+  trusted(
+    `<svg class="${className}" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`,
+  );
 const BACK = icon('<path d="M15 5l-7 7 7 7"/>', "chev-left", 22);
 const FOLDS = icon('<path d="M5 9l7 7 7-7"/>', "end folds", 18);
 const GOES = icon('<path d="M9 5l7 7-7 7"/>', "end", 18);
@@ -68,14 +70,19 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
 
 /** The shown listings by phone, in the listings' own order: each phone gets a card of its own. */
 function byPhone(stores: readonly StoreListing[]): [StoreListing["phone"], StoreListing[]][] {
-  return [...new Set(stores.map((listing) => listing.phone))].map((phone) => [phone, stores.filter((listing) => listing.phone === phone)]);
+  return [...new Set(stores.map((listing) => listing.phone))].map((phone) => [
+    phone,
+    stores.filter((listing) => listing.phone === phone),
+  ]);
 }
 
 /** A card for each phone a shown store serves, and nothing where none does. */
 function appCards(stores: readonly StoreListing[], language: Language): SafeHtml[] {
   const texts = TEXTS[language];
   return byPhone(stores).map(([phone, listings]) => {
-    const buttons = listings.flatMap((listing) => entries(listing, language)).map(({ name, url }) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
+    const buttons = listings
+      .flatMap((listing) => entries(listing, language))
+      .map(({ name, url }) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
     return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${texts.boppinFor({ phone })}</h2><p>${texts.boppinAppLine}</p><div class="stores">${buttons}</div></section>`;
   });
 }
@@ -98,7 +105,10 @@ function body(view: SettingsView, stores: readonly StoreListing[], language: Lan
 function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
   return byPhone(storeListings.filter(shown)).flatMap(([phone, listings]) => [
     `## ${mdText(TEXTS.en.boppinFor({ phone }))}`,
-    listings.flatMap((listing) => entries(listing, "en")).map(({ name, url }) => `- ${mdLink(name, url)}`).join("\n"),
+    listings
+      .flatMap((listing) => entries(listing, "en"))
+      .map(({ name, url }) => `- ${mdLink(name, url)}`)
+      .join("\n"),
   ]);
 }
 

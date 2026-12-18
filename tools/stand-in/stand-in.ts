@@ -73,9 +73,13 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
     const text = textIn(await bodyOf(request));
     const named = namedIn(text);
     const words = wordsIn(text);
-    const fits = ({ answer }: NamedAnswer) => answer.request === asked && (answer.country === undefined || answer.country === country);
+    const fits = ({ answer }: NamedAnswer) =>
+      answer.request === asked && (answer.country === undefined || answer.country === country);
     const matching = answers.filter(fits);
-    const ownAddress = request.method === "GET" && !answers.some(({ answer }) => answer.request === asked) ? namedOnly.find(fits) : undefined;
+    const ownAddress =
+      request.method === "GET" && !answers.some(({ answer }) => answer.request === asked)
+        ? namedOnly.find(fits)
+        : undefined;
     // Words reach saved answers alone: a hand-written one is given only to a paste that names it.
     const found = (
       [...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ??
@@ -113,11 +117,21 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
   // refused connection. A machine without IPv6 has only the IPv4 one.
   const servers = [server];
   const ipv6 = createServer(answerOrFail);
-  if (await listen(ipv6, port, "::1").then(() => true, () => false)) servers.push(ipv6);
+  if (
+    await listen(ipv6, port, "::1").then(
+      () => true,
+      () => false,
+    )
+  )
+    servers.push(ipv6);
   return {
     url: `http://127.0.0.1:${port}`,
     close: async () => {
-      await Promise.all(servers.map((each) => new Promise<void>((resolve, reject) => each.close((error) => (error ? reject(error) : resolve())))));
+      await Promise.all(
+        servers.map(
+          (each) => new Promise<void>((resolve, reject) => each.close((error) => (error ? reject(error) : resolve()))),
+        ),
+      );
     },
   };
 }
@@ -181,6 +195,10 @@ function namedIn(text: string | null): string | null {
  */
 function wordsIn(text: string | null): string | null {
   if (text === null) return null;
-  const words = text.trim().toLowerCase().split(/\s+/).filter((word) => word !== "");
+  const words = text
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== "");
   return words.length === 0 || words.some((word) => /[/:]/.test(word)) ? null : words.join("-");
 }

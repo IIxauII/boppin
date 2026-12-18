@@ -13,14 +13,17 @@ const BETWEEN_TRIES_MS = 5_000;
 const ANSWER_WITHIN_S = 10;
 // curl with a browser's user agent, as live-checks.py asks: boppin.de's bot challenge answers 403 to
 // curl's own user agent, and to Node's fetch whatever user agent it sends.
-const USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+const USER_AGENT =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
 const base = (process.argv[2] ?? "https://boppin.de").replace(/\/$/, "");
 const inRepo = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 // The Worker's tests keep the saved answer in step with the Catalog (root CLAUDE.md, "Saved answers");
 // the Catalog itself imports without file extensions, which Node can't load.
-const saved = JSON.parse(await inRepo("libs/catalog/answers/saved/v1/music-apps/DE.json")) as { body: { musicApps: { id: string }[] } };
+const saved = JSON.parse(await inRepo("libs/catalog/answers/saved/v1/music-apps/DE.json")) as {
+  body: { musicApps: { id: string }[] };
+};
 const expected = {
   musicApps: saved.body.musicApps.map((musicApp) => musicApp.id),
   claimFile: await inRepo("website/public/.well-known/apple-app-site-association"),
@@ -28,7 +31,16 @@ const expected = {
 
 const curl = promisify(execFile);
 const get: Get = async (path) => {
-  const asked = await curl("curl", ["-sS", "--max-time", String(ANSWER_WITHIN_S), "-A", USER_AGENT, "-w", CURL_WRITE_OUT, `${base}${path}`]).catch((error: { stderr?: string; message: string }) => {
+  const asked = await curl("curl", [
+    "-sS",
+    "--max-time",
+    String(ANSWER_WITHIN_S),
+    "-A",
+    USER_AGENT,
+    "-w",
+    CURL_WRITE_OUT,
+    `${base}${path}`,
+  ]).catch((error: { stderr?: string; message: string }) => {
     throw new Error(error.stderr?.trim() || error.message);
   });
   return curlAnswer(asked.stdout);
@@ -39,7 +51,11 @@ const failedOf = (checks: Check[]) => checks.filter((check) => !check.passed);
 const started = Date.now();
 let checks = await smokeChecks(get, expected);
 while (failedOf(checks).length > 0 && Date.now() - started + BETWEEN_TRIES_MS < TRY_FOR_MS) {
-  console.log(`Not yet (${failedOf(checks).map((check) => `${check.name}: ${check.detail}`).join("; ")}). Asking again in ${BETWEEN_TRIES_MS / 1000} s.`);
+  console.log(
+    `Not yet (${failedOf(checks)
+      .map((check) => `${check.name}: ${check.detail}`)
+      .join("; ")}). Asking again in ${BETWEEN_TRIES_MS / 1000} s.`,
+  );
   await wait(BETWEEN_TRIES_MS);
   checks = await smokeChecks(get, expected);
 }

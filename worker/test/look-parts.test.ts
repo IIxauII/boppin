@@ -16,8 +16,20 @@ import { musicBrainzAnswers, musicBrainzSearches } from "./musicbrainz";
 import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
-const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const RICK: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
+const SPOTIFY: MusicAppLink = {
+  musicApp: "spotify",
+  trackId: "4uLU6hMCjMI75M1A2tKUQC",
+  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+  match: "source",
+};
 const names = (list: readonly { name: string }[]) => list.map((entry) => entry.name);
 const now = () => T0;
 const log = () => {};
@@ -62,7 +74,11 @@ describe("a look's parts", () => {
 
   it("gives the steps run right here the list its store has, and the store the request reads", async () => {
     const fake = recordedFetcher({});
-    const through = () => ({ fetcher: fake.fetch, apple: appleAccess({ gate: itunesGate(() => null), now, log }), tidal: tidalAccess({ now, sharedCache: () => null }) });
+    const through = () => ({
+      fetcher: fake.fetch,
+      apple: appleAccess({ gate: itunesGate(() => null), now, log }),
+      tidal: tidalAccess({ now, sharedCache: () => null }),
+    });
     secretsGiven.length = 0;
 
     const off = lookParts(env, { now, log, allFinders: [...FINDERS, keyed], secrets: {} });
@@ -74,7 +90,13 @@ describe("a look's parts", () => {
     expect((await steps.findLinks("keyed", RICK)).failed).toBe(false);
     expect(secretsGiven).toEqual([{ TEST_SECRET: "test-secret-value" }]);
 
-    const { bop } = await steps.recordPaste({ source: { meta: RICK, link: SPOTIFY }, links: [], details: {}, failed: false, pastedLinks: [] });
+    const { bop } = await steps.recordPaste({
+      source: { meta: RICK, link: SPOTIFY },
+      links: [],
+      details: {},
+      failed: false,
+      pastedLinks: [],
+    });
     const forRequest = on.forRequest(steps);
     expect(forRequest.store).toBe(on.store());
     expect((await forRequest.store.find({ isrcs: [RICK.isrc!] }))?.recording.id).toBe(bop.recording.id);
@@ -82,11 +104,27 @@ describe("a look's parts", () => {
 });
 
 describe("a store and the line it queues into", () => {
-  const TIDAL_ONLY = { body: JSON.stringify({ isrc: RICK.isrc, recordings: [{ length: RICK.durationMs, relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }] }] }) };
+  const TIDAL_ONLY = {
+    body: JSON.stringify({
+      isrc: RICK.isrc,
+      recordings: [
+        {
+          length: RICK.durationMs,
+          relations: [{ "target-type": "url", url: { resource: "https://tidal.com/browse/track/490851477" } }],
+        },
+      ],
+    }),
+  };
 
   async function looked() {
     const store = testBopStore(() => T0);
-    const { bop } = await store.recordPaste({ source: { meta: RICK, link: SPOTIFY }, links: [], details: {}, failed: false, pastedLinks: [] });
+    const { bop } = await store.recordPaste({
+      source: { meta: RICK, link: SPOTIFY },
+      links: [],
+      details: {},
+      failed: false,
+      pastedLinks: [],
+    });
     await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
     await linesDrained();
     return { store, id: bop.recording.id };
@@ -113,7 +151,9 @@ describe("a store and the line it queues into", () => {
 
 describe("the tests' lines", () => {
   it("refuse a request no recorded answer covers, naming it", async () => {
-    await expect(linesBase(env).fetcher("https://example.test/")).rejects.toThrow("unexpected request in a line: https://example.test/");
+    await expect(linesBase(env).fetcher("https://example.test/")).rejects.toThrow(
+      "unexpected request in a line: https://example.test/",
+    );
   });
 
   it("have the request by the time their fetcher returns, as the gap's stamp needs", async () => {

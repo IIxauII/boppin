@@ -9,7 +9,9 @@ export default defineConfig({
   // A retry would hide a check that fails only sometimes.
   retries: 0,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.GITHUB_ACTIONS ? [["list", { printSteps: true }], ["github"]] : [["list", { printSteps: true }]],
+  reporter: process.env.GITHUB_ACTIONS
+    ? [["list", { printSteps: true }], ["github"]]
+    : [["list", { printSteps: true }]],
   // Playwright rewrites every file a check imports. The bundle of render.ts has to load as esbuild wrote it (checks/pages.ts says why).
   build: { external: ["**/page-checks-*/render.mjs"] },
   // Far longer than a slow runner needs.

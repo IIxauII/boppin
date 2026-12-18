@@ -46,7 +46,12 @@ export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext):
       }
       const pasting = looks.paste(text, ownHost);
       // Every caller gives up 10 s in (`@boppin/paste/cases/the-wait.json`): the paste carries on without it, so Try again finds the bop.
-      ctx.waitUntil(pasting.then((pasted) => pasted.look ?? undefined, () => undefined));
+      ctx.waitUntil(
+        pasting.then(
+          (pasted) => pasted.look ?? undefined,
+          () => undefined,
+        ),
+      );
       let pasted: Pasted;
       try {
         pasted = await pasting;
@@ -62,7 +67,9 @@ export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext):
     },
 
     async open(request, id) {
-      const opened = SHARE_ID_PATTERN.test(id) ? await looks.open(id, !isPreviewBot(request.headers.get("User-Agent"))) : null;
+      const opened = SHARE_ID_PATTERN.test(id)
+        ? await looks.open(id, !isPreviewBot(request.headers.get("User-Agent")))
+        : null;
       if (opened === null) return refused("noSuchBop");
       if (opened.look !== null) ctx.waitUntil(opened.look);
       return { bop: opened.bop, looking: opened.looking };

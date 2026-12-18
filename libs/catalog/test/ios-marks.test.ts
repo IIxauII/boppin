@@ -24,7 +24,9 @@ describe("the music apps' marks for the iOS boppin app", () => {
   const files = iosMarkFiles();
 
   it("are one image set per music app in the Catalog, in one folder", () => {
-    const imageSets = new Set([...files.keys()].filter((path) => path !== "MusicApps/Contents.json").map((path) => path.split("/")[1]));
+    const imageSets = new Set(
+      [...files.keys()].filter((path) => path !== "MusicApps/Contents.json").map((path) => path.split("/")[1]),
+    );
     expect([...imageSets].sort()).toEqual(CATALOG.map((musicApp) => `${musicApp.id}.imageset`).sort());
     expect(files.get("MusicApps/Contents.json")).toBe(`{
   "info" : {

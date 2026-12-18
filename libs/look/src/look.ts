@@ -4,10 +4,25 @@
 // Each value says what it is for. A value that differs between the builds on purpose is written with `differs`,
 // with why; every other value is the same in all three. The look holds the numbers the builds use, the waits and
 // limits in src/rules.ts too, and the rule cases in libs/*/cases/ pin how the builds behave with them.
-import { black, differs, hex, over, white, type Colour, type Curve, type Kind, type Ring, type Role, type SheenStop, type Value } from "./values.ts";
+import {
+  black,
+  differs,
+  hex,
+  over,
+  white,
+  type Colour,
+  type Curve,
+  type Kind,
+  type Ring,
+  type Role,
+  type SheenStop,
+  type Value,
+} from "./values.ts";
 
 // Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
-const kind = <Accepts extends Value["value"]>(kind: Kind) => <Own extends Accepts>(about: string, value: Own) => ({ kind, about, value });
+const kind =
+  <Accepts extends Value["value"]>(kind: Kind) =>
+  <Own extends Accepts>(about: string, value: Own) => ({ kind, about, value });
 const length = kind<Value["value"]>("length");
 const text = kind<Value["value"]>("text");
 const share = kind<Value["value"]>("share");
@@ -16,7 +31,8 @@ const number = kind<number>("number");
 const count = kind<number>("count");
 const angle = kind<number>("angle");
 
-const SCALES_WITH_THE_WINDOW = "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
+const SCALES_WITH_THE_WINDOW =
+  "boppin.de's song title, record and wordmark scale with the window; the boppin apps' sizes are fixed.";
 const WORDMARK_EMS = 3.03;
 const IOS_LINE_HEIGHTS = "The iOS boppin app keeps its font's own.";
 const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
@@ -25,7 +41,8 @@ const BASE = {
   bg: { about: "The page and each screen, under the paper grain.", light: hex("#ffffff"), dark: hex("#000000") },
   fg: { about: "The ink: text, the wordmark, marks drawn in the ink.", light: hex("#000000"), dark: hex("#ffffff") },
   muted: {
-    about: "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots (#646464 read 4.44:1 there).",
+    about:
+      "Text that steps back: the album, a Suggestion's artist and album, a placeholder, the end marks. #5c5c5c in light, so it reads at 4.5:1 or more on the highlighted row and on the paper grain's darkest dots (#646464 read 4.44:1 there).",
     light: hex("#5c5c5c"),
     dark: hex("#9a9a9a"),
   },
@@ -33,7 +50,11 @@ const BASE = {
   lineStrong: { about: "Edges that hold something: buttons, rows, panels.", light: black(0.28), dark: white(0.32) },
   fill: { about: "A faint fill over the page.", light: black(0.04), dark: white(0.06) },
   fillStrong: { about: "A stronger fill: a pressed or highlighted row, hover.", light: black(0.08), dark: white(0.11) },
-  sleeve: { about: "Behind a cover, and around the drawn record where there is none.", light: hex("#f2f2f2"), dark: hex("#161616") },
+  sleeve: {
+    about: "Behind a cover, and around the drawn record where there is none.",
+    light: hex("#f2f2f2"),
+    dark: hex("#161616"),
+  },
   vinyl: { about: "The record's black, in light and dark.", light: hex("#0b0b0b"), dark: hex("#0b0b0b") },
   groove: { about: "The record's grooves.", light: white(0.07), dark: white(0.08) },
   rim: { about: "The ring around the record's edge, in dark alone.", light: black(0), dark: white(0.2) },
@@ -63,17 +84,33 @@ export const ROLES = {
   clearGlyph: { about: "The clear button's cross.", light: "muted", dark: "muted" },
   suggestionsEdge: { about: "The Suggestions panel's edge.", light: "lineStrong", dark: "lineStrong" },
   highlightedRow: { about: "The highlighted Suggestion.", light: "fillStrong", dark: "fillStrong" },
-  pressedRow: { about: "A tapped row, the same in every build: a Suggestion, a music app, a row in Settings.", light: "fillStrong", dark: "fillStrong" },
+  pressedRow: {
+    about: "A tapped row, the same in every build: a Suggestion, a music app, a row in Settings.",
+    light: "fillStrong",
+    dark: "fillStrong",
+  },
   coverSleeve: { about: "Behind a cover while it loads, a Suggestion's too.", light: "sleeve", dark: "sleeve" },
   refusalNoteEdge: { about: "A refusal's note's edge.", light: "fg", dark: "fg" },
   tryAgainEdge: { about: "Try again's edge.", light: "lineStrong", dark: "lineStrong" },
   metaRule: { about: "The line above a Bop page's music apps.", light: "line", dark: "line" },
   roundButtonEdge: { about: "Copy's and Share's ring.", light: "lineStrong", dark: "lineStrong" },
   musicAppEdge: { about: "A music app's row.", light: "lineStrong", dark: "lineStrong" },
-  unknownMark: { about: "The mark of a music app the boppin app has no mark for.", light: "fillStrong", dark: "fillStrong" },
-  shareCardGround: { about: "The Share card: in dark the sleeve's grey, so it stands off the dimmed music app behind it.", light: "bg", dark: "sleeve" },
+  unknownMark: {
+    about: "The mark of a music app the boppin app has no mark for.",
+    light: "fillStrong",
+    dark: "fillStrong",
+  },
+  shareCardGround: {
+    about: "The Share card: in dark the sleeve's grey, so it stands off the dimmed music app behind it.",
+    light: "bg",
+    dark: "sleeve",
+  },
   shareCardClose: { about: "The Share card's Close.", light: "fillStrong", dark: "fillStrong" },
-  shareCardCloseEdge: { about: "The refused Share card's Close button's edge.", light: "lineStrong", dark: "lineStrong" },
+  shareCardCloseEdge: {
+    about: "The refused Share card's Close button's edge.",
+    light: "lineStrong",
+    dark: "lineStrong",
+  },
   emptySleeveGround: { about: "The empty sleeve around its drawn record.", light: "sleeve", dark: "sleeve" },
   emptySleeveRecord: { about: "The empty sleeve's drawn record and spindle.", light: "vinyl", dark: "vinyl" },
   emptySleeveLabel: { about: "The empty sleeve's drawn label.", light: "label", dark: "label" },
@@ -83,13 +120,19 @@ export const MEASURES = {
   // The first screen.
   column: length("The first screen's column at its widest.", 600),
   columnPadding: length("The first screen's column's sides.", 20),
-  pasteBoxHeight: length("The Paste box at the default text size, its edge drawn inside it: the field and its padding.", 64),
+  pasteBoxHeight: length(
+    "The Paste box at the default text size, its edge drawn inside it: the field and its padding.",
+    64,
+  ),
   pasteBoxField: length("The Paste box's text field.", 52),
   pasteBoxPadding: length("Around the Paste box's text field.", 6),
   pasteBoxRadius: length("The Paste box's corners.", 16),
   pasteBoxEdge: length("The Paste box's edge.", 1),
   pasteBoxText: text("The Paste box's text.", 17),
-  clearButton: length("The clear button's touch area, around its cross.", differs({ website: 40, ios: 44, android: 48 }, `Apple asks for 44 pt to touch. ${ANDROID_TOUCH_TARGETS}`)),
+  clearButton: length(
+    "The clear button's touch area, around its cross.",
+    differs({ website: 40, ios: 44, android: 48 }, `Apple asks for 44 pt to touch. ${ANDROID_TOUCH_TARGETS}`),
+  ),
   clearGlyph: length("The square the clear button's cross is drawn in.", 18),
   clearGlyphInset: length("From that square's edges to the ends of the cross's strokes.", 4.5),
   clearGlyphStroke: length("The cross's strokes, their ends round.", 1.8),
@@ -99,26 +142,38 @@ export const MEASURES = {
   suggestionsGap: length("Between the Paste box and the Suggestions or a note.", 8),
   topRow: length(
     "The top row with the Settings button, below the top of the safe area.",
-    differs({ website: 52, apps: 56 }, "A browser's page has no safe area under its own bar, so boppin.de keeps the row max(16px, the safe area's top) down and counts 52 px from there."),
+    differs(
+      { website: 52, apps: 56 },
+      "A browser's page has no safe area under its own bar, so boppin.de keeps the row max(16px, the safe area's top) down and counts 52 px from there.",
+    ),
   ),
-  settingsButton: length(
-    "The Settings button.",
-    differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCH_TARGETS),
-  ),
+  settingsButton: length("The Settings button.", differs({ website: 44, ios: 44, android: 48 }, ANDROID_TOUCH_TARGETS)),
   recordAtRestMost: length("The record at rest at its widest.", 480),
-  recordAtRestLeast: length("The record at rest at its narrowest.", differs({ website: 280, apps: 240 }, SCALES_WITH_THE_WINDOW)),
+  recordAtRestLeast: length(
+    "The record at rest at its narrowest.",
+    differs({ website: 280, apps: 240 }, SCALES_WITH_THE_WINDOW),
+  ),
   recordAtRestClearAbove: length(
     "How much of the screen above the record at rest stays clear for the wordmark.",
-    differs({ website: "var(--h)*.36", apps: 300 }, `${SCALES_WITH_THE_WINDOW} boppin.de keeps 36% of the window's height clear, and the record within 130vw.`),
+    differs(
+      { website: "var(--h)*.36", apps: 300 },
+      `${SCALES_WITH_THE_WINDOW} boppin.de keeps 36% of the window's height clear, and the record within 130vw.`,
+    ),
   ),
   recordUnderBox: length("How far the record at rest runs under the Paste box.", 24),
   recordAtRestShown: share("The share of the record at rest left of the screen's right edge.", 0.7),
-  wordmarkAtRest: length("The wordmark's width at rest.", differs({ website: `calc(${WORDMARK_EMS}*clamp(64px,19vw,112px))`, apps: 220 }, SCALES_WITH_THE_WINDOW)),
+  wordmarkAtRest: length(
+    "The wordmark's width at rest.",
+    differs({ website: `calc(${WORDMARK_EMS}*clamp(64px,19vw,112px))`, apps: 220 }, SCALES_WITH_THE_WINDOW),
+  ),
   wordmarkEms: number("The wordmark's width in ems of its letters, as it is drawn.", WORDMARK_EMS),
   wordmarkHeightEms: number("The wordmark's height in ems of its letters, as it is drawn.", 0.988),
   wordmarkAtRestPlace: length(
     "Below the top of the safe area: the wordmark's middle at rest.",
-    differs({ website: "max(24px,calc(var(--h)*.19))", apps: 142 }, `${SCALES_WITH_THE_WINDOW} boppin.de's is the hero's top margin, a share of the window's height.`),
+    differs(
+      { website: "max(24px,calc(var(--h)*.19))", apps: 142 },
+      `${SCALES_WITH_THE_WINDOW} boppin.de's is the hero's top margin, a share of the window's height.`,
+    ),
   ),
   wordmarkInTopRow: length("The wordmark's width in the top row.", 110),
 
@@ -138,11 +193,17 @@ export const MEASURES = {
   suggestionTitleLineHeight: share(`A Suggestion's title's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.3),
   suggestionArtist: text("A Suggestion's artist.", 14),
   suggestionAlbum: text("A Suggestion's album, italic.", 13),
-  suggestionArtistLineHeight: share(`A Suggestion's artist's and album's line height, a share of their size. ${IOS_LINE_HEIGHTS}`, 1.35),
+  suggestionArtistLineHeight: share(
+    `A Suggestion's artist's and album's line height, a share of their size. ${IOS_LINE_HEIGHTS}`,
+    1.35,
+  ),
   suggestionsNotePaddingVertical: length("Above and below the Suggestions' note.", 16),
   suggestionsNotePaddingHorizontal: length("Beside the Suggestions' note.", 10),
   suggestionsNote: text("The Suggestions' note.", 15),
-  suggestionsNoteLineHeight: share(`The Suggestions' note's line height, a share of its size. ${IOS_LINE_HEIGHTS}`, 1.4),
+  suggestionsNoteLineHeight: share(
+    `The Suggestions' note's line height, a share of its size. ${IOS_LINE_HEIGHTS}`,
+    1.4,
+  ),
   spinner: length("The Suggestions' spinner.", 14),
   spinnerStroke: length("The Suggestions' spinner's stroke.", 2),
 
@@ -165,7 +226,10 @@ export const MEASURES = {
   bopPagePaddingHorizontal: length("The Bop page's sides.", 20),
   bopPagePaddingBottom: length("Below the Bop page's footer.", 8),
   bopPageGap: length("Between the Bop page's sleeve and its words.", 28),
-  twoColumnsFrom: length("The window's width from which the Bop page has two columns. The iOS boppin app has one column.", 880),
+  twoColumnsFrom: length(
+    "The window's width from which the Bop page has two columns. The iOS boppin app has one column.",
+    880,
+  ),
   twoColumns: length("The Bop page in two columns at its widest.", 1040),
   twoColumnsColumn: length("Each of the two columns at its widest, the sleeve's side at most.", 400),
   twoColumnsGap: length("Between the two columns.", 150),
@@ -176,12 +240,18 @@ export const MEASURES = {
   sleeveMost: length("The sleeve's side at its widest in one column.", 300),
   sleeveLeftOfMiddle: share("How far the sleeve sits left of the middle in one column, a share of its side.", 0.1),
   sleeveRadius: length("The sleeve's corners, the empty sleeve's too.", 4),
-  recordInSleeveInset: share("The record in the sleeve: its edge inside the sleeve's, a share of the sleeve's side.", 0.03),
+  recordInSleeveInset: share(
+    "The record in the sleeve: its edge inside the sleeve's, a share of the sleeve's side.",
+    0.03,
+  ),
   recordInSleeve: share("The record in the sleeve: its diameter, a share of the sleeve's side.", 0.94),
   recordOut: share("How far the record rests out of the sleeve, a share of its diameter.", 0.26),
   recordOutTapped: share("How far the record comes out after a tap on the cover, a share of its diameter.", 0.42),
   landingBounceDepth: share("How far into the sleeve the record goes as it lands, a share of its diameter.", 0.06),
-  title: text("The song's title, bold.", differs({ website: "clamp(30px,8.4vw,40px)", apps: 34 }, SCALES_WITH_THE_WINDOW)),
+  title: text(
+    "The song's title, bold.",
+    differs({ website: "clamp(30px,8.4vw,40px)", apps: 34 }, SCALES_WITH_THE_WINDOW),
+  ),
   titleWide: text("The song's title in two columns. The iOS boppin app has one column.", 42),
   titleLineHeight: share("The title's line height, a share of its size.", 1.08),
   titleTracking: share("The title's letter spacing, a share of its size.", -0.035),
@@ -212,7 +282,10 @@ export const MEASURES = {
   moreAppsDashGap: length("More apps' dashed edge: each gap.", 3),
   moreAppsText: text("More apps' words, medium.", 16),
   moreAppsGap: length("Between More apps' marks and its words.", 12),
-  moreAppsStackInset: length("Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music apps' marks.", 0),
+  moreAppsStackInset: length(
+    "Before the first mark in More apps' stack, inside the row's own padding: none, so it lines up with the music apps' marks.",
+    0,
+  ),
   moreAppsMark: length("Each mark in More apps' stack.", 22),
   moreAppsMarkOverlap: length("How far each mark in the stack overlaps the one before, their rings left out.", 6),
   moreAppsMarkRing: length("The ring of the page's colour around each mark in the stack. It takes no room.", 2),
@@ -262,7 +335,10 @@ export const TIMES = {
   rise: time("The record rising to the wait, and going back after a refusal.", 650),
   reduceMotionFade: time(
     "With Reduce Motion: out where it is and in where it goes, each, in place of a move.",
-    differs({ website: 0, apps: 150 }, "With Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move."),
+    differs(
+      { website: 0, apps: 150 },
+      "With Reduce Motion boppin.de puts at once what would move where it goes; the boppin apps fade in place of a move.",
+    ),
   ),
   wordmarkMove: time("The wordmark moving between its rest and the top row.", 450),
   noteFadeIn: time("A refusal's note fading in, with Reduce Motion too: a fade moves nothing.", 220),
@@ -281,14 +357,23 @@ export const TIMES = {
   landingBounce: time("The record's bounce as it lands: a little further into the sleeve and back out.", 650),
   realLinkFade: time("A real link's mark fading in where its search link's was.", 300),
   suggestionsPause: time("After the last letter typed, before the Suggestions are asked for.", 300),
-  secondShareSheetCover: time("How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the boppin apps alone.", 600),
+  secondShareSheetCover: time(
+    "How long the Second share sheet waits for the bop's cover, from the hand-over: it then opens without one. In the boppin apps alone.",
+    600,
+  ),
   copied: time("How long Copied shows.", 1600),
   copiedIn: time("Copied rising as it shows.", 200),
   moreAppsChevron: time("More apps' chevron turning.", 200),
 } satisfies Record<string, Value>;
 
 export const CURVES = {
-  move: { about: "How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.", x1: 0.2, y1: 0.8, x2: 0.2, y2: 1 },
+  move: {
+    about: "How boppin's moves run, the record's and the wordmark's among them: off at once, then settling into place.",
+    x1: 0.2,
+    y1: 0.8,
+    x2: 0.2,
+    y2: 1,
+  },
 } satisfies Record<string, Curve>;
 
 /**
@@ -313,7 +398,10 @@ export const RECORD = {
   values: {
     grooveEvery: length("From one groove to the next.", 3),
     grooveWidth: length("A groove's line.", 1),
-    sheenStart: angle("Where the sheen's turn starts, clockwise from the top. It is blended by colour dodge, and still while the record turns.", -35),
+    sheenStart: angle(
+      "Where the sheen's turn starts, clockwise from the top. It is blended by colour dodge, and still while the record turns.",
+      -35,
+    ),
     label: share("The label's diameter, a share of the record's.", 0.36),
     labelUnits: number("The label is drawn in a square this many units wide, as boppin.de's SVG is.", 200),
     labelRing: number("The label's ring's radius, in label units.", 84),
@@ -341,7 +429,10 @@ export const RECORD = {
     scratchLengthRange: number("Up to this much longer.", 0.05),
     speedUp: time("How fast the record's speed eases towards a faster one: the time constant.", 600),
     speedDown: time("How fast the record's speed eases towards a slower one: the time constant.", 1200),
-    speedStepMost: time("The longest frame the speed eases over, so a frame after a pause moves no more than a normal one.", 50),
+    speedStepMost: time(
+      "The longest frame the speed eases over, so a frame after a pause moves no more than a normal one.",
+      50,
+    ),
   } satisfies Record<string, Value>,
 };
 
@@ -365,6 +456,9 @@ export const GRAIN = {
     octaves: count("The noise's octaves.", 3),
     lightStrength: number("The grain's strength in light.", 0.2),
     darkStrength: number("The grain's strength in dark.", 0.16),
-    offsetDivisor: number("The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones clear.", 3),
+    offsetDivisor: number(
+      "The grain's offset is the strength over this: taken off each pixel's opacity, it leaves the fainter ones clear.",
+      3,
+    ),
   } satisfies Record<string, Value>,
 };

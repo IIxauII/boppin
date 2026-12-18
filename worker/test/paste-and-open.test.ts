@@ -9,7 +9,17 @@ const ID = "Ab3dE9xZ";
 const HOST = "boppin.test";
 const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const BOP: Bop = {
-  recording: { id: ID, isrc: null, title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: null, artworkUrl: null, createdAt: 1, checkedAt: 1 },
+  recording: {
+    id: ID,
+    isrc: null,
+    title: "Never Gonna Give You Up",
+    artist: "Rick Astley",
+    album: null,
+    durationMs: null,
+    artworkUrl: null,
+    createdAt: 1,
+    checkedAt: 1,
+  },
   links: [{ musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_LINK, match: "source" }],
 };
 
@@ -75,7 +85,11 @@ describe("pasteAndOpen: a paste", () => {
   it("gives the bop with the paste's headers, and says a look runs when it started one or the bop's object knows of another", async () => {
     const asked: string[] = [];
     const store = { open: async (id: string) => (asked.push(id), { bop: BOP, looking: true }) };
-    const started = await setup({ paste: async () => pasted(Promise.resolve()) }, store).bops.paste(SPOTIFY_LINK, HOST, notALink());
+    const started = await setup({ paste: async () => pasted(Promise.resolve()) }, store).bops.paste(
+      SPOTIFY_LINK,
+      HOST,
+      notALink(),
+    );
     if (started instanceof Refusal) throw started;
     expect(started.bop).toBe(BOP);
     expect(started.headers).toEqual({ "X-Boppin-Cache": "MISS", "X-Boppin-Upstream-Calls": "2" });
@@ -92,13 +106,17 @@ describe("pasteAndOpen: a paste", () => {
 describe("pasteAndOpen: an opening", () => {
   function opening(looking = false, look: Promise<void> | null = null) {
     const asked: Array<{ id: string; byPerson: boolean }> = [];
-    const open = async (id: string, byPerson: boolean): Promise<Opened | null> => (asked.push({ id, byPerson }), id === ID ? { bop: BOP, looking, look } : null);
+    const open = async (id: string, byPerson: boolean): Promise<Opened | null> => (
+      asked.push({ id, byPerson }),
+      id === ID ? { bop: BOP, looking, look } : null
+    );
     return { asked, ...setup({ open }) };
   }
 
   it("asks only for a well-formed ID, and refuses any other as noSuchBop", async () => {
     const { bops, asked } = opening();
-    for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"]) expect(await bops.open(request(), id)).toMatchObject({ code: "noSuchBop" });
+    for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"])
+      expect(await bops.open(request(), id)).toMatchObject({ code: "noSuchBop" });
     expect(asked).toEqual([]);
     expect(await bops.open(request(), "AAAAAAAA")).toMatchObject({ code: "noSuchBop" });
     expect(await bops.open(request(), ID)).toEqual({ bop: BOP, looking: false });

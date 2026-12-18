@@ -63,7 +63,11 @@ async function compareScreen(name: string, folders: Folders, tolerance: Toleranc
   const reference = readPng(await readFile(join(folders.references, name)));
   const screen = readPng(await readFile(join(folders.screens, name)));
   if (screen.width !== reference.width || screen.height !== reference.height) {
-    return { name, verdict: "different", reason: `${screen.width} x ${screen.height}, its reference ${reference.width} x ${reference.height}` };
+    return {
+      name,
+      verdict: "different",
+      reason: `${screen.width} x ${screen.height}, its reference ${reference.width} x ${reference.height}`,
+    };
   }
   const { differing, diff } = difference(reference, screen, tolerance.channel);
   const differingShare = differing / (reference.width * reference.height);
@@ -77,7 +81,8 @@ async function compareScreen(name: string, folders: Folders, tolerance: Toleranc
 const ABOUT: Record<Verdict, (screen: ScreenReport) => string> = {
   same: () => "",
   different: (screen) =>
-    screen.reason ?? `${((screen.differingShare ?? 0) * 100).toFixed(2)}% of its pixels differ, marked in ${basename(screen.diff ?? "")}`,
+    screen.reason ??
+    `${((screen.differingShare ?? 0) * 100).toFixed(2)}% of its pixels differ, marked in ${basename(screen.diff ?? "")}`,
   missing: () => "a reference with no screen of its name",
   unreferenced: () => "a screen with no reference",
 };

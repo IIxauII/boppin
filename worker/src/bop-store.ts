@@ -131,7 +131,10 @@ function missingMusicApps(bop: Bop): MusicAppId[] {
 
 function recheckAsk(bop: Bop, source: TrackMeta | null): RecheckAsk {
   const { title, artist, album, durationMs, artworkUrl } = source ?? bop.recording;
-  return { musicApps: missingMusicApps(bop), details: { title, artist, album, durationMs, artworkUrl, isrc: bop.recording.isrc } };
+  return {
+    musicApps: missingMusicApps(bop),
+    details: { title, artist, album, durationMs, artworkUrl, isrc: bop.recording.isrc },
+  };
 }
 
 export function bopStore(deps: BopStoreDeps): BopStore {
@@ -173,7 +176,13 @@ export function bopStore(deps: BopStoreDeps): BopStore {
       }
       if (outcome === "queued") continue;
       try {
-        await settle(id, name, [], outcome === "failed" ? checkedAt(true) : null, outcome === "answered" ? followersOf(name) : []);
+        await settle(
+          id,
+          name,
+          [],
+          outcome === "failed" ? checkedAt(true) : null,
+          outcome === "answered" ? followersOf(name) : [],
+        );
       } catch (error) {
         // The other finders are still queued; this one's wait runs out with the lock.
         deps.log({ event: "line_settle_failed", finder: name, id, error: describe(error) });
@@ -181,7 +190,13 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     }
   }
 
-  async function settle(id: string, finder: string, links: readonly MusicAppLink[], checkedAtMost: number | null, followers: readonly QueuedFinder[]): Promise<void> {
+  async function settle(
+    id: string,
+    finder: string,
+    links: readonly MusicAppLink[],
+    checkedAtMost: number | null,
+    followers: readonly QueuedFinder[],
+  ): Promise<void> {
     const settled = await object(id).queuedAnswered(finder, links, checkedAtMost, followers.map(plan));
     if (settled === null) return;
     if (links.length > 0) await index.add(id, settled.bop.links, []);
@@ -201,7 +216,10 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     async open(id) {
       const stored = await object(id).read();
       if (stored === null) return null;
-      return { bop: withSearchLinks(stored.recording, stored.links), looking: lookRunning(stored.lookUntil, deps.now()) };
+      return {
+        bop: withSearchLinks(stored.recording, stored.links),
+        looking: lookRunning(stored.lookUntil, deps.now()),
+      };
     },
 
     connect(id, request, listener) {
@@ -216,7 +234,10 @@ export function bopStore(deps: BopStoreDeps): BopStore {
     },
 
     isDue(bop) {
-      return missingMusicApps(bop).some((musicApp) => covered.has(musicApp)) && deps.now() - bop.recording.checkedAt >= RECHECK_AFTER_MS;
+      return (
+        missingMusicApps(bop).some((musicApp) => covered.has(musicApp)) &&
+        deps.now() - bop.recording.checkedAt >= RECHECK_AFTER_MS
+      );
     },
 
     recheckAsk,
@@ -231,8 +252,18 @@ export function bopStore(deps: BopStoreDeps): BopStore {
       const isrcs = look.isrcs ?? (details.isrc === null ? [] : [details.isrc]);
       const fresh = newShareId();
       const id = isrcs.length === 0 ? fresh : await index.claimIsrcs(isrcs, fresh);
-      const recording: Recording = { id, ...details, isrc: isrcs[0] ?? null, createdAt: now, checkedAt: checkedAt(look.failed, now) };
-      const { bop, joined, started } = await object(id).record(recording, links, { ...lookLock(now), forMusicApps: [...covered], dueIfCheckedBy: now - RECHECK_AFTER_MS });
+      const recording: Recording = {
+        id,
+        ...details,
+        isrc: isrcs[0] ?? null,
+        createdAt: now,
+        checkedAt: checkedAt(look.failed, now),
+      };
+      const { bop, joined, started } = await object(id).record(recording, links, {
+        ...lookLock(now),
+        forMusicApps: [...covered],
+        dueIfCheckedBy: now - RECHECK_AFTER_MS,
+      });
       await index.add(id, bop.links, look.pastedLinks);
       return { bop: withSearchLinks(bop.recording, bop.links), joined, startedLook: started };
     },
@@ -248,12 +279,23 @@ export function bopStore(deps: BopStoreDeps): BopStore {
       const details = bopDetails(ask.details, look.details);
       // The ISRC is only ever filled in, and is left empty when another bop already holds it.
       let isrc = recording.isrc;
-      if (isrc === null && details.isrc !== null && (await index.claimIsrcs([details.isrc], recording.id)) === recording.id) isrc = details.isrc;
+      if (
+        isrc === null &&
+        details.isrc !== null &&
+        (await index.claimIsrcs([details.isrc], recording.id)) === recording.id
+      )
+        isrc = details.isrc;
       const links = [...realLinksByMusicApp(look.links).values()];
-      const first = queued.filter((finder) => finder.queued.follows === undefined && finder.canRun({ ...details, isrc }));
+      const first = queued.filter(
+        (finder) => finder.queued.follows === undefined && finder.canRun({ ...details, isrc }),
+      );
       const now = deps.now();
       const queue = first.length === 0 ? null : { until: now + QUEUED_WAIT_MS, finders: first.map(plan) };
-      const finished = await object(recording.id).finishLook({ ...details, isrc, checkedAt: checkedAt(look.failed, now) }, links, queue);
+      const finished = await object(recording.id).finishLook(
+        { ...details, isrc, checkedAt: checkedAt(look.failed, now) },
+        links,
+        queue,
+      );
       if (finished === null) return null;
       await index.add(recording.id, finished.bop.links, []);
       await enqueue(recording.id, finished.bop.recording, finished.queued);
@@ -297,7 +339,9 @@ type BopDetails = Omit<Recording, "id" | "createdAt" | "checkedAt">;
  * found title; a join keeps the bop's own details.
  */
 function bopDetails(source: TrackMeta, found: FoundDetails): BopDetails {
-  const kept: TrackMeta = source.notKept ? { title: found.title ?? "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: source.isrc } : source;
+  const kept: TrackMeta = source.notKept
+    ? { title: found.title ?? "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: source.isrc }
+    : source;
   return {
     isrc: kept.isrc ?? found.isrc ?? null,
     title: kept.title,
@@ -313,7 +357,8 @@ function safeArtwork(url: string | null): string | null {
 }
 
 /** Of the ISRCs in the JSON list `?1`, the bop of the first that has one. */
-const FIRST_OWNER = "bop_by_isrc.bop_id AS bop_id FROM json_each(?1) AS listed JOIN bop_by_isrc ON bop_by_isrc.isrc = listed.value ORDER BY listed.key LIMIT 1";
+const FIRST_OWNER =
+  "bop_by_isrc.bop_id AS bop_id FROM json_each(?1) AS listed JOIN bop_by_isrc ON bop_by_isrc.isrc = listed.value ORDER BY listed.key LIMIT 1";
 
 /**
  * The ISRC row is what makes two pastes of one song one bop; the track and pasted-link rows are
@@ -322,11 +367,17 @@ const FIRST_OWNER = "bop_by_isrc.bop_id AS bop_id FROM json_each(?1) AS listed J
  */
 function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void) {
   const idBy = async (sql: string, ...args: string[]): Promise<string | null> =>
-    (await db.prepare(sql).bind(...args).first<{ bop_id: string }>())?.bop_id ?? null;
+    (
+      await db
+        .prepare(sql)
+        .bind(...args)
+        .first<{ bop_id: string }>()
+    )?.bop_id ?? null;
 
   return {
     idByIsrcs: (isrcs: readonly string[]) => idBy(`SELECT ${FIRST_OWNER}`, JSON.stringify(isrcs)),
-    idByTrack: (musicApp: MusicAppId, trackId: string) => idBy("SELECT bop_id FROM bop_by_track WHERE music_app = ? AND track_id = ?", musicApp, trackId),
+    idByTrack: (musicApp: MusicAppId, trackId: string) =>
+      idBy("SELECT bop_id FROM bop_by_track WHERE music_app = ? AND track_id = ?", musicApp, trackId),
     idByPastedLink: (link: string) => idBy("SELECT bop_id FROM bop_by_pasted_link WHERE link = ?", link),
 
     /**
@@ -338,7 +389,9 @@ function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void)
       const list = JSON.stringify(isrcs);
       const [, owner] = await db.batch<{ bop_id: string }>([
         db
-          .prepare(`INSERT INTO bop_by_isrc (isrc, bop_id) SELECT value, COALESCE((SELECT ${FIRST_OWNER}), ?2) FROM json_each(?1) WHERE true ON CONFLICT (isrc) DO NOTHING`)
+          .prepare(
+            `INSERT INTO bop_by_isrc (isrc, bop_id) SELECT value, COALESCE((SELECT ${FIRST_OWNER}), ?2) FROM json_each(?1) WHERE true ON CONFLICT (isrc) DO NOTHING`,
+          )
           .bind(list, id),
         db.prepare(`SELECT ${FIRST_OWNER}`).bind(list),
       ]);
@@ -350,9 +403,17 @@ function bopIndex(db: D1Database, log: (entry: Record<string, unknown>) => void)
       const statements = [
         ...links
           .filter((link) => isRealMatch(link.match) && link.trackId !== null)
-          .map((link) => db.prepare("INSERT INTO bop_by_track (music_app, track_id, bop_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(link.musicApp, link.trackId, id)),
+          .map((link) =>
+            db
+              .prepare("INSERT INTO bop_by_track (music_app, track_id, bop_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
+              .bind(link.musicApp, link.trackId, id),
+          ),
         ...[...new Set(pastedLinks)].map((link) =>
-          db.prepare("INSERT INTO bop_by_pasted_link (link, bop_id) VALUES (?, ?) ON CONFLICT (link) DO UPDATE SET bop_id = excluded.bop_id").bind(link, id),
+          db
+            .prepare(
+              "INSERT INTO bop_by_pasted_link (link, bop_id) VALUES (?, ?) ON CONFLICT (link) DO UPDATE SET bop_id = excluded.bop_id",
+            )
+            .bind(link, id),
         ),
       ];
       if (statements.length === 0) return;

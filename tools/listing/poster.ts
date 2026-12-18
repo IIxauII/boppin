@@ -44,7 +44,15 @@ interface Screen {
 }
 
 /** What sets each image apart. The fourth is dark and without the record, so the strip ends on it. */
-const LAYOUTS: Record<Image, { headline: (texts: Texts) => string; dark: boolean; from: number | Record<App, number>; screen: (screen: Screen) => string }> = {
+const LAYOUTS: Record<
+  Image,
+  {
+    headline: (texts: Texts) => string;
+    dark: boolean;
+    from: number | Record<App, number>;
+    screen: (screen: Screen) => string;
+  }
+> = {
   share: {
     headline: (texts) => texts.listingShareHeadline,
     dark: false,
@@ -105,7 +113,19 @@ function windowPlace(high: number): WindowPlace {
  * A page that is one image, laid out for a viewport of `size` at a device pixel ratio of `scale`: Chromium's
  * screenshot of it is the image itself.
  */
-export function posterPage({ image, size, scale, language, ingredients }: { image: Image; size: Size; scale: number; language: Language; ingredients: Ingredients }): string {
+export function posterPage({
+  image,
+  size,
+  scale,
+  language,
+  ingredients,
+}: {
+  image: Image;
+  size: Size;
+  scale: number;
+  language: Language;
+  ingredients: Ingredients;
+}): string {
   const zoom = size.width / scale / WIDE;
   const high = (size.height / size.width) * WIDE;
   const layout = LAYOUTS[image];
@@ -145,7 +165,10 @@ function record(index: number, windowBottom: number, favicon: string): string {
   const centre = { x: step + WIDE / 2 - index * step, y: windowBottom + BAND + 160 };
   // The favicon's record has a radius of 26 in its 64 wide box.
   const box = (radius * 64) / 26;
-  return recordShapes(favicon).replace("<svg ", `<svg class="record" width="${box}" height="${box}" style="left:${centre.x - box / 2}px;top:${centre.y - box / 2}px" `);
+  return recordShapes(favicon).replace(
+    "<svg ",
+    `<svg class="record" width="${box}" height="${box}" style="left:${centre.x - box / 2}px;top:${centre.y - box / 2}px" `,
+  );
 }
 
 function window({ top, height, width }: WindowPlace, screen: string): string {

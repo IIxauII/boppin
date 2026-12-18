@@ -3,13 +3,62 @@
   "cases": [
     { "builds": ["ios", "android"], "then": [{ "comes": "opens" }], "shows": "slide 1" },
     { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }], "shows": "slide 2" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "Not now" }], "shows": "the first screen" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "a music app" }], "shows": "the first screen" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "the system ends boppin" }, { "comes": "opens" }], "shows": "slide 1" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "the system ends boppin" }, { "comes": "opens" }], "shows": "slide 2" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "the system ends boppin" }, { "comes": "opens" }, { "comes": "Not now" }], "shows": "the first screen" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "Not now" }, { "comes": "the system ends boppin" }, { "comes": "opens" }], "shows": "the first screen" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "the person closes boppin" }, { "comes": "opens" }], "shows": "the first screen" },
-    { "builds": ["ios", "android"], "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "the person closes boppin" }, { "comes": "opens" }], "shows": "the first screen" }
+    {
+      "builds": ["ios", "android"],
+      "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "Not now" }],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "a music app" }],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [{ "comes": "opens" }, { "comes": "the system ends boppin" }, { "comes": "opens" }],
+      "shows": "slide 1"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [{ "comes": "opens" }, { "comes": "Next" }, { "comes": "the system ends boppin" }, { "comes": "opens" }],
+      "shows": "slide 2"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [
+        { "comes": "opens" },
+        { "comes": "Next" },
+        { "comes": "the system ends boppin" },
+        { "comes": "opens" },
+        { "comes": "Not now" }
+      ],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [
+        { "comes": "opens" },
+        { "comes": "Next" },
+        { "comes": "Not now" },
+        { "comes": "the system ends boppin" },
+        { "comes": "opens" }
+      ],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [{ "comes": "opens" }, { "comes": "the person closes boppin" }, { "comes": "opens" }],
+      "shows": "the first screen"
+    },
+    {
+      "builds": ["ios", "android"],
+      "then": [
+        { "comes": "opens" },
+        { "comes": "Next" },
+        { "comes": "the person closes boppin" },
+        { "comes": "opens" }
+      ],
+      "shows": "the first screen"
+    }
   ]
 }

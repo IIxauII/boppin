@@ -7,7 +7,14 @@ import { type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
 import { describe, log } from "../lib/log";
-import { artistsMatch, canMatchFuzzily, isFuzzyMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
+import {
+  artistsMatch,
+  canMatchFuzzily,
+  isFuzzyMatch,
+  sameLiteralTitle,
+  titleForSearch,
+  titlesMatch,
+} from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
@@ -52,13 +59,16 @@ const BLOCKED = [403, 429];
 export async function readQqMusicSong(fetcher: Fetcher, mid: string): Promise<SongRead> {
   // The mid becomes part of the song's link.
   if (!isQqMusicMid(mid)) return { kind: "unusable", reason: "malformed mid" };
-  const data = JSON.stringify({ songinfo: { module: "music.pf_song_detail_svr", method: "get_song_detail_yqq", param: { song_mid: mid } } });
+  const data = JSON.stringify({
+    songinfo: { module: "music.pf_song_detail_svr", method: "get_song_detail_yqq", param: { song_mid: mid } },
+  });
   const answer = await askQqMusic(fetcher, `${DETAIL}?data=${encodeURIComponent(data)}`, "QQ Music");
   if (answer.kind !== "answered") return answer;
   const songinfo = field(answer.body, "songinfo");
   const songCode = field(songinfo, "code");
   if (songCode === NO_SUCH_SONG) return { kind: "missing" };
-  if (songCode !== 0) return typeof songCode === "number" ? { kind: "unusable", reason: `songinfo code ${songCode}` } : SHAPE_CHANGED;
+  if (songCode !== 0)
+    return typeof songCode === "number" ? { kind: "unusable", reason: `songinfo code ${songCode}` } : SHAPE_CHANGED;
   const song = toCandidate(field(field(songinfo, "data"), "track_info"), mid);
   return song === null ? SHAPE_CHANGED : { kind: "found", song };
 }
@@ -73,7 +83,8 @@ async function askQqMusic(fetcher: Fetcher, url: string, label: string): Promise
   if (answer.kind === "refused") return { kind: "unusable", reason: `blocked (${answer.status})` };
   if (answer.kind !== "answered") {
     // A 200 that isn't JSON is the answer's shape changing, not QQ Music failing to answer.
-    const unreadable = answer.kind === "failed" && answer.status !== null && answer.status >= 200 && answer.status < 300;
+    const unreadable =
+      answer.kind === "failed" && answer.status !== null && answer.status >= 200 && answer.status < 300;
     return unreadable ? SHAPE_CHANGED : { kind: "failed", reason: describe(answer.error) };
   }
   const code = field(answer.body, "code");
@@ -94,7 +105,11 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
+export async function findQqMusicLink(
+  fetcher: Fetcher,
+  details: TrackMeta,
+  log: (entry: Record<string, unknown>) => void,
+): Promise<MusicAppLink | null> {
   const key = `${details.artist} ${titleForSearch(details.title)}`.trim();
   const answer = await askQqMusic(fetcher, `${SEARCH}?key=${encodeURIComponent(key)}&format=json`, "QQ Music search");
   if (answer.kind === "failed") throw new Error(answer.reason);
@@ -111,12 +126,16 @@ export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, log:
     log({ event: "qqmusic_unusable_answer", call: "detail", mid: hit.mid, reason: whyNoSong(read) });
     return null;
   }
-  return isFuzzyMatch(details, read.song) ? { musicApp: "qqmusic", trackId: read.song.trackId, url: read.song.url, match: "fuzzy" } : null;
+  return isFuzzyMatch(details, read.song)
+    ? { musicApp: "qqmusic", trackId: read.song.trackId, url: read.song.url, match: "fuzzy" }
+    : null;
 }
 
 /** Only one hit is read, so "Song" must not read "Song (Remastered)" when both are hits. */
 function bestHit(details: TrackMeta, hits: readonly SearchHit[]): SearchHit | null {
-  const plausible = hits.filter((hit) => titlesMatch(details.title, hit.title) && artistsMatch(details.artist, hit.artist));
+  const plausible = hits.filter(
+    (hit) => titlesMatch(details.title, hit.title) && artistsMatch(details.artist, hit.artist),
+  );
   return plausible.find((hit) => sameLiteralTitle(details.title, hit.title)) ?? plausible[0] ?? null;
 }
 
@@ -148,7 +167,14 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
   const singers = field(track, "singer");
   const album = field(track, "album");
   const interval = field(track, "interval");
-  if (title === null || !Array.isArray(singers) || typeof album !== "object" || album === null || typeof interval !== "number") return null;
+  if (
+    title === null ||
+    !Array.isArray(singers) ||
+    typeof album !== "object" ||
+    album === null ||
+    typeof interval !== "number"
+  )
+    return null;
   const names = singers.map((singer) => text(field(singer, "name"))).filter((name) => name !== null);
   if (names.length === 0) return null;
   const albumMid = text(field(album, "mid"));

@@ -15,7 +15,8 @@ function deezer(routes: Record<string, Recorded | (() => Recorded)>) {
   return { fake, look: deezerLook(fake.fetch) };
 }
 
-const edited = (recording: string, changes: Record<string, unknown>) => JSON.stringify({ ...JSON.parse(recording), ...changes });
+const edited = (recording: string, changes: Record<string, unknown>) =>
+  JSON.stringify({ ...JSON.parse(recording), ...changes });
 
 const pasted = (url: string) => parseLink(url) as TrackRef & { musicApp: "deezer" };
 
@@ -30,14 +31,22 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
       isrc: "GBARL0600786",
     });
     expect(meta.artworkUrl).toMatch(/^https:\/\/cdn-images\.dzcdn\.net\/images\/cover\/.+1000x1000/);
-    expect(link).toEqual({ musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
+    expect(link).toEqual({
+      musicApp: "deezer",
+      trackId: "14408104",
+      url: "https://www.deezer.com/track/14408104",
+      match: "source",
+    });
     expect(fake.calls).toEqual(["https://api.deezer.com/track/14408104"]);
   });
 
   it("turns Deezer's 200-with-error body into a not-found message", async () => {
     const { look } = deezer({ "https://api.deezer.com/track/": { body: notFoundJson } });
     const track = pasted("https://www.deezer.com/track/99999999999999");
-    await expect(look.source(track)).rejects.toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "Deezer" } });
+    await expect(look.source(track)).rejects.toMatchObject({
+      code: "musicAppHasNoSong",
+      values: { musicApp: "Deezer" },
+    });
     await expect(look.source(track)).rejects.toBeInstanceOf(Refusal);
   });
 
@@ -76,15 +85,34 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
   it("finds the track, with a ref and a link to it", async () => {
     const { fake, look } = deezer({ "https://api.deezer.com/track/isrc:GBARL0600786": { body: isrcJson } });
     const { track, meta, link } = await look.isrc("GBARL0600786");
-    expect(track).toEqual({ kind: "track", musicApp: "deezer", id: "14408104", storefront: null, canonical: "https://www.deezer.com/track/14408104" });
-    expect(meta).toMatchObject({ title: "Never Gonna Give You Up", artist: "Rick Astley", durationMs: 211_000, isrc: "GBARL0600786" });
-    expect(link).toEqual({ musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "source" });
+    expect(track).toEqual({
+      kind: "track",
+      musicApp: "deezer",
+      id: "14408104",
+      storefront: null,
+      canonical: "https://www.deezer.com/track/14408104",
+    });
+    expect(meta).toMatchObject({
+      title: "Never Gonna Give You Up",
+      artist: "Rick Astley",
+      durationMs: 211_000,
+      isrc: "GBARL0600786",
+    });
+    expect(link).toEqual({
+      musicApp: "deezer",
+      trackId: "14408104",
+      url: "https://www.deezer.com/track/14408104",
+      match: "source",
+    });
     expect(fake.calls).toEqual(["https://api.deezer.com/track/isrc:GBARL0600786"]);
   });
 
   it("takes an ISRC hit that can't be played: the song is still the one pasted", async () => {
     const { look } = deezer({ "https://api.deezer.com/track/isrc:": { body: unreadableJson } });
-    expect(await look.isrc("GBARL9300135")).toMatchObject({ track: { id: "15646529" }, meta: { isrc: "GBARL9300135" } });
+    expect(await look.isrc("GBARL9300135")).toMatchObject({
+      track: { id: "15646529" },
+      meta: { isrc: "GBARL9300135" },
+    });
   });
 
   it("says it couldn't find a song for an ISRC Deezer doesn't have", async () => {
@@ -108,7 +136,14 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
 
 describe("Deezer look: the real link (recorded responses)", () => {
   // From Spotify: a few seconds longer than Deezer's original, and no ISRC.
-  const FROM_SPOTIFY: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
+  const FROM_SPOTIFY: TrackMeta = {
+    title: "Never Gonna Give You Up",
+    artist: "Rick Astley",
+    album: null,
+    durationMs: 214_000,
+    artworkUrl: null,
+    isrc: null,
+  };
   const ORIGINAL = "https://www.deezer.com/track/14408104";
   // The 1993 compilation recording: Deezer has it, but can't play it here.
   const UNPLAYABLE = "https://www.deezer.com/track/15646529";
@@ -116,15 +151,24 @@ describe("Deezer look: the real link (recorded responses)", () => {
   const SEARCH = "https://api.deezer.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&limit=15";
   const TWIN_LOOK = "https://api.deezer.com/track/14408104";
   const ORIGINAL_ISRC_LOOK = "https://api.deezer.com/track/isrc:GBARL0600786";
-  const withoutGermany = (recording: string) => edited(recording, { readable: true, available_countries: ["FR", "CA"] });
-  const searchHit = (id: number) => (JSON.parse(searchJson) as { data: Array<{ id: number }> }).data.find((track) => track.id === id);
+  const withoutGermany = (recording: string) =>
+    edited(recording, { readable: true, available_countries: ["FR", "CA"] });
+  const searchHit = (id: number) =>
+    (JSON.parse(searchJson) as { data: Array<{ id: number }> }).data.find((track) => track.id === id);
   const searchOf = (...hits: unknown[]) => JSON.stringify({ data: hits });
 
   it("takes a playable ISRC hit without searching", async () => {
     const { fake, look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: isrcJson } });
     expect(await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" })).toEqual({
       link: { musicApp: "deezer", trackId: "14408104", url: ORIGINAL, match: "isrc" },
-      details: { isrc: "GBARL0600786", title: "Never Gonna Give You Up", artist: "Rick Astley", album: "Reeling In The Decades", durationMs: 211_000, artworkUrl: expect.stringMatching(/^https:\/\/cdn-images\.dzcdn\.net\//) },
+      details: {
+        isrc: "GBARL0600786",
+        title: "Never Gonna Give You Up",
+        artist: "Rick Astley",
+        album: "Reeling In The Decades",
+        durationMs: 211_000,
+        artworkUrl: expect.stringMatching(/^https:\/\/cdn-images\.dzcdn\.net\//),
+      },
     });
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK]);
   });
@@ -137,14 +181,22 @@ describe("Deezer look: the real link (recorded responses)", () => {
   });
 
   it("falls through to the search when the ISRC hit's country list lacks Germany, though Deezer calls it readable", async () => {
-    const { fake, look } = deezer({ [ISRC_LOOK]: { body: withoutGermany(unreadableJson) }, "https://api.deezer.com/search": { body: searchJson }, [TWIN_LOOK]: { body: trackJson } });
+    const { fake, look } = deezer({
+      [ISRC_LOOK]: { body: withoutGermany(unreadableJson) },
+      "https://api.deezer.com/search": { body: searchJson },
+      [TWIN_LOOK]: { body: trackJson },
+    });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL9300135" });
     expect(found).toMatchObject({ link: { url: ORIGINAL, match: "fuzzy" }, details: { isrc: "GBARL0600786" } });
     expect(fake.calls).toEqual([ISRC_LOOK, SEARCH, TWIN_LOOK]);
   });
 
   it("prefers a twin found by the fuzzy rule to an ISRC hit that can't be played, once the twin's own country list has Germany", async () => {
-    const { fake, look } = deezer({ [ISRC_LOOK]: { body: unreadableJson }, "https://api.deezer.com/search": { body: searchJson }, [TWIN_LOOK]: { body: trackJson } });
+    const { fake, look } = deezer({
+      [ISRC_LOOK]: { body: unreadableJson },
+      "https://api.deezer.com/search": { body: searchJson },
+      [TWIN_LOOK]: { body: trackJson },
+    });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL9300135" });
     expect(found).toMatchObject({ link: { url: ORIGINAL, match: "fuzzy" }, details: { isrc: "GBARL0600786" } });
     expect(fake.calls).toEqual([ISRC_LOOK, SEARCH, TWIN_LOOK]);
@@ -152,19 +204,30 @@ describe("Deezer look: the real link (recorded responses)", () => {
 
   it("takes that twin even when the search calls it unreadable", async () => {
     const calledUnreadable = searchOf({ ...searchHit(14408104), readable: false });
-    const { look } = deezer({ [ISRC_LOOK]: { body: unreadableJson }, "https://api.deezer.com/search": { body: calledUnreadable }, [TWIN_LOOK]: { body: trackJson } });
+    const { look } = deezer({
+      [ISRC_LOOK]: { body: unreadableJson },
+      "https://api.deezer.com/search": { body: calledUnreadable },
+      [TWIN_LOOK]: { body: trackJson },
+    });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL9300135" });
     expect(found).toMatchObject({ link: { url: ORIGINAL, match: "fuzzy" } });
   });
 
   it("keeps an ISRC hit that can't be played when the twin's country list lacks Germany too", async () => {
-    const { look } = deezer({ [ISRC_LOOK]: { body: unreadableJson }, "https://api.deezer.com/search": { body: searchJson }, [TWIN_LOOK]: { body: withoutGermany(trackJson) } });
+    const { look } = deezer({
+      [ISRC_LOOK]: { body: unreadableJson },
+      "https://api.deezer.com/search": { body: searchJson },
+      [TWIN_LOOK]: { body: withoutGermany(trackJson) },
+    });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL9300135" });
     expect(found).toMatchObject({ link: { url: UNPLAYABLE, match: "isrc" }, details: { isrc: "GBARL9300135" } });
   });
 
   it("keeps an ISRC hit that can't be played as the exact match when the search only finds that same track", async () => {
-    const { fake, look } = deezer({ [ORIGINAL_ISRC_LOOK]: { body: withoutGermany(isrcJson) }, "https://api.deezer.com/search": { body: searchOf(searchHit(14408104)) } });
+    const { fake, look } = deezer({
+      [ORIGINAL_ISRC_LOOK]: { body: withoutGermany(isrcJson) },
+      "https://api.deezer.com/search": { body: searchOf(searchHit(14408104)) },
+    });
     const found = await look.findRealLink({ ...FROM_SPOTIFY, isrc: "GBARL0600786" });
     expect(found).toMatchObject({ link: { url: ORIGINAL, match: "isrc" } });
     expect(fake.calls).toEqual([ORIGINAL_ISRC_LOOK, SEARCH]);
@@ -188,7 +251,9 @@ describe("Deezer look: the real link (recorded responses)", () => {
       link: { musicApp: "deezer", trackId: "14408104", url: ORIGINAL, match: "fuzzy" },
       details: { isrc: "GBARL0600786", artist: "Rick Astley", durationMs: 211_000 },
     });
-    expect(fake.calls).toEqual(["https://api.deezer.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&limit=15"]);
+    expect(fake.calls).toEqual([
+      "https://api.deezer.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up&limit=15",
+    ]);
   });
 
   it("searches without the title's version notes", async () => {
@@ -198,7 +263,10 @@ describe("Deezer look: the real link (recorded responses)", () => {
   });
 
   it("finds nothing when neither the ISRC nor the fuzzy rule finds the song", async () => {
-    const { fake, look } = deezer({ "https://api.deezer.com/track/isrc:": { body: notFoundJson }, "https://api.deezer.com/search": { body: searchJson } });
+    const { fake, look } = deezer({
+      "https://api.deezer.com/track/isrc:": { body: notFoundJson },
+      "https://api.deezer.com/search": { body: searchJson },
+    });
     expect(await look.findRealLink({ ...FROM_SPOTIFY, durationMs: 100_000, isrc: "XX0000000000" })).toBeNull();
     expect(fake.calls).toHaveLength(2);
   });

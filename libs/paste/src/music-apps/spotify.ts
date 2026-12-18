@@ -6,9 +6,14 @@ const OTHER_PAGES = new Set(["album", "playlist", "artist", "episode", "show", "
 
 export const spotifyLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
-    if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://${host}/${segments.join("/")}` } : { kind: "no-path" };
+    if (SHORT_HOSTS.has(host))
+      return segments.length >= 1
+        ? { kind: "short", url: `https://${host}/${segments.join("/")}` }
+        : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
-    const rest = segments.filter((segment, index) => !(index < 2 && (/^intl-[a-z-]+$/i.test(segment) || segment === "embed")));
+    const rest = segments.filter(
+      (segment, index) => !(index < 2 && (/^intl-[a-z-]+$/i.test(segment) || segment === "embed")),
+    );
     const [type, id] = rest;
     if (type === "track" && id !== undefined && /^[0-9A-Za-z]{22}$/.test(id)) return { kind: "track", id };
     return type !== undefined && OTHER_PAGES.has(type) ? { kind: "other-page" } : { kind: "no-song" };
@@ -22,6 +27,9 @@ export const spotifyLinks: SourceMusicAppLinks = {
   // Its short links stay on its own hosts.
   shortLinks: {
     hops: /^(spotify\.link|spotify\.app\.link|open\.spotify\.com)$/,
-    page: { hosts: /^(spotify\.link|spotify\.app\.link)$/, trackUrl: /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[0-9A-Za-z]{22}/ },
+    page: {
+      hosts: /^(spotify\.link|spotify\.app\.link)$/,
+      trackUrl: /https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/[0-9A-Za-z]{22}/,
+    },
   },
 };

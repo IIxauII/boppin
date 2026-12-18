@@ -1,0 +1,32 @@
+// One file at the root for every Node folder: it belongs to no mise project, so a change to it runs every check.
+// The version is pinned exactly in package.json: below 1.0, any release may format differently.
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  // The HTML and CSS in template strings are what boppin.de serves: formatted, their whitespace changes.
+  "embeddedLanguageFormatting": "off",
+  "overrides": [
+    {
+      // A reader that only strips the comments fails on a trailing comma.
+      "files": ["**/*.jsonc"],
+      "options": { "trailingComma": "none" }
+    }
+  ],
+  "ignorePatterns": [
+    "ios/",
+    "android/",
+    // Written by a script or the Worker's tests, which would write them back.
+    "libs/texts/generated/",
+    "libs/*/answers/saved/",
+    "website/src/look.ts",
+    // What generate.mjs must write, to the character.
+    "libs/texts/test/fixtures/expected/",
+    // Recorded responses, kept as they came.
+    "worker/test/fixtures/",
+    // Served as they are.
+    "website/public/",
+    "pnpm-lock.yaml",
+    "mise.lock",
+    "**/*.md"
+  ]
+}

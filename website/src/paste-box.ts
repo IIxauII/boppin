@@ -17,7 +17,15 @@ function clearCross(): SafeHtml {
 }
 
 /** No `autofocus`: the script gives the box focus on the wide page alone, so a touch screen opens on the first screen whole. */
-export function pasteBox({ language, value, error }: { language: Language; value: string; error: string | null }): SafeHtml {
+export function pasteBox({
+  language,
+  value,
+  error,
+}: {
+  language: Language;
+  value: string;
+  error: string | null;
+}): SafeHtml {
   const texts = TEXTS[language];
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>
     <label class="sr-only" for="url">${texts.pasteBoxLabel}</label>
@@ -33,7 +41,12 @@ export function pasteBox({ language, value, error }: { language: Language; value
 /** For the `<body>`'s data attributes, which the Paste box's script reads its texts from. */
 export function pasteBoxData(language: Language): Record<string, string> {
   const texts = TEXTS[language];
-  return { bopping: texts.pasteBoxBopping, "taking-a-while": texts.takingAWhile, "give-up": texts.musicAppNotAnswering, "try-again": texts.tryAgain };
+  return {
+    bopping: texts.pasteBoxBopping,
+    "taking-a-while": texts.takingAWhile,
+    "give-up": texts.musicAppNotAnswering,
+    "try-again": texts.tryAgain,
+  };
 }
 
 /**

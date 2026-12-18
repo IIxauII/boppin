@@ -1,7 +1,17 @@
 // The endpoints the boppin apps call, each versioned on its own (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
 import { countryOrder, musicAppName, MUSIC_APPS_SHOWN, type Country, type MusicAppId } from "@boppin/catalog";
 import { bopPagePath, isRealMatch, SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { notALink, readPasteBox, Refusal, refused, SUGGEST_MIN_CHARS, type PasteInstead, type RefusalCode, type SongRow, type SourceMusicAppId } from "@boppin/paste";
+import {
+  notALink,
+  readPasteBox,
+  Refusal,
+  refused,
+  SUGGEST_MIN_CHARS,
+  type PasteInstead,
+  type RefusalCode,
+  type SongRow,
+  type SourceMusicAppId,
+} from "@boppin/paste";
 import { inReaderOrder, readerCountry } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { readSmall } from "./lib/http";
@@ -85,13 +95,20 @@ const PRIVATE = { "Cache-Control": "private, no-store" };
 
 const named = <Id extends MusicAppId>(ids: readonly Id[]) => ids.map((id) => ({ id, name: musicAppName(id) }));
 
-export function refusalAnswer(refusal: Refusal, sourceMusicApps: readonly { id: SourceMusicAppId }[], init: { status?: number; headers?: Record<string, string> } = {}): Response {
+export function refusalAnswer(
+  refusal: Refusal,
+  sourceMusicApps: readonly { id: SourceMusicAppId }[],
+  init: { status?: number; headers?: Record<string, string> } = {},
+): Response {
   const answer: RefusalAnswer = {
     refusal: {
       code: refusal.code,
       values: refusal.values,
       canRetry: refusal.tryAgain,
-      pasteInstead: refusal.pasteInstead === null ? null : { kind: refusal.pasteInstead, musicApps: named(sourceMusicApps.map(({ id }) => id)) },
+      pasteInstead:
+        refusal.pasteInstead === null
+          ? null
+          : { kind: refusal.pasteInstead, musicApps: named(sourceMusicApps.map(({ id }) => id)) },
     },
   };
   return Response.json(answer, { status: init.status ?? refusal.status, headers: { ...init.headers, ...PRIVATE } });
@@ -106,7 +123,8 @@ function musicApps(country: Country | null): MusicAppsAnswer {
 async function suggestions(request: Request, { url, suggest }: AppCall): Promise<SuggestionsAnswer> {
   const read = readPasteBox(await bodyText(request), url.hostname);
   if (read.kind !== "words") return { kind: read.kind, songs: [] };
-  if ([...read.text].length < SUGGEST_MIN_CHARS) throw refused("songSearchShort", { letters: String(SUGGEST_MIN_CHARS) });
+  if ([...read.text].length < SUGGEST_MIN_CHARS)
+    throw refused("songSearchShort", { letters: String(SUGGEST_MIN_CHARS) });
   const songs = await suggest(read.text);
   if (typeof songs === "string") throw refused(songs === "limit" ? "songSearchLimit" : "songSearchDown");
   return { kind: "words", songs };
@@ -120,7 +138,9 @@ async function bodyText(request: Request): Promise<string> {
   const body = await readSmall(request.body, MAX_BODY_BYTES);
   try {
     const parsed: unknown = JSON.parse(body ?? "");
-    return typeof parsed === "object" && parsed !== null && "text" in parsed && typeof parsed.text === "string" ? parsed.text : "";
+    return typeof parsed === "object" && parsed !== null && "text" in parsed && typeof parsed.text === "string"
+      ? parsed.text
+      : "";
   } catch {
     return "";
   }
@@ -139,7 +159,12 @@ function bopAnswer(bop: Bop, looking: boolean, origin: string, country: Country 
       album: recording.album,
       cover: recording.artworkUrl,
       shown: MUSIC_APPS_SHOWN,
-      musicApps: [...shown, ...more].map((link) => ({ id: link.musicApp, name: musicAppName(link.musicApp), url: link.url, real: isRealMatch(link.match) })),
+      musicApps: [...shown, ...more].map((link) => ({
+        id: link.musicApp,
+        name: musicAppName(link.musicApp),
+        url: link.url,
+        real: isRealMatch(link.match),
+      })),
     },
     looking,
   };
@@ -165,21 +190,38 @@ async function pastedText(request: Request): Promise<string> {
 async function makeBop(request: Request, { url, bops }: AppCall): Promise<Response> {
   const pasted = await bops.paste(await pastedText(request), url.hostname, notALink());
   if (pasted instanceof Refusal) throw pasted;
-  return Response.json(bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request)), { headers: { ...PRIVATE, ...pasted.headers } });
+  return Response.json(bopAnswer(pasted.bop, await pasted.looking(), url.origin, readerCountry(request)), {
+    headers: { ...PRIVATE, ...pasted.headers },
+  });
 }
 
 const READ = ["GET", "HEAD"];
 
 const ENDPOINTS: ReadonlyMap<string, Endpoint> = new Map<string, Endpoint>([
-  ["/api/v1/music-apps", { methods: READ, answer: async (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }) }],
+  [
+    "/api/v1/music-apps",
+    {
+      methods: READ,
+      answer: async (request) => Response.json(musicApps(readerCountry(request)), { headers: PRIVATE }),
+    },
+  ],
   ["/api/v1/bops", { methods: ["POST"], answer: makeBop }],
-  ["/api/v1/suggestions", { methods: ["POST"], answer: async (request, call) => Response.json(await suggestions(request, call), { headers: PRIVATE }) }],
+  [
+    "/api/v1/suggestions",
+    {
+      methods: ["POST"],
+      answer: async (request, call) => Response.json(await suggestions(request, call), { headers: PRIVATE }),
+    },
+  ],
 ]);
 
 const BOP_ENDPOINTS: readonly (readonly [RegExp, (id: string) => Endpoint])[] = [
   // GET alone: a read can start a re-check, which a HEAD from a link checker shouldn't.
   [/^\/api\/v1\/bops\/([^/]+)$/, (id) => ({ methods: ["GET"], answer: (request, call) => readBop(request, call, id) })],
-  [/^\/api\/v1\/bops\/([^/]+)\/live$/, (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) })],
+  [
+    /^\/api\/v1\/bops\/([^/]+)\/live$/,
+    (id) => ({ methods: ["GET"], answer: (request, { parts }) => bopLive(request, parts, id) }),
+  ],
 ];
 
 /** Opens the bop as its page does, so a Claimed link starts the same re-check boppin.de would. */
@@ -204,7 +246,10 @@ async function bopLive(request: Request, parts: AppParts, id: string): Promise<R
   const noSuchBop = () => refusalAnswer(refused("noSuchBop"), parts.sourceMusicApps);
   if (!SHARE_ID_PATTERN.test(id)) return noSuchBop();
   if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-    return refusalAnswer(refused("noSuchEndpoint"), parts.sourceMusicApps, { status: 426, headers: { Upgrade: "websocket" } });
+    return refusalAnswer(refused("noSuchEndpoint"), parts.sourceMusicApps, {
+      status: 426,
+      headers: { Upgrade: "websocket" },
+    });
   }
   const response = await parts.store.connect(id, request, "boppinApp");
   // The bop's object answers a missing bop 404 before it looks at the upgrade.
@@ -220,7 +265,12 @@ const ENDPOINT_VERSION = /^\/api\/v\d+\/[^/]+/;
 export async function appEndpoint(
   request: Request,
   pathname: string,
-  { endedVersions, ctx, parts, suggest }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts; suggest: SongSuggest },
+  {
+    endedVersions,
+    ctx,
+    parts,
+    suggest,
+  }: { endedVersions: ReadonlySet<string>; ctx: ExecutionContext; parts: AppParts; suggest: SongSuggest },
 ): Promise<Response> {
   const { sourceMusicApps } = parts;
   const version = ENDPOINT_VERSION.exec(pathname)?.[0];
@@ -228,10 +278,18 @@ export async function appEndpoint(
   const endpoint = endpointAt(pathname);
   if (endpoint === null) return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps);
   if (!endpoint.methods.includes(request.method)) {
-    return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, { status: 405, headers: { Allow: endpoint.methods.join(", ") } });
+    return refusalAnswer(refused("noSuchEndpoint"), sourceMusicApps, {
+      status: 405,
+      headers: { Allow: endpoint.methods.join(", ") },
+    });
   }
   try {
-    return await endpoint.answer(request, { url: new URL(request.url), bops: pasteAndOpen(parts, ctx), parts, suggest });
+    return await endpoint.answer(request, {
+      url: new URL(request.url),
+      bops: pasteAndOpen(parts, ctx),
+      parts,
+      suggest,
+    });
   } catch (error) {
     if (error instanceof Refusal) return refusalAnswer(error, sourceMusicApps);
     throw error;

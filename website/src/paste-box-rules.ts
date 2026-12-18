@@ -52,7 +52,12 @@ export function pasteBoxRules(inputs: RuleInputs): PasteBoxRules {
   return rules;
 }
 
-const INPUTS: RuleInputs = { minLetters: SUGGEST_MIN_CHARS, longest: LONGEST_PASTE, link: LINK_PATTERN, isrc: ISRC_PATTERN };
+const INPUTS: RuleInputs = {
+  minLetters: SUGGEST_MIN_CHARS,
+  longest: LONGEST_PASTE,
+  link: LINK_PATTERN,
+  isrc: ISRC_PATTERN,
+};
 
 export const PASTE_BOX_RULES = pasteBoxRules(INPUTS);
 

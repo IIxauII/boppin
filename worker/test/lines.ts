@@ -17,7 +17,14 @@ export async function linesWaiting(): Promise<boolean> {
   const named = queuedFinders(allFinders()).map((finder) => env.LINES.idFromName(finder.name));
   const ids = new Map([...named, ...(await listDurableObjectIds(env.LINES))].map((id) => [id.toString(), id]));
   const waiting = await Promise.all(
-    [...ids.values()].map((id) => runInDurableObject(env.LINES.get(id), async (_, state) => state.storage.sql.exec("SELECT 1 FROM waiting").toArray().length > 0 || (await state.storage.getAlarm()) !== null)),
+    [...ids.values()].map((id) =>
+      runInDurableObject(
+        env.LINES.get(id),
+        async (_, state) =>
+          state.storage.sql.exec("SELECT 1 FROM waiting").toArray().length > 0 ||
+          (await state.storage.getAlarm()) !== null,
+      ),
+    ),
   );
   return waiting.includes(true);
 }
@@ -65,7 +72,12 @@ function allFinders(): AnyFinder[] {
 export function linesBase(env: object): LineBase {
   return {
     log,
-    fetcher: (url) => musicBrainzFetch(url) ?? qqMusicFetch(url) ?? bandcampFetch(url) ?? youTubeFetch(url) ?? Promise.reject(new Error(`unexpected request in a line: ${url}`)),
+    fetcher: (url) =>
+      musicBrainzFetch(url) ??
+      qqMusicFetch(url) ??
+      bandcampFetch(url) ??
+      youTubeFetch(url) ??
+      Promise.reject(new Error(`unexpected request in a line: ${url}`)),
     allFinders: allFinders(),
     allIsrcSources: [...ISRC_SOURCES, ...addedSources],
     secrets: { ...secretsFor(env, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
@@ -133,7 +145,15 @@ export function addQueuedIsrcSource(name: string, line: string, inLine: QueuedIs
 
 /** A queued ISRC source in no list. It finds no ISRC for a paste; only the line's `askFirst` calls `inLine`. */
 export function fakeQueuedIsrcSource(name: string, line: string, inLine: QueuedIsrcSource["inLine"]): QueuedIsrcSource {
-  return { name, kind: "by-name", wait: "queued", line, secrets: [], inLine, find: async () => ({ isrcs: [], links: [], details: {} }) };
+  return {
+    name,
+    kind: "by-name",
+    wait: "queued",
+    line,
+    secrets: [],
+    inLine,
+    find: async () => ({ isrcs: [], links: [], details: {} }),
+  };
 }
 
 /** Lets the last test's calls finish first: a call still out would answer into this test's lines. */

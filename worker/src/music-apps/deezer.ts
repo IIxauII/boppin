@@ -20,8 +20,15 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       const song = (await getByIsrc(fetcher, isrc))?.song ?? null;
       if (song === null) throw refused("isrcNotFound", { isrc });
       // The ID becomes part of a link and a database key, so a malformed answer is Deezer's failure, not a miss.
-      if (!/^\d+$/.test(song.trackId)) throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
-      const track: TrackOf<"deezer"> = { kind: "track", musicApp: "deezer", id: song.trackId, storefront: null, canonical: deezerLinks.canonical(song.trackId) };
+      if (!/^\d+$/.test(song.trackId))
+        throw new Error(`Deezer answered ISRC ${isrc} with track ID ${JSON.stringify(song.trackId)}`);
+      const track: TrackOf<"deezer"> = {
+        kind: "track",
+        musicApp: "deezer",
+        id: song.trackId,
+        storefront: null,
+        canonical: deezerLinks.canonical(song.trackId),
+      };
       // The ISRC answer is the whole track, so the paste needs no second call to Deezer.
       return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.trackId) };
     },
@@ -39,9 +46,13 @@ export function deezerLook(fetcher: Fetcher): DeezerLook {
       }
       if (hit === null && canMatchFuzzily(details)) {
         const unplayable = exact?.song.trackId;
-        const best = pickBestMatch(details, (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable));
+        const best = pickBestMatch(
+          details,
+          (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable),
+        );
         // An exact but unplayable ISRC hit loses only to a playable twin of the same recording. A search hit has no country list, so the twin's own track answer is read.
-        if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true)) hit = { candidate: best, match: "fuzzy" };
+        if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true))
+          hit = { candidate: best, match: "fuzzy" };
       }
       if (hit === null && exact !== null) hit = { candidate: exact.song, match: "isrc" };
       const link = hit === null ? null : asLink("deezer", hit.candidate, hit.match);
@@ -62,7 +73,14 @@ export interface DeezerLook {
 
 /** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */
 function sourceLink(song: Candidate, id: string): MusicAppLink {
-  return asLink("deezer", song, "source") ?? { musicApp: "deezer", trackId: id, url: deezerLinks.canonical(id), match: "source" };
+  return (
+    asLink("deezer", song, "source") ?? {
+      musicApp: "deezer",
+      trackId: id,
+      url: deezerLinks.canonical(id),
+      match: "source",
+    }
+  );
 }
 
 const API = "https://api.deezer.com";
@@ -93,7 +111,11 @@ export function deezerGate(sharedCache: () => Cache | null): DeezerGate {
  * paste, a finder, an ISRC source, a line's call or a song search. It only watches and never holds
  * a call back. It hands the request on before its first await, as a line's fetcher must (`LineBase`).
  */
-export function watchDeezer(fetcher: Fetcher, gate: DeezerGate, deps: { now(): number; log(entry: Record<string, unknown>): void }): Fetcher {
+export function watchDeezer(
+  fetcher: Fetcher,
+  gate: DeezerGate,
+  deps: { now(): number; log(entry: Record<string, unknown>): void },
+): Fetcher {
   return async (url, init) => {
     const response = await fetcher(url, init);
     if (!url.startsWith(`${API}/`)) return response;
@@ -208,7 +230,10 @@ async function trackAt(fetcher: Fetcher, path: string): Promise<TrackAnswer | nu
   const body = await call(fetcher, path);
   if (isError(body)) return null;
   const track = body as DeezerTrack;
-  return { song: toCandidate(track), playable: Array.isArray(track.available_countries) && track.available_countries.includes(READERS_COUNTRY) };
+  return {
+    song: toCandidate(track),
+    playable: Array.isArray(track.available_countries) && track.available_countries.includes(READERS_COUNTRY),
+  };
 }
 
 async function search(fetcher: Fetcher, artist: string, title: string): Promise<Candidate[]> {
@@ -240,7 +265,14 @@ export async function searchSongs(fetcher: Fetcher, words: string, limit: number
     .filter((track) => /^\d+$/.test(String(track.id)))
     .map((track) => {
       const { isrc, title, artist, album } = toCandidate(track);
-      return { link: deezerLinks.canonical(String(track.id)), isrc, title, artist, album, cover: track.album?.cover_medium ?? null };
+      return {
+        link: deezerLinks.canonical(String(track.id)),
+        isrc,
+        title,
+        artist,
+        album,
+        cover: track.album?.cover_medium ?? null,
+      };
     });
 }
 

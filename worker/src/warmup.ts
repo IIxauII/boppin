@@ -58,14 +58,24 @@ export function warmUp(): boolean {
         '[{"title":"Warm Up","subtitleLinks":[{"title":"A"}],"contentDescriptor":{"kind":"song","identifiers":{"storeAdamID":"1"},"url":"https://music.apple.com/de/album/x/1?i=1"}}]}]}}]}</script>',
     );
     const bop: Bop = {
-      recording: { id: "00000000", isrc: null, title: SAMPLE.title, artist: SAMPLE.artist, album: SAMPLE.album, durationMs: 1, artworkUrl: SAMPLE.artworkUrl, createdAt: 0, checkedAt: 0 },
-      links: [
-        { musicApp: "deezer", trackId: "1", url: SAMPLE.url, match: "source" },
-        searchLink("tidal", SAMPLE),
-      ],
+      recording: {
+        id: "00000000",
+        isrc: null,
+        title: SAMPLE.title,
+        artist: SAMPLE.artist,
+        album: SAMPLE.album,
+        durationMs: 1,
+        artworkUrl: SAMPLE.artworkUrl,
+        createdAt: 0,
+        checkedAt: 0,
+      },
+      links: [{ musicApp: "deezer", trackId: "1", url: SAMPLE.url, match: "source" }, searchLink("tidal", SAMPLE)],
     };
     const landing = new URL("https://boppin.de/");
-    renderPage(landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })), "warm");
+    renderPage(
+      landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })),
+      "warm",
+    );
     // A paste lands on its bop page as the Maker, so that is the page a first paste waits for.
     const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
     const request = new Request(url);

@@ -28,7 +28,14 @@ function isolate(routes: Record<string, Recorded | (() => Recorded)>, options: {
   const gate = deezerGate(() => options.cache ?? null);
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
-  return { clock, now, gate, logged, calls: fake.calls, fetch: watchDeezer(fake.fetch, gate, { now, log: (entry) => void logged.push(entry) }) };
+  return {
+    clock,
+    now,
+    gate,
+    logged,
+    calls: fake.calls,
+    fetch: watchDeezer(fake.fetch, gate, { now, log: (entry) => void logged.push(entry) }),
+  };
 }
 
 const throttled = (gate: DeezerGate, now: () => number) => gate.throttled(now());

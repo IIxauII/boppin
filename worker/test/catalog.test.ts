@@ -19,7 +19,22 @@ describe.each(CATALOG.map((musicApp) => [musicApp.id, musicApp] as const))("the 
   it("keeps a real link on each of its link hosts", () => {
     for (const link of exampleLinks(musicApp)) {
       expect(onMusicAppHost(link), link.url).toBe(true);
-      expect(asLink(id, { trackId: "1", url: link.url, title: "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: null }, "isrc")?.url).toBe(link.url);
+      expect(
+        asLink(
+          id,
+          {
+            trackId: "1",
+            url: link.url,
+            title: "",
+            artist: "",
+            album: null,
+            durationMs: null,
+            artworkUrl: null,
+            isrc: null,
+          },
+          "isrc",
+        )?.url,
+      ).toBe(link.url);
     }
   });
 });
@@ -29,7 +44,9 @@ describe("the catalog", () => {
   // without one, or with no entry at all, would lose every link found for it, without a word.
   it("gives every music app a finder or MusicBrainz finds links for at least one real-link host", () => {
     const musicApps = new Set([...coveredMusicApps(FINDERS), ...MUSICBRAINZ_LINK_MUSIC_APPS]);
-    const withoutHosts = [...musicApps].filter((musicApp) => (CATALOG.find((entry) => entry.id === musicApp)?.linkHosts ?? []).length === 0);
+    const withoutHosts = [...musicApps].filter(
+      (musicApp) => (CATALOG.find((entry) => entry.id === musicApp)?.linkHosts ?? []).length === 0,
+    );
     expect(withoutHosts).toEqual([]);
   });
 });

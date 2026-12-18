@@ -1,10 +1,44 @@
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { MEASURES, RULES } from "../src/look";
-import { APPLE_BUTTON, appleState, appleTurnsReal, expect, held, installClock, runClockTo, stopClock, test } from "./pages";
+import {
+  APPLE_BUTTON,
+  appleState,
+  appleTurnsReal,
+  expect,
+  held,
+  installClock,
+  runClockTo,
+  stopClock,
+  test,
+} from "./pages";
 
-const order = (page: Page) => page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
-const buttonStyles = (page: Page) => page.locator("a.music-app").evaluateAll((all) => new Set(all.map((a) => { const s = getComputedStyle(a); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor, s.color, s.opacity, s.fontWeight, a.getBoundingClientRect().height].join("|"); })).size);
-const boxes = (page: Page) => page.locator("a.music-app").evaluateAll((all) => all.map((a) => { const r = a.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }));
+const order = (page: Page) =>
+  page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
+const buttonStyles = (page: Page) =>
+  page.locator("a.music-app").evaluateAll(
+    (all) =>
+      new Set(
+        all.map((a) => {
+          const s = getComputedStyle(a);
+          return [
+            s.borderTopStyle,
+            s.borderTopWidth,
+            s.borderTopColor,
+            s.color,
+            s.opacity,
+            s.fontWeight,
+            a.getBoundingClientRect().height,
+          ].join("|");
+        }),
+      ).size,
+  );
+const boxes = (page: Page) =>
+  page.locator("a.music-app").evaluateAll((all) =>
+    all.map((a) => {
+      const r = a.getBoundingClientRect();
+      return [r.x, r.y, r.width, r.height].map(Math.round).join(",");
+    }),
+  );
 /** Records every change to the page outside Apple's button, from now on. */
 const watchOutsideApple = (page: Page) =>
   page.evaluate(async (button) => {
@@ -14,7 +48,8 @@ const watchOutsideApple = (page: Page) =>
     new MutationObserver((records) => {
       for (const record of records) {
         const element = record.target instanceof Element ? record.target : record.target.parentElement;
-        if (!element?.closest(button)) window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
+        if (!element?.closest(button))
+          window.changedOutsideApple.push(`${record.type} on ${element?.tagName}.${element?.className}`);
       }
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   }, APPLE_BUTTON);
@@ -29,7 +64,9 @@ const holdAppleFadeHalfway = (page: Page) =>
       new MutationObserver((_, observer) => {
         if (apple.classList.contains("is-search")) return;
         observer.disconnect();
-        window.fades = apple.getAnimations({ subtree: true }).filter((fade) => fade instanceof CSSTransition && fade.transitionProperty === "opacity");
+        window.fades = apple
+          .getAnimations({ subtree: true })
+          .filter((fade) => fade instanceof CSSTransition && fade.transitionProperty === "opacity");
         for (const fade of window.fades) {
           fade.pause();
           fade.currentTime = Number(fade.effect!.getComputedTiming().duration) / 2;
@@ -42,7 +79,12 @@ const holdAppleFadeHalfway = (page: Page) =>
 const letAppleFadeEnd = (page: Page) =>
   page.evaluate(async (button) => {
     for (const fade of window.fades) fade.play();
-    await Promise.all(document.querySelector(button)!.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    await Promise.all(
+      document
+        .querySelector(button)!
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
   }, APPLE_BUTTON);
 
 test("the look finds Apple Music's link while the page is open", async ({ openBopPage, site }) => {
@@ -91,7 +133,9 @@ test("the look finds Apple Music's link while the page is open", async ({ openBo
     await expect.poll(() => seen.closedByPage).toBe(true);
   });
   await test.step("one socket, no fetch, no errors", async () => {
-    expect.soft({ sockets: seen.sockets, linkFetches: seen.linkFetches, problems }).toEqual({ sockets: 1, linkFetches: 0, problems: [] });
+    expect
+      .soft({ sockets: seen.sockets, linkFetches: seen.linkFetches, problems })
+      .toEqual({ sockets: 1, linkFetches: 0, problems: [] });
   });
 });
 
@@ -128,15 +172,27 @@ test('from Germany, the look finds a link for a music app behind "More apps"', a
   });
 });
 
-for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 255, 255)"]] as const) {
+for (const [colorScheme, ink] of [
+  ["light", "rgb(0, 0, 0)"],
+  ["dark", "rgb(255, 255, 255)"],
+] as const) {
   test(`${colorScheme}: TIDAL's row behind "More apps"`, async ({ openBopPage }) => {
     const { page } = await openBopPage({ country: "DE", looking: false, colorScheme });
     await page.locator("details.more summary").click();
     await test.step(`${colorScheme}: TIDAL's diamond is ${ink}, its name in the same font as Spotify's, on a row as tall as the others`, async () => {
       const row = await page.locator('a.music-app[data-music-app="tidal"]').evaluate((a) => {
-        const font = (name: Element) => { const style = getComputedStyle(name); return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" "); };
+        const font = (name: Element) => {
+          const style = getComputedStyle(name);
+          return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join(" ");
+        };
         const spotify = document.querySelector('a.music-app[data-music-app="spotify"]')!;
-        return { fill: getComputedStyle(a.querySelector("svg.ic path")!).fill, font: font(a.querySelector(".name")!), spotifyFont: font(spotify.querySelector(".name")!), height: a.getBoundingClientRect().height, spotify: spotify.getBoundingClientRect().height };
+        return {
+          fill: getComputedStyle(a.querySelector("svg.ic path")!).fill,
+          font: font(a.querySelector(".name")!),
+          spotifyFont: font(spotify.querySelector(".name")!),
+          height: a.getBoundingClientRect().height,
+          spotify: spotify.getBoundingClientRect().height,
+        };
       });
       expect.soft(row.fill).toBe(ink);
       expect.soft(row.font).toBe(row.spotifyFont);
@@ -146,18 +202,32 @@ for (const [colorScheme, ink] of [["light", "rgb(0, 0, 0)"], ["dark", "rgb(255, 
       expect.soft(await page.getByRole("link", { name: "Tidal search", exact: true }).count()).toBe(1);
     });
     await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
-      const stack = await page.locator("details.more .stack > span").evaluateAll((all) => all.map((span) => span.className).join(" "));
+      const stack = await page
+        .locator("details.more .stack > span")
+        .evaluateAll((all) => all.map((span) => span.className).join(" "));
       expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
     });
   });
 }
 
-test('the marks in "More apps" start in line with the music apps\' marks above, each over the one before', async ({ openBopPage }) => {
+test('the marks in "More apps" start in line with the music apps\' marks above, each over the one before', async ({
+  openBopPage,
+}) => {
   const { page } = await openBopPage({ country: "DE", looking: false });
-  const marks = (selector: string) => page.locator(selector).evaluateAll((all) => all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })));
+  const marks = (selector: string) =>
+    page
+      .locator(selector)
+      .evaluateAll((all) =>
+        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })),
+      );
   const [above] = await marks("a.music-app:visible .ic");
   const step = MEASURES.moreAppsMark - MEASURES.moreAppsMarkOverlap;
-  expect(await marks("details.more .stack .ic")).toEqual([0, 1, 2, 3].map((index) => ({ left: above!.left + MEASURES.moreAppsStackInset + index * step, width: MEASURES.moreAppsMark })));
+  expect(await marks("details.more .stack .ic")).toEqual(
+    [0, 1, 2, 3].map((index) => ({
+      left: above!.left + MEASURES.moreAppsStackInset + index * step,
+      width: MEASURES.moreAppsMark,
+    })),
+  );
 });
 
 test('"More apps" without the page\'s script', async ({ openBopPage }) => {
@@ -183,7 +253,10 @@ test('"More apps" without the page\'s script', async ({ openBopPage }) => {
 test("the Saved music app is first, with no tag beside its name", async ({ openBopPage }) => {
   const { page } = await openBopPage({ country: "DE", cookie: "saved-music-app=tidal", looking: false });
   const first = page.locator("a.music-app").first();
-  expect({ first: await first.getAttribute("data-music-app"), tags: await page.locator(".music-app .tag").count() }).toEqual({ first: "tidal", tags: 0 });
+  expect({
+    first: await first.getAttribute("data-music-app"),
+    tags: await page.locator(".music-app .tag").count(),
+  }).toEqual({ first: "tidal", tags: 0 });
 });
 
 test("with reduced motion it changes without the fade", async ({ openBopPage, site }) => {
@@ -192,7 +265,9 @@ test("with reduced motion it changes without the fade", async ({ openBopPage, si
   (await live).send(site.wire.found([site.APPLE_LINK]));
   await appleTurnsReal(page);
   expect(await page.evaluate(() => window.heldFade)).toEqual({ fades: 0, go: 1, find: 0 });
-  expect(await page.locator(`${APPLE_BUTTON} .go`).evaluate((svg) => getComputedStyle(svg).transitionDuration)).toMatch(/^0s/);
+  expect(await page.locator(`${APPLE_BUTTON} .go`).evaluate((svg) => getComputedStyle(svg).transitionDuration)).toMatch(
+    /^0s/,
+  );
 });
 
 test("a link already in the snapshot turns its button real", async ({ openBopPage, site }) => {
@@ -202,7 +277,10 @@ test("a link already in the snapshot turns its button real", async ({ openBopPag
 });
 
 test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {
-  const { page, seen, live } = await openBopPage({ beforeLoad: installClock, socket: (ws) => ws.send(site.wire.snapshot()) });
+  const { page, seen, live } = await openBopPage({
+    beforeLoad: installClock,
+    socket: (ws) => ws.send(site.wire.snapshot()),
+  });
   await live;
   await stopClock(page);
   await runClockTo(page, 34_000);
@@ -228,7 +306,10 @@ test("a Saved music app's link after 10 s turns its button real and opens nothin
   await runClockTo(page, 10_500);
   (await live).send(site.wire.found([site.APPLE_LINK]));
   // A wrong Auto-open navigates away mid-wait; the URL check below names that failure.
-  const turned = await appleTurnsReal(page).then(() => true, () => false);
+  const turned = await appleTurnsReal(page).then(
+    () => true,
+    () => false,
+  );
   await page.waitForTimeout(800);
   expect(page.url()).toBe(site.PAGE);
   expect(turned).toBe(true);
@@ -245,7 +326,10 @@ for (const [backAt, then] of [
   [RULES.autoOpenWithin - 2_000, "auto-open"],
   [RULES.autoOpenWithin + 2_000, "show the bop page"],
 ] as const) {
-  test(`a Saved music app's link sent while the person is away is taken when they come back at ${backAt / 1000} s, and they ${then === "auto-open" ? "are Auto-opened" : "see the bop page"}`, async ({ openBopPage, site }) => {
+  test(`a Saved music app's link sent while the person is away is taken when they come back at ${backAt / 1000} s, and they ${then === "auto-open" ? "are Auto-opened" : "see the bop page"}`, async ({
+    openBopPage,
+    site,
+  }) => {
     const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
     const ws = await live;
     await stopClock(page);
@@ -273,10 +357,17 @@ for (const [backAt, then] of [
 const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
   ["the look's done", async (_, ws, done) => ws.send(done), RULES.autoOpenWithin - 5_000],
   ["the socket's close", (_, ws) => ws.close({ code: 1001 }), RULES.autoOpenWithin - 5_000],
-  [`${RULES.liveLinksFor / 1000} s`, (page) => runClockTo(page, RULES.liveLinksFor + 1_000), RULES.liveLinksFor + 5_000],
+  [
+    `${RULES.liveLinksFor / 1000} s`,
+    (page) => runClockTo(page, RULES.liveLinksFor + 1_000),
+    RULES.liveLinksFor + 5_000,
+  ],
 ];
 for (const [ending, end, backAt] of ENDINGS) {
-  test(`a Saved music app's link sent while the person is away is kept when ${ending} comes before they come back at ${backAt / 1000} s`, async ({ openBopPage, site }) => {
+  test(`a Saved music app's link sent while the person is away is kept when ${ending} comes before they come back at ${backAt / 1000} s`, async ({
+    openBopPage,
+    site,
+  }) => {
     const { page, live } = await openBopPage({ cookie: "saved-music-app=apple", beforeLoad: installClock });
     const ws = await live;
     await stopClock(page);
@@ -295,14 +386,20 @@ for (const [ending, end, backAt] of ENDINGS) {
     else {
       // A wrong Auto-open would navigate within this.
       await page.waitForTimeout(800);
-      expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({ url: site.PAGE, href: site.APPLE_LINK.url });
+      expect({ url: page.url(), href: (await appleState(page)).href }).toEqual({
+        url: site.PAGE,
+        href: site.APPLE_LINK.url,
+      });
     }
   });
 }
 
 // ../libs/bop/cases/live-links.json: a phone's browser drops the socket in the background, or still calls a dead one open.
 for (const drops of [true, false]) {
-  test(`coming back asks once for the links found meanwhile and listens on a new socket, the old one ${drops ? "dropped" : "still open"}`, async ({ openBopPage, site }) => {
+  test(`coming back asks once for the links found meanwhile and listens on a new socket, the old one ${drops ? "dropped" : "still open"}`, async ({
+    openBopPage,
+    site,
+  }) => {
     const sockets: WebSocketRoute[] = [];
     const { page, seen, live } = await openBopPage({
       country: "DE",
@@ -324,9 +421,16 @@ for (const drops of [true, false]) {
   });
 }
 
-test("the answer to an ask that comes after the page stopped listening changes nothing", async ({ openBopPage, site }) => {
+test("the answer to an ask that comes after the page stopped listening changes nothing", async ({
+  openBopPage,
+  site,
+}) => {
   const answer = held();
-  const { page, seen, live } = await openBopPage({ beforeLoad: installClock, links: [site.APPLE_LINK], linksHeld: answer.until });
+  const { page, seen, live } = await openBopPage({
+    beforeLoad: installClock,
+    links: [site.APPLE_LINK],
+    linksHeld: answer.until,
+  });
   await live;
   await stopClock(page);
   await setVisibility(page, "hidden");
@@ -359,10 +463,25 @@ for (const [name, socket] of BROKEN_SOCKETS) {
 
 test("a found link swaps in for every Catalog music app with a link host", async ({ openBopPage, site }) => {
   const { wire, EVERY_MUSIC_APP_FOUND } = site;
-  const { page, problems } = await openBopPage({ everyMusicAppASearch: true, socket: (ws) => ws.send(wire.found(EVERY_MUSIC_APP_FOUND)) });
+  const { page, problems } = await openBopPage({
+    everyMusicAppASearch: true,
+    socket: (ws) => ws.send(wire.found(EVERY_MUSIC_APP_FOUND)),
+  });
   expect(EVERY_MUSIC_APP_FOUND.length).toBeGreaterThan(0);
-  const hrefs = () => page.locator("a.music-app").evaluateAll((all: HTMLAnchorElement[]) => Object.fromEntries(all.map((a) => [a.getAttribute("data-music-app"), a.classList.contains("is-search") ? "still a search link" : a.href])));
-  await expect.poll(hrefs).toMatchObject(Object.fromEntries(EVERY_MUSIC_APP_FOUND.map((link) => [link.musicApp, link.url])));
+  const hrefs = () =>
+    page
+      .locator("a.music-app")
+      .evaluateAll((all: HTMLAnchorElement[]) =>
+        Object.fromEntries(
+          all.map((a) => [
+            a.getAttribute("data-music-app"),
+            a.classList.contains("is-search") ? "still a search link" : a.href,
+          ]),
+        ),
+      );
+  await expect
+    .poll(hrefs)
+    .toMatchObject(Object.fromEntries(EVERY_MUSIC_APP_FOUND.map((link) => [link.musicApp, link.url])));
   expect(problems).toEqual([]);
 });
 
@@ -375,24 +494,33 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
   const refused = { musicApp: 'apple"]', url: "https://evil.example/" };
   const { page, problems, live } = await openBopPage();
   const ws = await test.step("the page opens its socket", () => live);
-  await page.evaluate(({ button, ids }) => {
-    const apple = document.querySelector(button)!;
-    for (const id of ids) {
-      const copy = apple.cloneNode(true) as Element;
-      copy.setAttribute("data-music-app", id);
-      apple.after(copy);
-    }
-  }, { button: APPLE_BUTTON, ids: found.map((link) => link.musicApp) });
+  await page.evaluate(
+    ({ button, ids }) => {
+      const apple = document.querySelector(button)!;
+      for (const id of ids) {
+        const copy = apple.cloneNode(true) as Element;
+        copy.setAttribute("data-music-app", id);
+        apple.after(copy);
+      }
+    },
+    { button: APPLE_BUTTON, ids: found.map((link) => link.musicApp) },
+  );
   // The refused link goes first, so once the others have swapped in the page has had it.
   ws.send(JSON.stringify({ type: "link", links: [refused, ...found] }));
   for (const link of found) {
     await test.step(`a found link swaps in for the music app id ${link.musicApp}`, async () => {
-      await expect.soft(page.locator(`a.music-app[data-music-app="${link.musicApp}"]:not(.is-search)`)).toHaveAttribute("href", link.url);
+      await expect
+        .soft(page.locator(`a.music-app[data-music-app="${link.musicApp}"]:not(.is-search)`))
+        .toHaveAttribute("href", link.url);
     });
   }
   await test.step("a link under an id the check refuses changes nothing, with no error", async () => {
-    const taken = await page.locator("a.music-app").evaluateAll((all: HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, refused.url);
-    expect.soft({ search: (await appleState(page)).search, taken, problems }).toEqual({ search: true, taken: 0, problems: [] });
+    const taken = await page
+      .locator("a.music-app")
+      .evaluateAll((all: HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, refused.url);
+    expect
+      .soft({ search: (await appleState(page)).search, taken, problems })
+      .toEqual({ search: true, taken: 0, problems: [] });
   });
 });
 

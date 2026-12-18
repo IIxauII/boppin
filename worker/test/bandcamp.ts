@@ -21,10 +21,13 @@ export const bandcampCalls: string[] = [];
  * fetcher, as a pasted song's is, never reaches this one.
  */
 export function bandcampFetch(url: string): Promise<Response> | null {
-  const recorded = url === SEARCH ? answers.search : TRACK_PAGE.test(url) ? (answers.pages[url] ?? { status: 404 }) : null;
+  const recorded =
+    url === SEARCH ? answers.search : TRACK_PAGE.test(url) ? (answers.pages[url] ?? { status: 404 }) : null;
   if (recorded === null) return null;
   bandcampCalls.push(url);
-  return Promise.resolve(new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }));
+  return Promise.resolve(
+    new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }),
+  );
 }
 
 export function bandcampAnswers(next: Partial<BandcampAnswers>): void {

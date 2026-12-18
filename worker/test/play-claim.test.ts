@@ -42,7 +42,11 @@ describe("Play's claim file", () => {
     expect(await readStatements()).toEqual([
       {
         relation: [HANDLE_ALL_URLS],
-        target: { namespace: "android_app", package_name: PACKAGE_NAME, sha256_cert_fingerprints: [fingerprint, fingerprint, fingerprint] },
+        target: {
+          namespace: "android_app",
+          package_name: PACKAGE_NAME,
+          sha256_cert_fingerprints: [fingerprint, fingerprint, fingerprint],
+        },
       },
     ]);
   });

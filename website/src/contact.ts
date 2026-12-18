@@ -33,8 +33,14 @@ export const STORE_LISTINGS: readonly StoreListing[] = [
   {
     name: "Google Play",
     phone: "Android",
-    url: { en: "https://play.google.com/store/apps/details?id=de.boppin", de: "https://play.google.com/store/apps/details?id=de.boppin" },
+    url: {
+      en: "https://play.google.com/store/apps/details?id=de.boppin",
+      de: "https://play.google.com/store/apps/details?id=de.boppin",
+    },
     public: false,
-    test: { group: "https://groups.google.com/g/bopping-test", optIn: "https://play.google.com/apps/testing/de.boppin" },
+    test: {
+      group: "https://groups.google.com/g/bopping-test",
+      optIn: "https://play.google.com/apps/testing/de.boppin",
+    },
   },
 ];

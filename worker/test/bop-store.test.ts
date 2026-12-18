@@ -26,8 +26,18 @@ const RICK: TrackMeta = {
   isrc: "GBARL0600786",
 };
 
-const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
-const DEEZER: MusicAppLink = { musicApp: "deezer", trackId: "14408104", url: "https://www.deezer.com/track/14408104", match: "isrc" };
+const SPOTIFY: MusicAppLink = {
+  musicApp: "spotify",
+  trackId: "4uLU6hMCjMI75M1A2tKUQC",
+  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+  match: "source",
+};
+const DEEZER: MusicAppLink = {
+  musicApp: "deezer",
+  trackId: "14408104",
+  url: "https://www.deezer.com/track/14408104",
+  match: "isrc",
+};
 const APPLE: MusicAppLink = {
   musicApp: "apple",
   trackId: "1559885421",
@@ -37,7 +47,14 @@ const APPLE: MusicAppLink = {
 
 function deezerDetails(overrides: FoundDetails = {}): FoundDetails {
   const { isrc, artist, album, durationMs } = RICK;
-  return { isrc, artist, album, durationMs, artworkUrl: "https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg", ...overrides };
+  return {
+    isrc,
+    artist,
+    album,
+    durationMs,
+    artworkUrl: "https://e-cdns-images.dzcdn.net/images/cover/abc/500x500.jpg",
+    ...overrides,
+  };
 }
 
 function look(overrides: Partial<PasteLook> = {}): PasteLook {
@@ -64,7 +81,12 @@ const EVERY_OTHER_MUSIC_APP: MusicAppLink[] = [
   { musicApp: "qobuz", trackId: "200804904", url: "https://open.qobuz.com/track/200804904", match: "isrc" },
   { musicApp: "audiomack", trackId: "rick/never", url: "https://audiomack.com/rick/song/never", match: "isrc" },
   { musicApp: "bandcamp", trackId: "rick/never", url: "https://rick.bandcamp.com/track/never", match: "isrc" },
-  { musicApp: "qqmusic", trackId: "000th8ka2NdnID", url: "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID", match: "fuzzy" },
+  {
+    musicApp: "qqmusic",
+    trackId: "000th8ka2NdnID",
+    url: "https://y.qq.com/n/ryqq_v2/songDetail/000th8ka2NdnID",
+    match: "fuzzy",
+  },
 ];
 
 function matches(bop: { links: MusicAppLink[] }): Record<string, string> {
@@ -82,8 +104,22 @@ describe("recording a new paste", () => {
     const { bop, joined } = await store.recordPaste(look({ links: [DEEZER] }));
     expect(joined).toBe(false);
     expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/);
-    expect(matches(bop)).toEqual({ spotify: "source", apple: "search", deezer: "isrc", youtube: "search", tidal: "search", amazon: "search", soundcloud: "search", qobuz: "search", audiomack: "search", bandcamp: "search", qqmusic: "search" });
-    expect(bop.links.find((link) => link.musicApp === "youtube")?.url).toBe("https://music.youtube.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up");
+    expect(matches(bop)).toEqual({
+      spotify: "source",
+      apple: "search",
+      deezer: "isrc",
+      youtube: "search",
+      tidal: "search",
+      amazon: "search",
+      soundcloud: "search",
+      qobuz: "search",
+      audiomack: "search",
+      bandcamp: "search",
+      qqmusic: "search",
+    });
+    expect(bop.links.find((link) => link.musicApp === "youtube")?.url).toBe(
+      "https://music.youtube.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+    );
 
     expect(await store.find({ id: bop.recording.id })).toEqual(bop);
   });
@@ -96,7 +132,9 @@ describe("recording a new paste", () => {
 
   it("never lets a found link replace the pasted one", async () => {
     const store = testBopStore();
-    const { bop } = await store.recordPaste(look({ links: [{ ...SPOTIFY, trackId: "x", url: "https://open.spotify.com/track/x", match: "isrc" }] }));
+    const { bop } = await store.recordPaste(
+      look({ links: [{ ...SPOTIFY, trackId: "x", url: "https://open.spotify.com/track/x", match: "isrc" }] }),
+    );
     expect(bop.links.find((link) => link.musicApp === "spotify")).toEqual(SPOTIFY);
   });
 });
@@ -109,7 +147,19 @@ describe("reading a bop", () => {
     await storeRows(stored(), [APPLE, SPOTIFY]);
     const bop = await testBopStore().find({ id: stored().id });
     expect(bop?.links.map((link) => link.musicApp)).toEqual(CATALOG.map((musicApp) => musicApp.id));
-    expect(matches(bop!)).toEqual({ spotify: "source", apple: "fuzzy", deezer: "search", youtube: "search", tidal: "search", amazon: "search", soundcloud: "search", qobuz: "search", audiomack: "search", bandcamp: "search", qqmusic: "search" });
+    expect(matches(bop!)).toEqual({
+      spotify: "source",
+      apple: "fuzzy",
+      deezer: "search",
+      youtube: "search",
+      tidal: "search",
+      amazon: "search",
+      soundcloud: "search",
+      qobuz: "search",
+      audiomack: "search",
+      bandcamp: "search",
+      qqmusic: "search",
+    });
     expect(bop?.links.find((link) => link.musicApp === "deezer")).toEqual({
       musicApp: "deezer",
       trackId: null,
@@ -120,17 +170,28 @@ describe("reading a bop", () => {
 
   it("shows a bop whose rows cover the whole Catalog just as its rows hold it, when the search rows match its details", async () => {
     // The rows an older boppin wrote for a paste that found Deezer and Apple: a search row for every other music app.
-    const rows = CATALOG.map((musicApp) => [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp.id) ?? searchLink(musicApp.id, RICK));
+    const rows = CATALOG.map(
+      (musicApp) =>
+        [SPOTIFY, DEEZER, APPLE].find((link) => link.musicApp === musicApp.id) ?? searchLink(musicApp.id, RICK),
+    );
     await storeRows(stored(), [...rows].reverse());
     expect(await testBopStore().find({ id: stored().id })).toEqual({ recording: stored(), links: rows });
   });
 
   it("ignores a search row an older boppin stored, showing a search link built from the bop's details now", async () => {
     // Stored when only the title was known.
-    const legacy: MusicAppLink = { musicApp: "tidal", trackId: null, url: "https://tidal.com/search?q=Never%20Gonna%20Give%20You%20Up", match: "search" };
+    const legacy: MusicAppLink = {
+      musicApp: "tidal",
+      trackId: null,
+      url: "https://tidal.com/search?q=Never%20Gonna%20Give%20You%20Up",
+      match: "search",
+    };
     await storeRows(stored(), [SPOTIFY, legacy]);
     const bop = await testBopStore().find({ id: stored().id });
-    expect(bop?.links.find((link) => link.musicApp === "tidal")).toEqual({ ...legacy, url: "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up" });
+    expect(bop?.links.find((link) => link.musicApp === "tidal")).toEqual({
+      ...legacy,
+      url: "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+    });
   });
 });
 
@@ -157,7 +218,9 @@ describe("finding a bop", () => {
     const store = testBopStore();
     const { bop } = await store.recordPaste(look());
     const short = "https://spotify.link/abc";
-    expect(await store.find({ track: { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC" } }, [short])).toEqual(bop);
+    expect(await store.find({ track: { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC" } }, [short])).toEqual(
+      bop,
+    );
     expect(await store.find({ pastedLink: short })).toEqual(bop);
 
     const unknown = "https://spotify.link/unknown";
@@ -169,7 +232,14 @@ describe("finding a bop", () => {
 describe("building a bop from a look", () => {
   it("takes the source's details, with the details found filling the gaps", async () => {
     const store = testBopStore();
-    const titleOnly: TrackMeta = { title: "Never Gonna Give You Up", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: null };
+    const titleOnly: TrackMeta = {
+      title: "Never Gonna Give You Up",
+      artist: "",
+      album: null,
+      durationMs: null,
+      artworkUrl: null,
+      isrc: null,
+    };
     const found = deezerDetails({ album: "Deezer's album" });
     const { bop } = await store.recordPaste(look({ source: { meta: titleOnly, link: SPOTIFY }, details: found }));
     expect(bop.recording).toMatchObject({
@@ -183,7 +253,9 @@ describe("building a bop from a look", () => {
 
     // Details the source has win over the ones found.
     const other: MusicAppLink = { ...SPOTIFY, trackId: "x", url: "https://open.spotify.com/track/x" };
-    const { bop: full } = await store.recordPaste(look({ source: { meta: { ...RICK, isrc: "GBARL0600787" }, link: other }, details: found, pastedLinks: [] }));
+    const { bop: full } = await store.recordPaste(
+      look({ source: { meta: { ...RICK, isrc: "GBARL0600787" }, link: other }, details: found, pastedLinks: [] }),
+    );
     expect(full.recording).toMatchObject({ ...RICK, isrc: "GBARL0600787" });
   });
 
@@ -195,7 +267,9 @@ describe("building a bop from a look", () => {
 
     const other: MusicAppLink = { ...SPOTIFY, trackId: "y", url: "https://open.spotify.com/track/y" };
     const plainHttp = deezerDetails({ isrc: null, artworkUrl: "http://e-cdns-images.dzcdn.net/x.jpg" });
-    const { bop: none } = await store.recordPaste(look({ source: { meta: { ...evil, isrc: null }, link: other }, details: plainHttp, pastedLinks: [] }));
+    const { bop: none } = await store.recordPaste(
+      look({ source: { meta: { ...evil, isrc: null }, link: other }, details: plainHttp, pastedLinks: [] }),
+    );
     expect(none.recording.artworkUrl).toBeNull();
   });
 
@@ -207,7 +281,9 @@ describe("building a bop from a look", () => {
 
     const other: MusicAppLink = { ...SPOTIFY, trackId: "z", url: "https://open.spotify.com/track/z" };
     const bare = { ...RICK, isrc: null, artworkUrl: "https://scdn.co/image/abc" };
-    const { bop: none } = await store.recordPaste(look({ source: { meta: bare, link: other }, details: {}, pastedLinks: [] }));
+    const { bop: none } = await store.recordPaste(
+      look({ source: { meta: bare, link: other }, details: {}, pastedLinks: [] }),
+    );
     expect(none.recording.artworkUrl).toBeNull();
   });
 });
@@ -215,16 +291,38 @@ describe("building a bop from a look", () => {
 describe("joining a bop", () => {
   it("joins the bop that already holds the ISRC, merging only real links, and remembers the pasted links", async () => {
     const store = testBopStore();
-    const fromDeezer = await store.recordPaste(look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }));
+    const fromDeezer = await store.recordPaste(
+      look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
+    );
     expect(matches(fromDeezer.bop)).toMatchObject({ deezer: "source", spotify: "search", apple: "search" });
 
-    const fromSpotify = await store.recordPaste(look({ source: { meta: { ...RICK, artist: "Someone Else" }, link: SPOTIFY } }));
+    const fromSpotify = await store.recordPaste(
+      look({ source: { meta: { ...RICK, artist: "Someone Else" }, link: SPOTIFY } }),
+    );
     expect(fromSpotify.joined).toBe(true);
     expect(fromSpotify.bop.recording).toEqual(fromDeezer.bop.recording);
-    expect(matches(fromSpotify.bop)).toEqual({ spotify: "source", apple: "fuzzy", deezer: "source", youtube: "search", tidal: "search", amazon: "search", soundcloud: "search", qobuz: "search", audiomack: "search", bandcamp: "search", qqmusic: "search" });
-    expect(fromSpotify.bop.links.find((link) => link.musicApp === "youtube")).toEqual(fromDeezer.bop.links.find((link) => link.musicApp === "youtube"));
+    expect(matches(fromSpotify.bop)).toEqual({
+      spotify: "source",
+      apple: "fuzzy",
+      deezer: "source",
+      youtube: "search",
+      tidal: "search",
+      amazon: "search",
+      soundcloud: "search",
+      qobuz: "search",
+      audiomack: "search",
+      bandcamp: "search",
+      qqmusic: "search",
+    });
+    expect(fromSpotify.bop.links.find((link) => link.musicApp === "youtube")).toEqual(
+      fromDeezer.bop.links.find((link) => link.musicApp === "youtube"),
+    );
     expect(await store.find({ pastedLink: SPOTIFY.url })).toEqual(fromSpotify.bop);
-    expect(await storedMatches(fromSpotify.bop.recording.id)).toEqual({ spotify: "source", apple: "fuzzy", deezer: "source" });
+    expect(await storedMatches(fromSpotify.bop.recording.id)).toEqual({
+      spotify: "source",
+      apple: "fuzzy",
+      deezer: "source",
+    });
   });
 });
 
@@ -235,7 +333,12 @@ describe("two pastes of one song at once", () => {
       const isrc = `QZPRB26${String(n).padStart(5, "0")}`;
       const meta = { ...RICK, title: `Song ${n}`, isrc };
       const spotify: MusicAppLink = { ...SPOTIFY, trackId: `sp${n}`, url: `https://open.spotify.com/track/sp${n}` };
-      const deezer: MusicAppLink = { ...DEEZER, trackId: `dz${n}`, url: `https://www.deezer.com/track/dz${n}`, match: "source" };
+      const deezer: MusicAppLink = {
+        ...DEEZER,
+        trackId: `dz${n}`,
+        url: `https://www.deezer.com/track/dz${n}`,
+        match: "source",
+      };
       return { meta, spotify, deezer };
     });
     const pairs = await Promise.all(
@@ -258,8 +361,13 @@ describe("two pastes of one song at once", () => {
 describe("a paste with several ISRCs", () => {
   const GOTYE_AU = "AUZS21100040";
   const GOTYE_GB = "GBUM71111004";
-  const spotifyTrack = (id: string): MusicAppLink => ({ ...SPOTIFY, trackId: id, url: `https://open.spotify.com/track/${id}` });
-  const pasted = (isrcs: string[], track = "sp1") => look({ source: { meta: { ...RICK, isrc: null }, link: spotifyTrack(track) }, ...NOTHING, isrcs, pastedLinks: [] });
+  const spotifyTrack = (id: string): MusicAppLink => ({
+    ...SPOTIFY,
+    trackId: id,
+    url: `https://open.spotify.com/track/${id}`,
+  });
+  const pasted = (isrcs: string[], track = "sp1") =>
+    look({ source: { meta: { ...RICK, isrc: null }, link: spotifyTrack(track) }, ...NOTHING, isrcs, pastedLinks: [] });
 
   it("indexes each of them for the new bop, which shows the first", async () => {
     const store = testBopStore();
@@ -297,9 +405,18 @@ describe("a paste with several ISRCs", () => {
 
   it("gives one bop for two pastes of one song claiming different ISRCs at the same moment, for each of 10 songs", async () => {
     const store = testBopStore();
-    const songs = Array.from({ length: 10 }, (_, n) => [`QZPRB26${String(n).padStart(5, "0")}`, `QZPRC26${String(n).padStart(5, "0")}`] as const);
+    const songs = Array.from(
+      { length: 10 },
+      (_, n) => [`QZPRB26${String(n).padStart(5, "0")}`, `QZPRC26${String(n).padStart(5, "0")}`] as const,
+    );
     const pairs = await Promise.all(
-      songs.map(([one, other], n) => Promise.all([store.recordPaste(pasted([one, other], `a${n}`)), store.recordPaste(pasted([other, one], `b${n}`)), store.recordPaste(pasted([other], `c${n}`))])),
+      songs.map(([one, other], n) =>
+        Promise.all([
+          store.recordPaste(pasted([one, other], `a${n}`)),
+          store.recordPaste(pasted([other, one], `b${n}`)),
+          store.recordPaste(pasted([other], `c${n}`)),
+        ]),
+      ),
     );
     for (const [first, second, third] of pairs) {
       expect(second.bop.recording.id).toBe(first.bop.recording.id);
@@ -320,7 +437,9 @@ describe("a bop's object", () => {
     }));
     expect(links).toHaveLength(11);
     const { bop } = await store.recordPaste(look({ source: { meta: RICK, link: links[0]! }, links: links.slice(1) }));
-    expect(await storedMatches(bop.recording.id)).toEqual(Object.fromEntries(links.map((link) => [link.musicApp, link.match])));
+    expect(await storedMatches(bop.recording.id)).toEqual(
+      Object.fromEntries(links.map((link) => [link.musicApp, link.match])),
+    );
     const size = await storedSize(bop.recording.id);
     expect(size).toBeLessThan(24 * 1024);
   });
@@ -330,12 +449,22 @@ describe("what a re-check asks for", () => {
   it("asks about the music apps that still have a search link, with the bop's details", async () => {
     const store = testBopStore();
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    expect(store.recheckAsk(bop, null)).toEqual({ musicApps: ["apple", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "qqmusic", "bandcamp"], details: RICK });
+    expect(store.recheckAsk(bop, null)).toEqual({
+      musicApps: ["apple", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "qqmusic", "bandcamp"],
+      details: RICK,
+    });
   });
 
   it("asks with the source's details when they were read again, keeping the bop's ISRC", async () => {
     const store = testBopStore();
-    const titleOnly: TrackMeta = { title: "Never Gonna Give You Up", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: "GBARL0600786" };
+    const titleOnly: TrackMeta = {
+      title: "Never Gonna Give You Up",
+      artist: "",
+      album: null,
+      durationMs: null,
+      artworkUrl: null,
+      isrc: "GBARL0600786",
+    };
     const { bop } = await store.recordPaste(look({ source: { meta: titleOnly, link: SPOTIFY }, ...NOTHING }));
     const readAgain = { ...RICK, title: "Never Gonna Give You Up (Remastered)", isrc: "USXXX2600001" };
     expect(store.recheckAsk(bop, readAgain).details).toEqual({ ...readAgain, isrc: "GBARL0600786" });
@@ -346,13 +475,36 @@ describe("recording a re-check", () => {
   it("stores only the real links it found", async () => {
     const store = testBopStore();
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    const after = await store.recordLook({ bop, source: { ...RICK, album: "Read again" }, links: [APPLE], details: {}, failed: false });
+    const after = await store.recordLook({
+      bop,
+      source: { ...RICK, album: "Read again" },
+      links: [APPLE],
+      details: {},
+      failed: false,
+    });
     expect(await storedMatches(bop.recording.id)).toEqual({ spotify: "source", deezer: "isrc", apple: "fuzzy" });
-    expect(matches(after!)).toEqual({ spotify: "source", apple: "fuzzy", deezer: "isrc", youtube: "search", tidal: "search", amazon: "search", soundcloud: "search", qobuz: "search", audiomack: "search", bandcamp: "search", qqmusic: "search" });
+    expect(matches(after!)).toEqual({
+      spotify: "source",
+      apple: "fuzzy",
+      deezer: "isrc",
+      youtube: "search",
+      tidal: "search",
+      amazon: "search",
+      soundcloud: "search",
+      qobuz: "search",
+      audiomack: "search",
+      bandcamp: "search",
+      qqmusic: "search",
+    });
   });
 
   it("replaces a search row an older boppin stored with a real link found now", async () => {
-    const legacy: MusicAppLink = { musicApp: "apple", trackId: null, url: "https://music.apple.com/de/search?term=Never", match: "search" };
+    const legacy: MusicAppLink = {
+      musicApp: "apple",
+      trackId: null,
+      url: "https://music.apple.com/de/search?term=Never",
+      match: "search",
+    };
     await storeRows(stored(), [SPOTIFY, legacy]);
     const store = testBopStore(() => T0 + DAY);
     const bop = await store.find({ id: stored().id });
@@ -364,9 +516,20 @@ describe("recording a re-check", () => {
   it("never replaces a real link", async () => {
     const store = testBopStore();
     const { bop } = await store.recordPaste(look());
-    const otherDeezer: MusicAppLink = { musicApp: "deezer", trackId: "999", url: "https://www.deezer.com/track/999", match: "fuzzy" };
+    const otherDeezer: MusicAppLink = {
+      musicApp: "deezer",
+      trackId: "999",
+      url: "https://www.deezer.com/track/999",
+      match: "fuzzy",
+    };
     const otherApple: MusicAppLink = { ...APPLE, trackId: "1", url: "https://music.apple.com/de/song/1" };
-    const after = await store.recordLook({ bop, source: null, links: [otherDeezer, otherApple], details: deezerDetails(), failed: false });
+    const after = await store.recordLook({
+      bop,
+      source: null,
+      links: [otherDeezer, otherApple],
+      details: deezerDetails(),
+      failed: false,
+    });
     expect(after?.links).toEqual(bop.links);
   });
 
@@ -380,12 +543,18 @@ describe("recording a re-check", () => {
   it("replaces a search link with a newer one once the artist is known", async () => {
     const store = testBopStore();
     const titleOnly: TrackMeta = { ...RICK, artist: "", isrc: null };
-    const { bop } = await store.recordPaste(look({ source: { meta: titleOnly, link: SPOTIFY }, ...NOTHING, failed: true }));
-    expect(bop.links.find((link) => link.musicApp === "tidal")?.url).toBe("https://tidal.com/search?q=Never%20Gonna%20Give%20You%20Up");
+    const { bop } = await store.recordPaste(
+      look({ source: { meta: titleOnly, link: SPOTIFY }, ...NOTHING, failed: true }),
+    );
+    expect(bop.links.find((link) => link.musicApp === "tidal")?.url).toBe(
+      "https://tidal.com/search?q=Never%20Gonna%20Give%20You%20Up",
+    );
 
     const after = await store.recordLook({ bop, source: RICK, ...NOTHING, failed: false });
     expect(after?.recording.artist).toBe("Rick Astley");
-    expect(after?.links.find((link) => link.musicApp === "tidal")?.url).toBe("https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up");
+    expect(after?.links.find((link) => link.musicApp === "tidal")?.url).toBe(
+      "https://tidal.com/search?q=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+    );
     expect(matches(after!)).toMatchObject({ spotify: "source", deezer: "search", apple: "search" });
   });
 
@@ -393,7 +562,14 @@ describe("recording a re-check", () => {
     let clock = T0;
     const store = testBopStore(() => clock);
     const noIsrc = (trackId: string): PasteLook =>
-      look({ source: { meta: { ...RICK, isrc: null }, link: { ...SPOTIFY, trackId, url: `https://open.spotify.com/track/${trackId}` } }, ...NOTHING, pastedLinks: [] });
+      look({
+        source: {
+          meta: { ...RICK, isrc: null },
+          link: { ...SPOTIFY, trackId, url: `https://open.spotify.com/track/${trackId}` },
+        },
+        ...NOTHING,
+        pastedLinks: [],
+      });
     await store.recordPaste(look({ pastedLinks: [] }));
     const { bop: taken } = await store.recordPaste(noIsrc("a"));
     const { bop: free } = await store.recordPaste(noIsrc("b"));
@@ -407,7 +583,12 @@ describe("recording a re-check", () => {
 
     const afterFree = await store.recordLook({ bop: free, source: null, ...onDeezer("USXXX2600001"), failed: false });
     expect(afterFree?.recording.isrc).toBe("USXXX2600001");
-    const again = await store.recordLook({ bop: afterFree!, source: { ...RICK, isrc: "USXXX2600002" }, ...onDeezer("USXXX2600003"), failed: false });
+    const again = await store.recordLook({
+      bop: afterFree!,
+      source: { ...RICK, isrc: "USXXX2600002" },
+      ...onDeezer("USXXX2600003"),
+      failed: false,
+    });
     expect(again?.recording.isrc).toBe("USXXX2600001");
   });
 
@@ -419,7 +600,13 @@ describe("recording a re-check", () => {
 
     const restore = await failWrites({ bop: bop.recording.id, table: "link" }, "INSERT");
     try {
-      const recheck = store.recordLook({ bop, source: { ...RICK, album: "Read again" }, links: [APPLE], details: {}, failed: false });
+      const recheck = store.recordLook({
+        bop,
+        source: { ...RICK, album: "Read again" },
+        links: [APPLE],
+        details: {},
+        failed: false,
+      });
       await expect(recheck).rejects.toThrow("the store is down");
     } finally {
       await restore();
@@ -430,7 +617,9 @@ describe("recording a re-check", () => {
   it("fails on any other D1 error while filling the ISRC, so the next re-check can still fill it", async () => {
     let clock = T0;
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }));
+    const { bop } = await store.recordPaste(
+      look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
+    );
     clock = T0 + DAY;
     const found = { links: [DEEZER], details: deezerDetails({ isrc: "USXXX2600001" }), failed: false };
 
@@ -451,19 +640,28 @@ describe("an ISRC claimed but not stored", () => {
   it("is filled in by the next paste that joins the bop with it, after a re-check claimed it and failed to store it", async () => {
     let clock = T0;
     const store = testBopStore(() => clock);
-    const { bop } = await store.recordPaste(look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }));
+    const { bop } = await store.recordPaste(
+      look({ source: { meta: { ...RICK, isrc: null }, link: SPOTIFY }, ...NOTHING }),
+    );
     clock = T0 + DAY;
 
     const restore = await failWrites({ bop: bop.recording.id, table: "bop" }, "UPDATE");
     try {
-      await expect(store.recordLook({ bop, source: null, links: [DEEZER], details: deezerDetails(), failed: false })).rejects.toThrow("the store is down");
+      await expect(
+        store.recordLook({ bop, source: null, links: [DEEZER], details: deezerDetails(), failed: false }),
+      ).rejects.toThrow("the store is down");
     } finally {
       await restore();
     }
     expect((await store.find({ id: bop.recording.id }))?.recording.isrc).toBeNull();
 
-    const fromDeezer = await store.recordPaste(look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }));
-    expect(fromDeezer).toMatchObject({ joined: true, bop: { recording: { id: bop.recording.id, isrc: "GBARL0600786" } } });
+    const fromDeezer = await store.recordPaste(
+      look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
+    );
+    expect(fromDeezer).toMatchObject({
+      joined: true,
+      bop: { recording: { id: bop.recording.id, isrc: "GBARL0600786" } },
+    });
     expect((await store.find({ isrcs: ["GBARL0600786"] }))?.recording.isrc).toBe("GBARL0600786");
   });
 });
@@ -485,7 +683,13 @@ describe("a track or pasted-link row that can't be written", () => {
     }
     expect(recorded.joined).toBe(false);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(recorded.bop);
-    expect(logged).toEqual([{ event: "index_write_failed", id: recorded.bop.recording.id, error: expect.stringContaining("the store is down") }]);
+    expect(logged).toEqual([
+      {
+        event: "index_write_failed",
+        id: recorded.bop.recording.id,
+        error: expect.stringContaining("the store is down"),
+      },
+    ]);
   });
 
   it("still gives a find its bop, and logs the failed write", async () => {
@@ -500,7 +704,9 @@ describe("a track or pasted-link row that can't be written", () => {
     }
     expect(found).toEqual(bop);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(bop);
-    expect(logged).toEqual([{ event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") }]);
+    expect(logged).toEqual([
+      { event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") },
+    ]);
   });
 
   it("still stores and gives a re-check's new links, and logs the failed write", async () => {
@@ -518,7 +724,9 @@ describe("a track or pasted-link row that can't be written", () => {
     expect(after?.links.find((link) => link.musicApp === "deezer")).toEqual(DEEZER);
     expect(after?.recording.checkedAt).toBe(T0 + DAY);
     expect(await store.find({ isrcs: [RICK.isrc!] })).toEqual(after);
-    expect(logged).toEqual([{ event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") }]);
+    expect(logged).toEqual([
+      { event: "index_write_failed", id: bop.recording.id, error: expect.stringContaining("the store is down") },
+    ]);
   });
 });
 
@@ -558,7 +766,17 @@ describe("re-check timing", () => {
     expect(store.isDue(bop!)).toBe(false);
     clock = T0 + DAY;
     expect(store.isDue(bop!)).toBe(true);
-    expect(store.recheckAsk(bop!, null).musicApps).toEqual(["deezer", "youtube", "tidal", "amazon", "soundcloud", "qobuz", "audiomack", "qqmusic", "bandcamp"]);
+    expect(store.recheckAsk(bop!, null).musicApps).toEqual([
+      "deezer",
+      "youtube",
+      "tidal",
+      "amazon",
+      "soundcloud",
+      "qobuz",
+      "audiomack",
+      "qqmusic",
+      "bandcamp",
+    ]);
   });
 
   it("is due for Qobuz and Audiomack on a bop stored with a real link for each of the seven music apps before them", async () => {
@@ -575,7 +793,13 @@ describe("re-check timing", () => {
 
   it("is due for a covered music app a bop has no link for at all, not even a search link", () => {
     const store = testBopStore(() => T0 + DAY);
-    const realLinks = (musicApps: readonly MusicAppId[]): MusicAppLink[] => musicApps.map((musicApp) => ({ musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" }));
+    const realLinks = (musicApps: readonly MusicAppId[]): MusicAppLink[] =>
+      musicApps.map((musicApp) => ({
+        musicApp,
+        trackId: "1",
+        url: `https://example.test/${musicApp}`,
+        match: "fuzzy",
+      }));
     const [missing, ...others] = [...COVERED_MUSIC_APPS];
     const allCovered = { recording: stored(), links: realLinks([...COVERED_MUSIC_APPS]) };
     const oneMissing = { recording: stored(), links: realLinks(others) };
@@ -591,10 +815,19 @@ describe("re-check timing", () => {
     clock = T0 + 365 * DAY;
     const searchOn = (musicApps: Iterable<string>) => {
       const search = new Set(musicApps);
-      return { ...bop, links: bop.links.map((link) => ({ ...link, match: search.has(link.musicApp) ? ("search" as const) : ("fuzzy" as const) })) };
+      return {
+        ...bop,
+        links: bop.links.map((link) => ({
+          ...link,
+          match: search.has(link.musicApp) ? ("search" as const) : ("fuzzy" as const),
+        })),
+      };
     };
 
-    expect(CATALOG.map((musicApp) => musicApp.id).filter((id) => !COVERED_MUSIC_APPS.has(id))).toEqual(["amazon", "soundcloud"]);
+    expect(CATALOG.map((musicApp) => musicApp.id).filter((id) => !COVERED_MUSIC_APPS.has(id))).toEqual([
+      "amazon",
+      "soundcloud",
+    ]);
     expect(store.isDue(searchOn(["amazon", "soundcloud"]))).toBe(false);
     for (const musicApp of COVERED_MUSIC_APPS) {
       expect(store.isDue(searchOn([musicApp]))).toBe(true);
@@ -626,7 +859,9 @@ describe("a look", () => {
     await linesDrained();
 
     clock = T0 + DAY - 1;
-    const joined = await store.recordPaste(look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }));
+    const joined = await store.recordPaste(
+      look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
+    );
     expect(joined).toMatchObject({ joined: true, startedLook: false });
     expect(matches(joined.bop).apple).toBe("search");
     expect(await store.open(first.bop.recording.id)).toMatchObject({ looking: false });
@@ -638,7 +873,10 @@ describe("a look", () => {
     const first = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordLook({ bop: first.bop, source: null, ...NOTHING, failed: true });
     await linesDrained();
-    const join = () => store.recordPaste(look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }));
+    const join = () =>
+      store.recordPaste(
+        look({ source: { meta: RICK, link: { ...DEEZER, match: "source" } }, ...NOTHING, pastedLinks: [DEEZER.url] }),
+      );
 
     clock = T0 + 10 * MINUTE - 1;
     expect(await join()).toMatchObject({ joined: true, startedLook: false });
@@ -679,13 +917,17 @@ describe("a look", () => {
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordFound(bop.recording.id, [APPLE]);
     expect(await storedMatches(bop.recording.id)).toEqual({ spotify: "source", deezer: "isrc", apple: "fuzzy" });
-    expect((await store.find({ track: { musicApp: "apple", trackId: APPLE.trackId! } }))?.recording.id).toBe(bop.recording.id);
+    expect((await store.find({ track: { musicApp: "apple", trackId: APPLE.trackId! } }))?.recording.id).toBe(
+      bop.recording.id,
+    );
   });
 
   it("frees its lock when its end is recorded, with only Amazon Music and SoundCloud left, and asks MusicBrainz nothing", async () => {
     const store = testBopStore(() => T0);
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
-    const others = EVERY_OTHER_MUSIC_APP.filter((link) => link.musicApp !== "deezer" && COVERED_MUSIC_APPS.has(link.musicApp));
+    const others = EVERY_OTHER_MUSIC_APP.filter(
+      (link) => link.musicApp !== "deezer" && COVERED_MUSIC_APPS.has(link.musicApp),
+    );
     const after = await store.recordLook({ bop, source: null, links: others, details: {}, failed: false });
     expect(await store.open(bop.recording.id)).toEqual({ bop: after, looking: false });
     expect(musicBrainzCalls).toEqual([]);
@@ -714,7 +956,9 @@ describe("a look", () => {
         relation("https://soundcloud.com/rick/never"),
       ],
     };
-    const musicBrainz = musicBrainzHeld({ [RICK.isrc!]: { body: JSON.stringify({ isrc: RICK.isrc, recordings: [recording] }) } });
+    const musicBrainz = musicBrainzHeld({
+      [RICK.isrc!]: { body: JSON.stringify({ isrc: RICK.isrc, recordings: [recording] }) },
+    });
     const { bop } = await store.recordPaste(look({ links: [DEEZER] }));
     await store.recordLook({ bop, source: null, links: [APPLE], details: {}, failed: false });
     musicBrainz.release();
@@ -772,7 +1016,14 @@ describe("a finder that names a secret", () => {
 
   it("is in the list with the secret set: its music app is covered, so the same bop starts a look and falls due", async () => {
     const finders = switchedOn({ TEST_AMAZON_KEY: "key" }, ALL);
-    expect(finders.map((finder) => finder.name)).toEqual(["deezer", "apple", "musicbrainz", "qqmusic", "bandcamp", "amazon"]);
+    expect(finders.map((finder) => finder.name)).toEqual([
+      "deezer",
+      "apple",
+      "musicbrainz",
+      "qqmusic",
+      "bandcamp",
+      "amazon",
+    ]);
     expect(coveredMusicApps(finders).has("amazon")).toBe(true);
 
     let clock = T0;

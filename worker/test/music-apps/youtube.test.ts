@@ -19,7 +19,14 @@ import { recordedFetcher, type Recorded } from "../helpers";
 const SEARCH = "https://www.googleapis.com/youtube/v3/search";
 const VIDEOS = "https://www.googleapis.com/youtube/v3/videos";
 const SECRETS = { YOUTUBE_API_KEY: "test-key" };
-const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: "Whenever You Need Somebody", durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
+const RICK: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: "Whenever You Need Somebody",
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
 const noLog = () => {};
 
 function youtube(search: Recorded, videos: Recorded = { body: videosRickJson }) {
@@ -29,7 +36,12 @@ function youtube(search: Recorded, videos: Recorded = { body: videosRickJson }) 
 describe("YouTube Music search finder", () => {
   it("finds the artist's Topic upload, matched on title, artist and length, as a YouTube Music link", async () => {
     const fake = youtube({ body: searchRickJson });
-    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toEqual({ musicApp: "youtube", trackId: "rickTopic01", url: "https://music.youtube.com/watch?v=rickTopic01", match: "fuzzy" });
+    expect(await findYouTubeLink(fake.fetch, RICK, SECRETS, noLog)).toEqual({
+      musicApp: "youtube",
+      trackId: "rickTopic01",
+      url: "https://music.youtube.com/watch?v=rickTopic01",
+      match: "fuzzy",
+    });
   });
 
   it("searches videos in Germany for the artist and title, then reads only the Topic hits", async () => {
@@ -37,8 +49,17 @@ describe("YouTube Music search finder", () => {
     await findYouTubeLink(fake.fetch, { ...RICK, title: "Never Gonna Give You Up (2022 Remaster)" }, SECRETS, noLog);
 
     const [search, videos] = fake.calls.map((call) => new URL(call));
-    expect(Object.fromEntries(search!.searchParams)).toEqual({ part: "snippet", type: "video", regionCode: "DE", maxResults: "10", q: "Rick Astley Never Gonna Give You Up" });
-    expect(Object.fromEntries(videos!.searchParams)).toEqual({ part: "snippet,contentDetails", id: "coverTopic1,rickTopic01" });
+    expect(Object.fromEntries(search!.searchParams)).toEqual({
+      part: "snippet",
+      type: "video",
+      regionCode: "DE",
+      maxResults: "10",
+      q: "Rick Astley Never Gonna Give You Up",
+    });
+    expect(Object.fromEntries(videos!.searchParams)).toEqual({
+      part: "snippet,contentDetails",
+      id: "coverTopic1,rickTopic01",
+    });
   });
 
   it("sends the key in a header, not in the URL", async () => {
@@ -72,7 +93,9 @@ describe("YouTube Music search finder", () => {
 
   it("matches a song credited to several artists on the Topic channel of the first", async () => {
     const fake = youtube({ body: searchRickJson });
-    expect(await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog)).toMatchObject({ trackId: "rickTopic01" });
+    expect(
+      await findYouTubeLink(fake.fetch, { ...RICK, artist: "Rick Astley, Rickroll Choir" }, SECRETS, noLog),
+    ).toMatchObject({ trackId: "rickTopic01" });
   });
 
   it.each([
@@ -81,15 +104,21 @@ describe("YouTube Music search finder", () => {
   ])("answers no call made when %s", async (_, refused, event) => {
     const events: Record<string, unknown>[] = [];
     const fake = youtube(refused);
-    await expect(findYouTubeLink(fake.fetch, RICK, SECRETS, (entry) => void events.push(entry))).rejects.toBeInstanceOf(NotAnswered);
+    await expect(findYouTubeLink(fake.fetch, RICK, SECRETS, (entry) => void events.push(entry))).rejects.toBeInstanceOf(
+      NotAnswered,
+    );
     expect(events).toEqual([{ event, finder: "youtube", call: "YouTube search", status: refused.status }]);
   });
 
   it("says the budget is spent only when YouTube says the quota is", async () => {
-    await expect(findYouTubeLink(youtube({ status: 403, body: quotaExceededJson }).fetch, RICK, SECRETS, noLog)).rejects.toBeInstanceOf(BudgetSpent);
+    await expect(
+      findYouTubeLink(youtube({ status: 403, body: quotaExceededJson }).fetch, RICK, SECRETS, noLog),
+    ).rejects.toBeInstanceOf(BudgetSpent);
     const forbidden = quotaExceededJson.replace('"quotaExceeded"', '"forbidden"');
     for (const refused of [{ status: 403, body: forbidden }, { status: 400, body: keyInvalidJson }, { status: 429 }]) {
-      const thrown = await findYouTubeLink(youtube(refused).fetch, RICK, SECRETS, noLog).catch((error: unknown) => error);
+      const thrown = await findYouTubeLink(youtube(refused).fetch, RICK, SECRETS, noLog).catch(
+        (error: unknown) => error,
+      );
       expect(thrown).toBeInstanceOf(NotAnswered);
       expect(thrown).not.toBeInstanceOf(BudgetSpent);
     }
@@ -132,15 +161,29 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   it("reads the title and the Topic channel's artist from oEmbed, the length from the video's details, and keeps the paste as the YouTube Music link", async () => {
     const { fake, source } = pastedFrom({ body: oembedRickTopicJson });
     const { meta, link } = await source("https://youtu.be/-aIiQj79b6Q?si=AbCdEfGh123");
-    expect(meta).toEqual({ title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_000, artworkUrl: null, isrc: null });
+    expect(meta).toEqual({
+      title: "Never Gonna Give You Up",
+      artist: "Rick Astley",
+      album: null,
+      durationMs: 213_000,
+      artworkUrl: null,
+      isrc: null,
+    });
     expect(link).toEqual({ musicApp: "youtube", trackId: "-aIiQj79b6Q", url: TOPIC_LINK, match: "source" });
-    expect(fake.calls).toEqual([`${OEMBED}?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D-aIiQj79b6Q`, `${VIDEOS}?part=contentDetails&id=-aIiQj79b6Q`]);
+    expect(fake.calls).toEqual([
+      `${OEMBED}?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D-aIiQj79b6Q`,
+      `${VIDEOS}?part=contentDetails&id=-aIiQj79b6Q`,
+    ]);
   });
 
   it("takes a channel that isn't a Topic channel as the artist, as it is", async () => {
     const { source } = pastedFrom({ body: oembedBbcJson }, { body: videosBbcJson });
     const { meta } = await source("https://www.youtube.com/watch?v=XGxIE1hr0w4");
-    expect(meta).toMatchObject({ title: "Never Gonna Give You Up | Rick Astley Rocks New Year's Eve - BBC", artist: "BBC", durationMs: 221_000 });
+    expect(meta).toMatchObject({
+      title: "Never Gonna Give You Up | Rick Astley Rocks New Year's Eve - BBC",
+      artist: "BBC",
+      durationMs: 221_000,
+    });
   });
 
   it("sends the key to the video's details in a header, and none to oEmbed", async () => {
@@ -157,13 +200,16 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
     ["no video has the ID", { status: 404, body: oembedNotFoundText }],
     ["the ID is malformed", { status: 400, body: "Bad Request" }],
     ["the video is private or can't be embedded", { status: 401, body: "Unauthorized" }],
-  ])("says YouTube Music has no song at the link when %s, without spending a unit on its details", async (_, oembed) => {
-    const { fake, source } = pastedFrom(oembed);
-    const error = await source().catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(Refusal);
-    expect(error).toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "YouTube Music" } });
-    expect(fake.calls).toHaveLength(1);
-  });
+  ])(
+    "says YouTube Music has no song at the link when %s, without spending a unit on its details",
+    async (_, oembed) => {
+      const { fake, source } = pastedFrom(oembed);
+      const error = await source().catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(Refusal);
+      expect(error).toMatchObject({ code: "musicAppHasNoSong", values: { musicApp: "YouTube Music" } });
+      expect(fake.calls).toHaveLength(1);
+    },
+  );
 
   it("says YouTube Music has no song at the link when the video's details list no video", async () => {
     const { source } = pastedFrom({ body: oembedRickTopicJson }, { body: videosNoneJson });
@@ -183,12 +229,19 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
 
   it.each([
     ["oEmbed answers 500", { status: 500 }, { body: videosRickTopicJson }],
-    ["oEmbed answers without a title", { body: JSON.stringify({ ...JSON.parse(oembedRickTopicJson), title: "" }) }, { body: videosRickTopicJson }],
+    [
+      "oEmbed answers without a title",
+      { body: JSON.stringify({ ...JSON.parse(oembedRickTopicJson), title: "" }) },
+      { body: videosRickTopicJson },
+    ],
     ["the video's details answer 503", { body: oembedRickTopicJson }, { status: 503 }],
-  ])("fails as a music app failure, not a message for the user, when %s", async (_, oembed: Recorded, videos: Recorded) => {
-    const { source } = pastedFrom(oembed, videos);
-    const error = await source().catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(Error);
-    expect(error).not.toBeInstanceOf(Refusal);
-  });
+  ])(
+    "fails as a music app failure, not a message for the user, when %s",
+    async (_, oembed: Recorded, videos: Recorded) => {
+      const { source } = pastedFrom(oembed, videos);
+      const error = await source().catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(Error);
+      expect(error).not.toBeInstanceOf(Refusal);
+    },
+  );
 });

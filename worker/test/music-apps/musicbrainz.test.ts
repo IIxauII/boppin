@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseLink } from "@boppin/paste";
-import { askMusicBrainz, musicBrainzFinder, musicBrainzLinks, type MusicBrainzRecording } from "../../src/music-apps/musicbrainz";
+import {
+  askMusicBrainz,
+  musicBrainzFinder,
+  musicBrainzLinks,
+  type MusicBrainzRecording,
+} from "../../src/music-apps/musicbrainz";
 import type { MusicAppLink } from "@boppin/bop";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import { recordedFetcher, type Recorded } from "../helpers";
@@ -20,12 +25,18 @@ async function recordingsOf(recorded: Recorded): Promise<MusicBrainzRecording[]>
 }
 
 function recording(lengthMs: number | null, urls: string[]): unknown {
-  return { id: "x", title: "Song", length: lengthMs, relations: urls.map((resource) => ({ type: "free streaming", "target-type": "url", url: { resource } })) };
+  return {
+    id: "x",
+    title: "Song",
+    length: lengthMs,
+    relations: urls.map((resource) => ({ type: "free streaming", "target-type": "url", url: { resource } })),
+  };
 }
 
 const answering = (...recordings: unknown[]): Recorded => ({ body: JSON.stringify({ isrc: ISRC, recordings }) });
 
-const byMusicApp = (links: readonly MusicAppLink[]) => Object.fromEntries(links.map((link) => [link.musicApp, link.url]));
+const byMusicApp = (links: readonly MusicAppLink[]) =>
+  Object.fromEntries(links.map((link) => [link.musicApp, link.url]));
 
 describe("asking MusicBrainz by ISRC (recorded response)", () => {
   it("makes one call, the ISRC lookup with URL relationships, as boppin", async () => {
@@ -44,8 +55,18 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
     expect(links).toEqual(
       expect.arrayContaining<MusicAppLink>([
         { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" },
-        { musicApp: "youtube", trackId: "Om61naQC8is", url: "https://music.youtube.com/watch?v=Om61naQC8is", match: "isrc" },
-        { musicApp: "spotify", trackId: "1Ojc3QD0dfJ5HG8uzLsfTg", url: "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg", match: "isrc" },
+        {
+          musicApp: "youtube",
+          trackId: "Om61naQC8is",
+          url: "https://music.youtube.com/watch?v=Om61naQC8is",
+          match: "isrc",
+        },
+        {
+          musicApp: "spotify",
+          trackId: "1Ojc3QD0dfJ5HG8uzLsfTg",
+          url: "https://open.spotify.com/track/1Ojc3QD0dfJ5HG8uzLsfTg",
+          match: "isrc",
+        },
         { musicApp: "deezer", trackId: "3750996072", url: "https://www.deezer.com/track/3750996072", match: "isrc" },
         { musicApp: "apple", trackId: "1624945512", url: "https://music.apple.com/gb/song/1624945512", match: "isrc" },
       ]),
@@ -54,7 +75,15 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   });
 
   it("writes every YouTube and Tidal track link the same way, and a music app's first link wins", async () => {
-    const recordings = await recordingsOf(answering(recording(200_000, ["https://youtu.be/AAAAAAAAAAA", "https://www.youtube.com/watch?v=BBBBBBBBBBB&t=1", "https://listen.tidal.com/track/42"])));
+    const recordings = await recordingsOf(
+      answering(
+        recording(200_000, [
+          "https://youtu.be/AAAAAAAAAAA",
+          "https://www.youtube.com/watch?v=BBBBBBBBBBB&t=1",
+          "https://listen.tidal.com/track/42",
+        ]),
+      ),
+    );
     expect(byMusicApp(musicBrainzLinks(recordings, 200_000))).toEqual({
       youtube: "https://music.youtube.com/watch?v=AAAAAAAAAAA",
       tidal: "https://tidal.com/track/42",
@@ -63,7 +92,12 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
 
   it("gives SoundCloud's and Amazon Music's track links", async () => {
     const recordings = await recordingsOf(
-      answering(recording(200_000, ["https://soundcloud.com/daftpunkofficialmusic/harder-better-faster", "https://music.amazon.com/tracks/B00FJ8BA7I"])),
+      answering(
+        recording(200_000, [
+          "https://soundcloud.com/daftpunkofficialmusic/harder-better-faster",
+          "https://music.amazon.com/tracks/B00FJ8BA7I",
+        ]),
+      ),
     );
     expect(byMusicApp(musicBrainzLinks(recordings, 200_000))).toEqual({
       soundcloud: "https://soundcloud.com/daftpunkofficialmusic/harder-better-faster",
@@ -74,11 +108,21 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   // Both as live MusicBrainz held them on 2026-11-24.
   it("gives Qobuz's and Audiomack's track links", async () => {
     const recordings = await recordingsOf(
-      answering(recording(200_000, ["https://open.qobuz.com/track/200804904", "https://audiomack.com/oasis/song/songbird-6907985"])),
+      answering(
+        recording(200_000, [
+          "https://open.qobuz.com/track/200804904",
+          "https://audiomack.com/oasis/song/songbird-6907985",
+        ]),
+      ),
     );
     expect(musicBrainzLinks(recordings, 200_000)).toEqual<MusicAppLink[]>([
       { musicApp: "qobuz", trackId: "200804904", url: "https://open.qobuz.com/track/200804904", match: "isrc" },
-      { musicApp: "audiomack", trackId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
+      {
+        musicApp: "audiomack",
+        trackId: "oasis/songbird-6907985",
+        url: "https://audiomack.com/oasis/song/songbird-6907985",
+        match: "isrc",
+      },
     ]);
   });
 
@@ -86,7 +130,12 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
     const link = "https://audiomack.com/Oasis/song/Songbird-6907985";
     const recordings = await recordingsOf(answering(recording(200_000, [link])));
     expect(musicBrainzLinks(recordings, 200_000)).toEqual<MusicAppLink[]>([
-      { musicApp: "audiomack", trackId: "oasis/songbird-6907985", url: "https://audiomack.com/oasis/song/songbird-6907985", match: "isrc" },
+      {
+        musicApp: "audiomack",
+        trackId: "oasis/songbird-6907985",
+        url: "https://audiomack.com/oasis/song/songbird-6907985",
+        match: "isrc",
+      },
     ]);
     expect(parseLink(link)).toMatchObject({ musicApp: "audiomack", id: "oasis/songbird-6907985" });
   });
@@ -118,7 +167,15 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   });
 
   it("is queued only for the music apps it often has a link for", () => {
-    expect([...musicBrainzFinder.musicApps].sort()).toEqual(["apple", "audiomack", "deezer", "qobuz", "spotify", "tidal", "youtube"]);
+    expect([...musicBrainzFinder.musicApps].sort()).toEqual([
+      "apple",
+      "audiomack",
+      "deezer",
+      "qobuz",
+      "spotify",
+      "tidal",
+      "youtube",
+    ]);
   });
 
   it("ignores Qobuz and Audiomack pages that aren't the track", async () => {
@@ -166,12 +223,20 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   });
 
   it("takes the links of the recording closest to the bop's length", async () => {
-    const recordings = await recordingsOf(answering(recording(240_000, ["https://tidal.com/track/1"]), recording(201_000, ["https://tidal.com/track/2"]), recording(198_500, ["https://tidal.com/track/3"])));
+    const recordings = await recordingsOf(
+      answering(
+        recording(240_000, ["https://tidal.com/track/1"]),
+        recording(201_000, ["https://tidal.com/track/2"]),
+        recording(198_500, ["https://tidal.com/track/3"]),
+      ),
+    );
     expect(byMusicApp(musicBrainzLinks(recordings, 200_000))).toEqual({ tidal: "https://tidal.com/track/2" });
   });
 
   it("gives no links when the closest recording is outside the length tolerance", async () => {
-    const recordings = await recordingsOf(answering(recording(204_000, ["https://tidal.com/track/1"]), recording(250_000, ["https://tidal.com/track/2"])));
+    const recordings = await recordingsOf(
+      answering(recording(204_000, ["https://tidal.com/track/1"]), recording(250_000, ["https://tidal.com/track/2"])),
+    );
     expect(musicBrainzLinks(recordings, 200_000)).toEqual([]);
     expect(musicBrainzLinks(recordings.slice(0, 1), 200_000)).toEqual([]);
   });
@@ -179,7 +244,9 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   it("without the bop's length, takes links only from a lone recording", async () => {
     const one = await recordingsOf(answering(recording(204_000, ["https://tidal.com/track/1"])));
     expect(byMusicApp(musicBrainzLinks(one, null))).toEqual({ tidal: "https://tidal.com/track/1" });
-    const two = await recordingsOf(answering(recording(200_000, ["https://tidal.com/track/1"]), recording(200_000, ["https://tidal.com/track/2"])));
+    const two = await recordingsOf(
+      answering(recording(200_000, ["https://tidal.com/track/1"]), recording(200_000, ["https://tidal.com/track/2"])),
+    );
     expect(musicBrainzLinks(two, null)).toEqual([]);
   });
 
@@ -194,7 +261,14 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   });
 
   it("fails on a 503, a timeout or an answer that isn't an ISRC lookup", async () => {
-    expect((await ask({ status: 503, body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}' })).answer.kind).toBe("failed");
+    expect(
+      (
+        await ask({
+          status: 503,
+          body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}',
+        })
+      ).answer.kind,
+    ).toBe("failed");
     expect(
       (
         await ask(() => {

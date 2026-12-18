@@ -51,7 +51,17 @@ const ANDROID_ICON = `<?xml version="1.0" encoding="utf-8"?>
  * fastlane metadata folder: each language folder in it gets the icon and the feature graphic in
  * `images/`, where fastlane's supply reads them.
  */
-export async function writeIcons({ favicon, ios, android, play }: { favicon: string; ios: string; android: string; play: string }): Promise<{ changed: string[] }> {
+export async function writeIcons({
+  favicon,
+  ios,
+  android,
+  play,
+}: {
+  favicon: string;
+  ios: string;
+  android: string;
+  play: string;
+}): Promise<{ changed: string[] }> {
   const shapes = recordShapes(await readFile(favicon, "utf8"));
   const icons = new Map<string, PngImage | string>([
     [join(ios, "AppIcon.png"), opaque(draw(shapes, IOS_SIZE, IOS_SIZE, "#fff"), IOS_SIZE, IOS_SIZE)],
@@ -76,7 +86,8 @@ export async function writeIcons({ favicon, ios, android, play }: { favicon: str
   const changed: string[] = [];
   for (const [path, icon] of icons) {
     const there = await readFile(path).catch(() => null);
-    if (typeof icon === "string" ? there?.toString("utf8") === icon : there !== null && holdsImage(there, icon)) continue;
+    if (typeof icon === "string" ? there?.toString("utf8") === icon : there !== null && holdsImage(there, icon))
+      continue;
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, typeof icon === "string" ? icon : encodePng(icon));
     changed.push(path);
@@ -90,7 +101,8 @@ export async function writeIcons({ favicon, ios, android, play }: { favicon: str
  */
 export function recordShapes(favicon: string): string {
   const grounds = favicon.match(/<rect\b[^>]*\/>/g) ?? [];
-  if (grounds.length !== 1) throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
+  if (grounds.length !== 1)
+    throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
   return favicon.replace(grounds[0]!, "");
 }
 
@@ -99,7 +111,10 @@ async function listingLanguages(play: string): Promise<string[]> {
   const languages = (await readdir(play, { withFileTypes: true }).catch(() => []))
     .filter((entry) => entry.isDirectory() && /^[a-z]{2}-[A-Z]{2}$/.test(entry.name))
     .map((entry) => entry.name);
-  if (languages.length === 0) throw new Error(`Expected Play's listing in ${play} to have a folder per language, as libs/texts writes it; it has none.`);
+  if (languages.length === 0)
+    throw new Error(
+      `Expected Play's listing in ${play} to have a folder per language, as libs/texts writes it; it has none.`,
+    );
   return languages.sort();
 }
 
@@ -130,13 +145,17 @@ function padded(shapes: string, scale: number): string {
     throw new Error("Expected the favicon's <svg> to have a viewBox of four numbers.");
   }
   const room = (scale - 1) / 2;
-  return shapes.replace(viewBox[0], `viewBox="${x! - width! * room} ${y! - height! * room} ${width! * scale} ${height! * scale}"`);
+  return shapes.replace(
+    viewBox[0],
+    `viewBox="${x! - width! * room} ${y! - height! * room} ${width! * scale} ${height! * scale}"`,
+  );
 }
 
 /** RGBA with each colour multiplied by its alpha, as resvg draws it. */
 function draw(svg: string, width: number, height: number, background?: string): Buffer {
   const rendered = new Resvg(svg, { background, fitTo: { mode: "width", value: width } }).render();
-  if (rendered.height !== height) throw new Error(`Expected the drawing to be ${width} x ${height}; it is ${rendered.height} high.`);
+  if (rendered.height !== height)
+    throw new Error(`Expected the drawing to be ${width} x ${height}; it is ${rendered.height} high.`);
   return rendered.pixels;
 }
 

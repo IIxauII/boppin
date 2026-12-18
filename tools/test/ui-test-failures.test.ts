@@ -33,7 +33,11 @@ describe("a job's log", () => {
     ]);
     expect(testRuns(log)).toEqual([
       { test: "ScreensTests.testThePasteBoxEmpty", outcome: "passed", reasons: [] },
-      { test: "ScreensTests.testTheMakersBopPage", outcome: "failed", reasons: ["XCTAssertTrue failed - the cover didn't load"] },
+      {
+        test: "ScreensTests.testTheMakersBopPage",
+        outcome: "failed",
+        reasons: ["XCTAssertTrue failed - the cover didn't load"],
+      },
       { test: "ScreensTests.testSettingsSetsAndClearsTheSavedMusicApp", outcome: "skipped", reasons: [] },
     ]);
   });
@@ -41,7 +45,10 @@ describe("a job's log", () => {
   it("tells a test that failed, then passed when run once more, from one that failed twice", () => {
     const log = stamped([
       started("ScreensTests.testAClaimedLinkWithNoConnection", 1),
-      said("ScreensTests.testAClaimedLinkWithNoConnection", 'XCTAssertTrue failed - no "No connection" for a read with no answer'),
+      said(
+        "ScreensTests.testAClaimedLinkWithNoConnection",
+        'XCTAssertTrue failed - no "No connection" for a read with no answer',
+      ),
       ended("ScreensTests.testAClaimedLinkWithNoConnection", "failed"),
       started("ScreensTests.testAClaimedLinkWithNoConnection", 2),
       ended("ScreensTests.testAClaimedLinkWithNoConnection", "passed"),
@@ -73,14 +80,28 @@ describe("a job's log", () => {
   });
 
   it("counts a test that never ended as failed", () => {
-    const log = stamped([started("ScreensTests.testThePasteBoxEmpty", 1), "##[error]The action 'UI tests' has timed out after 14 minutes."]);
+    const log = stamped([
+      started("ScreensTests.testThePasteBoxEmpty", 1),
+      "##[error]The action 'UI tests' has timed out after 14 minutes.",
+    ]);
     expect(testRuns(log)).toEqual([{ test: "ScreensTests.testThePasteBoxEmpty", outcome: "failed", reasons: [] }]);
   });
 
   it("cuts a long message short, so the same failure reads the same from run to run", () => {
     const tapped = (pid: number) =>
-      said("ScreensTests.testThePasteBoxEmpty", `Failed to tap Button (First Match): No matches found for first query match sequence: \`Descendants matching type Button\`, given input App element pid: ${pid}`);
-    const [first, second] = testRuns(stamped([started("ScreensTests.testThePasteBoxEmpty"), tapped(8122), tapped(16582), ended("ScreensTests.testThePasteBoxEmpty", "failed")]))[0]?.reasons ?? [];
+      said(
+        "ScreensTests.testThePasteBoxEmpty",
+        `Failed to tap Button (First Match): No matches found for first query match sequence: \`Descendants matching type Button\`, given input App element pid: ${pid}`,
+      );
+    const [first, second] =
+      testRuns(
+        stamped([
+          started("ScreensTests.testThePasteBoxEmpty"),
+          tapped(8122),
+          tapped(16582),
+          ended("ScreensTests.testThePasteBoxEmpty", "failed"),
+        ]),
+      )[0]?.reasons ?? [];
     expect(first).toHaveLength(100);
     expect(second).toBe(first);
   });
@@ -105,8 +126,16 @@ describe("an Android job's log", () => {
     ]);
     expect(testRuns(log)).toEqual([
       { test: "ScreensTest.thePasteBoxEmpty", outcome: "passed", reasons: [] },
-      { test: "ScreensTest.theBopPage", outcome: "passed-again", reasons: ["java.lang.AssertionError: the cover didn't load"] },
-      { test: "ShareFlowTest.theSecondShareSheet", outcome: "failed", reasons: ["the sheet didn't open", "the sheet didn't open"] },
+      {
+        test: "ScreensTest.theBopPage",
+        outcome: "passed-again",
+        reasons: ["java.lang.AssertionError: the cover didn't load"],
+      },
+      {
+        test: "ShareFlowTest.theSecondShareSheet",
+        outcome: "failed",
+        reasons: ["the sheet didn't open", "the sheet didn't open"],
+      },
       { test: "ScreensTest.theSettings", outcome: "skipped", reasons: [] },
     ]);
   });
@@ -131,7 +160,8 @@ java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): &lt;T
       {
         test: "de.boppin.ScreensTest#theBopPage",
         ended: "failed",
-        reason: 'java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): <TextContrastCheck> on "Title" & more',
+        reason:
+          'java.lang.AssertionError: android-bop-page fails 1 accessibility check(s): <TextContrastCheck> on "Title" & more',
       },
       { test: "de.boppin.ScreensTest#theSettings", ended: "skipped", reason: "" },
       { test: "de.boppin.ShareFlowTest#aShare", ended: "failed", reason: "Process crashed." },
@@ -191,7 +221,10 @@ describe("the count of a job over many runs", () => {
   });
 
   it("says so when no test failed", () => {
-    const passed = stamped([started("ScreensTests.testThePasteBoxEmpty"), ended("ScreensTests.testThePasteBoxEmpty", "passed")]);
+    const passed = stamped([
+      started("ScreensTests.testThePasteBoxEmpty"),
+      ended("ScreensTests.testThePasteBoxEmpty", "passed"),
+    ]);
     expect(tableLines("dark-1", counted(passed))).toEqual(["dark-1: 1 job, no test failed"]);
   });
 });

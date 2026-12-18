@@ -14,7 +14,12 @@ export function spotifyLook(fetcher: Fetcher): SpotifyLook {
     async source(track) {
       const meta = await getTrack(fetcher, track.id);
       // The page's details carry no URL, so the source link is the pasted link itself: its ID was validated by the parser.
-      const link: MusicAppLink = { musicApp: "spotify", trackId: track.id, url: spotifyLinks.canonical(track.id), match: "source" };
+      const link: MusicAppLink = {
+        musicApp: "spotify",
+        trackId: track.id,
+        url: spotifyLinks.canonical(track.id),
+        match: "source",
+      };
       return { meta, link };
     },
   };

@@ -22,7 +22,9 @@ export const qqMusicLinks: SourceMusicAppLinks = {
     const mid = midIn(link);
     if (mid !== null && isQqMusicMid(mid)) return { kind: "track", id: mid };
     const { segments } = link;
-    return segments[0] === "n" && segments[2] !== undefined && OTHER_PAGES.has(segments[2]) ? { kind: "other-page" } : { kind: "no-song" };
+    return segments[0] === "n" && segments[2] !== undefined && OTHER_PAGES.has(segments[2])
+      ? { kind: "other-page" }
+      : { kind: "no-song" };
   },
   canonical: (mid) => `https://y.qq.com/n/ryqq_v2/songDetail/${mid}`,
 };
