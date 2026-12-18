@@ -7,7 +7,6 @@ import { fieldFile, metadata, type Store, STORES } from "./stores.ts";
 import { type Files, LANGUAGES, type Text } from "./text.ts";
 import { typeScript } from "./typescript.ts";
 
-/** Where the written texts go: one folder for each store and each action, under its name, and the rest by format. */
 export type Paths = Record<
   | "to"
   | "stringCatalog"
@@ -19,16 +18,9 @@ export type Paths = Record<
   string
 >;
 
-/**
- * A format is written only once a build reads it. The TypeScript goes into `to`; the String Catalog
- * goes where Xcode compiles it, in the iOS boppin app's folder; Android's string resources into the
- * Android boppin app's resource folder; each store's listing into the metadata folder its app's
- * fastlane reads, given under the store's name.
- */
 export const BUILDS: Record<string, { write: (texts: readonly Text[], paths: Paths) => Files }> = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
-  // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
   listing: { write: (texts, { to }) => ({ [join(to, "listing.ts")]: typeScript(texts) }) },
   ios: {
     write: (texts, paths) => ({
@@ -59,10 +51,8 @@ export const BUILDS: Record<string, { write: (texts: readonly Text[], paths: Pat
 };
 
 /**
- * In a store's folder only the fields' files, not the whole folder: fastlane keeps the listing's
- * images, one version code's change notes and the store's settings there too. In Android's resource
- * folder only `strings.xml`: the app's themes, drawings and other resources live beside it. In an
- * action's folder only `InfoPlist.strings`: its code and Info.plist live beside it.
+ * `generate` deletes every file at or under these paths that it doesn't write, so a folder that also holds files made
+ * by hand is never named whole.
  */
 export function owned(paths: Paths): string[] {
   const fields = Object.entries(STORES).flatMap(([build, store]: readonly [string, Store]) =>

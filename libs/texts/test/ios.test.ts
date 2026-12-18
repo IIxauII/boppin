@@ -11,7 +11,6 @@ describe("a text for iOS", () => {
     const texts = await files(named, named);
     await generate(texts);
     const catalog = await readFile(texts.stringCatalog, "utf8");
-    // As text: `JSON.parse` gives an untyped value, and only the order in the file counts.
     expect(catalog.match(/(?<=^ {4}")\w+(?=" : \{$)/gmu)).toEqual(["songs", "songTitle", "step2", "step10"]);
   });
 

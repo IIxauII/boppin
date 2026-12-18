@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { generate } from "../generate.ts";
 import { both, output, written } from "./runs.ts";
 
-/** 98 bytes before the last keyword. */
 const keywords = (last: string) => `${"a,".repeat(49)}${last}`;
 
 describe("a text for a store", () => {
@@ -15,7 +14,6 @@ describe("a text for a store", () => {
       generate(await both("appStoreSubtitle", ["appStore"], subtitle, "Ein Link für jede Musik-App!!!")),
     ).resolves.toBeDefined();
 
-    // "hö" is 3 bytes in 2 characters, "ö" 2 bytes.
     await expect(generate(await both("appStoreKeywords", ["appStore"], keywords("x"), keywords("hö")))).rejects.toThrow(
       "appStoreKeywords: 101 bytes in de.json, over the App Store's 100 for keywords",
     );
@@ -28,7 +26,6 @@ describe("a text for a store", () => {
       "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
     );
 
-    // One note for both stores keeps to the smaller limit, Play's.
     await expect(
       generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(501))),
     ).rejects.toThrow("storeReleaseNote: 501 characters in de.json, over Google Play's 500 for changelogs/default");

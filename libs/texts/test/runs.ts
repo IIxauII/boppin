@@ -7,7 +7,6 @@ import type { Paths } from "../src/builds.ts";
 
 export const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 
-/** Every file under `to`, by its path from there. */
 export async function written(to: string): Promise<Record<string, string>> {
   const paths = (await readdir(to, { recursive: true, withFileTypes: true }))
     .filter((entry: Readonly<Dirent>) => entry.isFile())
@@ -33,7 +32,6 @@ function pathsIn(root: string): Paths {
   };
 }
 
-/** Unknown, so a test can hand `generate` a file it must refuse. */
 export async function files(en: unknown, de: unknown): Promise<Run> {
   const from = await mkdtemp(join(tmpdir(), "texts-"));
   await writeFile(join(from, "en.json"), JSON.stringify(en));
@@ -41,7 +39,6 @@ export async function files(en: unknown, de: unknown): Promise<Run> {
   return { from, ...pathsIn(from) };
 }
 
-/** Every path in one folder, `root`, so the output reads as one tree beside `expected/`. */
 export async function output(): Promise<{ root: string; paths: Paths }> {
   const root = await mkdtemp(join(tmpdir(), "texts-"));
   return { root, paths: pathsIn(root) };
@@ -53,12 +50,10 @@ function websiteTexts(texts: Readonly<Record<string, string>>) {
   );
 }
 
-/** Each text for the website. */
 export function pair(en: Readonly<Record<string, string>>, de: Readonly<Record<string, string>>): Promise<Run> {
   return files(websiteTexts(en), websiteTexts(de));
 }
 
-/** One text of one key, for the same builds in both languages. */
 export function both(key: string, builds: readonly string[], en: string, de = en): Promise<Run> {
   return files({ [key]: { builds, text: en } }, { [key]: { builds, text: de } });
 }
