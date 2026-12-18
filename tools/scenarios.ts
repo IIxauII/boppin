@@ -70,7 +70,9 @@ function testProblems(repo: Repo, where: string, build: Build, test: unknown): s
 }
 
 /** What is wrong with a scenario's tests and gaps: each of its builds has one or the other, and no other build has any. */
-function coverProblems(repo: Repo, where: string, { builds, tests = {}, gaps = {} }: Scenario): string[] {
+function coverProblems(repo: Repo, where: string, { builds, ...entry }: Scenario): string[] {
+  const tests = entry.tests ?? {};
+  const gaps = entry.gaps ?? {};
   const problems = [...Object.keys(tests), ...Object.keys(gaps)]
     .filter((build) => !builds.some((own) => own === build))
     .map((build) => `${where}: a test or gap for ${build}, which isn't one of its builds`);
@@ -86,7 +88,7 @@ function coverProblems(repo: Repo, where: string, { builds, tests = {}, gaps = {
 }
 
 /** The list's problems, and by case file the builds whose scenarios run its cases. */
-function listProblems(
+function checkList(
   repo: Repo,
   subject: string,
   scenarios: Scenario[],
@@ -118,7 +120,7 @@ function subjectProblems(repo: Repo, subject: string): string[] {
   const list = parsed(repo, path, problems) as { scenarios?: unknown } | null;
   if (list === null) return problems;
   if (!Array.isArray(list.scenarios)) return [...problems, `${path}: no "scenarios" list`];
-  const { problems: own, covered } = listProblems(repo, subject, list.scenarios as Scenario[], caseFiles);
+  const { problems: own, covered } = checkList(repo, subject, list.scenarios as Scenario[], caseFiles);
   problems.push(...own);
   for (const [name, builds] of caseFiles) {
     const missing = [...builds].filter((build) => covered.get(name)?.has(build) !== true);

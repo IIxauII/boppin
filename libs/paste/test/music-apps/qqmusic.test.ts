@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLink } from "../../src";
-import { errorOf } from "../error-of.ts";
+import { errorOf } from "../pastes.ts";
 
 describe("parseLink: QQ Music", () => {
   const MID = "000th8ka2NdnID";

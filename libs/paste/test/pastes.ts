@@ -1,6 +1,7 @@
 import { parseLink, Refusal } from "../src";
 
-/** The refusal a paste of `input` meets. */
+export const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
+
 export function errorOf(input: string): Refusal {
   try {
     parseLink(input);

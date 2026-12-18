@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLink } from "../../src";
-import { errorOf } from "../error-of.ts";
+import { errorOf } from "../pastes.ts";
 
 const BE_SWEET = "https://michellezauner.bandcamp.com/track/be-sweet";
 

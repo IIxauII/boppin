@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseLink } from "../../src";
-import { errorOf } from "../error-of.ts";
-
-const SPOTIFY_ID = "4uLU6hMCjMI75M1A2tKUQC";
+import { errorOf, SPOTIFY_ID } from "../pastes.ts";
 
 describe("parseLink: Spotify", () => {
   it.each([

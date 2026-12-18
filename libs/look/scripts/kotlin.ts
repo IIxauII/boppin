@@ -87,7 +87,7 @@ function colours(): string[] {
   ];
 }
 
-function numbers(): string[] {
+function measuresAndTimes(): string[] {
   return [
     "    /** Sizes in dp, text sizes in sp, shares as fractions. */",
     "    object Measures {",
@@ -185,7 +185,7 @@ export function kotlinLook(): string {
     "/** boppin's look, the same as boppin.de's and the iOS boppin app's. */",
     "object Look {",
     ...colours(),
-    ...numbers(),
+    ...measuresAndTimes(),
     ...curves(),
     ...rules(),
     ...record(),

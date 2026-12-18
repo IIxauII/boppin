@@ -38,7 +38,7 @@ function colour(name: string, about: string, light: Rgba, dark: Rgba): string[] 
   ];
 }
 
-function numbers(): string[] {
+function measuresAndTimes(): string[] {
   return [
     "    /// Sizes in points, text sizes in points at the default text size, shares as fractions.",
     "    public enum Measures {",
@@ -186,7 +186,7 @@ export function swiftLook(): string {
       "///",
     ),
     "public enum Look {",
-    ...numbers(),
+    ...measuresAndTimes(),
     ...curves(),
     ...rules(),
     ...record(),

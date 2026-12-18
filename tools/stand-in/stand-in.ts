@@ -108,20 +108,15 @@ interface Shelf {
   country: string;
 }
 
-/** The answer to a request whose body holds `text`, picked as `startStandIn` says. */
-function answerTo(
-  { saved, namedOnly, country }: Shelf,
-  request: IncomingMessage,
-  text: string | null,
-): SavedAnswer | undefined {
-  const asked = `${request.method} ${request.url}`;
+/** The answer to `asked`, the method and address of a request whose body holds `text`, picked as `startStandIn` says. */
+function answerTo({ saved, namedOnly, country }: Shelf, asked: string, text: string | null): SavedAnswer | undefined {
   const fits = (each: NamedAnswer) =>
     each.answer.request === asked && (each.answer.country === undefined || each.answer.country === country);
   const named = namedIn(text);
   const words = wordsIn(text);
   const matching = saved.filter(fits);
   const ownAddress =
-    request.method === "GET" && !saved.some((each) => each.answer.request === asked) ? namedOnly.find(fits) : undefined;
+    asked.startsWith("GET ") && !saved.some((each) => each.answer.request === asked) ? namedOnly.find(fits) : undefined;
   // Words reach saved answers alone: a hand-written one is given only to a paste that names it.
   return (
     [...matching, ...namedOnly.filter(fits)].find(({ name }) => name === named) ??
@@ -138,7 +133,7 @@ async function respond(
   response: ServerResponse,
 ): Promise<void> {
   const asked = `${request.method} ${request.url}`;
-  const found = answerTo(shelf, request, textIn(await bodyOf(request)));
+  const found = answerTo(shelf, asked, textIn(await bodyOf(request)));
   if (found?.dropsConnection) {
     log(`dropped ${asked}`);
     request.socket.destroy();

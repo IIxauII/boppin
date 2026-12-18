@@ -38,20 +38,24 @@ function resultsIn(folder: string): Tried[] {
 
 const testedNothing = ({ status, tried }: Attempt) => status !== 0 && tried.length === 0;
 
-function setAside({ firstTry, ...folders }: Folders): void {
-  rmSync(firstTry, { recursive: true, force: true });
-  mkdirSync(firstTry, { recursive: true });
-  for (const [name, folder] of Object.entries(folders)) {
-    if (existsSync(folder)) renameSync(folder, join(firstTry, name));
+const SET_ASIDE = ["results", "pictures", "report"] as const;
+const asideIn = (folders: Folders, name: (typeof SET_ASIDE)[number]) => join(folders.firstTry, name);
+
+function setAside(folders: Folders): void {
+  rmSync(folders.firstTry, { recursive: true, force: true });
+  mkdirSync(folders.firstTry, { recursive: true });
+  for (const name of SET_ASIDE) {
+    if (existsSync(folders[name])) renameSync(folders[name], asideIn(folders, name));
   }
 }
 
-function putBack({ firstTry, pictures, report }: Folders): void {
-  if (existsSync(join(firstTry, "pictures")))
-    cpSync(join(firstTry, "pictures"), pictures, { recursive: true, force: false });
-  if (existsSync(join(firstTry, "report"))) {
-    mkdirSync(report, { recursive: true });
-    renameSync(join(firstTry, "report"), join(report, "first-try"));
+function putBack(folders: Folders): void {
+  const pictures = asideIn(folders, "pictures");
+  if (existsSync(pictures)) cpSync(pictures, folders.pictures, { recursive: true, force: false });
+  const report = asideIn(folders, "report");
+  if (existsSync(report)) {
+    mkdirSync(folders.report, { recursive: true });
+    renameSync(report, join(folders.report, "first-try"));
   }
 }
 
@@ -109,7 +113,6 @@ export function testsWithSecondTry(
   return verdict(title, secondTry(failed, second.tried), second.status, say);
 }
 
-/** Says how the second try went, and gives the exit status. */
 function verdict(
   title: string,
   { passedAgain, failedTwice }: ReturnType<typeof secondTry>,

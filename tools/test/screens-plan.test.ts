@@ -112,7 +112,6 @@ describe("a Screens run's plan after a run that reused pictures", () => {
   });
 });
 
-/** When the screens are taken in full: the case, the references' commit as the file names it, what is found, and words of the why. */
 const IN_FULL: [when: string, references: string, found: Lookups, why: string][] = [
   ["ios/references.txt names none", "", look({ onReferences: [run(7)] }), "names no references yet"],
   [
