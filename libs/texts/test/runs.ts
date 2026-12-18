@@ -1,3 +1,4 @@
+import type { Dirent } from "node:fs";
 import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -9,8 +10,8 @@ export const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 /** Every file under `to`, by its path from there. */
 export async function written(to: string): Promise<Record<string, string>> {
   const paths = (await readdir(to, { recursive: true, withFileTypes: true }))
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(to, join(entry.parentPath, entry.name)));
+    .filter((entry: Readonly<Dirent>) => entry.isFile())
+    .map((entry: Readonly<Dirent>) => relative(to, join(entry.parentPath, entry.name)));
   return Object.fromEntries(
     await Promise.all(
       paths.toSorted().map(async (file): Promise<[string, string]> => [file, await readFile(join(to, file), "utf8")]),

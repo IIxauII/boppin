@@ -5,7 +5,7 @@ import { CLIPBOARD_ALLOWED } from "./clipboard";
 import { installClock, stopClock } from "./clock";
 import { installKeyboardStandIn } from "./keyboard";
 import { PHONE, type Screen, type Viewport } from "./screens";
-import { noOutsideAddress, routeSocket, type Opener, type Site } from "./serving";
+import { noOutsideAddress, pageErrors, routeSocket, type Opener, type Site } from "./serving";
 
 type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch" | "error page";
 
@@ -40,13 +40,18 @@ export interface LandingOptions {
   readonly socket?: ((ws: WebSocketRoute) => void) | null;
 }
 
+interface Post {
+  readonly by: "script" | "form";
+  readonly url: string | null;
+}
+
 export interface Landing {
   readonly page: Page;
   readonly context: BrowserContext;
   /** What the paste box submitted to the paste endpoint. */
   readonly submits: ReadonlyArray<string | null>;
   /** The same, with which of the two sent each. */
-  readonly posts: ReadonlyArray<{ readonly by: "script" | "form"; readonly url: string | null }>;
+  readonly posts: readonly Post[];
   /** The words of each suggestion call. */
   readonly suggests: ReadonlyArray<string | null>;
   readonly problems: readonly string[];
@@ -58,7 +63,7 @@ export interface Landing {
 
 export const LANDING = "https://boppin.test/";
 
-/** The landing page and the bop page a paste leads to. Answers the loads so far, as each serve… below answers what it saw. */
+/** The landing page and the bop page a paste leads to. Answers the loads, a list that grows with each, as those of the two below do. */
 async function servePages(
   page: Page,
   site: Site,
@@ -86,8 +91,8 @@ async function servePaste(
   site: Site,
   options: LandingOptions,
 ): Promise<Pick<Landing, "submits" | "posts">> {
-  const submits: Landing["submits"][number][] = [];
-  const posts: Landing["posts"][number][] = [];
+  const submits: (string | null)[] = [];
+  const posts: Post[] = [];
   const { answer = "bop", held: release = null, cookie = null } = options;
   await page.route(`${LANDING}api/v1/paste`, async (route) => {
     const url = new URLSearchParams(route.request().postData() ?? "").get("url");
@@ -122,7 +127,7 @@ async function servePaste(
 }
 
 async function serveSuggestions(page: Page, site: Site, options: LandingOptions): Promise<Landing["suggests"]> {
-  const suggests: Landing["suggests"][number][] = [];
+  const suggests: (string | null)[] = [];
   const { suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }) } = options;
   await page.route(`${LANDING}api/v1/suggestion-rows`, async (route) => {
     const words = new URLSearchParams(route.request().postData() ?? "").get("q");
@@ -149,8 +154,7 @@ export async function openLanding({ newContext, site }: Opener, options: Landing
   if (options.keyboard === true) await installKeyboardStandIn(context);
   if (script) await installClock(context);
   const page = await context.newPage();
-  const problems: string[] = [];
-  page.on("pageerror", (error: Readonly<Error>) => problems.push(`${error.name}: ${error.message}`));
+  const problems = pageErrors(page);
   const loads = await servePages(page, site, options);
   const { live } = await routeSocket(page, site.LIVE, options.socket ?? null);
   const { submits, posts } = await servePaste(page, site, options);

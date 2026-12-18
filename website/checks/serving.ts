@@ -32,6 +32,13 @@ export async function serveCover(
   return served;
 }
 
+/** What the page's script throws, added to as it is thrown. */
+export function pageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error: Readonly<Error>) => errors.push(Error.prototype.toString.call(error)));
+  return errors;
+}
+
 /** An answer the check holds back: it goes out once `release()` is called. */
 export function held() {
   const { promise: until, resolve: release } = Promise.withResolvers<void>();

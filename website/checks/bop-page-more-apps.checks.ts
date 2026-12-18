@@ -103,7 +103,7 @@ test('the marks in "More apps" start in line with the music apps\' marks above, 
     page
       .locator(selector)
       .evaluateAll((all: readonly HTMLElement[]) =>
-        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })),
+        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }: Readonly<DOMRect>) => ({ left, width })),
       );
   const [above] = await marks("a.music-app:visible .ic");
   const step = MEASURES.moreAppsMark - MEASURES.moreAppsMarkOverlap;

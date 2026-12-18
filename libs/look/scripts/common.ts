@@ -1,5 +1,6 @@
 // What the three writers share: the header every written file starts with, comments, and how a value reads.
-import { valueFor, type Build, type Value } from "../src/values.ts";
+import type { ColourName } from "../src/look.ts";
+import { type Build, type Colour, type Curve, type Role, type Value, valueFor } from "../src/values.ts";
 
 export const REPO = new URL("../../../", import.meta.url);
 
@@ -49,9 +50,15 @@ export const ABOUT = {
     `The paper grain behind every screen: ${tile}, a tile the script draws in light and dark, repeated at its size in ${unit}.`,
 };
 
+/** The look's parts, and one entry of each, as the writers go through them. */
+export type Values = Readonly<Record<string, Value>>;
+export type NamedColour = readonly [string, Colour];
+export type NamedRole = readonly [string, Role<ColourName>];
+export type NamedCurve = readonly [string, Curve];
+
 /** A build's values, each under its comment, as `write` declares it. */
 export function declared(
-  entries: Readonly<Record<string, Value>>,
+  entries: Values,
   build: Build,
   indent: string,
   style: DocStyle,

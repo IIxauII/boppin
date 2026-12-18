@@ -2,7 +2,7 @@ import type { BrowserContext, Page, WebSocketRoute } from "@playwright/test";
 import type { LiveLink } from "@boppin/bop";
 import type * as render from "./render";
 import { PHONE, type Viewport } from "./screens";
-import { noOutsideAddress, routeSocket, type Opener, type Site } from "./serving";
+import { noOutsideAddress, pageErrors, routeSocket, type Opener, type Site } from "./serving";
 
 export interface BopPageOptions {
   readonly cookie?: string | null;
@@ -63,9 +63,8 @@ export async function openBopPage({ newContext, site }: Opener, options: BopPage
   await noOutsideAddress(context);
   await options.beforeLoad?.(context);
   const page = await context.newPage();
-  const problems: string[] = [];
   const seen = { sockets: 0, linkFetches: 0, closedByPage: false };
-  page.on("pageerror", (error: Readonly<Error>) => problems.push(`${error.name}: ${error.message}`));
+  const problems = pageErrors(page);
   page.on("console", (message) => {
     if (message.type() === "error") problems.push(message.text());
   });

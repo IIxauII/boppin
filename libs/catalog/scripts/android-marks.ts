@@ -1,6 +1,6 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs
 // write-marks.ts with nothing built.
-import { readdirSync } from "node:fs";
+import { type Dirent, readdirSync } from "node:fs";
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
@@ -12,8 +12,8 @@ const MARK_FILE_PREFIX = "music_app_";
 /** The marks in ANDROID_RES's drawable folders now, by their path in it. */
 export function androidMarksOnDisk(): string[] {
   return readdirSync(ANDROID_RES, { withFileTypes: true })
-    .filter((folder) => folder.isDirectory() && folder.name.startsWith("drawable"))
-    .flatMap((folder) =>
+    .filter((folder: Readonly<Dirent>) => folder.isDirectory() && folder.name.startsWith("drawable"))
+    .flatMap((folder: Readonly<Dirent>) =>
       readdirSync(new URL(`${folder.name}/`, ANDROID_RES))
         .filter((name) => name.startsWith(MARK_FILE_PREFIX) && name.endsWith(".xml"))
         .map((name) => `${folder.name}/${name}`),

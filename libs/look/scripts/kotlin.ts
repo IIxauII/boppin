@@ -1,18 +1,17 @@
 // The Android boppin app's look: android/app/src/main/kotlin/de/boppin/Look.kt.
-import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
+import { grey, type Rgba, type Ring, type SheenStop, type Value, valueFor } from "../src/values.ts";
 import {
-  type Colour,
-  type Curve,
-  grey,
-  type Rgba,
-  type Ring,
-  type Role,
-  type SheenStop,
-  type Value,
-  valueFor,
-} from "../src/values.ts";
-import { ABOUT, declared, doc, header } from "./common.ts";
+  ABOUT,
+  declared,
+  doc,
+  header,
+  type NamedColour,
+  type NamedCurve,
+  type NamedRole,
+  type Values,
+} from "./common.ts";
 
 export const KOTLIN_LOOK = "android/app/src/main/kotlin/de/boppin/Look.kt";
 
@@ -42,7 +41,7 @@ function literal(value: Value): string {
   }
 }
 
-const constants = (entries: Readonly<Record<string, Value>>) =>
+const constants = (entries: Values) =>
   declared(entries, "android", "        ", "/**", (name, value) => `val ${name} = ${literal(value)}`);
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
@@ -60,7 +59,7 @@ function palette(mode: "light" | "dark"): string[] {
     `            val ${mode} =`,
     "                Colours(",
     ...Object.entries(COLOURS).map(
-      ([name, each]: readonly [string, Colour]) => `                    ${name} = ${color(each[mode])},`,
+      ([name, each]: NamedColour) => `                    ${name} = ${color(each[mode])},`,
     ),
     `                    grain = ${color(GRAIN.ink[mode])},`,
     `                    isDark = ${mode === "dark"},`,
@@ -72,7 +71,7 @@ function colours(): string[] {
   return [
     "    /** The colours in light or in dark: [current] picks by the system's theme. */",
     "    class Colours private constructor(",
-    ...Object.entries(COLOURS).flatMap(([name, each]: readonly [string, Colour]) => [
+    ...Object.entries(COLOURS).flatMap(([name, each]: NamedColour) => [
       ...doc(each.about, "        ", "/**"),
       `        val ${name}: Color,`,
     ]),
@@ -80,7 +79,7 @@ function colours(): string[] {
     "        val grain: Color,",
     "        private val isDark: Boolean,",
     "    ) {",
-    ...Object.entries(ROLES).flatMap(([name, role]: readonly [string, Role<ColourName>]) => [
+    ...Object.entries(ROLES).flatMap(([name, role]: NamedRole) => [
       ...doc(role.about, "        ", "/**"),
       role.light === role.dark
         ? `        val ${name}: Color get() = ${role.light}`
@@ -119,7 +118,7 @@ function curves(): string[] {
   return [
     ...doc(`${ABOUT.curves}.`, "    ", "/**"),
     "    object Curves {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: readonly [string, Curve]) => [
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
       ...doc(about, "        ", "/**"),
       `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map((number) => float(number)).join(", ")})`,
     ]),

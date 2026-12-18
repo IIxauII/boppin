@@ -84,7 +84,10 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
         const boxes = await buttons.evaluateAll((links: readonly HTMLElement[]) =>
           links
             .map((link) => link.getBoundingClientRect())
-            .map(({ x, y, right }) => ({ x: Math.round(x), y: Math.round(y), right: Math.round(right) }) as const),
+            .map(
+              ({ x, y, right }: Readonly<DOMRect>) =>
+                ({ x: Math.round(x), y: Math.round(y), right: Math.round(right) }) as const,
+            ),
         );
         const cardRight = Math.round((await one.boundingBox())!.x + (await one.boundingBox())!.width);
         // In a narrow window the reader's font decides whether the buttons share a row or stack.

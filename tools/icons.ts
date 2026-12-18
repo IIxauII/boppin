@@ -2,6 +2,7 @@
 // Draws boppin's app icons and Play's from the record's shapes in website/public/favicon.svg: the
 // record on white. Play's feature graphic adds the wordmark above it. --check also fails when that
 // changed a checked-in image, so `mise run check` catches one that is out of date; commit what it wrote.
+import type { Dirent } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,8 +110,8 @@ export function recordShapes(favicon: string): string {
 /** The folders of a listing's languages, as libs/texts writes them: Play shows its images per language. */
 async function listingLanguages(play: string): Promise<string[]> {
   const languages = (await readdir(play, { withFileTypes: true }).catch(() => []))
-    .filter((entry) => entry.isDirectory() && /^[a-z]{2}-[A-Z]{2}$/u.test(entry.name))
-    .map((entry) => entry.name);
+    .filter((entry: Readonly<Dirent>) => entry.isDirectory() && /^[a-z]{2}-[A-Z]{2}$/u.test(entry.name))
+    .map((entry: Readonly<Dirent>) => entry.name);
   if (languages.length === 0)
     throw new Error(
       `Expected Play's listing in ${play} to have a folder per language, as libs/texts writes it; it has none.`,

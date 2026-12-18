@@ -1,19 +1,19 @@
 // boppin.de's look: website/src/look.ts, a module of plain values, as the website imports no library its
 // package.json doesn't declare.
-import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
+import { grey, type Rgba, type Ring, type SheenStop, valueFor } from "../src/values.ts";
 import {
-  type Colour,
-  type Curve,
-  grey,
-  type Rgba,
-  type Ring,
-  type Role,
-  type SheenStop,
-  type Value,
-  valueFor,
-} from "../src/values.ts";
-import { ABOUT, camelToKebab, declared, doc, header } from "./common.ts";
+  ABOUT,
+  camelToKebab,
+  declared,
+  doc,
+  header,
+  type NamedColour,
+  type NamedCurve,
+  type NamedRole,
+  type Values,
+} from "./common.ts";
 
 export const WEBSITE_LOOK = "website/src/look.ts";
 
@@ -23,10 +23,10 @@ function css({ r, g, b, a }: Rgba): string {
   return `rgba(${r},${g},${b},${a})`;
 }
 
-const entries = (values: Readonly<Record<string, Value>>) =>
+const entries = (values: Values) =>
   declared(values, "website", "  ", "/**", (name, value) => `${name}: ${JSON.stringify(valueFor(value, "website"))},`);
 
-function table(name: string, comment: string, values: Readonly<Record<string, Value>>): string[] {
+function table(name: string, comment: string, values: Values): string[] {
   return [...doc(comment, "", "/**"), `export const ${name} = {`, ...entries(values), "} as const;", ""];
 }
 
@@ -35,10 +35,10 @@ const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
 
 function properties(mode: "light" | "dark"): string {
   const own = Object.entries(COLOURS).map(
-    ([name, colour]: readonly [string, Colour]) => `--${camelToKebab(name)}:${css(colour[mode])}`,
+    ([name, colour]: NamedColour) => `--${camelToKebab(name)}:${css(colour[mode])}`,
   );
   const roles = Object.entries(ROLES).map(
-    ([name, role]: readonly [string, Role<ColourName>]) => `--${camelToKebab(name)}:var(--${camelToKebab(role[mode])})`,
+    ([name, role]: NamedRole) => `--${camelToKebab(name)}:var(--${camelToKebab(role[mode])})`,
   );
   return [...own, ...roles].join(";");
 }
@@ -46,12 +46,8 @@ function properties(mode: "light" | "dark"): string {
 function coloursIn(mode: "light" | "dark"): string[] {
   return [
     `  ${mode}: {`,
-    ...Object.entries(COLOURS).map(
-      ([name, colour]: readonly [string, Colour]) => `    ${name}: "${css(colour[mode])}",`,
-    ),
-    ...Object.entries(ROLES).map(
-      ([name, role]: readonly [string, Role<ColourName>]) => `    ${name}: "${css(COLOURS[role[mode]][mode])}",`,
-    ),
+    ...Object.entries(COLOURS).map(([name, colour]: NamedColour) => `    ${name}: "${css(colour[mode])}",`),
+    ...Object.entries(ROLES).map(([name, role]: NamedRole) => `    ${name}: "${css(COLOURS[role[mode]][mode])}",`),
     "  },",
   ];
 }
@@ -112,7 +108,7 @@ export function websiteLook(): string {
     ...table("TIMES", "Times in milliseconds.", TIMES),
     ...doc(`${ABOUT.curves}, as CSS reads them.`, "", "/**"),
     "export const CURVES = {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: readonly [string, Curve]) => [
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
       ...doc(about, "  ", "/**"),
       `  ${name}: "cubic-bezier(${x1},${y1},${x2},${y2})",`,
     ]),

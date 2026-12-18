@@ -45,13 +45,13 @@ function storesFor(request: Request, storeListings: readonly StoreListing[]): St
   return storeListings.filter((listing) => shown(listing) && (phone === null || listing.phone === phone));
 }
 
-interface Entry {
+interface StoreLink {
   readonly name: string;
   readonly url: string;
 }
 
 /** A public listing's one entry leads to the store; a test has two, its Google Group, then Play's opt-in page. */
-function entries(listing: StoreListing, language: Language): Entry[] {
+function entries(listing: StoreListing, language: Language): StoreLink[] {
   if (listing.public || listing.test === undefined) return [{ name: listing.name, url: listing.url[language] }];
   const texts = TEXTS[language];
   return [
@@ -89,7 +89,7 @@ function appCards(stores: readonly StoreListing[], language: Language): SafeHtml
   return byPhone(stores).map(([phone, listings]: PhoneStores) => {
     const buttons = listings
       .flatMap((listing) => entries(listing, language))
-      .map(({ name, url }: Entry) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
+      .map(({ name, url }: StoreLink) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
     return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${texts.boppinFor({ phone })}</h2><p>${texts.boppinAppLine}</p><div class="stores">${buttons}</div></section>`;
   });
 }
@@ -114,7 +114,7 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
     `## ${mdText(TEXTS.en.boppinFor({ phone }))}`,
     listings
       .flatMap((listing) => entries(listing, "en"))
-      .map(({ name, url }: Entry) => `- ${mdLink(name, url)}`)
+      .map(({ name, url }: StoreLink) => `- ${mdLink(name, url)}`)
       .join("\n"),
   ]);
 }

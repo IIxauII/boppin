@@ -1,17 +1,17 @@
 // The iOS boppin app's look: ios/BoppinKit/Sources/BoppinKit/Look.swift, in BoppinKit so the Share card has it too.
-import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
+import { type Rgba, type Ring, type SheenStop, type Value, valueFor } from "../src/values.ts";
 import {
-  type Colour,
-  type Curve,
-  type Rgba,
-  type Ring,
-  type Role,
-  type SheenStop,
-  type Value,
-  valueFor,
-} from "../src/values.ts";
-import { ABOUT, declared, doc, header } from "./common.ts";
+  ABOUT,
+  declared,
+  doc,
+  header,
+  type NamedColour,
+  type NamedCurve,
+  type NamedRole,
+  type Values,
+} from "./common.ts";
 
 export const SWIFT_LOOK = "ios/BoppinKit/Sources/BoppinKit/Look.swift";
 
@@ -32,7 +32,7 @@ function typed(value: Value): string {
   }
 }
 
-const constants = (entries: Readonly<Record<string, Value>>) =>
+const constants = (entries: Values) =>
   declared(entries, "ios", "        ", "///", (name, value) => `public static let ${name}: ${typed(value)}`);
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
@@ -83,7 +83,7 @@ function curves(): string[] {
     "",
     ...doc(`${ABOUT.curves}.`, "    ", "///"),
     "    public enum Curves {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: readonly [string, Curve]) => [
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
       ...doc(about, "        ", "///"),
       `        public static let ${name} = Curve(x1: ${x1}, y1: ${y1}, x2: ${x2}, y2: ${y2})`,
     ]),
@@ -151,10 +151,8 @@ function colours(): string[] {
     "extension Look {",
     "    /// The colours, each in light and dark as the system's appearance picks.",
     "    public enum Colours {",
-    ...Object.entries(COLOURS).flatMap(([name, each]: readonly [string, Colour]) =>
-      colour(name, each.about, each.light, each.dark),
-    ),
-    ...Object.entries(ROLES).flatMap(([name, role]: readonly [string, Role<ColourName>]) =>
+    ...Object.entries(COLOURS).flatMap(([name, each]: NamedColour) => colour(name, each.about, each.light, each.dark)),
+    ...Object.entries(ROLES).flatMap(([name, role]: NamedRole) =>
       role.light === role.dark
         ? [...doc(role.about, "        ", "///"), `        public static var ${name}: Color { ${role.light} }`]
         : colour(

@@ -54,7 +54,6 @@
           "Animation",
           "ChildNode",
           "CSSStyleDeclaration",
-          "DOMRect",
           "Element",
           "HTMLAnchorElement",
           "HTMLElement",
@@ -78,7 +77,6 @@
           "Route",
           "WebSocketRoute",
           // Node's own.
-          "Dirent",
           "IncomingMessage",
           "Server",
           "ServerResponse",
