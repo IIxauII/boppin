@@ -1,9 +1,3 @@
-// The Worker's order of the Catalog's music apps for a reader's country, and how many of them show
-// before "More apps". The Saved music app's move to the front is not here: boppin.de and the boppin
-// apps each make it on this order (cases/). Everything here is a static table: nothing
-// is looked up while a page is built. The rows come from the per-country research for #85 (branch
-// research/apps-by-country).
-
 import { CATALOG, type MusicAppId } from "./catalog";
 
 /** ISO 3166-1 alpha-2, upper case. */
@@ -13,10 +7,9 @@ export const MUSIC_APPS_SHOWN = 5;
 
 const countries = (list: string): ReadonlySet<Country> => new Set(list.split(" "));
 
-/** The other music apps follow in the Catalog's order. */
 const DEFAULT_HEAD: readonly MusicAppId[] = ["spotify", "youtube", "apple", "amazon"];
 
-/** Where a country's listeners differ from the default. The music apps a row doesn't name follow in default order. */
+/** From research into which music apps each country's listeners use. */
 const COUNTRY_HEADS: ReadonlyArray<readonly [countries: string, head: readonly MusicAppId[]]> = [
   ["US DE AT GB", ["spotify", "youtube", "amazon", "apple"]],
   ["FR", ["spotify", "deezer", "youtube", "apple", "amazon", "qobuz"]],
@@ -34,14 +27,12 @@ const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(
 );
 
 /**
- * Where each music app says it is offered, in whichever form is shorter; a music app without a rule plays
- * everywhere (SoundCloud, Audiomack and Bandcamp publish no list). Read in November 2026 from each music app's own page, except
- * Amazon Music's: its page refuses automated readers and wasn't found by hand, so its list is the
- * one Wikipedia takes from that page. A "not" list leaves out dependent
- * territories: a music app's list rarely names them though the music app reaches them from the parent country,
- * and hiding the music app a reader uses costs more than showing one that doesn't play.
+ * Read in November 2026 from each music app's own page, but Amazon Music's from Wikipedia, as its page refuses
+ * automated readers; SoundCloud, Audiomack and Bandcamp publish no list.
  */
 const PLAYS: Partial<Record<MusicAppId, { only: ReadonlySet<Country> } | { not: ReadonlySet<Country> }>> = {
+  // A `not` list has no dependent territories: a music app's own list rarely names them though it plays there, and
+  // hiding the music app a reader uses costs more than showing one that doesn't play.
   spotify: { not: countries("AF CF CN CU EH ER IR KP MM RU SD SO SS SY TM VA YE") },
   apple: {
     not: countries(
@@ -70,7 +61,7 @@ const PLAYS: Partial<Record<MusicAppId, { only: ReadonlySet<Country> } | { not: 
     ),
   },
   qobuz: { only: countries("AR AT AU BE BR CA CH CL CO DE DK ES FI FR GB IE IT JP LU MX NL NO NZ PL PT SE US") },
-  // Its pages open abroad, but it blocks playback outside mainland China by IP (#85's research, from its music app ranking research).
+  // Its pages open abroad, but it blocks playback outside mainland China by IP.
   qqmusic: { only: countries("CN") },
 };
 

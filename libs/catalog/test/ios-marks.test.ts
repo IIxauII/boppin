@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "../src";
 import { IOS_ASSETS, iosMarkFiles, MARKS_FOLDER } from "../scripts/ios-marks.ts";
 
-// This is what makes `mise run check` fail on marks the script hasn't written yet.
 it("the iOS boppin app holds the marks as the Catalog has them (mise run //libs/catalog:marks writes them)", () => {
   const assets = fileURLToPath(IOS_ASSETS);
   const written = new Map(
     readdirSync(join(assets, MARKS_FOLDER), { recursive: true, withFileTypes: true })
-      // Not the .DS_Store a Mac's Finder leaves, which git ignores too.
+      // A Mac's Finder leaves a .DS_Store.
       .filter((entry: Readonly<Dirent>) => !entry.name.startsWith("."))
       .filter((entry: Readonly<Dirent>) => entry.isFile())
       .map((entry: Readonly<Dirent>) => {

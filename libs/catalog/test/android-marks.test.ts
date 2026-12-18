@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { CATALOG } from "../src";
 import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "../scripts/android-marks.ts";
 
-// This is what makes `mise run check` fail on marks the script hasn't written yet.
 it("the Android boppin app holds the marks as the Catalog has them (mise run //libs/catalog:marks writes them)", () => {
   const written = new Map(
     androidMarksOnDisk().map((path) => [path, readFileSync(new URL(path, ANDROID_RES), "utf8")] as const),

@@ -1,27 +1,21 @@
 import type { MusicAppId } from "./catalog";
 
-// The brand marks and their colours are from Simple Icons (https://simpleicons.org, v16.38.0), with the
-// paths rounded to one decimal. Simple Icons' code is CC0 1.0; the marks stay their owners' trademarks. Simple Icons has no Amazon Music, Qobuz or QQ Music mark, so each
-// gets a plain record: Amazon Music and QQ Music in their colours, Qobuz in the page's ink.
-// boppin.de draws them from here; the iOS and Android boppin apps have them as files, which a change
-// here must rewrite: `mise run //libs/catalog:marks`.
+// Marks and colours are from Simple Icons v16.38.0 (https://simpleicons.org, CC0 1.0), paths rounded to one decimal;
+// the marks stay their owners' trademarks.
 
-// The circles alternate direction, so the default fill rule leaves the label gap and spindle hole open.
+// Stands in where Simple Icons has no mark; its circles alternate direction, so the default fill rule leaves the
+// label gap and spindle hole open.
 const RECORD =
   "M12 0a12 12 0 1 0 0 24 12 12 0 1 0 0-24zm0 6.8a5.2 5.2 0 1 1 0 10.4 5.2 5.2 0 1 1 0-10.4zm0 1.2a4 4 0 1 0 0 8 4 4 0 1 0 0-8zm0 2.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 1 1 0-2.8z";
 
-// `fill` is the brand colour, or currentColor where the colour depends on the theme: TIDAL's black mark
-// and Qobuz's record take the ink, and Amazon Music's cyan and QQ Music's green take their `shades`, a
-// shade darker on white. Spotify's waves are black, as in its own music app icon, so they stay readable on white.
-/** A music app's mark: the inside of a 24×24 SVG. */
 export interface Mark {
   readonly fill: string;
   readonly body: string;
-  /** Its colour on a light and on a dark background, for a currentColor mark that doesn't take the ink. */
   readonly shades?: { readonly light: string; readonly dark: string };
 }
 
 export const MARKS: Readonly<Record<MusicAppId, Mark>> = {
+  // The circle makes the waves black, as in Spotify's own icon, so they stay readable on white.
   spotify: {
     fill: "#1ed760",
     body: '<circle cx="12" cy="12" r="10" fill="#000"/><path d="M12 0c-6.6 0-12 5.4-12 12s5.4 12 12 12 12-5.4 12-12-5.3-12-12-12zm5.5 17.3c-.2.4-.7.5-1 .2-2.8-1.7-6.4-2.1-10.6-1.1-.4.1-.8-.2-.9-.5-.1-.4.2-.8.5-.9 4.6-1 8.5-.6 11.6 1.3.4.2.5.7.3 1zm1.4-3.3c-.3.4-.8.6-1.3.3-3.2-2-8.2-2.6-11.9-1.4-.5.1-1-.1-1.1-.6-.1-.5.1-1 .6-1.1 4.4-1.3 9.8-.6 13.5 1.6.4.2.5.8.2 1.2zm.1-3.4c-3.8-2.2-10.2-2.4-13.8-1.3-.6.2-1.2-.2-1.4-.7-.2-.6.2-1.2.7-1.4 4.3-1.3 11.3-1 15.7 1.6.5.3.7 1 .4 1.6-.3.4-1 .6-1.6.3z"/>',

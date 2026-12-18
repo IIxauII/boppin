@@ -1,15 +1,12 @@
-// Imports name their .ts files and reach only files Node can run as they are, so `node` runs
-// write-marks.ts with nothing built.
+// Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
 import { type Dirent, readdirSync } from "node:fs";
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
 export const ANDROID_RES = new URL("../../../android/app/src/main/res/", import.meta.url);
 
-/** The start of each mark's drawable name, which sets the marks apart from the app's other drawables. */
 const MARK_FILE_PREFIX = "music_app_";
 
-/** The marks in ANDROID_RES's drawable folders now, by their path in it. */
 export function androidMarksOnDisk(): string[] {
   return readdirSync(ANDROID_RES, { withFileTypes: true })
     .filter((folder: Readonly<Dirent>) => folder.isDirectory() && folder.name.startsWith("drawable"))
@@ -20,7 +17,6 @@ export function androidMarksOnDisk(): string[] {
     );
 }
 
-// The app's res/values*/colors.xml hold the ink, boppin.de's --fg, so a mark in it turns white at night as text does.
 const INK = "@color/ink";
 
 function argb(colour: string): string {
@@ -33,9 +29,8 @@ const PARAMETERS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4,
 const NUMBER = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/u;
 const FLAG = /^[\s,]*([01])/u;
 
-// Simple Icons writes an arc's two flags run together with what follows ("a9.2 9.2 0 00-.2-2.2"), which
-// SVG allows; whether every Android version's parser reads them so is untested, so each number is written
-// apart instead, keeping its digits.
+// Simple Icons runs an arc's two flags together with what follows ("a9.2 9.2 0 00-.2-2.2"), which is untested on
+// every Android version's parser, so each number is written apart.
 function pathData(d: string): string {
   const commands: string[] = [];
   let rest = d.trim();
@@ -69,8 +64,6 @@ interface Shape {
 const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/gu;
 const DRAWN: Record<string, readonly string[]> = { path: ["fill", "d"], circle: ["fill", "cx", "cy", "r"] };
 
-// Anything else in a mark (another element, a fill-rule, a transform) would be dropped and the mark
-// drawn wrong, so it stops the script instead.
 function attributes(element: string, text: string): Map<string, string> {
   const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/gu)].map((match) => [match[1] ?? "", match[2] ?? ""]));
   const unknown = [...attrs.keys()].filter((name) => DRAWN[element]?.includes(name) !== true);
@@ -79,7 +72,7 @@ function attributes(element: string, text: string): Map<string, string> {
   return attrs;
 }
 
-// A vector drawable has paths alone: a circle becomes two half arcs.
+// A vector drawable has paths alone, so a circle becomes two half arcs.
 function shapes(body: string): Shape[] {
   const left = body.replaceAll(ELEMENT, "").trim();
   if (left !== "") throw new Error(`A mark's body holds what a vector drawable can't draw: ${left}`);
@@ -112,7 +105,6 @@ ${paths.join("")}</vector>
 `;
 }
 
-/** Every mark's vector drawable, by its path in ANDROID_RES: a mark with shades has a night one too. */
 export function androidMarkFiles(): Map<string, string> {
   const files = new Map<string, string>();
   for (const { id } of CATALOG) {

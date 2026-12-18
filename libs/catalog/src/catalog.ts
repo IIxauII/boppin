@@ -11,24 +11,19 @@ export type MusicAppId =
   | "qqmusic"
   | "bandcamp";
 
-/**
- * An exact host (`open.spotify.com`), or `*.` and a domain for its subdomains but not the domain
- * itself: the Content-Security-Policy source form, so a page's policy and boppin's checks read one list.
- */
+/** A Content-Security-Policy takes this list too, so `*.` covers a domain's subdomains but not the domain itself. */
 export type Host = string;
 
 export interface MusicAppInfo {
   readonly id: MusicAppId;
   readonly name: string;
   readonly searchUrl: (query: string) => string;
-  /** A music app without any gets no real links. */
   readonly linkHosts?: readonly Host[];
   readonly artworkHosts?: readonly Host[];
 }
 
 const q = encodeURIComponent;
 
-/** A bop page orders them for its reader (music-app-order.ts); this order only settles the music apps no row there names. */
 export const CATALOG: readonly MusicAppInfo[] = [
   {
     id: "spotify",
@@ -78,7 +73,7 @@ export const CATALOG: readonly MusicAppInfo[] = [
   {
     id: "qobuz",
     name: "Qobuz",
-    // The store's search: the player's (play.qobuz.com) shows nothing without a login.
+    // The player's search (play.qobuz.com) shows nothing without a login.
     searchUrl: (query) => `https://www.qobuz.com/de-de/search/tracks/${q(query)}`,
     linkHosts: ["open.qobuz.com"],
   },
@@ -100,7 +95,6 @@ export const CATALOG: readonly MusicAppInfo[] = [
     id: "bandcamp",
     name: "Bandcamp",
     searchUrl: (query) => `https://bandcamp.com/search?q=${q(query)}&item_type=t`,
-    // Each artist's page is a subdomain of its own.
     linkHosts: ["*.bandcamp.com"],
     artworkHosts: ["*.bcbits.com"],
   },
@@ -129,18 +123,15 @@ export function httpsOn(url: string, hosts: readonly Host[]): boolean {
   }
 }
 
-/**
- * A track link is a button target and a redirect target, so it must be on the music app it claims to be
- * on, whatever the music app's API or page handed us.
- */
+/** A track link is a redirect target, and a music app's API or page could hand boppin one that leads elsewhere. */
 export function onMusicAppHost(link: { readonly musicApp: MusicAppId; readonly url: string }): boolean {
   return httpsOn(link.url, BY_ID.get(link.musicApp)?.linkHosts ?? []);
 }
 
-/** One list: a stored cover doesn't say which music app it came from. */
+/** A stored cover doesn't say which music app it came from. */
 const ANY_MUSIC_APP_ARTWORK: readonly Host[] = CATALOG.flatMap((musicApp) => musicApp.artworkHosts ?? []);
 
-/** Cover art is hot-linked, so no cover off these hosts is stored or shown. */
+/** Covers are hot-linked, so one off these hosts is never stored or shown. */
 export function onArtworkHost(url: string): boolean {
   return httpsOn(url, ANY_MUSIC_APP_ARTWORK);
 }

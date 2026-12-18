@@ -1,15 +1,13 @@
-// Imports name their .ts files and reach only files Node can run as they are, so `node` runs
-// write-marks.ts with nothing built.
+// Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
 import { ASSET_INFO, xcodeJson } from "@boppin/look/asset-catalog";
 import { CATALOG } from "../src/catalog.ts";
 import { MARKS, type Mark } from "../src/marks.ts";
 
 export const IOS_ASSETS = new URL("../../../ios/App/Assets.xcassets/", import.meta.url);
 
-/** The folder of image sets in IOS_ASSETS that holds the marks, and the image's name before each music app's. */
 export const MARKS_FOLDER = "MusicApps";
 
-// A mark in the ink is a template: the boppin app tints it as it tints its text, in either appearance.
+// Never seen: a mark in the ink is a template, which the boppin app tints as it tints its text.
 const INK = "#000";
 
 function svg(fill: string, body: string): string {
@@ -41,7 +39,6 @@ function imageSet(id: string, mark: Mark): Map<string, string> {
   return files;
 }
 
-/** Every file of the marks' folder, by its path in IOS_ASSETS. */
 export function iosMarkFiles(): Map<string, string> {
   const files = new Map<string, string>([
     [`${MARKS_FOLDER}/Contents.json`, xcodeJson({ info: ASSET_INFO, properties: { "provides-namespace": true } })],

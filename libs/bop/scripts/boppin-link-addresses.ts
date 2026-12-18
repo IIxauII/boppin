@@ -1,5 +1,4 @@
-// Imports name their .ts files and reach only files Node can run as they are, so `node` runs
-// write-addresses.ts with nothing built.
+// Node runs this with nothing built, so imports name their .ts files and reach only files Node can run as they are.
 import {
   BOP_PAGE_ENDPOINT_NAMES,
   BOP_PAGE_FOLDER,
@@ -14,7 +13,6 @@ export const ANDROID_MANIFEST = new URL("android/app/src/main/AndroidManifest.xm
 export const SWIFT = new URL("ios/BoppinKit/Sources/BoppinKit/BoppinLinkAddresses.swift", REPO);
 export const KOTLIN = new URL("android/app/src/main/kotlin/de/boppin/BoppinLinkAddresses.kt", REPO);
 
-/** The boppin app's bundle ID under the owner's Apple team, as registered in #94. */
 const APPLE_APP_ID = "UH6472V43Q.boppin";
 
 const SOURCE = "libs/bop/src/boppin-link-addresses.ts";
@@ -32,9 +30,8 @@ function inline(value: Json): string {
     .join(", ")} }`;
 }
 
-// Apple's `?` takes any one character, a slash too: the endpoints are left out first, or an ID of three characters
-// would claim its Live links. An item counts only with a value (`?*`): Apple reads an item that isn't there as one
-// with an empty value, so a pattern taking an empty value would leave out every address.
+// Apple's `?` matches a slash too, so the endpoints come first, and it reads a missing item as empty, so a pattern
+// has to ask for a value (`?*`).
 function appleClaim(): string {
   const bopPages = `/${BOP_PAGE_FOLDER}/*`;
   const components: Json[] = [
@@ -58,7 +55,6 @@ ${components.map((component) => `          ${inline(component)}`).join(",\n")}
 }
 
 function claimAlias(name: string, enabled: string, data: readonly string[], targetApi?: number): string {
-  // Tells Android's lint which Android the alias is on from, so it takes attributes as new as that.
   const target = targetApi === undefined ? "" : `\n            tools:targetApi="${targetApi}"`;
   return `        <activity-alias
             android:name=".${name}"
@@ -82,11 +78,12 @@ const filterGroup = (allow: boolean, data: readonly string[]): string[] => [
   "</uri-relative-filter-group>",
 ];
 
-// Android matches a query pattern against each item, decoded, and the first group that matches decides. A path
-// outside the groups would be matched before them, so the path is in each group.
+// The first group that matches decides, but a path outside the groups would be matched before them, so the path is
+// in each group.
 function androidClaim(): string {
   const path = `<data android:pathPattern="/${BOP_PAGE_FOLDER}/${".".repeat(SHARE_ID_LENGTH)}" />`;
   const leavingAQueryOut = [
+    // Android matches a query pattern against each decoded item, not the whole query.
     ...BROWSER_MEANING.flatMap((name) =>
       filterGroup(false, [path, `<data android:queryAdvancedPattern="${name}=.+" />`]),
     ),
@@ -101,7 +98,6 @@ function androidClaim(): string {
   ].join("\n");
 }
 
-/** The manifest with its claim written anew between the markers, the rest as it is. */
 export function manifestWithClaim(manifest: string): string {
   const start = manifest.indexOf(MANIFEST_START);
   const end = manifest.indexOf(MANIFEST_END);
@@ -117,13 +113,10 @@ function swift(): string {
   return `// ${WRITTEN_BY}
 // swift-format-ignore-file
 
-/// What a boppin link address is made of (\`../libs/bop/cases/boppin-link-addresses.json\`).
 enum BoppinLinkAddresses {
     static let host = ${JSON.stringify(BOPPIN_HOST)}
-    /// A bop page is at \`/s/<share ID>\`.
     static let bopPageFolder = ${JSON.stringify(BOP_PAGE_FOLDER)}
     static let shareIDLength = ${SHARE_ID_LENGTH}
-    /// The query items that give a bop page's address its meaning in the browser, once one of an item's values isn't empty.
     static let browserMeaning: Set<String> = [${quotedSet(BROWSER_MEANING)}]
 }
 `;
@@ -133,21 +126,15 @@ function kotlin(): string {
   return `// ${WRITTEN_BY}
 package de.boppin
 
-/** What a boppin link address is made of (\`../libs/bop/cases/boppin-link-addresses.json\`). */
 object BoppinLinkAddresses {
     const val HOST = ${JSON.stringify(BOPPIN_HOST)}
-
-    /** A bop page is at \`/s/<share ID>\`. */
     const val BOP_PAGE_FOLDER = ${JSON.stringify(BOP_PAGE_FOLDER)}
     const val SHARE_ID_LENGTH = ${SHARE_ID_LENGTH}
-
-    /** The query items that give a bop page's address its meaning in the browser, once one of an item's values isn't empty. */
     val BROWSER_MEANING: Set<String> = setOf(${quotedSet(BROWSER_MEANING)})
 }
 `;
 }
 
-/** Each file the script writes, with what it holds; the manifest's from the manifest as it is now. */
 export function addressFiles(manifest: string): Array<readonly [URL, string]> {
   return [
     [APPLE_CLAIM, appleClaim()],

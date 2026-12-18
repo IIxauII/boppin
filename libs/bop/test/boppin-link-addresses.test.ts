@@ -12,7 +12,6 @@ interface Case {
 const cases: readonly Case[] = boppinLinkAddresses.cases;
 const manifest = readFileSync(ANDROID_MANIFEST, "utf8");
 
-// This is what makes `mise run check` fail on addresses the script hasn't written yet.
 it("the claims and the boppin apps hold the addresses as libs/bop has them (mise run //libs/bop:addresses writes them)", () => {
   const written = new Map(addressFiles(manifest).map(([file]) => [file.pathname, readFileSync(file, "utf8")] as const));
   expect(written).toEqual(new Map(addressFiles(manifest).map(([file, content]) => [file.pathname, content] as const)));
@@ -24,7 +23,7 @@ interface Group {
   readonly query: string | null;
 }
 
-/** Android's globs, for the characters the claim uses: `.` is any character, and `*` and `+` repeat the one before. */
+/** In Android's patterns `.` is any character, and `*` and `+` repeat the one before. */
 function glob(pattern: string, repeats: string): RegExp {
   const source = Array.from(pattern)
     .map((char) => (char === "." || repeats.includes(char) ? char : char.replaceAll(/[$()+*?[\]\\^{|}]/gu, "\\$&")))
@@ -37,8 +36,7 @@ function attribute(name: string, element: string): string | null {
 }
 
 // Robolectric reads no uri-relative-filter-group, so this reads the claim as Android 15 does
-// (android.content.UriRelativeFilter in AOSP): the first group whose every pattern matches decides, a path is
-// matched decoded, and a query pattern against each decoded item, split on & (or on ; when there is no &).
+// (android.content.UriRelativeFilter in AOSP).
 function android15Claims(address: string): boolean {
   const alias =
     /<activity-alias\s+android:name="\.ClaimedLinkLeavingAQueryOut"[\s\S]*?<\/activity-alias>/u.exec(manifest)?.[0] ??
@@ -73,7 +71,6 @@ describe("the Android manifest's claim from Android 15", () => {
     expect(followed.length).toBeGreaterThan(20);
   });
 
-  // Android 14 and older take every query: the boppin app's own test runs those.
   it.each(followed.map((one) => [`${one.address} → ${one.is}`, one] as const))("%s", (_, { address, is }) => {
     expect(android15Claims(address)).toBe(is === "claimed");
   });
