@@ -17,7 +17,7 @@ concurrency:
   group: android-release
   cancel-in-progress: false
 
-# Without the name, GitHub runs bash without pipefail.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
@@ -194,7 +194,7 @@ jobs:
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Only main reaches this environment, by its settings on GitHub (#223).
+    # GitHub's settings let only main into this environment (#223).
     environment: google-play
     permissions:
       contents: read
@@ -355,7 +355,6 @@ jobs:
             echo "code again, and Play refuses $BUILD once it has taken it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # After the upload, so a refused one leaves no tag and the next run counts everything since the last release again.
   tag:
     needs: [version, submission, build-number, upload]
     runs-on: ubuntu-latest

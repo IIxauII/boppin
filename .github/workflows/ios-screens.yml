@@ -17,16 +17,16 @@ concurrency:
   group: ios-screens-${{ github.event.pull_request.number || 'main' }}-${{ github.event.label.name || 'nightly' }}
   cancel-in-progress: true
 
-# Adds pipefail, which the default shell lacks.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# mise's versions host counts users and installs from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # On a pull_request event, github.sha is the merge with main, not the PR branch's commit.
+  # On a PR, github.sha is the merge with main, not the PR branch's commit.
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:

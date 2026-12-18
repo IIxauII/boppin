@@ -1,8 +1,7 @@
-# Main's "Protect main" ruleset requires the last job by its name, so rename both together, and start on every PR, or
-# the check never reports.
 name: iOS Build
 
 on:
+  # No `paths`: a required check that never reports blocks the PR.
   pull_request:
 
 permissions:
@@ -12,12 +11,12 @@ concurrency:
   group: ios-build-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-# Naming bash turns on pipefail, which GitHub's default shell leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Off for privacy: mise reports each install to its versions host, which counts users from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -159,6 +158,7 @@ jobs:
         run: node libs/texts/generate.ts --check
 
   result:
+    # The "Protect main" ruleset requires this check by its name: rename both together.
     name: iOS Build
     needs: [affected, build, texts]
     if: always()

@@ -16,12 +16,12 @@ concurrency:
   group: android-build-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-# Naming bash turns on pipefail, which the runner's default leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off: mise reports each install to its versions host, which counts users from its request logs.
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -116,7 +116,7 @@ jobs:
         run: mise run //android:check
 
   result:
-    # The "Protect main" ruleset on GitHub requires this check by its name: rename both together.
+    # The "Protect main" ruleset requires this check by its name: rename both together.
     name: Android Build
     needs: [affected, build, format]
     if: always()

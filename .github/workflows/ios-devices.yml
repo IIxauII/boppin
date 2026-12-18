@@ -14,24 +14,23 @@ on:
 permissions:
   contents: read
 
-# The label is in the group because any other label starts a run too, which must not cancel this one.
+# Any other label starts a run too, and must not cancel this one.
 concurrency:
   group: ios-devices-${{ (github.event.pull_request.number && format('{0}-{1}', github.event.pull_request.number, github.event.label.name)) || github.run_id }}
   cancel-in-progress: true
 
-# Naming bash turns on pipefail, which GitHub's default shell leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Off for privacy: mise reports each install to its versions host, which counts users from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # The pictures are named for the PR branch's commit, not for the merge with main a pull_request event checks out.
+  # On a PR, github.sha is the merge with main, not the PR branch's commit.
   SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-  # Not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address unless Info.plist allows it,
-  # and lets an unqualified name like localhost through.
+  # Not 127.0.0.1: since iOS 17, App Transport Security blocks plain http to an IP address, but not to localhost.
   STAND_IN: http://localhost:8787
 
 jobs:

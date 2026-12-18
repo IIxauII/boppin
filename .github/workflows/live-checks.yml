@@ -21,12 +21,12 @@ on:
 permissions:
   contents: read
 
-# Adds pipefail, which the default shell lacks, so a check piped to tee still fails its step.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# mise's versions host counts users and installs from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"

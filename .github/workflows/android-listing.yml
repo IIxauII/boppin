@@ -13,7 +13,7 @@ concurrency:
   group: android-listing
   cancel-in-progress: false
 
-# Naming bash turns on pipefail, which the runner's default leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash

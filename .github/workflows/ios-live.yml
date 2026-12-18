@@ -27,7 +27,7 @@ concurrency:
   group: ios-live-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# Naming bash turns on pipefail, which GitHub's default shell leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash

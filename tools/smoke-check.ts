@@ -56,7 +56,7 @@ for (const check of checks) console.log(`[${check.passed ? "PASS" : "FAIL"}] smo
 const failed = failedOf(checks);
 if (failed.length > 0) {
   const message = `${base} failed the smoke check for ${Math.round((Date.now() - started) / 1000)} s: ${failed.map((check) => `${check.name}: ${check.detail}`).join("; ")}`;
-  // GitHub reads a workflow command to the end of its line, and % as the start of an escape.
+  // A raw %, CR or LF would break the workflow command.
   const escaped = message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
   console.log(`::error title=Smoke check::${escaped}`);
   process.exitCode = 1;

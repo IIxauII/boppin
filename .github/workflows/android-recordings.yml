@@ -7,21 +7,21 @@ on:
 permissions:
   contents: read
 
-# The label is in the group because any other label starts a run too, which must not cancel this one.
+# Any other label starts a run too, and must not cancel this one.
 concurrency:
   group: android-recordings-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
-# Without the name, GitHub runs bash without pipefail.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# mise's versions host counts users and installs from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # Not github.sha: on a pull_request event that is the merge with main.
+  # On a PR, github.sha is the merge with main, not the PR branch's commit.
   SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
@@ -69,7 +69,7 @@ jobs:
       # The runner's 127.0.0.1, as the emulator sees it.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
-      # Set, so avdmanager writes the device where the emulator looks for it.
+      # Else avdmanager writes the device where the emulator doesn't look for it.
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -107,7 +107,7 @@ jobs:
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
 
-      # No DNS server answers at the address given, so the emulator resolves no name on the internet.
+      # No DNS server answers at 127.0.0.1, so the emulator resolves no name on the internet.
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -22,8 +22,7 @@ export interface Lookups {
 
 export type App = "ios" | "android";
 
-export type Plan =
-  { path: "reuse"; run: number; commit: string; why: string } | { path: "full"; why: string };
+export type Plan = { path: "reuse"; run: number; commit: string; why: string } | { path: "full"; why: string };
 
 // Any other job of the Screens workflows counts as a pass, which must have pictures.
 const NOT_A_PASS = ["affected", "plan", "compare"];

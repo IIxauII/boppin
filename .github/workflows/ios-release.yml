@@ -17,7 +17,7 @@ concurrency:
   group: ios-release
   cancel-in-progress: false
 
-# Naming bash turns on pipefail, which GitHub's default shell leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
@@ -266,8 +266,6 @@ jobs:
           folder: ios
           ruby-version: ""
 
-      # Not cloud signing: it needs an Admin key, which, leaked, controls the whole App Store Connect team (#119, #283).
-
       # To renew the certificate and profiles, take the steps in `git show 3ae39aa:.github/workflows/ios-release.yml`:
       # set up the App IDs before making their profiles, and export the .p12 with PBE-SHA1-3DES and a sha1 MAC, the
       # older algorithms macOS's keychain reads.
@@ -310,10 +308,10 @@ jobs:
           certificate="$(awk -v team="($team)" '/Apple Distribution: / && index($0, team) { print $2 }' \
             <<< "$identities")"
           # Without -v the list gives the reason, such as CSSMERR_TP_CERT_EXPIRED, or CSSMERR_TP_NOT_TRUSTED when the
-          # runner lacks the Apple intermediate that issued the certificate, and the names are cut because this log is
-          # public and the certificate carries its holder's name.
+          # runner lacks the Apple intermediate that issued the certificate.
           [ -n "$certificate" ] || {
             echo "::error::APPLE_DISTRIBUTION_CERTIFICATE holds no valid Apple Distribution certificate of team $team: the log lists what it holds"
+            # This log is public, and the certificate carries its holder's name.
             security find-identity -p codesigning "$keychain" | sed -E 's/"[^"]*"/(name cut)/' || true
             exit 1
           }
@@ -390,6 +388,7 @@ jobs:
           fi
           rm -rf "$secrets"
 
+      # Not cloud signing: it needs an Admin key, which, leaked, controls the whole App Store Connect team (#119, #283).
       - name: Sign for the App Store
         id: sign
         run: |
@@ -479,8 +478,6 @@ jobs:
             echo "already used, App Store Connect doesn't list it yet: re-run once TestFlight shows it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Only once Apple has taken the build, so a refused upload leaves no tag and the next run counts everything since the
-  # last one again (#33).
   tag:
     needs: [version, app-review, build-number, upload]
     runs-on: ubuntu-latest
@@ -493,7 +490,7 @@ jobs:
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.app-review.outputs.submit }}
     steps:
-      # The token stays in the checkout, for the push.
+      # No persist-credentials: false here: the tag's push needs the token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}

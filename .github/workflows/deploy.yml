@@ -12,12 +12,12 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 
-# Naming bash turns on pipefail, which GitHub's default shell leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
 
-# Off for privacy: mise reports each install to its versions host, which counts users from its request logs (#53).
+# For privacy: mise's versions host counts users and installs from its request logs.
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -102,7 +102,8 @@ jobs:
 
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
 
-      # The credentials are set on the steps that need them, not on the job, to keep them out of these three steps' env.
+      # These three steps' env leaves out the credentials, which is no isolation: their code shares the runner with the
+      # two steps below that have them.
       - run: mise run install
 
       # The newest main may hold several merges that no PR's Checks run saw together.

@@ -54,7 +54,7 @@ function listed<T>(path: string, jq: string, fits: (entry: unknown) => entry is 
 
 const look: Lookups = {
   changed(from, to) {
-    // The checkout holds one commit alone. GitHub serves any other by its sha, also one no branch holds any more.
+    // The checkout holds one commit alone, but GitHub serves any other by its sha, also one no branch holds any more.
     said("git", ["fetch", "--no-tags", "--depth", "1", "origin", from]);
     return said("git", ["diff", "--name-only", from, to])
       .split("\n")

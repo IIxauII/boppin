@@ -58,12 +58,11 @@ for (const workflow of WORKFLOWS) {
   await each(jobs, async ({ id, name }) => {
     let log: string;
     try {
-      // The artifacts hold the same in result bundles of 50 MB and more. Without the flag, gh refuses to print a log's
-      // colours.
+      // Without the flag, gh refuses to print a log's colours.
       log = await github(`jobs/${id}/logs`, "--allow-escape-sequences");
     } catch (error) {
-      // GitHub deletes a log after the repo's retention time. Any other error, such as a rate limit, ends the count: a
-      // table from only some logs would understate every test. gh gives the status only in its error text.
+      // Only a log GitHub has deleted is passed over: after any other error, such as a rate limit, a table from the logs
+      // that did arrive would understate every test.
       if (!/HTTP (404|410)/u.test(stderrOf(error))) throw error;
       gone += 1;
       return;

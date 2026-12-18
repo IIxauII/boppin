@@ -39,7 +39,7 @@ concurrency:
   group: android-live-${{ inputs.sha || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# Naming bash turns on pipefail, which the runner's default leaves off.
+# Turns on pipefail, which GitHub's default shell leaves off.
 defaults:
   run:
     shell: bash
@@ -49,10 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
-      # Not github.sha alone: on a PR that is its merge with main.
+      # On a PR, github.sha is the merge with main, not the PR branch's commit.
       SHA: ${{ inputs.sha || github.event.pull_request.head.sha || github.sha }}
       BASE: ${{ inputs.base || 'https://boppin.de' }}
-      # Android Screens's and Android Devices's newest Android and phone: a change to one goes in the others.
+      # Android Screens, Devices, Live Test and Recordings name the same image and phone: change them together.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: pixel_9
       OUT: ${{ github.workspace }}/out
@@ -64,7 +64,7 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Reads the cache Android Build saved, which takes the same list: a change to one goes in the others.
+      # Finds the cache Android Build saved only while both list the same cache-dependency-path.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -83,7 +83,7 @@ jobs:
           folders: screens
           summary: "Live test of ${{ env.SHA }} against ${{ env.BASE }}."
 
-      # Android Build checks this too, but this job may run the jar before that one has.
+      # Android Build checks this too, but this job may run the jar first.
       - name: The Gradle wrapper's jar is the one Gradle published
         working-directory: android
         run: |
@@ -139,7 +139,7 @@ jobs:
           done
           echo "Android validated its network after $SECONDS seconds of this step."
 
-      # Stopped before the job's own timeout, so an emulator that hangs leaves time to save what it has.
+      # Below the job's limit, so an emulator that hangs leaves time to save what there is.
       - name: Live test
         id: test
         timeout-minutes: 20
