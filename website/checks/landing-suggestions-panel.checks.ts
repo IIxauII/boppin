@@ -13,7 +13,7 @@ import {
   typeUntilSuggested,
 } from "./pages";
 
-// The phone's pick, where the rows are drawn upward and the arrow keys follow them, is in landing-first-screen.checks.ts.
+// The phone's pick, where the rows are drawn upward and the arrow keys follow them, is in landing-keyboard-suggestions.checks.ts.
 test(`the combobox and its arrow keys on ${DESKTOP_WITH_A_MOUSE.name}`, async ({ openLanding, site }) => {
   const { page, submits } = await openLanding({ viewport: DESKTOP_WITH_A_MOUSE.viewport });
   await typeUntilSuggested(page, "blinding lig");
