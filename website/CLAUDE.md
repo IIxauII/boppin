@@ -1,2 +1,1 @@
 - After changing a page or its scripts, also run `mise run page-checks`: `mise run check` never runs the scripts.
-- Paths in this folder's code and comments are relative to `website/`.

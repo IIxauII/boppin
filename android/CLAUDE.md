@@ -1,8 +1,4 @@
-- `mise run check` builds nothing here: only the Android Build workflow does.
-- Run `mise run //android:format` before committing a Kotlin or Gradle file, or Android Build fails.
-- Put the `screens` label on a PR's last commit before it is ready.
+- Format before pushing, or Android Build fails: `mise run //android:format`.
 - No crash or analytics library, and no GPL or AGPL code.
 - Never pass `--scan` to Gradle, and add no Develocity plugin: both report usage.
 - Scripts write `fastlane/metadata/`, `mipmap-*/` and `paper_grain.png`. Change their source, never them.
-- A new screen gets a `capture` in `ScreensTest.kt`. If it reads the API or moves on its own, it reads `BuildConfig.API_BASE` and `BuildConfig.SCREENS_RUN`, so a Screens run holds it still.
-- Paths in this folder's code and comments are relative to `android/`.

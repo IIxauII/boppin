@@ -22,3 +22,15 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 - A rule that builds share is stated once, in `libs/`. A PR that changes it changes every build that follows it.
 - Within an API version, answers only gain fields. Anything else is a new version. Before changing an answer, read `libs/CLAUDE.md`.
 - Screenshots never go on `main`: `git show origin/screenshots:CLAUDE.md`.
+- Paths in the code and comments of `worker/`, `website/`, `ios/` and `android/` are relative to that folder.
+
+## The boppin apps
+
+What holds for both apps is stated here, never in one app's file.
+
+- `mise run check` builds neither app: only their Build workflows do, on GitHub's runners.
+- Put the `screens` label on a PR that affects an app once, on its last commit with the checks green. The iOS run holds one of five Mac runners that every PR's iOS Build waits for.
+- A new screen gets a `capture` in `ScreensTests.swift` or `ScreensTest.kt`. If it reads the API or moves on its own, it reads `BuildSettings` or `BuildConfig`, so a Screens run holds it still.
+- The wordmark and the faders are copies of `LOGO` and `FADERS` in `website/src/`. Change all three builds together.
+- No share sheet entry writes the clipboard: copying is the Second share sheet's own Copy.
+- Text that steps back takes the look's `muted`, never a system colour, which can fail the contrast check.

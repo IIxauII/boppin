@@ -1,2 +1,1 @@
 - No test waits out a real gap or timeout: measure a line's spacing against `lineGapMs`, and hand a wait in shorter, as with `isrcWaitMs`.
-- Paths in this folder's code and comments are relative to `worker/`.
