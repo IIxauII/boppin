@@ -13,22 +13,19 @@ on:
 permissions:
   contents: read
 
-# A merge that lands mid-run waits, and only the newest waiting one runs.
 concurrency:
   group: android-release
   cancel-in-progress: false
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Without the name, GitHub runs bash without pipefail.
 defaults:
   run:
     shell: bash
 
 env:
-  # Play's app: the build checks the bundle carries it, and the upload names it.
   APPLICATION_ID: de.boppin
 
 jobs:
-  # Whether this merge releases Android, and as which version: the job both boppin apps' release workflows call.
   version:
     uses: ./.github/workflows/release-version.yml
     with:
@@ -37,7 +34,6 @@ jobs:
       tag_prefix: android-v
       version: ${{ inputs.version }}
 
-  # Whether the bundle also goes to Play's production track, settled before anything is built, with no key.
   submission:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -51,13 +47,9 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
-      # Before switching ANDROID_SUBMISSION on, the owner has Play's production access (Play's closed test, run by hand) and, once, in
-      # Play Console: managed publishing on (Publishing overview), so an approved release waits for the owner to
-      # publish it, and what the release doesn't send: Data safety, the target group and the trader answers (#104).
-      # Switching on goes with the hand-started run that sets 1.0.0:
-      #   gh variable set ANDROID_SUBMISSION --body on -R IIxauII/boppin
-      #   gh workflow run android-release.yml -R IIxauII/boppin -f version=1.0.0
-      # Switched off with --body off; a release already in review stays there until the owner takes it out.
+      # Before ANDROID_SUBMISSION goes on, Play Console needs production access (through a closed test), Data safety,
+      # the target group and the trader answers (#104), and managed publishing, without which an approved release goes
+      # public by itself.
       - name: Whether the bundle goes to production
         id: submit
         uses: ./.github/release-actions/submission
@@ -69,10 +61,8 @@ jobs:
           to: production
           review: review on production
 
-  # The build number, Play's version code: one past the highest Play holds for the app. Play refuses a version code it
-  # has taken once, and only Play knows them all: one a run sent before it failed has no tag. A re-run of all jobs asks
-  # again, so it never reuses one Play took. Google's login alone, and only fastlane's locked gems beside it: the build
-  # job that puts the number in the bundle holds no key.
+  # Play refuses a version code it has taken once, and only Play knows them all: one sent by a run that then failed has
+  # no tag.
   build-number:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -105,9 +95,8 @@ jobs:
         working-directory: android
         run: bundle exec fastlane next_build
 
-  # The checks first, with no key in reach, side by side: this job and the gate's two workflows below. A failure in
-  # any of them stops the run before anything is signed. The bundle this job makes is unsigned; the upload job signs
-  # it.
+  # The version code comes from another job and the bundle stays unsigned, so Gradle runs beside no Google login and no
+  # upload key.
   build:
     needs: [version, build-number]
     if: needs.version.outputs.release == 'true'
@@ -128,7 +117,7 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # The same Java and Gradle cache as the Android Build workflow, so this job reads the cache main's run saved.
+      # Finds the cache Android Build saved only while both list the same cache-dependency-path.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -141,7 +130,6 @@ jobs:
             android/gradle/libs.versions.toml
             android/gradle/wrapper/gradle-wrapper.properties
 
-      # As in the Android Build workflow, which says why.
       - name: The Gradle wrapper's jar is the one Gradle published
         run: |
           version="$(sed -n 's|^distributionUrl=.*/gradle-\(.*\)-bin\.zip$|\1|p' gradle/wrapper/gradle-wrapper.properties)"
@@ -149,20 +137,16 @@ jobs:
           published="$(curl -fsSL --retry 3 "https://services.gradle.org/distributions/gradle-$version-wrapper.jar.sha256")"
           echo "$published  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
 
-      # The Android Build workflow's unit tests, which compile the app. The UI tests run in the gate's jobs.
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
 
-      # The numbers go on the command line, so no step edits a build file (#52). No signing config: the bundle is
-      # unsigned until the upload job, the only one with the upload key, signs it.
       - name: Build the release bundle
         run: ./gradlew bundleRelease -Pboppin.versionName="$VERSION" -Pboppin.versionCode="$BUILD"
 
-      # bundletool reads the bundle's own manifest, which is protobuf, not the XML Gradle merged. The runner's image
-      # has no bundletool; the checksum is the one GitHub lists for the release's jar.
       - name: The bundle carries the version, the build number and the application ID
         env:
           BUNDLETOOL_VERSION: 1.18.3
+          # The one GitHub lists for the release's jar.
           BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
         run: |
           bundletool="$RUNNER_TEMP/bundletool.jar"
@@ -189,10 +173,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # The gate (#228), on the commit the bundle is built from, with no secret passed: Android Devices's UI tests on
-  # Android 8 and on the newest Android, and the live test against boppin.de. On Linux runners, as build's, which cost
-  # nothing in this public repo: the gate costs a release only its wait. Android Screens isn't in it: a pixel difference
-  # holds back no upload (owner's decision, 12 Dec 2026).
+  # Android Screens isn't part of this gate on purpose: a pixel difference holds back no upload.
   devices:
     needs: version
     if: needs.version.outputs.release == 'true'
@@ -207,18 +188,13 @@ jobs:
     with:
       sha: ${{ needs.version.outputs.sha }}
 
-  # The only job with the upload key and Google's login, on a fresh runner: it signs the bundle and sends it to Play's
-  # internal track, where the owner is the only tester, and, once the owner has switched submission on, to review on
-  # production. Both are in the google-play environment, which only main reaches (#223). The login is keyless: GitHub's
-  # token for this job, which names the repository and the environment, is exchanged for the service account through
-  # Workload Identity Federation, and no Google key exists.
   upload:
-    # No status function in its `if`: a gate job that fails, is cancelled or never gets a runner skips it.
     needs: [version, submission, build-number, build, devices, live]
+    # A status function such as `!cancelled()` in here would upload after a failed gate job.
     if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
-    # A submission also sends the listing's images and reads Play back for a few minutes.
     timeout-minutes: 30
+    # Only main reaches this environment, by its settings on GitHub (#223).
     environment: google-play
     permissions:
       contents: read
@@ -229,13 +205,12 @@ jobs:
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.submission.outputs.submit }}
     steps:
-      # For the Gemfile, the Fastfile and the listing's texts; nothing here is built.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Before any secret is read: .github/android-listing.sh says what the listing holds, and stops on one it can't make.
+      # Stays before the steps that read a secret, so a listing that can't be had stops the run before anything is sent.
       - name: Fetch the listing images
         id: listing
         if: env.SUBMIT == 'true'
@@ -254,11 +229,7 @@ jobs:
         with:
           folder: android
 
-      # jarsigner, not apksigner, which signs no bundle; SHA-256 as Google's own instructions give it. Play takes the
-      # bundle signed with the upload key and signs the app with its own key (Play App Signing, #223).
-      #
-      # A lost or leaked upload key: the owner asks for a reset on Play Console's App integrity page,
-      # with a new key made as #223 made this one, and stores it under the same names:
+      # A lost or leaked upload key is reset on Play Console's App integrity page (#223), and the new one stored with:
       #   openssl base64 -A -in upload.p12 | gh secret set UPLOAD_KEYSTORE -R IIxauII/boppin -e google-play
       #   gh secret set UPLOAD_KEYSTORE_PASSWORD -R IIxauII/boppin -e google-play
       - name: Sign the bundle with the upload key
@@ -277,18 +248,19 @@ jobs:
             || { echo "::error::UPLOAD_KEYSTORE is no base64 text"; exit 1; }
           aab="$RUNNER_TEMP/boppin.aab"
           cp "$RUNNER_TEMP/boppin-unsigned.aab" "$aab"
+          # apksigner signs no bundle.
           "$bin/jarsigner" -keystore "$secrets/upload.p12" -storetype PKCS12 -storepass:env UPLOAD_KEYSTORE_PASSWORD \
             -sigalg SHA256withRSA -digestalg SHA-256 "$aab" upload || {
             echo "::error::UPLOAD_KEYSTORE is no PKCS12 keystore that UPLOAD_KEYSTORE_PASSWORD opens with a key named upload"
             exit 1
           }
           rm -rf "$secrets"
-          # Read whole, not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
+          # Not piped to grep -q: under pipefail, a write after grep has quit fails the pipe.
           verified="$("$bin/jarsigner" -verify "$aab")" \
             || { echo "::error::jarsigner doesn't verify the signed bundle"; echo "$verified"; exit 1; }
           grep -qx 'jar verified.' <<< "$verified" \
             || { echo "::error::jarsigner doesn't verify the signed bundle"; echo "$verified"; exit 1; }
-          # Play's App integrity page shows the upload key's SHA-256: the two match.
+          # Printed to compare with the upload key's SHA-256 on Play's App integrity page.
           certificate="$("$bin/keytool" -printcert -jarfile "$aab")"
           fingerprint="$(sed -n 's/^[[:space:]]*SHA256: //p' <<< "$certificate")"
           [ -n "$fingerprint" ] || { echo "::error::The signed bundle carries no certificate"; exit 1; }
@@ -296,15 +268,13 @@ jobs:
             | tee -a "$GITHUB_STEP_SUMMARY"
           echo "aab=$aab" >> "$GITHUB_OUTPUT"
 
-      # Before anything else runs: fastlane's gems never start beside the key.
+      # Stays before every fastlane step, so its gems never run beside the key.
       - name: Remove the upload key
         if: always()
         run: |
           rm -rf "$RUNNER_TEMP/signing"
           [ ! -e "$RUNNER_TEMP/signing" ] || { echo "::error::The upload key is still there"; exit 1; }
 
-      # Kept on every run: Play's first bundle goes up by hand (fastlane's docs: the API takes none until then), and a
-      # refused upload can still be had.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-bundle
@@ -312,9 +282,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # Android checks the claim on boppin.de when the boppin app is installed, and only late after that. Installed
-      # before the claim file names Play's app signing key (#227), the boppin app opens no boppin link for weeks. That
-      # key is Play's alone, so the run lists what the claim file names and the owner compares it with Play Console.
       - name: Say what the bundle is for
         run: |
           {
@@ -348,7 +315,6 @@ jobs:
           AAB: ${{ steps.sign.outputs.aab }}
         run: bundle exec fastlane internal
 
-      # The same bundle, from the internal track; the lane replaces a release still in review.
       - name: Send it to review on production
         id: production
         if: env.SUBMIT == 'true'
@@ -389,9 +355,7 @@ jobs:
             echo "code again, and Play refuses $BUILD once it has taken it."
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Without store keys: marks the commit once Play has the bundle on its internal track, and in review on production
-  # when submission is on, so a refused upload or submission leaves no tag and the next run counts everything since the
-  # last one again (#33). A release replaced in review keeps its tag and is never public.
+  # After the upload, so a refused one leaves no tag and the next run counts everything since the last release again.
   tag:
     needs: [version, submission, build-number, upload]
     runs-on: ubuntu-latest
@@ -404,7 +368,7 @@ jobs:
       BUILD: ${{ needs.build-number.outputs.build }}
       SUBMIT: ${{ needs.submission.outputs.submit }}
     steps:
-      # The token stays in the checkout, for the push.
+      # No persist-credentials: false here: the tag's push needs the token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}

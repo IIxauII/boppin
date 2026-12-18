@@ -1,21 +1,3 @@
-# Started by the `screens` label on a PR, as iOS Screens is: one label serves both boppin apps, and each app's
-# workflow boots nothing for a PR that doesn't affect its app (the affected job). To run it again on a later
-# commit, take the label off and put it back.
-# Four jobs side by side, each with its own emulator on the newest Android, then the comparison: `light` runs
-# the UI tests whole and takes every screen, the store listing's in English and German among them, `dark` takes each screen again and stops there, since a tap does
-# in dark what it does in light, `wide`, light on a tablet, runs the tests marked @WideWindow, for the Bop
-# page's two columns and the Paste box's capped width (#210), and `largest-text`, light at the largest text size
-# (#53), runs those marked @LargestText: the Paste box, the Bop page and the Share entry. Each records a video and checks each
-# screen's accessibility (labels, contrast), failing on what isn't a known false alarm. `compare` compares the
-# light, dark and wide pictures with the references android/references.txt names, with the iOS Screens
-# workflow's tools: the plan (tools/screens-plan.ts), the stand-in server and the comparison. The largest text
-# size's pictures are only looked at, as iOS's are, and so are screens that aren't the boppin app's own, such as
-# the system's share sheet (lookAt in Capture.kt). The files go to the run; the agent puts them on the
-# screenshots branch.
-# A commit that differs from the references' commit in android/references.txt alone has that commit's screens:
-# its run boots no emulator and compares the pictures the run on that commit took (the plan job).
-# The emulator reaches the stand-in on the runner and nothing on the internet: it is given a DNS server
-# where none answers, so no name resolves, and the stand-in is an address, 10.0.2.2.
 name: Android Screens
 
 on:
@@ -25,28 +7,25 @@ on:
 permissions:
   contents: read
 
-# The label in the group: any other label starts a run too, and must not cancel this one.
+# The label is in the group because any other label starts a run too, which must not cancel this one.
 concurrency:
   group: android-screens-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
 
-# bash with -e and pipefail, so any failing command fails its step.
+# Without the name, GitHub runs bash without pipefail.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
-# Gradle has no such switch to turn: it publishes a Build Scan only when asked with --scan.
+# mise's versions host counts users and installs from its request logs (#53).
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
-  # The PR branch's commit, not the merge with main a pull_request event checks out: the pictures are
-  # named for it.
+  # Not github.sha: on a pull_request event that is the merge with main.
   SHA: ${{ github.event.pull_request.head.sha }}
 
 jobs:
-  # A failed one costs the emulators, never hides them: the jobs after it run unless it says "false".
+  # If this job fails, the screens are still taken: the jobs after it ask for `!= 'false'`, not `== 'true'`.
   affected:
     if: github.event.label.name == 'screens'
     runs-on: ubuntu-latest
@@ -54,7 +33,6 @@ jobs:
     outputs:
       android: ${{ steps.affected.outputs.affected }}
     steps:
-      # The PR merged into its base, as GitHub checks it out by default, with the history to reach the base.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -68,17 +46,14 @@ jobs:
           doing: Taking the screens
           not-doing: No screens taken
 
-  # Whether this run takes its own pictures, as in iOS Screens (tools/screens-plan.ts).
   plan:
     needs: affected
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # A plan that can't be made costs the fast path, never the run: the passes then run as if it weren't here.
     continue-on-error: true
     permissions:
       contents: read
-      # The runs on the references' commit, their jobs and their artifacts.
       actions: read
     outputs:
       path: ${{ steps.plan.outputs.path }}
@@ -101,7 +76,6 @@ jobs:
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' && needs.plan.outputs.path != 'reuse' }}
     name: ${{ matrix.name }}
     strategy:
-      # A failing job doesn't stop the others, so their screens are still compared.
       fail-fast: false
       matrix:
         include:
@@ -110,7 +84,6 @@ jobs:
           - name: dark
             theme: dark
             pictures: only
-          # Lies landscape, 1280 dp wide.
           - name: wide
             theme: light
             device: pixel_tablet
@@ -119,8 +92,7 @@ jobs:
           - name: largest-text
             theme: light
             text: largest
-    # The runner the references are recorded on: a new image, or another runner, records a new set first.
-    # Its KVM runs the emulator at full speed.
+    # The references are recorded on this runner and on IMAGE: changing either needs a new set first.
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -128,17 +100,15 @@ jobs:
       PICTURES_ONLY: ${{ matrix.pictures == 'only' && 'YES' || 'NO' }}
       WINDOW: ${{ matrix.window || 'phone' }}
       TEXT: ${{ matrix.text || 'default' }}
-      # The newest Android (#53), on one phone, or the wide pass's tablet. Google APIs, so a later test can open a
-      # link in Chrome. Android Devices's newest-android job and Android Live Test use the same image and phone: a
-      # change to one goes in the others.
+      # Android Devices, Android Live Test and Android Recordings name the same image and phone: change them together.
       IMAGE: system-images;android-37.0;google_apis;x86_64
       DEVICE: ${{ matrix.device || 'pixel_9' }}
-      # The status bar's height in px the references were taken under, which the boppin app lays itself out below.
+      # In px, as the references were taken: the pictures leave the bar out, but the app lays itself out below it.
       STATUS_BAR: ${{ matrix.status-bar || 142 }}
-      # The runner's own address, as the emulator sees it: the stand-in answers on the runner's 127.0.0.1.
+      # The runner's 127.0.0.1, as the emulator sees it.
       STAND_IN: http://10.0.2.2:8787
       OUT: ${{ github.workspace }}/out
-      # Named, so avdmanager writes the device where the emulator looks for it.
+      # Set, so avdmanager writes the device where the emulator looks for it.
       ANDROID_AVD_HOME: ${{ github.workspace }}/../avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -146,8 +116,7 @@ jobs:
           ref: ${{ env.SHA }}
           persist-credentials: false
 
-      # Reads the cache Android Build saved: the same key only while both list the same
-      # cache-dependency-path, so a change to one list goes in the others (Android Build, Android Devices, Android Recordings).
+      # Finds the cache Android Build saved only while both list the same cache-dependency-path.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -166,7 +135,7 @@ jobs:
           folders: screens
           summary: "Screens of ${{ env.SHA }}, the PR branch's commit: name its screenshots and references for it."
 
-      # As the Android Build workflow checks it: this job runs the jar too, maybe before that one has.
+      # Android Build checks this too, but this job may run the jar first.
       - name: The Gradle wrapper's jar is the one Gradle published
         working-directory: android
         run: |
@@ -178,9 +147,8 @@ jobs:
       - name: Start the stand-in server
         uses: ./.github/actions/stand-in
 
-      # The runner's image carries the SDK and accepted its licences, not the system image. Software
-      # rendering (swiftshader), so a screen draws the same pixels on every runner. The emulator boots while
-      # Gradle builds.
+      # swiftshader renders in software, so a screen draws the same pixels on every runner, and no DNS server answers at
+      # the address given, so the emulator resolves no name on the internet.
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -197,18 +165,12 @@ jobs:
             > "$OUT/emulator.log" 2>&1 &
           echo "EMULATOR=$!" >> "$GITHUB_ENV"
 
-      # The stand-in's address and the Screens run's stillness reach BuildConfig (android/gradle.properties).
       - name: Build the boppin app and its UI tests
         run: bash tools/android-debug-build.sh Screens -Pboppin.apiBase="$STAND_IN" -Pboppin.screensRun=true
 
-      # No animation, no "not responding" dialog, which System UI has raised over a screen while it redrew in
-      # dark, the job's theme, its text size: 200 %, the largest Settings offers, and the phone's own cutout and
-      # status bar. The pictures are of the boppin app's window alone, without the status bar
-      # (android/app/src/androidTest/kotlin/de/boppin/Capture.kt), but the app lays itself out below it.
       - name: Ready the emulator
         timeout-minutes: 15
         run: |
-          # Waits only while the emulator runs: one that ended wrote why in emulator.log.
           until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
             kill -0 "$EMULATOR" 2>/dev/null || { echo "::error::The emulator ended before it booted"; tail -n 20 "$OUT/emulator.log"; exit 1; }
             sleep 2
@@ -217,16 +179,15 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          # System UI has raised a "not responding" dialog over a screen while it redrew in dark.
           adb shell settings put global hide_error_dialogs 1
           adb shell cmd uimode night "$([ "$THEME" = dark ] && echo yes || echo no)"
+          # 200 % is the largest text size Settings offers.
           adb shell settings put system font_scale "$([ "$TEXT" = largest ] && echo 2.0 || echo 1.0)"
-          # The emulator's own setup sets this too, on the boots it runs.
           adb shell logcat -G 2M
-          # The phone's display cutout and its 142 px status bar are overlays the emulator turns on itself, over adb,
-          # seconds after boot, and on some boots never (#342): its log then lacks "Unable to connect to adb daemon",
-          # the status bar stays 63 px, and every screen sits 79 px higher than its reference. So this step turns them
-          # on, by the emulator's own commands and in its order, and waits for the display's status bar to reach the
-          # references' height. The tablet has no overlay.
+          # The emulator turns on the phone's cutout and 142 px status bar overlays seconds after boot, on some boots
+          # never (#342): the bar then stays 63 px and every screen sits 79 px too high. So this step turns them on, by
+          # the emulator's own commands and in its order.
           status_bar() { adb shell dumpsys window | tr -d '\r' | grep -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | sed -n '1s/.*,\([0-9]*\)\]$/\1/p' || true; }
           cutout() { adb shell dumpsys window | tr -d '\r' | grep -o 'type=displayCutout frame=\[0,0\]\[[0-9]*,[0-9]*\]' | sed -n '1s/.*,\([0-9]*\)\]$/\1/p' || true; }
           # [x] on, [ ] off, --- not yet able to be, or nothing when the image has no such overlay.
@@ -250,7 +211,7 @@ jobs:
             return 1
           }
           echo "The status bar before: $(status_bar) px."
-          # An empty list is the overlay service not answering yet, not an image without the device's overlays.
+          # An empty list is the overlay service not answering yet, not an image without overlays.
           for _ in $(seq 30); do
             [ -z "$(adb shell cmd overlay list 2>/dev/null | tr -d '\r')" ] || break
             sleep 2
@@ -267,9 +228,8 @@ jobs:
             [ -n "$(cutout)" ] && [ "$(cutout)" != 0 ] || { echo "::error::$cutout_overlay is on, but the display had no cutout after a minute"; exit 1; }
             echo "The display's cutout: $(cutout) px."
           fi
-          # System UI measures its status bar once: one that measured before the display had its cutout keeps the
-          # framework's 137 px for minutes, through its own overlay going off and on (run 48788305262). So with
-          # the cutout in place it starts again and measures anew.
+          # System UI measures its status bar once: if that was before the display had its cutout, it keeps 137 px for
+          # minutes, even when its overlay goes off and on (run 48788305262), so it has to start again.
           if [ -n "$(overlay_state "$system_ui_overlay")" ]; then
             turn_on "$system_ui_overlay"
             system_ui() { adb shell pidof com.android.systemui 2>/dev/null | tr -d '\r' || true; }
@@ -279,7 +239,6 @@ jobs:
             done
             old="$(system_ui)"
             [ -n "$old" ] || { echo "::error::System UI wasn't running for 30 s"; exit 1; }
-            # The shell may crash an app on this image; su is the fallback.
             for stop in "am crash com.android.systemui" "su 0 kill $old"; do
               adb shell "$stop" > /dev/null 2>&1 || true
               for _ in $(seq 15); do
@@ -295,7 +254,6 @@ jobs:
             fi
             echo "System UI started again by '$stop': pid $old, now $now_pid."
           fi
-          # 60 s, then the height read is the one the error names.
           wait_for_status_bar || true
           now="$(status_bar)"
           if [ -z "$now" ]; then
@@ -310,7 +268,6 @@ jobs:
           fi
           echo "The status bar is $now px high."
 
-      # What the boppin app will meet: the stand-in answers, and a name on the internet doesn't resolve.
       - name: The emulator reaches the stand-in and nothing on the internet
         run: |
           # The emulator's network comes up some seconds after it has booted.
@@ -326,20 +283,16 @@ jobs:
             exit 1
           fi
 
-      # screenrecord stops each file at 3 minutes: the loop starts the next until told to stop.
+      # screenrecord stops each file at 3 minutes, so a loop starts the next.
       - name: Start the recording
         run: |
           # shellcheck disable=SC2016 # $i is the emulator's shell's to expand.
           adb shell 'rm -f /data/local/tmp/stop; i=1; until [ -e /data/local/tmp/stop ]; do screenrecord --time-limit 180 /sdcard/screens-$i.mp4 || break; i=$((i + 1)); done' > "$RUNNER_TEMP/record.log" 2>&1 &
           echo "RECORDING=$!" >> "$GITHUB_ENV"
 
-      # The step is stopped after 20 minutes, so an emulator that hangs leaves the job time to save what it has.
-      # The accessibility checks run on every pass: on this newest Android alone (#53).
-      # A test that fails is run once more, and the step passes when it passes then, as in iOS Screens: the second
-      # try's pictures and report land where the first's do (tools/second-try.ts). A test that passed only then is
-      # named in a warning, also when another test failed twice. The step's 20 minutes stay.
       - name: UI tests
         id: tests
+        # Below the job's limit, so an emulator that hangs leaves time to save what there is.
         timeout-minutes: 20
         run: |
           only=()
@@ -355,14 +308,13 @@ jobs:
             -Pandroid.testInstrumentationRunnerArguments.accessibilityChecks=YES \
             "${only[@]}"
 
-      # The emulator's own setup can still reach it during the tests, on a boot where it reaches adb late (#342).
+      # On a boot where the emulator's own setup reaches adb late, it can still change the bar during the tests (#342).
       - name: The status bar kept its height through the tests
         if: always() && steps.tests.outcome != 'skipped'
-        # An emulator that hung in the tests leaves the steps after this one their time.
         timeout-minutes: 1
         run: |
           now="$(adb shell dumpsys window | tr -d '\r' | grep -o 'type=statusBars frame=\[0,0\]\[[0-9]*,[0-9]*\]' | sed -n '1s/.*,\([0-9]*\)\]$/\1/p' || true)"
-          # An emulator that ended in the tests has failed them already.
+          # No error: an emulator that ended in the tests has failed them already.
           [ -n "$now" ] || { echo "::warning title=Screens::The status bar couldn't be read after the tests"; exit 0; }
           [ "$now" = "$STATUS_BAR" ] || { echo "::error title=Screens::The status bar was $STATUS_BAR px high before the tests and is '$now' px after: a screen may be laid out under either"; exit 1; }
 
@@ -374,9 +326,6 @@ jobs:
           for file in $(adb shell 'ls /sdcard/screens-*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/" || true; done
           cat "$RUNNER_TEMP/record.log"
 
-      # The test storage service hands Gradle each picture under the device's name: the pictures go to screens/,
-      # or at the largest text size to looked-at/, as are the system's screens, the test reports and the emulator's
-      # log beside them.
       - name: Gather the pictures and reports
         if: always() && steps.tests.outcome != 'skipped'
         run: |
@@ -390,9 +339,8 @@ jobs:
           adb logcat -d > "$OUT/logcat.txt" || true
           ls "$pictures" "$OUT/looked-at"
 
-      # The pictures alone, for the compare job. Two folders, so the artifact holds them by name and compare compares
-      # screens/ alone. The largest text size's are saved here too: tools/screens-plan.ts takes every job that isn't
-      # plan or compare for one that saves them.
+      # Also for largest-text, whose pictures nothing compares: tools/screens-plan.ts reuses a run only if each of its
+      # passes saved pictures.
       - name: Hand the pictures to the comparison
         if: always() && steps.tests.outcome != 'skipped'
         uses: ./.github/actions/hand-over-pictures
@@ -408,20 +356,17 @@ jobs:
 
   compare:
     needs: [affected, plan, pass]
-    # After a failed job too: the screens it took are still compared. And after skipped passes: the pictures
-    # are then another run's.
+    # After a failed pass too, to compare the screens it took, and after skipped ones, with another run's pictures.
     if: ${{ !cancelled() && github.event.label.name == 'screens' && needs.affected.outputs.android != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      # Another run's artifacts are downloaded with the token; this run's own need none.
+      # Only another run's artifacts need this, not this run's own.
       actions: read
     env:
       OUT: ${{ github.workspace }}/out
-      # Empty when this run took its own pictures.
       REUSED_RUN: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.run || '' }}
-      # The commit the pictures are of: the references' commit when they are another run's.
       PICTURES_OF: ${{ needs.plan.outputs.path == 'reuse' && needs.plan.outputs.commit || github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
