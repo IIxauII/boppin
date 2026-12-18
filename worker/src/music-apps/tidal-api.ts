@@ -1,4 +1,3 @@
-/** TIDAL's official API, asked with a client-credentials token. */
 import { AnsweredError, ThrottledError } from "../lib/errors";
 import { ask, type Answer } from "../lib/http";
 import { field } from "../lib/json";
@@ -19,7 +18,7 @@ export interface TidalAccessDeps {
 }
 
 interface Token {
-  /** A token belongs to the client it was fetched for: a changed secret mustn't keep the old one. */
+  /** A changed secret mustn't keep the old client's token. */
   readonly clientId: string;
   readonly value: string;
   readonly expiresAt: number;
@@ -27,13 +26,11 @@ interface Token {
 
 const mirrorKey = (clientId: string): string => `https://tidal.boppin.invalid/token/${encodeURIComponent(clientId)}`;
 
-/** Holds the token, so one instance serves an isolate's life. */
 export class TidalApi {
   private held: Token | null = null;
 
   constructor(private readonly deps: TidalAccessDeps) {}
 
-  /** The answer's body. Throws when TIDAL fails or refuses; only a `patient` caller waits a refusal out. */
   async ask(
     fetcher: Fetcher,
     secrets: SecretValues,
@@ -54,7 +51,7 @@ export class TidalApi {
     try {
       return await send(current.value);
     } catch (error) {
-      // A token held from earlier can be revoked before its end; one fetched just now being refused is the key.
+      // A held token can be revoked before its end, but a fresh one refused means the key is wrong.
       if (current.fetchedNow || !(error instanceof AnsweredError) || error.status !== 401) throw error;
       return send((await this.token(fetcher, secrets, { fetchNew: true, patient })).value);
     }
@@ -97,10 +94,8 @@ export class TidalApi {
   }
 
   /**
-   * Every TIDAL call on this client ID shares one limit (#88): a burst of about 7, then about 2 a
-   * second, and a 429 with `Retry-After: 4` past that. A refused call is sent once more after the
-   * wait, unless the caller isn't `patient`; refused again, it throws ThrottledError, which finds
-   * nothing without failing the look.
+   * Every TIDAL call on this client ID shares one limit (#88): a burst of about 7, then about 2 a second, and a 429 with
+   * `Retry-After: 4` past that.
    */
   private async waitingOutOneRefusal<T>(send: () => Promise<Answer<T>>, patient: boolean): Promise<T> {
     for (let tries = 1; ; tries++) {
@@ -117,7 +112,6 @@ export class TidalApi {
     return this.deps.sleep === undefined ? scheduler.wait(ms) : this.deps.sleep(ms);
   }
 
-  // The mirror is an optimisation: without it, each fresh isolate fetches a token of its own.
   private async readMirror(clientId: string): Promise<Token | null> {
     try {
       const cached = await this.deps.sharedCache()?.match(mirrorKey(clientId));
@@ -139,7 +133,7 @@ export class TidalApi {
         .sharedCache()
         ?.put(mirrorKey(fresh.clientId), new Response(body, { headers: { "Cache-Control": `max-age=${maxAge}` } }));
     } catch {
-      // See readMirror.
+      // Without the mirror, each fresh isolate fetches a token of its own.
     }
   }
 }

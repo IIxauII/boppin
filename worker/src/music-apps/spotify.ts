@@ -1,7 +1,3 @@
-/**
- * How boppin reaches Spotify: its public track page, and its embed page when that one fails, with
- * no API and no account. Spotify is only ever a source: boppin doesn't look for real links here.
- */
 import { anyCase, type TrackOf, spotifyLinks } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, metaContent } from "../lib/http";
@@ -13,7 +9,6 @@ export function spotifyLook(fetcher: Fetcher): SpotifyLook {
   return {
     async source(track) {
       const meta = await getTrack(fetcher, track.id);
-      // The page's details carry no URL, so the source link is the pasted link itself: its ID was validated by the parser.
       const link: MusicAppLink = {
         musicApp: "spotify",
         trackId: track.id,
@@ -32,7 +27,7 @@ export interface SpotifyLook {
 // The track page puts its Open Graph tags in the first ~10 kB of a ~280 kB document.
 const HEAD_LIMIT_BYTES = 96 * 1024;
 
-/** The page serves its `og:`/`music:` tags to non-browser user agents; a browser UA gets the web player shell instead. */
+/** Only a non-browser user agent gets the `og:` and `music:` tags; a browser's gets the web player shell. */
 export function parseTrackPage(html: string): TrackMeta | null {
   const title = metaContent(html, "og:title");
   const type = metaContent(html, "og:type");
@@ -54,15 +49,11 @@ export function parseTrackPage(html: string): TrackMeta | null {
   };
 }
 
-// The embed page is about 10 kB, most of it its one data script at the end of `<body>`.
+// The embed page is about 10 kB, most of it one data script at the end of `<body>`.
 const EMBED_LIMIT_BYTES = 64 * 1024;
 
 const DATA_SCRIPT = anyCase(/<script[^>]*id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/u);
 
-/**
- * The embed page's details are in its Next.js data script: no album, no ISRC. For an ID no track
- * has, the page still answers 200 and says 404 inside that script.
- */
 function parseEmbedPage(html: string): TrackMeta | null {
   const block = DATA_SCRIPT.exec(html)?.[1];
   if (block === undefined) return null;
@@ -73,6 +64,7 @@ function parseEmbedPage(html: string): TrackMeta | null {
     return null;
   }
   const page = field(field(data, "props"), "pageProps");
+  // For an ID no track has, the page still answers 200 and says 404 only in its data script.
   if (field(page, "status") === 404) throw noSongAt("spotify");
   const track = field(field(field(page, "state"), "data"), "entity");
   const title = field(track, "name");
@@ -98,7 +90,6 @@ function parseEmbedPage(html: string): TrackMeta | null {
 
   return {
     title,
-    // Joined as the track page joins them, so a paste reads the same by either route.
     artist: artists.join(", "),
     album: null,
     durationMs: typeof duration === "number" && duration > 0 ? duration : null,
@@ -129,7 +120,6 @@ async function getTrack(fetcher: Fetcher, id: string): Promise<TrackMeta> {
     const track = parseTrackPage(page.body);
     if (track !== null) return track;
   }
-  // Any other failure of the page, a timeout and a network error included, is the embed page's turn.
   const fallback = await getFromEmbed(fetcher, id);
   if (fallback !== null) return fallback;
   throw musicAppNotAnswering();

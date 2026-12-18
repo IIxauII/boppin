@@ -1,10 +1,3 @@
-/**
- * How boppin reaches YouTube Music. A pasted video: its title and channel from oEmbed, which needs
- * no key, and its length from the Data API's video details, one unit of the day's 10,000 and not
- * the search's (#78). A link for a song pasted elsewhere, when MusicBrainz has none: the Data API's
- * search, then its video details for the length. Only an auto-generated "Artist - Topic" upload is
- * taken, the song as the label delivered it, not a music video or someone's re-upload.
- */
 import { BudgetSpent, NotAnswered, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { type TrackOf, youTubeLinks, VIDEO_ID } from "@boppin/paste";
 import { ask, isoDurationMs } from "../lib/http";
@@ -21,28 +14,24 @@ export const YOUTUBE_SECRETS = ["YOUTUBE_API_KEY"] as const;
 
 const API = "https://www.googleapis.com/youtube/v3";
 const OEMBED = "https://www.youtube.com/oembed";
-/** Measured: 400 or 404 (which `ask` already answers as missing) for an ID no video has. Reported, not measured: 401 for a private video or one that can't be embedded. */
+/**
+ * Measured: 400 or 404 (which `ask` already answers as missing) for an ID no video has; reported, not measured: 401 for
+ * a private video or one that can't be embedded.
+ */
 const NO_VIDEO = [400, 401];
+/** YouTube generates an "Artist - Topic" upload from what the label delivered: no music video, no re-upload. */
 const TOPIC = " - Topic";
 const SEARCH_RESULTS = 10;
-/**
- * A rejected key answers 400 (`API_KEY_INVALID`) or 403, and a spent quota 403 (`quotaExceeded`).
- * None says anything about the song.
- */
+/** A rejected key answers 400 (`API_KEY_INVALID`) or 403, and a spent quota 403 (`quotaExceeded`). */
 const REFUSED = [400, 401, 403, 429];
 const SEARCH_LABEL = "YouTube search";
 /** An error answer is under 2 kB. */
 const REFUSAL_LIMIT_BYTES = 16 * 1024;
 
-/** The fuzzy rule needs a length on both sides, and every video has one. */
 export function canSearchYouTube(details: TrackMeta): boolean {
   return details.artist.length > 0 && details.durationMs !== null;
 }
 
-/**
- * One search, and a second call only when it has a Topic upload. Throws `NotAnswered` when YouTube
- * refuses the key or the quota is spent, and any other error when a call gets no answer.
- */
 export async function findYouTubeLink(
   fetcher: Fetcher,
   details: TrackMeta,
@@ -70,10 +59,6 @@ export interface YouTubeLook {
   readonly source: (track: TrackOf<"youtube">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
-/**
- * No route gives an ISRC, so a paste goes through the ISRC sources. The pasted link is the bop's
- * YouTube Music link whether or not the video is a Topic upload.
- */
 export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, logTo: Log): YouTubeLook {
   return {
     async source(track) {
@@ -108,7 +93,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, logTo: Log)
         artist: channel.endsWith(TOPIC) ? channel.slice(0, -TOPIC.length) : channel,
         album: null,
         durationMs: isoDurationMs(field(video, "contentDetails", "duration")),
-        // oEmbed's thumbnail is a video frame, a cover in black bars on a Topic upload: the bop takes the cover a finder found.
+        // oEmbed's thumbnail is a video frame, or on a Topic upload the cover in black bars.
         artworkUrl: null,
         isrc: null,
       };
@@ -120,7 +105,6 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, logTo: Log)
   };
 }
 
-/** Throws `NotAnswered` when YouTube refuses the key or the quota is spent, and any other error when a call gets no answer. */
 function dataApi(
   fetcher: Fetcher,
   secrets: SecretValues,
@@ -140,8 +124,8 @@ function dataApi(
     if (answer.kind === "refused") {
       const keyRejected = answer.status === 400 || answer.status === 401;
       logTo({ event: keyRejected ? "key_rejected" : "youtube_refused", call: label, status: answer.status });
-      // A 403 can be the key or the quota; only its body tells. Only the search's own refusal means
-      // the day's searches are spent: refused details come after a search YouTube counted.
+      // Only the search's own refusal means the day's searches are spent: refused details come after a search YouTube
+      // counted.
       if (label === SEARCH_LABEL && answer.status === 403 && quotaExceeded(answer.body))
         throw new BudgetSpent(answer.error.message);
       throw new NotAnswered(answer.error.message);
@@ -154,7 +138,7 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value.trim().length > 0 ? value.trim() : null;
 }
 
-/** In search order. A search item's title is HTML-escaped; only the channel's suffix is read from it. */
+/** A search item's title is HTML-escaped, so only the channel's suffix is read from it. */
 function topicVideoIds(body: unknown): string[] {
   const items = field(body, "items");
   if (!Array.isArray(items)) return [];
@@ -167,7 +151,6 @@ function topicVideoIds(body: unknown): string[] {
   });
 }
 
-/** The answer is YouTube's to change, so every step into it is checked. */
 function candidates(body: unknown): Candidate[] {
   const items = field(body, "items");
   if (!Array.isArray(items)) return [];
@@ -185,7 +168,6 @@ function candidates(body: unknown): Candidate[] {
       !channel.endsWith(TOPIC)
     )
       return [];
-    // The link is written for YouTube Music, the Catalog's music app, as MusicBrainz's are.
     return [
       {
         trackId: id,
@@ -211,11 +193,6 @@ function quotaExceeded(body: string | null): boolean {
   }
 }
 
-/**
- * Asked only once MusicBrainz has answered without a YouTube link: a real link is never replaced,
- * and MusicBrainz's is exact (#78). Once the day's searches are used up, by the line's count or
- * YouTube's, it asks InnerTube instead, while the owner's switch for it is on.
- */
 export const youTubeFinder: QueuedFinder = {
   name: "youtube",
   musicApps: ["youtube"],
@@ -224,15 +201,14 @@ export const youTubeFinder: QueuedFinder = {
   canRun: canSearchYouTube,
   queued: {
     gapMs: 1000,
-    // Another try would spend another of the day's searches. A failed look's re-check asks again.
+    // Another try would spend another of the day's searches.
     tries: 1,
-    // The project's default quota: 100 searches a day, beside 10,000 units for the video details.
-    // YouTube's day starts at midnight Pacific Time and the line's at midnight UTC, so a search
-    // past YouTube's count is refused as `quotaExceeded`: the line takes that as no call made and
-    // asks InnerTube in its place while the switch is on.
+    // The project's default quota, but YouTube's day starts at midnight Pacific Time and the line's at midnight UTC, so
+    // `quotaExceeded` can still come.
     perDay: 100,
-    // Re-checks search too (#128), but a bop at most once in 30 days, to keep the day's searches for new bops.
+    // Re-checks search too, so this keeps the day's searches for new bops.
     askAgainAfterMs: 30 * 24 * 60 * 60 * 1000,
+    // MusicBrainz's link is exact, and a real link is never replaced.
     follows: "musicbrainz",
   },
   async ask(details, fetcher, secrets) {
@@ -240,7 +216,6 @@ export const youTubeFinder: QueuedFinder = {
     return link === null ? [] : [link];
   },
   async whenBudgetSpent(details, fetcher, secrets) {
-    // Switched off, the bop is searched again on its next look, as before the fallback.
     if (secrets[INNERTUBE_SWITCH] !== "on")
       throw new NotAnswered(`the InnerTube fallback's switch ${INNERTUBE_SWITCH} isn't on`);
     const link = await findInnerTubeLink(fetcher, details, log);

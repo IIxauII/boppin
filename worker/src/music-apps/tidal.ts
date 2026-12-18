@@ -1,4 +1,3 @@
-/** How boppin reaches TIDAL: its official API (`tidal-api.ts`). */
 import { AnsweredError, ThrottledError, musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { type TrackOf, tidalLinks } from "@boppin/paste";
 import { isoDurationMs } from "../lib/http";
@@ -22,18 +21,8 @@ export interface TidalAccess {
 }
 
 export interface TidalLook {
-  /** The most popular of TIDAL's tracks with the ISRC, or null when TIDAL has none. Throws when TIDAL fails. */
   readonly findByIsrc: (isrc: string, secrets: SecretValues) => Promise<MusicAppLink | null>;
-  /**
-   * The ISRC of the search hit the fuzzy rule takes for `details`, or null. A paste is waiting, so
-   * a refused call isn't sent again: it throws ThrottledError at once. Throws when TIDAL fails.
-   */
   readonly searchIsrc: (details: TrackMeta, secrets: SecretValues) => Promise<string | null>;
-  /**
-   * A pasted track's details, marked `notKept`: TIDAL's Developer Terms (v3.0) allow only
-   * "temporary caching" of its metadata and cover art, so they serve to find the song on another
-   * music app (#95). Throws a Refusal when TIDAL lacks the track or doesn't answer.
-   */
   readonly source: (
     track: TrackOf<"tidal">,
     secrets: SecretValues,
@@ -53,9 +42,10 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
         if (!canMatchFuzzily(details)) return null;
         // In the order #88 measured: both of its Deezer misses were TIDAL's first hit.
         const words = Array.from(`${titleForSearch(details.title)} ${details.artist}`.trim());
-        // TIDAL refuses a longer query with a 400; the title comes first, so a long artist list is cut.
+        // TIDAL refuses a longer query with a 400, and with the title first only a long artist list is cut.
         const query = encodeURIComponent(words.slice(0, MAX_QUERY_LENGTH).join(""));
         const path = `/searchResults?filter[query]=${query}&countryCode=${COUNTRY}&include=tracks,tracks.artists`;
+        // A paste is waiting, so a refused call isn't sent again.
         const hits = searchHits(await api.ask(fetcher, secrets, { path, label: "TIDAL search", patient: false }));
         return pickBestMatch(details, hits)?.isrc ?? null;
       },
@@ -74,7 +64,6 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
   };
 }
 
-/** A pasted track TIDAL lacks, or doesn't answer for, is a Refusal. */
 function refuseTrack(error: unknown): never {
   if (error instanceof AnsweredError && error.status === 404) throw noSongAt("tidal");
   if (error instanceof ThrottledError || (error instanceof AnsweredError && error.status >= 500))
@@ -105,13 +94,11 @@ function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   return best?.link ?? null;
 }
 
-/** No album or cover: the paste never shows or keeps TIDAL's details, and these find nothing. */
 function trackMeta(body: unknown, id: string): TrackMeta | null {
   const track = field(body, "data");
   return field(track, "id") === id ? metaOf(track, artistNames(list(field(body, "included")))) : null;
 }
 
-/** The search's track hits in TIDAL's order. A hit without an ISRC is left out: the ISRC is all the search is for. */
 function searchHits(body: unknown): Candidate[] {
   const data = field(body, "data");
   if (!Array.isArray(data)) throw new TypeError("TIDAL search answer has no data");
@@ -148,26 +135,22 @@ function metaOf(track: unknown, names: ReadonlyMap<unknown, string>): TrackMeta 
   const version = text(field(attributes, "version"));
   return {
     title: version === null ? title : `${title} (${version})`,
-    // Joined as Spotify's and Apple Music's artists are.
     artist: artists.join(", "),
     album: null,
     durationMs: durationMs(field(attributes, "duration")),
     artworkUrl: null,
     isrc: text(field(attributes, "isrc"))?.toUpperCase() ?? null,
+    // TIDAL's Developer Terms (v3.0) allow only "temporary caching" of its metadata and cover art.
     notKept: true,
   };
 }
 
-/** ISO 8601, as TIDAL gives it: `PT3M33S`. */
 function durationMs(value: unknown): number | null {
   const ms = isoDurationMs(value);
   return ms !== null && ms > 0 ? ms : null;
 }
 
-/**
- * By ISRC only, like the MusicBrainz finder, so both give exact links and the first to answer wins
- * (#78): this one, since it is asked at once.
- */
+/** By ISRC only, like the MusicBrainz finder, so whichever answers first gives an exact link (#78). */
 export const tidalFinder: Finder = {
   name: "tidal",
   musicApps: ["tidal"],
