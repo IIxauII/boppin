@@ -102,6 +102,7 @@ const quotedSet = (names: readonly string[]): string => names.map((name) => JSON
 
 function swift(): string {
   return `// ${WRITTEN_BY}
+// swift-format-ignore-file
 
 /// What a boppin link address is made of (\`../libs/bop/cases/boppin-link-addresses.json\`).
 enum BoppinLinkAddresses {

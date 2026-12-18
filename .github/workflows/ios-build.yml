@@ -59,6 +59,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # First, as it takes seconds. The swift-format that comes with Xcode, by ios/.swift-format.
+      - name: The Swift is formatted and has no lint finding
+        run: swift format lint --strict --recursive ios
+
       # On the runner's macOS, so no simulator is booted.
       - name: Unit tests
         working-directory: ios/BoppinKit
