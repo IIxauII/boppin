@@ -18,7 +18,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** The cover a share sheet shows in its header, fetched within the wait and served from the boppin app's own address. */
 @RunWith(RobolectricTestRunner::class)
 class SharedCoverTest {
     private val app = RuntimeEnvironment.getApplication()
@@ -66,7 +65,6 @@ class SharedCoverTest {
         assertNull(runBlocking { SharedCover(app).of(bop.copy(cover = null)) })
     }
 
-    /** Nothing else of the boppin app's files is reachable through the covers' address. */
     @Test(expected = FileNotFoundException::class)
     fun theProviderServesNoOtherFile() {
         val provider = Robolectric.setupContentProvider(CoverProvider::class.java, "${app.packageName}.covers")

@@ -100,7 +100,6 @@ class MusicAppsListTest {
     private fun shows(matcher: SemanticsMatcher): Boolean =
         compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
-    /** To the list itself, on its own page of Settings. */
     private fun goToTheList() {
         if (!shows(hasText("Open links in") and isHeading())) compose.onNodeWithText("Open links in").performClick()
     }
@@ -115,7 +114,6 @@ class MusicAppsListTest {
         }
     }
 
-    /** Each case on the real Settings, which opens, closes and opens again, with the list remembered from an earlier read. */
     @Test
     fun settingsShowsTheListAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/music-app-list.json")

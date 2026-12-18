@@ -1,14 +1,10 @@
-# The Android Release workflow's build-number job runs this (../.github/workflows/android-release.yml) before anything
-# is built, its upload job once the bundle is signed and the upload key is gone, and the Android Listing workflow its
-# listing lane
-# (../.github/workflows/android-listing.yml). GOOGLE_APPLICATION_CREDENTIALS is the file google-github-actions/auth wrote:
-# an external_account credential, a short-lived GitHub token exchanged for the service account, and no Google key.
-# fastlane 2.242.0 reads that type itself (Supply::AbstractGoogleServiceClient).
+# GOOGLE_APPLICATION_CREDENTIALS is an external_account credential, not a Google key, and fastlane 2.242.0 reads that
+# type itself (Supply::AbstractGoogleServiceClient).
 default_platform(:android)
 
 import("../../.github/fastlane/shared.rb")
 
-# Play may list a committed release's review state only after a while: how long its answer is wasn't measured.
+# Play may list a committed release's review state only after a while; how long that takes wasn't measured.
 PRODUCTION_TRIES = 8
 IN_REVIEW = %w[RELEASE_LIFECYCLE_STATE_IN_REVIEW RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED].freeze
 
@@ -20,7 +16,6 @@ def in_review?(release)
   !release.nil? && IN_REVIEW.include?(release.release_lifecycle_state)
 end
 
-# Reads Play in an edit that is thrown away, so the reading changes nothing.
 def in_thrown_away_edit(play, package_name)
   play.begin_edit(package_name: package_name)
   yield
@@ -28,7 +23,6 @@ ensure
   play.abort_current_edit if play.current_edit
 end
 
-# Each track's releases, by status and version codes.
 def releases_by_track(play, package_name)
   in_thrown_away_edit(play, package_name) do
     play.tracks.to_h do |track|
@@ -42,8 +36,6 @@ def comparable_text(value)
   value.to_s.gsub("\r\n", "\n").strip
 end
 
-# What of the listing at `folder` Play doesn't have: each language's texts, and its icon, feature graphic and
-# screenshots by their SHA-256, the screenshots in order.
 def listing_differences(play, package_name, folder)
   in_thrown_away_edit(play, package_name) do
     Dir.children(folder).sort.flat_map do |language|
@@ -64,8 +56,7 @@ def listing_differences(play, package_name, folder)
 end
 
 platform :android do
-  # The build-number job: one past the highest version code Play holds for the app, written to the job's output. The
-  # app's bundles and APKs count, and every track's releases: Play refuses a version code it has taken once.
+  # Play refuses a version code it has taken once, so bundles and APKs count as well as every track's releases.
   lane :next_build do
     package_name = ENV.fetch("APPLICATION_ID")
     play = Supply::Client.make_from_config(params: { json_key: ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS"), timeout: 300 })
@@ -77,8 +68,6 @@ platform :android do
     next_build_number(taken, "Play")
   end
 
-  # To the internal track, where the owner is the only tester. No release notes and no listing: those go with the
-  # production lane's submission, and the listing alone with the listing lane.
   lane :internal do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))
@@ -105,21 +94,13 @@ platform :android do
     say("Play's internal track has #{package_name} #{ENV.fetch('VERSION')} (#{version_code}).")
   end
 
-  # Once the owner has switched submission on: the bundle the internal track just took goes to production, with the
-  # listing from LISTING (the texts, the release note in changelogs/default.txt, the icon, the feature graphic and
-  # the screenshots the workflow put beside them), and is sent for review. Managed publishing is a Play Console
-  # setting the API can't set or read: with it on, an approved release waits for the owner to publish it by hand.
-  #
-  # Replacing: committing an edit while changes are in review cancels that review and sends everything again
-  # (edits.commit's changesInReviewBehavior, whose default is CANCEL_IN_REVIEW_AND_SUBMIT; fastlane 2.242.0 sends
-  # none), and the production release set here takes the place of the one before it. After a rejection, Play asks for
-  # the edit to wait unsent (changesNotSentForReview); supply's retry would commit it so, and the read-back below
-  # would fail later without the reason, so the run fails at once with Play's message and commits nothing.
   lane :production do
     package_name = ENV.fetch("APPLICATION_ID")
     version_code = Integer(ENV.fetch("BUILD"))
     credentials = ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS")
 
+    # Committing an edit cancels a review in progress and sends everything again: edits.commit's changesInReviewBehavior
+    # defaults to CANCEL_IN_REVIEW_AND_SUBMIT, and fastlane 2.242.0 sends none.
     upload_to_play_store(
       package_name: package_name,
       json_key: credentials,
@@ -130,6 +111,8 @@ platform :android do
       metadata_path: ENV.fetch("LISTING"),
       skip_upload_apk: true,
       skip_upload_aab: true,
+      # After a rejection Play asks for the edit to wait unsent (changesNotSentForReview), and supply's retry would
+      # commit it that way, so nobody would review it.
       rescue_changes_not_sent_for_review: false,
     )
 
@@ -137,7 +120,6 @@ platform :android do
     service = Supply::Client.make_from_config.client
     releases = []
     ours = nil
-    # Read back from Play, so the tag that follows marks a build that is in review on production.
     PRODUCTION_TRIES.times do |try|
       sleep(POLL_SECONDS) unless try.zero?
       releases = service.list_application_track_releases(production).releases || []
@@ -150,36 +132,31 @@ platform :android do
           "#{release_states.join('; ')}. See Play Console's Publishing overview.")
       UI.user_error!("Play's production track doesn't list #{version_code} in review")
     end
-    # The release replaced is meant to leave review, which no run has seen yet: one that stays is the owner's to take
-    # out, and failing now would leave a build in review untagged.
+    # The release replaced is meant to leave review, which no run has seen yet, and failing now would leave a build in
+    # review untagged.
     if releases.any? { |release| !release.equal?(ours) && in_review?(release) }
       warn_owner("Play's production track lists more than #{version_code} in review: #{release_states.join('; ')}. " \
                  "Take the older one out on Play Console's Publishing overview.")
     end
+    # Managed publishing, a Play Console setting the API can't set or read, holds an approved release until it is
+    # published by hand.
     say("Play's production track has #{package_name} #{ENV.fetch('VERSION')} (#{version_code}) in review, with the " \
         "listing and the release note. Once Play approves it, publish it on Play Console's Publishing overview.")
   end
 
-  # The listing alone, from LISTING (the texts, the icon, the feature graphic and the screenshots, as for production),
-  # with no bundle and no release: the Android Listing workflow (../../.github/workflows/android-listing.yml).
-  #
-  # fastlane 2.242.0 sends a listing only beside a release it can find on a track (Supply::Uploader
-  # #perform_upload_meta), and changes that release only with its release notes, skipped here: the internal track's
-  # newest release is named and left as it is. The edit holds the listing alone. Its commit sends it for review as
-  # production's does: a review in progress is cancelled, and everything in it is sent again with the listing. Should
-  # Play ask for the edit to wait unsent (changesNotSentForReview), the run fails with Play's message, where supply
-  # would commit a listing nobody sends.
   lane :listing do
     package_name = ENV.fetch("APPLICATION_ID")
     credentials = ENV.fetch("GOOGLE_APPLICATION_CREDENTIALS")
     folder = ENV.fetch("LISTING")
-    # The timeout is supply's default; the client sets it for every Google API client made after it.
+    # The client sets its timeout for every Google API client made after it, so this is supply's own default.
     play = Supply::Client.make_from_config(params: { json_key: credentials, timeout: 300 })
 
     before = releases_by_track(play, package_name)
     version_code = before.fetch("internal", []).flat_map(&:last).max
     UI.user_error!("Play's internal track has no release yet: fastlane sends a listing only beside one") unless version_code
 
+    # fastlane 2.242.0 sends a listing only beside a release it finds on a track (Supply::Uploader#perform_upload_meta),
+    # and changes that release only with its release notes, so the internal track's newest is named, its notes skipped.
     upload_to_play_store(
       package_name: package_name,
       json_key: credentials,
@@ -189,10 +166,10 @@ platform :android do
       skip_upload_apk: true,
       skip_upload_aab: true,
       skip_upload_changelogs: true,
+      # As in production: supply's retry would commit a listing nobody sends for review.
       rescue_changes_not_sent_for_review: false,
     )
 
-    # Read back from Play: the listing is there, and no track gained, lost or changed a release.
     differences = listing_differences(play, package_name, folder)
     UI.user_error!("Play's listing differs from the one sent: #{differences.join(', ')}") unless differences.empty?
     after = releases_by_track(play, package_name)

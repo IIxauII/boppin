@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-The Paste screen's Settings button: the faders, a copy of boppin.de's drawing (FADERS in ../website/src/landing.ts),
-its rects as paths. A change there is copied here. Tinted where it is drawn.
--->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="22dp"
     android:height="22dp"

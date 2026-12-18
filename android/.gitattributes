@@ -1,3 +1,2 @@
-# As `gradle wrapper` writes them.
 *.bat text eol=crlf
 gradle/wrapper/gradle-wrapper.jar binary

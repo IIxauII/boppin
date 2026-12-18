@@ -16,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** How the sleeve and a Suggestion try their cover ([CoverTries]), on the test's own clock from the first try. */
 class CoversTest {
     @Test
     fun coversAreTriedAsTheRuleCasesSay() {

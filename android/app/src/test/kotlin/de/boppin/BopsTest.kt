@@ -55,7 +55,6 @@ class BopsTest {
         val files = Answers.files("bop/answers/saved/v1/bops")
         assertEquals(5, files.size)
         for (file in files) {
-            // The store listing's song is the one other song among them.
             val song =
                 if (file.endsWith("/store-listing-song.json")) "Blade Runner Blues" else "Never Gonna Give You Up"
             assertEquals(file, song, Answers.bop(file).title)
@@ -134,7 +133,6 @@ class BopsTest {
         )
     }
 
-    // The stand-in holds it 20 s for a Screens run; read here, it is the new song.
     @Test
     fun aSlowMusicAppsAnswerIsMadeAsAnyOther() {
         assertEquals(
@@ -204,7 +202,6 @@ class BopsTest {
         assertEquals(shared, sent.getValue("text").jsonPrimitive.content)
     }
 
-    /** Each case is the saved new song's answer with its bop's music apps and cover replaced by the case's. */
     @Test
     fun oneUnreadableLinkOrCoverCostsThatAloneAsTheRuleCasesSay() {
         val saved = Answers.file("bop/answers/saved/v1/bops/new-song.json").getValue("body").jsonObject
@@ -239,7 +236,6 @@ class BopsTest {
     }
 }
 
-/** `not-a-source-music-app.json` is `notASourceMusicApp` (`../libs/paste/answers/README.md`). */
 private fun code(ofFile: String): String = ofFile.substringAfterLast('/').removeSuffix(".json").split('-')
     .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) }
     .joinToString("")

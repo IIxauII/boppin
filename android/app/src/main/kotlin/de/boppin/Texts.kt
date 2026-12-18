@@ -2,13 +2,7 @@ package de.boppin
 
 import android.content.res.Resources
 
-/** What a refusal says, from the string resources `../libs/texts/generate.ts` writes, in the language `resources` are in. */
 object Texts {
-    /**
-     * What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app has no
-     * text for, or whose values don't fit its text, says the one generic text, with no hint. The Share card says the
-     * refusal's own text alone, `withHint = false`: a share sheet has no Paste box to paste into.
-     */
     fun says(refusal: Refusal, resources: Resources, withHint: Boolean = true): String {
         val (text, names) = refusalTexts[refusal.code] ?: return generic(resources)
         val values = names.map { refusal.values[it] ?: return generic(resources) }
@@ -18,7 +12,6 @@ object Texts {
         return "$said $hint"
     }
 
-    /** A note under the Paste box, as boppin.de's says it. */
     fun says(note: PasteBox.Note, resources: Resources): String = when (note) {
         PasteBox.Note.Finding -> resources.getString(R.string.songSearchFinding)
 
@@ -34,10 +27,9 @@ object Texts {
         is PasteBox.Note.Refused -> says(note.refusal, resources)
     }
 
-    /** A newer Worker's code: updating boppin is what gives it a text. */
+    /** A code without a text here comes from a newer Worker, and this text says to update boppin. */
     private fun generic(resources: Resources): String = resources.getString(R.string.noSuchEndpoint)
 
-    /** As the Worker writes it for the website (`../worker/src/refusal-text.ts`), from the names the answer gives. */
     private fun hint(pasteInstead: Refusal.PasteInstead, resources: Resources): String? {
         val names = pasteInstead.musicApps.map { it.name }
         val last = names.lastOrNull() ?: return null
@@ -48,7 +40,6 @@ object Texts {
         } else {
             resources.getString(R.string.musicAppsOr, last, names.dropLast(1).joinToString(", "))
         }
-        // English's "an Apple Music song link": each kind has a text for either article, the same text in German.
         val an = musicApps.firstOrNull()?.let { it in "AEIOU" } ?: false
         val text =
             when (pasteInstead.kind) {

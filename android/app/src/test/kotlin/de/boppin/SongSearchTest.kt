@@ -33,7 +33,6 @@ class SongSearchTest {
     private val pasted = mutableListOf<String>()
     private val newSong by lazy { Answers.paste(NEW_SONG) }
 
-    /** A Paste box whose Suggestions are the saved answer `suggestions/<file>` and whose pastes all make the new song's bop. */
     private fun TestScope.songSearch(suggesting: String): PasteBox {
         val answer = suggestions(suggesting)
         return PasteBox(
@@ -50,7 +49,6 @@ class SongSearchTest {
         )
     }
 
-    /** Types `text` after `from`, a letter at a time, each after the pause, as a person who looks at what shows. */
     private fun TestScope.typeSlowly(text: String, into: PasteBox, from: String = ""): String {
         var now = from
         for (letter in text) {
@@ -62,7 +60,6 @@ class SongSearchTest {
         return now
     }
 
-    /** Types `text` a letter at a time, faster than the pause. */
     private fun TestScope.typeQuickly(text: String, into: PasteBox): String {
         var now = ""
         for (letter in text) {
@@ -125,13 +122,13 @@ class SongSearchTest {
         assertEquals(PasteBox.Panel.Note(PasteBox.Note.NoneFound), box.panel.value)
     }
 
-    // Until the box holds a link, its start is words and is asked for, as on boppin.de.
     @Test
     fun aTypedLinkGetsTheBopThisLinkRowAndPickingItLandsOnTheBopPage() = runTest {
         val box = songSearch("words.json")
         typeSlowly(LINK, box)
         assertEquals(PasteBox.Panel.LinkRow(LINK, isrc = false), box.panel.value)
         assertEquals(PasteBox.State.Ready, box.state.value)
+        // Until the box holds a link, its start counts as words and is asked for.
         assertEquals("https://", asked.last())
         box.pick(LINK)
         advanceUntilIdle()
@@ -274,11 +271,6 @@ class SongSearchTest {
         assertEquals(PasteBox.State.Ready, box.state.value)
     }
 
-    /**
-     * The Suggestions' rule cases, step by step. Songs are the saved answer for words, none found its own; a refusal of a
-     * pick's wait is a Tidal link's. Typed text arrives in one edit, or, for a link that must arrive typed, a letter at a
-     * time after deleting back to what it shares with the box.
-     */
     @Test
     fun theSuggestionsFollowTheirRuleCases() {
         val cases = RuleCases.android("paste/cases/suggestions.json")
@@ -364,13 +356,13 @@ class SongSearchTest {
                 )
             )
         assertEquals(steps.joinToString { it.toString() }, JsonObject(case - setOf("builds", "then")), actual)
-        // Nothing left asking, so the test's clock can end.
+        // runTest waits for every coroutine it started, so nothing may be left asking.
         box.back()
         box.clear()
         (answered + bops).forEach { it.cancel() }
     }
 
-    /** `text` typed into the box: in one edit where that arrives typed or holds no link; else a letter at a time. */
+    /** An edit of several letters counts as pasted, so a link or an ISRC that must arrive typed goes in by letters. */
     private fun type(text: String, into: PasteBox) {
         if (!PasteBoxRules.arrivedPasted(into.text, text) ||
             PasteBoxRules.onArrival(text, pasted = false) == PasteBoxRules.OnArrival.NoRow

@@ -29,7 +29,6 @@ class SuggestionsPanelTest {
     @After
     fun stop() = server.close()
 
-    /** `../libs/bop/cases/covers.json`: a cover that failed as a Suggestion's isn't tried again as the record's label. */
     @Test
     fun aSongWhoseCoverFailedIsPickedWithoutIt() {
         repeat(3) { server.enqueue(MockResponse.Builder().code(404).build()) }

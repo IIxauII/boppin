@@ -61,7 +61,6 @@ class PassOnTest {
         }
     }
 
-    /** The share sheet shows the cover in its header from the send's ClipData, which it may read only by the grant. */
     @Test
     fun aCoverThatCameInTimeGoesWithTheShareAsItsPreview() {
         val cover = Uri.parse("content://de.boppin.covers/Ab3dE9xZ.jpg")

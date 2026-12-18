@@ -13,12 +13,7 @@ import androidx.lifecycle.withStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/**
- * The Share entry's window, see-through over the music app, holding the Share card: Android lets only an activity with
- * a window wait for the network. It ends as the Second share sheet opens, so closing that sheet lands back in the music
- * app, and the full app never opens. Close and Back end it there too. A UI test reaches it without a share sheet by
- * starting it with the `ACTION_SEND` a music app sends.
- */
+/** Has a window because Android lets only an activity with one wait for the network. */
 class ShareEntryActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,7 +32,7 @@ class ShareEntryActivity : ComponentActivity() {
         lifecycleScope.launch {
             val handOver = entry.state.first { it is ShareEntry.State.HandOver } as ShareEntry.State.HandOver
             val secondShareSheet = handOver.secondShareSheet.await()
-            // Android starts no activity for an app the person has left: the sheet waits for them to come back.
+            // Android starts no activity for an app the person has left.
             withStarted {
                 startActivity(secondShareSheet)
                 finish()

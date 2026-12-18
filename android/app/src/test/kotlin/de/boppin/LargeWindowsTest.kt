@@ -45,10 +45,7 @@ private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val UNKNOWN_MUSIC_APP = "bop/answers/by-hand/v1/bops/unknown-music-app.json"
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
-/**
- * The record turns for as long as it is on screen, so Compose would never be idle: it stands still here, as for a
- * person who turned animations off. A rule, so it comes before the boppin app starts.
- */
+/** The turning record would never let Compose be idle, and only a rule stops it before the boppin app starts. */
 class AnimationsOff : ExternalResource() {
     override fun before() {
         Settings.Global.putFloat(
@@ -59,7 +56,6 @@ class AnimationsOff : ExternalResource() {
     }
 }
 
-/** A person past the first-open slides, as on every open but the first. A rule, so it comes before the boppin app starts. */
 class PastTheSlides : ExternalResource() {
     override fun before() {
         val app = RuntimeEnvironment.getApplication()
@@ -67,13 +63,11 @@ class PastTheSlides : ExternalResource() {
     }
 }
 
-/** Shows the first screen with its settings made once, as MainActivity makes them, not again each time it is drawn. */
 internal fun ComposeContentTestRule.showPasteScreen(box: PasteBox) {
     val settings = SettingsModel(RuntimeEnvironment.getApplication())
     setContent { BoppinTheme { PasteScreen(box, settings) } }
 }
 
-/** The boppin app's screens in a window of any size, as on a tablet, a foldable or a desktop window (#210). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w1280dp-h800dp")
 class LargeWindowsTest {
@@ -91,7 +85,6 @@ class LargeWindowsTest {
     private fun inWindow(content: @Composable () -> Unit): @Composable () -> Unit =
         { BoppinTheme { Box(Modifier.size(width, 800.dp)) { content() } } }
 
-    /** The window widens past 880 dp, and the screen is made again from what it saved, as Android does. */
     private fun StateRestorationTester.widen() {
         width = 1000.dp
         emulateSavedInstanceStateRestore()
@@ -172,7 +165,6 @@ class LargeWindowsTest {
         compose.onNodeWithText("Never Gonna Give You Up").assertIsDisplayed()
     }
 
-    /** A paste in a 1280 dp window, held until the test answers it. */
     private fun pasteIn1280dp(): HeldAnswers {
         width = 1280.dp
         val held = HeldAnswers()
@@ -186,14 +178,12 @@ class LargeWindowsTest {
 
     private val record get() = compose.onNodeWithTag("record").getUnclippedBoundsInRoot()
 
-    /** Where the Bop page has two columns, the record waits in the middle of the window, at the sleeve's height and size. */
     @Test
     fun inTwoColumnsTheRecordWaitsInTheMiddleOfTheWindow() {
         pasteIn1280dp()
         assertNear(DpRect(left = 452.dp, top = 197.dp, right = 828.dp, bottom = 573.dp), record, "the record")
     }
 
-    /** It lands to the left, towards the sleeve, about 177 dp from where it waited. */
     @Test
     fun inTwoColumnsTheRecordLandsHalfOutOfTheSleeveToItsLeft() {
         val held = pasteIn1280dp()
@@ -215,7 +205,6 @@ class LargeWindowsTest {
     }
 }
 
-/** The boppin app itself, which Android makes again when its window turns or is resized. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class TurningTheWindowTest {

@@ -22,12 +22,10 @@ import org.robolectric.RuntimeEnvironment
 private val deezer = MusicApp("deezer", "Deezer")
 private val tidal = MusicApp("tidal", "Tidal")
 
-/** Robolectric gives each test a new app, so each starts as a new install. */
 @RunWith(RobolectricTestRunner::class)
 class SavedMusicAppTest {
     private val app = RuntimeEnvironment.getApplication()
 
-    /** As the boppin app opens it on each start: a new object over what the device keeps. */
     private fun started() = SavedMusicApp(app)
 
     @Test
@@ -66,18 +64,15 @@ class SavedMusicAppTest {
         assertNull(started().musicApp.value)
     }
 
-    /** Android's own backup may keep the Saved music app, the list it counts by and what the first open asked, and carry them to a new phone. */
     @Test
     fun theBoppinAppMayBeBackedUp() {
         assertNotEquals(0, app.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
     }
 
-    /** The list read as Settings and slide 2 read it; null where it can't be read. */
     private fun SavedMusicApp.reads(list: MusicApps?) = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), this) {
         list?.let(MusicAppsOutcome::Listed) ?: MusicAppsOutcome.Refused(Refusal.noConnection)
     }.load()
 
-    /** Settings, Auto-open, Next time? and the Bop page all read `musicApp`, which is the one that counts. */
     @Test
     fun theSavedMusicAppCountsOnlyWhileTheWorkersListHoldsItAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/saved-music-app-listed.json")
@@ -100,7 +95,6 @@ class SavedMusicAppTest {
         }
     }
 
-    /** One the list no longer holds stays stored, so it counts again once the list holds it again. */
     @Test
     fun aSavedMusicAppTheListNoLongerHoldsStaysStored() {
         val saved = started()
@@ -112,7 +106,6 @@ class SavedMusicAppTest {
         assertEquals(deezer, restarted.musicApp.value)
     }
 
-    /** The Worker added Tidal after the boppin app last read its list, and a Bop page shows it. */
     @Test
     fun aMusicAppSavedFromABopPageCountsThoughTheRememberedListIsOlder() {
         started().listed(MusicApps(5, listOf(deezer)))
@@ -126,10 +119,9 @@ class SavedMusicAppTest {
         assertEquals(tidal, started().musicApp.value)
     }
 
-    /** Whatever the requests to the Worker carry, the Saved music app is not in them. */
     @Test
     fun theSavedMusicAppIsNeverSentToTheWorker() {
-        // Named by no saved answer and no pasted link below, so finding it in a request can only be the Saved music app.
+        // No saved answer or link below names it, so finding it in a request can only be the Saved music app.
         started().save(MusicApp("audiomack", "Audiomack"))
         val server = MockWebServer()
         server.start()

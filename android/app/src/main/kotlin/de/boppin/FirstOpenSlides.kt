@@ -52,10 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
-/**
- * The two slides a new person sees once, on first open: how to share, then where boppin links should open. Back on
- * slide 2 returns to slide 1.
- */
 @Composable
 fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, done: () -> Unit) {
     var onWhereLinksOpen by rememberSaveable { mutableStateOf(false) }
@@ -75,7 +71,6 @@ fun FirstOpenSlides(firstOpen: FirstOpen, musicApps: MusicAppsList, done: () -> 
     }
 }
 
-/** Slide 1 alone, over Settings or the Bop page, which back and Done return to. */
 @Composable
 fun HowToShareAlone(done: () -> Unit) {
     BackHandler(onBack = done)
@@ -123,10 +118,6 @@ private fun WhereLinksOpenSlide(listed: MusicAppsOutcome?, notNow: () -> Unit, c
     }
 }
 
-/**
- * A slide's column, as wide as a phone's at most: its title, what it holds scrolling under it, and its button held at
- * the bottom. It draws no ground of its own: the paper grain behind every screen shows through.
- */
 @Composable
 private fun Slide(title: String, bottom: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -174,7 +165,6 @@ private fun Step(text: String, icon: @Composable () -> Unit) {
     }
 }
 
-/** Drawn as a share screen draws its button, in a ring, so the person knows it when they see it. */
 @Composable
 private fun StepIcon(icon: Int) {
     Box(
@@ -193,7 +183,6 @@ private fun StepIcon(icon: Int) {
     }
 }
 
-/** boppin.de's `.btn`: filled in the page's ink, or outlined. */
 @Composable
 private fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
     val ink = MaterialTheme.colorScheme.onBackground
@@ -221,10 +210,7 @@ private fun WideButton(label: String, filled: Boolean, onClick: () -> Unit) {
 }
 
 /**
- * "Go straight to … next time?" held at the bottom of the Bop page the person came back to, as boppin.de's save
- * offer. A card in the page, not a dialog, so its text grows with the person's text size and the page stays readable
- * above it. TalkBack names it as a pane when it appears. Left unanswered, it goes with its Bop page
- * (`../libs/catalog/cases/next-time.json`): it tells [FirstOpen] which page it is held on.
+ * A card in the page, not a dialog, so its text grows with the person's text size and the page stays readable above it.
  */
 @Composable
 fun NextTimeCard(firstOpen: FirstOpen) {

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- boppin.de's ink, fg in ../website/src/styles.ts, as BoppinTheme's onBackground in MainActivity.kt: the music apps' marks drawn in the ink take it. -->
+    <!-- The look's fg, said again here as a drawable can't read it from Compose. -->
     <color name="ink">#FF000000</color>
 </resources>

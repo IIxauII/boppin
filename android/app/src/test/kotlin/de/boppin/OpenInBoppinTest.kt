@@ -20,7 +20,6 @@ import org.robolectric.RuntimeEnvironment
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"
 
-/** Open in boppin: the share sheet's entry beside the Share entry, that opens the boppin app on what was shared. */
 @RunWith(RobolectricTestRunner::class)
 class OpenInBoppinTest {
     private val app = RuntimeEnvironment.getApplication()
@@ -65,7 +64,6 @@ class OpenInBoppinTest {
         assertTrue(box.state.value is PasteBox.State.Made)
     }
 
-    /** Through `MainActivity`, for the shares of `../libs/paste/cases/longest-paste.json` that come to nothing, and one without text. */
     @Test
     fun aShareItCantTakeOpensTheBoppinAppAsByItself() {
         val cases =

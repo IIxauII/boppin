@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-/** The Settings page and its "Open links in" page, as the eye and TalkBack meet them. */
 @RunWith(RobolectricTestRunner::class)
 class SettingsScreenTest {
     @get:Rule(order = 0)
@@ -87,7 +86,6 @@ class SettingsScreenTest {
         }
     }
 
-    /** `../libs/catalog/cases/music-app-list.json`: with no answer, Try again alone, with no sentence. */
     @Test
     fun withNoAnswerTheListShowsTryAgainAlone() {
         settings()

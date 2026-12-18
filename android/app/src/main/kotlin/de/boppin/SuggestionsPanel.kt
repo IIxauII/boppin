@@ -45,14 +45,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 
-/** A row's cover, 44 dp, at a phone's densest screens. */
+/** 44 dp at a phone's densest screens. */
 private const val ROW_COVER_PIXELS = 176
 
-/**
- * boppin.de's `.suggest` above the Paste box: up to five Suggestions, the best match next to the box, the "Bop this
- * link" row, or a note. Rows that don't fit under the top row scroll inside the panel, and dragging them puts the
- * keyboard away.
- */
 @Composable
 fun SuggestionsPanel(
     panel: PasteBox.Panel,
@@ -130,7 +125,6 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .nestedScroll(putKeyboardAway)
-            // Opens on the rows next to the box, and scrolls up to the rest.
             .verticalScroll(rememberScrollState(), reverseScrolling = true)
             .semantics {
                 contentDescription = label
@@ -140,7 +134,6 @@ private fun Rows(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
-/** boppin.de's `.song`, the same grey while pressed as in every build. */
 @Composable
 private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content: @Composable RowScope.() -> Unit) {
     Row(
@@ -160,11 +153,11 @@ private fun SuggestionRow(onClick: () -> Unit, readingIndex: Float = 0f, content
     )
 }
 
-/** Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read. */
+/** boppin.de cuts each to a line, but at a larger text size a person couldn't read the rest. */
 @Composable
 private fun RowScope.RowText(title: String, artist: String, album: String?) {
-    // Material's own line heights would make each row taller, and fewer of them fit above the keyboard.
     val muted = Look.Colours.current.muted
+    // With Material's own, taller line heights, fewer rows would fit above the keyboard.
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(
             title,
@@ -193,7 +186,6 @@ private fun RowScope.RowText(title: String, artist: String, album: String?) {
     }
 }
 
-/** boppin.de's `.suggest .note`, read out as its status region is. */
 @Composable
 private fun NoteText(note: PasteBox.Note) {
     val muted = Look.Colours.current.muted
@@ -213,7 +205,6 @@ private fun NoteText(note: PasteBox.Note) {
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite }
         )
-        // Not in a Screens run, where nothing moves on its own.
         if (note == PasteBox.Note.Finding && !BuildConfig.SCREENS_RUN) {
             CircularProgressIndicator(
                 Modifier.size(Look.Measures.spinner),

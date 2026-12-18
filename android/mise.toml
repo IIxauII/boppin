@@ -1,9 +1,7 @@
-# ktlint needs no Android SDK, so these run on any machine. Building the boppin app is Gradle's, not mise's.
-
-# The tools are the tasks' own, not [tools]: mise-action installs every folder's [tools] in each workflow that uses
-# mise, and the Checks and deploy workflows have no use for a JDK.
+# Not in [tools]: mise-action installs every folder's [tools] in each workflow that uses mise, and the Checks and deploy
+# workflows have no use for a JDK.
 [task_templates.ktlint.tools]
-# ktlint runs on Java: its release's own binary, which needs none, crashes as it starts (2.0.0).
+# ktlint's own binary, which needs no Java, crashes as it starts (2.0.0).
 java = "temurin-21"
 # Pinned exactly: another version may format the same file differently.
 ktlint = "2.0.0"

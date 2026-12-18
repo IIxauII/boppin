@@ -36,7 +36,6 @@ import org.robolectric.annotation.GraphicsMode
 
 private const val FRAME_MILLIS = 16
 
-/** How the first screen and the Bop page move and fade, frame by frame on the test's clock, against the look's times and curve. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -100,7 +99,7 @@ class MotionTest {
         assertRuns(widths, Look.Times.wordmarkMove, Look.Curves.move, tolerance = 1f)
     }
 
-    /** How much of the note is there, by its edge left of the record, on a white page. */
+    /** Read at the note's edge left of the record, where the page behind it is white. */
     private fun noteShown(): Float {
         val left = Look.Measures.columnPadding
         val pixels = compose.onRoot().captureToImage().toPixelMap()
@@ -133,7 +132,7 @@ class MotionTest {
         assertTheNoteFadesIn()
     }
 
-    /** Its end alone, as the mark grows while it fades: the last frame that changes the row comes as the look's time ends. */
+    /** Only the fade's end is checked, as the mark grows while it fades. */
     @Test
     fun aRealLinksMarkFadesInInTheLooksTime() {
         val found = Answers.bop("bop/answers/saved/v1/bops/new-song.json")

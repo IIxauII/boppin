@@ -25,7 +25,6 @@ class PasteBoxTest {
     private val pasted = mutableListOf<String>()
     private val listenedFor = mutableListOf<Bop>()
 
-    /** What the Live links socket sends the Bop page: by default, nothing. */
     private var live: (Bop) -> Flow<Bop> = { emptyFlow() }
 
     private fun TestScope.pasteBox(path: String): PasteBox = PasteBox(
@@ -130,7 +129,6 @@ class PasteBoxTest {
         assertEquals(listOf(LINK), pasted)
     }
 
-    /** The boppin app keeps it in the activity's saved state, so it comes back after Android stopped boppin in the background. */
     @Test
     fun theBoxHoldsItsTextInTheStateItIsGiven() = runTest {
         val kept = mutableStateOf("never")
@@ -195,10 +193,6 @@ class PasteBoxTest {
         assertEquals(PasteBox.State.Ready, box.state.value)
     }
 
-    /**
-     * The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
-     * anything else gets none.
-     */
     @Test
     fun whatArrivingTextDoesFollowsTheLinkRowRuleCases() {
         val cases = RuleCases.android("paste/cases/link-row.json")
@@ -220,7 +214,6 @@ class PasteBoxTest {
         }
     }
 
-    /** The rule cases for when boppin.de's Paste box asks for Suggestions: from 3 letters, never for a link. */
     @Test
     fun suggestionsAreAskedForAsTheSongSearchLetterRuleCasesSay() {
         val cases = RuleCases.android("paste/cases/song-search-letters.json")
@@ -235,7 +228,6 @@ class PasteBoxTest {
         }
     }
 
-    /** An edit that puts in more than one character arrived pasted; one emoji is one character, as on iOS. */
     @Test
     fun howTextArrivedFollowsTheTypedOrPastedRuleCases() {
         val cases = RuleCases.android("paste/cases/typed-or-pasted.json")
@@ -248,7 +240,6 @@ class PasteBoxTest {
         }
     }
 
-    /** Text longer than boppin takes stays in the box, and nothing happens: no wait, no Suggestions, no note. */
     @Test
     fun aPasteOrTypingFollowsTheLongestPasteRuleCases() = runTest {
         val cases =
@@ -275,8 +266,6 @@ class PasteBoxTest {
                 )
             when (case.getValue("via").jsonPrimitive.content) {
                 "paste" -> box.changed(text)
-
-                // A letter at a time, faster than the pause.
                 else -> for (end in 1..text.length) box.changed(text.take(end))
             }
             advanceTimeBy(PasteBox.PAUSE * 2)

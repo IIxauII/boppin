@@ -18,10 +18,8 @@ import org.robolectric.annotation.Config
 import org.w3c.dom.Element
 
 /**
- * Which of boppin.de's addresses the boppin app takes, as Android resolves a tap on one and as the app reads it. On
- * Android 14, whose claim Robolectric reads as Android does; Robolectric reads no `uri-relative-filter-group`, so Android
- * 15's claim is read against the rule cases in `../libs/bop/test/boppin-link-addresses.test.ts`, and the UI test
- * `ClaimedLinksTest` sees Android resolve it.
+ * Robolectric reads no `uri-relative-filter-group`, so taps are resolved on Android 14 here, and the UI test
+ * `ClaimedLinksTest` resolves them by Android 15's claim.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -50,7 +48,6 @@ class ClaimedLinksTest {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ"))
     }
 
-    /** What the boppin app makes of an address, and whether Android 14, which takes every query, hands it over. */
     @Test
     fun boppinLinkAddressesFollowTheRuleCases() {
         val cases = RuleCases.android("bop/cases/boppin-link-addresses.json")
@@ -82,10 +79,7 @@ class ClaimedLinksTest {
         assertFalse(on("ClaimedLinkTakingEveryQuery"))
     }
 
-    /**
-     * From Android 15 the claim leaves a query out, as Apple's claim file does: a group blocks the short link with each
-     * query, and one allows it with any other. The path is in each, as Android matches a path outside the groups first.
-     */
+    /** The path is in each group, as Android matches a path outside the groups first. */
     @Test
     fun fromAndroid15TheClaimLeavesAnAddressWithItsBrowserMeaningToTheBrowser() {
         val manifest =
@@ -124,7 +118,6 @@ class ClaimedLinksTest {
         )
     }
 
-    /** A query no browser would decode is read as it came, rather than ending the boppin app. */
     @Test
     fun aBrokenEscapeInTheQueryIsReadAsItCame() {
         assertEquals(ClaimedLink("Ab3dE9xZ", browserOnly = false), ClaimedLink.of("https://boppin.de/s/Ab3dE9xZ?x=%"))

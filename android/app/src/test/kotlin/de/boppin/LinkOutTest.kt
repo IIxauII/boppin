@@ -14,7 +14,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class LinkOutTest {
-    // An activity, as the Bop page opens links from: from the application a link would need a task of its own.
+    // An activity, as a link opened from the application would need a task of its own.
     private val activity = Robolectric.buildActivity(Activity::class.java).create().get()
 
     @Test
@@ -24,7 +24,6 @@ class LinkOutTest {
         assertEquals(Intent.ACTION_VIEW, opened.action)
         assertEquals(Uri.parse("https://boppin.de/privacy"), opened.data)
         assertTrue(opened.hasCategory(Intent.CATEGORY_BROWSABLE))
-        // Neither a screen of the boppin app nor a browser tab it hosts: the system picks what opens it.
         assertNull(opened.component)
         assertNull(opened.`package`)
         assertNull(opened.extras)
@@ -40,7 +39,6 @@ class LinkOutTest {
         )
     }
 
-    /** Auto-open's link goes to a task of its own, so boppin can step behind the app the Claimed link was tapped in. */
     @Test
     fun anAutoOpenedLinkOpensInATaskOfItsOwn() {
         val deezer = "https://www.deezer.com/track/14408104"

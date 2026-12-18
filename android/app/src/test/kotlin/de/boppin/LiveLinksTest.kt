@@ -38,7 +38,6 @@ private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 
 private fun saved(name: String): String = Answers.message("$LIVE/$name.json")
 
-/** A bop whose `musicApp` shows what a rule case says, beside Spotify's real link. */
 internal fun bop(musicApp: String, shows: String): Bop {
     val spotify =
         MusicAppLink("spotify", "Spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", real = true)
@@ -63,10 +62,8 @@ internal fun bop(musicApp: String, shows: String): Bop {
 internal fun JsonObject.time(key: String): Duration? =
     getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
 
-/** When a rule case's person leaves boppin and comes back, null where they stay. */
 internal val JsonObject.away: JsonObject? get() = getValue("away") as? JsonObject
 
-/** Whether boppin is in sight goes as `away` says, on the test's own clock. */
 internal suspend fun MutableStateFlow<Boolean>.leaveAndComeBack(away: JsonObject) {
     delay(away.time("leftAtS")!!)
     value = false
@@ -74,7 +71,6 @@ internal suspend fun MutableStateFlow<Boolean>.leaveAndComeBack(away: JsonObject
     value = true
 }
 
-/** A socket that sends each message at its time since it opened, then closes, fails or holds open, and records whether it was closed. */
 private class FakeSocket(
     private val sends: List<Pair<Duration, String>>,
     private val holdsOpen: Boolean = false,
@@ -99,18 +95,12 @@ private class FakeSocket(
         }
 }
 
-/** Every bop the page shows while it listens on `socket`, on the test's own clock, from when the bop was asked for. */
 private suspend fun TestScope.shown(before: Bop, socket: FakeSocket): List<Bop> =
     liveBop(before, { socket.messages }, testScheduler.timeSource.markNow()).toList()
 
 private fun linkMessage(type: String, musicApp: String, url: String): String =
     """{"type":"$type","links":[{"id":"$musicApp","url":"$url"}]}"""
 
-/**
- * The Worker's side of a rule case: each socket opened sends a snapshot of the links sent so far, then each message
- * at its time since the bop was asked for, and holds open. A message of a type no boppin app knows is in no snapshot.
- * A socket opened on coming back answers at `answeredAt`.
- */
 internal class FakeWorker(
     private val scheduler: TestCoroutineScheduler,
     private val type: String,
@@ -120,7 +110,6 @@ internal class FakeWorker(
     private val doneAt: Duration?,
     private val answeredAt: Duration? = null
 ) {
-    /** When each socket opened. */
     val opened = mutableListOf<Duration>()
 
     fun socket(): Flow<String> = flow {
@@ -152,10 +141,6 @@ internal class FakeWorker(
 }
 
 class LiveLinksTest {
-    /**
-     * Each case on the test's clock from when the bop was asked for: the page shows at `shownAtS`, boppin is out of
-     * sight while `away` says, and the Worker sends what the case says on each socket the page opens.
-     */
     @Test
     fun liveLinksFillTheBopPageAsTheRuleCasesSay() {
         val cases = RuleCases.android("bop/cases/live-links.json")

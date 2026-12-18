@@ -13,12 +13,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/**
- * The Share entry from end to end, as a person uses it: the test shares a song link as a music app does, taps boppin
- * in the system's share sheet, and the Second share sheet opens by itself with the bop's short link under the song's
- * name, boppin left out of it. Both sheets are the system's, so the test reaches them through UiAutomator, and the
- * Second share sheet is looked at, never compared.
- */
 @RunWith(AndroidJUnit4::class)
 class ShareFlowTest {
     private val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -33,10 +27,6 @@ class ShareFlowTest {
         device.pressHome()
     }
 
-    /**
-     * The link names the stand-in's saved answer (`../tools/stand-in/`), whose bop is Never Gonna Give You Up at
-     * `../libs/bop/answers/saved/v1/bops/new-song.json`'s short link.
-     */
     @Test
     fun sharingASongLinkOpensTheSecondShareSheetWithTheShortLink() {
         sheet.share("https://stand-in.test/bop/v1/bops/new-song")
@@ -50,15 +40,14 @@ class ShareFlowTest {
                 sheet.failShowingTheSheet("the Second share sheet doesn't name the song")
             }
         } else {
-            // Android 10 brought the share sheet's preview of what it shares: Android 8's shows the sheet alone, and
-            // the unit test ShareEntryTest checks the link it is handed.
+            // Before Android 10 the share sheet shows no preview of what it shares.
             assertNotNull(
                 "no Second share sheet",
                 device.wait(Until.findObject(By.pkg("android")), ANSWER_TIMEOUT_MILLIS)
             )
         }
         lookAt("share-second-sheet")
-        // Anywhere in the sheet, the rows below the screen's edge too.
+        // boppin could be offered below the screen's edge.
         sheet.showMore()
         assertFalse(
             "boppin is offered in the Second share sheet",

@@ -10,7 +10,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
-// The expected lines are boppin.de's notes under its Paste box (`suggestionsData` in ../website/src/suggestions.ts).
 @RunWith(RobolectricTestRunner::class)
 class SongSearchTextTest {
     private val english = resources("en-US")

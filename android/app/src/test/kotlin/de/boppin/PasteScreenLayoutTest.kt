@@ -7,19 +7,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** A 412 × 915 dp phone's safe area: a 52 dp status bar over the camera, a 24 dp gesture bar. */
+// The safe areas, less the system's bars, of a 412 × 915 dp phone, a 360 × 640 dp one, the first on its side and a
+// 1280 × 800 dp tablet.
 private val phone = PasteScreenLayout.Screen(width = 412.dp, height = 839.dp)
-
-/** The small phone, 360 × 640 dp: a 24 dp status bar and three buttons in 48 dp. */
 private val smallPhone = PasteScreenLayout.Screen(width = 360.dp, height = 568.dp)
-
-/** The phone on its side: the camera's 52 dp at the left, the status bar's 24 dp at the top. */
 private val phoneOnItsSide = PasteScreenLayout.Screen(width = 863.dp, height = 388.dp)
-
-/** A 1280 × 800 dp tablet on its side: a 24 dp status bar and a 24 dp gesture bar. */
 private val tabletOnItsSide = PasteScreenLayout.Screen(width = 1280.dp, height = 752.dp)
 
-/** Five Suggestions of two lines each: 56 dp a row, and the panel's 6 dp padding and 1 dp border above and below. */
 private val fiveSuggestions = 56.dp * 5 + 14.dp
 
 private fun assertRecord(x: Dp, y: Dp, diameter: Dp, record: PasteScreenLayout.Record) {
@@ -52,7 +46,6 @@ class PasteScreenLayoutTest {
         assertTrue("the wordmark is above the record", layout.wordmarkCenter + 36.dp < layout.record.y)
     }
 
-    /** As on iOS: a tall screen and a short one keep the wordmark at the same height under the safe area's top. */
     @Test
     fun atRestTheWordmarkRestsAtAFixedHeightBelowTheSafeAreasTop() {
         for (screen in listOf(phone, smallPhone, phoneOnItsSide, tabletOnItsSide)) {
@@ -60,7 +53,6 @@ class PasteScreenLayoutTest {
         }
     }
 
-    /** The keyboard has dropped and the box is at its rest; the record has risen to wait (`RecordFlight`). */
     @Test
     fun duringAWaitTheWordmarkIsSmallInTheTopRowAndTheBoxAtItsRest() {
         val layout = PasteScreenLayout(phone, keyboard = 0.dp, waiting = true)
@@ -92,7 +84,6 @@ class PasteScreenLayoutTest {
         )
     }
 
-    /** The box follows the keyboard's own animation, a frame at a time, and never jumps. */
     @Test
     fun theBoxRisesAndFallsWithTheKeyboard() {
         val heights = (0..280 step 4).map { PasteScreenLayout(phone, keyboard = it.dp).boxPadding }
@@ -100,7 +91,6 @@ class PasteScreenLayoutTest {
         assertTrue(heights.zipWithNext().all { (lower, higher) -> higher - lower <= 4.dp })
     }
 
-    /** A hardware keyboard shows no keyboard: nothing moves, and the Suggestions open above the resting box. */
     @Test
     fun aHardwareKeyboardMovesNothingAndTheSuggestionsOpenAboveTheRestingBox() {
         val layout = PasteScreenLayout(phone, keyboard = 0.dp)
@@ -111,10 +101,6 @@ class PasteScreenLayoutTest {
         assertTrue(layout.room >= fiveSuggestions)
     }
 
-    /**
-     * Some keyboards keep a bar of suggested words up beside a hardware keyboard, which Android reports as the IME's
-     * height. It isn't a keyboard on the screen: nothing moves (#305).
-     */
     @Test
     fun aHardwareKeyboardsBarMovesNothing() {
         val layout = PasteScreenLayout(phone, keyboard = 48.dp, hardwareKeyboard = true)
@@ -126,7 +112,6 @@ class PasteScreenLayoutTest {
         assertEquals(PasteScreenLayout(phone, keyboard = 0.dp).record, layout.record)
     }
 
-    /** With a hardware keyboard attached, a person may still have the keyboard on the screen: the box rides it. */
     @Test
     fun withAHardwareKeyboardAKeyboardOnTheScreenStillCarriesTheBox() {
         val layout = PasteScreenLayout(phone, keyboard = 280.dp, hardwareKeyboard = true)
@@ -135,7 +120,6 @@ class PasteScreenLayoutTest {
         assertEquals(PasteScreenLayout.Wordmark.TopRow, layout.wordmark)
     }
 
-    /** Without a hardware keyboard, a keyboard on the screen that has only begun to rise carries the box clear of it. */
     @Test
     fun aKeyboardOnTheScreenCarriesTheBoxFromItsFirstFrames() {
         assertEquals(56.dp, PasteScreenLayout(phone, keyboard = 48.dp).boxPadding)

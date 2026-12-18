@@ -19,17 +19,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 
-/** Runs [command] as the shell user and waits for it to end. */
 fun shell(command: String) {
     InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
+        // Reading the output to its end waits for the command to end.
         ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
     }
 }
 
 /**
- * An app that hung as the emulator booted raised its "isn't responding" dialog before the workflow could hide them: the
- * launcher's stood over the share sheet in run 49045457400, System UI's over the tablet's scenes in run 50263504793.
- * Closed, the system starts the app again.
+ * An app that hangs as the emulator boots can raise its "isn't responding" dialog before the workflow hides them: the
+ * launcher's in run 49045457400, System UI's in run 50263504793.
  */
 fun closeADialogLeftFromTheBoot() {
     val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -39,11 +38,7 @@ fun closeADialogLeftFromTheBoot() {
     }
 }
 
-/**
- * Pastes into the Paste box a link that names the stand-in's saved answer for `POST /api/v1/bops`
- * (`../tools/stand-in/`), from the clipboard, as the text field's own Paste does: typed, the link
- * would arrive a character at a time and wait for Return.
- */
+/** Typed, the link would arrive a character at a time and wait for Return, so it goes through the clipboard. */
 fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     instrumentation.runOnMainSync {
@@ -56,11 +51,6 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
     box.performSemanticsAction(SemanticsActions.PasteText)
 }
 
-/**
- * Hands the running boppin app a Claimed link to the share ID [id] as Android does once boppin.de is approved for it: a
- * new intent to its screen. The stand-in answers the read for the ID (`../tools/stand-in/`). [ClaimedLinksTest] taps
- * one in a chat instead.
- */
 fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String) {
     activity.startActivity(
         Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(activity.packageName)
@@ -68,16 +58,11 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String)
     waitForIdle()
 }
 
-/** The wait drops the keyboard as it starts. A pass where it stays captures it up. */
 fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardToGo() {
     if (!waitForTheKeyboardTo(show = false)) Log.w("Steps", "The keyboard didn't go in 10 s: capturing with it up")
 }
 
-/**
- * A person pastes once the keyboard is up. Pasted while it was still starting on the box, the
- * link was taken back by its start: the box stood empty while the paste bopped. A pass where it
- * never comes up goes on after 10 s.
- */
+/** A link pasted while the keyboard is still starting on the box is taken back by its start, leaving the box empty. */
 fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboard() {
     if (!waitForTheKeyboardTo(show = true)) {
         Log.w(
@@ -87,7 +72,6 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboard() {
     }
 }
 
-/** Whether the keyboard came up or went, as [show] says, within 10 s. */
 private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardTo(show: Boolean): Boolean {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val deadline = SystemClock.uptimeMillis() + 10_000

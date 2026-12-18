@@ -14,10 +14,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
-// The stand-ins run in the test APK's own process, which holds no Kotlin standard library: no lateinit, `!!` or Kotlin
+// These run in the test APK's own process, which holds no Kotlin standard library: no lateinit, `!!` or Kotlin
 // extension on a platform value here, since each adds a null check that calls into it (run 49044363378).
 
-/** A chat with one message, the Claimed link in [LINK]: a tap on it starts it as a URLSpan does, from the chat's screen. */
 class ChatStandIn : Activity() {
     private var message: TextView? = null
 
@@ -27,8 +26,8 @@ class ChatStandIn : Activity() {
             textSize = 18f
             movementMethod = LinkMovementMethod.getInstance()
         }
-        // As big as the message alone, in the middle of the screen: UiAutomator taps a view's middle, which must be on
-        // the link, and clear of the status bar the window is drawn under.
+        // UiAutomator taps a view's middle, which must be on the link and clear of the status bar the window is drawn
+        // under.
         setContentView(
             message,
             FrameLayout.LayoutParams(
@@ -40,10 +39,7 @@ class ChatStandIn : Activity() {
         this.message = message
     }
 
-    /**
-     * The message shows once the window has focus, which reaches it through its input channel: a test that taps it as
-     * soon as it shows is never dropped as the window opens (run 49042828691).
-     */
+    /** A tap on a message shown before the window has focus can be dropped as the window opens (run 49042828691). */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         val message = message ?: return
@@ -58,7 +54,6 @@ class ChatStandIn : Activity() {
     }
 }
 
-/** Taps [link] in the [ChatStandIn], which opens it the way a chat's link does. */
 fun tapInAChat(link: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
     val chat =
@@ -74,7 +69,6 @@ fun tapInAChat(link: String) {
     shown.click()
 }
 
-/** A music app, showing the link it was opened with. */
 class MusicAppStandIn : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

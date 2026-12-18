@@ -47,20 +47,8 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
- * glints under a still sheen as it turns. It turns slowly, faster while `playing` or after a tap, which sets it turning
- * or back, and fastest while a paste's wait runs (`waiting`). It stands still in a Screens run, so its pictures
- * compare, and when the person has turned animations off. On a Bop page its `label` is the cover, and the cover's own
- * tap turns it, not the record's (`tappable`).
- *
- * On the first screen it carries the wait's words for a screen reader (`tellsTheWait`, #297), since Android 16
- * deprecates words spoken with no element on the screen: it is a polite live region all along, and only its
- * description, [says], comes and goes, which TalkBack speaks. While it says something it must not move, resize or
- * change its graphics layer: a live region that does is sent a change every 100 ms. Turning is drawing, which sends
- * nothing. Elsewhere it is hidden from a screen reader.
- *
- * Two records that are one to the eye, such as the first screen's flying into the Bop page's sleeve, share a
- * `turntable`, so the one that takes over starts at the angle and the speed the other had. Only one of them `turns`.
+ * While [says] is set, the record must not move, resize or change its graphics layer, so its turning is drawn: a live
+ * region that does any of these is sent a change every 100 ms.
  */
 @Composable
 fun TurningRecord(
@@ -85,8 +73,7 @@ fun TurningRecord(
             while (true) {
                 withFrameNanos { now ->
                     degrees = turntable.angle(now / 1e9, goal).toFloat()
-                    // Animations switched off are Reduce Motion, and Compose ends only its own: this loop stops itself,
-                    // also when they are switched off while boppin stays open.
+                    // Compose ends only its own animations when the person switches them off, so this loop asks.
                     if (now - lastAsked > 1_000_000_000L) {
                         lastAsked = now
                         if (animationsOff(context)) still = true
@@ -98,11 +85,12 @@ fun TurningRecord(
     val colours = Look.Colours.current
     Spacer(
         modifier
-            // Before the tap, so it clears the tap's semantics too: the tap that sets the record turning is play, and
-            // hidden, as on iOS. No image role either: the image contrast check would measure the black record.
+            // Before the tap, so it clears the tap's semantics too, and with no image role, as the image contrast check
+            // would measure the black record.
             .clearAndSetSemantics {
                 testTag = "record"
                 if (tellsTheWait) {
+                    // Android 16 deprecates words spoken with no element on the screen, so the record carries them.
                     liveRegion = LiveRegionMode.Polite
                     if (says != null) contentDescription = says
                 } else {
@@ -134,7 +122,7 @@ fun TurningRecord(
                         .takeWhile { it < r }
                         .filter { radius -> Look.Record.grooveBands.any { radius / r in it.from..it.to } }
                         .toList()
-                // The dust lies as boppin.de places it on a record of this size in CSS pixels, which are dp here.
+                // In boppin.de's CSS pixels, which are dp here.
                 val dust = Dust(diameter / dp.toDouble())
                 val scratch =
                     Path().apply {
@@ -156,11 +144,9 @@ fun TurningRecord(
                         *Look.Record.sheenStops.map { it.at to it.color }.toTypedArray(),
                         center = middle
                     )
-                // The label, drawn in its own square of label units as boppin.de's SVG is.
                 val labelSide = Look.Record.labelUnits.toFloat()
                 val unit = diameter * Look.Record.label / labelSide
                 val labelEdge = Path().apply { addOval(Rect(Offset.Zero, labelSide / 2 * unit)) }
-                // Filling the label, cropped as the sleeve crops the cover, never squashed.
                 val cover =
                     label?.let {
                         val intrinsic = it.intrinsicSize
@@ -230,7 +216,6 @@ fun TurningRecord(
                         }
                     }
                     drawCircle(colours.vinyl, diameter * Look.Record.spindle / 2, center)
-                    // Clear in light: a ring in dark alone.
                     val rim = Look.Record.rim.toPx()
                     drawCircle(colours.rim, r - rim / 2, center, style = Stroke(rim))
                 }
@@ -238,6 +223,5 @@ fun TurningRecord(
     )
 }
 
-/** Animations switched off in the system's settings, which the boppin app takes as Reduce Motion (#305). */
 internal fun animationsOff(context: Context): Boolean =
     Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

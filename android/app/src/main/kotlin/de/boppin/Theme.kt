@@ -31,7 +31,6 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.Role
 import kotlinx.coroutines.launch
 
-/** Material's colours from boppin's look (`Look`), for what Material draws itself: buttons, the page under the screens. */
 @Composable
 fun BoppinTheme(content: @Composable () -> Unit) {
     val look = Look.Colours.current
@@ -44,10 +43,6 @@ fun BoppinTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colors, content = content)
 }
 
-/**
- * boppin.de's paper grain: [ground], then `Look.Grain.drawable` repeated at `Look.Grain.tile` over it, both within
- * [shape]. The tile is drawn in light and dark (`drawable-night`).
- */
 @Composable
 fun Modifier.paperGrain(ground: Color = Look.Colours.current.bg, shape: Shape = RectangleShape): Modifier {
     val tile = ImageBitmap.imageResource(Look.Grain.drawable)
@@ -61,10 +56,7 @@ fun Modifier.paperGrain(ground: Color = Look.Colours.current.bg, shape: Shape = 
     }
 }
 
-/**
- * A row a tap picks: a Suggestion, a music app, a row in Settings. It shows the same grey while pressed as boppin.de
- * and the iOS boppin app (`pressedRow`), in place of Android's ripple; buttons keep the ripple.
- */
+/** Only buttons keep Android's ripple: a pressed row shows the same grey as on boppin.de and iOS. */
 @Composable
 fun Modifier.tappableRow(
     shape: Shape,

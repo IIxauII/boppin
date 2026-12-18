@@ -40,7 +40,6 @@ import org.robolectric.RuntimeEnvironment
 
 private val offline = MusicAppsOutcome.Refused(Refusal.noConnection)
 
-/** The first-open slides and "next time?" as a person sees them, on a new install. */
 @RunWith(RobolectricTestRunner::class)
 class FirstOpenSlidesTest {
     @get:Rule(order = 0)
@@ -93,7 +92,6 @@ class FirstOpenSlidesTest {
         assertNull(saved.musicApp.value)
     }
 
-    /** Next before the music apps are read opens slide 2 on its wait; the connection failing then skips it. */
     @Test
     fun slide2WaitingForTheMusicAppsIsSkippedWhenTheyCantBeRead() {
         val answer = CompletableDeferred<MusicAppsOutcome>()
@@ -106,10 +104,7 @@ class FirstOpenSlidesTest {
         assertTrue(done)
     }
 
-    /**
-     * Over the whole first screen, which says whether the slides open. The system keeps the saved state of the boppin app
-     * it ends, as the restore here does, and drops it when the person closes boppin. Each start has a model of its own.
-     */
+    /** Android keeps the saved state of an app it ends, and drops it when the person closes the app. */
     @Test
     fun theFirstOpenSlidesOpenAndComeBackAsTheRuleCasesSay() {
         val cases = RuleCases.android("catalog/cases/first-open-slides.json")
@@ -194,7 +189,6 @@ class FirstOpenSlidesTest {
     }
 }
 
-/** "next time?" under the Maker's Bop page, past the slides. */
 @RunWith(RobolectricTestRunner::class)
 class NextTimeOnTheBopPageTest {
     @get:Rule(order = 0)
@@ -208,7 +202,7 @@ class NextTimeOnTheBopPageTest {
 
     private val question = "Go straight to Deezer next time?"
 
-    /** Not before [pastTheSlides] has run. */
+    /** Lazy, as [pastTheSlides] has to run first. */
     private val settings by lazy { SettingsModel(RuntimeEnvironment.getApplication()) }
     private val made = PasteOutcome.Made(Answers.bop("bop/answers/saved/v1/bops/new-song.json"), looking = false)
     private val box =
@@ -229,7 +223,6 @@ class NextTimeOnTheBopPageTest {
         compose.onNodeWithText(question).assertIsDisplayed()
     }
 
-    /** Back from the Bop page with the question up dismisses it: the next bop isn't asked about the last one's music app. */
     @Test
     fun leavingTheBopPageDismissesNextTime() {
         askedOnTheBopPage()

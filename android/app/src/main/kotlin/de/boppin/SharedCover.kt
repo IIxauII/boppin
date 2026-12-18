@@ -9,15 +9,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
-/**
- * The song's cover for a share sheet's header: fetched from the music app's server into the boppin app's cache, and
- * handed to the sheet as a content address [CoverProvider] serves. A cover that hasn't come within [WAIT] is left out,
- * so the sheet opens a moment late at most, never without the link.
- */
 class SharedCover(context: Context, private val client: OkHttpClient = covers) {
     private val app = context.applicationContext
 
-    /** Null for a bop with no cover, or one that didn't come in time. */
     suspend fun of(bop: Bop): Uri? {
         val address = bop.cover ?: return null
         return withTimeoutOrNull(WAIT) { fetch(address, bop.id) }
@@ -33,12 +27,12 @@ class SharedCover(context: Context, private val client: OkHttpClient = covers) {
         return client.newCall(request).answered { save(it, id) }
     }
 
-    /** One cover at a time: the one shared before goes, as no sheet still reads it. */
     private fun save(response: Response, id: String): Uri? {
         val type = response.body.contentType()?.let { "${it.type}/${it.subtype}" }
         val extension = CoverProvider.EXTENSIONS.entries.firstOrNull { it.value == type }?.key
         if (!response.isSuccessful || extension == null) return null
         val folder = CoverProvider.folder(app)
+        // No share sheet still reads the cover shared before.
         folder.listFiles()?.forEach { it.delete() }
         val name = "${id.filter { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }}.$extension"
         File(folder, name).outputStream().use { response.body.byteStream().copyTo(it) }

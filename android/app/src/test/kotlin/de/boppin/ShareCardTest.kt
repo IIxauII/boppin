@@ -25,7 +25,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** The Share card as it shows each state of the Share entry: what a person sees, and what a screen reader is told. */
 @RunWith(RobolectricTestRunner::class)
 class ShareCardTest {
     @get:Rule(order = 0)
@@ -85,7 +84,6 @@ class ShareCardTest {
         assertEquals(1, closed)
     }
 
-    /** Every refusal the Worker saved for a paste, those with a hint among them: an album, a music app boppin can't read. */
     @Test
     fun noRefusalOnTheCardSaysWhatToPaste() {
         val refusals =
@@ -121,7 +119,6 @@ class ShareCardTest {
         assertEquals(1, triedAgain)
     }
 
-    /** No answer has no reason: Try again and Close show alone, and a screen reader is told Try again as it shows. */
     @Test
     fun noAnswerShowsTryAgainAndCloseAlone() {
         show(ShareEntry.State.Refused(Refusal.noConnection))
@@ -134,7 +131,6 @@ class ShareCardTest {
         assertEquals(1, closed)
     }
 
-    /** The Second share sheet may still wait for the cover: nothing of boppin's shows until it opens. */
     @Test
     fun aHandOverEndsTheWaitsWords() {
         show(ShareEntry.State.Waiting(takingAWhile = true))

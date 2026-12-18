@@ -10,12 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 
-/**
- * The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them,
- * served by a MockWebServer so the boppin app's own OkHttp reads them.
- */
 object Answers {
-    /** `app/build.gradle.kts` names the repo's `libs/` for the unit tests. */
     val libs = File(checkNotNull(System.getProperty("boppin.libs")) { "no boppin.libs: run the tests with Gradle" })
 
     fun file(path: String): JsonObject = Json.parseToJsonElement(File(libs, path).readText()).jsonObject
@@ -25,7 +20,6 @@ object Answers {
         .map { "$folder/${it.name}" }
         .sorted()
 
-    /** One message on a socket, `{ request, message }`, as the Worker sent it. */
     fun message(path: String): String = file(path).getValue("message").toString()
 
     fun response(path: String): MockResponse {
@@ -54,7 +48,6 @@ object Answers {
 
     fun bop(path: String): Bop = (paste(path) as? PasteOutcome.Made ?: error("$path refused")).bop
 
-    /** The saved answer `paste/answers/saved/v1/suggestions/<file>`, as the boppin app reads it. */
     fun suggestions(file: String): SuggestionsOutcome =
         serving(response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("blinding lights") }
 

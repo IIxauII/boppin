@@ -45,14 +45,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/**
- * The Share card: boppin's own small card at the bottom of the screen, over the music app dimmed behind it, while the
- * Share entry makes the bop or to say why it can't, as iOS's is (`../ios/BoppinKit/Sources/BoppinKit/ShareCardView.swift`).
- * While it waits it shows the record turning at the wait's speed and Close, and no words (#305): the record tells a
- * screen reader. A tap on the dimmed music app closes it too, as on iOS. It goes at once when the bop is made, though the
- * Second share sheet may still wait for its cover: the wait has ended. A test gives the record its `turntable`, to read
- * how it turns; without one, the wait after a Try again starts on a new one, from rest.
- */
 @Composable
 fun ShareCard(
     state: ShareEntry.State,
@@ -60,6 +52,7 @@ fun ShareCard(
     close: () -> Unit,
     turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }
 ) {
+    // The wait has ended, though the Second share sheet may still wait for its cover.
     if (state is ShareEntry.State.HandOver) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
@@ -67,7 +60,7 @@ fun ShareCard(
             Modifier
                 .fillMaxSize()
                 .background(colours.scrim)
-                // Before the tap, so it clears the tap's semantics too: Close and Back say the same to a screen reader.
+                // Before `clickable`, to clear its semantics too: Close and Back say the same to a screen reader.
                 .clearAndSetSemantics {}
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -84,9 +77,8 @@ fun ShareCard(
                 .widthIn(max = Look.Measures.shareCardMost)
                 .fillMaxWidth()
                 .shadow(Look.Measures.shareCardShadow, shape)
-                // In dark, the grey of boppin.de's sleeve, so the card stands off the dimmed music app.
                 .paperGrain(ground = colours.shareCardGround, shape = shape)
-                // Scrolls at the largest text sizes, where a long reason and its buttons outgrow the screen.
+                // At the largest text sizes a long reason and its buttons outgrow the screen.
                 .verticalScroll(rememberScrollState())
         ) {
             when (state) {
@@ -137,10 +129,6 @@ private fun Waiting(says: String, close: () -> Unit, turntable: Turntable) {
     }
 }
 
-/**
- * TalkBack reads the reason as it shows (#305), then Try again where it can help, and Close. With no answer there is no
- * reason: Try again and Close show alone, and a screen reader is told Try again as it shows.
- */
 @Composable
 private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
     val colours = Look.Colours.current

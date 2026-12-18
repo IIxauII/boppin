@@ -33,24 +33,6 @@ import org.junit.runner.Description
 import org.junit.runner.RunWith
 import org.junit.runners.model.Statement
 
-/**
- * The boppin app's screens, for the Android Screens workflow to compare with the references
- * `references.txt` names. A screen added to the boppin app gets a `capture` here.
- *
- * On a PR the workflow runs every test light, and once more dark for the pictures alone: a tap does
- * in dark what it does in light, so a test with steps after its last `capture` leaves them with
- * `if (picturesOnly) return`. Each test starts the boppin app as if newly installed (`app/build.gradle.kts`), but
- * past the first-open slides unless it is marked [NewPerson].
- * A third pass, light, on a tablet, runs only the tests marked [WideWindow].
- *
- * A fourth, light at the largest text size, runs only the tests marked [LargestText]: those of the Paste box,
- * the Bop page and the Share entry. Its pictures are looked at, never compared. Every pass checks each screen's
- * accessibility as it is taken (`AccessibilityChecks.kt`).
- *
- * The Android Devices workflow runs them all light on Android 8 (API 26), the oldest the boppin app takes. A step
- * Android 8 can't take is left out by its API level with the reason beside it, as `waitForAFrameOnScreen` in
- * `Capture.kt` does: never silently.
- */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class ScreensTest {
@@ -63,10 +45,6 @@ class ScreensTest {
     @Before
     fun reachTheStandIn() = letTheAppReachTheStandIn()
 
-    /**
-     * The workflow sets the largest text size on the emulator before the tests: without it, the pass would take and
-     * check the screens at the default size and pass.
-     */
     @Before
     fun theEmulatorIsAtTheLargestText() {
         if (!largestText) return
@@ -74,7 +52,6 @@ class ScreensTest {
         check(fontScale >= 2f) { "the pass at the largest text size runs at font scale $fontScale, not 2" }
     }
 
-    /** Proves the run's plumbing: a screen that reads the API reads the saved answers from the stand-in. */
     @Test
     fun theStandInServesTheSavedAnswers() {
         if (picturesOnly) return
@@ -90,13 +67,6 @@ class ScreensTest {
         compose.capture("paste-box")
     }
 
-    /**
-     * A wait: the keyboard dropped, the box at its rest holding the paste, greyed, the wordmark small in the top row and
-     * no words on the screen; the record waits in the middle, just under the top row, and tells a screen reader
-     * "bopping". In a large window it waits in the middle of the window, at the sleeve's height. The stand-in holds the
-     * answer 20 s, so the picture is taken well before the give-up ([Wait.GIVE_UP]). The system's Back then stops the
-     * wait and stays in boppin, the paste back in full ink.
-     */
     @Test
     @LargestText
     @WideWindow
@@ -114,11 +84,6 @@ class ScreensTest {
         assertTrue("boppin was left", !compose.activity.isFinishing)
     }
 
-    /**
-     * A picked Suggestion's wait: the song's cover is the record's label from the pick, and the box holds the typed
-     * words, greyed. They name the stand-in's hand-written Suggestion whose song is held 20 s
-     * (`../libs/paste/answers/by-hand/v1/suggestions/slow.json`).
-     */
     @Test
     @LargestText
     @WideWindow
@@ -138,7 +103,6 @@ class ScreensTest {
         compose.waitUntilDoesNotExist(hasContentDescription("bopping"), 5_000)
     }
 
-    /** The note just above the box at its rest, the record and the wordmark back at their rest, and no Try again: trying again can't help. */
     @Test
     @LargestText
     fun aRefusalAboveThePasteBox() {
@@ -149,7 +113,6 @@ class ScreensTest {
         compose.capture("paste-box-refusal")
     }
 
-    /** A refusal trying again can help with: Try again under the reason. */
     @Test
     @LargestText
     fun aRefusalWithTryAgain() {
@@ -159,10 +122,6 @@ class ScreensTest {
         compose.capture("paste-box-refusal-try-again")
     }
 
-    /**
-     * The Maker's Bop page once the record has landed: one record, half out of the sleeve, the Paste box gone. In a large
-     * window, in the left column's sleeve.
-     */
     @Test
     @LargestText
     @WideWindow
@@ -176,11 +135,6 @@ class ScreensTest {
         compose.capture("bop-page-maker")
     }
 
-    /**
-     * A Claimed link's wait: its screen over the first screen and the record waiting alone above it, telling a screen
-     * reader "bopping". With a Saved music app it looks the same, and says "Opening in …" (#358). The stand-in holds
-     * the read for `../libs/bop/answers/by-hand/v1/bops/read/held.json`'s `holdSeconds`.
-     */
     @Test
     @LargestText
     @WideWindow
@@ -191,10 +145,6 @@ class ScreensTest {
         compose.capture("claimed-link-waiting")
     }
 
-    /**
-     * A Claimed link with no answer at all: its screen goes by itself, and Try again shows alone, with no sentence, above
-     * the empty box (`../libs/bop/answers/by-hand/v1/bops/read/no-answer.json`).
-     */
     @Test
     @LargestText
     fun theFirstScreenAfterAClaimedLinkFoundNoConnection() {
@@ -205,7 +155,6 @@ class ScreensTest {
         compose.capture("claimed-link-refused-no-connection")
     }
 
-    /** A missing bop: the reason and what to paste instead, and no Try again, which can't help. */
     @Test
     @LargestText
     fun theFirstScreenAfterAClaimedLinksBopIsMissing() {
@@ -219,10 +168,6 @@ class ScreensTest {
         compose.capture("claimed-link-refused-missing-bop")
     }
 
-    /**
-     * The Receiver's Bop page, reached through a Claimed link with no Saved music app, so nothing is Auto-opened: Copy
-     * link stands back, as it does for anyone but the Maker.
-     */
     @Test
     @LargestText
     @WideWindow
@@ -235,13 +180,6 @@ class ScreensTest {
         compose.capture("bop-page-receiver")
     }
 
-    /**
-     * Words get five Suggestions above the box riding the keyboard, and picking the last, at the top, lands on the
-     * Maker's Bop page. The words go in as one edit, which the box reads as a paste: words are asked for either way. They
-     * name the stand-in's saved answer for
-     * `POST /api/v1/suggestions` (`../libs/paste/answers/saved/v1/suggestions/vangelis-blade.json`), so the box shows
-     * words a person would type.
-     */
     @Test
     @LargestText
     fun thePasteBoxWithSuggestions() {
@@ -257,10 +195,6 @@ class ScreensTest {
         compose.waitUntilAtLeastOneExists(hasContentDescription("Copy link"), ANSWER_TIMEOUT_MILLIS)
     }
 
-    /**
-     * A music app no boppin app has a mark for shows in its place with the neutral mark and its name, and More apps
-     * opens in place to show the rest, the footer under them.
-     */
     @Test
     @LargestText
     fun theBopPageWithMoreAppsOpen() {
@@ -275,11 +209,6 @@ class ScreensTest {
         compose.capture("bop-page-more-apps")
     }
 
-    /**
-     * Settings, from the first screen after a Bop page: the Saved music app set there moves to the front of the next Bop
-     * page's music apps, and Ask each time clears it. The bop shows five music apps, Tidal, a search link, sixth behind
-     * More apps.
-     */
     @Test
     fun settingsSetsAndClearsTheSavedMusicApp() {
         compose.paste("bop/v1/bops/new-song")
@@ -322,10 +251,6 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Tidal search")).assertDoesNotExist()
     }
 
-    /**
-     * The Settings button opens Settings before any paste, back returns to the Paste box, and the Saved music app set
-     * there leads the next bop's music apps. Its screens are those of the test above.
-     */
     @Test
     fun settingsFromThePasteScreen() {
         if (picturesOnly) return
@@ -343,7 +268,6 @@ class ScreensTest {
         compose.onNode(hasContentDescription("Open in Deezer")).assertDoesNotExist()
     }
 
-    /** A new person's first open: how to share, then where boppin links open, left with Not now. */
     @Test
     @NewPerson
     fun theFirstOpenSlides() {
@@ -361,10 +285,6 @@ class ScreensTest {
         compose.onNodeWithTag("paste-box").assertIsDisplayed()
     }
 
-    /**
-     * How to share opens slide 1 alone from the Bop page's footer and from Settings, and Done returns to each. The Bop
-     * page's footer has no Settings: Settings is the first screen's.
-     */
     @Test
     fun howToShareFromTheBopPageAndSettings() {
         if (picturesOnly) return
@@ -384,11 +304,6 @@ class ScreensTest {
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
     }
 
-    /**
-     * Coming back from the first music app opened asks "next time?"; coming back from the next one doesn't, after Not
-     * now. The emulator reaches nothing on the internet, so the music app's link may open nowhere: Home takes boppin
-     * off the screen either way, and the launcher's intent brings it back as a person's tap on its icon would.
-     */
     @Test
     @LargestText
     fun nextTimeIsAskedOnceOnComingBackFromAMusicApp() {
@@ -412,6 +327,7 @@ class ScreensTest {
 
     private fun leaveAndComeBack() {
         val activity = compose.activity
+        // The emulator has no internet, so the music app's link may open nothing and leave boppin on the screen.
         shell("input keyevent KEYCODE_HOME")
         waitFor(activity, Lifecycle.State.CREATED)
         val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
@@ -421,7 +337,7 @@ class ScreensTest {
         waitFor(activity, Lifecycle.State.RESUMED)
     }
 
-    /** The activity's own state, not `ActivityScenario`'s: that one throws while a stop or a start is under way. */
+    /** `ActivityScenario`'s state isn't used, as reading it throws while a stop or a start is under way. */
     private fun waitFor(activity: MainActivity, state: Lifecycle.State) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         var current = Lifecycle.State.INITIALIZED
@@ -434,7 +350,6 @@ class ScreensTest {
         assertTrue("the activity is $current, not $state", current == state)
     }
 
-    /** The Settings button, on the first screen. */
     private fun openSettings() {
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.waitUntilAtLeastOneExists(hasText("Source code"), 5_000)
@@ -446,21 +361,15 @@ class ScreensTest {
     }
 }
 
-/** A test whose person has Deezer as their Saved music app from the start, as Settings keeps it. */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 annotation class DeezerSaved
 
-/** A test that starts the boppin app as a new person, on the first-open slides. */
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FUNCTION)
 annotation class NewPerson
 
-/**
- * Every test but one marked [NewPerson] starts past the first-open slides, as on every open but the first, and one
- * marked [DeezerSaved] with its Saved music app. A rule, so it runs after the orchestrator cleared the app's data and
- * before the boppin app starts.
- */
+/** A rule, as a `@Before` would run only once the activity rule has started the boppin app. */
 class PastTheSlides : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {

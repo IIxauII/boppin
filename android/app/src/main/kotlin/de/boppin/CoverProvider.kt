@@ -11,10 +11,6 @@ import android.provider.OpenableColumns
 import java.io.File
 import java.io.FileNotFoundException
 
-/**
- * Serves the cover [SharedCover] saved, read-only, to the share sheet the boppin app granted it to
- * (`app/src/main/AndroidManifest.xml`): nothing else of the boppin app's files is reachable through it.
- */
 class CoverProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
@@ -52,7 +48,7 @@ class CoverProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int =
         0
 
-    /** Only a file of the covers' folder, by a name [SharedCover] could have given it. */
+    /** Only a name [SharedCover] could have given, so nothing else of the boppin app's files is reachable. */
     private fun file(uri: Uri): File? {
         val context = context ?: return null
         val name = uri.pathSegments.singleOrNull() ?: return null
@@ -61,7 +57,6 @@ class CoverProvider : ContentProvider() {
     }
 
     companion object {
-        /** The picture types a cover is passed on in, by the extension it is saved with. */
         val EXTENSIONS = mapOf("jpg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp")
 
         private val NAME = Regex("""[A-Za-z0-9]*\.(${EXTENSIONS.keys.joinToString("|")})""")
