@@ -219,6 +219,7 @@ class Filmed : TestRule {
                 "the tablet films only the scenes marked WideWindow",
                 !wideWindow || description.getAnnotation(WideWindow::class.java) != null
             )
+            closeADialogLeftFromTheBoot()
             base.evaluate()
         }
     }

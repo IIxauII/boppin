@@ -16,11 +16,26 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
 
 /** Runs [command] as the shell user and waits for it to end. */
 fun shell(command: String) {
     InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use { output ->
         ParcelFileDescriptor.AutoCloseInputStream(output).readBytes()
+    }
+}
+
+/**
+ * An app that hung as the emulator booted raised its "isn't responding" dialog before the workflow could hide them: the
+ * launcher's stood over the share sheet in run 49045457400, System UI's over the tablet's scenes in run 50263504793.
+ * Closed, the system starts the app again.
+ */
+fun closeADialogLeftFromTheBoot() {
+    val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    device.findObject(By.res("android", "aerr_close"))?.let {
+        it.click()
+        device.waitForIdle()
     }
 }
 
