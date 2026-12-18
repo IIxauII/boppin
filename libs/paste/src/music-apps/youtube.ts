@@ -17,7 +17,9 @@ export const youTubeLinks: SourceMusicAppLinks = {
     if (host !== "youtu.be" && host !== "youtube.com" && !host.endsWith(".youtube.com")) return null;
     const id = videoIdIn(link);
     if (id !== null && VIDEO_ID.test(id)) return { kind: "track", id };
-    return host !== "youtu.be" && (segments[0]?.startsWith("@") === true || OTHER_PAGES.has(segments[0] ?? "")) ? { kind: "other-page" } : { kind: "no-song" };
+    return host !== "youtu.be" && (segments[0]?.startsWith("@") === true || OTHER_PAGES.has(segments[0] ?? ""))
+      ? { kind: "other-page" }
+      : { kind: "no-song" };
   },
   /** The Catalog's music app is YouTube Music, so a youtube.com or youtu.be paste is keyed and linked as its link. */
   canonical: (id) => `https://music.youtube.com/watch?v=${id}`,

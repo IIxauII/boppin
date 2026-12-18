@@ -21,7 +21,8 @@ function pixels(png: Buffer): (x: number, y: number) => number[] {
   const channels = colourType === 6 ? 4 : 3;
   const idat: Buffer[] = [];
   for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
-    if (png.toString("latin1", at + 4, at + 8) === "IDAT") idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+    if (png.toString("latin1", at + 4, at + 8) === "IDAT")
+      idat.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
   }
   const rows = inflateSync(Buffer.concat(idat));
   const stride = width * channels + 1;
@@ -63,7 +64,12 @@ describe("the icon script", () => {
       for (const layer of ["ic_launcher_foreground.png", "ic_launcher_monochrome.png"]) {
         const header = pngHeader(await readFile(join(android, `mipmap-${density}`, layer)));
         // Colour type 6 is RGBA: the white ground is its own layer, behind these.
-        expect(header, `${density}/${layer}`).toEqual({ width: 108 * scale, height: 108 * scale, bitDepth: 8, colourType: 6 });
+        expect(header, `${density}/${layer}`).toEqual({
+          width: 108 * scale,
+          height: 108 * scale,
+          bitDepth: 8,
+          colourType: 6,
+        });
       }
     }
   });
@@ -113,8 +119,18 @@ describe("the icon script", () => {
     for (const language of ["en-US", "de-DE"]) {
       const images = join(play, language, "images");
       // Play asks for a 32-bit PNG icon, and a 24-bit feature graphic with no alpha channel.
-      expect(pngHeader(await readFile(join(images, "icon.png"))), `${language} icon`).toEqual({ width: 512, height: 512, bitDepth: 8, colourType: 6 });
-      expect(pngHeader(await readFile(join(images, "featureGraphic.png"))), `${language} feature graphic`).toEqual({ width: 1024, height: 500, bitDepth: 8, colourType: 2 });
+      expect(pngHeader(await readFile(join(images, "icon.png"))), `${language} icon`).toEqual({
+        width: 512,
+        height: 512,
+        bitDepth: 8,
+        colourType: 6,
+      });
+      expect(pngHeader(await readFile(join(images, "featureGraphic.png"))), `${language} feature graphic`).toEqual({
+        width: 1024,
+        height: 500,
+        bitDepth: 8,
+        colourType: 2,
+      });
     }
   });
 
@@ -127,7 +143,12 @@ describe("the icon script", () => {
       const inked = Array.from({ length: 1024 }, (_, x) => x).filter((x) => dark(x, y));
       if (inked.length === 0) continue;
       const last = bands.at(-1);
-      if (last?.bottom === y - 1) Object.assign(last, { bottom: y, left: Math.min(last.left, inked[0]!), right: Math.max(last.right, inked.at(-1)!) });
+      if (last?.bottom === y - 1)
+        Object.assign(last, {
+          bottom: y,
+          left: Math.min(last.left, inked[0]!),
+          right: Math.max(last.right, inked.at(-1)!),
+        });
       else bands.push({ top: y, bottom: y, left: inked[0]!, right: inked.at(-1)! });
     }
     expect(bands).toHaveLength(2);

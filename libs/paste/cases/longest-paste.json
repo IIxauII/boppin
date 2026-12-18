@@ -1,16 +1,70 @@
 {
   "rule": "The longest text boppin takes is 2,048 characters, counted as UTF-16 code units before any trimming. Longer text pasted or typed into the Paste box stays there and nothing happens: no wait, no Suggestions, no note. A share with longer text, or with no text but white space, ends without a Share card or a message, from the Share entry, from Share boppin link and, without opening the boppin app, from Open in boppin on iOS; on Android, Open in boppin then opens the boppin app as by itself. The Worker still refuses a longer paste with the code pasteTooLong, since installed boppin apps read it. `text` is padded with \"x\" to `paddedTo` code units, or taken as it is where `paddedTo` is null. `then` is what follows: \"a wait\" (a paste's or a share's), \"Suggestions asked for\", \"nothing\", \"read\" (the Worker reads the link) or the Worker's refusal code. `builds` names the builds that follow a case.",
   "cases": [
-    { "builds": ["website", "ios", "android"], "via": "paste", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2048, "then": "a wait" },
-    { "builds": ["website", "ios", "android"], "via": "paste", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2049, "then": "nothing" },
-    { "builds": ["website", "ios", "android"], "via": "typing", "text": "never gonna give you up ", "paddedTo": 2048, "then": "Suggestions asked for" },
-    { "builds": ["website", "ios", "android"], "via": "typing", "text": "never gonna give you up ", "paddedTo": 2049, "then": "nothing" },
-    { "builds": ["website", "ios", "android"], "via": "typing", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2049, "then": "nothing" },
-    { "builds": ["ios", "android"], "via": "share", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2048, "then": "a wait" },
-    { "builds": ["ios", "android"], "via": "share", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2049, "then": "nothing" },
+    {
+      "builds": ["website", "ios", "android"],
+      "via": "paste",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2048,
+      "then": "a wait"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "via": "paste",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2049,
+      "then": "nothing"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "via": "typing",
+      "text": "never gonna give you up ",
+      "paddedTo": 2048,
+      "then": "Suggestions asked for"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "via": "typing",
+      "text": "never gonna give you up ",
+      "paddedTo": 2049,
+      "then": "nothing"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "via": "typing",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2049,
+      "then": "nothing"
+    },
+    {
+      "builds": ["ios", "android"],
+      "via": "share",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2048,
+      "then": "a wait"
+    },
+    {
+      "builds": ["ios", "android"],
+      "via": "share",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2049,
+      "then": "nothing"
+    },
     { "builds": ["ios", "android"], "via": "share", "text": "", "paddedTo": null, "then": "nothing" },
     { "builds": ["ios", "android"], "via": "share", "text": "   ", "paddedTo": null, "then": "nothing" },
-    { "builds": ["worker"], "via": "the Worker", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2048, "then": "read" },
-    { "builds": ["worker"], "via": "the Worker", "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=", "paddedTo": 2049, "then": "pasteTooLong" }
+    {
+      "builds": ["worker"],
+      "via": "the Worker",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2048,
+      "then": "read"
+    },
+    {
+      "builds": ["worker"],
+      "via": "the Worker",
+      "text": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=",
+      "paddedTo": 2049,
+      "then": "pasteTooLong"
+    }
   ]
 }

@@ -4,7 +4,8 @@ import { looksEnded, resetBops } from "./bops";
 import { HEALTHY, recordedFetcher, testRouter } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
-const NEEDS_SCRIPT = "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
+const NEEDS_SCRIPT =
+  "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.";
 
 function setup() {
   const fake = recordedFetcher(HEALTHY);
@@ -16,7 +17,15 @@ function setup() {
     const ctx = createExecutionContext();
     contexts.push(ctx);
     const body = new URLSearchParams({ url: text }).toString();
-    return router.fetch(new Request(`${ORIGIN}/api/paste`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body }), env, ctx);
+    return router.fetch(
+      new Request(`${ORIGIN}/api/paste`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body,
+      }),
+      env,
+      ctx,
+    );
   };
   const settled = () => Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
   return { submit, settled, calls: fake.calls, logged };

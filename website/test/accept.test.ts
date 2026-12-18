@@ -18,7 +18,9 @@ describe("prefersMarkdown", () => {
     expect(prefersMarkdown("")).toBe(false);
     expect(prefersMarkdown("*/*")).toBe(false);
     expect(prefersMarkdown("text/*")).toBe(false);
-    expect(prefersMarkdown("text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8")).toBe(false);
+    expect(
+      prefersMarkdown("text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8"),
+    ).toBe(false);
   });
 
   it("keeps HTML when the request wants it more, or refuses markdown", () => {

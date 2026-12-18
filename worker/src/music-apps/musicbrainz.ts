@@ -17,7 +17,9 @@ export interface MusicBrainzRecording {
   links: MusicAppLink[];
 }
 
-export type MusicBrainzAnswer = { kind: "answered"; recordings: MusicBrainzRecording[] } | { kind: "failed"; error: Error };
+export type MusicBrainzAnswer =
+  | { kind: "answered"; recordings: MusicBrainzRecording[] }
+  | { kind: "failed"; error: Error };
 
 export async function askMusicBrainz(fetcher: Fetcher, isrc: string): Promise<MusicBrainzAnswer> {
   const url = `https://musicbrainz.org/ws/2/isrc/${encodeURIComponent(isrc)}?inc=url-rels&fmt=json`;
@@ -25,7 +27,9 @@ export async function askMusicBrainz(fetcher: Fetcher, isrc: string): Promise<Mu
   if (answer.kind === "missing") return { kind: "answered", recordings: [] };
   if (answer.kind !== "answered") return { kind: "failed", error: answer.error };
   const recordings = readRecordings(answer.body);
-  return recordings === null ? { kind: "failed", error: new Error("MusicBrainz answered something other than an ISRC lookup") } : { kind: "answered", recordings };
+  return recordings === null
+    ? { kind: "failed", error: new Error("MusicBrainz answered something other than an ISRC lookup") }
+    : { kind: "answered", recordings };
 }
 
 /** The search needs a title, an artist and a length: without the length its answers can't be told apart. */
@@ -83,7 +87,15 @@ function readSearch(body: unknown): FoundRecording[] | null {
       isrc: null,
     },
     disambiguation: typeof recording.disambiguation === "string" ? recording.disambiguation : "",
-    isrcs: Array.isArray(recording.isrcs) ? [...new Set(recording.isrcs.filter((isrc): isrc is string => typeof isrc === "string").map((isrc) => isrc.toUpperCase()))] : [],
+    isrcs: Array.isArray(recording.isrcs)
+      ? [
+          ...new Set(
+            recording.isrcs
+              .filter((isrc): isrc is string => typeof isrc === "string")
+              .map((isrc) => isrc.toUpperCase()),
+          ),
+        ]
+      : [],
     releases: Array.isArray(recording.releases) ? recording.releases.length : 0,
   }));
 }
@@ -93,7 +105,10 @@ function credit(names: unknown): string {
   if (!Array.isArray(names)) return "";
   return names
     .filter(isObject)
-    .map((name) => `${typeof name.name === "string" ? name.name : ""}${typeof name.joinphrase === "string" ? name.joinphrase : ""}`)
+    .map(
+      (name) =>
+        `${typeof name.name === "string" ? name.name : ""}${typeof name.joinphrase === "string" ? name.joinphrase : ""}`,
+    )
     .join("")
     .trim();
 }
@@ -117,7 +132,10 @@ function phrase(text: string): string {
  * length, within the fuzzy rule's tolerance, gives links; without a length, only a lone recording.
  * A real link is never replaced, so a wrong pick would stay for good.
  */
-export function musicBrainzLinks(recordings: readonly MusicBrainzRecording[], durationMs: number | null): MusicAppLink[] {
+export function musicBrainzLinks(
+  recordings: readonly MusicBrainzRecording[],
+  durationMs: number | null,
+): MusicAppLink[] {
   return pick(recordings, durationMs)?.links ?? [];
 }
 
@@ -129,7 +147,8 @@ function pick(recordings: readonly MusicBrainzRecording[], durationMs: number | 
   for (const recording of recordings) {
     if (recording.lengthMs === null) continue;
     const off = Math.abs(recording.lengthMs - durationMs);
-    if (off <= DURATION_TOLERANCE_MS && (best === null || off < Math.abs(best.lengthMs! - durationMs))) best = recording;
+    if (off <= DURATION_TOLERANCE_MS && (best === null || off < Math.abs(best.lengthMs! - durationMs)))
+      best = recording;
   }
   return best;
 }
@@ -153,13 +172,24 @@ function linksOf(relations: unknown): MusicAppLink[] {
 }
 
 /** An artist's own pages share the track page's `/<artist>/<name>` shape. */
-const SOUNDCLOUD_ARTIST_PAGES = new Set(["sets", "tracks", "albums", "popular-tracks", "reposts", "likes", "followers", "following", "comments"]);
+const SOUNDCLOUD_ARTIST_PAGES = new Set([
+  "sets",
+  "tracks",
+  "albums",
+  "popular-tracks",
+  "reposts",
+  "likes",
+  "followers",
+  "following",
+  "comments",
+]);
 
 type Shape = { musicApp: MusicAppId; hosts: readonly string[]; id(url: URL): string | null; url(id: string): string };
 
 const segments = (url: URL) => url.pathname.split("/").filter((part) => part.length > 0);
 const ID = /^[A-Za-z0-9_-]+$/;
-const only = (value: string | null | undefined): string | null => (value !== undefined && value !== null && ID.test(value) ? value : null);
+const only = (value: string | null | undefined): string | null =>
+  value !== undefined && value !== null && ID.test(value) ? value : null;
 
 /** The track page of each music app boppin takes no paste from, and how boppin writes it. A source music app's link is read as a paste of it is (`@boppin/paste`). */
 const TARGET_ONLY_SHAPES: readonly Shape[] = [
@@ -174,19 +204,27 @@ const TARGET_ONLY_SHAPES: readonly Shape[] = [
     hosts: ["soundcloud.com", "www.soundcloud.com", "m.soundcloud.com"],
     id: (url) => {
       const parts = segments(url);
-      return parts.length === 2 && parts.every((part) => ID.test(part)) && !SOUNDCLOUD_ARTIST_PAGES.has(parts[1]!) ? parts.join("/") : null;
+      return parts.length === 2 && parts.every((part) => ID.test(part)) && !SOUNDCLOUD_ARTIST_PAGES.has(parts[1]!)
+        ? parts.join("/")
+        : null;
     },
     url: (id) => `https://soundcloud.com/${id}`,
   },
   {
     musicApp: "qobuz",
     hosts: ["open.qobuz.com"],
-    id: (url) => (segments(url)[0] === "track" && segments(url).length === 2 && /^\d+$/.test(segments(url)[1]!) ? segments(url)[1]! : null),
+    id: (url) =>
+      segments(url)[0] === "track" && segments(url).length === 2 && /^\d+$/.test(segments(url)[1]!)
+        ? segments(url)[1]!
+        : null,
     url: (id) => `https://open.qobuz.com/track/${id}`,
   },
 ];
 
-export const MUSICBRAINZ_LINK_MUSIC_APPS: readonly MusicAppId[] = [...SOURCE_MUSIC_APP_IDS, ...new Set(TARGET_ONLY_SHAPES.map((shape) => shape.musicApp))];
+export const MUSICBRAINZ_LINK_MUSIC_APPS: readonly MusicAppId[] = [
+  ...SOURCE_MUSIC_APP_IDS,
+  ...new Set(TARGET_ONLY_SHAPES.map((shape) => shape.musicApp)),
+];
 
 function trackLink(resource: string): MusicAppLink | null {
   if (!URL.canParse(resource)) return null;

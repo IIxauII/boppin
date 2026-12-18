@@ -26,7 +26,12 @@ export function turntable(turns: Turns): Turntable {
   };
 }
 
-const TURNS: Turns = { rest: RULES.turnsAtRest, hover: RULES.turnsHovered, tap: RULES.turnsTapped, wait: RULES.turnsWaiting };
+const TURNS: Turns = {
+  rest: RULES.turnsAtRest,
+  hover: RULES.turnsHovered,
+  tap: RULES.turnsTapped,
+  wait: RULES.turnsWaiting,
+};
 
 export const TURNTABLE = turntable(TURNS);
 

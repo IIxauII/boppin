@@ -14,8 +14,20 @@
       "released": "1987-07-27",
       "shown": 5,
       "musicApps": [
-        { "id": "spotify", "name": "Spotify", "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", "real": true, "kind": "app" },
-        { "id": "deezer", "name": "Deezer", "url": "https://www.deezer.com/track/14408104", "real": true, "kind": "app" }
+        {
+          "id": "spotify",
+          "name": "Spotify",
+          "url": "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+          "real": true,
+          "kind": "app"
+        },
+        {
+          "id": "deezer",
+          "name": "Deezer",
+          "url": "https://www.deezer.com/track/14408104",
+          "real": true,
+          "kind": "app"
+        }
       ]
     },
     "looking": false,

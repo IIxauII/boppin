@@ -5,7 +5,14 @@ import { describe, logError } from "./lib/log";
 import { CATALOG, musicAppName, type MusicAppId } from "@boppin/catalog";
 import type { SourceMusicApp } from "./source-music-apps";
 import { askIsrcSources, type IsrcSourcePlan } from "./isrc-sources";
-import { findersAtOnce, findRealLinks, pasteFinders, type AnyFinder, type FinderPlan, type RealLinks } from "./real-links";
+import {
+  findersAtOnce,
+  findRealLinks,
+  pasteFinders,
+  type AnyFinder,
+  type FinderPlan,
+  type RealLinks,
+} from "./real-links";
 import type { Outcome, Steps } from "./look-steps";
 import type { Bop, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "./types";
@@ -75,7 +82,12 @@ export function createLooks(options: LooksOptions): Looks {
       const counter = counting(options.steps);
       const { bop, cached, nextLook } = await pasteWith(input, ownHost, { ...options, steps: counter.steps });
       // The look isn't counted: it runs after the answer.
-      return { bop, cached, upstreamCalls: counter.calls(), look: nextLook === null ? null : lookFor(bop, options, nextLook) };
+      return {
+        bop,
+        cached,
+        upstreamCalls: counter.calls(),
+        look: nextLook === null ? null : lookFor(bop, options, nextLook),
+      };
     },
 
     async open(id, byPerson) {
@@ -119,7 +131,13 @@ function counting(steps: Steps): { steps: Steps; calls(): number } {
 }
 
 /** No finder can fail the paste: a miss leaves the search link. */
-function findLinks(details: TrackMeta, missing: readonly MusicAppId[], finders: readonly FinderPlan[], options: LooksOptions, onFound?: (links: MusicAppLink[]) => Promise<void>): Promise<RealLinks> {
+function findLinks(
+  details: TrackMeta,
+  missing: readonly MusicAppId[],
+  finders: readonly FinderPlan[],
+  options: LooksOptions,
+  onFound?: (links: MusicAppLink[]) => Promise<void>,
+): Promise<RealLinks> {
   return findRealLinks(details, missing, (finder, known) => options.steps.findLinks(finder, known), finders, onFound);
 }
 
@@ -135,26 +153,47 @@ async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): P
     let failed = false;
     const sourceLink = bop.links.find((link) => link.match === "source");
     const spotifyOn = options.sourceMusicApps.some((musicApp) => musicApp.id === "spotify");
-    if (spotifyOn && recording.artist.length === 0 && sourceLink?.musicApp === "spotify" && sourceLink.trackId !== null) {
-      const again = await options.steps.source({ kind: "track", musicApp: "spotify", id: sourceLink.trackId, storefront: null, canonical: sourceLink.url });
+    if (
+      spotifyOn &&
+      recording.artist.length === 0 &&
+      sourceLink?.musicApp === "spotify" &&
+      sourceLink.trackId !== null
+    ) {
+      const again = await options.steps.source({
+        kind: "track",
+        musicApp: "spotify",
+        id: sourceLink.trackId,
+        storefront: null,
+        canonical: sourceLink.url,
+      });
       if (again.ok && again.meta.artist.length > 0) source = again.meta;
       else failed = true;
     }
     const ask = options.store.recheckAsk(bop, source);
-    const found = await findLinks(ask.details, ask.musicApps, findersAtOnce(options.finders), options, async (links) => {
-      try {
-        await options.steps.recordFound(recording.id, links);
-      } catch (error) {
-        // The look's end stores it, and sends it to the open pages then.
-        options.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
-      }
-    });
+    const found = await findLinks(
+      ask.details,
+      ask.musicApps,
+      findersAtOnce(options.finders),
+      options,
+      async (links) => {
+        try {
+          await options.steps.recordFound(recording.id, links);
+        } catch (error) {
+          // The look's end stores it, and sends it to the open pages then.
+          options.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
+        }
+      },
+    );
     failed = failed || found.failed;
 
     await options.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
     options.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
   } catch (error) {
-    options.log({ event: outcome === "looked" ? "look_failed" : "recheck_failed", id: recording.id, error: describe(error) });
+    options.log({
+      event: outcome === "looked" ? "look_failed" : "recheck_failed",
+      id: recording.id,
+      error: describe(error),
+    });
   }
 }
 
@@ -167,7 +206,10 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
   const { store } = options;
   const parsed = parseLink(input, ownHost);
   if (parsed.kind === "words") throw notALink();
-  if ((parsed.kind === "track" || parsed.kind === "short") && !options.sourceMusicApps.some((musicApp) => musicApp.id === parsed.musicApp)) {
+  if (
+    (parsed.kind === "track" || parsed.kind === "short") &&
+    !options.sourceMusicApps.some((musicApp) => musicApp.id === parsed.musicApp)
+  ) {
     throw notASourceMusicApp(musicAppName(parsed.musicApp));
   }
 
@@ -217,7 +259,12 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
     source = looked;
   }
 
-  const { isrcs, found, known, musicAppFailed } = await isrcsOf(track, source.meta, parsed.kind === "isrc" ? parsed.isrc : null, options);
+  const { isrcs, found, known, musicAppFailed } = await isrcsOf(
+    track,
+    source.meta,
+    parsed.kind === "isrc" ? parsed.isrc : null,
+    options,
+  );
   // The ISRC is what keeps one bop per song. A new bop can't be made from details it may not keep:
   // it needs a finder's title (bopDetails).
   const withoutDetails = source.meta.notKept === true && !known && found.details.title === undefined;
@@ -243,7 +290,11 @@ async function pasteWith(input: string, ownHost: string | undefined, options: Lo
     isrc: recorded.bop.recording.isrc,
     matches: Object.fromEntries(recorded.bop.links.map((link) => [link.musicApp, link.match])),
   });
-  return { bop: recorded.bop, cached: false, nextLook: recorded.startedLook ? (recorded.joined ? "rechecked" : "looked") : null };
+  return {
+    bop: recorded.bop,
+    cached: false,
+    nextLook: recorded.startedLook ? (recorded.joined ? "rechecked" : "looked") : null,
+  };
 }
 
 interface PasteIsrcs {
@@ -262,9 +313,19 @@ interface PasteIsrcs {
  * bop is missing is looked for after the answer, and only when it is due. A pasted ISRC was looked
  * up before Deezer was asked. Without an ISRC from the source music app, the ISRC sources are asked.
  */
-async function isrcsOf(track: TrackRef, meta: TrackMeta, pastedIsrc: string | null, options: LooksOptions): Promise<PasteIsrcs> {
+async function isrcsOf(
+  track: TrackRef,
+  meta: TrackMeta,
+  pastedIsrc: string | null,
+  options: LooksOptions,
+): Promise<PasteIsrcs> {
   if (meta.isrc === null) {
-    const chain = await askIsrcSources({ track, details: meta }, options.isrcSources, (source, ask) => options.steps.findIsrcs(source, ask), options.isrcWaitMs);
+    const chain = await askIsrcSources(
+      { track, details: meta },
+      options.isrcSources,
+      (source, ask) => options.steps.findIsrcs(source, ask),
+      options.isrcWaitMs,
+    );
     if (chain.ranOut) options.log({ event: "isrc_wait_ran_out", source: track.musicApp });
     return { isrcs: chain.isrcs, found: chain, known: false, musicAppFailed: chain.musicAppFailed };
   }

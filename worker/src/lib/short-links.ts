@@ -1,4 +1,14 @@
-import { Refusal, findTrackUrl, refused, parseLink, SOURCE_MUSIC_APP_LINKS, type ShortLinkRoute, type ShortRef, type SourceMusicAppId, type TrackRef } from "@boppin/paste";
+import {
+  Refusal,
+  findTrackUrl,
+  refused,
+  parseLink,
+  SOURCE_MUSIC_APP_LINKS,
+  type ShortLinkRoute,
+  type ShortRef,
+  type SourceMusicAppId,
+  type TrackRef,
+} from "@boppin/paste";
 import { musicAppNotAnswering } from "./errors";
 import { ask, type Answer } from "./http";
 import type { Fetcher } from "../types";

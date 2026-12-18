@@ -17,7 +17,12 @@ export function curlAnswer(output: string): Answer {
   const challenge = lines.pop();
   const contentType = lines.pop();
   const status = lines.pop();
-  return { status: Number(status), contentType: contentType || null, body: lines.join("\n"), challenged: challenge === "challenge" };
+  return {
+    status: Number(status),
+    contentType: contentType || null,
+    body: lines.join("\n"),
+    challenged: challenge === "challenge",
+  };
 }
 
 /** Rejects when the site gives no answer at all. */
@@ -54,7 +59,11 @@ async function check(get: Get, name: string, path: string, read: (answer: Answer
     const outcome = answer.status === 200 ? read(answer) : { passed: false, detail: refused };
     return { name, passed: outcome.passed, detail: `GET ${path} -> ${answer.status}, ${outcome.detail}` };
   } catch (error) {
-    return { name, passed: false, detail: `GET ${path} got no answer: ${error instanceof Error ? error.message : String(error)}` };
+    return {
+      name,
+      passed: false,
+      detail: `GET ${path} got no answer: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
@@ -75,8 +84,12 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
     const ids = named.map((musicApp: { id?: unknown } | null) => String(musicApp?.id));
     const missing = expected.filter((id) => !ids.includes(id)).sort();
     const unknown = ids.filter((id) => !expected.includes(id)).sort();
-    if (missing.length === 0 && unknown.length === 0) return { passed: true, detail: `naming the Catalog's ${expected.length} music apps` };
-    const problems = [missing.length > 0 ? `missing ${missing.join(", ")}` : "", unknown.length > 0 ? `not in the Catalog ${unknown.join(", ")}` : ""];
+    if (missing.length === 0 && unknown.length === 0)
+      return { passed: true, detail: `naming the Catalog's ${expected.length} music apps` };
+    const problems = [
+      missing.length > 0 ? `missing ${missing.join(", ")}` : "",
+      unknown.length > 0 ? `not in the Catalog ${unknown.join(", ")}` : "",
+    ];
     return { passed: false, detail: `against this checkout's Catalog: ${problems.filter(Boolean).join("; ")}` };
   };
 }
@@ -84,9 +97,16 @@ function musicApps(expected: readonly string[]): (answer: Answer) => Outcome {
 // The file has no extension, so only its line in website/public/_headers gives it this type.
 function claimFile(expected: string): (answer: Answer) => Outcome {
   return (answer) => {
-    if (answer.contentType !== "application/json") return { passed: false, detail: `Content-Type ${answer.contentType}, not the application/json its _headers line sets` };
+    if (answer.contentType !== "application/json")
+      return {
+        passed: false,
+        detail: `Content-Type ${answer.contentType}, not the application/json its _headers line sets`,
+      };
     const same = answer.body === expected;
-    return { passed: same, detail: same ? "this checkout's file, with the Content-Type its _headers line sets" : "not this checkout's file" };
+    return {
+      passed: same,
+      detail: same ? "this checkout's file, with the Content-Type its _headers line sets" : "not this checkout's file",
+    };
   };
 }
 

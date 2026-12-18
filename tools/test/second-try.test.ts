@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BEFORE_GRADLE_AGAIN_SECONDS, testsWithSecondTry } from "../second-try.ts";
 
 const RESULTS = "app/build/outputs/androidTest-results/connected/debug";
-const PICTURES = "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/Pixel_9(AVD) - 17";
+const PICTURES =
+  "app/build/outputs/connected_android_test_additional_output/debugAndroidTest/connected/Pixel_9(AVD) - 17";
 const REPORT = "app/build/reports/androidTests/connected/debug";
 
 const passed = (method: string) => `<testcase name="${method}" classname="de.boppin.ScreensTest" time="1.2" />`;
@@ -43,7 +44,8 @@ function tried(...tries: Try[]) {
       const now = tries[asked.length - 1];
       if (now === undefined) throw new Error("Gradle ran once too often");
       for (const folder of [RESULTS, PICTURES, REPORT]) rmSync(join(android, folder), { recursive: true, force: true });
-      if (now.cases.length > 0) write(`${RESULTS}/TEST-Pixel_9(AVD) - 17-_app-.xml`, `<testsuite>${now.cases.join("")}</testsuite>`);
+      if (now.cases.length > 0)
+        write(`${RESULTS}/TEST-Pixel_9(AVD) - 17-_app-.xml`, `<testsuite>${now.cases.join("")}</testsuite>`);
       for (const [name, picture] of Object.entries(now.pictures)) write(`${PICTURES}/${name}`, picture);
       write(`${REPORT}/index.html`, `try ${asked.length}`);
       return now.status;
@@ -51,7 +53,8 @@ function tried(...tries: Try[]) {
     (line) => said.push(line),
     (seconds) => waited.push({ seconds, beforeTry: asked.length + 1 }),
   );
-  const read = (file: string) => (existsSync(join(android, file)) ? readFileSync(join(android, file), "utf8") : undefined);
+  const read = (file: string) =>
+    existsSync(join(android, file)) ? readFileSync(join(android, file), "utf8") : undefined;
   return { status, asked, said, read, waited };
 }
 
@@ -66,11 +69,18 @@ describe("the Android UI tests with a second try", () => {
 
   it("runs a failed test once more, passes when it passes then, and names it in a warning", () => {
     const { status, asked, said, read } = tried(
-      { status: 1, cases: [passed("thePasteBoxEmpty"), failed("theBopPage")], pictures: { "android-paste-box.png": "first", "android-bop-page.png": "first" } },
+      {
+        status: 1,
+        cases: [passed("thePasteBoxEmpty"), failed("theBopPage")],
+        pictures: { "android-paste-box.png": "first", "android-bop-page.png": "first" },
+      },
       { status: 0, cases: [passed("theBopPage")], pictures: { "android-bop-page.png": "second" } },
     );
     expect(status).toBe(0);
-    expect(asked).toEqual([[], ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"]]);
+    expect(asked).toEqual([
+      [],
+      ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"],
+    ]);
     expect(said).toEqual([
       "UI test de.boppin.ScreensTest#thePasteBoxEmpty passed on try 1",
       'UI test de.boppin.ScreensTest#theBopPage failed on try 1: java.lang.AssertionError: no "Paste" box',
@@ -96,7 +106,10 @@ describe("the Android UI tests with a second try", () => {
   });
 
   it("counts a test the second try didn't run as failed twice", () => {
-    const { status, said } = tried({ status: 1, cases: [failed("theBopPage")], pictures: {} }, { status: 1, cases: [], pictures: {} });
+    const { status, said } = tried(
+      { status: 1, cases: [failed("theBopPage")], pictures: {} },
+      { status: 1, cases: [], pictures: {} },
+    );
     expect(status).toBe(1);
     expect(said.at(-1)).toBe("::error title=Screens::Failed twice: ScreensTest.theBopPage");
   });
@@ -105,7 +118,9 @@ describe("the Android UI tests with a second try", () => {
     const { status, asked, said } = tried({ status: 1, cases: [passed("thePasteBoxEmpty")], pictures: {} });
     expect(status).toBe(1);
     expect(asked).toHaveLength(1);
-    expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again");
+    expect(said.at(-1)).toBe(
+      "::error title=Screens::Gradle ended in 1 and its results name no failed test, so none is run again",
+    );
   });
 
   it("runs Gradle once more, after the wait it has in common with the build, when it ended before any test ran, and goes on from there", () => {
@@ -115,14 +130,23 @@ describe("the Android UI tests with a second try", () => {
       { status: 0, cases: [passed("theBopPage")], pictures: {} },
     );
     expect(status).toBe(0);
-    expect(asked).toEqual([[], [], ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"]]);
-    expect(said[0]).toBe(`::warning title=Screens::Gradle ended in 1 before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`);
+    expect(asked).toEqual([
+      [],
+      [],
+      ["-Pandroid.testInstrumentationRunnerArguments.class=de.boppin.ScreensTest#theBopPage"],
+    ]);
+    expect(said[0]).toBe(
+      `::warning title=Screens::Gradle ended in 1 before any test ran; running it once more in ${BEFORE_GRADLE_AGAIN_SECONDS} seconds`,
+    );
     expect(waited).toEqual([{ seconds: BEFORE_GRADLE_AGAIN_SECONDS, beforeTry: 2 }]);
     expect(said.at(-1)).toBe("::warning title=Screens::Failed, then passed when run once more: ScreensTest.theBopPage");
   });
 
   it("fails when Gradle ends twice before any test ran", () => {
-    const { status, asked, said } = tried({ status: 1, cases: [], pictures: {} }, { status: 1, cases: [], pictures: {} });
+    const { status, asked, said } = tried(
+      { status: 1, cases: [], pictures: {} },
+      { status: 1, cases: [], pictures: {} },
+    );
     expect(status).toBe(1);
     expect(asked).toEqual([[], []]);
     expect(said.at(-1)).toBe("::error title=Screens::Gradle ended in 1 twice before any test ran");

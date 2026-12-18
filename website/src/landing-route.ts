@@ -16,7 +16,10 @@ import { readerLanguage } from "./accept";
 export function landingRoute(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage): Response {
   const id = url.searchParams.get("r");
   if (id !== null && SHARE_ID_PATTERN.test(id)) {
-    return new Response(null, { status: 301, headers: { Location: shownUrl(id), "Cache-Control": "public, max-age=86400" } });
+    return new Response(null, {
+      status: 301,
+      headers: { Location: shownUrl(id), "Cache-Control": "public, max-age=86400" },
+    });
   }
   return landingPage(landingContext(request, url, sourceMusicApps, { shows: "paste-box" }));
 }
@@ -25,7 +28,12 @@ export function landingRoute(request: Request, url: URL, sourceMusicApps: Source
 export function pasteFailedPage(
   request: Request,
   url: URL,
-  failure: { pasted: string; message: (language: Language) => string; status: number; sourceMusicApps: SourceMusicAppsOnPage },
+  failure: {
+    pasted: string;
+    message: (language: Language) => string;
+    status: number;
+    sourceMusicApps: SourceMusicAppsOnPage;
+  },
 ): Response {
   const state = {
     shows: "paste-failed",

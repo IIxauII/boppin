@@ -1,36 +1,422 @@
 {
   "rule": "A refusal under the Paste box says its reason, its values filled in, then what to paste instead, naming the source music apps the answer lists, in its order: \"a\" before them in English, \"an\" when the first name starts with A, E, I, O or U, the last one joined by \"or\" (\"oder\"). Without pasteInstead the reason stands alone. The Share card says the reason alone: a share sheet has no Paste box to paste into. A boppin app says one generic sentence, with no hint, for a code it has no text for, or when the answer lacks a value the text needs. The Worker writes boppin.de's sentences; boppin.de writes the Suggestions' notes and the give-up's itself. pasteTooLong is the Worker's alone, as neither boppin.de nor a boppin app sends a longer paste, and songSearchNeedsScript answers only boppin.de's form without its script. `code`, `values` and `pasteInstead` are as the Worker's answer carries them; `on` is where the sentence shows, \"the Paste box\" or \"the Share card\"; `en` and `de` are the whole sentence as a person reads it. `builds` names the builds that follow a case.",
   "cases": [
-    { "builds": ["worker", "ios", "android"], "code": "emptyPasteBox", "values": {}, "pasteInstead": { "kind": "songLinkOrSong", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song.", "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song." },
-    { "builds": ["worker", "ios", "android"], "code": "notALink", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "That doesn't look like a link. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker"], "code": "songSearchNeedsScript", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Die Songsuche braucht JavaScript. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "unknownSite", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "notASourceMusicApp", "values": { "musicApp": "Tidal" }, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "Tidal links can't be converted yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Links von Tidal lassen sich noch nicht umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "boppinLinkNotABop", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "That boppin link doesn't point to a song. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Dieser boppin-Link führt zu keinem Song. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "noSuchBop", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "That boppin link doesn't exist any more. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Diesen boppin-Link gibt es nicht mehr. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "notASong", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "boppin converts single songs for now, not albums, playlists or artists.", "de": "boppin wandelt bisher nur einzelne Songs um, keine Alben, Playlists oder Künstler." },
-    { "builds": ["worker", "ios", "android"], "code": "notASongLink", "values": { "musicApp": "Tidal" }, "pasteInstead": null, "on": "the Paste box", "en": "That Tidal link doesn't point to a song.", "de": "Dieser Link von Tidal führt zu keinem Song." },
-    { "builds": ["worker", "ios", "android"], "code": "musicAppShortLinkNotASong", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "That short link doesn't lead to a song. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Dieser Kurzlink führt zu keinem Song. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "musicAppHasNoSong", "values": { "musicApp": "Tidal" }, "pasteInstead": null, "on": "the Paste box", "en": "Tidal doesn't have a song at that link.", "de": "Tidal hat unter diesem Link keinen Song." },
-    { "builds": ["worker", "ios", "android"], "code": "isrcNotFound", "values": { "isrc": "USXXX2600001" }, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "boppin couldn't find a song with the ISRC USXXX2600001. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "boppin hat keinen Song mit der ISRC USXXX2600001 gefunden. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "songNotFound", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "boppin couldn't find this song.", "de": "boppin hat diesen Song nicht gefunden." },
-    { "builds": ["worker", "website", "ios", "android"], "code": "musicAppNotAnswering", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "A music service isn't answering right now. Try again in a minute.", "de": "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal." },
-    { "builds": ["worker", "ios", "android"], "code": "lookFailed", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "A music service didn't answer. Try again in a minute.", "de": "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal." },
-    { "builds": ["worker", "ios", "android"], "code": "noSuchEndpoint", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "boppin can't answer that. Updating boppin may help.", "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht." },
-    { "builds": ["worker", "ios", "android"], "code": "appTooOld", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "This version of boppin no longer works. Update boppin to keep using it.", "de": "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen." },
-    { "builds": ["worker", "website", "ios", "android"], "code": "songSearchShort", "values": { "letters": "3" }, "pasteInstead": null, "on": "the Paste box", "en": "Keep typing: a song search needs 3 letters.", "de": "Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben." },
-    { "builds": ["worker", "website", "ios", "android"], "code": "songSearchLimit", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "Hold your horses. Try again in a minute, or paste a link.", "de": "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein." },
-    { "builds": ["worker", "website", "ios", "android"], "code": "songSearchDown", "values": {}, "pasteInstead": null, "on": "the Paste box", "en": "Song search isn't working right now. Try again in a minute, or paste a link.", "de": "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein." },
-    { "builds": ["worker"], "code": "pasteTooLong", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Paste box", "en": "That's too long to be a song link. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.", "de": "Das ist zu lang für einen Songlink. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein." },
-    { "builds": ["worker", "ios", "android"], "code": "notALink", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }] }, "on": "the Paste box", "en": "That doesn't look like a link. Paste a Spotify song link.", "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Spotify ein." },
-    { "builds": ["worker", "ios", "android"], "code": "notALink", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] }, "on": "the Paste box", "en": "That doesn't look like a link. Paste an Apple Music song link.", "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Apple Music ein." },
-    { "builds": ["worker", "ios", "android"], "code": "emptyPasteBox", "values": {}, "pasteInstead": { "kind": "songLinkOrSong", "musicApps": [{ "id": "apple", "name": "Apple Music" }, { "id": "spotify", "name": "Spotify" }] }, "on": "the Paste box", "en": "Nothing to convert yet. Paste an Apple Music or Spotify song link, or search for a song.", "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Apple Music oder Spotify ein oder such nach einem Song." },
-    { "builds": ["worker", "ios", "android"], "code": "emptyPasteBox", "values": {}, "pasteInstead": { "kind": "songLinkOrSong", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }] }, "on": "the Paste box", "en": "Nothing to convert yet. Paste a Spotify or Apple Music song link, or search for a song.", "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify oder Apple Music ein oder such nach einem Song." },
-    { "builds": ["ios", "android"], "code": "aCodeNoAppKnows", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] }, "on": "the Paste box", "en": "boppin can't answer that. Updating boppin may help.", "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht." },
-    { "builds": ["ios", "android"], "code": "notASourceMusicApp", "values": {}, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] }, "on": "the Paste box", "en": "boppin can't answer that. Updating boppin may help.", "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht." },
-    { "builds": ["ios", "android"], "code": "emptyPasteBox", "values": {}, "pasteInstead": { "kind": "songLinkOrSong", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }] }, "on": "the Share card", "en": "Nothing to convert yet.", "de": "Noch nichts zum Umwandeln." },
-    { "builds": ["ios", "android"], "code": "notASourceMusicApp", "values": { "musicApp": "Tidal" }, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Share card", "en": "Tidal links can't be converted yet.", "de": "Links von Tidal lassen sich noch nicht umwandeln." },
-    { "builds": ["ios", "android"], "code": "isrcNotFound", "values": { "isrc": "USXXX2600001" }, "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }, { "id": "apple", "name": "Apple Music" }, { "id": "deezer", "name": "Deezer" }, { "id": "audiomack", "name": "Audiomack" }, { "id": "qqmusic", "name": "QQ Music" }, { "id": "bandcamp", "name": "Bandcamp" }] }, "on": "the Share card", "en": "boppin couldn't find a song with the ISRC USXXX2600001.", "de": "boppin hat keinen Song mit der ISRC USXXX2600001 gefunden." },
-    { "builds": ["ios", "android"], "code": "musicAppNotAnswering", "values": {}, "pasteInstead": null, "on": "the Share card", "en": "A music service isn't answering right now. Try again in a minute.", "de": "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal." }
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "emptyPasteBox",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLinkOrSong",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "Nothing to convert yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link, or search for a song.",
+      "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein oder such nach einem Song."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notALink",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "That doesn't look like a link. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker"],
+      "code": "songSearchNeedsScript",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "Song search needs JavaScript. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Die Songsuche braucht JavaScript. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "unknownSite",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "boppin doesn't know that site. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "boppin kennt diese Website nicht. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notASourceMusicApp",
+      "values": { "musicApp": "Tidal" },
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "Tidal links can't be converted yet. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Links von Tidal lassen sich noch nicht umwandeln. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "boppinLinkNotABop",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "That boppin link doesn't point to a song. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Dieser boppin-Link führt zu keinem Song. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "noSuchBop",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "That boppin link doesn't exist any more. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Diesen boppin-Link gibt es nicht mehr. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notASong",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "boppin converts single songs for now, not albums, playlists or artists.",
+      "de": "boppin wandelt bisher nur einzelne Songs um, keine Alben, Playlists oder Künstler."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notASongLink",
+      "values": { "musicApp": "Tidal" },
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "That Tidal link doesn't point to a song.",
+      "de": "Dieser Link von Tidal führt zu keinem Song."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "musicAppShortLinkNotASong",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "That short link doesn't lead to a song. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Dieser Kurzlink führt zu keinem Song. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "musicAppHasNoSong",
+      "values": { "musicApp": "Tidal" },
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "Tidal doesn't have a song at that link.",
+      "de": "Tidal hat unter diesem Link keinen Song."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "isrcNotFound",
+      "values": { "isrc": "USXXX2600001" },
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "boppin couldn't find a song with the ISRC USXXX2600001. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "boppin hat keinen Song mit der ISRC USXXX2600001 gefunden. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "songNotFound",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "boppin couldn't find this song.",
+      "de": "boppin hat diesen Song nicht gefunden."
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "code": "musicAppNotAnswering",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "A music service isn't answering right now. Try again in a minute.",
+      "de": "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "lookFailed",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "A music service didn't answer. Try again in a minute.",
+      "de": "Ein Musikdienst hat nicht geantwortet. Versuch es in einer Minute noch mal."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "noSuchEndpoint",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "boppin can't answer that. Updating boppin may help.",
+      "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "appTooOld",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "This version of boppin no longer works. Update boppin to keep using it.",
+      "de": "Diese Version von boppin funktioniert nicht mehr. Aktualisiere boppin, um es weiter zu nutzen."
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "code": "songSearchShort",
+      "values": { "letters": "3" },
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "Keep typing: a song search needs 3 letters.",
+      "de": "Schreib weiter: Eine Songsuche braucht mindestens 3 Buchstaben."
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "code": "songSearchLimit",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "Hold your horses. Try again in a minute, or paste a link.",
+      "de": "Nicht so schnell. Versuch es in einer Minute noch mal oder füg einen Link ein."
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "code": "songSearchDown",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Paste box",
+      "en": "Song search isn't working right now. Try again in a minute, or paste a link.",
+      "de": "Die Songsuche geht gerade nicht. Versuch es in einer Minute noch mal oder füg einen Link ein."
+    },
+    {
+      "builds": ["worker"],
+      "code": "pasteTooLong",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "That's too long to be a song link. Paste a Spotify, Apple Music, Deezer, Audiomack, QQ Music or Bandcamp song link.",
+      "de": "Das ist zu lang für einen Songlink. Füg einen Songlink von Spotify, Apple Music, Deezer, Audiomack, QQ Music oder Bandcamp ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notALink",
+      "values": {},
+      "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "spotify", "name": "Spotify" }] },
+      "on": "the Paste box",
+      "en": "That doesn't look like a link. Paste a Spotify song link.",
+      "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Spotify ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "notALink",
+      "values": {},
+      "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] },
+      "on": "the Paste box",
+      "en": "That doesn't look like a link. Paste an Apple Music song link.",
+      "de": "Das sieht nicht nach einem Link aus. Füg einen Songlink von Apple Music ein."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "emptyPasteBox",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLinkOrSong",
+        "musicApps": [
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "spotify", "name": "Spotify" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "Nothing to convert yet. Paste an Apple Music or Spotify song link, or search for a song.",
+      "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Apple Music oder Spotify ein oder such nach einem Song."
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "code": "emptyPasteBox",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLinkOrSong",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" }
+        ]
+      },
+      "on": "the Paste box",
+      "en": "Nothing to convert yet. Paste a Spotify or Apple Music song link, or search for a song.",
+      "de": "Noch nichts zum Umwandeln. Füg einen Songlink von Spotify oder Apple Music ein oder such nach einem Song."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "aCodeNoAppKnows",
+      "values": {},
+      "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] },
+      "on": "the Paste box",
+      "en": "boppin can't answer that. Updating boppin may help.",
+      "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "notASourceMusicApp",
+      "values": {},
+      "pasteInstead": { "kind": "songLink", "musicApps": [{ "id": "apple", "name": "Apple Music" }] },
+      "on": "the Paste box",
+      "en": "boppin can't answer that. Updating boppin may help.",
+      "de": "Darauf kann boppin nicht antworten. Ein Update von boppin hilft vielleicht."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "emptyPasteBox",
+      "values": {},
+      "pasteInstead": {
+        "kind": "songLinkOrSong",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" }
+        ]
+      },
+      "on": "the Share card",
+      "en": "Nothing to convert yet.",
+      "de": "Noch nichts zum Umwandeln."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "notASourceMusicApp",
+      "values": { "musicApp": "Tidal" },
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Share card",
+      "en": "Tidal links can't be converted yet.",
+      "de": "Links von Tidal lassen sich noch nicht umwandeln."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "isrcNotFound",
+      "values": { "isrc": "USXXX2600001" },
+      "pasteInstead": {
+        "kind": "songLink",
+        "musicApps": [
+          { "id": "spotify", "name": "Spotify" },
+          { "id": "apple", "name": "Apple Music" },
+          { "id": "deezer", "name": "Deezer" },
+          { "id": "audiomack", "name": "Audiomack" },
+          { "id": "qqmusic", "name": "QQ Music" },
+          { "id": "bandcamp", "name": "Bandcamp" }
+        ]
+      },
+      "on": "the Share card",
+      "en": "boppin couldn't find a song with the ISRC USXXX2600001.",
+      "de": "boppin hat keinen Song mit der ISRC USXXX2600001 gefunden."
+    },
+    {
+      "builds": ["ios", "android"],
+      "code": "musicAppNotAnswering",
+      "values": {},
+      "pasteInstead": null,
+      "on": "the Share card",
+      "en": "A music service isn't answering right now. Try again in a minute.",
+      "de": "Ein Musikdienst antwortet gerade nicht. Versuch es in einer Minute noch mal."
+    }
   ]
 }

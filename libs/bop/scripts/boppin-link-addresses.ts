@@ -1,6 +1,11 @@
 // Imports name their .ts files and reach only files Node can run as they are, so `node` runs
 // write-addresses.ts with nothing built.
-import { BOP_PAGE_ENDPOINT_NAMES, BOP_PAGE_FOLDER, BOPPIN_HOST, BROWSER_MEANING } from "../src/boppin-link-addresses.ts";
+import {
+  BOP_PAGE_ENDPOINT_NAMES,
+  BOP_PAGE_FOLDER,
+  BOPPIN_HOST,
+  BROWSER_MEANING,
+} from "../src/boppin-link-addresses.ts";
 import { SHARE_ID_LENGTH } from "../src/share-ids.ts";
 
 const REPO = new URL("../../../", import.meta.url);
@@ -22,7 +27,9 @@ type Json = string | number | boolean | { [key: string]: Json };
 
 function inline(value: Json): string {
   if (typeof value !== "object") return JSON.stringify(value);
-  return `{ ${Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${inline(item)}`).join(", ")} }`;
+  return `{ ${Object.entries(value)
+    .map(([key, item]) => `${JSON.stringify(key)}: ${inline(item)}`)
+    .join(", ")} }`;
 }
 
 // Apple's `?` takes any one character, a slash too: the endpoints are left out first, or an ID of three characters
@@ -93,7 +100,8 @@ function androidClaim(): string {
 export function manifestWithClaim(manifest: string): string {
   const start = manifest.indexOf(MANIFEST_START);
   const end = manifest.indexOf(MANIFEST_END);
-  if (start === -1 || end < start) throw new Error(`No claim between "${MANIFEST_START}" and "${MANIFEST_END}" in the Android manifest`);
+  if (start === -1 || end < start)
+    throw new Error(`No claim between "${MANIFEST_START}" and "${MANIFEST_END}" in the Android manifest`);
   const lineStart = manifest.lastIndexOf("\n", start) + 1;
   return manifest.slice(0, lineStart) + androidClaim() + manifest.slice(end + MANIFEST_END.length);
 }

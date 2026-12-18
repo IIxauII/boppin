@@ -2,9 +2,9 @@
   "name": "@boppin/catalog",
   "version": "1.0.0",
   "private": true,
+  "description": "The Catalog of music apps boppin links to, the Worker's order of them by country, their marks (and the script that writes them into the iOS boppin app), and the order's rule cases.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "The Catalog of music apps boppin links to, the Worker's order of them by country, their marks (and the script that writes them into the iOS boppin app), and the order's rule cases.",
   "exports": {
     ".": "./src/index.ts",
     "./cases/*": "./cases/*"

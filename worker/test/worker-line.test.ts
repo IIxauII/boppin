@@ -11,8 +11,20 @@ import { resetBops, testBopStore } from "./bops";
 import { fakeQueuedFinder, fakeQueuedIsrcSource } from "./lines";
 import { musicBrainzSearches } from "./musicbrainz";
 
-const RICK: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
-const SPOTIFY: MusicAppLink = { musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", match: "source" };
+const RICK: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
+const SPOTIFY: MusicAppLink = {
+  musicApp: "spotify",
+  trackId: "4uLU6hMCjMI75M1A2tKUQC",
+  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+  match: "source",
+};
 const DEEZER_TRACK = "https://api.deezer.com/track/3135556";
 const DEEZER_SUGGEST = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
 const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";
@@ -36,7 +48,13 @@ async function deezerGateClosed(asked: string[]): Promise<boolean> {
   const before = asked.length;
   const body = new URLSearchParams({ q: "blinding lig" });
   // A visitor of its own each time: the local limiter keeps its counts for the whole run.
-  await exports.default.fetch(new Request("https://boppin.test/api/suggest", { method: "POST", body, headers: { "CF-Connecting-IP": crypto.randomUUID() } }));
+  await exports.default.fetch(
+    new Request("https://boppin.test/api/suggest", {
+      method: "POST",
+      body,
+      headers: { "CF-Connecting-IP": crypto.randomUUID() },
+    }),
+  );
   return !asked.slice(before).includes(DEEZER_SUGGEST);
 }
 
@@ -75,10 +93,18 @@ function standInSource(call: (fetcher: Fetcher) => Promise<unknown>): QueuedIsrc
 /** Only the alarm takes a bop from the line, and the runtime would run the tests' `Line`'s. */
 async function workerLineTakesTurn(finder: QueuedFinder): Promise<void> {
   // Recorded before the stand-in is listed, so no line of the tests' own takes the bop first.
-  const { bop } = await testBopStore(() => Date.now(), () => {}, []).recordPaste({ source: { meta: RICK, link: SPOTIFY }, links: [], details: {}, failed: false, pastedLinks: [] });
+  const { bop } = await testBopStore(
+    () => Date.now(),
+    () => {},
+    [],
+  ).recordPaste({ source: { meta: RICK, link: SPOTIFY }, links: [], details: {}, failed: false, pastedLinks: [] });
   await inWorkerList<AnyFinder, void>(FINDERS, finder, () =>
     runInDurableObject(lineOf(env.LINES, finder.name), async (_, state) => {
-      state.storage.sql.exec("INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, 1)", bop.recording.id, finder.name);
+      state.storage.sql.exec(
+        "INSERT INTO waiting (bop_id, finder, tries, seq) VALUES (?, ?, 0, 1)",
+        bop.recording.id,
+        finder.name,
+      );
       await new Line(state, env).alarm();
     }),
   );
@@ -86,7 +112,9 @@ async function workerLineTakesTurn(finder: QueuedFinder): Promise<void> {
 
 function workerLineAsksFirst(source: QueuedIsrcSource) {
   return inWorkerList<IsrcSource, unknown>(ISRC_SOURCES, source, () =>
-    runInDurableObject(lineOf(env.LINES, source.line), (_, state) => new Line(state, env).askFirst(source.name, RICK, Date.now() + 3000)),
+    runInDurableObject(lineOf(env.LINES, source.line), (_, state) =>
+      new Line(state, env).askFirst(source.name, RICK, Date.now() + 3000),
+    ),
   );
 }
 
@@ -110,7 +138,11 @@ describe("the Worker's line", () => {
     const asked = network((url) => (url === DEEZER_TRACK ? refused() : noSongs()));
     await deezerGateOpen(asked);
 
-    expect(await workerLineAsksFirst(standInSource((fetcher) => fetcher(DEEZER_TRACK)))).toEqual({ kind: "answered", isrcs: [], calls: 1 });
+    expect(await workerLineAsksFirst(standInSource((fetcher) => fetcher(DEEZER_TRACK)))).toEqual({
+      kind: "answered",
+      isrcs: [],
+      calls: 1,
+    });
 
     expect(asked).toContain(DEEZER_TRACK);
     expect(await deezerGateClosed(asked)).toBe(true);
@@ -124,7 +156,11 @@ describe("the Worker's line", () => {
     await workerLineTakesTurn(
       standInFinder(async (fetcher) => {
         const response = await fetcher(NOT_DEEZER);
-        answer = { status: response.status, retryAfter: response.headers.get("Retry-After"), body: await response.text() };
+        answer = {
+          status: response.status,
+          retryAfter: response.headers.get("Retry-After"),
+          body: await response.text(),
+        };
       }),
     );
 
@@ -133,9 +169,13 @@ describe("the Worker's line", () => {
   });
 
   it("asks through the runtime's fetch, by the lists the Worker's env switches on", async () => {
-    const asked = network(() => new Response('{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}'));
+    const asked = network(
+      () => new Response('{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}'),
+    );
 
-    const answer = await runInDurableObject(lineOf(env.LINES, "musicbrainz"), (_, state) => new Line(state, env).askFirst("musicbrainz", RICK, Date.now() + 3000));
+    const answer = await runInDurableObject(lineOf(env.LINES, "musicbrainz"), (_, state) =>
+      new Line(state, env).askFirst("musicbrainz", RICK, Date.now() + 3000),
+    );
 
     expect(answer).toEqual({ kind: "answered", isrcs: [], calls: 1 });
     expect(asked).toHaveLength(1);

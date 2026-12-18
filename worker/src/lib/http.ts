@@ -50,8 +50,16 @@ export type Answer<T> =
  * one call per `ask`. The timeout runs from the request until the body is read.
  */
 export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "json" }): Promise<Answer<unknown>>;
-export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: { until: string; after?: string; maxBytes: number } }): Promise<Answer<string>>;
-export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: { maxBytes: number } }): Promise<Answer<string | null>>;
+export function ask(
+  fetcher: Fetcher,
+  url: string,
+  options: AskOptions & { read: { until: string; after?: string; maxBytes: number } },
+): Promise<Answer<string>>;
+export function ask(
+  fetcher: Fetcher,
+  url: string,
+  options: AskOptions & { read: { maxBytes: number } },
+): Promise<Answer<string | null>>;
 export function ask(fetcher: Fetcher, url: string, options: AskOptions & { read: "none" }): Promise<Answer<null>>;
 export async function ask(fetcher: Fetcher, url: string, options: AskOptions): Promise<Answer<unknown>> {
   const { label, read } = options;
@@ -77,8 +85,17 @@ export async function ask(fetcher: Fetcher, url: string, options: AskOptions): P
   try {
     if (options.refuses?.includes(response.status) === true) {
       // A body that can't be read doesn't make the refusal a failure: the status said what matters.
-      const body = options.readRefusal === undefined ? null : await readAll(response, options.readRefusal.maxBytes).catch(() => null);
-      return { kind: "refused", status: response.status, retryAfterSeconds: retryAfterSeconds(response), body, error: answeredError(label, response.status) };
+      const body =
+        options.readRefusal === undefined
+          ? null
+          : await readAll(response, options.readRefusal.maxBytes).catch(() => null);
+      return {
+        kind: "refused",
+        status: response.status,
+        retryAfterSeconds: retryAfterSeconds(response),
+        body,
+        error: answeredError(label, response.status),
+      };
     }
     const location = response.headers.get("Location");
     if (options.redirect === "manual" && response.status >= 300 && response.status < 400 && location !== null) {
@@ -88,11 +105,17 @@ export async function ask(fetcher: Fetcher, url: string, options: AskOptions): P
     if (!response.ok) return { kind: "failed", status: response.status, error: answeredError(label, response.status) };
     if (read === "json") {
       const text = await readAll(response, JSON_LIMIT_BYTES);
-      if (text === null) return { kind: "failed", status: response.status, error: new Error(`${label} answered more than ${JSON_LIMIT_BYTES} bytes`) };
+      if (text === null)
+        return {
+          kind: "failed",
+          status: response.status,
+          error: new Error(`${label} answered more than ${JSON_LIMIT_BYTES} bytes`),
+        };
       return { kind: "answered", body: JSON.parse(text) as unknown };
     }
     if (read === "none") return { kind: "answered", body: null };
-    if ("until" in read) return { kind: "answered", body: await readUntil(response, read.until, read.maxBytes, read.after) };
+    if ("until" in read)
+      return { kind: "answered", body: await readUntil(response, read.until, read.maxBytes, read.after) };
     return { kind: "answered", body: await readAll(response, read.maxBytes) };
   } catch (error) {
     return { kind: "failed", status: response.status, error: asError(error) };

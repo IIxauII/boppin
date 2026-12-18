@@ -11,10 +11,10 @@ inputs:
     description: "What the app's version tags start with, such as ios-v"
     required: true
   first:
-    description: "Where every build is, such as \"on TestFlight\""
+    description: 'Where every build is, such as "on TestFlight"'
     required: true
   review:
-    description: "Where a build submitted for review is too, such as \"in App Review\""
+    description: 'Where a build submitted for review is too, such as "in App Review"'
     required: true
 runs:
   using: composite

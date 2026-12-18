@@ -10,10 +10,10 @@ inputs:
     description: "ios or android"
     required: true
   doing:
-    description: "What the workflow does for a change that affects the app, such as \"Building\""
+    description: 'What the workflow does for a change that affects the app, such as "Building"'
     required: true
   not-doing:
-    description: "What it says for one that doesn't, such as \"Not built\""
+    description: 'What it says for one that doesn''t, such as "Not built"'
     required: true
 outputs:
   affected:

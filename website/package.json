@@ -2,9 +2,9 @@
   "name": "@boppin/website",
   "version": "1.0.0",
   "private": true,
+  "description": "boppin.de's pages, their scripts and static files: served by the Worker, in its deploy.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "description": "boppin.de's pages, their scripts and static files: served by the Worker, in its deploy.",
   "exports": {
     ".": "./src/index.ts",
     "./wordmark": "./src/wordmark.ts"

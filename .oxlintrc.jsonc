@@ -60,5 +60,10 @@
       "rules": { "typescript/no-unnecessary-condition": "off" }
     }
   ],
-  "ignorePatterns": ["ios/", "libs/texts/generated/", "libs/texts/test/fixtures/expected/", "worker/worker-configuration.d.ts"]
+  "ignorePatterns": [
+    "ios/",
+    "libs/texts/generated/",
+    "libs/texts/test/fixtures/expected/",
+    "worker/worker-configuration.d.ts"
+  ]
 }

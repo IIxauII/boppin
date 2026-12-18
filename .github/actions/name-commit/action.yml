@@ -8,7 +8,7 @@ inputs:
     required: false
     default: ""
   folders:
-    description: "The folders under OUT to make, such as \"screens looked-at\""
+    description: 'The folders under OUT to make, such as "screens looked-at"'
     required: false
     default: ""
   summary:

@@ -59,7 +59,10 @@ function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
   let label: SafeHtml = RECORD_LABEL;
   let sleeve = html`<div class="art"></div>`;
   if (recording.artworkUrl !== null) {
-    const alt = recording.album === null ? texts.coverArtFor({ song: recording.title }) : texts.coverOf({ album: recording.album });
+    const alt =
+      recording.album === null
+        ? texts.coverArtFor({ song: recording.title })
+        : texts.coverOf({ album: recording.album });
     label = html`<img class="disc-label" src="${recording.artworkUrl}" alt="" referrerpolicy="no-referrer">`;
     sleeve = html`<div class="art"><img src="${recording.artworkUrl}" alt="${alt}" width="600" height="600" referrerpolicy="no-referrer" decoding="async"></div>`;
   }
@@ -74,9 +77,16 @@ const MARKS_ON_MORE = 4;
 const NEVER_STACKED: ReadonlySet<MusicAppId> = new Set(["tidal"]);
 
 // A <details>, so it opens with the page's script blocked.
-function moreMusicApps(links: readonly MusicAppLink[], button: (link: MusicAppLink) => SafeHtml, language: Language): SafeHtml | "" {
+function moreMusicApps(
+  links: readonly MusicAppLink[],
+  button: (link: MusicAppLink) => SafeHtml,
+  language: Language,
+): SafeHtml | "" {
   if (links.length === 0) return "";
-  const marks = links.filter((link) => !NEVER_STACKED.has(link.musicApp)).slice(0, MARKS_ON_MORE).map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
+  const marks = links
+    .filter((link) => !NEVER_STACKED.has(link.musicApp))
+    .slice(0, MARKS_ON_MORE)
+    .map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>${TEXTS[language].moreMusicApps}<span class="count">${links.length}</span>${CHEVRON}</summary>
       <div class="fold">${links.map(button)}</div>
@@ -104,7 +114,10 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
   const { recording } = bop;
   const { savedMusicAppView, language } = context;
   const button = (link: MusicAppLink) => musicAppButton(link, savedMusicAppView.saveUrl(link.musicApp), language);
-  const { shown, more } = inReaderOrder(bop.links, { country: context.country, savedMusicApp: savedMusicAppView.savedMusicApp });
+  const { shown, more } = inReaderOrder(bop.links, {
+    country: context.country,
+    savedMusicApp: savedMusicAppView.savedMusicApp,
+  });
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
@@ -311,7 +324,13 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
   const headline = songLine(recording.title, recording.artist);
   const [openInBefore, openInAfter] = aroundName(texts.openIn);
   const live: Record<string, string> = context.looking
-    ? { live: liveEndpoint(recording.id), links: linksEndpoint(recording.id), "auto-open": savedMusicAppView.autoOpen ?? "", "open-in-before": openInBefore, "open-in-after": openInAfter }
+    ? {
+        live: liveEndpoint(recording.id),
+        links: linksEndpoint(recording.id),
+        "auto-open": savedMusicAppView.autoOpen ?? "",
+        "open-in-before": openInBefore,
+        "open-in-after": openInAfter,
+      }
     : {};
   const [saveOfferBefore, saveOfferAfter] = aroundName(texts.saveOffer);
 
@@ -330,7 +349,11 @@ export function bopPageOptions(bop: Bop, context: BopPageContext): PageOptions {
       image: recording.artworkUrl ?? `${context.origin}/og.png`,
       url: shortLink,
     },
-    data: { "saved-music-app": savedMusicAppView.savedMusicApp ?? "", ...live, ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }) },
+    data: {
+      "saved-music-app": savedMusicAppView.savedMusicApp ?? "",
+      ...live,
+      ...(savedMusicAppView.maker === null ? {} : { address: savedMusicAppView.maker.address }),
+    },
     script: SCRIPT,
     // The Bop page's first frame waits for the sleeve, so a view transition finds the record and the sleeve in it.
     viewTransition: { script: BOP_PAGE_HEAD_SCRIPT, awaits: "sleeve" },

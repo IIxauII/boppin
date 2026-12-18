@@ -19,7 +19,12 @@ const DATE_LOCALES: Record<Language, string> = { en: "en-GB", de: "de-DE" };
 function body(language: Language): SafeHtml {
   const t = TEXTS[language];
   const email = link(`mailto:${CONTACT}`, CONTACT);
-  const date = new Intl.DateTimeFormat(DATE_LOCALES[language], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(LAST_UPDATED);
+  const date = new Intl.DateTimeFormat(DATE_LOCALES[language], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(LAST_UPDATED);
   return html`<main class="doc-wrap">
   ${wordmark(language)}
   <h1>${t.privacyTitle}</h1>

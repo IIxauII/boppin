@@ -13,8 +13,21 @@ import songPageHtml from "./fixtures/apple-song.html?raw";
 import { itunesGate as newItunesGate } from "../src/music-apps/apple";
 import { HEALTHY, recordedFetcher, testLooksFor, type Recorded } from "./helpers";
 
-const META: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
-const TRACK: TrackRef = { kind: "track", musicApp: "spotify", id: "4uLU6hMCjMI75M1A2tKUQC", storefront: null, canonical: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC" };
+const META: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 214_000,
+  artworkUrl: null,
+  isrc: null,
+};
+const TRACK: TrackRef = {
+  kind: "track",
+  musicApp: "spotify",
+  id: "4uLU6hMCjMI75M1A2tKUQC",
+  storefront: null,
+  canonical: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+};
 
 const cpu = () => Promise.reject(new Error("Worker exceeded CPU time limit."));
 
@@ -39,14 +52,28 @@ function overCutOffBinding() {
 describe("binding adapter: a lookup whose call is refused or cut off", () => {
   const failed = { ok: false, refused: null, error: "Worker exceeded CPU time limit.", calls: 0 };
   const lookups: Array<[string, (steps: Steps) => Promise<unknown>, unknown]> = [
-    ["expand", (steps) => steps.expand({ kind: "short", musicApp: "spotify", url: "https://spotify.link/abc", canonical: "https://spotify.link/abc" }), failed],
+    [
+      "expand",
+      (steps) =>
+        steps.expand({
+          kind: "short",
+          musicApp: "spotify",
+          url: "https://spotify.link/abc",
+          canonical: "https://spotify.link/abc",
+        }),
+      failed,
+    ],
     ["isrc", (steps) => steps.isrc("GBARL0600786"), failed],
     ["source", (steps) => steps.source(TRACK), failed],
     // A finder's step is logged under the finder's name.
     ["deezer", (steps) => steps.findLinks("deezer", META), { links: [], details: {}, failed: true, calls: 0 }],
     ["apple", (steps) => steps.findLinks("apple", META), { links: [], details: {}, failed: true, calls: 0 }],
     // So is an ISRC source's.
-    ["musicbrainz", (steps) => steps.findIsrcs("musicbrainz", { track: TRACK, details: META, until: Date.now() + 3000 }), { isrcs: [], links: [], details: {}, failed: true, calls: 0 }],
+    [
+      "musicbrainz",
+      (steps) => steps.findIsrcs("musicbrainz", { track: TRACK, details: META, until: Date.now() + 3000 }),
+      { isrcs: [], links: [], details: {}, failed: true, calls: 0 },
+    ],
   ];
 
   it.each(lookups)("%s becomes its failure result and logs step_failed", async (step, call, expected) => {
@@ -63,20 +90,29 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
   });
 });
 
-
 const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PASTE_FAILED = "A music service didn&#39;t answer. Try again in a minute.";
 
 type Fetch = (request: Request) => Promise<Response>;
 
 function form(url: string): Request {
-  return new Request("https://boppin.test/api/paste", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ url }).toString() });
+  return new Request("https://boppin.test/api/paste", {
+    method: "POST",
+    redirect: "manual",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ url }).toString(),
+  });
 }
 
 /** Each music app's match kind on the bop page: `search` or `real`. */
 async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
   const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
-  return Object.fromEntries([...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/g)].map((match) => [match[1], match[2] === undefined ? "real" : "search"]));
+  return Object.fromEntries(
+    [...page.matchAll(/<a class="music-app music-app-([\w-]+)( is-search)?"/g)].map((match) => [
+      match[1],
+      match[2] === undefined ? "real" : "search",
+    ]),
+  );
 }
 
 function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
@@ -92,7 +128,8 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
         itunesGate,
         steps: (inProcess) => bindingSteps({ ...inProcess, ...cut(inProcess) }, log),
       }),
-    suggestFor: () => songSuggest({ fetcher: fake.fetch, throttled: async () => false, allowed: async () => true, log }),
+    suggestFor: () =>
+      songSuggest({ fetcher: fake.fetch, throttled: async () => false, allowed: async () => true, log }),
   });
   const contexts: ExecutionContext[] = [];
   const fetch: Fetch = (request) => {
@@ -114,7 +151,11 @@ describe("binding adapter in a paste", () => {
     const response = await fetch(form(SPOTIFY_LINK));
     expect(response.status).toBe(303);
     await settled();
-    expect(await bopPage(fetch, response.headers.get("Location")!)).toMatchObject({ spotify: "real", deezer: "real", apple: "search" });
+    expect(await bopPage(fetch, response.headers.get("Location")!)).toMatchObject({
+      spotify: "real",
+      deezer: "real",
+      apple: "search",
+    });
     expect(logged).toContainEqual({ event: "step_failed", step: "apple", error: "Worker exceeded CPU time limit." });
   });
 
@@ -139,7 +180,9 @@ describe("binding adapter in a paste", () => {
     expect(response.status).toBe(303);
     await settled();
     expect(logged).toContainEqual(expect.objectContaining({ event: "found_write_failed" }));
-    expect(logged).toContainEqual(expect.objectContaining({ event: "look_failed", error: "Worker exceeded CPU time limit." }));
+    expect(logged).toContainEqual(
+      expect.objectContaining({ event: "look_failed", error: "Worker exceeded CPU time limit." }),
+    );
   });
 });
 
@@ -162,7 +205,9 @@ async function onceAppleIsIn(location: string): Promise<Record<string, string>> 
  */
 function musicAppsAnswer(routes: Record<string, Recorded>) {
   const fake = recordedFetcher(routes);
-  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => fake.fetch(input instanceof Request ? input.url : String(input), init));
+  vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
+    fake.fetch(input instanceof Request ? input.url : String(input), init),
+  );
   return fake;
 }
 

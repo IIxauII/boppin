@@ -26,5 +26,11 @@ const existing = async (kind: string) =>
 const answers = await existing("saved");
 const namedOnly = await existing("by-hand");
 
-const standIn = await startStandIn({ answers, namedOnly, country, port: Number(port), log: (line) => console.log(line) });
+const standIn = await startStandIn({
+  answers,
+  namedOnly,
+  country,
+  port: Number(port),
+  log: (line) => console.log(line),
+});
 console.log(`Stand-in serving ${answers.join(", ")}, and ${namedOnly.join(", ")} when named, at ${standIn.url}`);

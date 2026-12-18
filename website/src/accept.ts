@@ -41,7 +41,11 @@ export function asksForJson(accept: string | null): boolean {
  * reader's picks in order, often without a q. `*` counts for a language the list doesn't name.
  */
 export function readerLanguage(acceptLanguage: string | null): Language {
-  const asked: Record<"de" | "en" | "*", { q: number; at: number } | undefined> = { de: undefined, en: undefined, "*": undefined };
+  const asked: Record<"de" | "en" | "*", { q: number; at: number } | undefined> = {
+    de: undefined,
+    en: undefined,
+    "*": undefined,
+  };
   for (const [at, entry] of (acceptLanguage ?? "").split(",").entries()) {
     const [range = "", ...params] = entry.split(";").map((part) => part.trim().toLowerCase());
     const q = quality(params);

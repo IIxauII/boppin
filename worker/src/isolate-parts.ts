@@ -41,7 +41,13 @@ export function isolateParts(base: IsolateBase): IsolateParts {
     // A suggestion call is one Deezer call, so it runs in the request's own invocation.
     routerOptions: (looksFor) => ({
       looksFor,
-      suggestFor: (env, request) => songSuggest({ fetcher: watched, throttled: () => deezerThrottle.throttled(now()), allowed: () => visitorAllowed(env.SUGGESTIONS, request), log }),
+      suggestFor: (env, request) =>
+        songSuggest({
+          fetcher: watched,
+          throttled: () => deezerThrottle.throttled(now()),
+          allowed: () => visitorAllowed(env.SUGGESTIONS, request),
+          log,
+        }),
     }),
   };
 }

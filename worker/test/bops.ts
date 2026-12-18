@@ -32,7 +32,13 @@ export function testBopStore(
 }
 
 export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop> {
-  const { bop } = await testBopStore().recordPaste({ source: { meta, link }, links: [], details: {}, failed: false, pastedLinks: [] });
+  const { bop } = await testBopStore().recordPaste({
+    source: { meta, link },
+    links: [],
+    details: {},
+    failed: false,
+    pastedLinks: [],
+  });
   return bop;
 }
 
@@ -72,7 +78,11 @@ export async function looksEnded(timeoutMs = 5_000): Promise<void> {
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     const ids = await listDurableObjectIds(env.BOPS);
-    const running = await Promise.all(ids.map((id) => runInDurableObject(env.BOPS.get(id), async (_, state) => (await state.storage.getAlarm()) !== null)));
+    const running = await Promise.all(
+      ids.map((id) =>
+        runInDurableObject(env.BOPS.get(id), async (_, state) => (await state.storage.getAlarm()) !== null),
+      ),
+    );
     if (!running.includes(true) && !(await linesWaiting())) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
@@ -82,7 +92,9 @@ export async function looksEnded(timeoutMs = 5_000): Promise<void> {
 /** Also empties the lines, which answer into the bops, and starts the test's time (`testStart`). */
 export async function resetBops(): Promise<void> {
   await resetLines();
-  await env.DB.batch(["bop_by_isrc", "bop_by_track", "bop_by_pasted_link"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
+  await env.DB.batch(
+    ["bop_by_isrc", "bop_by_track", "bop_by_pasted_link"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
+  );
   const ids = await listDurableObjectIds(env.BOPS);
   await Promise.all(
     ids.map((id) =>
@@ -95,10 +107,16 @@ export async function resetBops(): Promise<void> {
   began = Date.now();
 }
 
-export type FailingTable = { index: "bop_by_isrc" | "bop_by_track" | "bop_by_pasted_link" } | { bop: string; table: "bop" | "link" };
+export type FailingTable =
+  | { index: "bop_by_isrc" | "bop_by_track" | "bop_by_pasted_link" }
+  | { bop: string; table: "bop" | "link" };
 
 /** `when` is a trigger's WHEN clause over NEW. */
-export async function failWrites(where: FailingTable, event: "INSERT" | "UPDATE", when = "1"): Promise<() => Promise<void>> {
+export async function failWrites(
+  where: FailingTable,
+  event: "INSERT" | "UPDATE",
+  when = "1",
+): Promise<() => Promise<void>> {
   const table = "index" in where ? where.index : where.table;
   const name = `fail_${table}_${event.toLowerCase()}`;
   const create = `CREATE TRIGGER ${name} BEFORE ${event} ON ${table} WHEN ${when} BEGIN SELECT RAISE(ABORT, 'the store is down'); END`;

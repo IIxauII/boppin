@@ -21,7 +21,10 @@ describe("what a missing secret switches off", () => {
   });
 
   it("hands an entry only the secrets it names", () => {
-    expect(secretsFor({ TEST_ID: "id", TEST_KEY: "key", OTHER: "other" }, keyed)).toEqual({ TEST_ID: "id", TEST_KEY: "key" });
+    expect(secretsFor({ TEST_ID: "id", TEST_KEY: "key", OTHER: "other" }, keyed)).toEqual({
+      TEST_ID: "id",
+      TEST_KEY: "key",
+    });
   });
 
   it("hands an entry its switches when they are set, and keeps it on while they aren't", () => {

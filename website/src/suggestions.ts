@@ -14,11 +14,16 @@ const DRAWN_COVER = trusted('<span class="song-cover drawn"></span>');
  * script picks a row by its data-link, through the paste path.
  */
 function suggestionRows(rows: readonly SongRow[]): SafeHtml {
-  return html`${rows.map((row, i) => html`<li class="song" role="option" id="suggest-${i}" aria-selected="false" data-link="${row.link}">${
-    row.cover === null ? DRAWN_COVER : html`<img class="song-cover" src="${row.cover}" alt="" width="${MEASURES.suggestionCover}" height="${MEASURES.suggestionCover}" referrerpolicy="no-referrer">`
-  }<span class="song-text"><span class="song-title">${row.title}</span><span class="song-artist">${row.artist}</span>${
-    row.album === null ? "" : html`<span class="song-album">${row.album}</span>`
-  }</span></li>`)}`;
+  return html`${rows.map(
+    (row, i) =>
+      html`<li class="song" role="option" id="suggest-${i}" aria-selected="false" data-link="${row.link}">${
+        row.cover === null
+          ? DRAWN_COVER
+          : html`<img class="song-cover" src="${row.cover}" alt="" width="${MEASURES.suggestionCover}" height="${MEASURES.suggestionCover}" referrerpolicy="no-referrer">`
+      }<span class="song-text"><span class="song-title">${row.title}</span><span class="song-artist">${row.artist}</span>${
+        row.album === null ? "" : html`<span class="song-album">${row.album}</span>`
+      }</span></li>`,
+  )}`;
 }
 
 /** The one option for a link that didn't arrive by paste. The script fills in what it says, and the link as its text and data-link. */
@@ -34,7 +39,8 @@ const PASTE_HEADER = "X-Boppin-Paste";
  */
 export function suggestAnswer(answer: readonly SongRow[] | "paste" | SuggestRefusal): Response {
   const headers = new Headers({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-  if (answer === "limit" || answer === "down") return new Response("", { status: answer === "limit" ? 429 : 503, headers });
+  if (answer === "limit" || answer === "down")
+    return new Response("", { status: answer === "limit" ? 429 : 503, headers });
   if (answer === "paste") headers.set(PASTE_HEADER, "1");
   return new Response(answer === "paste" ? "" : suggestionRows(answer).value, { headers });
 }

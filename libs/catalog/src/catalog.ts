@@ -1,4 +1,15 @@
-export type MusicAppId = "spotify" | "apple" | "deezer" | "youtube" | "amazon" | "soundcloud" | "tidal" | "qobuz" | "audiomack" | "qqmusic" | "bandcamp";
+export type MusicAppId =
+  | "spotify"
+  | "apple"
+  | "deezer"
+  | "youtube"
+  | "amazon"
+  | "soundcloud"
+  | "tidal"
+  | "qobuz"
+  | "audiomack"
+  | "qqmusic"
+  | "bandcamp";
 
 /**
  * An exact host (`open.spotify.com`), or `*.` and a domain for its subdomains but not the domain
@@ -46,7 +57,12 @@ export const CATALOG: readonly MusicAppInfo[] = [
     searchUrl: (query) => `https://music.youtube.com/search?q=${q(query)}`,
     linkHosts: ["music.youtube.com"],
   },
-  { id: "tidal", name: "Tidal", searchUrl: (query) => `https://tidal.com/search?q=${q(query)}`, linkHosts: ["tidal.com"] },
+  {
+    id: "tidal",
+    name: "Tidal",
+    searchUrl: (query) => `https://tidal.com/search?q=${q(query)}`,
+    linkHosts: ["tidal.com"],
+  },
   {
     id: "amazon",
     name: "Amazon Music",

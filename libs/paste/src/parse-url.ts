@@ -4,7 +4,14 @@ import { musicAppName } from "@boppin/catalog";
 import { asIsrc } from "./isrc";
 import { linkTextIn, linkUrl, type LinkUrl } from "./link-url";
 import { Refusal, refused } from "./refusals";
-import { SOURCE_MUSIC_APP_IDS, SOURCE_MUSIC_APP_LINKS, type LinkRead, type ShortOf, type SourceMusicAppId, type TrackOf } from "./source-music-app-links";
+import {
+  SOURCE_MUSIC_APP_IDS,
+  SOURCE_MUSIC_APP_LINKS,
+  type LinkRead,
+  type ShortOf,
+  type SourceMusicAppId,
+  type TrackOf,
+} from "./source-music-app-links";
 
 export type TrackRef = TrackOf<SourceMusicAppId>;
 
@@ -139,7 +146,12 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   const { host, segments } = link;
   if (BOPPIN_HOSTS.has(host) || host === ownHost?.toLowerCase()) {
     // A bop page (/s/<id>) or the landing page's old address for one (/?r=<id>).
-    const id = segments[0] === "s" && segments.length === 2 ? segments[1] : segments.length === 0 ? url.searchParams.get("r") : null;
+    const id =
+      segments[0] === "s" && segments.length === 2
+        ? segments[1]
+        : segments.length === 0
+          ? url.searchParams.get("r")
+          : null;
     if (id != null && SHARE_ID_PATTERN.test(id)) return { kind: "bop", id };
     throw refused("boppinLinkNotABop");
   }
@@ -164,7 +176,13 @@ export function readTrackLink(link: LinkUrl): TrackRef | null {
 }
 
 function track(musicApp: SourceMusicAppId, read: Extract<LinkRead, { kind: "track" }>): TrackRef {
-  return { kind: "track", musicApp, id: read.id, storefront: read.storefront ?? null, canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id) };
+  return {
+    kind: "track",
+    musicApp,
+    id: read.id,
+    storefront: read.storefront ?? null,
+    canonical: SOURCE_MUSIC_APP_LINKS[musicApp].canonical(read.id),
+  };
 }
 
 /** What the person who pasted is told about a link that is `musicApp`'s but no song's is worded here, for every music app alike. */

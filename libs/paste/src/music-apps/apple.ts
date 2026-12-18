@@ -7,7 +7,10 @@ const OTHER_PAGES = new Set(["playlist", "artist", "station", "music-video"]);
 export const appleLinks: SourceMusicAppLinks = {
   read({ host, segments, url }) {
     // www.apple.co answers as apple.co does, so both are one pasted link.
-    if (SHORT_HOSTS.has(host)) return segments.length >= 1 ? { kind: "short", url: `https://apple.co/${segments.join("/")}` } : { kind: "no-path" };
+    if (SHORT_HOSTS.has(host))
+      return segments.length >= 1
+        ? { kind: "short", url: `https://apple.co/${segments.join("/")}` }
+        : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
     const hasStorefront = segments[0] !== undefined && /^[a-z]{2}$/i.test(segments[0]);
     const storefront = hasStorefront ? (segments[0] as string).toLowerCase() : null;

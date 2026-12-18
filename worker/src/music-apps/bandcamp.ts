@@ -8,7 +8,15 @@ import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask, isoDurationMs } from "../lib/http";
 import { field } from "../lib/json";
 import { log } from "../lib/log";
-import { artistsMatch, canMatchFuzzily, isFuzzyMatch, normalizeArtist, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
+import {
+  artistsMatch,
+  canMatchFuzzily,
+  isFuzzyMatch,
+  normalizeArtist,
+  sameLiteralTitle,
+  titleForSearch,
+  titlesMatch,
+} from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
@@ -54,7 +62,11 @@ const BLOCKED = [403, 429];
 const isChallenge = (body: string): boolean => body.includes("<title>Client Challenge</title>");
 
 async function readTrackPage(fetcher: Fetcher, url: string): Promise<TrackRead> {
-  const page = await ask(fetcher, url, { label: "Bandcamp", read: { until: "</script>", after: JSON_LD, maxBytes: READ_LIMIT_BYTES }, refuses: BLOCKED });
+  const page = await ask(fetcher, url, {
+    label: "Bandcamp",
+    read: { until: "</script>", after: JSON_LD, maxBytes: READ_LIMIT_BYTES },
+    refuses: BLOCKED,
+  });
   if (page.kind === "missing") return { kind: "missing" };
   if (page.kind === "refused") return { kind: "unusable", reason: `blocked (${page.status})` };
   if (page.kind !== "answered") return { kind: "failed", error: page.error };
@@ -112,7 +124,11 @@ interface SearchHit {
  *
  * Throws when a call gets no answer.
  */
-export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log: (entry: Record<string, unknown>) => void): Promise<MusicAppLink | null> {
+export async function findBandcampLink(
+  fetcher: Fetcher,
+  details: TrackMeta,
+  log: (entry: Record<string, unknown>) => void,
+): Promise<MusicAppLink | null> {
   const hits = await search(fetcher, `${details.artist} ${titleForSearch(details.title)}`.trim());
   if (!Array.isArray(hits)) {
     log({ event: "bandcamp_unusable_answer", call: "search", reason: hits.reason });
@@ -123,10 +139,17 @@ export async function findBandcampLink(fetcher: Fetcher, details: TrackMeta, log
   const read = await readTrackPage(fetcher, hit.track.canonical);
   if (read.kind === "failed") throw read.error;
   if (read.kind !== "found") {
-    log({ event: "bandcamp_unusable_answer", call: "page", url: hit.track.canonical, reason: read.kind === "missing" ? "missing" : read.reason });
+    log({
+      event: "bandcamp_unusable_answer",
+      call: "page",
+      url: hit.track.canonical,
+      reason: read.kind === "missing" ? "missing" : read.reason,
+    });
     return null;
   }
-  return isFuzzyMatch(details, read.track) ? { musicApp: "bandcamp", trackId: hit.track.id, url: hit.track.canonical, match: "fuzzy" } : null;
+  return isFuzzyMatch(details, read.track)
+    ? { musicApp: "bandcamp", trackId: hit.track.id, url: hit.track.canonical, match: "fuzzy" }
+    : null;
 }
 
 /** Throws when the search gets no answer. */
@@ -173,7 +196,15 @@ function searchHits(body: unknown): SearchHit[] | Unusable {
 function bandcampTrack(url: string): TrackOf<"bandcamp"> | null {
   const link = linkIn(url);
   const read = link === null ? null : bandcampLinks.read(link);
-  return read?.kind === "track" ? { kind: "track", musicApp: "bandcamp", id: read.id, storefront: null, canonical: bandcampLinks.canonical(read.id) } : null;
+  return read?.kind === "track"
+    ? {
+        kind: "track",
+        musicApp: "bandcamp",
+        id: read.id,
+        storefront: null,
+        canonical: bandcampLinks.canonical(read.id),
+      }
+    : null;
 }
 
 /**
@@ -183,9 +214,16 @@ function bandcampTrack(url: string): TrackOf<"bandcamp"> | null {
  * search lists the official one first.
  */
 function bestHit(details: TrackMeta, hits: readonly SearchHit[]): SearchHit | null {
-  const plausible = hits.filter((hit) => titlesMatch(details.title, hit.title) && artistsMatch(details.artist, hit.artist));
+  const plausible = hits.filter(
+    (hit) => titlesMatch(details.title, hit.title) && artistsMatch(details.artist, hit.artist),
+  );
   const sameTitle = plausible.filter((hit) => sameLiteralTitle(details.title, hit.title));
-  return sameTitle.find((hit) => normalizeArtist(hit.artist) === normalizeArtist(details.artist)) ?? sameTitle[0] ?? plausible[0] ?? null;
+  return (
+    sameTitle.find((hit) => normalizeArtist(hit.artist) === normalizeArtist(details.artist)) ??
+    sameTitle[0] ??
+    plausible[0] ??
+    null
+  );
 }
 
 /**

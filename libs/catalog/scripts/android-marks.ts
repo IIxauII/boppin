@@ -72,7 +72,8 @@ const DRAWN: Record<string, readonly string[]> = { path: ["fill", "d"], circle: 
 function attributes(element: string, text: string): Map<string, string> {
   const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1] ?? "", match[2] ?? ""]));
   const unknown = [...attrs.keys()].filter((name) => !DRAWN[element]?.includes(name));
-  if (unknown.length > 0) throw new Error(`A mark's <${element}> has what a vector drawable can't draw: ${unknown.join(", ")}`);
+  if (unknown.length > 0)
+    throw new Error(`A mark's <${element}> has what a vector drawable can't draw: ${unknown.join(", ")}`);
   return attrs;
 }
 

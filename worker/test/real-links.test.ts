@@ -5,7 +5,14 @@ import { ISRC_SOURCES } from "../src/isrc-sources";
 import { localLookups } from "../src/lookups";
 import { appleAccess, itunesGate } from "../src/music-apps/apple";
 import { tidalAccess } from "../src/music-apps/tidal";
-import { FINDERS, findRealLinks, type AnyFinder, type Finder, type FinderPlan, type LinksFound } from "../src/real-links";
+import {
+  FINDERS,
+  findRealLinks,
+  type AnyFinder,
+  type Finder,
+  type FinderPlan,
+  type LinksFound,
+} from "../src/real-links";
 import { switchedOn } from "../src/secrets";
 import { SOURCE_MUSIC_APPS } from "../src/source-music-apps";
 import type { MusicAppId } from "@boppin/catalog";
@@ -14,11 +21,22 @@ import type { TrackMeta } from "../src/types";
 import deezerSearchJson from "./fixtures/deezer-search.json?raw";
 import { recordedFetcher, type Recorded } from "./helpers";
 
-const SOURCE: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 214_000, artworkUrl: null, isrc: null };
+const SOURCE: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 214_000,
+  artworkUrl: null,
+  isrc: null,
+};
 
 const NOTHING: LinksFound = { links: [], details: {}, failed: false, calls: 0 };
 
-function finder(name: string, musicApps: MusicAppId[], canRun: (details: TrackMeta) => boolean = () => true): FinderPlan {
+function finder(
+  name: string,
+  musicApps: MusicAppId[],
+  canRun: (details: TrackMeta) => boolean = () => true,
+): FinderPlan {
   return { name, musicApps, canRun };
 }
 
@@ -36,7 +54,15 @@ function steps(answers: Record<string, Partial<LinksFound> | (() => Promise<Part
 
 describe("the finder list", () => {
   it("names every finder once, in list order", () => {
-    expect(FINDERS.map((finder) => finder.name)).toEqual(["deezer", "apple", "tidal", "musicbrainz", "youtube", "qqmusic", "bandcamp"]);
+    expect(FINDERS.map((finder) => finder.name)).toEqual([
+      "deezer",
+      "apple",
+      "tidal",
+      "musicbrainz",
+      "youtube",
+      "qqmusic",
+      "bandcamp",
+    ]);
   });
 });
 
@@ -80,20 +106,45 @@ describe("the real-link scheduler", () => {
 
   it("merges details in the finder list's order, whichever answer arrives first", async () => {
     let releaseFirst = () => {};
-    const first = new Promise<Partial<LinksFound>>((resolve) => (releaseFirst = () => resolve({ details: { album: "First's album" } })));
-    const step = steps({ first: () => first, second: { details: { album: "Second's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" } } });
-    const done = findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [finder("first", ["deezer"]), finder("second", ["apple"])]);
+    const first = new Promise<Partial<LinksFound>>(
+      (resolve) => (releaseFirst = () => resolve({ details: { album: "First's album" } })),
+    );
+    const step = steps({
+      first: () => first,
+      second: { details: { album: "Second's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" } },
+    });
+    const done = findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [
+      finder("first", ["deezer"]),
+      finder("second", ["apple"]),
+    ]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     releaseFirst();
-    expect((await done).details).toEqual({ album: "First's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" });
+    expect((await done).details).toEqual({
+      album: "First's album",
+      artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg",
+    });
   });
 
-  const deezer = (id: string, match: MusicAppLink["match"]): MusicAppLink => ({ musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match });
-  const apple = (id: string): MusicAppLink => ({ musicApp: "apple", trackId: id, url: `https://music.apple.com/de/song/${id}`, match: "fuzzy" });
+  const deezer = (id: string, match: MusicAppLink["match"]): MusicAppLink => ({
+    musicApp: "deezer",
+    trackId: id,
+    url: `https://www.deezer.com/track/${id}`,
+    match,
+  });
+  const apple = (id: string): MusicAppLink => ({
+    musicApp: "apple",
+    trackId: id,
+    url: `https://music.apple.com/de/song/${id}`,
+    match: "fuzzy",
+  });
 
   it("keeps the stronger of two links for one music app, and the earlier finder's on a tie", async () => {
     const finders = [finder("a", ["deezer", "apple"]), finder("b", ["deezer", "apple"]), finder("c", ["deezer"])];
-    const step = steps({ a: { links: [deezer("1", "fuzzy"), apple("1")] }, b: { links: [deezer("2", "isrc"), apple("2")] }, c: { links: [deezer("3", "isrc")] } });
+    const step = steps({
+      a: { links: [deezer("1", "fuzzy"), apple("1")] },
+      b: { links: [deezer("2", "isrc"), apple("2")] },
+      c: { links: [deezer("3", "isrc")] },
+    });
     const result = await findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, finders);
     expect(result.links).toEqual([deezer("2", "isrc"), apple("1")]);
   });
@@ -107,7 +158,10 @@ describe("the real-link scheduler", () => {
 
   it("reports a finder that failed", async () => {
     const step = steps({ deezer: { failed: true, calls: 1 }, apple: { calls: 2 } });
-    const result = await findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [finder("deezer", ["deezer"]), finder("apple", ["apple"])]);
+    const result = await findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [
+      finder("deezer", ["deezer"]),
+      finder("apple", ["apple"]),
+    ]);
     expect(result).toMatchObject({ failed: true });
   });
 
@@ -119,9 +173,15 @@ describe("the real-link scheduler", () => {
       deezer: { links: [deezer("1", "fuzzy")] },
       apple: async () => (await appleAnswered, { links: [apple("1")] }),
     });
-    const pending = findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [finder("deezer", ["deezer"]), finder("apple", ["apple"])], async (links) => {
-      handed.push(links.map((found) => found.musicApp));
-    });
+    const pending = findRealLinks(
+      SOURCE,
+      ["deezer", "apple"],
+      step.findLinks,
+      [finder("deezer", ["deezer"]), finder("apple", ["apple"])],
+      async (links) => {
+        handed.push(links.map((found) => found.musicApp));
+      },
+    );
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(handed).toEqual([["deezer"]]);
     appleAnswers();
@@ -133,18 +193,38 @@ describe("the real-link scheduler", () => {
     const handed: MusicAppLink[][] = [];
     const strong = { ...apple("2"), match: "isrc" as const };
     const step = steps({ first: { links: [apple("1")] }, second: async () => ({ links: [strong] }) });
-    await findRealLinks(SOURCE, ["apple"], step.findLinks, [finder("first", ["apple"]), finder("second", ["apple"])], async (links) => void handed.push(links));
+    await findRealLinks(
+      SOURCE,
+      ["apple"],
+      step.findLinks,
+      [finder("first", ["apple"]), finder("second", ["apple"])],
+      async (links) => void handed.push(links),
+    );
     expect(handed).toEqual([[strong]]);
   });
 });
 
-function realFinders(routes: Record<string, Recorded>, all: readonly AnyFinder[] = FINDERS, secrets: Record<string, string> = {}) {
+function realFinders(
+  routes: Record<string, Recorded>,
+  all: readonly AnyFinder[] = FINDERS,
+  secrets: Record<string, string> = {},
+) {
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
   const tidal = tidalAccess({ now: () => 1, sharedCache: () => null });
-  const lookups = localLookups({ fetcher: fake.fetch, log, apple, tidal, finders: switchedOn(secrets, all), isrcSources: ISRC_SOURCES, sourceMusicApps: switchedOn(secrets, SOURCE_MUSIC_APPS), lines: env.LINES, env: secrets });
+  const lookups = localLookups({
+    fetcher: fake.fetch,
+    log,
+    apple,
+    tidal,
+    finders: switchedOn(secrets, all),
+    isrcSources: ISRC_SOURCES,
+    sourceMusicApps: switchedOn(secrets, SOURCE_MUSIC_APPS),
+    lines: env.LINES,
+    env: secrets,
+  });
   return { fake, logged, findLinks: lookups.findLinks };
 }
 
@@ -155,7 +235,12 @@ describe("the Deezer finder", () => {
     expect(down.logged).toContainEqual(expect.objectContaining({ event: "target_failed", finder: "deezer" }));
 
     const noMatch = realFinders({ "https://api.deezer.com/search": { body: deezerSearchJson } });
-    expect(await noMatch.findLinks("deezer", { ...SOURCE, durationMs: 100_000 })).toEqual({ links: [], details: {}, failed: false, calls: 1 });
+    expect(await noMatch.findLinks("deezer", { ...SOURCE, durationMs: 100_000 })).toEqual({
+      links: [],
+      details: {},
+      failed: false,
+      calls: 1,
+    });
   });
 
   it("finds Deezer's track by the fuzzy rule, with its details", async () => {
@@ -176,7 +261,12 @@ describe("the Deezer finder", () => {
       details: { isrc: "GBARL0600786", durationMs: 211_000 },
     });
     // That album is in the answer, but only with other mixes of the song.
-    expect(await findLinks("deezer", { ...lengthless, album: "Whenever You Need Somebody" })).toEqual({ links: [], details: {}, failed: false, calls: 1 });
+    expect(await findLinks("deezer", { ...lengthless, album: "Whenever You Need Somebody" })).toEqual({
+      links: [],
+      details: {},
+      failed: false,
+      calls: 1,
+    });
     expect(await findLinks("deezer", lengthless)).toEqual({ links: [], details: {}, failed: false, calls: 0 });
   });
 
@@ -184,7 +274,12 @@ describe("the Deezer finder", () => {
     const { findLinks, fake } = realFinders({});
     const titleOnly = { ...SOURCE, artist: "", durationMs: null };
     expect(await findLinks("deezer", titleOnly)).toEqual({ links: [], details: {}, failed: false, calls: 0 });
-    expect(await findLinks("deezer", { ...SOURCE, durationMs: null })).toEqual({ links: [], details: {}, failed: false, calls: 0 });
+    expect(await findLinks("deezer", { ...SOURCE, durationMs: null })).toEqual({
+      links: [],
+      details: {},
+      failed: false,
+      calls: 0,
+    });
     expect(fake.calls).toHaveLength(0);
   });
 });
@@ -192,21 +287,39 @@ describe("the Deezer finder", () => {
 describe("the Apple finder", () => {
   it("doesn't ask Apple at all without an artist and a length to compare", async () => {
     const { findLinks, fake } = realFinders({});
-    expect(await findLinks("apple", { ...SOURCE, artist: "" })).toEqual({ links: [], details: {}, failed: false, calls: 0 });
-    expect(await findLinks("apple", { ...SOURCE, durationMs: null })).toEqual({ links: [], details: {}, failed: false, calls: 0 });
+    expect(await findLinks("apple", { ...SOURCE, artist: "" })).toEqual({
+      links: [],
+      details: {},
+      failed: false,
+      calls: 0,
+    });
+    expect(await findLinks("apple", { ...SOURCE, durationMs: null })).toEqual({
+      links: [],
+      details: {},
+      failed: false,
+      calls: 0,
+    });
     expect(fake.calls).toHaveLength(0);
   });
 });
 
 describe("a finder that names a secret", () => {
-  const TIDAL: MusicAppLink = { musicApp: "tidal", trackId: "490851477", url: "https://tidal.com/track/490851477", match: "isrc" };
+  const TIDAL: MusicAppLink = {
+    musicApp: "tidal",
+    trackId: "490851477",
+    url: "https://tidal.com/track/490851477",
+    match: "isrc",
+  };
   const keyed: Finder = {
     name: "keyed",
     musicApps: ["tidal"],
     secrets: ["TEST_KEY"],
     canRun: () => true,
     async find(_details, { fetcher, secrets }) {
-      const answer = await ask(fetcher, `https://keyed.test/search?key=${secrets.TEST_KEY}`, { label: "Keyed", read: "json" });
+      const answer = await ask(fetcher, `https://keyed.test/search?key=${secrets.TEST_KEY}`, {
+        label: "Keyed",
+        read: "json",
+      });
       if (answer.kind !== "answered") throw answer.error;
       return { links: [TIDAL], details: {} };
     },
@@ -220,11 +333,14 @@ describe("a finder that names a secret", () => {
     expect(fake.calls).toEqual(["https://keyed.test/search?key=s3cret"]);
   });
 
-  it.each([401, 403])("finds nothing, and hasn't failed, when the music app answers its key with %i, and logs it by name", async (status) => {
-    const { findLinks, logged } = realFinders({ "https://keyed.test/": { status } }, ALL, SET);
-    expect(await findLinks("keyed", SOURCE)).toEqual({ links: [], details: {}, failed: false, calls: 1 });
-    expect(logged).toEqual([{ event: "key_rejected", finder: "keyed", status }]);
-  });
+  it.each([401, 403])(
+    "finds nothing, and hasn't failed, when the music app answers its key with %i, and logs it by name",
+    async (status) => {
+      const { findLinks, logged } = realFinders({ "https://keyed.test/": { status } }, ALL, SET);
+      expect(await findLinks("keyed", SOURCE)).toEqual({ links: [], details: {}, failed: false, calls: 1 });
+      expect(logged).toEqual([{ event: "key_rejected", finder: "keyed", status }]);
+    },
+  );
 
   it("has failed on any other answer, as a finder without a key has", async () => {
     const { findLinks, logged } = realFinders({ "https://keyed.test/": { status: 500 } }, ALL, SET);

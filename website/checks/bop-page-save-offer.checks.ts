@@ -5,7 +5,9 @@ async function answerChange(page: Page, site: typeof import("./render")): Promis
   const asked: string[] = [];
   await page.route("https://boppin.test/change*", async (route) => {
     asked.push(new URL(route.request().url()).search);
-    await route.fulfill(await site.renderChange(route.request().url(), (await route.request().headerValue("cookie")) ?? null));
+    await route.fulfill(
+      await site.renderChange(route.request().url(), (await route.request().headerValue("cookie")) ?? null),
+    );
   });
   return asked;
 }
@@ -14,8 +16,17 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
   const { page, problems } = await openBopPage({ looking: false });
   const asked = await answerChange(page, site);
   const offer = page.locator(".save-offer");
-  const shows = async () => ((await offer.isVisible()) ? { says: (await offer.locator("p").innerText()).trim(), yes: await offer.locator("[data-save-offer-yes]").evaluate((a: HTMLAnchorElement) => a.href) } : null);
-  const want = (name: string, id: string) => ({ says: `Go straight to ${name} next time? boppin links will skip this page.`, yes: `${site.PAGE}?music-app=${id}` });
+  const shows = async () =>
+    (await offer.isVisible())
+      ? {
+          says: (await offer.locator("p").innerText()).trim(),
+          yes: await offer.locator("[data-save-offer-yes]").evaluate((a: HTMLAnchorElement) => a.href),
+        }
+      : null;
+  const want = (name: string, id: string) => ({
+    says: `Go straight to ${name} next time? boppin links will skip this page.`,
+    yes: `${site.PAGE}?music-app=${id}`,
+  });
   const atLoad = await shows();
   await page.click('a.music-app[data-music-app="spotify"]');
   await test.step("a click on a music app's button shows the offer to save that music app, hidden until then, with Yes as the link that saves it", async () => {
@@ -24,7 +35,9 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
   await test.step("showing it, the page remembers in the Saved music app's cookie that it asked", async () => {
     await expect.poll(() => asked).toEqual(["?asked=1"]);
     const cookies = await page.context().cookies();
-    expect.soft(cookies.filter((cookie) => cookie.name === "saved-music-app").map((cookie) => cookie.value)).toEqual(["asked"]);
+    expect
+      .soft(cookies.filter((cookie) => cookie.name === "saved-music-app").map((cookie) => cookie.value))
+      .toEqual(["asked"]);
   });
   await test.step('a click on another music app\'s button moves the offer to that music app, and "Not now" hides it', async () => {
     await page.click('a.music-app[data-music-app="deezer"]');
@@ -38,7 +51,9 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
   });
 });
 
-test("Yes drops the page's note that it asked while that is still on its way, so it can't replace the music app saved", async ({ openBopPage }) => {
+test("Yes drops the page's note that it asked while that is still on its way, so it can't replace the music app saved", async ({
+  openBopPage,
+}) => {
   const { page } = await openBopPage({ looking: false });
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -64,7 +79,10 @@ test("with a music app saved, a click on any music app's button offers nothing",
   await page.click('a.music-app[data-music-app="tidal"]');
   const onSaved = await page.locator(".save-offer").isVisible();
   await page.click('a.music-app[data-music-app="spotify"]');
-  expect({ onSaved, onAnother: await page.locator(".save-offer").isVisible() }).toEqual({ onSaved: false, onAnother: false });
+  expect({ onSaved, onAnother: await page.locator(".save-offer").isVisible() }).toEqual({
+    onSaved: false,
+    onAnother: false,
+  });
 });
 
 test("once boppin.de asked, a later bop page never offers again", async ({ openBopPage }) => {

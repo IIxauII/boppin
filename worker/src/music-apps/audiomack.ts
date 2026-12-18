@@ -18,7 +18,8 @@ export function audiomackLook(fetcher: Fetcher): AudiomackLook {
       if (answer.kind === "missing") throw noSongAt("audiomack");
       if (answer.kind !== "answered") throw answer.error;
       const body = answer.body as OEmbed;
-      if (typeof body.title !== "string" || body.title.length === 0) throw new Error("Audiomack's oEmbed answered without a title");
+      if (typeof body.title !== "string" || body.title.length === 0)
+        throw new Error("Audiomack's oEmbed answered without a title");
       const meta: TrackMeta = {
         title: body.title,
         artist: text(body.author_name) ?? "",

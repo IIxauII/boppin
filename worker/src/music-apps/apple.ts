@@ -4,7 +4,16 @@ import type { TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { describe } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
-import { artistsMatch, canMatchFuzzily, isFullMatch, isFuzzyMatch, pickBestMatch, sameLiteralTitle, titleForSearch, titlesMatch } from "../lib/normalize";
+import {
+  artistsMatch,
+  canMatchFuzzily,
+  isFullMatch,
+  isFuzzyMatch,
+  pickBestMatch,
+  sameLiteralTitle,
+  titleForSearch,
+  titlesMatch,
+} from "../lib/normalize";
 import type { Finder } from "../real-links";
 import type { MusicAppLink } from "@boppin/bop";
 import type { Candidate, Fetcher, TrackMeta } from "../types";
@@ -83,13 +92,20 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
             song = page;
           }
           // The pasted link itself is the fallback: its ID was validated by the parser.
-          const link = asLink("apple", song, "source") ?? { musicApp: "apple", trackId: id, url: `${WEB}/${country}/song/${id}`, match: "source" };
+          const link = asLink("apple", song, "source") ?? {
+            musicApp: "apple",
+            trackId: id,
+            url: `${WEB}/${country}/song/${id}`,
+            match: "source",
+          };
           return { meta: song as TrackMeta, link };
         },
 
         async findRealLink(details) {
           const searched = await viaItunes(() => itunesSearch(fetcher, searchTerm(details), DEFAULT_STOREFRONT));
-          const match = searched.ok ? pickBestMatch(details, searched.value) : await matchViaPages(pages, details, DEFAULT_STOREFRONT);
+          const match = searched.ok
+            ? pickBestMatch(details, searched.value)
+            : await matchViaPages(pages, details, DEFAULT_STOREFRONT);
           return match === null ? null : asLink("apple", match, "fuzzy");
         },
       };
@@ -181,7 +197,12 @@ export function artwork600(url: string | null | undefined): string | null {
 }
 
 function fromItunes(song: ItunesSong): Candidate | null {
-  if (song.kind !== "song" || song.trackId === undefined || song.trackName === undefined || song.trackViewUrl === undefined) {
+  if (
+    song.kind !== "song" ||
+    song.trackId === undefined ||
+    song.trackName === undefined ||
+    song.trackViewUrl === undefined
+  ) {
     return null;
   }
   const url = new URL(song.trackViewUrl);
@@ -238,7 +259,9 @@ export function parseSongPage(html: string, id: string, storefront: string): Can
     return null;
   }
   if (typeof data.name !== "string" || data.name.length === 0) return null;
-  const artists = (data.audio?.byArtist ?? []).map((artist) => artist.name).filter((name): name is string => typeof name === "string");
+  const artists = (data.audio?.byArtist ?? [])
+    .map((artist) => artist.name)
+    .filter((name): name is string => typeof name === "string");
   return {
     trackId: id,
     url: metaContent(html, "og:url") ?? data.url ?? `${WEB}/${storefront}/song/${id}`,
@@ -314,12 +337,16 @@ export function parseSearchPage(html: string): Candidate[] {
   for (const item of songs?.items ?? []) {
     const descriptor = item.contentDescriptor;
     const id = descriptor?.identifiers?.storeAdamID;
-    if (descriptor?.kind !== "song" || id === undefined || descriptor.url === undefined || item.title === undefined) continue;
+    if (descriptor?.kind !== "song" || id === undefined || descriptor.url === undefined || item.title === undefined)
+      continue;
     candidates.push({
       trackId: id,
       url: descriptor.url,
       title: item.title,
-      artist: (item.subtitleLinks ?? []).map((link) => link.title ?? "").filter((name) => name.length > 0).join(", "),
+      artist: (item.subtitleLinks ?? [])
+        .map((link) => link.title ?? "")
+        .filter((name) => name.length > 0)
+        .join(", "),
       album: null,
       durationMs: null,
       artworkUrl: null,
@@ -341,7 +368,9 @@ export async function fetchSearchPage(fetcher: Fetcher, term: string, storefront
 /** Search rows carry no album or length, so those come from each hit's own song page, read as few as the ranking allows. */
 async function matchViaPages(pages: ApplePages, source: TrackMeta, storefront: string): Promise<Candidate | null> {
   const hits = await pages.search(searchTerm(source), storefront);
-  const plausible = hits.filter((hit) => titlesMatch(source.title, hit.title) && artistsMatch(source.artist, hit.artist));
+  const plausible = hits.filter(
+    (hit) => titlesMatch(source.title, hit.title) && artistsMatch(source.artist, hit.artist),
+  );
   // Hits carry their titles, so the same literal title goes first at no cost; search order holds within each group.
   const literal = plausible.filter((hit) => sameLiteralTitle(source.title, hit.title));
   const ordered = [...literal, ...plausible.filter((hit) => !literal.includes(hit))].slice(0, MAX_PAGE_CHECKS);

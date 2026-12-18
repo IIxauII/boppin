@@ -37,14 +37,22 @@ export function coverRules(inputs: CoverInputs): CoverRules {
     // While a Suggestion's cover loads the empty sleeve shows; the sleeve's drawn record shows until its cover is there.
     start(place, address) {
       if (!address) return { for: place, shows: "the drawn record", tries: 0, nextTryAt: null };
-      return { for: place, shows: place === "Suggestion" ? "the empty sleeve" : "the drawn record", tries: 1, nextTryAt: null };
+      return {
+        for: place,
+        shows: place === "Suggestion" ? "the empty sleeve" : "the drawn record",
+        tries: 1,
+        nextTryAt: null,
+      };
     },
     loaded(cover) {
       return Object.assign({}, cover, { shows: "the cover", nextTryAt: null });
     },
     failed(cover, now) {
       const most = cover.for === "Suggestion" ? inputs.suggestionTries : inputs.sleeveTries;
-      return Object.assign({}, cover, { shows: "the drawn record", nextTryAt: cover.tries < most ? now + inputs.apartMs : null });
+      return Object.assign({}, cover, {
+        shows: "the drawn record",
+        nextTryAt: cover.tries < most ? now + inputs.apartMs : null,
+      });
     },
     clock(cover, now) {
       if (cover.nextTryAt === null || now < cover.nextTryAt) return cover;
@@ -53,7 +61,11 @@ export function coverRules(inputs: CoverInputs): CoverRules {
   };
 }
 
-const INPUTS: CoverInputs = { suggestionTries: RULES.suggestionCoverTries, sleeveTries: RULES.sleeveCoverTries, apartMs: RULES.sleeveCoverApart };
+const INPUTS: CoverInputs = {
+  suggestionTries: RULES.suggestionCoverTries,
+  sleeveTries: RULES.sleeveCoverTries,
+  apartMs: RULES.sleeveCoverApart,
+};
 
 export const COVER_RULES = coverRules(INPUTS);
 
