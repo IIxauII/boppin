@@ -256,7 +256,8 @@ class ShareEntryTest {
             runCurrent()
             assertEquals(
                 file,
-                file.substringAfterLast('/') in listOf("look-failed.json", "music-app-not-answering.json"),
+                file.substringAfterLast('/') in
+                    listOf("look-failed.json", "music-app-not-answering.json", "paste-limit.json"),
                 entry.canTryAgain
             )
         }
