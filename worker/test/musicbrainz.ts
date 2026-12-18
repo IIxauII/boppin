@@ -1,4 +1,4 @@
-import type { Recorded } from "./helpers";
+import { recordedResponse, type Recorded } from "./recorded";
 
 export interface MusicBrainzCall {
   isrc: string;
@@ -43,7 +43,7 @@ export function musicBrainzFetch(url: string): Promise<Response> | null {
       musicBrainzCalls.push({ isrc: isrc!, at: Date.now() });
       recorded = await answer(decodeURIComponent(isrc!));
     }
-    return new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers });
+    return recordedResponse(recorded);
   })();
 }
 

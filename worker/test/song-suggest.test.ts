@@ -169,7 +169,7 @@ describe("suggestions as you type", () => {
   it("leaves out a hit without an ISRC and a second hit with the same ISRC", async () => {
     const body = JSON.parse(blindingLigJson) as { data: Array<{ isrc?: string }> };
     delete body.data[1]!.isrc;
-    body.data[3]!.isrc = body.data[2]!.isrc;
+    body.data[3]!.isrc = body.data[2]!.isrc!;
     const { suggest } = setup({ [BLINDING_LIG]: { body: JSON.stringify(body) } });
 
     const shown = rows(await (await suggest("blinding lig")).text());

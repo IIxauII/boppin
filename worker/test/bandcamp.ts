@@ -1,5 +1,5 @@
 import searchNoneJson from "./fixtures/bandcamp-search-none.json?raw";
-import type { Recorded } from "./helpers";
+import { recordedResponse, type Recorded } from "./recorded";
 
 const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
 const TRACK_PAGE = /^https:\/\/[a-z0-9-]+\.bandcamp\.com\/track\//;
@@ -25,9 +25,7 @@ export function bandcampFetch(url: string): Promise<Response> | null {
     url === SEARCH ? answers.search : TRACK_PAGE.test(url) ? (answers.pages[url] ?? { status: 404 }) : null;
   if (recorded === null) return null;
   bandcampCalls.push(url);
-  return Promise.resolve(
-    new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }),
-  );
+  return Promise.resolve(recordedResponse(recorded));
 }
 
 export function bandcampAnswers(next: Partial<BandcampAnswers>): void {
