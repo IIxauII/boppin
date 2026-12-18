@@ -1,5 +1,4 @@
-# Checks the live site from GitHub's network: once a day, and when started by hand. Its file keeps the name
-# it had as "Live checks": a renamed file is a new workflow, and the old one stays listed with its runs.
+# The file keeps its old name: GitHub takes a renamed file for a new workflow and still lists the old one.
 name: Site Checks
 
 on:
@@ -22,13 +21,12 @@ on:
 permissions:
   contents: read
 
-# bash with pipefail, so a failing check fails the step even though its output is piped to tee.
+# Adds pipefail, which the default shell lacks, so a check piped to tee still fails its step.
 defaults:
   run:
     shell: bash
 
-# Usage reporting off (#53): mise's versions host counts users and installs from its request logs,
-# and mise reports each install there. Tool versions and downloads come from mise.lock.
+# mise's versions host counts users and installs from its request logs (#53).
 env:
   MISE_USE_VERSIONS_HOST: "false"
   MISE_USE_VERSIONS_HOST_TRACK: "false"
@@ -37,9 +35,7 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # A scheduled run has no inputs, so the defaults are here and not on the inputs. The links are the
-    # song the Worker's tests paste. A link pasted again reuses its bop, so a run a day stores nothing
-    # new; at most it starts the bop's daily re-check.
+    # A scheduled run has no inputs, so the defaults are here and not on the inputs.
     env:
       BASE: ${{ inputs.base || 'https://boppin.de' }}
       SPOTIFY: ${{ inputs.spotify || 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC' }}
@@ -70,10 +66,8 @@ jobs:
       - name: Six checks with curl
         run: python3 tools/live-checks.py "$BASE" "$SPOTIFY" "$APPLE" "$DEEZER" | tee out/checks.txt
 
-      # The deploy's last step, here too: a run started by hand on a branch says whether that step
-      # passes from GitHub's network before a deploy depends on it. It compares the site with this
-      # checkout, so the daily run fails here while a merge that changes the Catalog or the claim file
-      # is still deploying, or after its deploy failed.
+      # It compares the site with this checkout, so it fails while a merge that changes the Catalog or the claim file
+      # is still deploying.
       - name: The deploy's smoke check
         if: ${{ !cancelled() }}
         run: mise run //tools:smoke-check "$BASE" | tee out/smoke.txt
