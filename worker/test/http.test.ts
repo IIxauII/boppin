@@ -19,9 +19,9 @@ const HEAD_READ = { label: "X", read: { until: "</head>", maxBytes: 1024 } };
 
 function answering(answer: () => Response | Promise<Response>): {
   fetch: Fetcher;
-  requests: Array<{ url: string; init?: RequestInit }>;
+  requests: Array<{ url: string; init: RequestInit | undefined }>;
 } {
-  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
   return {
     requests,
     fetch: async (url, init) => {

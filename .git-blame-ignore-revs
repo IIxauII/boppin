@@ -1,0 +1,8 @@
+# Commits that reformat the code, for `git blame` to look through. GitHub reads this file by itself; a clone does once
+# `git config blame.ignoreRevsFile .git-blame-ignore-revs` has run in it.
+
+# oxfmt formats the Node folders, the config files and the JSON (#452)
+1d5ba8b4b34f4cde7112fb4b7171cd144d295074
+
+# swift-format formats the iOS boppin app (#451)
+5a9ec9d5cf9fa5096b7cd9c4e90d1d6b22cbc929

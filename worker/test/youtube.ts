@@ -1,6 +1,6 @@
 import { INNERTUBE_SWITCH } from "../src/music-apps/innertube";
 import searchNoneJson from "./fixtures/youtube-search-none.json?raw";
-import type { Recorded } from "./helpers";
+import { recordedResponse, type Recorded } from "./recorded";
 
 const API = "https://www.googleapis.com/youtube/v3/";
 const INNERTUBE = "https://music.youtube.com/youtubei/v1/search";
@@ -25,15 +25,13 @@ export const youTubeCalls: string[] = [];
 export function youTubeFetch(url: string): Promise<Response> | null {
   if (url.startsWith(INNERTUBE)) {
     youTubeCalls.push("innertube");
-    return Promise.resolve(new Response(answers.innerTube.body ?? "", { status: answers.innerTube.status ?? 200 }));
+    return Promise.resolve(recordedResponse(answers.innerTube));
   }
   if (!url.startsWith(API)) return null;
   const call = new URL(url).pathname.split("/").at(-1)!;
   youTubeCalls.push(call);
   const recorded = call === "search" ? answers.search : call === "videos" ? answers.videos : { status: 404 };
-  return Promise.resolve(
-    new Response(recorded.body ?? "", { status: recorded.status ?? 200, headers: recorded.headers }),
-  );
+  return Promise.resolve(recordedResponse(recorded));
 }
 
 export function youTubeAnswers(next: Partial<YouTubeAnswers>): void {

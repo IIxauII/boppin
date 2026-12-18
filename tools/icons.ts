@@ -153,7 +153,10 @@ function padded(shapes: string, scale: number): string {
 
 /** RGBA with each colour multiplied by its alpha, as resvg draws it. */
 function draw(svg: string, width: number, height: number, background?: string): Buffer {
-  const rendered = new Resvg(svg, { background, fitTo: { mode: "width", value: width } }).render();
+  const rendered = new Resvg(svg, {
+    ...(background !== undefined && { background }),
+    fitTo: { mode: "width", value: width },
+  }).render();
   if (rendered.height !== height)
     throw new Error(`Expected the drawing to be ${width} x ${height}; it is ${rendered.height} high.`);
   return rendered.pixels;
