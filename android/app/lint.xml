@@ -14,8 +14,8 @@
         <ignore path="**/paper_grain.png" />
     </issue>
 
-    <!-- Lint wants no vector over 200 dp, so it draws fast. The wordmark is on screen at 220 dp whatever size its file
-         gives. -->
+    <!-- Lint wants no vector over 200 dp, so it draws fast. The wordmark is up to 220 dp wide on screen, and Compose
+         would draw a smaller file smaller than that. -->
     <issue id="VectorRaster">
         <ignore path="**/wordmark.xml" />
     </issue>

@@ -106,7 +106,7 @@ jobs:
 
       # After the tests and the build, so a finding hides neither, and in their job, so the cache it saves on main
       # holds lint's own libraries too. Gradle names only the first finding, so the whole report follows: each one's
-      # rule, file and line. The rules switched off are in app/lint.xml.
+      # rule, file and line.
       - name: Android's own lint finds nothing
         run: |
           ./gradlew lintDebug && exit 0
