@@ -1,10 +1,10 @@
-import { MARKS } from "@boppin/catalog";
+import { type Mark, MARKS } from "@boppin/catalog";
 import { CURVES, MEASURES as M, TIMES as T } from "../look";
 import { pc, px, s } from "./css";
 import { EMPTY_SLEEVE_DRAWING } from "./record";
 
 const SHADES = Object.entries(MARKS)
-  .flatMap(([musicApp, { shades }]) =>
+  .flatMap(([musicApp, { shades }]: readonly [string, Mark]) =>
     shades === undefined
       ? []
       : [

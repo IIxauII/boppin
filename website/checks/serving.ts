@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { BrowserContext, BrowserContextOptions, Page, WebSocketRoute } from "@playwright/test";
 import type * as render from "./render";
 
-export type Site = typeof render;
+export type Site = Readonly<typeof render>;
 
 // A clicked music app button opens its music app in a new tab, and Auto-open goes to one: no check may reach a real one.
 export const noOutsideAddress = (context: BrowserContext) =>
@@ -32,6 +32,13 @@ export async function serveCover(
   return served;
 }
 
+/** What the page's script throws, added to as it is thrown. */
+export function pageErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("pageerror", (error: Readonly<Error>) => errors.push(Error.prototype.toString.call(error)));
+  return errors;
+}
+
 /** An answer the check holds back: it goes out once `release()` is called. */
 export function held() {
   const { promise: until, resolve: release } = Promise.withResolvers<void>();
@@ -50,8 +57,8 @@ export async function holdTheBopPageBack(page: Page, bopPage: string) {
 
 /** What each opener in open-….ts opens its pages with: browser contexts closed after the check, and the pages as rendered. */
 export interface Opener {
-  newContext: (options: BrowserContextOptions) => Promise<BrowserContext>;
-  site: Site;
+  readonly newContext: (options: BrowserContextOptions) => Promise<BrowserContext>;
+  readonly site: Site;
 }
 
 /**

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { countJob, type JobCount, junitTests, tableLines, testRuns, triedLine } from "../ui-test-failures.ts";
+import { countJob, type JobCount, junitTests, NO_JOBS, tableLines, testRuns, triedLine } from "../ui-test-failures.ts";
 
 // Lines as a job's log holds them: GitHub's time in front, the workflow's own script repeated in colour.
-const stamped = (lines: string[]) => lines.map((line) => `2026-12-06T20:27:57.0284350Z ${line}`).join("\n");
+const stamped = (lines: readonly string[]) => lines.map((line) => `2026-12-06T20:27:57.0284350Z ${line}`).join("\n");
 const SCRIPT = [
   `\u001B[36;1mended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }\u001B[0m`,
   `\u001B[36;1magain="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"\u001B[0m`,
@@ -197,10 +197,8 @@ const passing = stamped([
   started("ScreensTests.testThePasteBoxEmpty", 1),
   ended("ScreensTests.testThePasteBoxEmpty", "passed"),
 ]);
-function counted(...logs: string[]): JobCount {
-  const count: JobCount = { jobs: 0, tests: new Map() };
-  for (const log of logs) countJob(count, log);
-  return count;
+function counted(...logs: readonly string[]): JobCount {
+  return logs.reduce((count, log) => countJob(count, log), NO_JOBS);
 }
 
 describe("the count of a job over many runs", () => {

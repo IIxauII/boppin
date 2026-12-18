@@ -32,7 +32,7 @@ const suggestionPlaces = (page: Page) =>
           bottom: Math.round(b.bottom),
           on: row.getAttribute("aria-selected") === "true",
           inView: b.top >= r.top - 1 && b.bottom <= r.bottom + 1,
-        };
+        } as const;
       }),
     };
   });

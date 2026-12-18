@@ -7,7 +7,7 @@
 // and not counted.
 import { run } from "./run.ts";
 import { stderrOf } from "./stderr.ts";
-import { countJob, type JobCount, tableLines } from "./ui-test-failures.ts";
+import { countJob, type JobCount, NO_JOBS, tableLines } from "./ui-test-failures.ts";
 
 const WORKFLOWS = ["ios-screens.yml", "ios-devices.yml", "android-screens.yml", "android-devices.yml"];
 // GitHub allows more, but each log is a download of its own.
@@ -21,7 +21,7 @@ if (!Number.isFinite(days) || days <= 0) {
 const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
 // gh fills {owner}/{repo} from the checkout's remote.
-async function github(path: string, ...flags: string[]): Promise<string> {
+async function github(path: string, ...flags: readonly string[]): Promise<string> {
   const { stdout } = await run("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, ...flags], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
@@ -33,7 +33,7 @@ async function lines(path: string, jq: string): Promise<string[]> {
   return (await github(path, "--paginate", "--jq", jq)).split("\n").filter((line) => line !== "");
 }
 
-async function each<T>(items: T[], work: (item: T) => Promise<void>): Promise<void> {
+async function each<T>(items: readonly T[], work: (item: T) => Promise<void>): Promise<void> {
   const left = [...items];
   await Promise.all(
     Array.from({ length: AT_ONCE }, async () => {
@@ -48,7 +48,7 @@ for (const workflow of WORKFLOWS) {
     `workflows/${workflow}/runs?per_page=100&created=${encodeURIComponent(`>=${since}`)}`,
     '.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .id',
   );
-  const jobs: { id: string; name: string }[] = [];
+  const jobs: { readonly id: string; readonly name: string }[] = [];
   await each(runs, async (runId) => {
     // The step has been "UI tests" and "UI tests, light and dark": a job whose tests never started has no log to read.
     const ended = await lines(
@@ -76,15 +76,15 @@ for (const workflow of WORKFLOWS) {
       gone += 1;
       return;
     }
-    const count = counts.get(name) ?? { jobs: 0, tests: new Map() };
-    counts.set(name, count);
-    countJob(count, log);
+    counts.set(name, countJob(counts.get(name) ?? NO_JOBS, log));
   });
 
   console.log(
     `${workflow}: ${runs.length} runs since ${since} that ended in success or failure${gone > 0 ? `, ${gone} jobs' logs not read` : ""}`,
   );
-  for (const [name, count] of [...counts].toSorted(([a], [b]) => a.localeCompare(b))) {
+  for (const [name, count] of [...counts].toSorted(
+    ([a]: readonly [string, JobCount], [b]: readonly [string, JobCount]) => a.localeCompare(b),
+  )) {
     for (const line of tableLines(name, count)) console.log(line);
   }
   console.log("");

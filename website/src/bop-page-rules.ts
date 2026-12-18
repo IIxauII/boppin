@@ -3,20 +3,20 @@ import { RULES } from "./look";
 // Rules the bop page shares with the boppin apps, pinned by the rule cases in `@boppin/bop/cases/`.
 
 interface RuleInputs {
-  listenMs: number;
-  autoOpenMs: number;
-  musicAppId: RegExp;
+  readonly listenMs: number;
+  readonly autoOpenMs: number;
+  readonly musicAppId: RegExp;
 }
 
 /** Whose bop page it is, as Auto-open sees them. */
 export interface AutoOpenReader {
-  savedMusicApp: string | null;
-  maker: boolean;
+  readonly savedMusicApp: string | null;
+  readonly maker: boolean;
 }
 
 export interface FoundLink {
-  musicApp: string;
-  real: boolean;
+  readonly musicApp: string;
+  readonly real: boolean;
 }
 
 /** What a music app's button on the page shows, if it has one. */
@@ -24,19 +24,24 @@ export type ButtonShows = "search link" | "real link" | "no button";
 
 export interface BopPageRules {
   /** Times are milliseconds since the page started loading. */
-  autoOpens(reader: AutoOpenReader, link: FoundLink, foundAtMs: number): boolean;
-  stopsListeningAt(doneAtMs: number | null): number;
+  readonly autoOpens: (reader: AutoOpenReader, link: FoundLink, foundAtMs: number) => boolean;
+  readonly stopsListeningAt: (doneAtMs: number | null) => number;
   /** The links a Live links message carries: a message of a type the page doesn't know is passed by. */
-  linksIn(message: unknown): unknown[];
+  readonly linksIn: (message: unknown) => unknown[];
   /** Coming back after the person left asks once for the links found meanwhile, while the page still listens. */
-  asksOnComingBack(backAtMs: number, doneAtMs: number | null): boolean;
+  readonly asksOnComingBack: (backAtMs: number, doneAtMs: number | null) => boolean;
   /**
    * When the page takes a link that reached it at `reachedAtMs`: one that reached it while the person was away, from
    * `leftAtMs` until `backAtMs` (null while they still are), waits for their coming back, and null is still waiting.
    */
-  takesAt(reachedAtMs: number, leftAtMs: number | null, backAtMs: number | null): number | null;
+  readonly takesAt: (reachedAtMs: number, leftAtMs: number | null, backAtMs: number | null) => number | null;
   /** `link` is whatever the socket sent. `shows` is asked only of a music app id the page could use in a selector. */
-  replaces(link: unknown, sentAtMs: number, doneAtMs: number | null, shows: (musicApp: string) => ButtonShows): boolean;
+  readonly replaces: (
+    link: unknown,
+    sentAtMs: number,
+    doneAtMs: number | null,
+    shows: (musicApp: string) => ButtonShows,
+  ) => boolean;
 }
 
 /**
@@ -100,6 +105,8 @@ export const BOP_PAGE_RULES = bopPageRules(INPUTS);
 
 /** For a page script: a `var` holding the rules, run from the same source. A number and a RegExp each write themselves as a literal. */
 export function bopPageRulesScript(name: string): string {
-  const inputs = Object.entries(INPUTS).map(([key, value]) => `${key}: ${String(value)}`);
+  const inputs = Object.entries(INPUTS).map(
+    ([key, value]: readonly [string, number | RegExp]) => `${key}: ${String(value)}`,
+  );
   return `var ${name} = (${bopPageRules.toString()})({ ${inputs.join(", ")} });`;
 }

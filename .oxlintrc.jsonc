@@ -45,10 +45,45 @@
           "RequestInit",
           "Response",
           "URL",
+          "URLSearchParams",
           "WebSocket",
+          // Bytes have no readonly form.
+          "Buffer",
+          "Uint8Array",
+          // The browser's own, as a page's script and the page checks take them.
+          "Animation",
+          "ChildNode",
+          "CSSStyleDeclaration",
+          "Element",
+          "HTMLAnchorElement",
+          "HTMLElement",
+          "HTMLFormElement",
+          "HTMLImageElement",
+          "MutationObserver",
+          "MutationRecord",
+          "PageRevealEvent",
+          "PageSwapEvent",
+          "PointerEvent",
+          "ShareData",
+          "SVGElement",
+          "SVGRectElement",
+          // Playwright's own.
+          "Browser",
+          "BrowserContext",
+          "BrowserContextOptions",
+          "ConsoleMessage",
+          "Locator",
+          "Page",
+          "Route",
+          "WebSocketRoute",
+          // Node's own.
+          "IncomingMessage",
+          "Server",
+          "ServerResponse",
           // Readonly already, but TypeScript declares them with methods.
           "ReadonlyMap",
           "ReadonlySet",
+          "TemplateStringsArray",
           // The Worker's bindings, whose type wrangler writes.
           "Env",
           // The Durable Objects, whole, as `runInDurableObject` hands them to a test. By file, counted
@@ -80,11 +115,6 @@
       // Still to do, #465: the Worker's tests whose long functions and files are still to be split.
       "files": ["worker/test/*.ts"],
       "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
-    },
-    {
-      // Still to do, #446: the rule holds in the Worker alone so far. Its options above are every folder's.
-      "files": ["libs/**", "tools/**", "website/**"],
-      "rules": { "typescript/prefer-readonly-parameter-types": "off" }
     }
   ],
   "ignorePatterns": [

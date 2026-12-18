@@ -5,26 +5,26 @@ import { RULES } from "./look";
 export type CoverFor = "Suggestion" | "sleeve";
 
 export interface Cover {
-  for: CoverFor;
-  shows: "the empty sleeve" | "the drawn record" | "the cover";
+  readonly for: CoverFor;
+  readonly shows: "the empty sleeve" | "the drawn record" | "the cover";
   /** Tries started so far. */
-  tries: number;
-  nextTryAt: number | null;
+  readonly tries: number;
+  readonly nextTryAt: number | null;
 }
 
 interface CoverInputs {
-  suggestionTries: number;
-  sleeveTries: number;
-  apartMs: number;
+  readonly suggestionTries: number;
+  readonly sleeveTries: number;
+  readonly apartMs: number;
 }
 
 export interface CoverRules {
   /** The first try starts at `now`, where there is an address. */
-  start(place: CoverFor, address: boolean): Cover;
-  loaded(cover: Cover): Cover;
-  failed(cover: Cover, now: number): Cover;
+  readonly start: (place: CoverFor, address: boolean) => Cover;
+  readonly loaded: (cover: Cover) => Cover;
+  readonly failed: (cover: Cover, now: number) => Cover;
   /** The cover at `now`: a try that is due has started. */
-  clock(cover: Cover, now: number): Cover;
+  readonly clock: (cover: Cover, now: number) => Cover;
 }
 
 /**

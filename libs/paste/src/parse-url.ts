@@ -20,21 +20,21 @@ export type ShortRef = ShortOf<SourceMusicAppId>;
 
 /** The bop already exists, or did once. */
 export interface BopRef {
-  kind: "bop";
-  id: string;
+  readonly kind: "bop";
+  readonly id: string;
 }
 
 export interface IsrcRef {
-  kind: "isrc";
-  isrc: string;
+  readonly kind: "isrc";
+  readonly isrc: string;
 }
 
 export type ParsedLink = TrackRef | ShortRef | BopRef | IsrcRef;
 
 /** Paste box text that isn't a link: what a song search will look for. */
 export interface Words {
-  kind: "words";
-  text: string;
+  readonly kind: "words";
+  readonly text: string;
 }
 
 const BOPPIN_HOSTS = new Set(["boppin.de", "www.boppin.de"]);

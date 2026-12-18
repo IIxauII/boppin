@@ -3,16 +3,20 @@ import { RULES } from "./look";
 // The record's speeds, which boppin.de shares with the boppin apps, pinned by `@boppin/paste/cases/the-wait.json`.
 
 interface Turns {
-  rest: number;
+  readonly rest: number;
   /** boppin.de's own: under a mouse pointer. */
-  hover: number;
+  readonly hover: number;
   /** After a tap: a tap means play. */
-  tap: number;
-  wait: number;
+  readonly tap: number;
+  readonly wait: number;
 }
 
 export interface Turntable {
-  turnsPerMinute(record: { waiting: boolean; tapped: boolean; hovered: boolean }): number;
+  readonly turnsPerMinute: (record: {
+    readonly waiting: boolean;
+    readonly tapped: boolean;
+    readonly hovered: boolean;
+  }) => number;
 }
 
 /** The record script inlines this function's source, as the landing script does `waitRules`'; it holds no named function for the same reason. */

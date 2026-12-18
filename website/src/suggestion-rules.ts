@@ -18,16 +18,16 @@ export type Holds =
   | "songSearchDown";
 
 export interface Suggestions {
-  box: string;
-  holds: Holds;
+  readonly box: string;
+  readonly holds: Holds;
   /** The text the songs, the link's row or none found are for: the words asked for, or the link. */
-  rowsFor: string | null;
+  readonly rowsFor: string | null;
   /** The panel shows what it holds. Escape and a pick close it; on boppin.de losing the focus doesn't. */
-  open: boolean;
+  readonly open: boolean;
   /** The words waiting for the pause, or asked for and not answered yet. */
-  asking: string | null;
+  readonly asking: string | null;
   /** The pause after the last keystroke runs: `asking` isn't asked for yet. */
-  pausing: boolean;
+  readonly pausing: boolean;
 }
 
 /** `limit` is the visitor's limit, `down` Deezer not answering, `paste` text the Worker calls a paste. */
@@ -35,23 +35,23 @@ export type SuggestionsAnswer = "songs" | "no songs" | "no answer" | "limit" | "
 
 /** `ask`: the words to ask for now. `picks`: Enter picks the highlighted row. */
 export interface Step {
-  suggestions: Suggestions;
-  ask: string | null;
-  picks: boolean;
+  readonly suggestions: Suggestions;
+  readonly ask: string | null;
+  readonly picks: boolean;
 }
 
 export interface SuggestionRules {
   /** Nothing shows or is asked for: at the start, and after the clear button, a pick or a paste's wait. */
-  closed(box: string): Suggestions;
-  arrived(suggestions: Suggestions, text: string, arrived: Arrived): Suggestions;
-  paused(suggestions: Suggestions): Step;
+  readonly closed: (box: string) => Suggestions;
+  readonly arrived: (suggestions: Suggestions, text: string, arrived: Arrived) => Suggestions;
+  readonly paused: (suggestions: Suggestions) => Step;
   /** An answer for `words`, dropped unless they are still asked for. */
-  answered(suggestions: Suggestions, words: string, answer: SuggestionsAnswer): Suggestions;
+  readonly answered: (suggestions: Suggestions, words: string, answer: SuggestionsAnswer) => Suggestions;
   /** Enter, which changes nothing while a refusal's note shows. */
-  enter(suggestions: Suggestions, noteShows: boolean): Step;
-  escape(suggestions: Suggestions): Suggestions;
-  focused(suggestions: Suggestions): Suggestions;
-  shows(suggestions: Suggestions): Holds;
+  readonly enter: (suggestions: Suggestions, noteShows: boolean) => Step;
+  readonly escape: (suggestions: Suggestions) => Suggestions;
+  readonly focused: (suggestions: Suggestions) => Suggestions;
+  readonly shows: (suggestions: Suggestions) => Holds;
 }
 
 // The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
@@ -167,7 +167,7 @@ function suggestionPanel(): Pick<SuggestionRules, "escape" | "focused" | "shows"
   };
 }
 
-const PARTS = { suggestionArrivals, suggestionAnswers, suggestionEnter, suggestionPanel };
+const PARTS = { suggestionArrivals, suggestionAnswers, suggestionEnter, suggestionPanel } as const;
 
 function suggestionRules(pasteBox: PasteBoxRules, parts: typeof PARTS): SuggestionRules {
   return Object.assign(

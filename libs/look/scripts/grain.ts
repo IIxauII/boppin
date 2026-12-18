@@ -25,8 +25,8 @@ function at<T>(all: readonly T[], index: number): T {
 }
 
 interface Lattice {
-  selector: number[];
-  gradient: [number, number][];
+  readonly selector: readonly number[];
+  readonly gradient: ReadonlyArray<readonly [number, number]>;
 }
 
 // Channel 0, red, alone: the grain's colour matrix reads no other, though the others take their turn of the seed.
@@ -63,10 +63,10 @@ function lattice(): Lattice {
 }
 
 interface Stitch {
-  width: number;
-  height: number;
-  wrapX: number;
-  wrapY: number;
+  readonly width: number;
+  readonly height: number;
+  readonly wrapX: number;
+  readonly wrapY: number;
 }
 
 const sCurve = (t: number) => t * t * (3 - 2 * t);

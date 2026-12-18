@@ -26,7 +26,7 @@ export function stringsFile(folder: string, language: Language): string {
  * Android's string resources in one language. A value becomes a numbered `%N$s`, numbered as in the
  * String Catalog; the comment above the text says which number is which value.
  */
-export function stringResources(texts: Text[], language: Language): string {
+export function stringResources(texts: readonly Text[], language: Language): string {
   const strings = texts.flatMap(({ key, values, text }) => {
     const number = (name: string) => `%${values.indexOf(name) + 1}$s`;
     const comment =
@@ -68,12 +68,12 @@ function escapeAndroid(text: string): string {
     .replaceAll("<", "&lt;");
 }
 
-function kotlinNames(values: string[]): string {
+function kotlinNames(values: readonly string[]): string {
   return values.length === 0 ? "emptyList()" : `listOf(${values.map((name) => JSON.stringify(name)).join(", ")})`;
 }
 
 /** The refusals the Android boppin app has a text for, as `swiftRefusals` writes the iOS one's, each code with its string resource. */
-export function kotlinRefusals(texts: Text[], path: string): Files {
+export function kotlinRefusals(texts: readonly Text[], path: string): Files {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
   return {

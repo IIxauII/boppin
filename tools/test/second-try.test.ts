@@ -16,9 +16,9 @@ const failed = (method: string) =>
 
 /** One try as Gradle runs it: it empties its folders, then writes the results, the pictures taken and the report. */
 interface Try {
-  status: number;
-  cases: string[];
-  pictures: Record<string, string>;
+  readonly status: number;
+  readonly cases: readonly string[];
+  readonly pictures: Readonly<Record<string, string>>;
 }
 
 let android: string;
@@ -34,8 +34,8 @@ function write(file: string, text: string): void {
   writeFileSync(join(android, file), text);
 }
 
-function tried(...tries: Try[]) {
-  const asked: string[][] = [];
+function tried(...tries: readonly Try[]) {
+  const asked: (readonly string[])[] = [];
   const said: string[] = [];
   const waited: { seconds: number; beforeTry: number }[] = [];
   const status = testsWithSecondTry(

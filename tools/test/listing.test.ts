@@ -4,7 +4,7 @@ import { TEXTS, type Language } from "@boppin/texts/listing";
 import { describe, expect, it } from "vitest";
 import { recordShapes } from "../icons.ts";
 import { checkPng, plan, SCALE, screensPaths } from "../listing/make.ts";
-import { IMAGES, posterPage, type Image } from "../listing/poster.ts";
+import { IMAGES, posterPage, type Image, type Size } from "../listing/poster.ts";
 
 const FAVICON = readFileSync(fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url)), "utf8");
 const INGREDIENTS = {
@@ -17,7 +17,7 @@ const INGREDIENTS = {
 
 const LARGEST_IPHONE = { width: 1320, height: 2868 };
 
-function page(image: Image, language: Language = "en", size = LARGEST_IPHONE): string {
+function page(image: Image, language: Language = "en", size: Size = LARGEST_IPHONE): string {
   return posterPage({ image, size, scale: SCALE, language, ingredients: INGREDIENTS });
 }
 
@@ -40,7 +40,7 @@ function pngStart(width: number, height: number, colourType: number): Buffer {
   return header;
 }
 
-const imagePaths = (name: string, sizes: string[]) =>
+const imagePaths = (name: string, sizes: readonly string[]) =>
   ["en-US", "de-DE"].flatMap((locale) =>
     sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)),
   );

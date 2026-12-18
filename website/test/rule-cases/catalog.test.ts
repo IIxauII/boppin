@@ -15,13 +15,13 @@ import {
 } from "../../src/saved-music-app";
 import { SAVE_OFFER_RULES } from "../../src/save-offer-rules";
 import { RECORDING, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
-import { eachCase } from "./rule-case";
+import { eachCase, ruleFile } from "./rule-case";
 
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
 
 eachCase(
   "the Saved music app first (saved-music-app-first.json)",
-  savedMusicAppFirst,
+  ruleFile(savedMusicAppFirst),
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
     `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)}`,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) => {
@@ -41,7 +41,7 @@ const BOP_WITH_NO_LINK: Bop = { recording: RECORDING, links: [] };
 
 eachCase(
   "a Saved music app on the list (saved-music-app-listed.json)",
-  savedMusicAppListed,
+  ruleFile(savedMusicAppListed),
   ({ savedMusicApp, remembered, list: read, counts }) =>
     `Saved music app ${savedMusicApp ?? "none"}, ${remembered === null ? "no list" : list(remembered)} remembered, ${read === null ? "no list" : list(read)} read → ${counts ?? "Ask each time"}`,
   ({ savedMusicApp, remembered, list: read, counts }) => {
@@ -49,7 +49,7 @@ eachCase(
     // The list is the Catalog, so a case is boppin.de's only where its list stands for the Catalog.
     const catalog = settings.choices.map(({ musicApp }) => musicApp as string | null);
     expect(remembered).toBeNull();
-    expect(catalog).toEqual(expect.arrayContaining(read ?? []));
+    expect(catalog).toEqual(expect.arrayContaining([...(read ?? [])]));
     expect(read?.includes(savedMusicApp ?? "")).toBe(savedMusicApp !== null && catalog.includes(savedMusicApp));
     const { request, url } = visit(`/s/${RECORDING.id}`, savedMusicApp);
     const page = shownPage(bopPageDecision(request, url, BOP_WITH_NO_LINK));
@@ -72,7 +72,7 @@ eachCase(
 // Run through the Saved music app's cookie as a browser keeps it: each page reads it, and the question writes it.
 eachCase(
   "the save offer (next-time.json)",
-  nextTime,
+  ruleFile(nextTime),
   ({ savedMusicApp, asked, then, asking, savedAfter }) =>
     `Saved music app ${savedMusicApp ?? "none"}${asked ? ", asked" : ""}${then.map((step) => `, ${step.comes}${step.musicApp === undefined ? "" : ` ${step.musicApp}`}`).join("")} → ${asking ? "asking" : "not asking"}, saved ${savedAfter ?? "none"}`,
   ({ savedMusicApp, asked, then, ...holds }) => {

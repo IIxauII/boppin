@@ -19,7 +19,7 @@ const storeButtons = (page: Page) => card(page).locator(".stores").getByRole("li
 /** The cards' place: under Source code, one under the other, and the last things on the page. */
 async function lastUnderSourceCode(page: Page): Promise<void> {
   const sourceCode = (await page.getByRole("link", { name: "Source code" }).boundingBox())!;
-  const tops = await card(page).evaluateAll((sections) =>
+  const tops = await card(page).evaluateAll((sections: readonly HTMLElement[]) =>
     sections.map((section) => section.getBoundingClientRect().top),
   );
   expect(tops[0]).toBeGreaterThan(sourceCode.y + sourceCode.height);
@@ -31,9 +31,9 @@ async function lastUnderSourceCode(page: Page): Promise<void> {
   ).toBe(true);
 }
 
-const IPHONE_CARD = { title: "boppin for iPhone", stores: ["App Store"] };
-const ANDROID_CARD = { title: "boppin for Android", stores: ["Google Play"] };
-const ANDROID_TEST_CARD = { title: "boppin for Android", stores: ["Test group", "Google Play (test)"] };
+const IPHONE_CARD = { title: "boppin for iPhone", stores: ["App Store"] } as const;
+const ANDROID_CARD = { title: "boppin for Android", stores: ["Google Play"] } as const;
+const ANDROID_TEST_CARD = { title: "boppin for Android", stores: ["Test group", "Google Play (test)"] } as const;
 const READERS = [
   { reader: "an iPhone", userAgent: IPHONE, viewport: PHONE, onePublic: [IPHONE_CARD], twoPublic: [IPHONE_CARD] },
   {
@@ -77,14 +77,17 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
         await expect(one.getByRole("heading", { level: 2 })).toHaveText(title);
         await expect(one.locator("p")).toHaveText("Share a song straight from your music app.");
         const buttons = one.locator(".stores").getByRole("link");
-        await expect(buttons).toHaveText(names);
+        await expect(buttons).toHaveText([...names]);
         expect(
           await one.locator("img.icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0),
         ).toBe(true);
-        const boxes = await buttons.evaluateAll((links) =>
+        const boxes = await buttons.evaluateAll((links: readonly HTMLElement[]) =>
           links
             .map((link) => link.getBoundingClientRect())
-            .map(({ x, y, right }) => ({ x: Math.round(x), y: Math.round(y), right: Math.round(right) })),
+            .map(
+              ({ x, y, right }: Readonly<DOMRect>) =>
+                ({ x: Math.round(x), y: Math.round(y), right: Math.round(right) }) as const,
+            ),
         );
         const cardRight = Math.round((await one.boundingBox())!.x + (await one.boundingBox())!.width);
         // In a narrow window the reader's font decides whether the buttons share a row or stack.
@@ -112,13 +115,16 @@ for (const [locale, names] of [
     const buttons = storeButtons(page);
     await expect(buttons).toHaveText([...names]);
     const box = (await card(page).boundingBox())!;
-    const fits = await buttons.evaluateAll((links) =>
-      links.map((link) => ({
-        whole: link.scrollWidth <= link.clientWidth,
-        height: link.getBoundingClientRect().height,
-        left: link.getBoundingClientRect().left,
-        right: link.getBoundingClientRect().right,
-      })),
+    const fits = await buttons.evaluateAll((links: readonly HTMLElement[]) =>
+      links.map(
+        (link) =>
+          ({
+            whole: link.scrollWidth <= link.clientWidth,
+            height: link.getBoundingClientRect().height,
+            left: link.getBoundingClientRect().left,
+            right: link.getBoundingClientRect().right,
+          }) as const,
+      ),
     );
     expect(
       fits.every(
@@ -201,7 +207,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         openSite,
       }) => {
         const { page } = await openSite({ userAgent: COMPUTER, viewport, storeListings, colorScheme });
-        const colours = await storeButtons(page).evaluateAll((links) =>
+        const colours = await storeButtons(page).evaluateAll((links: readonly HTMLElement[]) =>
           links.map((link) => ({
             background: getComputedStyle(link).backgroundColor,
             ink: getComputedStyle(link).color,
@@ -210,7 +216,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         const filled = { background: PAGE_COLOURS[colorScheme].ink, ink: PAGE_COLOURS[colorScheme].background };
         expect(colours).toEqual(colours.map(() => filled));
         expect(colours.length).toBeGreaterThan(1);
-        const fits = await storeButtons(page).evaluateAll((links) =>
+        const fits = await storeButtons(page).evaluateAll((links: readonly HTMLElement[]) =>
           links.every((link) => link.scrollWidth <= link.clientWidth && link.getBoundingClientRect().height <= 50),
         );
         expect(fits).toBe(true);

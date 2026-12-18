@@ -2,17 +2,17 @@ import { expect } from "vitest";
 import theWait from "@boppin/paste/cases/the-wait.json";
 import { TURNTABLE } from "../../src/turntable";
 import { WAIT_RULES } from "../../src/wait-rules";
-import { eachCase, REASON } from "./rule-case";
+import { eachCase, REASON, ruleFile } from "./rule-case";
 
 /** `to` names the wait an answer is for, where that is an older one. */
-type WaitStep = { atS: number; comes: string; to?: number };
+type WaitStep = { readonly atS: number; readonly comes: string; readonly to?: number };
 const waitStep = ({ atS, comes, to }: WaitStep): string =>
   `, ${comes}${to === undefined ? "" : ` to wait ${to}`} at ${atS} s`;
 
 // The cases name what the box holds and what a wait asks for, and those words are the texts here.
 eachCase(
   "the wait (the-wait.json)",
-  theWait,
+  ruleFile(theWait),
   ({ starts, then, atS }) => `${starts ?? "no wait"}${then.map((step) => waitStep(step)).join("")}, at ${atS} s`,
   ({ starts, then, atS, ...holds }) => {
     let wait = WAIT_RULES.atRest("");

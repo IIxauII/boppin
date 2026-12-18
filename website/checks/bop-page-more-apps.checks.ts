@@ -3,10 +3,12 @@ import { MEASURES } from "../src/look";
 import { expect, test } from "./pages";
 
 const order = (page: Page) =>
-  page.locator("a.music-app").evaluateAll((all) => all.map((a) => a.dataset.musicApp).join(" "));
+  page
+    .locator("a.music-app")
+    .evaluateAll((all: readonly HTMLElement[]) => all.map((a) => a.dataset.musicApp).join(" "));
 const buttonStyles = (page: Page) =>
   page.locator("a.music-app").evaluateAll(
-    (all) =>
+    (all: readonly HTMLElement[]) =>
       new Set(
         all.map((a) => {
           const s = getComputedStyle(a);
@@ -87,7 +89,7 @@ for (const [colorScheme, ink] of [
     await test.step(`${colorScheme}: "More apps" shows no TIDAL mark`, async () => {
       const stack = await page
         .locator("details.more .stack > span")
-        .evaluateAll((all) => all.map((span) => span.getAttribute("class")).join(" "));
+        .evaluateAll((all: readonly HTMLElement[]) => all.map((span) => span.getAttribute("class")).join(" "));
       expect.soft(stack).toBe("music-app-soundcloud music-app-qobuz music-app-audiomack music-app-bandcamp");
     });
   });
@@ -100,8 +102,8 @@ test('the marks in "More apps" start in line with the music apps\' marks above, 
   const marks = (selector: string) =>
     page
       .locator(selector)
-      .evaluateAll((all) =>
-        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }) => ({ left, width })),
+      .evaluateAll((all: readonly HTMLElement[]) =>
+        all.map((mark) => mark.getBoundingClientRect()).map(({ left, width }: Readonly<DOMRect>) => ({ left, width })),
       );
   const [above] = await marks("a.music-app:visible .ic");
   const step = MEASURES.moreAppsMark - MEASURES.moreAppsMarkOverlap;

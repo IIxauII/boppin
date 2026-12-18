@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
-import { expect, test as base, type BrowserContext } from "@playwright/test";
+import { expect, test as base, type Browser, type BrowserContext, type TestType } from "@playwright/test";
 import { openBopPage, type BopPage, type BopPageOptions } from "./open-bop-page";
 import { openLanding, type Landing, type LandingOptions } from "./open-landing";
 import { openSite, startSite, type SiteOptions, type SitePages } from "./open-site";
@@ -37,15 +37,18 @@ declare global {
 }
 
 type Fixtures = {
-  newContext: Opener["newContext"];
-  openBopPage: (options?: BopPageOptions) => Promise<BopPage>;
-  openLanding: (options?: LandingOptions) => Promise<Landing>;
-  openSite: (options?: SiteOptions) => Promise<SitePages>;
+  readonly newContext: Opener["newContext"];
+  readonly openBopPage: (options?: BopPageOptions) => Promise<BopPage>;
+  readonly openLanding: (options?: LandingOptions) => Promise<Landing>;
+  readonly openSite: (options?: SiteOptions) => Promise<SitePages>;
 };
 
-export const test = base.extend<Fixtures, { site: Site }>({
+type WorkerFixtures = { readonly site: Site };
+
+// Typed by what the checks take, which leaves out Playwright's own fixtures: its options among them are no readonly types.
+export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, WorkerFixtures>({
   site: [
-    async ({}, use) => {
+    async ({}: object, use) => {
       // src/ imports without file extensions, the way the Worker bundler wants, which Node can't load.
       // keepNames as the Worker's bundler has it, since a page script inlines the source of a function.
       // Playwright's own loader would rewrite that source: playwright.config.ts keeps it off this file, by its name.
@@ -69,7 +72,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
   ],
 
   // Playwright closes only the context of its own `page` after a check, and a check here may open two.
-  newContext: async ({ browser }, use) => {
+  newContext: async ({ browser }: { readonly browser: Browser }, use) => {
     const contexts: BrowserContext[] = [];
     await use(async (options) => {
       const context = await browser.newContext(options);
@@ -81,17 +84,17 @@ export const test = base.extend<Fixtures, { site: Site }>({
     await Promise.all(contexts.map((context) => context.close()));
   },
 
-  openBopPage: async ({ newContext, site }, use) => {
+  openBopPage: async ({ newContext, site }: Opener, use) => {
     await use((options) => openBopPage({ newContext, site }, options));
   },
 
-  openLanding: async ({ newContext, site }, use) => {
+  openLanding: async ({ newContext, site }: Opener, use) => {
     await use((options) => openLanding({ newContext, site }, options));
   },
 
-  openSite: async ({ newContext, site }, use) => {
+  openSite: async ({ newContext, site }: Opener, use) => {
     const servers: Server[] = [];
-    await use(async (options = {}) => {
+    await use(async (options: SiteOptions = {}) => {
       const server = await startSite(site, options.storeListings);
       servers.push(server);
       return openSite(newContext, server, options);

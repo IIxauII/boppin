@@ -14,19 +14,24 @@ import { KEYBOARD_RIDE_SCRIPT } from "./first-screen";
 import { LANDING_HEAD_SCRIPT } from "./record-landing";
 
 /** A page names a source music app by its id alone; the Worker's entries for them carry how each is asked. */
-export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
+export type SourceMusicAppsOnPage = readonly { readonly id: SourceMusicAppId }[];
 
 /** `sourceMusicApps` are the switched-on ones: the page's description names them. */
 export type LandingContext = {
-  origin: string;
-  language: Language;
-  sourceMusicApps: SourceMusicAppsOnPage;
+  readonly origin: string;
+  readonly language: Language;
+  readonly sourceMusicApps: SourceMusicAppsOnPage;
 } & LandingState;
 
 /** A failed paste's `error` is in the reader's language; `englishError` is for the Markdown page, which stays English. */
 type LandingState =
-  | { shows: "paste-box" }
-  | { shows: "paste-failed"; pasted: string; error: string; englishError: string };
+  | { readonly shows: "paste-box" }
+  | {
+      readonly shows: "paste-failed";
+      readonly pasted: string;
+      readonly error: string;
+      readonly englishError: string;
+    };
 
 export function landingContext(
   request: Request,

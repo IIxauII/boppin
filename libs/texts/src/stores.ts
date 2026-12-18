@@ -3,9 +3,11 @@ import { known, own } from "./records.ts";
 import { type Files, type Language, LANGUAGES, type Text, valuesIn } from "./text.ts";
 
 export interface Store {
-  name: string;
+  readonly name: string;
   /** By the text a field is written from. */
-  fields: Record<string, { file: string; limit?: number; inBytes?: boolean }>;
+  readonly fields: Readonly<
+    Record<string, { readonly file: string; readonly limit?: number; readonly inBytes?: boolean }>
+  >;
 }
 
 /**
@@ -62,7 +64,7 @@ export function storeProblems(store: Store, key: string, text: string, language:
 }
 
 /** fastlane's `<language>/<field>.txt` for each field with a text, with no newline after it: supply sends a file as it is. */
-export function metadata(store: Store, texts: Text[], folder: string): Files {
+export function metadata(store: Store, texts: readonly Text[], folder: string): Files {
   return Object.fromEntries(
     texts.flatMap(({ key, text }) =>
       LANGUAGES.map((language) => [fieldFile(folder, language, known(store.fields, key).file), text[language]]),

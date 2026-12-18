@@ -45,8 +45,13 @@ function storesFor(request: Request, storeListings: readonly StoreListing[]): St
   return storeListings.filter((listing) => shown(listing) && (phone === null || listing.phone === phone));
 }
 
+interface StoreLink {
+  readonly name: string;
+  readonly url: string;
+}
+
 /** A public listing's one entry leads to the store; a test has two, its Google Group, then Play's opt-in page. */
-function entries(listing: StoreListing, language: Language): { name: string; url: string }[] {
+function entries(listing: StoreListing, language: Language): StoreLink[] {
   if (listing.public || listing.test === undefined) return [{ name: listing.name, url: listing.url[language] }];
   const texts = TEXTS[language];
   return [
@@ -68,8 +73,10 @@ function openLinksIn(view: SettingsView, language: Language): SafeHtml {
   return html`<details class="open-links"><summary class="row"><span class="name">${texts.changeMenuLabel}</span><span class="value">${named}</span>${FOLDS}</summary><ul aria-label="${texts.changeMenuLabel}">${choices}</ul></details>`;
 }
 
+type PhoneStores = readonly [phone: StoreListing["phone"], listings: readonly StoreListing[]];
+
 /** The shown listings by phone, in the listings' own order: each phone gets a card of its own. */
-function byPhone(stores: readonly StoreListing[]): [StoreListing["phone"], StoreListing[]][] {
+function byPhone(stores: readonly StoreListing[]): PhoneStores[] {
   return [...new Set(stores.map((listing) => listing.phone))].map((phone) => [
     phone,
     stores.filter((listing) => listing.phone === phone),
@@ -79,10 +86,10 @@ function byPhone(stores: readonly StoreListing[]): [StoreListing["phone"], Store
 /** A card for each phone a shown store serves, and nothing where none does. */
 function appCards(stores: readonly StoreListing[], language: Language): SafeHtml[] {
   const texts = TEXTS[language];
-  return byPhone(stores).map(([phone, listings]) => {
+  return byPhone(stores).map(([phone, listings]: PhoneStores) => {
     const buttons = listings
       .flatMap((listing) => entries(listing, language))
-      .map(({ name, url }) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
+      .map(({ name, url }: StoreLink) => html`<a class="btn primary" href="${url}">${name}${LEAVES_BUTTON}</a>`);
     return html`<section class="app-card"><img class="icon" src="/apple-touch-icon.png" alt="" width="56" height="56"><h2>${texts.boppinFor({ phone })}</h2><p>${texts.boppinAppLine}</p><div class="stores">${buttons}</div></section>`;
   });
 }
@@ -103,11 +110,11 @@ function body(view: SettingsView, stores: readonly StoreListing[], language: Lan
 
 /** Every shown store listing, for every reader: an agent reading the markdown poses as no phone. */
 function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
-  return byPhone(storeListings.filter((listing) => shown(listing))).flatMap(([phone, listings]) => [
+  return byPhone(storeListings.filter((listing) => shown(listing))).flatMap(([phone, listings]: PhoneStores) => [
     `## ${mdText(TEXTS.en.boppinFor({ phone }))}`,
     listings
       .flatMap((listing) => entries(listing, "en"))
-      .map(({ name, url }) => `- ${mdLink(name, url)}`)
+      .map(({ name, url }: StoreLink) => `- ${mdLink(name, url)}`)
       .join("\n"),
   ]);
 }

@@ -2,9 +2,9 @@ import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 /** A picture as rows of RGBA pixels, 4 bytes each, top row first. */
 export interface Picture {
-  width: number;
-  height: number;
-  rgba: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly rgba: Uint8Array;
 }
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

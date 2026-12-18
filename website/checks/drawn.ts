@@ -15,9 +15,9 @@ export const whenStill = (page: Page) =>
 /** Longer than the record takes to reach any speed and straighten, and a nudge to fade; shorter than the wait's give-up. */
 export const RECORD_SETTLES = RULES.giveUp - 500;
 /** Where each selector's first element is in the window, to whole pixels. */
-export async function boxes<Name extends string>(page: Page, selectors: Record<Name, string>) {
+export async function boxes<Name extends string>(page: Page, selectors: Readonly<Record<Name, string>>) {
   const measured = await page.evaluate(
-    (all) =>
+    (all: ReadonlyArray<readonly [string, string]>) =>
       all.map(([name, selector]) => {
         const r = document.querySelector(selector)!.getBoundingClientRect();
         const box = {
@@ -27,7 +27,7 @@ export async function boxes<Name extends string>(page: Page, selectors: Record<N
           bottom: Math.round(r.bottom),
           width: Math.round(r.width),
           middle: Math.round(r.left + r.width / 2),
-        };
+        } as const;
         return [name, box] as const;
       }),
     Object.entries<string>(selectors),

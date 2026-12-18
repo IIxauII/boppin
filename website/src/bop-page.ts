@@ -25,7 +25,7 @@ const END = trusted(
  * A text around a music app's name, split at the name, so markup can go between: in German the
  * name sits mid-sentence ("In Spotify öffnen"). No text holds the NUL that marks the name.
  */
-function aroundName(text: (values: { musicApp: string }) => string): readonly [before: string, after: string] {
+function aroundName(text: (values: { readonly musicApp: string }) => string): readonly [before: string, after: string] {
   const [before = "", after = ""] = text({ musicApp: "\u0000" }).split("\u0000");
   return [before, after];
 }
@@ -128,13 +128,13 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
 }
 
 export interface BopPageContext {
-  origin: string;
-  language: Language;
+  readonly origin: string;
+  readonly language: Language;
   /** Null for no country, and for a Preview bot whatever its request says. */
-  country: Country | null;
-  savedMusicAppView: BopPageView;
+  readonly country: Country | null;
+  readonly savedMusicAppView: BopPageView;
   /** A look for the bop is running: the page listens for its real links. */
-  looking: boolean;
+  readonly looking: boolean;
 }
 
 /** The song in one line (`@boppin/bop/cases/song-line.json`): the page's title and what Share passes on. */

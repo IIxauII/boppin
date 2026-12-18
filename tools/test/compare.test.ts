@@ -8,13 +8,13 @@ import { type Picture, readPng, writePng } from "../compare/png.ts";
 const WIDTH = 100;
 const HEIGHT = 100;
 
-function plain(rgb: [number, number, number]): Picture {
+function plain(rgb: readonly [number, number, number]): Picture {
   const rgba = new Uint8Array(WIDTH * HEIGHT * 4);
   for (let i = 0; i < rgba.length; i += 4) rgba.set([...rgb, 255], i);
   return { width: WIDTH, height: HEIGHT, rgba };
 }
 
-function withPixels(picture: Picture, count: number, rgb: [number, number, number]): Picture {
+function withPixels(picture: Picture, count: number, rgb: readonly [number, number, number]): Picture {
   const rgba = picture.rgba.slice();
   for (let i = 0; i < count; i++) rgba.set([...rgb, 255], i * 4);
   return { ...picture, rgba };

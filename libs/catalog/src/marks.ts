@@ -15,10 +15,10 @@ const RECORD =
 // shade darker on white. Spotify's waves are black, as in its own music app icon, so they stay readable on white.
 /** A music app's mark: the inside of a 24×24 SVG. */
 export interface Mark {
-  fill: string;
-  body: string;
+  readonly fill: string;
+  readonly body: string;
   /** Its colour on a light and on a dark background, for a currentColor mark that doesn't take the ink. */
-  shades?: { light: string; dark: string };
+  readonly shades?: { readonly light: string; readonly dark: string };
 }
 
 export const MARKS: Readonly<Record<MusicAppId, Mark>> = {

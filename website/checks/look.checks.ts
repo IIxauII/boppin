@@ -4,7 +4,7 @@ import { PHONE_WITH_TOUCH, expect, raiseKeyboard, test } from "./pages";
 
 // What the look states and only a drawn or moving page shows: the pixels of a screenshot, and the moves' own timing.
 
-type Place = { x: number; y: number; width: number; height: number };
+type Place = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 
 /** The reds of a screenshot's pixels, row by row, read in a blank page: the site's own policy lets it load no data. */
 async function reds(page: Page, clip: Place): Promise<number[][]> {
@@ -78,7 +78,7 @@ test("the wordmark moves to the top row in the look's time and curve", async ({ 
     }),
   );
   expect(move.length).toBeGreaterThan(0);
-  expect(new Set(move.map((one) => JSON.stringify(one)))).toEqual(
+  expect(new Set(move.map((one: object) => JSON.stringify(one)))).toEqual(
     new Set([JSON.stringify({ duration: TIMES.wordmarkMove, easing: CURVES.move, delay: 0 })]),
   );
   await expect.poll(async () => Math.round((await wordmark.boundingBox())!.width)).toBe(MEASURES.wordmarkInTopRow);

@@ -22,9 +22,9 @@ export function pasteBox({
   value,
   error,
 }: {
-  language: Language;
-  value: string;
-  error: string | null;
+  readonly language: Language;
+  readonly value: string;
+  readonly error: string | null;
 }): SafeHtml {
   const texts = TEXTS[language];
   return html`<form class="convert" method="post" action="${PASTE_ENDPOINT}" novalidate>

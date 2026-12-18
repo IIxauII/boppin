@@ -1,4 +1,4 @@
-export type Viewport = { width: number; height: number };
+export type Viewport = { readonly width: number; readonly height: number };
 
 export const PHONE: Viewport = { width: 390, height: 844 };
 export const DESKTOP: Viewport = { width: 1280, height: 800 };
@@ -11,7 +11,7 @@ export const PAGE_COLOURS = {
 } as const;
 
 /** A screen the landing page picks its layout for: the wide page needs a mouse (no touch) from 880 px wide. */
-export type Screen = { name: string; viewport: Viewport; touch: boolean };
+export type Screen = { readonly name: string; readonly viewport: Viewport; readonly touch: boolean };
 export const PHONE_WITH_TOUCH: Screen = { name: "a phone", viewport: PHONE, touch: true };
 export const WIDE_TOUCH_SCREEN: Screen = { name: "a wide touch screen", viewport: DESKTOP, touch: true };
 export const DESKTOP_WITH_A_MOUSE: Screen = { name: "a desktop with a mouse", viewport: DESKTOP, touch: false };

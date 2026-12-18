@@ -26,7 +26,7 @@ import { recordPlaces, type Box } from "./record-places";
 
 /** Where the Bop page's record is, half out of the sleeve, once it has slid out, on the same screen. */
 async function recordInTheSleeve(
-  openBopPage: (options: { viewport: Screen["viewport"] }) => Promise<{ page: Page }>,
+  openBopPage: (options: { readonly viewport: Screen["viewport"] }) => Promise<{ page: Page }>,
   screen: Screen,
 ): Promise<Box> {
   const { page } = await openBopPage({ viewport: screen.viewport });

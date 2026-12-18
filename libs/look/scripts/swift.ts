@@ -1,8 +1,17 @@
 // The iOS boppin app's look: ios/BoppinKit/Sources/BoppinKit/Look.swift, in BoppinKit so the Share card has it too.
-import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES, type ColourName } from "../src/look.ts";
+import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
-import { valueFor, type Rgba, type Ring, type Value } from "../src/values.ts";
-import { ABOUT, declared, doc, header } from "./common.ts";
+import { type Rgba, type Ring, type SheenStop, type Value, valueFor } from "../src/values.ts";
+import {
+  ABOUT,
+  declared,
+  doc,
+  header,
+  type NamedColour,
+  type NamedCurve,
+  type NamedRole,
+  type Values,
+} from "./common.ts";
 
 export const SWIFT_LOOK = "ios/BoppinKit/Sources/BoppinKit/Look.swift";
 
@@ -23,7 +32,7 @@ function typed(value: Value): string {
   }
 }
 
-const constants = (entries: Record<string, Value>) =>
+const constants = (entries: Values) =>
   declared(entries, "ios", "        ", "///", (name, value) => `public static let ${name}: ${typed(value)}`);
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
@@ -74,7 +83,7 @@ function curves(): string[] {
     "",
     ...doc(`${ABOUT.curves}.`, "    ", "///"),
     "    public enum Curves {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]) => [
+    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
       ...doc(about, "        ", "///"),
       `        public static let ${name} = Curve(x1: ${x1}, y1: ${y1}, x2: ${x2}, y2: ${y2})`,
     ]),
@@ -110,7 +119,8 @@ function record(): string[] {
     ...doc(ABOUT.sheenStops, "        ", "///"),
     "        public static let sheenStops: [SheenStop] = [",
     ...RECORD.sheenStops.map(
-      (stop) => `            SheenStop(location: ${stop.at}, white: ${stop.grey} / 255, opacity: ${stop.a}),`,
+      (stop: SheenStop) =>
+        `            SheenStop(location: ${stop.at}, white: ${stop.grey} / 255, opacity: ${stop.a}),`,
     ),
     "        ]",
     ...constants(RECORD.values),
@@ -141,15 +151,15 @@ function colours(): string[] {
     "extension Look {",
     "    /// The colours, each in light and dark as the system's appearance picks.",
     "    public enum Colours {",
-    ...Object.entries(COLOURS).flatMap(([name, each]) => colour(name, each.about, each.light, each.dark)),
-    ...Object.entries(ROLES).flatMap(([name, role]) =>
+    ...Object.entries(COLOURS).flatMap(([name, each]: NamedColour) => colour(name, each.about, each.light, each.dark)),
+    ...Object.entries(ROLES).flatMap(([name, role]: NamedRole) =>
       role.light === role.dark
         ? [...doc(role.about, "        ", "///"), `        public static var ${name}: Color { ${role.light} }`]
         : colour(
             name,
             `${role.about} ${role.light} in light, ${role.dark} in dark.`,
-            COLOURS[role.light as ColourName].light,
-            COLOURS[role.dark as ColourName].dark,
+            COLOURS[role.light].light,
+            COLOURS[role.dark].dark,
           ),
     ),
     ...colour("grain", GRAIN.ink.about, GRAIN.ink.light, GRAIN.ink.dark),

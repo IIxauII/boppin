@@ -12,7 +12,11 @@ const CHROMIUM_RGBA =
 
 const bytes = (base64: string) => new Uint8Array(Buffer.from(base64, "base64"));
 
-function pixelsOf(picture: { width: number; height: number; rgba: Uint8Array }): number[][][] {
+function pixelsOf(picture: {
+  readonly width: number;
+  readonly height: number;
+  readonly rgba: Uint8Array;
+}): number[][][] {
   const rows: number[][][] = [];
   for (let y = 0; y < picture.height; y++) {
     const row: number[][] = [];

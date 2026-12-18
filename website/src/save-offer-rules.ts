@@ -3,16 +3,16 @@
 
 export interface SaveOffer {
   /** The music app the question offers to save while it shows, or null. */
-  offers: string | null;
+  readonly offers: string | null;
   /** Once asked, the question never comes back to this page. */
-  asked: boolean;
+  readonly asked: boolean;
 }
 
 export interface SaveOfferRules {
-  start(): SaveOffer;
+  readonly start: () => SaveOffer;
   /** A music app opened from the page. `writesAsked`: the page now keeps in the cookie that it asked. */
-  opened(offer: SaveOffer, musicApp: string): { offer: SaveOffer; writesAsked: boolean };
-  notNow(offer: SaveOffer): SaveOffer;
+  readonly opened: (offer: SaveOffer, musicApp: string) => { offer: SaveOffer; writesAsked: boolean };
+  readonly notNow: (offer: SaveOffer) => SaveOffer;
 }
 
 /**

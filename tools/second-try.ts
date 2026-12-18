@@ -2,10 +2,10 @@
 // xcodebuild -retry-tests-on-failure runs one.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { junitTests, secondTry, type Tried, triedLine } from "./ui-test-failures.ts";
+import { junitTests, secondTry, type SecondTry, type Tried, triedLine } from "./ui-test-failures.ts";
 
 /** Runs connectedDebugAndroidTest with the workflow's arguments and these, and gives Gradle's exit status. */
-export type Gradle = (only: string[]) => number;
+export type Gradle = (only: readonly string[]) => number;
 
 // As long as the workflows' build step (tools/android-debug-build.sh) waits between its tries: Maven Central's 429 has
 // come back 9 s after one.
@@ -14,8 +14,8 @@ export const BEFORE_GRADLE_AGAIN_SECONDS = Number(
 );
 
 interface Attempt {
-  status: number;
-  tried: Tried[];
+  readonly status: number;
+  readonly tried: readonly Tried[];
 }
 
 /** Where Gradle leaves what a try gave, and where the first try's is set aside. */
@@ -27,7 +27,7 @@ function foldersIn(android: string) {
     firstTry: join(android, "app/build/first-try"),
   };
 }
-type Folders = ReturnType<typeof foldersIn>;
+type Folders = Readonly<ReturnType<typeof foldersIn>>;
 
 function resultsIn(folder: string): Tried[] {
   if (!existsSync(folder)) return [];
@@ -75,7 +75,7 @@ export function testsWithSecondTry(
   wait: (seconds: number) => void,
 ): number {
   const folders = foldersIn(android);
-  const run = (attempt: number, only: string[]): Attempt => {
+  const run = (attempt: number, only: readonly string[]): Attempt => {
     const status = gradle(only);
     const tried = resultsIn(folders.results);
     for (const test of tried) say(triedLine(test, attempt));
@@ -115,7 +115,7 @@ export function testsWithSecondTry(
 
 function verdict(
   title: string,
-  { passedAgain, failedTwice }: ReturnType<typeof secondTry>,
+  { passedAgain, failedTwice }: SecondTry,
   status: number,
   say: (line: string) => void,
 ): number {

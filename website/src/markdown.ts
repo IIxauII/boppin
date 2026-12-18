@@ -30,7 +30,7 @@ export function mdLink(text: string, url: string): string {
 // A JSON string is a valid YAML double-quoted scalar, so no value can end the frontmatter.
 function frontmatter(options: PageOptions): string {
   const meta = options.markdownMeta ?? options;
-  const fields: Array<[string, string]> = [
+  const fields: Array<readonly [string, string]> = [
     ["title", meta.title],
     ["description", meta.description],
   ];

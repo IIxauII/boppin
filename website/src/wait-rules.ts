@@ -5,65 +5,68 @@ import { RULES } from "./look";
 
 interface WaitInputs {
   /** When a screen reader is told the wait is taking a while. */
-  takingAWhileMs: number;
+  readonly takingAWhileMs: number;
   /** When the wait gives up. */
-  giveUpMs: number;
+  readonly giveUpMs: number;
 }
 
 /** What a screen reader has been told, by the texts' names; a refusal's own message is "the reason". */
 export type Told = "pasteBoxBopping" | "takingAWhile" | "musicAppNotAnswering" | "the reason" | "tryAgain";
 
 /** What a refusal's note says: the refusal's own message, the give-up's, or nothing but Try again after no answer. */
-export type NoteSays = { reason: string } | "musicAppNotAnswering" | null;
+export type NoteSays = { readonly reason: string } | "musicAppNotAnswering" | null;
 
 export interface Wait {
-  is: "at rest" | "waiting" | "landed" | "refused";
+  readonly is: "at rest" | "waiting" | "landed" | "refused";
   /** Waits started so far: an answer names the one it is for. */
-  wait: number;
-  startedAt: number;
+  readonly wait: number;
+  readonly startedAt: number;
   /** The box's text. */
-  box: string;
+  readonly box: string;
   /** What the wait asks for, or what was refused: Try again asks for it again. */
-  asksFor: string | null;
+  readonly asksFor: string | null;
   /** The cover of the Suggestion it asks for, null for a paste. */
-  cover: string | null;
-  note: { says: NoteSays; tryAgain: boolean } | null;
-  saidTakingAWhile: boolean;
-  told: Told[];
+  readonly cover: string | null;
+  readonly note: { readonly says: NoteSays; readonly tryAgain: boolean } | null;
+  readonly saidTakingAWhile: boolean;
+  readonly told: readonly Told[];
 }
 
 /** `noAnswer`: no connection, or an answer that is none of the others. */
-export type Answer = { bop: true } | { refused: string; canRetry: boolean } | { noAnswer: true };
+export type Answer =
+  | { readonly bop: true }
+  | { readonly refused: string; readonly canRetry: boolean }
+  | { readonly noAnswer: true };
 
 /** What the first screen draws of a wait. */
 export interface Shows {
   /** The box greyed, taking no focus and no typing. A landed wait keeps it so until the Bop page takes the screen's place. */
-  boxHeld: boolean;
+  readonly boxHeld: boolean;
   /** The record turns at the wait's speed. */
-  waiting: boolean;
+  readonly waiting: boolean;
   /** What the status line says, hidden from sight: the wait's latest words, by the texts' names. */
-  statusLine: "pasteBoxBopping" | "takingAWhile" | null;
-  note: Wait["note"];
+  readonly statusLine: "pasteBoxBopping" | "takingAWhile" | null;
+  readonly note: Wait["note"];
   /** The clear button (×): once the box holds text, never during a wait. */
-  clearButton: boolean;
+  readonly clearButton: boolean;
   /** The picked Suggestion's cover, the record's label until the Bop page takes the screen's place; null for the record's own. */
-  label: string | null;
+  readonly label: string | null;
 }
 
 export interface WaitRules {
-  atRest(box: string): Wait;
-  start(wait: Wait, now: number, box: string, asksFor: string, cover: string | null): Wait;
+  readonly atRest: (box: string) => Wait;
+  readonly start: (wait: Wait, now: number, box: string, asksFor: string, cover: string | null) => Wait;
   /** When `clock` next changes the wait, or null when it never does. */
-  due(wait: Wait): number | null;
+  readonly due: (wait: Wait) => number | null;
   /** The wait as it stands at `now`, with the 2 s line and the give-up in. */
-  clock(wait: Wait, now: number): Wait;
+  readonly clock: (wait: Wait, now: number) => Wait;
   /** An answer to wait number `to`, dropped if that wait is over. */
-  answer(wait: Wait, to: number, now: number, answer: Answer): Wait;
-  tryAgain(wait: Wait, now: number): Wait;
+  readonly answer: (wait: Wait, to: number, now: number, answer: Answer) => Wait;
+  readonly tryAgain: (wait: Wait, now: number) => Wait;
   /** The box changed under the person's hands; a wait's greyed box can't. */
-  changed(wait: Wait, box: string): Wait;
-  back(wait: Wait): Wait;
-  shows(wait: Wait): Shows;
+  readonly changed: (wait: Wait, box: string) => Wait;
+  readonly back: (wait: Wait) => Wait;
+  readonly shows: (wait: Wait) => Shows;
 }
 
 // The landing script inlines each function below: what that asks of them is in inlined-rules.ts.
@@ -181,7 +184,7 @@ function waitPicture(): Pick<WaitRules, "shows"> {
   };
 }
 
-const PARTS = { waitClock, waitMoves, waitAnswers, waitPicture };
+const PARTS = { waitClock, waitMoves, waitAnswers, waitPicture } as const;
 
 function waitRules(inputs: WaitInputs, parts: typeof PARTS): WaitRules {
   const time = parts.waitClock(inputs);
@@ -194,6 +197,6 @@ export const WAIT_RULES = waitRules(INPUTS, PARTS);
 
 /** For a page script: a `var` holding the rules, run from the same source. */
 export function waitRulesScript(name: string): string {
-  const inputs = Object.entries(INPUTS).map(([key, value]) => `${key}: ${String(value)}`);
+  const inputs = Object.entries(INPUTS).map(([key, value]: readonly [string, number]) => `${key}: ${String(value)}`);
   return `var ${name} = (${waitRules.toString()})({ ${inputs.join(", ")} }, ${partsSource(PARTS)});`;
 }

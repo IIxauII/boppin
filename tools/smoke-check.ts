@@ -35,14 +35,14 @@ const get: Get = async (path) => {
     "-w",
     CURL_WRITE_OUT,
     `${base}${path}`,
-  ]).catch((error: Error) => {
+  ]).catch((error: Readonly<Error>) => {
     const said = stderrOf(error).trim();
     throw new Error(said === "" ? error.message : said);
   });
   return curlAnswer(asked.stdout);
 };
 
-const failedOf = (checks: Check[]) => checks.filter((check) => !check.passed);
+const failedOf = (checks: readonly Check[]) => checks.filter((check) => !check.passed);
 
 const started = Date.now();
 let checks = await smokeChecks(get, expected);

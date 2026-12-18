@@ -1,6 +1,6 @@
 import { LANGUAGES, type Text, VALUE, WRITTEN_BY } from "./text.ts";
 
-export function typeScript(texts: Text[]): string {
+export function typeScript(texts: readonly Text[]): string {
   const header = `// ${WRITTEN_BY}`;
   const types = texts.map(({ key, values }) =>
     values.length === 0

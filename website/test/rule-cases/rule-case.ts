@@ -1,16 +1,26 @@
 import { describe, expect, it } from "vitest";
 
+type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+
+interface RuleFile<Case> {
+  readonly rule: string;
+  readonly cases: readonly Case[];
+}
+
+/** A rule's case file as `eachCase` takes it: TypeScript types what a JSON module holds as mutable. */
+export const ruleFile = <Case>(file: RuleFile<Case>): RuleFile<DeepReadonly<Case>> => file;
+
 export const quoted = (value: unknown): string => JSON.stringify(value);
 
 // Each case names the builds that follow it: boppin.de runs only its own. `name` stands nowhere else in its
 // file: ../tools/scenarios.ts looks for a scenario's words anywhere in it, so it would take others for a test that is gone.
-export function eachCase<Case extends { builds: string[] }>(
+export function eachCase<Case extends { readonly builds: readonly string[] }>(
   name: string,
-  { rule, cases: all }: { rule: string; cases: Case[] },
+  { rule, cases: all }: RuleFile<Case>,
   says: (one: Case) => string,
   check: (one: Omit<Case, "builds">) => void,
 ): void {
-  const cases = all.filter(({ builds }) => builds.includes("website"));
+  const cases = all.filter((one) => one.builds.includes("website"));
   describe(`${name}: ${rule}`, () => {
     it("has cases", () => {
       expect(cases.length).toBeGreaterThan(0);

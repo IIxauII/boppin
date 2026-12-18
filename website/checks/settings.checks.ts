@@ -11,13 +11,13 @@ const drawing = (button: Locator) =>
     const svg = a.querySelector("svg")!;
     const [iconSize, buttonSize] = [svg, a]
       .map((element) => element.getBoundingClientRect())
-      .map((box) => [Math.round(box.width), Math.round(box.height)]);
+      .map((box: Readonly<DOMRect>) => [Math.round(box.width), Math.round(box.height)]);
     const caps = [...svg.querySelectorAll("rect")].map((cap) => cap.getBoundingClientRect());
     return {
       iconSize,
       buttonSize,
       caps: caps.length,
-      capsAtDifferentHeights: new Set(caps.map((cap) => Math.round(cap.y))).size === caps.length,
+      capsAtDifferentHeights: new Set(caps.map((cap: Readonly<DOMRect>) => Math.round(cap.y))).size === caps.length,
       strokes: svg.querySelectorAll("path").length,
     };
   });
@@ -48,7 +48,7 @@ for (const viewport of [PHONE, DESKTOP]) {
     // Nothing covers it, the record included: a tap at its middle lands on it.
     const atMiddle = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href"),
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 } as const,
     );
     expect(atMiddle).toBe("/settings");
 

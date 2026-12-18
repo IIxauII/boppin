@@ -3,12 +3,12 @@ import suggestions from "@boppin/paste/cases/suggestions.json";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
 import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { WAIT_RULES } from "../../src/wait-rules";
-import { quoted, eachCase, REASON } from "./rule-case";
+import { quoted, eachCase, REASON, ruleFile } from "./rule-case";
 
 // A wait runs beside the Suggestions: a case's refusal and its note are the wait's, which a pick or a paste starts.
 eachCase(
   "the Suggestions (suggestions.json)",
-  suggestions,
+  ruleFile(suggestions),
   ({ then, shows, note }) =>
     `${then.map((step) => (step.text === undefined ? step.comes : `${step.comes} ${quoted(step.text)}`)).join(", ")} → shows ${shows}${note === null ? "" : ", the note"}`,
   ({ then, ...holds }) => {

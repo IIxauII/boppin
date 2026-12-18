@@ -40,12 +40,12 @@ export const LOCALES = { "en-US": "en", "de-DE": "de" } as const satisfies Recor
 export const SCALE = 3;
 
 export interface Shot {
-  store: Store;
-  locale: Locale;
-  image: (typeof IMAGES)[number];
-  size: Size;
+  readonly store: Store;
+  readonly locale: Locale;
+  readonly image: (typeof IMAGES)[number];
+  readonly size: Size;
   /** The file's path under `listing/<commit sha>/`: `<store>/<locale>/<number>-<width>x<height>.png`. */
-  path: string;
+  readonly path: string;
 }
 
 /** In the order a store shows them, so each file's number is its place. */
@@ -100,7 +100,7 @@ function dataUrl(type: string, bytes: Buffer): string {
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-function git(...args: string[]): Buffer {
+function git(...args: readonly string[]): Buffer {
   return execFileSync("git", args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 });
 }
 

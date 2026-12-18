@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Cookie, Page } from "@playwright/test";
 import { expect, held, test, type Site } from "./pages";
 
 async function answerChange(page: Page, site: Site): Promise<string[]> {
@@ -36,7 +36,11 @@ test("the offer to save a music app", async ({ openBopPage, site }) => {
     await expect.poll(() => asked).toEqual(["?asked=1"]);
     const cookies = await page.context().cookies();
     expect
-      .soft(cookies.filter((cookie) => cookie.name === "saved-music-app").map((cookie) => cookie.value))
+      .soft(
+        cookies
+          .filter((cookie: Readonly<Cookie>) => cookie.name === "saved-music-app")
+          .map((cookie: Readonly<Cookie>) => cookie.value),
+      )
       .toEqual(["asked"]);
   });
   await test.step('a click on another music app\'s button moves the offer to that music app, and "Not now" hides it', async () => {

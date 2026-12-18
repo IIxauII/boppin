@@ -3,30 +3,30 @@
 
 /** A job and an artifact of a Screens run, as GitHub's API names them. */
 export interface Job {
-  name: string;
+  readonly name: string;
   /** `null` while the job runs. */
-  conclusion: string | null;
+  readonly conclusion: string | null;
   /** Not a field of GitHub's: tools/plan-screens.ts gathers it from the job's steps. */
-  failedSteps: string[];
+  readonly failedSteps: readonly string[];
 }
 
 export interface Artifact {
-  name: string;
-  expired: boolean;
+  readonly name: string;
+  readonly expired: boolean;
 }
 
 export interface Run {
-  id: number;
-  jobs: Job[];
-  artifacts: Artifact[];
+  readonly id: number;
+  readonly jobs: readonly Job[];
+  readonly artifacts: readonly Artifact[];
 }
 
 /** What the plan asks of git and GitHub. Either may throw: the plan is then a full run. */
 export interface Lookups {
   /** The files that differ between two commits. */
-  changed(from: string, to: string): string[];
+  readonly changed: (from: string, to: string) => readonly string[];
   /** The Screens runs on a commit that weren't skipped, newest first. */
-  runsOn(commit: string): Run[];
+  readonly runsOn: (commit: string) => readonly Run[];
 }
 
 /** A boppin app, as its folder, its Screens workflow and its pictures are named. */
@@ -116,7 +116,7 @@ function comparedAnotherRunsAndFailed(run: Run): boolean {
   );
 }
 
-function listed(files: string[]): string {
+function listed(files: readonly string[]): string {
   const shown = files.slice(0, 3).join(", ");
   return files.length > 3 ? `${shown} and ${files.length - 3} more` : shown;
 }

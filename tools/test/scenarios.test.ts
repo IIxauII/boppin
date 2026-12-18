@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { type Repo, scenarioProblems } from "../scenarios.ts";
 
-function repo(files: Record<string, string>): Repo {
+function repo(files: Readonly<Record<string, string>>): Repo {
   return {
     list: (folder) => [
       ...new Set(
@@ -21,7 +21,7 @@ const TESTS = {
   "website/test/a.test.ts": 'it("reads the cases", () => {});',
   "ios/Tests/A.swift": "@Test func readsTheCases() {}",
 };
-const list = (...scenarios: unknown[]) => JSON.stringify({ about: "a", scenarios });
+const list = (...scenarios: readonly unknown[]) => JSON.stringify({ about: "a", scenarios });
 const whole = {
   scenario: "A case",
   builds: ["website", "ios"],

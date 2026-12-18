@@ -213,7 +213,9 @@ for (const viewport of PHONE_AND_DESKTOP) {
     await page.fill("#url", "blinding lig");
     const buttons = await page
       .locator("form.convert button:visible")
-      .evaluateAll((all) => all.map((button) => button.getAttribute("aria-label") ?? button.textContent.trim()));
+      .evaluateAll((all: readonly HTMLElement[]) =>
+        all.map((button) => button.getAttribute("aria-label") ?? button.textContent.trim()),
+      );
     expect({ buttons, bopButtons: await page.locator(BOP_BUTTON).count(), problems }).toEqual({
       buttons: ["Clear"],
       bopButtons: 0,

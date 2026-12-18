@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { CLIPBOARD_ALLOWED, RECORD_SETTLES, expect, installClock, stopClock, test, turning } from "./pages";
 
-type Spot = [number, number];
-type BopRecord = ReturnType<typeof recordOn>;
+type Spot = readonly [number, number];
+type BopRecord = Readonly<ReturnType<typeof recordOn>>;
 
 // Chromium folds the pointer moves made within one frame into one, so each move waits until the page has seen it.
 const watchPointer = (page: Page) =>

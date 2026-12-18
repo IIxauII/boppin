@@ -8,26 +8,26 @@ import { field } from "../json.ts";
 type SavedAnswer = Answered | DropsConnection;
 
 interface Answered {
-  request: string;
-  country?: string;
-  status: number;
+  readonly request: string;
+  readonly country?: string;
+  readonly status: number;
   /** Hand-written only: how long the stand-in holds the answer, so a UI test sees the boppin app wait for it. */
-  holdSeconds?: number;
-  body: unknown;
-  dropsConnection?: undefined;
+  readonly holdSeconds?: number;
+  readonly body: unknown;
+  readonly dropsConnection?: undefined;
 }
 
 /** Hand-written only: no answer, the connection closed, so a UI test sees the boppin app with no connection. */
 interface DropsConnection {
-  request: string;
-  country?: string;
-  dropsConnection: true;
+  readonly request: string;
+  readonly country?: string;
+  readonly dropsConnection: true;
 }
 
 /** An answer and its name, `<library>/<path in saved/ or by-hand/ without .json>`, such as `paste/v1/bops/not-a-song`. */
 interface NamedAnswer {
-  name: string;
-  answer: SavedAnswer;
+  readonly name: string;
+  readonly answer: SavedAnswer;
 }
 
 /** The host of a pasted link that names an answer, for a request several answers share. */
@@ -35,22 +35,22 @@ const NAMING_HOST = "stand-in.test";
 
 export interface StandInOptions {
   /** Folders whose `.json` files, at any depth, are answers. */
-  answers: string[];
+  readonly answers: readonly string[];
   /**
    * Folders of answers given only to a request that names one, never in place of a missing answer: the
    * hand-written ones, some of which hold no country and would otherwise answer for every country.
    */
-  namedOnly?: string[];
+  readonly namedOnly?: readonly string[];
   /** The country the Worker would read from the request, for answers that depend on it. */
-  country?: string | undefined;
+  readonly country?: string | undefined;
   /** 0 picks a free port. */
-  port?: number;
-  log?: (line: string) => void;
+  readonly port?: number;
+  readonly log?: (line: string) => void;
 }
 
 export interface StandIn {
-  url: string;
-  close(): Promise<void>;
+  readonly url: string;
+  readonly close: () => Promise<void>;
 }
 
 /**
@@ -105,9 +105,9 @@ export async function startStandIn(options: StandInOptions): Promise<StandIn> {
 
 /** What a stand-in answers from, and the country it answers as. */
 interface Shelf {
-  saved: NamedAnswer[];
-  namedOnly: NamedAnswer[];
-  country: string;
+  readonly saved: readonly NamedAnswer[];
+  readonly namedOnly: readonly NamedAnswer[];
+  readonly country: string;
 }
 
 /** The answer to `asked`, the method and address of a request whose body holds `text`, picked as `startStandIn` says. */
@@ -166,7 +166,7 @@ function listen(server: Server, port: number, host: string): Promise<void> {
 
 function closed(server: Server): Promise<void> {
   return new Promise((done, failed) => {
-    server.close((error) => {
+    server.close((error?: Readonly<Error>) => {
       if (error) failed(error);
       else done();
     });
@@ -201,7 +201,7 @@ async function answersIn(folder: string): Promise<NamedAnswer[]> {
   return named.flat();
 }
 
-async function bodyOf(request: AsyncIterable<Buffer>): Promise<string> {
+async function bodyOf(request: Readonly<AsyncIterable<Buffer>>): Promise<string> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) chunks.push(chunk);
   return Buffer.concat(chunks).toString("utf8");

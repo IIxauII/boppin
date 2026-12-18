@@ -9,47 +9,49 @@ export type Build = (typeof BUILDS)[number];
 /** What the check reads, by paths relative to the repo's root. */
 export interface Repo {
   /** The names in a folder, or none for a folder that isn't there. */
-  list(folder: string): string[];
+  readonly list: (folder: string) => readonly string[];
   /** A file's text, or null for a file that isn't there. */
-  read(path: string): string | null;
+  readonly read: (path: string) => string | null;
 }
+
+type Say = (problem: string) => void;
 
 const isBuild = (value: unknown): value is Build => BUILDS.some((build) => build === value);
 
-function parsed(repo: Repo, path: string, problems: string[]): unknown {
+function parsed(repo: Repo, path: string, say: Say): unknown {
   const text = repo.read(path);
   if (text === null) {
-    problems.push(`${path}: missing`);
+    say(`${path}: missing`);
     return null;
   }
   try {
     return JSON.parse(text);
   } catch (error) {
-    problems.push(`${path}: not JSON (${error instanceof Error ? error.message : String(error)})`);
+    say(`${path}: not JSON (${error instanceof Error ? error.message : String(error)})`);
     return null;
   }
 }
 
 /** The `cases` of a case file or a scenario: none when it names none. */
-function casesOf(value: unknown, where: string, problems: string[]): unknown[] {
+function casesOf(value: unknown, where: string, say: Say): unknown[] {
   const cases = field(value, "cases") ?? [];
   if (Array.isArray(cases)) return cases;
-  problems.push(`${where}: its "cases" is no list`);
+  say(`${where}: its "cases" is no list`);
   return [];
 }
 
 /** Each case's builds, by case file: every case names at least one build, and only builds. */
-function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string, Set<Build>> {
+function caseBuilds(repo: Repo, subject: string, say: Say): Map<string, Set<Build>> {
   const byFile = new Map<string, Set<Build>>();
   for (const name of repo.list(`libs/${subject}/cases`).filter((file) => file.endsWith(".json"))) {
     const path = `libs/${subject}/cases/${name}`;
-    const file = parsed(repo, path, problems);
+    const file = parsed(repo, path, say);
     if (file === null) continue;
     const builds = new Set<Build>();
-    casesOf(file, path, problems).forEach((one, index) => {
+    casesOf(file, path, say).forEach((one, index) => {
       const named = field(one, "builds");
       if (!Array.isArray(named) || named.length === 0 || !named.every((build) => isBuild(build))) {
-        problems.push(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
+        say(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
         return;
       }
       for (const build of named) builds.add(build);
@@ -87,45 +89,45 @@ function coverProblems(repo: Repo, where: string, builds: readonly Build[], entr
   return problems;
 }
 
-/** The list's problems, and by case file the builds whose scenarios run its cases. */
+/** By case file, the builds whose scenarios run its cases. */
 function checkList(
   repo: Repo,
   subject: string,
   scenarios: readonly unknown[],
-  caseFiles: ReadonlyMap<string, Set<Build>>,
-): { problems: string[]; covered: Map<string, Set<Build>> } {
-  const problems: string[] = [];
+  caseFiles: ReadonlyMap<string, ReadonlySet<Build>>,
+  say: Say,
+): Map<string, Set<Build>> {
   const covered = new Map<string, Set<Build>>();
   for (const [index, entry] of scenarios.entries()) {
     const said = field(entry, "scenario");
     const named = typeof said === "string" && said !== "";
     const where = `libs/${subject}/scenarios.json, "${named ? said : `scenario ${index + 1}`}"`;
-    if (!named) problems.push(`${where}: says no scenario`);
+    if (!named) say(`${where}: says no scenario`);
     const builds = field(entry, "builds");
     if (!Array.isArray(builds) || builds.length === 0 || !builds.every((build) => isBuild(build))) {
-      problems.push(`${where}: names no builds, or one that isn't ${BUILDS.join(", ")}`);
+      say(`${where}: names no builds, or one that isn't ${BUILDS.join(", ")}`);
       continue;
     }
-    problems.push(...coverProblems(repo, where, builds, entry));
-    for (const name of casesOf(entry, where, problems)) {
+    for (const problem of coverProblems(repo, where, builds, entry)) say(problem);
+    for (const name of casesOf(entry, where, say)) {
       if (typeof name === "string" && caseFiles.has(name))
         covered.set(name, new Set([...(covered.get(name) ?? []), ...builds]));
-      else problems.push(`${where}: names ${String(name)}, which isn't in libs/${subject}/cases`);
+      else say(`${where}: names ${String(name)}, which isn't in libs/${subject}/cases`);
     }
   }
-  return { problems, covered };
+  return covered;
 }
 
 function subjectProblems(repo: Repo, subject: string): string[] {
   const problems: string[] = [];
-  const caseFiles = caseBuilds(repo, subject, problems);
+  const say = (problem: string) => void problems.push(problem);
+  const caseFiles = caseBuilds(repo, subject, say);
   const path = `libs/${subject}/scenarios.json`;
-  const file = parsed(repo, path, problems);
+  const file = parsed(repo, path, say);
   if (file === null) return problems;
   const scenarios = field(file, "scenarios");
   if (!Array.isArray(scenarios)) return [...problems, `${path}: no "scenarios" list`];
-  const { problems: own, covered } = checkList(repo, subject, scenarios, caseFiles);
-  problems.push(...own);
+  const covered = checkList(repo, subject, scenarios, caseFiles, say);
   for (const [name, builds] of caseFiles) {
     const missing = [...builds].filter((build) => covered.get(name)?.has(build) !== true);
     if (missing.length > 0)

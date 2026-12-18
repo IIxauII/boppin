@@ -103,7 +103,7 @@ for (const screen of SCREENS) {
   }) => {
     const { page } = await openLanding({ screen });
     const where = () =>
-      page.locator(".field, .deck, .hero .wordmark").evaluateAll((all) =>
+      page.locator(".field, .deck, .hero .wordmark").evaluateAll((all: readonly HTMLElement[]) =>
         all
           .map((element) => {
             const r = element.getBoundingClientRect();

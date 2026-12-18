@@ -8,8 +8,8 @@ const COLOUR_TYPES = { 2: 4, 3: 2, 4: 6 } as const;
 
 /** A PNG before compression: its IHDR chunk's data, and its rows, each led by its filter byte. */
 export interface PngImage {
-  header: Uint8Array;
-  rows: Uint8Array;
+  readonly header: Uint8Array;
+  readonly rows: Uint8Array;
 }
 
 /** Of grey and opacity, red, green and blue, or those and opacity, by how many channels a pixel has. */

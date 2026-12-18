@@ -8,18 +8,22 @@ const PASSES = ["light", "dark"];
 /** A run as GitHub lists it: it found the app affected, its passes all succeeded and saved their pictures, its comparison failed. */
 function run(
   id: number,
-  change: { jobs?: Record<string, string | null>; expired?: string[]; unsaved?: string[] } = {},
+  change: {
+    readonly jobs?: Readonly<Record<string, string | null>>;
+    readonly expired?: readonly string[];
+    readonly unsaved?: readonly string[];
+  } = {},
   app: App = "ios",
 ): Run {
-  const jobs: Job[] = [
-    { name: "affected", conclusion: "success", failedSteps: [] },
-    ...PASSES.map((name) => ({ name, conclusion: "success", failedSteps: [] })),
-    { name: "compare", conclusion: "failure", failedSteps: ["Compare with the references"] },
+  const job = (name: string, usual: string, failedSteps: readonly string[] = []): Job => {
+    const changed = change.jobs?.[name];
+    return { name, conclusion: changed === undefined ? usual : changed, failedSteps };
+  };
+  const jobs = [
+    job("affected", "success"),
+    ...PASSES.map((name) => job(name, "success")),
+    job("compare", "failure", ["Compare with the references"]),
   ];
-  for (const [name, conclusion] of Object.entries(change.jobs ?? {})) {
-    const job = jobs.find((each) => each.name === name);
-    if (job) job.conclusion = conclusion;
-  }
   const artifacts = PASSES.filter((name) => change.unsaved?.includes(name) !== true).flatMap((name) => [
     { name: `${app}-screens-pictures-${name}`, expired: change.expired?.includes(name) ?? false },
     { name: `${app}-screens-${name}`, expired: false },
@@ -31,7 +35,7 @@ function run(
 function reusing(
   id: number,
   compare: string,
-  failedSteps: string[] = compare === "failure" ? ["Compare with the references"] : [],
+  failedSteps: readonly string[] = compare === "failure" ? ["Compare with the references"] : [],
 ): Run {
   return {
     id,
@@ -45,7 +49,11 @@ function reusing(
   };
 }
 
-function look(found: { changed?: string[]; onReferences?: Run[]; onHead?: Run[] }): Lookups {
+function look(found: {
+  readonly changed?: readonly string[];
+  readonly onReferences?: readonly Run[];
+  readonly onHead?: readonly Run[];
+}): Lookups {
   return {
     changed: () => found.changed ?? ["ios/references.txt"],
     runsOn: (commit) => (commit === REFERENCES ? (found.onReferences ?? []) : (found.onHead ?? [])),

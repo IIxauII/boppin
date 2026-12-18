@@ -1,9 +1,9 @@
 import { anyCase } from "./any-case";
 
 export interface LinkUrl {
-  host: string;
-  segments: readonly string[];
-  url: URL;
+  readonly host: string;
+  readonly segments: readonly string[];
+  readonly url: URL;
 }
 
 export function linkUrl(url: URL): LinkUrl {

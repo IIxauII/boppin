@@ -3,9 +3,9 @@ import { known } from "./records.ts";
 import { type Files, type Language, LANGUAGES, type Text, valuesIn, WRITTEN_BY } from "./text.ts";
 
 export interface InfoPlist {
-  name: string;
+  readonly name: string;
   /** By the text a key is written from. */
-  keys: Record<string, string>;
+  readonly keys: Readonly<Record<string, string>>;
 }
 
 /**
@@ -31,7 +31,7 @@ export function infoPlistProblems(plist: InfoPlist, key: string, text: string, l
 }
 
 /** Each language's `InfoPlist.strings`, which Xcode compiles into the action's `<language>.lproj/`. */
-export function infoPlistStrings(plist: InfoPlist, texts: Text[], folder: string): Files {
+export function infoPlistStrings(plist: InfoPlist, texts: readonly Text[], folder: string): Files {
   const header = `/* ${WRITTEN_BY} */`;
   return Object.fromEntries(
     LANGUAGES.map((language) => [
