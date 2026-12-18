@@ -1,5 +1,5 @@
-import { type Country, musicAppName, type MusicAppId } from "@boppin/catalog";
-import { inReaderOrder } from "./music-app-order";
+import { type Country, musicAppName } from "@boppin/catalog";
+import { inReaderOrder, marksOnMoreApps } from "./music-app-order";
 import type { BopPageView } from "./saved-music-app";
 import { MEASURES } from "./look";
 import { bopPagePath, isRealMatch, type MusicAppLink, type Bop } from "@boppin/bop";
@@ -58,9 +58,6 @@ function artwork(bop: Bop, shortLink: string, language: Language): SafeHtml {
 const CHEVRON = trusted(
   '<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>',
 );
-const MARKS_ON_MORE = 4;
-// TIDAL's Design Guidelines forbid overlapping its diamond, so the next folded music app's mark takes its place.
-const NEVER_STACKED: ReadonlySet<MusicAppId> = new Set(["tidal"]);
 
 // A <details>, so it opens with the page's script blocked.
 function moreMusicApps(
@@ -69,10 +66,9 @@ function moreMusicApps(
   language: Language,
 ): SafeHtml | "" {
   if (links.length === 0) return "";
-  const marks = links
-    .filter((link) => !NEVER_STACKED.has(link.musicApp))
-    .slice(0, MARKS_ON_MORE)
-    .map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
+  const marks = marksOnMoreApps(links.map(({ musicApp }) => musicApp)).map(
+    (musicApp) => html`<span class="music-app-${musicApp}">${musicAppIcon(musicApp)}</span>`,
+  );
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>${TEXTS[language].moreMusicApps}<span class="count">${links.length}</span>${CHEVRON}</summary>
       <div class="fold">${links.map((link) => button(link))}</div>

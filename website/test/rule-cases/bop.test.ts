@@ -5,11 +5,11 @@ import covers from "@boppin/bop/cases/covers.json";
 import liveLinks from "@boppin/bop/cases/live-links.json";
 import songLine from "@boppin/bop/cases/song-line.json";
 import { BOP_PAGE_RULES, type ButtonShows } from "../../src/bop-page-rules";
-import { songLine as writeSongLine } from "../../src/bop-page";
+import { bopPageOptions, songLine as writeSongLine } from "../../src/bop-page";
 import { COVER_RULES } from "../../src/cover-rules";
 import { bopPageDecision } from "../../src/saved-music-app";
-import { DEEZER_TRACK, BOP_WITH_DEEZERS_REAL_LINK } from "../bops";
-import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
+import { DEEZER_TRACK, BOP_WITH_DEEZERS_REAL_LINK, shownPage } from "../bops";
+import { type DeepReadonly, quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 type Away = { readonly leftAtS: number; readonly backAtS: number } | null;
 const ms = (seconds: number | null): number | null => (seconds === null ? null : seconds * 1000);
@@ -49,43 +49,65 @@ eachCase(
   },
 );
 
+function listens(looking: boolean): boolean {
+  const request = new Request(`https://boppin.test/s/${BOP_WITH_DEEZERS_REAL_LINK.recording.id}?show=1`);
+  const savedMusicAppView = shownPage(bopPageDecision(request, new URL(request.url), BOP_WITH_DEEZERS_REAL_LINK));
+  const { data } = bopPageOptions(BOP_WITH_DEEZERS_REAL_LINK, {
+    origin: "https://boppin.test",
+    language: "en",
+    country: null,
+    savedMusicAppView,
+    looking,
+  });
+  return data?.["live"] !== undefined;
+}
+
+type LiveLinksCase = Omit<(typeof liveLinks.cases)[number], "builds">;
+
+const liveLinksSay = (one: DeepReadonly<LiveLinksCase>): string =>
+  [
+    `${one.looking ? "" : "no look running, "}${one.musicApp} shows ${one.shows}`,
+    one.sentAtS === null ? "nothing sent" : `${one.url} sent in a ${one.type} message at ${one.sentAtS} s`,
+    `done ${one.doneAtS === null ? "never" : `at ${one.doneAtS} s`}${awayFor(one.away)}`,
+    ...(one.away === null
+      ? []
+      : [`the socket ${one.away.socketClosesAtS === null ? "stays open" : `closes at ${one.away.socketClosesAtS} s`}`]),
+    ...(one.answeredAtS === null ? [] : [`answered at ${one.answeredAtS} s`]),
+  ].join(", ") +
+  ` → ${one.then}, ${one.stopsListeningAtS === null ? "never listens" : `stops listening at ${one.stopsListeningAtS} s`}`;
+
+function linkReaches(
+  { musicApp, type, url, sentAtS, away, answeredAtS }: DeepReadonly<LiveLinksCase>,
+  asksAt: number | null,
+): { readonly links: readonly unknown[]; readonly at: number } | null {
+  if (sentAtS === null) return null;
+  const link = { musicApp, url };
+  const closesAtS = away?.socketClosesAtS ?? null;
+  const missed = away !== null && closesAtS !== null && sentAtS >= closesAtS && sentAtS < away.backAtS;
+  if (!missed) return { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
+  return asksAt === null ? null : { links: [link], at: answeredAtS! * 1000 };
+}
+
 eachCase(
   "Live links (live-links.json)",
   ruleFile(liveLinks),
-  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, answeredAtS, then, stopsListeningAtS }) =>
-    `${musicApp} shows ${shows}, ${sentAtS === null ? "nothing sent" : `${url} sent in a ${type} message at ${sentAtS} s`}, done ${doneAtS === null ? "never" : `at ${doneAtS} s`}${awayFor(away)}${away === null ? "" : `, the socket ${away.socket}`}${answeredAtS === null ? "" : `, answered at ${answeredAtS} s`} → ${then}, stops listening at ${stopsListeningAtS} s`,
+  liveLinksSay,
   // boppin.de counts from when the page starts loading, so a case's `shownAtS` changes nothing here.
-  ({ musicApp, shows, type, url, sentAtS, doneAtS, away, asksAtS, answeredAtS, then, stopsListeningAtS }) => {
+  (one) => {
+    const { looking, shows, doneAtS, away, asksAtS, then, stopsListeningAtS } = one;
+    const listening = listens(looking);
     const doneAt = ms(doneAtS);
     const button = oneOf<ButtonShows>(["search link", "real link", "no button"], shows);
-    const asksAt =
-      away !== null && BOP_PAGE_RULES.asksOnComingBack(away.backAtS * 1000, doneAt) ? away.backAtS * 1000 : null;
-    const link = { musicApp, url };
-    const missed =
-      away !== null &&
-      away.socket === "closes" &&
-      sentAtS !== null &&
-      sentAtS >= away.leftAtS &&
-      sentAtS < away.backAtS;
-    const reaches: { links: unknown[]; at: number } | null =
-      sentAtS === null
-        ? null
-        : missed
-          ? asksAt === null
-            ? null
-            : { links: [link], at: answeredAtS! * 1000 }
-          : { links: BOP_PAGE_RULES.linksIn({ type, links: [link] }), at: sentAtS * 1000 };
+    const backAt = ms(away?.backAtS ?? null);
+    const asksAt = listening && backAt !== null && BOP_PAGE_RULES.asksOnComingBack(backAt, doneAt) ? backAt : null;
+    const reaches = listening ? linkReaches(one, asksAt) : null;
     const replaced =
       reaches !== null && reaches.links.some((sent) => BOP_PAGE_RULES.replaces(sent, reaches.at, doneAt, () => button));
     expect({
       then: replaced ? "real link" : "unchanged",
       asksAtS: asksAt === null ? null : asksAt / 1000,
-      stopsListeningAtS: BOP_PAGE_RULES.stopsListeningAt(doneAt) / 1000,
-    }).toEqual({
-      then,
-      asksAtS,
-      stopsListeningAtS,
-    });
+      stopsListeningAtS: listening ? BOP_PAGE_RULES.stopsListeningAt(doneAt) / 1000 : null,
+    }).toEqual({ then, asksAtS, stopsListeningAtS });
   },
 );
 

@@ -16,8 +16,8 @@ export function saveOfferRules(): SaveOfferRules {
       return { offers: null, asked: false };
     },
     opened(offer, musicApp) {
-      if (offer.asked && offer.offers === null) return { offer, writesAsked: false };
-      return { offer: { offers: musicApp, asked: true }, writesAsked: !offer.asked };
+      if (offer.asked) return { offer, writesAsked: false };
+      return { offer: { offers: musicApp, asked: true }, writesAsked: true };
     },
     notNow(offer) {
       return { offers: null, asked: offer.asked };

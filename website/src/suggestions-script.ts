@@ -183,8 +183,8 @@ function submitTyped(form, noteShows) {
   move(step.suggestions);
   sayNoteAgain(before);
   if (step.ask !== null) askForSuggestions(step.ask);
-  if (step.picks && panel.querySelector(".on")) pick(panel.querySelector(".on"));
-  return true;
+  if (step.bops === "the row" && panel.querySelector(".on")) pick(panel.querySelector(".on"));
+  return step.bops !== "the box";
 }
 
 function pick(row) {

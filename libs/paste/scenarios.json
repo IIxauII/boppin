@@ -125,6 +125,7 @@
     {
       "scenario": "A wait gives up at 10 s",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-wait.checks.ts#the give-up at",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/TheWaitTests.swift#aSlowMusicAppIsToldAt2sAndGivenUpOnAt10sWithTryAgainAndItsLateBopIsDropped",
@@ -134,6 +135,7 @@
     {
       "scenario": "No answer shows Try again alone, with no sentence",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-to-bop-page.checks.ts#shows Try again alone, posts no plain form, and Try again asks once more",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ShareCardTests.swift#noAnswerShowsTryAgainAloneAndTellsAScreenReaderTryAgain",
@@ -172,6 +174,7 @@
     {
       "scenario": "The clear button never shows during a wait",
       "builds": ["website", "ios", "android"],
+      "cases": ["the-wait.json"],
       "tests": {
         "website": "website/checks/landing-clear-button.checks.ts#the clear button empties the box and closes the Suggestions, and hides during a wait",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/PasteBoxTests.swift#theClearButtonHidesDuringAWaitAndOnTheBopPage",

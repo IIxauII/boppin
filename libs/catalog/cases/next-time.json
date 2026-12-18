@@ -1,5 +1,5 @@
 {
-  "rule": "Each build asks once whether to open boppin links in the music app a person opened from a Bop page, and never while a music app is saved: the boppin apps ask Next time? when the person comes back from that music app, boppin.de asks its own question as the music app opens. Once asked is for good, answered or not: the boppin apps remember it on the device, and choosing on slide 2 of the First-open slides counts as asked; boppin.de remembers it in the Saved music app's cookie, until Ask each time, Stop auto-opening or the browser removes that cookie. A question left unanswered is gone with its Bop page. `savedMusicApp` and `asked` are what holds before the first step. `then` lists the steps in order: a music app `opened` from the Bop page, the person coming `back` from it, `Yes`, `Not now`, `leaving the Bop page`, and `another Bop page` opening. After the last step, `asking` is whether the question shows, and `savedAfter` is the Saved music app, null for Ask each time. `builds` names the builds that follow a case.",
+  "rule": "Each build asks once whether to open boppin links in the music app a person opened from a Bop page, and never while a music app is saved: the boppin apps ask Next time? when the person comes back from that music app, boppin.de asks its own question as the music app opens. Once asked is for good, answered or not: the boppin apps remember it on the device, and choosing on slide 2 of the First-open slides counts as asked; boppin.de remembers it in the Saved music app's cookie, until Ask each time, Stop auto-opening or the browser removes that cookie. A question left unanswered stays with the first music app opened, though a second is opened before it is answered, and is gone with its Bop page. `savedMusicApp` and `asked` are what holds before the first step. `then` lists the steps in order: a music app `opened` from the Bop page, the person coming `back` from it, `Yes`, `Not now`, `leaving the Bop page`, and `another Bop page` opening. After the last step, `asking` is whether the question shows, and `savedAfter` is the Saved music app, null for Ask each time. `builds` names the builds that follow a case.",
   "cases": [
     {
       "builds": ["ios", "android"],
@@ -171,6 +171,69 @@
       "then": [{ "comes": "opened", "musicApp": "deezer" }],
       "asking": false,
       "savedAfter": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "savedMusicApp": null,
+      "asked": false,
+      "then": [
+        { "comes": "opened", "musicApp": "deezer" },
+        { "comes": "opened", "musicApp": "spotify" },
+        { "comes": "back" },
+        { "comes": "Yes" }
+      ],
+      "asking": false,
+      "savedAfter": "deezer"
+    },
+    {
+      "builds": ["ios", "android"],
+      "savedMusicApp": null,
+      "asked": false,
+      "then": [
+        { "comes": "opened", "musicApp": "deezer" },
+        { "comes": "back" },
+        { "comes": "opened", "musicApp": "spotify" },
+        { "comes": "back" }
+      ],
+      "asking": true,
+      "savedAfter": null
+    },
+    {
+      "builds": ["ios", "android"],
+      "savedMusicApp": null,
+      "asked": false,
+      "then": [
+        { "comes": "opened", "musicApp": "deezer" },
+        { "comes": "back" },
+        { "comes": "opened", "musicApp": "spotify" },
+        { "comes": "back" },
+        { "comes": "Yes" }
+      ],
+      "asking": false,
+      "savedAfter": "deezer"
+    },
+    {
+      "builds": ["website"],
+      "savedMusicApp": null,
+      "asked": false,
+      "then": [
+        { "comes": "opened", "musicApp": "deezer" },
+        { "comes": "opened", "musicApp": "spotify" }
+      ],
+      "asking": true,
+      "savedAfter": null
+    },
+    {
+      "builds": ["website"],
+      "savedMusicApp": null,
+      "asked": false,
+      "then": [
+        { "comes": "opened", "musicApp": "deezer" },
+        { "comes": "opened", "musicApp": "spotify" },
+        { "comes": "Yes" }
+      ],
+      "asking": false,
+      "savedAfter": "deezer"
     }
   ]
 }

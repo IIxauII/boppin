@@ -152,14 +152,12 @@ document.addEventListener("click", function (event) {
   if (musicApp) {
     var step = saveOfferRules.opened(offering, musicApp.getAttribute("data-music-app"));
     offering = step.offer;
-    if (offering.offers === null) return;
+    if (!step.writesAsked) return;
     offer.querySelector("[data-save-offer-name]").textContent = musicApp.getAttribute("data-name");
     offer.querySelector("[data-save-offer-yes]").href = musicApp.getAttribute("data-save");
     offer.hidden = false;
-    if (step.writesAsked) {
-      asking = new AbortController();
-      fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true, signal: asking.signal }).catch(function () {});
-    }
+    asking = new AbortController();
+    fetch(${JSON.stringify(ASKED_PATH)}, { keepalive: true, signal: asking.signal }).catch(function () {});
     return;
   }
   // Yes writes the same cookie: an answer still on its way would put "asked" over the music app just saved.

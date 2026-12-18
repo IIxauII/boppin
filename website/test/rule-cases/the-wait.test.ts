@@ -38,6 +38,7 @@ eachCase(
       else if (comes === "a change to the box") wait = WAIT_RULES.changed(wait, "the changed text");
       else if (comes === "a newer paste")
         wait = WAIT_RULES.start(wait, now, "the newer paste", "the newer paste", null);
+      else if (comes === "Enter") wait = WAIT_RULES.start(wait, now, wait.box, wait.box, null);
       else tapped = !tapped;
     }
     wait = WAIT_RULES.clock(wait, atS * 1000);

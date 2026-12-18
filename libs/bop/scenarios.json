@@ -85,6 +85,7 @@
     {
       "scenario": "A link for Auto-open that reaches the Bop page while the person is away is taken when they come back, and opens only if they come back within 10 s",
       "builds": ["website", "ios", "android"],
+      "cases": ["auto-open.json"],
       "tests": {
         "website": "website/checks/bop-page-listening.checks.ts#sent while the person is away is taken when they come back",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aRealLinkStoredInABopReadWhileAwayIsAutoOpenedOnComingBackInTime",
@@ -94,6 +95,7 @@
     {
       "scenario": "A Live link that reaches the Bop page while the person is away is kept, whether the look's done, the end of the Live links' time or a closed socket comes before they come back",
       "builds": ["website", "ios"],
+      "cases": ["live-links.json"],
       "tests": {
         "website": "website/checks/bop-page-listening.checks.ts#sent while the person is away is kept when",
         "ios": "ios/BoppinKit/Tests/BoppinKitTests/ClaimedLinksTests.swift#aLinkSentWhileAwayIsKeptWhateverEndsBeforeTheyComeBack"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REFUSAL_CODES, type RefusalCode, SOURCE_MUSIC_APP_IDS } from "@boppin/paste";
+import { REFUSAL_CODES, SOURCE_MUSIC_APP_IDS } from "@boppin/paste";
 import refusalSentences from "@boppin/paste/cases/refusal-sentences.json";
 import { refusalText } from "../src/refusal-text";
 import { forWorker, oneOf, refusalOf } from "./helpers";
@@ -12,6 +12,7 @@ interface SentenceCase {
     readonly kind: string;
     readonly musicApps: readonly { readonly id: string; readonly name: string }[];
   } | null;
+  readonly canRetry: boolean;
   readonly en: string;
   readonly de: string;
 }
@@ -33,28 +34,22 @@ describe(`the refusal sentences (libs/paste/cases/refusal-sentences.json): ${ref
     expect([...new Set(cases.map(({ code }) => code))].toSorted()).toEqual([...REFUSAL_CODES].toSorted());
   });
 
-  it.each(cases.map((one) => [said(one), one] as const))("%s", (_, { code, values, pasteInstead, en, de }) => {
-    const refused = refusalOf(code, values);
-    const { kind, sourceMusicApps } = pasteInsteadOf(pasteInstead);
-    expect({
-      pasteInstead: refused.pasteInstead,
-      en: refusalText(refused, "en", sourceMusicApps),
-      de: refusalText(refused, "de", sourceMusicApps),
-    }).toEqual({
-      pasteInstead: kind,
-      en,
-      de,
-    });
-  });
-});
-
-describe("whether trying again can help", () => {
-  it("is so only when a music app or the Song search didn't answer, or the Visitor limit was reached", () => {
-    expect(REFUSAL_CODES.filter((code: RefusalCode) => refusalOf(code).tryAgain)).toEqual([
-      "musicAppNotAnswering",
-      "lookFailed",
-      "songSearchLimit",
-      "songSearchDown",
-    ]);
-  });
+  it.each(cases.map((one) => [said(one), one] as const))(
+    "%s",
+    (_, { code, values, pasteInstead, canRetry, en, de }) => {
+      const refused = refusalOf(code, values);
+      const { kind, sourceMusicApps } = pasteInsteadOf(pasteInstead);
+      expect({
+        pasteInstead: refused.pasteInstead,
+        canRetry: refused.tryAgain,
+        en: refusalText(refused, "en", sourceMusicApps),
+        de: refusalText(refused, "de", sourceMusicApps),
+      }).toEqual({
+        pasteInstead: kind,
+        canRetry,
+        en,
+        de,
+      });
+    },
+  );
 });

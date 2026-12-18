@@ -8,6 +8,8 @@ import { pasteBoxData } from "../../src/paste-box";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
 import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { suggestionsData } from "../../src/suggestions";
+import { RULES } from "../../src/look";
+import { WAIT_RULES } from "../../src/wait-rules";
 import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 eachCase(
@@ -35,12 +37,19 @@ const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> =
   songSearchDown: (language) => suggestionsData(language)["note-down"],
 };
 
+// The other sentences stand in the Suggestions, which have no Try again.
+const GIVEN_UP = WAIT_RULES.clock(
+  WAIT_RULES.start(WAIT_RULES.atRest(""), 0, "a paste", "a paste", null),
+  RULES.giveUp,
+).note;
+
 eachCase(
   "the refusal sentences (refusal-sentences.json)",
   ruleFile(refusalSentences),
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
-  ({ code, en, de }) => {
+  ({ code, canRetry, en, de }) => {
     expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
+    expect(code === GIVEN_UP?.says ? GIVEN_UP.tryAgain : canRetry).toBe(canRetry);
   },
 );
 
@@ -57,7 +66,7 @@ eachCase(
     let outcome = "something shows";
     if (PASTE_BOX_RULES.onArrival(box, arrived) === "bop") outcome = "a wait";
     else if (paused.ask !== null) outcome = "Suggestions asked for";
-    else if (SUGGESTION_RULES.shows(entered.suggestions) === "nothing" && entered.ask === null && !entered.picks)
+    else if (SUGGESTION_RULES.shows(entered.suggestions) === "nothing" && entered.ask === null && entered.bops === null)
       outcome = "nothing";
     expect(outcome).toBe(then);
   },

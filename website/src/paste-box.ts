@@ -216,11 +216,10 @@ window.addEventListener("pageshow", function (event) {
 });
 
 function convert(form, picked, cover) {
-  var input = form.elements.url;
-  if (boxHeld()) return;
+  var input = form.elements.url, before = wait.wait;
   if (!picked && !input.value.trim()) { input.focus(); return; }
-  wait = waitRules.changed(wait, input.value);
   moveWait(form, waitRules.start(wait, performance.now(), input.value, picked || input.value, cover || null));
+  if (wait.wait === before) return;
   input.blur();
   post(form);
 }

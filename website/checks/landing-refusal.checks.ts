@@ -1,6 +1,17 @@
 import type { Page } from "@playwright/test";
 import { TIMES } from "../src/look";
-import { LANDING, NOT_ANSWERING, REFUSED, SPOTIFY_LINK, expect, held, paste, test, typeUntilSuggested } from "./pages";
+import {
+  LANDING,
+  NOT_ANSWERING,
+  REFUSED,
+  SPOTIFY_LINK,
+  expect,
+  held,
+  paste,
+  test,
+  type,
+  typeUntilSuggested,
+} from "./pages";
 import { holds } from "./waiting";
 
 async function holdAfterFirst(page: Page) {
@@ -76,6 +87,33 @@ test("a refusal that trying again can't help", async ({ openLanding }) => {
       .toEqual({ tapped: 1, errors: 0, describedBy: null, problems: [] });
   });
 });
+
+for (const [how, arrive] of [
+  ["pasted", paste],
+  ["typed", type],
+] as const) {
+  test(`Enter on a ${how} link boppin just refused asks again, though trying again can't help`, async ({
+    openLanding,
+  }) => {
+    const { page, suggests, problems } = await openLanding({ answer: "refused" });
+    const second = await holdAfterFirst(page);
+    await arrive(page, SPOTIFY_LINK);
+    if (how === "typed") await page.keyboard.press("Enter");
+    await expect(page.locator("#error")).toHaveText(REFUSED);
+    await page.locator("#url").press("Enter");
+    await expect.poll(() => second.asked).toEqual([SPOTIFY_LINK, SPOTIFY_LINK]);
+    const again = await holds(page);
+    const linkRow = await page.locator(".suggest").isVisible();
+    second.release();
+    await expect(page.locator("#error")).toHaveText(REFUSED);
+    expect({ again, linkRow, suggests, problems }).toEqual({
+      again: { box: SPOTIFY_LINK, ink: "grey", told: "bopping", note: null, tryAgain: null, focused: false },
+      linkRow: false,
+      suggests: [],
+      problems: [],
+    });
+  });
+}
 
 test("a refusal's note fades in, with Reduce Motion too, and never shows with the link's row", async ({
   openLanding,
