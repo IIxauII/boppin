@@ -4,7 +4,7 @@ import { basename, join, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { field } from "../json.ts";
 
-/** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…` (libs/CLAUDE.md). */
+/** A saved or hand-written answer: `libs/<subject>/answers/<saved or by-hand>/v<N>/…`. */
 type SavedAnswer = Answered | DropsConnection;
 
 interface Answered {
@@ -193,7 +193,7 @@ async function answersIn(folder: string): Promise<NamedAnswer[]> {
       const answer: unknown = JSON.parse(await readFile(join(folder, file), "utf8"));
       // One message of a socket, which answers no request.
       if (field(answer, "message") !== undefined) return [];
-      if (!isSavedAnswer(answer)) throw new Error(`${join(folder, file)} holds no answer (libs/CLAUDE.md)`);
+      if (!isSavedAnswer(answer)) throw new Error(`${join(folder, file)} holds no answer`);
       return [{ name: `${library}/${file.slice(0, -".json".length).split(sep).join("/")}`, answer }];
     }),
   );

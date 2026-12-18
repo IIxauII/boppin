@@ -1,2 +1,2 @@
-- No test waits out a real gap or timeout. Measure a line's spacing against `lineGapMs` (`test/lines.ts`), a tenth of the real gap, and hand a wait in shorter, as `isrcWaitMs` does for a paste's 3 s wait for its ISRC sources.
-- Paths in this folder's code, comments and docs are relative to `worker/`.
+- No test waits out a real gap or timeout: measure a line's spacing against `lineGapMs`, and hand a wait in shorter, as with `isrcWaitMs`.
+- Paths in this folder's code and comments are relative to `worker/`.

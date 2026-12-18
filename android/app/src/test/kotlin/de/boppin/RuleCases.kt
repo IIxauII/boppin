@@ -6,7 +6,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** The rule cases in `../libs/<subject>/cases/` that name the Android boppin app among their `builds` (`../libs/CLAUDE.md`). */
+/** The rule cases in `../libs/<subject>/cases/` that name the Android boppin app among their `builds`. */
 object RuleCases {
     fun android(path: String): List<JsonObject> =
         Answers.file(path).getValue("cases").jsonArray.map { it.jsonObject }.filter { case ->

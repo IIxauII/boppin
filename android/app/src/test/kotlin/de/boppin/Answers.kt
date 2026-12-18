@@ -11,8 +11,8 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 
 /**
- * The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them
- * (`../libs/CLAUDE.md`), served by a MockWebServer so the boppin app's own OkHttp reads them.
+ * The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them,
+ * served by a MockWebServer so the boppin app's own OkHttp reads them.
  */
 object Answers {
     /** `app/build.gradle.kts` names the repo's `libs/` for the unit tests. */

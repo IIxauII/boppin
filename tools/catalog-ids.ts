@@ -1,4 +1,4 @@
-// The Worker's tests keep the saved answer in step with the Catalog (libs/CLAUDE.md); the Catalog
+// The Worker's tests keep the saved answer in step with the Catalog; the Catalog
 // itself imports without file extensions, which Node can't load.
 import saved from "../libs/catalog/answers/saved/v1/music-apps/DE.json" with { type: "json" };
 

@@ -1,2 +1,2 @@
-- After changing a page or its scripts, run `mise run page-checks`: `mise run check` never runs the scripts. Needs `mise run //:browsers` once.
-- Write paths in this folder's code, comments and docs relative to `website/`.
+- After changing a page or its scripts, also run `mise run page-checks`: `mise run check` never runs the scripts.
+- Paths in this folder's code and comments are relative to `website/`.
