@@ -94,7 +94,9 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
   const { wire, APPLE_LINK } = site;
   const { page, problems, live } = await openLanding({
     cookie: "saved-music-app=apple",
-    socket: (ws) => ws.send(wire.snapshot()),
+    socket: (ws) => {
+      ws.send(wire.snapshot());
+    },
   });
   await paste(page, SPOTIFY_LINK);
   await expect(page).toHaveURL(site.PAGE);

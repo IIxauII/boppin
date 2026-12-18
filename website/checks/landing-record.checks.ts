@@ -92,14 +92,14 @@ for (const screen of PHONES_PICK_SCREENS) {
     const waiting = await places(page);
     // The top row is the Settings button's row: where the sleeve is higher than its bottom edge, the record waits just under it.
     const underTheTopRow = waiting.settingsButton.bottom + 16;
-    await test.step("it waits centred sideways, as wide as the record in the sleeve, at the sleeve's height or just under the top row", async () => {
+    await test.step("it waits centred sideways, as wide as the record in the sleeve, at the sleeve's height or just under the top row", () => {
       expect.soft(Math.abs(waiting.record.middle - waiting.window / 2), "centred sideways").toBeLessThanOrEqual(1);
       expect.soft(Math.abs(waiting.record.width - sleeve.width), "as wide as in the sleeve").toBeLessThanOrEqual(2);
       expect
         .soft(Math.abs(waiting.record.top - Math.max(sleeve.top, underTheTopRow)), "at the sleeve's height")
         .toBeLessThanOrEqual(2);
     });
-    await test.step("the wordmark is 110 px wide, in the top row beside the Settings button", async () => {
+    await test.step("the wordmark is 110 px wide, in the top row beside the Settings button", () => {
       expect.soft(Math.abs(waiting.wordmark.width - 110)).toBeLessThanOrEqual(2);
       expect.soft(waiting.wordmark.top).toBeLessThan(waiting.settingsButton.bottom);
     });
@@ -213,13 +213,16 @@ test("a picked Suggestion's cover stays the record's label once its bop came, un
 /** Tells the check how each page after the landing page was revealed: by a view transition that ran, by one skipped, or plainly; and the names of what the transition moved or faded. */
 const watchReveals = (context: BrowserContext) =>
   context.addInitScript(() => {
-    window.revealed = new Promise((resolve) =>
+    window.revealed = new Promise((resolve) => {
       addEventListener("pagereveal", (event) => {
         const transition = event.viewTransition;
-        if (!transition) return resolve({ transition: "none", groups: [] });
-        transition.ready.then(
-          () =>
-            resolve({
+        if (!transition) {
+          resolve({ transition: "none", groups: [] });
+          return;
+        }
+        resolve(
+          transition.ready.then(
+            () => ({
               transition: "ran",
               groups: [
                 ...new Set(
@@ -234,10 +237,11 @@ const watchReveals = (context: BrowserContext) =>
                 ),
               ].sort(),
             }),
-          () => resolve({ transition: "skipped", groups: [] }),
+            () => ({ transition: "skipped", groups: [] }),
+          ),
         );
-      }),
-    );
+      });
+    });
   });
 
 /** Stops the landing page's record at half a turn, standing still, so the Bop page's record shows whether it took the angle over. */
@@ -290,7 +294,9 @@ test("where the browser runs no view transition, the Bop page's own record slide
   const { page, context, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
   await watchReveals(context);
   // As a browser without cross-document view transitions, or one whose Bop page took over 4 s.
-  await page.evaluate(() => addEventListener("pageswap", (event) => event.viewTransition?.skipTransition()));
+  await page.evaluate(() => {
+    addEventListener("pageswap", (event) => event.viewTransition?.skipTransition());
+  });
   await paste(page, SPOTIFY_LINK);
   await expect(page).toHaveURL(site.PAGE);
   const revealed = await page.evaluate(() => window.revealed);

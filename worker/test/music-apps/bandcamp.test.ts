@@ -63,7 +63,7 @@ describe("Bandcamp look: the pasted track", () => {
       trackHtml,
       '\n<div id="pagedata" data-tralbum="{&quot;current&quot;:{}}"></div></body></html>',
     ]);
-    const look = bandcampLook(async () => new Response(body.stream));
+    const look = bandcampLook(() => Promise.resolve(new Response(body.stream)));
     expect((await look.source(PASTED)).meta.title).toBe("Be Sweet");
     expect(body.pulls()).toBe(1);
     expect(body.cancelled()).toBe(true);

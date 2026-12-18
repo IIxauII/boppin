@@ -20,11 +20,11 @@ function fakeSource(
   },
   asked: string[],
 ): IsrcSource {
-  const find = async (): Promise<IsrcAnswer> => {
+  const find = (): Promise<IsrcAnswer> => {
     asked.push(name);
-    if (options.throws === true) throw new Error(`${name} is down`);
+    if (options.throws === true) return Promise.reject(new Error(`${name} is down`));
     if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
-    return options.answer ?? NOTHING;
+    return Promise.resolve(options.answer ?? NOTHING);
   };
   const shared = {
     name,
@@ -34,7 +34,7 @@ function fakeSource(
     ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }),
   };
   return options.wait === "queued"
-    ? { ...shared, wait: "queued", line: "musicbrainz", inLine: async () => [] }
+    ? { ...shared, wait: "queued", line: "musicbrainz", inLine: () => Promise.resolve([]) }
     : { ...shared, wait: "direct" };
 }
 
@@ -116,7 +116,10 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
       kind: "by-name",
       wait: "direct",
       secrets: [],
-      find: async (ask) => ((until = ask.until), NOTHING),
+      find: (ask) => {
+        until = ask.until;
+        return Promise.resolve(NOTHING);
+      },
     };
     const toldFrom = Date.now();
     expect(await failureOf(setup([told]).paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);

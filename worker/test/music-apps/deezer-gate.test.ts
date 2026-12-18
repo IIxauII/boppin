@@ -11,8 +11,11 @@ const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' }
 function sharedCache(): Cache {
   const stored = new Map<string, Response>();
   return {
-    match: async (key: string) => stored.get(key)?.clone(),
-    put: async (key: string, response: Response) => void stored.set(key, response),
+    match: (key: string) => Promise.resolve(stored.get(key)?.clone()),
+    put: (key: string, response: Response) => {
+      stored.set(key, response);
+      return Promise.resolve();
+    },
   } as unknown as Cache;
 }
 

@@ -5,8 +5,7 @@
 // output and is a few hundred KB; the artifacts hold the same in result bundles of 50 MB and more. An Android log
 // holds a line per test and try (tools/second-try.ts). Android Devices's runs for a release are Android Release's,
 // and not counted.
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { run } from "./run.ts";
 import { stderrOf } from "./stderr.ts";
 import { countJob, type JobCount, tableLines } from "./ui-test-failures.ts";
 
@@ -23,7 +22,7 @@ const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().sl
 
 // gh fills {owner}/{repo} from the checkout's remote.
 async function github(path: string, ...flags: string[]): Promise<string> {
-  const { stdout } = await promisify(execFile)("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, ...flags], {
+  const { stdout } = await run("gh", ["api", `repos/{owner}/{repo}/actions/${path}`, ...flags], {
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
   });

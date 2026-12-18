@@ -145,8 +145,8 @@ export function bopStore(deps: BopStoreDeps): BopStore {
   const plan = (finder: QueuedFinder): QueuedPlan => ({ finder: finder.name, musicApps: finder.musicApps });
   const followersOf = (name: string) => queued.filter((finder) => finder.queued.follows === name);
 
-  async function idFor(way: WayIn): Promise<string | null> {
-    if ("id" in way) return way.id;
+  function idFor(way: WayIn): Promise<string | null> {
+    if ("id" in way) return Promise.resolve(way.id);
     if ("pastedLink" in way) return index.idByPastedLink(way.pastedLink);
     if ("track" in way) return index.idByTrack(way.track.musicApp, way.track.trackId);
     return index.idByIsrcs(way.isrcs);

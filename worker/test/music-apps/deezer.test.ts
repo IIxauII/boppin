@@ -72,7 +72,7 @@ describe("Deezer look: the pasted track (recorded responses)", () => {
 describe("Deezer look: an answer that isn't OK", () => {
   it("cancels the body of an answer that isn't OK, and still fails with Deezer's status", async () => {
     const body = trackedBody(["<html>Internal Server Error</html>"]);
-    const look = deezerLook(async () => new Response(body.stream, { status: 500 }));
+    const look = deezerLook(() => Promise.resolve(new Response(body.stream, { status: 500 })));
     const failure = look.source(pasted("https://www.deezer.com/track/14408104"));
     await expect(failure).rejects.toThrow("Deezer answered 500");
     await expect(failure).rejects.not.toBeInstanceOf(Refusal);

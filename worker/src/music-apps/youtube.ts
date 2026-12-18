@@ -51,7 +51,9 @@ export async function findYouTubeLink(
   secrets: SecretValues,
   log: Log,
 ): Promise<MusicAppLink | null> {
-  const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, finder: "youtube" }));
+  const call = dataApi(fetcher, secrets, (entry) => {
+    log({ ...entry, finder: "youtube" });
+  });
   const query = new URLSearchParams({
     part: "snippet",
     type: "video",
@@ -89,7 +91,9 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       if (title === null) throw new Error("YouTube's oEmbed answered without a title");
       const channel = text(field(oembed.body, "author_name")) ?? "";
 
-      const call = dataApi(fetcher, secrets, (entry) => log({ ...entry, source: "youtube" }));
+      const call = dataApi(fetcher, secrets, (entry) => {
+        log({ ...entry, source: "youtube" });
+      });
       let videos: unknown;
       try {
         const query = new URLSearchParams({ part: "contentDetails", id: track.id });

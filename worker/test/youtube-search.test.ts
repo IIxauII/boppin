@@ -84,7 +84,7 @@ async function spendTheDay(calls = 100): Promise<void> {
   );
 }
 
-async function spentToday(): Promise<number | undefined> {
+function spentToday(): Promise<number | undefined> {
   return runInDurableObject(
     youTubeLine(),
     (_, state) => state.storage.sql.exec<{ calls: number }>("SELECT calls FROM spent").toArray()[0]?.calls,

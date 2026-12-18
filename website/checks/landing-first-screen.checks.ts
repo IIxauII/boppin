@@ -96,13 +96,15 @@ test("the keyboard up on a phone: nothing moves before the box has focus and the
     await page.locator("#url").dispatchEvent("pointerdown");
     await raiseKeyboard(page, { height: KEYBOARD.height, scrolls: 0 });
     const meanwhile = await settled(page);
-    await page.evaluate(() => window.keyboardStandIn.lower());
+    await page.evaluate(() => {
+      window.keyboardStandIn.lower();
+    });
     expect.soft(meanwhile).toEqual(rest);
   });
   await page.evaluate(() => (window.scrolledByPage = 0));
   await page.focus("#url");
   const focused = await settled(page);
-  await test.step("focus alone moves nothing", async () => {
+  await test.step("focus alone moves nothing", () => {
     expect.soft(focused).toEqual({ ...rest, focused: true });
   });
   await raiseKeyboard(page);
@@ -136,7 +138,7 @@ test("the keyboard up on a phone: nothing moves before the box has focus and the
   });
   await lowerKeyboard(page);
   const after = await settled(page);
-  await test.step("once it closes, everything is back where it rested", async () => {
+  await test.step("once it closes, everything is back where it rested", () => {
     expect.soft(after).toEqual(rest);
     expect(problems).toEqual([]);
   });
@@ -190,7 +192,9 @@ test("a keyboard reported while the view is zoomed in moves nothing", async ({ o
   const { page } = await openLanding({ screen: PHONE_WITH_TOUCH, keyboard: true });
   const rest = await places(page);
   await page.focus("#url");
-  await page.evaluate(() => window.keyboardStandIn.zoom(2));
+  await page.evaluate(() => {
+    window.keyboardStandIn.zoom(2);
+  });
   await raiseKeyboard(page, { height: KEYBOARD.height, scrolls: 0 });
   expect(await settled(page)).toEqual({ ...rest, focused: true });
 });
@@ -228,7 +232,7 @@ test("with the keyboard up on a phone, the Suggestions open above the box, the b
   await typeUntilSuggested(page, "blinding lig");
   const up = await settled(page);
   const shown = await suggestionPlaces(page);
-  await test.step("all five show, drawn upward from the box, the best match highlighted next to it", async () => {
+  await test.step("all five show, drawn upward from the box, the best match highlighted next to it", () => {
     const tops = shown.rows.map((row) => row.top);
     expect
       .soft({
@@ -350,7 +354,9 @@ test("a pick with the keyboard up starts a wait: the Suggestions fold away and t
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
   // The keyboard goes with the box's focus.
-  await page.evaluate(() => window.keyboardStandIn.lower());
+  await page.evaluate(() => {
+    window.keyboardStandIn.lower();
+  });
   const waiting = await settled(page);
   const box = await page.locator("form.convert").evaluate((form: HTMLFormElement) => ({
     text: (form.elements.namedItem("url") as HTMLInputElement).value,

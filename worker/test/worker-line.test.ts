@@ -32,10 +32,10 @@ const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL06007
 /** The network as the Worker's fetcher reaches it: the runtime's `fetch`, which the line and the Worker share in this isolate. */
 function network(answer: (url: string) => Response) {
   const asked: string[] = [];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
     const url = input instanceof Request ? input.url : String(input);
     asked.push(url);
-    return answer(url);
+    return Promise.try(answer, url);
   });
   return asked;
 }
@@ -62,7 +62,7 @@ async function deezerGateClosed(asked: string[]): Promise<boolean> {
 async function deezerGateOpen(asked: string[]): Promise<void> {
   for (let tries = 0; tries < 30; tries++) {
     if (!(await deezerGateClosed(asked))) return;
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await scheduler.wait(100);
   }
   throw new Error("the Deezer gate never opened");
 }

@@ -14,13 +14,13 @@ function binding(answer: () => Promise<RateLimitOutcome>): { binding: RateLimit;
 
 describe("a visitor's limit", () => {
   it("counts each visitor by their IP address", async () => {
-    const { binding: counted, keys } = binding(async () => ({ success: false }));
+    const { binding: counted, keys } = binding(() => Promise.resolve({ success: false }));
     expect(await visitorAllowed(counted, from("203.0.113.7"))).toBe(false);
     expect(keys).toEqual(["203.0.113.7"]);
   });
 
   it("lets a request through that Cloudflare didn't serve, without counting it", async () => {
-    const { binding: counted, keys } = binding(async () => ({ success: false }));
+    const { binding: counted, keys } = binding(() => Promise.resolve({ success: false }));
     expect(await visitorAllowed(counted, from())).toBe(true);
     expect(keys).toEqual([]);
   });

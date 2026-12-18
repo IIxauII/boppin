@@ -43,7 +43,11 @@ const boxes = (page: Page) =>
 const watchOutsideApple = (page: Page) =>
   page.evaluate(async (button) => {
     // The record's script draws its dust once more in the page's first frame, which is not a change to record.
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
+    });
     window.changedOutsideApple = [];
     new MutationObserver((records) => {
       for (const record of records) {
@@ -89,7 +93,11 @@ const letAppleFadeEnd = (page: Page) =>
 
 test("the look finds Apple Music's link while the page is open", async ({ openBopPage, site }) => {
   const { wire, APPLE_LINK } = site;
-  const { page, problems, seen, live } = await openBopPage({ socket: (ws) => ws.send(wire.snapshot()) });
+  const { page, problems, seen, live } = await openBopPage({
+    socket: (ws) => {
+      ws.send(wire.snapshot());
+    },
+  });
   const ws = await live;
   await watchOutsideApple(page);
   await holdAppleFadeHalfway(page);
@@ -132,7 +140,7 @@ test("the look finds Apple Music's link while the page is open", async ({ openBo
   await test.step("on done the page closes its socket", async () => {
     await expect.poll(() => seen.closedByPage).toBe(true);
   });
-  await test.step("one socket, no fetch, no errors", async () => {
+  await test.step("one socket, no fetch, no errors", () => {
     expect
       .soft({ sockets: seen.sockets, linkFetches: seen.linkFetches, problems })
       .toEqual({ sockets: 1, linkFetches: 0, problems: [] });
@@ -271,7 +279,11 @@ test("with reduced motion it changes without the fade", async ({ openBopPage, si
 });
 
 test("a link already in the snapshot turns its button real", async ({ openBopPage, site }) => {
-  const { page } = await openBopPage({ socket: (ws) => ws.send(site.wire.snapshot([site.APPLE_LINK])) });
+  const { page } = await openBopPage({
+    socket: (ws) => {
+      ws.send(site.wire.snapshot([site.APPLE_LINK]));
+    },
+  });
   await appleTurnsReal(page);
   expect((await appleState(page)).href).toBe(site.APPLE_LINK.url);
 });
@@ -279,7 +291,9 @@ test("a link already in the snapshot turns its button real", async ({ openBopPag
 test("the page stops listening about 35 s after it loaded", async ({ openBopPage, site }) => {
   const { page, seen, live } = await openBopPage({
     beforeLoad: installClock,
-    socket: (ws) => ws.send(site.wire.snapshot()),
+    socket: (ws) => {
+      ws.send(site.wire.snapshot());
+    },
   });
   await live;
   await stopClock(page);
@@ -355,7 +369,14 @@ for (const [backAt, then] of [
 
 // ../libs/bop/cases/live-links.json and auto-open.json: a link that reached the page before it stopped listening is kept.
 const ENDINGS: [string, (page: Page, ws: WebSocketRoute, done: string) => Promise<unknown>, number][] = [
-  ["the look's done", async (_, ws, done) => ws.send(done), RULES.autoOpenWithin - 5_000],
+  [
+    "the look's done",
+    (_, ws, done) => {
+      ws.send(done);
+      return Promise.resolve();
+    },
+    RULES.autoOpenWithin - 5_000,
+  ],
   ["the socket's close", (_, ws) => ws.close({ code: 1001 }), RULES.autoOpenWithin - 5_000],
   [
     `${RULES.liveLinksFor / 1000} s`,
@@ -465,7 +486,9 @@ test("a found link swaps in for every Catalog music app with a link host", async
   const { wire, EVERY_MUSIC_APP_FOUND } = site;
   const { page, problems } = await openBopPage({
     everyMusicAppASearch: true,
-    socket: (ws) => ws.send(wire.found(EVERY_MUSIC_APP_FOUND)),
+    socket: (ws) => {
+      ws.send(wire.found(EVERY_MUSIC_APP_FOUND));
+    },
   });
   expect(EVERY_MUSIC_APP_FOUND.length).toBeGreaterThan(0);
   const hrefs = () =>

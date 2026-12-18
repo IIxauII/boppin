@@ -86,14 +86,13 @@ describe("the real-link scheduler", () => {
   });
 
   it("starts a finder that needs an ISRC at once when the details already carry one", async () => {
-    let release = () => {};
-    const slow = new Promise<Partial<LinksFound>>((resolve) => (release = () => resolve({})));
-    const step = steps({ deezer: () => slow });
+    const slow = Promise.withResolvers<Partial<LinksFound>>();
+    const step = steps({ deezer: () => slow.promise });
     const known = { ...SOURCE, isrc: "GBARL0600786" };
     const done = findRealLinks(known, ["deezer", "tidal"], step.findLinks, [finder("deezer", ["deezer"]), needsIsrc]);
     await Promise.resolve();
     expect(step.asked.map((ask) => ask.finder)).toEqual(["deezer", "byIsrc"]);
-    release();
+    slow.resolve({});
     await done;
   });
 
@@ -105,20 +104,17 @@ describe("the real-link scheduler", () => {
   });
 
   it("merges details in the finder list's order, whichever answer arrives first", async () => {
-    let releaseFirst = () => {};
-    const first = new Promise<Partial<LinksFound>>(
-      (resolve) => (releaseFirst = () => resolve({ details: { album: "First's album" } })),
-    );
+    const first = Promise.withResolvers<Partial<LinksFound>>();
     const step = steps({
-      first: () => first,
+      first: () => first.promise,
       second: { details: { album: "Second's album", artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg" } },
     });
     const done = findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, [
       finder("first", ["deezer"]),
       finder("second", ["apple"]),
     ]);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    releaseFirst();
+    await scheduler.wait(0);
+    first.resolve({ details: { album: "First's album" } });
     expect((await done).details).toEqual({
       album: "First's album",
       artworkUrl: "https://e-cdns-images.dzcdn.net/x.jpg",
@@ -166,25 +162,25 @@ describe("the real-link scheduler", () => {
   });
 
   it("hands on each music app's link as soon as every finder covering that music app has answered", async () => {
-    let appleAnswers: () => void = () => {};
-    const appleAnswered = new Promise<void>((resolve) => (appleAnswers = resolve));
+    const appleAnswer = Promise.withResolvers<Partial<LinksFound>>();
     const handed: string[][] = [];
     const step = steps({
       deezer: { links: [deezer("1", "fuzzy")] },
-      apple: async () => (await appleAnswered, { links: [apple("1")] }),
+      apple: () => appleAnswer.promise,
     });
     const pending = findRealLinks(
       SOURCE,
       ["deezer", "apple"],
       step.findLinks,
       [finder("deezer", ["deezer"]), finder("apple", ["apple"])],
-      async (links) => {
+      (links) => {
         handed.push(links.map((found) => found.musicApp));
+        return Promise.resolve();
       },
     );
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await scheduler.wait(0);
     expect(handed).toEqual([["deezer"]]);
-    appleAnswers();
+    appleAnswer.resolve({ links: [apple("1")] });
     await pending;
     expect(handed).toEqual([["deezer"], ["apple"]]);
   });
@@ -192,13 +188,16 @@ describe("the real-link scheduler", () => {
   it("holds a music app's link until its other finder answers, then hands on the stronger one", async () => {
     const handed: MusicAppLink[][] = [];
     const strong = { ...apple("2"), match: "isrc" as const };
-    const step = steps({ first: { links: [apple("1")] }, second: async () => ({ links: [strong] }) });
+    const step = steps({ first: { links: [apple("1")] }, second: () => Promise.resolve({ links: [strong] }) });
     await findRealLinks(
       SOURCE,
       ["apple"],
       step.findLinks,
       [finder("first", ["apple"]), finder("second", ["apple"])],
-      async (links) => void handed.push(links),
+      (links) => {
+        handed.push(links);
+        return Promise.resolve();
+      },
     );
     expect(handed).toEqual([[strong]]);
   });

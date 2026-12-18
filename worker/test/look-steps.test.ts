@@ -129,7 +129,12 @@ function musicAppOverBinding(cut: (inProcess: Steps) => Partial<Steps>) {
         steps: (inProcess) => bindingSteps({ ...inProcess, ...cut(inProcess) }, log),
       }),
     suggestFor: () =>
-      songSuggest({ fetcher: fake.fetch, throttled: async () => false, allowed: async () => true, log }),
+      songSuggest({
+        fetcher: fake.fetch,
+        throttled: () => Promise.resolve(false),
+        allowed: () => Promise.resolve(true),
+        log,
+      }),
   });
   const contexts: ExecutionContext[] = [];
   const fetch: Fetch = (request) => {
@@ -194,7 +199,7 @@ async function onceAppleIsIn(location: string): Promise<Record<string, string>> 
   for (let tries = 0; tries < 50; tries++) {
     const shown = await bopPage(throughWorker, location);
     if (shown.apple === "real") return shown;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await scheduler.wait(50);
   }
   return bopPage(throughWorker, location);
 }

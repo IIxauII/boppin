@@ -5,7 +5,7 @@ import { FINDERS } from "../src/real-links";
 import { switchedOn } from "../src/secrets";
 import type { Bop, LiveMessage, MusicAppLink } from "@boppin/bop";
 import type { TrackMeta } from "../src/types";
-import { resetBops, storedMatches, testBopStore, testStart } from "./bops";
+import { resetBops, socketClosed, storedMatches, testBopStore, testStart } from "./bops";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, linesDrained } from "./lines";
 import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld } from "./musicbrainz";
@@ -73,7 +73,7 @@ async function connect(id: string): Promise<{ messages: LiveMessage[]; closed: P
   );
   const socket = response.webSocket!;
   const messages: LiveMessage[] = [];
-  const closed = new Promise<void>((resolve) => socket.addEventListener("close", () => resolve()));
+  const closed = socketClosed(socket);
   socket.addEventListener("message", (event) => void messages.push(JSON.parse(event.data as string) as LiveMessage));
   socket.accept();
   return { messages, closed };
@@ -209,8 +209,8 @@ describe("a bop page open while queued finders are asked", () => {
     const musicBrainz = musicBrainzHeld({ [RICK.isrc!]: TIDAL_ONLY });
     const bop = await looked();
     const page = await connect(bop.recording.id);
-    while (slow.asked.length === 0) await new Promise((resolve) => setTimeout(resolve, 10));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    while (slow.asked.length === 0) await scheduler.wait(10);
+    await scheduler.wait(50);
     expect(page.messages.at(-1)).toEqual<LiveMessage>({
       type: "link",
       links: [{ musicApp: "youtube", url: SEARCHED.url }],

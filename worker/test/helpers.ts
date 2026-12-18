@@ -145,13 +145,14 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
   const calls: string[] = [];
   return {
     calls,
-    fetch: async (url) => {
-      calls.push(url);
-      const prefix = prefixes.find((candidate) => url.startsWith(candidate));
-      if (prefix === undefined) throw new Error(`unexpected request in test: ${url}`);
-      const route = routes[prefix] as Recorded | (() => Recorded);
-      return recordedResponse(typeof route === "function" ? route() : route);
-    },
+    fetch: (url) =>
+      Promise.try(() => {
+        calls.push(url);
+        const prefix = prefixes.find((candidate) => url.startsWith(candidate));
+        if (prefix === undefined) throw new Error(`unexpected request in test: ${url}`);
+        const route = routes[prefix] as Recorded | (() => Recorded);
+        return recordedResponse(typeof route === "function" ? route() : route);
+      }),
   };
 }
 
@@ -180,13 +181,12 @@ export function held(
   routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
 ): FakeFetcher & { release: () => void } {
   const fake = recordedFetcher(routes);
-  let release: () => void = () => {};
-  const waiting = new Promise<void>((resolve) => (release = resolve));
+  const waiting = Promise.withResolvers<void>();
   const fetch: Fetcher = async (url, init) => {
-    if (url.startsWith(prefix)) await waiting;
+    if (url.startsWith(prefix)) await waiting.promise;
     return fake.fetch(url, init);
   };
-  return { fetch, calls: fake.calls, release };
+  return { fetch, calls: fake.calls, release: waiting.resolve };
 }
 
 /** Apple is asked only by a paste's look, which keeps running while it is held. */

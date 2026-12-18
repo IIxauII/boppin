@@ -6,6 +6,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import {
@@ -138,11 +139,16 @@ export const raiseKeyboard = (
   page: Page,
   { height, scrolls, pans = 0 }: { height: number; scrolls: number; pans?: number } = KEYBOARD,
 ) =>
-  page.evaluate(({ height, scrolls, pans }) => window.keyboardStandIn.raise(height, Math.min(scrolls, height), pans), {
-    height,
-    scrolls,
-    pans,
-  });
+  page.evaluate(
+    ({ height, scrolls, pans }) => {
+      window.keyboardStandIn.raise(height, Math.min(scrolls, height), pans);
+    },
+    {
+      height,
+      scrolls,
+      pans,
+    },
+  );
 /** The keyboard goes as the box loses its focus. */
 export const lowerKeyboard = (page: Page) =>
   page.evaluate(() => {
@@ -420,7 +426,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
           await route.fulfill({ status: 200, contentType: "application/json", body: site.wire.links(links) });
         });
         let opened!: (ws: WebSocketRoute) => void;
-        const live = new Promise<WebSocketRoute>((resolve) => (opened = resolve));
+        const live = new Promise<WebSocketRoute>((resolve) => {
+          opened = resolve;
+        });
         if (socket !== null) {
           await page.routeWebSocket(site.LIVE, (ws) => {
             seen.sockets++;
@@ -480,7 +488,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
         };
         const server = createServer((request, response) => void serve(request, response));
         servers.push(server);
-        await new Promise<void>((resolve) => server.listen(0, "localhost", resolve));
+        await new Promise<void>((resolve) => {
+          server.listen(0, "localhost", resolve);
+        });
         const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
 
         const context = await newContext({ javaScriptEnabled: script, viewport, colorScheme, ...reader });
@@ -506,7 +516,14 @@ export const test = base.extend<Fixtures, { site: Site }>({
         return { page, context, origin, savedMusicApp: saved };
       },
     );
-    await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+    await Promise.all(
+      servers.map(
+        (server) =>
+          new Promise((resolve) => {
+            server.close(resolve);
+          }),
+      ),
+    );
   },
 
   openLanding: async ({ newContext, site }, use) => {
@@ -560,7 +577,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
           await route.fulfill(await site.render(url, cookie, true, null));
         });
         let opened!: (ws: WebSocketRoute) => void;
-        const live = new Promise<WebSocketRoute>((resolve) => (opened = resolve));
+        const live = new Promise<WebSocketRoute>((resolve) => {
+          opened = resolve;
+        });
         if (socket !== null) {
           await page.routeWebSocket(site.LIVE, (ws) => {
             socket(ws);
@@ -600,7 +619,7 @@ export const test = base.extend<Fixtures, { site: Site }>({
           const words = new URLSearchParams(route.request().postData() ?? "").get("q");
           suggests.push(words);
           const { rows, delay } = suggest(words ?? "");
-          await (typeof delay === "number" ? new Promise((resolve) => setTimeout(resolve, delay)) : delay);
+          await (typeof delay === "number" ? wait(delay) : delay);
           // The page may have aborted the call meanwhile.
           await route.fulfill(await site.renderSuggestions(words ?? "", rows)).catch(() => {});
         });
@@ -615,7 +634,9 @@ export const test = base.extend<Fixtures, { site: Site }>({
 /** An answer the check holds back: it goes out once `release()` is called. */
 export function held() {
   let release!: () => void;
-  const until = new Promise<void>((resolve) => (release = resolve));
+  const until = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   return { until, release };
 }
 

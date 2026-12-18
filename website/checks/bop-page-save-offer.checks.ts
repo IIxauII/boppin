@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, type Site } from "./pages";
+import { expect, held, test, type Site } from "./pages";
 
 async function answerChange(page: Page, site: Site): Promise<string[]> {
   const asked: string[] = [];
@@ -55,10 +55,9 @@ test("Yes drops the page's note that it asked while that is still on its way, so
   openBopPage,
 }) => {
   const { page } = await openBopPage({ looking: false });
-  let release!: () => void;
-  const held = new Promise<void>((resolve) => (release = resolve));
+  const answer = held();
   await page.route("https://boppin.test/change*", async (route) => {
-    await held;
+    await answer.until;
     await route.fulfill({ status: 204 }).catch(() => {});
   });
   const dropped: string[] = [];
@@ -67,10 +66,14 @@ test("Yes drops the page's note that it asked while that is still on its way, so
   await page.click('a.music-app[data-music-app="spotify"]');
   await asks;
   // Yes stays on the page here, so only the page itself can have dropped the request.
-  await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
+  await page.evaluate(() => {
+    document.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+  });
   await page.click("[data-save-offer-yes]");
   await expect.poll(() => dropped).toEqual(["?asked=1"]);
-  release();
+  answer.release();
 });
 
 test("with a music app saved, a click on any music app's button offers nothing", async ({ openBopPage }) => {

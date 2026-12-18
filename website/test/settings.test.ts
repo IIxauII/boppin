@@ -41,7 +41,7 @@ const NONE_SHOWN: readonly StoreListing[] = STORE_LISTINGS.map(({ name, phone, u
 }));
 const TWO_PUBLIC: readonly StoreListing[] = STORE_LISTINGS.map((listing) => ({ ...listing, public: true }));
 
-async function markdown(userAgent: string | null, listings: readonly StoreListing[], language = "en"): Promise<string> {
+function markdown(userAgent: string | null, listings: readonly StoreListing[], language = "en"): Promise<string> {
   const headers = new Headers({ Accept: "text/markdown", "Accept-Language": language });
   if (userAgent !== null) headers.set("User-Agent", userAgent);
   const request = new Request(`${ORIGIN}/settings`, { headers });

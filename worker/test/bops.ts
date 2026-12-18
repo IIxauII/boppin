@@ -55,11 +55,11 @@ export async function storedMatches(id: string): Promise<Record<string, string>>
   return Object.fromEntries((stored?.links ?? []).map((link) => [link.musicApp, link.match]));
 }
 
-export async function storedSize(id: string): Promise<number> {
+export function storedSize(id: string): Promise<number> {
   return runInDurableObject(env.BOPS.getByName(id), (_, state) => state.storage.sql.databaseSize);
 }
 
-export async function storedTables(id: string): Promise<string[]> {
+export function storedTables(id: string): Promise<string[]> {
   return runInDurableObject(env.BOPS.getByName(id), (_, state) =>
     state.storage.sql
       .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -84,9 +84,18 @@ export async function looksEnded(timeoutMs = 5_000): Promise<void> {
       ),
     );
     if (!running.includes(true) && !(await linesWaiting())) return;
-    await new Promise((resolve) => setTimeout(resolve, 25));
+    await scheduler.wait(25);
   }
   throw new Error("a look never ended");
+}
+
+/** Once the bop's object has closed a page's or a boppin app's socket. */
+export function socketClosed(socket: WebSocket): Promise<void> {
+  return new Promise((resolve) => {
+    socket.addEventListener("close", () => {
+      resolve();
+    });
+  });
 }
 
 /** Also empties the lines, which answer into the bops, and starts the test's time (`testStart`). */

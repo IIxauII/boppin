@@ -68,11 +68,11 @@ describe("lookups: every method returns data, never throws", () => {
   it("counts an Apple page read elsewhere on the lookup's behalf", async () => {
     const asked: string[] = [];
     const applePages: ApplePages = {
-      search: async () => [],
-      song: async (id, storefront) => (
-        asked.push(`song ${storefront} ${id}`),
-        parseSongPage(songPageHtml, id, storefront)
-      ),
+      search: () => Promise.resolve([]),
+      song: (id, storefront) => {
+        asked.push(`song ${storefront} ${id}`);
+        return Promise.resolve(parseSongPage(songPageHtml, id, storefront));
+      },
     };
     const { lookups: l, fake } = lookups(
       { "https://itunes.apple.com/": { status: 429, headers: { "Retry-After": "30" } } },

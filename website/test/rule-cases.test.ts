@@ -94,9 +94,9 @@ function eachCase<Case>(
     it("has cases", () => {
       expect(cases.length).toBeGreaterThan(0);
     });
-    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, one) =>
-      check(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "builds")) as Case),
-    );
+    it.each(cases.map((one) => [says(one), one] as const))("%s", (_, one) => {
+      check(Object.fromEntries(Object.entries(one).filter(([key]) => key !== "builds")) as Case);
+    });
   });
 }
 
@@ -104,14 +104,18 @@ eachCase(
   "the song search's letters (song-search-letters.json)",
   songSearchLetters as Rule<{ text: string; asks: string | null }>,
   ({ text, asks }) => `${quoted(text)} → ${asks === null ? "no songs asked for" : `songs asked for ${quoted(asks)}`}`,
-  ({ text, asks }) => expect(PASTE_BOX_RULES.songsAskedFor(text)).toBe(asks),
+  ({ text, asks }) => {
+    expect(PASTE_BOX_RULES.songsAskedFor(text)).toBe(asks);
+  },
 );
 
 eachCase(
   "a link's row (link-row.json)",
   linkRow as Rule<{ text: string; arrived: Arrived; then: OnArrival }>,
   ({ text, arrived, then }) => `${quoted(text)} ${arrived} → ${then}`,
-  ({ text, arrived, then }) => expect(PASTE_BOX_RULES.onArrival(text, arrived)).toBe(then),
+  ({ text, arrived, then }) => {
+    expect(PASTE_BOX_RULES.onArrival(text, arrived)).toBe(then);
+  },
 );
 
 const list = (ids: readonly string[]): string => `[${ids.join(", ")}]`;
@@ -127,8 +131,9 @@ eachCase(
   }>,
   ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
     `Saved music app ${savedMusicApp ?? "none"}, Worker order ${list(workerOrder)}, shown ${shown} → shows ${list(shows)}, More apps ${list(moreApps)}`,
-  ({ savedMusicApp, workerOrder, shown, shows, moreApps }) =>
-    expect(musicAppsToShow(workerOrder, savedMusicApp, shown)).toEqual({ shows, moreApps }),
+  ({ savedMusicApp, workerOrder, shown, shows, moreApps }) => {
+    expect(musicAppsToShow(workerOrder, savedMusicApp, shown)).toEqual({ shows, moreApps });
+  },
 );
 
 type Away = { leftAtS: number; backAtS: number } | null;
@@ -175,7 +180,9 @@ eachCase(
   "the refusal sentences (refusal-sentences.json)",
   refusalSentences as Rule<{ code: string; on: string; en: string; de: string }>,
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
-  ({ code, en, de }) => expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de }),
+  ({ code, en, de }) => {
+    expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
+  },
 );
 
 const BOP_WITH_DEEZERS_REAL_LINK: Bop = { recording: RECORDING, links: [DEEZERS_REAL_LINK] };
@@ -441,7 +448,9 @@ eachCase(
   "the song in one line (song-line.json)",
   songLine as Rule<{ title: string; artist: string; line: string }>,
   ({ title, artist, line }) => `${quoted(title)} by ${quoted(artist)} → ${quoted(line)}`,
-  ({ title, artist, line }) => expect(writeSongLine(title, artist)).toBe(line),
+  ({ title, artist, line }) => {
+    expect(writeSongLine(title, artist)).toBe(line);
+  },
 );
 
 /** A page as a browser asks for it, with the Saved music app's cookie it keeps. */

@@ -47,7 +47,7 @@ const FULL_BOP: Bop = {
 };
 
 function store(looking = false, bop: Bop = BOP) {
-  return { open: async (id: string) => (id === ID ? { bop, looking } : null) };
+  return { open: (id: string) => Promise.resolve(id === ID ? { bop, looking } : null) };
 }
 
 type Visit = RequestInit & { query?: string; country?: string | null | undefined };
@@ -291,7 +291,10 @@ describe("bopPageRoute: GET /s/<id>", () => {
 describe("liveRoute: GET /s/<id>/live", () => {
   it("hands a well-formed id's socket to the bop's object, and refuses any other", async () => {
     const asked: string[] = [];
-    const connect = async (id: string) => (asked.push(id), new Response(null, { status: 204 }));
+    const connect = (id: string) => {
+      asked.push(id);
+      return Promise.resolve(new Response(null, { status: 204 }));
+    };
     const request = new Request(`${ORIGIN}/s/x/live`, { headers: { Upgrade: "websocket" } });
     expect((await liveRoute(request, "nope", connect)).status).toBe(404);
     expect((await liveRoute(request, ID, connect)).status).toBe(204);
@@ -301,14 +304,14 @@ describe("liveRoute: GET /s/<id>/live", () => {
 
 describe("linksRoute: GET /s/<id>/links", () => {
   it("gives the bop's real links, not its search links", async () => {
-    const response = await linksRoute(ID, async (id) => (id === ID ? BOP : null));
+    const response = await linksRoute(ID, (id) => Promise.resolve(id === ID ? BOP : null));
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_TRACK }] });
   });
 
   it("answers 404 for an unknown or malformed id", async () => {
-    const find = async () => null;
+    const find = () => Promise.resolve(null);
     expect((await linksRoute("AAAAAAAA", find)).status).toBe(404);
-    expect((await linksRoute("nope", async () => BOP)).status).toBe(404);
+    expect((await linksRoute("nope", () => Promise.resolve(BOP))).status).toBe(404);
   });
 });

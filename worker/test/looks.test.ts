@@ -1402,9 +1402,7 @@ describe("a paste that can't be converted", () => {
 
   it("reports a network failure of the source as a music app failure, not a message for the user", async () => {
     const { logged, paste } = setup(HEALTHY, {
-      fetcher: async () => {
-        throw new TypeError("network down");
-      },
+      fetcher: () => Promise.reject(new TypeError("network down")),
     });
     const error = await failureOf(paste(DEEZER_LINK));
     expect(error).not.toBeInstanceOf(Refusal);

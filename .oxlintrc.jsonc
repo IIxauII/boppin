@@ -42,12 +42,6 @@
     "typescript/no-unsafe-type-assertion": "off",
     // From outside the three categories; to go on everywhere but in the tests and page checks.
     "typescript/no-non-null-assertion": "off",
-    // #441
-    "eslint/no-promise-executor-return": "off",
-    "eslint/require-await": "off",
-    "typescript/no-confusing-void-expression": "off",
-    "typescript/require-await": "off",
-    "typescript/strict-void-return": "off",
     // #443
     "eslint/no-shadow": "off",
     "unicorn/consistent-function-scoping": "off",

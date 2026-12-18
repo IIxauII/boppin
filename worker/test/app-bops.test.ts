@@ -299,13 +299,13 @@ describe("GET /api/v1/bops/<id>", () => {
     await settled();
     await linesDrained();
     clock += 25 * 60 * 60 * 1000;
-    let release: () => void = () => {};
-    appleAnswers = new Promise((resolve) => (release = resolve));
+    const apple = Promise.withResolvers<void>();
+    appleAnswers = apple.promise;
     const asked = fake.calls.length;
 
     expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
     expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
-    release();
+    apple.resolve();
     await settled();
     expect(fake.calls.slice(asked)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
   });

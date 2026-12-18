@@ -63,7 +63,7 @@ export function musicBrainzSearchAnswers(next: SearchAnswer): void {
 export function musicBrainzHeld(answers: Record<string, Recorded>): { release(): void } {
   const line = { held: true };
   musicBrainzAnswers(async (isrc) => {
-    while (line.held) await new Promise((resolve) => setTimeout(resolve, 10));
+    while (line.held) await scheduler.wait(10);
     return answers[isrc] ?? NOT_FOUND(isrc);
   });
   return { release: () => void (line.held = false) };

@@ -24,17 +24,18 @@ function answering(answer: () => Response | Promise<Response>): {
   const requests: Array<{ url: string; init: RequestInit | undefined }> = [];
   return {
     requests,
-    fetch: async (url, init) => {
+    fetch: (url, init) => {
       requests.push({ url, init });
-      return answer();
+      return Promise.try(answer);
     },
   };
 }
 
 function rejecting(value: unknown): Fetcher {
-  return async () => {
-    throw value;
-  };
+  return () =>
+    Promise.try(() => {
+      throw value;
+    });
 }
 
 describe("ask: one request to a music app", () => {
@@ -208,7 +209,11 @@ describe("ask: one request to a music app", () => {
   });
 
   it("still calls a refusal refused when its body can't be read", async () => {
-    const broken = new ReadableStream({ pull: (controller) => controller.error(new TypeError("connection reset")) });
+    const broken = new ReadableStream({
+      pull: (controller) => {
+        controller.error(new TypeError("connection reset"));
+      },
+    });
     const answer = await ask(answering(() => new Response(broken, { status: 403 })).fetch, TARGET, {
       ...JSON_READ,
       refuses: [403],
