@@ -11,7 +11,7 @@ data class Suggestion(
     val artist: String,
     /** Only when another Suggestion has the same title and artist, to tell the two apart. */
     val album: String?,
-    val cover: String?,
+    val cover: String?
 )
 
 sealed interface SuggestionsOutcome {
@@ -34,20 +34,23 @@ internal fun suggestionsOutcome(body: String): SuggestionsOutcome {
     val songs = (answer["songs"] as? JsonArray)?.let(::suggestions)
     return when {
         kind == null || songs == null -> SuggestionsOutcome.Refused(refusalIn(answer) ?: Refusal.notBoppinsAnswer)
+
         kind == "link" -> SuggestionsOutcome.Link
+
         kind == "isrc" -> SuggestionsOutcome.Isrc
+
         // `words`, or a kind a newer Worker adds: its songs, if it has any.
         else -> SuggestionsOutcome.Songs(songs)
     }
 }
 
-private fun suggestions(json: JsonArray): List<Suggestion>? = json.map { (it as? JsonObject)?.let(::suggestion) ?: return null }
+private fun suggestions(json: JsonArray): List<Suggestion>? =
+    json.map { (it as? JsonObject)?.let(::suggestion) ?: return null }
 
-private fun suggestion(json: JsonObject): Suggestion? =
-    Suggestion(
-        link = json.text("link") ?: return null,
-        title = json.text("title") ?: return null,
-        artist = json.text("artist") ?: return null,
-        album = (json.nullableText("album") ?: return null).text,
-        cover = (json.nullableText("cover") ?: return null).text,
-    )
+private fun suggestion(json: JsonObject): Suggestion? = Suggestion(
+    link = json.text("link") ?: return null,
+    title = json.text("title") ?: return null,
+    artist = json.text("artist") ?: return null,
+    album = (json.nullableText("album") ?: return null).text,
+    cover = (json.nullableText("cover") ?: return null).text
+)

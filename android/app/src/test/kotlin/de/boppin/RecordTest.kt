@@ -46,7 +46,8 @@ class RecordTest {
     fun atRestTheRecordTurnsTwiceAMinute() = assertEquals(12.0, degreesASecond(waiting = false, tapped = false), 0.5)
 
     @Test
-    fun afterATapTheRecordTurnsSixteenTimesAMinute() = assertEquals(96.0, degreesASecond(waiting = false, tapped = true), 0.5)
+    fun afterATapTheRecordTurnsSixteenTimesAMinute() =
+        assertEquals(96.0, degreesASecond(waiting = false, tapped = true), 0.5)
 
     @Test
     fun whileItWaitsTheRecordTurnsTwentyFiveTimesAMinuteTappedOrNot() {

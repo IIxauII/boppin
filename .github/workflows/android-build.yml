@@ -104,9 +104,29 @@ jobs:
       - name: Build the boppin app and its UI tests
         run: ./gradlew assembleDebug assembleDebugAndroidTest
 
+  # A job of its own, so a file that isn't formatted hides no failing test. It needs no Android SDK and no Gradle.
+  format:
+    needs: affected
+    if: needs.affected.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install: false
+
+      # mise installs ktlint and its Java for the task. The log names each file that isn't formatted;
+      # `mise run //android:format` formats them.
+      - name: The Kotlin and Gradle files are formatted
+        run: mise run //android:check
+
   result:
     name: Android Build
-    needs: [affected, build]
+    needs: [affected, build, format]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -2,13 +2,13 @@ package de.boppin
 
 import android.content.res.Configuration
 import android.os.LocaleList
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.xmlpull.v1.XmlPullParser
-import java.util.Locale
 
 private const val ENGLISH = "Paste a link or search"
 private const val GERMAN = "Link einfügen oder suchen"

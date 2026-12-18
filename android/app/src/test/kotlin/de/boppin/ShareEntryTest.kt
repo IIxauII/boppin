@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import kotlin.math.roundToInt
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -41,10 +45,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.shadows.ShadowLog
-import kotlin.math.roundToInt
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
 
 /** The Share entry's wait runs on the paste's clock (`Wait`), and follows `../libs/paste/cases/the-wait.json`'s share cases. */
 @RunWith(RobolectricTestRunner::class)
@@ -53,10 +53,12 @@ class ShareEntryTest {
     val compose = createComposeRule()
 
     private val app = RuntimeEnvironment.getApplication()
-    private val ownEntries = listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
+    private val ownEntries =
+        listOf(ComponentName(app, ShareEntryActivity::class.java), ComponentName(app, OPEN_IN_BOPPIN))
 
     /** What a music app hands over: a line of its own with the song's link in it. */
-    private val shared = "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
+    private val shared =
+        "Never Gonna Give You Up by Rick Astley https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2c3"
 
     /** The Share entry's end, through the boppin app's own OkHttp reading the Worker's answer. */
     private fun share(answer: String = "bop/answers/saved/v1/bops/new-song.json"): ShareEntry.State =
@@ -67,7 +69,9 @@ class ShareEntryTest {
         try {
             val entry = ShareEntry(scope, api::makeBop, ownEntries)
             entry.share(shared)
-            return entry.state.first { it !is ShareEntry.State.Waiting }.also { (it as? ShareEntry.State.HandOver)?.secondShareSheet?.await() }
+            return entry.state.first {
+                it !is ShareEntry.State.Waiting
+            }.also { (it as? ShareEntry.State.HandOver)?.secondShareSheet?.await() }
         } finally {
             scope.cancel()
         }
@@ -77,19 +81,18 @@ class ShareEntryTest {
     private val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
     private val sent = mutableListOf<String>()
 
-    private fun TestScope.entry(): ShareEntry =
-        ShareEntry(
-            this,
-            makeBop = { text ->
-                sent += text
-                CompletableDeferred<PasteOutcome>().also { answers += it }.await()
-            },
-            ownEntries = ownEntries,
-            cover = {
-                delay(SharedCover.WAIT)
-                null
-            },
-        )
+    private fun TestScope.entry(): ShareEntry = ShareEntry(
+        this,
+        makeBop = { text ->
+            sent += text
+            CompletableDeferred<PasteOutcome>().also { answers += it }.await()
+        },
+        ownEntries = ownEntries,
+        cover = {
+            delay(SharedCover.WAIT)
+            null
+        }
+    )
 
     private fun TestScope.after(by: Duration) {
         advanceTimeBy(by)
@@ -111,7 +114,10 @@ class ShareEntryTest {
         assertEquals(shared, body.getValue("text").jsonPrimitive.content)
         assertFalse(request.url.toString().contains("made"))
 
-        val chooser = runBlocking { (state as? ShareEntry.State.HandOver ?: error("not handed over: $state")).secondShareSheet.await() }
+        val chooser =
+            runBlocking {
+                (state as? ShareEntry.State.HandOver ?: error("not handed over: $state")).secondShareSheet.await()
+            }
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)
         @Suppress("DEPRECATION")
         val send = checkNotNull(chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT))
@@ -125,6 +131,7 @@ class ShareEntryTest {
     @Test
     fun leavesTheShareEntryAndOpenInBoppinOutOfTheSecondShareSheet() {
         val chooser = runBlocking { (share() as ShareEntry.State.HandOver).secondShareSheet.await() }
+
         @Suppress("DEPRECATION")
         val excluded = checkNotNull(chooser.getParcelableArrayExtra(Intent.EXTRA_EXCLUDE_COMPONENTS))
         assertEquals(ownEntries.toSet(), excluded.toSet())
@@ -138,7 +145,8 @@ class ShareEntryTest {
 
     @Test
     fun anAnswerThatIsNotBoppinsJsonIsAMusicAppNotAnsweringThatCanBeTriedAgain() {
-        val challenge = Answers.response(403, "<!DOCTYPE html><title>Just a moment...</title>", contentType = "text/html")
+        val challenge =
+            Answers.response(403, "<!DOCTYPE html><title>Just a moment...</title>", contentType = "text/html")
         val state = Answers.serving(challenge) { api, _ -> sharedWith(api) }
         assertEquals(ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), state)
     }
@@ -152,7 +160,11 @@ class ShareEntryTest {
 
     @Test
     fun withoutTextTheShareEntryEndsAtOnce() {
-        val activity = Robolectric.buildActivity(ShareEntryActivity::class.java, Intent(Intent.ACTION_SEND).setType("text/plain")).setup().get()
+        val activity =
+            Robolectric
+                .buildActivity(ShareEntryActivity::class.java, Intent(Intent.ACTION_SEND).setType("text/plain"))
+                .setup()
+                .get()
         assertTrue(activity.isFinishing)
     }
 
@@ -166,126 +178,133 @@ class ShareEntryTest {
 
     /** The share cases of the longest text boppin takes: a share that is empty or too long ends without a card. */
     @Test
-    fun aShareFollowsTheLongestPasteRuleCases() =
-        runTest {
-            val cases = RuleCases.android("paste/cases/longest-paste.json").filter { it.getValue("via").jsonPrimitive.content == "share" }
-            assertTrue(cases.size >= 4)
-            for (case in cases) {
-                val text = RuleCases.padded(case)
-                val then = case.getValue("then").jsonPrimitive.content
-                assertEquals("${text.length} characters", then == "a wait", ShareEntry.takes(text))
-                if (then != "a wait") continue
-                sent.clear()
-                val entry = entry()
-                entry.share(text)
-                runCurrent()
-                assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
-                assertEquals(listOf(text), sent)
+    fun aShareFollowsTheLongestPasteRuleCases() = runTest {
+        val cases =
+            RuleCases.android("paste/cases/longest-paste.json").filter {
+                it.getValue("via").jsonPrimitive.content == "share"
             }
-        }
-
-    @Test
-    fun theWaitStartsTellingAScreenReaderBopping() =
-        runTest {
+        assertTrue(cases.size >= 4)
+        for (case in cases) {
+            val text = RuleCases.padded(case)
+            val then = case.getValue("then").jsonPrimitive.content
+            assertEquals("${text.length} characters", then == "a wait", ShareEntry.takes(text))
+            if (then != "a wait") continue
+            sent.clear()
             val entry = entry()
-            entry.share(shared)
+            entry.share(text)
             runCurrent()
             assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
-            assertEquals(R.string.pasteBoxBopping, (entry.state.value as ShareEntry.State.Waiting).says)
-            assertEquals(listOf(shared), sent)
+            assertEquals(listOf(text), sent)
         }
+    }
 
     @Test
-    fun twoSecondsInItTellsAScreenReaderAMusicAppIsTakingAWhile() =
-        runTest {
-            val entry = entry()
-            entry.share(shared)
-            after(1.9.seconds)
-            assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
-            after(100.milliseconds)
-            assertEquals(ShareEntry.State.Waiting(takingAWhile = true), entry.state.value)
-            assertEquals(R.string.takingAWhile, (entry.state.value as ShareEntry.State.Waiting).says)
-        }
+    fun theWaitStartsTellingAScreenReaderBopping() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        runCurrent()
+        assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
+        assertEquals(R.string.pasteBoxBopping, (entry.state.value as ShareEntry.State.Waiting).says)
+        assertEquals(listOf(shared), sent)
+    }
 
     @Test
-    fun tenSecondsInItGivesUpAsAMusicAppNotAnsweringWithTryAgain() =
-        runTest {
-            val entry = entry()
-            entry.share(shared)
-            after(Wait.GIVE_UP - 100.milliseconds)
-            assertEquals(ShareEntry.State.Waiting(takingAWhile = true), entry.state.value)
-            after(100.milliseconds)
-            assertEquals(ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), entry.state.value)
-            assertTrue(entry.canTryAgain)
-        }
+    fun twoSecondsInItTellsAScreenReaderAMusicAppIsTakingAWhile() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        after(1.9.seconds)
+        assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
+        after(100.milliseconds)
+        assertEquals(ShareEntry.State.Waiting(takingAWhile = true), entry.state.value)
+        assertEquals(R.string.takingAWhile, (entry.state.value as ShareEntry.State.Waiting).says)
+    }
 
     @Test
-    fun aBopAfterTheGiveUpIsDropped() =
-        runTest {
-            val entry = entry()
-            entry.share(shared)
-            after(Wait.GIVE_UP)
-            answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
-            after(5.seconds)
-            assertEquals(ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)), entry.state.value)
-        }
+    fun tenSecondsInItGivesUpAsAMusicAppNotAnsweringWithTryAgain() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        after(Wait.GIVE_UP - 100.milliseconds)
+        assertEquals(ShareEntry.State.Waiting(takingAWhile = true), entry.state.value)
+        after(100.milliseconds)
+        assertEquals(
+            ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)),
+            entry.state.value
+        )
+        assertTrue(entry.canTryAgain)
+    }
+
+    @Test
+    fun aBopAfterTheGiveUpIsDropped() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        after(Wait.GIVE_UP)
+        answers.single().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
+        after(5.seconds)
+        assertEquals(
+            ShareEntry.State.Refused(Refusal(code = "musicAppNotAnswering", canRetry = true)),
+            entry.state.value
+        )
+    }
 
     /** Every refusal the Worker saved for a paste: Try again only for a look that failed and a music app not answering. */
     @Test
-    fun tryAgainIsOfferedOnlyWhereItCanHelp() =
-        runTest {
-            val refusals = Answers.files("paste/answers/saved/v1/bops").associateWith(Answers::paste).filterValues { it is PasteOutcome.Refused }
-            assertTrue(refusals.size > 10)
-            for ((file, outcome) in refusals) {
-                val entry = entry()
-                entry.share(shared)
-                runCurrent()
-                answers.last().complete(outcome)
-                runCurrent()
-                assertEquals(file, file.substringAfterLast('/') in listOf("look-failed.json", "music-app-not-answering.json"), entry.canTryAgain)
+    fun tryAgainIsOfferedOnlyWhereItCanHelp() = runTest {
+        val refusals =
+            Answers.files("paste/answers/saved/v1/bops").associateWith(Answers::paste).filterValues {
+                it is PasteOutcome.Refused
             }
-        }
-
-    @Test
-    fun tryAgainWaitsAgainForWhatWasShared() =
-        runTest {
-            val entry = entry()
-            entry.share(shared)
-            after(1.seconds)
-            answers.single().complete(Answers.paste("paste/answers/saved/v1/bops/look-failed.json"))
-            runCurrent()
-            entry.tryAgain()
-            runCurrent()
-            assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
-            assertEquals(listOf(shared, shared), sent)
-            answers.last().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
-            runCurrent()
-            assertTrue(entry.state.value is ShareEntry.State.HandOver)
-        }
-
-    @Test
-    fun aRefusalTryingAgainCanNotHelpIsNotSentAgain() =
-        runTest {
+        assertTrue(refusals.size > 10)
+        for ((file, outcome) in refusals) {
             val entry = entry()
             entry.share(shared)
             runCurrent()
-            answers.single().complete(Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json"))
+            answers.last().complete(outcome)
             runCurrent()
-            entry.tryAgain()
-            runCurrent()
-            assertFalse(entry.canTryAgain)
-            assertEquals(listOf(shared), sent)
+            assertEquals(
+                file,
+                file.substringAfterLast('/') in listOf("look-failed.json", "music-app-not-answering.json"),
+                entry.canTryAgain
+            )
         }
+    }
 
     @Test
-    fun theActivityMadeAgainSharesNothingTwice() =
-        runTest {
-            val entry = entry()
-            entry.share(shared)
-            entry.share(shared)
-            runCurrent()
-            assertEquals(listOf(shared), sent)
-        }
+    fun tryAgainWaitsAgainForWhatWasShared() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        after(1.seconds)
+        answers.single().complete(Answers.paste("paste/answers/saved/v1/bops/look-failed.json"))
+        runCurrent()
+        entry.tryAgain()
+        runCurrent()
+        assertEquals(ShareEntry.State.Waiting(takingAWhile = false), entry.state.value)
+        assertEquals(listOf(shared, shared), sent)
+        answers.last().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
+        runCurrent()
+        assertTrue(entry.state.value is ShareEntry.State.HandOver)
+    }
+
+    @Test
+    fun aRefusalTryingAgainCanNotHelpIsNotSentAgain() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        runCurrent()
+        answers.single().complete(Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json"))
+        runCurrent()
+        entry.tryAgain()
+        runCurrent()
+        assertFalse(entry.canTryAgain)
+        assertEquals(listOf(shared), sent)
+    }
+
+    @Test
+    fun theActivityMadeAgainSharesNothingTwice() = runTest {
+        val entry = entry()
+        entry.share(shared)
+        entry.share(shared)
+        runCurrent()
+        assertEquals(listOf(shared), sent)
+    }
 
     /**
      * The wait's rule cases for a share. The bop is the saved new song's, a refusal a Tidal link's, one that can be tried
@@ -294,7 +313,10 @@ class ShareEntryTest {
      */
     @Test
     fun theShareEntrysWaitFollowsTheWaitsShareCases() {
-        val cases = RuleCases.android("paste/cases/the-wait.json").filter { it.getValue("starts").jsonPrimitive.contentOrNull == "share" }
+        val cases =
+            RuleCases.android("paste/cases/the-wait.json").filter {
+                it.getValue("starts").jsonPrimitive.contentOrNull == "share"
+            }
         assertTrue(cases.size >= 8)
         var shown by mutableStateOf<ShareEntry.State>(ShareEntry.State.Waiting(takingAWhile = false))
         val turntable = Turntable()
@@ -316,68 +338,106 @@ class ShareEntryTest {
         }
     }
 
-    private fun followsTheShareCase(case: JsonObject, turnsPerMinute: (ShareEntry.State) -> Int?) =
-        runTest {
-            sent.clear()
-            answers.clear()
-            val then = case.getValue("then").jsonArray.map { it.jsonObject }
-            val atS = case.getValue("atS").jsonPrimitive.double
-            val entry = entry()
-            val told = mutableListOf<String>()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-                entry.state.collect { state ->
-                    when (state) {
-                        is ShareEntry.State.Waiting -> told += if (state.takingAWhile) "takingAWhile" else "pasteBoxBopping"
-                        is ShareEntry.State.Refused -> told += RuleCases.told(state.refusal)
-                        is ShareEntry.State.HandOver -> {}
-                    }
+    private fun followsTheShareCase(case: JsonObject, turnsPerMinute: (ShareEntry.State) -> Int?) = runTest {
+        sent.clear()
+        answers.clear()
+        val then = case.getValue("then").jsonArray.map { it.jsonObject }
+        val atS = case.getValue("atS").jsonPrimitive.double
+        val entry = entry()
+        val told = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            entry.state.collect { state ->
+                when (state) {
+                    is ShareEntry.State.Waiting ->
+                        told +=
+                            if (state.takingAWhile) "takingAWhile" else "pasteBoxBopping"
+
+                    is ShareEntry.State.Refused -> told += RuleCases.told(state.refusal)
+
+                    is ShareEntry.State.HandOver -> {}
                 }
             }
-            val start = currentTime
-            fun at(seconds: Double) {
-                advanceTimeBy(start + (seconds * 1000).toLong() - currentTime)
-                runCurrent()
-            }
-            entry.share(shared)
-            runCurrent()
-            for (event in then) {
-                at(event.getValue("atS").jsonPrimitive.double)
-                when (val comes = event.getValue("comes").jsonPrimitive.content) {
-                    "the bop" -> answers.last().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
-                    "a refusal" -> answers.last().complete(Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json"))
-                    "a refusal that can be tried again" -> answers.last().complete(Answers.paste("paste/answers/saved/v1/bops/look-failed.json"))
-                    "no answer" -> answers.last().complete(PasteOutcome.Refused(Refusal.noConnection))
-                    "Try again" -> entry.tryAgain()
-                    else -> error("no event $comes")
-                }
-                runCurrent()
-            }
-            at(atS)
-            val state = entry.state.value
-            val waiting = state is ShareEntry.State.Waiting
-            val actual =
-                JsonObject(
-                    mapOf(
-                        "is" to
-                            JsonPrimitive(
-                                when (state) {
-                                    is ShareEntry.State.Waiting -> "waiting"
-                                    is ShareEntry.State.Refused -> "refused"
-                                    is ShareEntry.State.HandOver -> "landed"
-                                },
-                            ),
-                        "box" to JsonNull,
-                        "ink" to JsonNull,
-                        "clearButton" to JsonNull,
-                        "pickedLabel" to JsonNull,
-                        "asksFor" to (if (waiting) JsonPrimitive(if (sent.last() == shared) "the share" else sent.last()) else JsonNull),
-                        "note" to ((state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(::JsonPrimitive) ?: JsonNull),
-                        "tryAgain" to JsonPrimitive(entry.canTryAgain),
-                        "told" to JsonArray(told.map(::JsonPrimitive)),
-                        "turnsPerMinute" to (turnsPerMinute(state)?.let(::JsonPrimitive) ?: JsonNull),
-                    ),
-                )
-            val expected = JsonObject(case - setOf("builds", "starts", "then", "atS"))
-            assertEquals("share${then.joinToString("") { ", ${it.getValue("comes").jsonPrimitive.content} at ${it["atS"]} s" }}, at $atS s", expected, actual)
         }
+        val start = currentTime
+
+        fun at(seconds: Double) {
+            advanceTimeBy(start + (seconds * 1000).toLong() - currentTime)
+            runCurrent()
+        }
+        entry.share(shared)
+        runCurrent()
+        for (event in then) {
+            at(event.getValue("atS").jsonPrimitive.double)
+            when (val comes = event.getValue("comes").jsonPrimitive.content) {
+                "the bop" -> answers.last().complete(Answers.paste("bop/answers/saved/v1/bops/new-song.json"))
+
+                "a refusal" -> answers.last().complete(
+                    Answers.paste("paste/answers/saved/v1/bops/not-a-source-music-app.json")
+                )
+
+                "a refusal that can be tried again" -> answers.last().complete(
+                    Answers.paste("paste/answers/saved/v1/bops/look-failed.json")
+                )
+
+                "no answer" -> answers.last().complete(PasteOutcome.Refused(Refusal.noConnection))
+
+                "Try again" -> entry.tryAgain()
+
+                else -> error("no event $comes")
+            }
+            runCurrent()
+        }
+        at(atS)
+        val state = entry.state.value
+        val waiting = state is ShareEntry.State.Waiting
+        val actual =
+            JsonObject(
+                mapOf(
+                    "is" to
+                        JsonPrimitive(
+                            when (state) {
+                                is ShareEntry.State.Waiting -> "waiting"
+                                is ShareEntry.State.Refused -> "refused"
+                                is ShareEntry.State.HandOver -> "landed"
+                            }
+                        ),
+                    "box" to JsonNull,
+                    "ink" to JsonNull,
+                    "clearButton" to JsonNull,
+                    "pickedLabel" to JsonNull,
+                    "asksFor" to
+                        (
+                            if (waiting) {
+                                JsonPrimitive(
+                                    if (sent.last() ==
+                                        shared
+                                    ) {
+                                        "the share"
+                                    } else {
+                                        sent.last()
+                                    }
+                                )
+                            } else {
+                                JsonNull
+                            }
+                            ),
+                    "note" to
+                        (
+                            (state as? ShareEntry.State.Refused)?.let { RuleCases.note(it.refusal) }?.let(
+                                ::JsonPrimitive
+                            )
+                                ?: JsonNull
+                            ),
+                    "tryAgain" to JsonPrimitive(entry.canTryAgain),
+                    "told" to JsonArray(told.map(::JsonPrimitive)),
+                    "turnsPerMinute" to (turnsPerMinute(state)?.let(::JsonPrimitive) ?: JsonNull)
+                )
+            )
+        val expected = JsonObject(case - setOf("builds", "starts", "then", "atS"))
+        assertEquals(
+            "share${then.joinToString("") { ", ${it.getValue("comes").jsonPrimitive.content} at ${it["atS"]} s" }}, at $atS s",
+            expected,
+            actual
+        )
+    }
 }

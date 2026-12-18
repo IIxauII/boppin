@@ -59,7 +59,10 @@ class ClaimedLinksTest {
     fun aClaimedLinkTappedInAChatAutoOpensTheSavedMusicAppsRealLink() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapTheLinkInAChat()
-        assertNotNull("Deezer didn't open its real link", device.wait(Until.findObject(By.text(MusicAppStandIn.OPENED + DEEZERS_REAL_LINK)), ANSWER_TIMEOUT_MILLIS))
+        assertNotNull(
+            "Deezer didn't open its real link",
+            device.wait(Until.findObject(By.text(MusicAppStandIn.OPENED + DEEZERS_REAL_LINK)), ANSWER_TIMEOUT_MILLIS)
+        )
     }
 
     /** boppin steps behind the chat as it Auto-opens, as iOS's way back to the chat leads there. */
@@ -67,7 +70,10 @@ class ClaimedLinksTest {
     fun backAfterAutoOpenShowsTheChatTheLinkWasTappedIn() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         tapTheLinkInAChat()
-        assertNotNull("Deezer didn't open", device.wait(Until.findObject(By.textStartsWith(MusicAppStandIn.OPENED)), ANSWER_TIMEOUT_MILLIS))
+        assertNotNull(
+            "Deezer didn't open",
+            device.wait(Until.findObject(By.textStartsWith(MusicAppStandIn.OPENED)), ANSWER_TIMEOUT_MILLIS)
+        )
         device.pressBack()
         assertNotNull("Back didn't lead to the chat", device.wait(Until.findObject(By.text(LINK)), 10_000))
         assertTrue("boppin shows after Back", device.wait(Until.gone(By.pkg(boppin)), 5_000) == true)
@@ -79,7 +85,13 @@ class ClaimedLinksTest {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)
         assertTrue(LINK, opensInBoppin(LINK))
         assertTrue("$LINK?utm=chat", opensInBoppin("$LINK?utm=chat"))
-        for (address in listOf("$LINK/live", "$LINK/links", "https://boppin.de/privacy")) assertEquals(address, false, opensInBoppin(address))
+        for (address in listOf("$LINK/live", "$LINK/links", "https://boppin.de/privacy")) {
+            assertEquals(
+                address,
+                false,
+                opensInBoppin(address)
+            )
+        }
     }
 
     /** Android 15 brought leaving a query out of a claim; before it the boppin app takes the address and shows the Bop page. */
@@ -96,7 +108,10 @@ class ClaimedLinksTest {
 
     private fun opensInBoppin(address: String): Boolean {
         val tap = Intent(Intent.ACTION_VIEW, Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE)
-        return instrumentation.targetContext.packageManager.queryIntentActivities(tap, PackageManager.MATCH_DEFAULT_ONLY).any { it.activityInfo.packageName == boppin }
+        return instrumentation.targetContext.packageManager.queryIntentActivities(
+            tap,
+            PackageManager.MATCH_DEFAULT_ONLY
+        ).any { it.activityInfo.packageName == boppin }
     }
 
     /** The Saved music app is Deezer, set before the boppin app starts, as Settings keeps it. */

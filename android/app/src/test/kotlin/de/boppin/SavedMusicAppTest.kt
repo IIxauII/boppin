@@ -73,8 +73,9 @@ class SavedMusicAppTest {
     }
 
     /** The list read as Settings and slide 2 read it; null where it can't be read. */
-    private fun SavedMusicApp.reads(list: MusicApps?) =
-        MusicAppsList(CoroutineScope(Dispatchers.Unconfined), this) { list?.let(MusicAppsOutcome::Listed) ?: MusicAppsOutcome.Refused(Refusal.noConnection) }.load()
+    private fun SavedMusicApp.reads(list: MusicApps?) = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), this) {
+        list?.let(MusicAppsOutcome::Listed) ?: MusicAppsOutcome.Refused(Refusal.noConnection)
+    }.load()
 
     /** Settings, Auto-open, Next time? and the Bop page all read `musicApp`, which is the one that counts. */
     @Test
@@ -82,7 +83,9 @@ class SavedMusicAppTest {
         val cases = RuleCases.android("catalog/cases/saved-music-app-listed.json")
         assertTrue(cases.size >= 13)
         for (case in cases) {
-            fun list(field: String) = (case.getValue(field) as? JsonArray)?.let { ids -> MusicApps(5, ids.map { MusicApp(it.jsonPrimitive.content, it.jsonPrimitive.content) }) }
+            fun list(field: String) = (case.getValue(field) as? JsonArray)?.let { ids ->
+                MusicApps(5, ids.map { MusicApp(it.jsonPrimitive.content, it.jsonPrimitive.content) })
+            }
             val counts = case.getValue("counts").jsonPrimitive.contentOrNull
             app.getSharedPreferences("saved-music-app", Context.MODE_PRIVATE).edit().clear().commit()
             val earlier = started()
@@ -141,8 +144,13 @@ class SavedMusicAppTest {
             assertEquals(2, server.requestCount)
             repeat(2) {
                 val request = server.takeRequest()
-                val everything = listOf(request.url.toString(), request.headers.toString(), request.body?.utf8().orEmpty()).joinToString("\n")
-                assertFalse("${request.method} ${request.url.encodedPath}", everything.lowercase().contains("audiomack"))
+                val everything =
+                    listOf(request.url.toString(), request.headers.toString(), request.body?.utf8().orEmpty())
+                        .joinToString("\n")
+                assertFalse(
+                    "${request.method} ${request.url.encodedPath}",
+                    everything.lowercase().contains("audiomack")
+                )
             }
         } finally {
             server.close()

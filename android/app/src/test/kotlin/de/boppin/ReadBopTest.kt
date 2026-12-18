@@ -1,12 +1,12 @@
 package de.boppin
 
+import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
 
 /** The read a Claimed link makes, `GET /api/v1/bops/<id>`, against the Worker's saved answers. */
 class ReadBopTest {
@@ -25,7 +25,10 @@ class ReadBopTest {
         assertFalse(looking)
         assertEquals("Never Gonna Give You Up", bop.title)
         assertEquals("https://boppin.de/s/Ab3dE9xZ", bop.shortLink)
-        assertEquals(MusicAppLink("deezer", "Deezer", "https://www.deezer.com/track/14408104", real = true), bop.musicApps.single { it.id == "deezer" })
+        assertEquals(
+            MusicAppLink("deezer", "Deezer", "https://www.deezer.com/track/14408104", real = true),
+            bop.musicApps.single { it.id == "deezer" }
+        )
     }
 
     @Test

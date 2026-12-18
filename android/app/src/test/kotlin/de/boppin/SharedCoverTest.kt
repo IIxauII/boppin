@@ -1,6 +1,9 @@
 package de.boppin
 
 import android.net.Uri
+import java.io.FileInputStream
+import java.io.FileNotFoundException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -14,9 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
-import java.io.FileInputStream
-import java.io.FileNotFoundException
-import java.util.concurrent.TimeUnit
 
 /** The cover a share sheet shows in its header, fetched within the wait and served from the boppin app's own address. */
 @RunWith(RobolectricTestRunner::class)
@@ -37,7 +37,8 @@ class SharedCoverTest {
         return runBlocking { SharedCover(app).of(bop.copy(cover = server.url("/cover").toString())) }
     }
 
-    private fun image(type: String = "image/jpeg") = MockResponse.Builder().code(200).addHeader("Content-Type", type).body(picture)
+    private fun image(type: String = "image/jpeg") =
+        MockResponse.Builder().code(200).addHeader("Content-Type", type).body(picture)
 
     @Test
     fun aCoverThatComesInTimeIsServedFromTheBoppinAppsOwnAddress() {

@@ -6,7 +6,17 @@ monorepo_root = true
 min_version = "2026.12.1"
 
 [monorepo]
-config_roots = ["worker", "website", "tools", "libs/catalog", "libs/look", "libs/bop", "libs/paste", "libs/texts"]
+config_roots = [
+  "worker",
+  "website",
+  "tools",
+  "libs/catalog",
+  "libs/look",
+  "libs/bop",
+  "libs/paste",
+  "libs/texts",
+  "android",
+]
 # A Markdown file selects no project for `--affected`, even beside code: no build, test or script reads one.
 # Left in, a docs line in no project would select every project. Markdown in website/public/ or in a folder
 # of ios/ or android/ still selects its project: every file there ships, as a static file or inside a boppin app.
@@ -50,7 +60,7 @@ description = "Fail on a file `mise run format` would change"
 run = "pnpm exec oxfmt --check"
 
 # Each Node folder named, not //...:check: that would also pick up a native folder's check,
-# and this one has to run where no Xcode or Android SDK is installed.
+# and this one has to run where no Xcode or Android SDK is installed. //android:check needs neither, but a JDK.
 [tasks.check]
 description = "The format, every Node folder's check and the workflows' lint: the local gate before a PR"
 depends = [

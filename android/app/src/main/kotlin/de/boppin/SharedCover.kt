@@ -2,12 +2,12 @@ package de.boppin
 
 import android.content.Context
 import android.net.Uri
+import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import java.io.File
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The song's cover for a share sheet's header: fetched from the music app's server into the boppin app's cache, and

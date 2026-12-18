@@ -54,7 +54,12 @@ import androidx.compose.ui.unit.dp
  * how it turns; without one, the wait after a Try again starts on a new one, from rest.
  */
 @Composable
-fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }) {
+fun ShareCard(
+    state: ShareEntry.State,
+    tryAgain: () -> Unit,
+    close: () -> Unit,
+    turntable: Turntable = remember(state is ShareEntry.State.Waiting) { Turntable() }
+) {
     if (state is ShareEntry.State.HandOver) return
     val colours = Look.Colours.current
     Box(Modifier.fillMaxSize()) {
@@ -64,7 +69,11 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, 
                 .background(colours.scrim)
                 // Before the tap, so it clears the tap's semantics too: Close and Back say the same to a screen reader.
                 .clearAndSetSemantics {}
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = close),
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = close
+                )
         )
         val shape = RoundedCornerShape(Look.Measures.shareCardCorner)
         Box(
@@ -78,10 +87,15 @@ fun ShareCard(state: ShareEntry.State, tryAgain: () -> Unit, close: () -> Unit, 
                 // In dark, the grey of boppin.de's sleeve, so the card stands off the dimmed music app.
                 .paperGrain(ground = colours.shareCardGround, shape = shape)
                 // Scrolls at the largest text sizes, where a long reason and its buttons outgrow the screen.
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
         ) {
             when (state) {
-                is ShareEntry.State.Waiting -> Waiting(says = stringResource(state.says), close = close, turntable = turntable)
+                is ShareEntry.State.Waiting -> Waiting(
+                    says = stringResource(state.says),
+                    close = close,
+                    turntable = turntable
+                )
+
                 is ShareEntry.State.Refused -> Refused(state.refusal, tryAgain, close)
             }
         }
@@ -96,9 +110,9 @@ private fun Waiting(says: String, close: () -> Unit, turntable: Turntable) {
             start = Look.Measures.shareCardPaddingLeading,
             top = Look.Measures.shareCardPaddingTop,
             end = Look.Measures.shareCardPaddingTrailing,
-            bottom = Look.Measures.shareCardPaddingBottom,
+            bottom = Look.Measures.shareCardPaddingBottom
         ),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         TurningRecord(
             Modifier.size(Look.Measures.shareCardRecord),
@@ -106,18 +120,18 @@ private fun Waiting(says: String, close: () -> Unit, turntable: Turntable) {
             tellsTheWait = true,
             says = says,
             tappable = false,
-            turntable = turntable,
+            turntable = turntable
         )
         Spacer(Modifier.weight(1f))
         IconButton(
             onClick = close,
-            modifier = Modifier.size(Look.Measures.shareCardClose).background(colours.shareCardClose, CircleShape),
+            modifier = Modifier.size(Look.Measures.shareCardClose).background(colours.shareCardClose, CircleShape)
         ) {
             Icon(
                 painterResource(R.drawable.ic_close),
                 contentDescription = stringResource(R.string.close),
                 tint = colours.fg,
-                modifier = Modifier.size(Look.Measures.shareCardCloseGlyph),
+                modifier = Modifier.size(Look.Measures.shareCardCloseGlyph)
             )
         }
     }
@@ -137,16 +151,16 @@ private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
             start = Look.Measures.shareCardRefusedPadding,
             top = Look.Measures.shareCardRefusedPaddingTop,
             end = Look.Measures.shareCardRefusedPadding,
-            bottom = Look.Measures.shareCardRefusedPadding,
+            bottom = Look.Measures.shareCardRefusedPadding
         ),
-        verticalArrangement = Arrangement.spacedBy(Look.Measures.shareCardRefusedGap),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.shareCardRefusedGap)
     ) {
         if (!refusal.isNoAnswer) {
             Text(
                 Texts.says(refusal, LocalResources.current, withHint = false),
                 color = ink,
                 fontSize = Look.Measures.shareCardText,
-                modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Look.Measures.shareCardButtonsGap)) {
@@ -160,9 +174,19 @@ private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
                         Modifier
                             .weight(1f)
                             .heightIn(min = Look.Measures.tryAgain)
-                            .then(if (refusal.isNoAnswer) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+                            .then(
+                                if (refusal.isNoAnswer) {
+                                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                                } else {
+                                    Modifier
+                                }
+                            )
                 ) {
-                    Text(stringResource(R.string.tryAgain), fontSize = Look.Measures.shareCardButtonText, fontWeight = FontWeight.Medium)
+                    Text(
+                        stringResource(R.string.tryAgain),
+                        fontSize = Look.Measures.shareCardButtonText,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
             OutlinedButton(
@@ -170,9 +194,14 @@ private fun Refused(refusal: Refusal, tryAgain: () -> Unit, close: () -> Unit) {
                 shape = buttonShape,
                 border = BorderStroke(1.dp, colours.shareCardCloseEdge),
                 contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.weight(1f).heightIn(min = Look.Measures.tryAgain),
+                modifier = Modifier.weight(1f).heightIn(min = Look.Measures.tryAgain)
             ) {
-                Text(stringResource(R.string.close), color = ink, fontSize = Look.Measures.shareCardButtonText, fontWeight = FontWeight.Medium)
+                Text(
+                    stringResource(R.string.close),
+                    color = ink,
+                    fontSize = Look.Measures.shareCardButtonText,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }

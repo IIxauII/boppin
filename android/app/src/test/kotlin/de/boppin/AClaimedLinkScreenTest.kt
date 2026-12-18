@@ -48,10 +48,11 @@ class AClaimedLinkScreenTest {
             CoroutineScope(Dispatchers.Unconfined),
             makeBop = { CompletableDeferred<PasteOutcome>().await() },
             liveBop = { _, _ -> emptyFlow() },
-            readBop = { CompletableDeferred<PasteOutcome>().also { reads += it }.await() },
+            readBop = { CompletableDeferred<PasteOutcome>().also { reads += it }.await() }
         )
 
-    private fun showPasteScreen() = compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+    private fun showPasteScreen() =
+        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
 
     private fun open(savedMusicApp: MusicApp?) {
         showPasteScreen()
@@ -64,7 +65,8 @@ class AClaimedLinkScreenTest {
         compose.waitForIdle()
     }
 
-    private fun recordSays(): List<String>? = compose.onNodeWithTag("record").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
+    private fun recordSays(): List<String>? =
+        compose.onNodeWithTag("record").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)
 
     /** "Opening in …" is told, never drawn (#358). */
     @Test
@@ -101,7 +103,10 @@ class AClaimedLinkScreenTest {
     @Test
     fun whatArrivesClosesSettingsAndHowToShare() {
         showPasteScreen()
-        for (arrive in listOf({ box.open(LINK, savedMusicApp = null) }, { box.arrived("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") })) {
+        for (arrive in listOf(
+            { box.open(LINK, savedMusicApp = null) },
+            { box.arrived("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC") }
+        )) {
             compose.onNodeWithContentDescription("Settings").performClick()
             compose.onNodeWithText("How to share").performClick()
             compose.onNodeWithText("Done").assertIsDisplayed()

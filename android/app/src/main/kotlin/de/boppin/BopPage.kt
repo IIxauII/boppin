@@ -98,9 +98,9 @@ import coil3.compose.AsyncImagePainter
 import coil3.compose.LocalPlatformContext
 import coil3.compose.rememberAsyncImagePainter
 import coil3.request.ImageRequest
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album beside
@@ -117,19 +117,22 @@ fun BopPage(
     openHowToShare: () -> Unit,
     opened: (MusicApp) -> Unit,
     handover: RecordHandover? = null,
-    bottom: @Composable () -> Unit,
+    bottom: @Composable () -> Unit
 ) {
     val passOn = remember(bop) { PassOn(bop) }
     val order = remember(bop, saved) { MusicAppOrder(bop, saved) }
     // Opaque, so the first screen the predictive back gesture shows under it never shows through.
     Column(
         Modifier.fillMaxSize().paperGrain().windowInsetsPadding(WindowInsets.safeDrawing),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         BoxWithConstraints(Modifier.weight(1f)) {
             // The width inside the system bars and the cutout, as a browser's viewport is boppin.de's.
             val twoColumns = maxWidth >= TWO_COLUMNS_FROM
-            BopPageLayout(twoColumns, Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+            BopPageLayout(
+                twoColumns,
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+            ) {
                 CoverAndRecord(bop, passOn, twoColumns, handover)
                 BopPageInfo(bop, passOn, order, maker, twoColumns, opened)
                 BopPageFooter(openHowToShare)
@@ -158,8 +161,14 @@ object SleeveSizes {
     data class Place(val left: Dp, val top: Dp, val side: Dp)
 
     /** In one column a share of the page's column, up to a most; in two columns the whole column. */
-    fun side(column: Dp, twoColumns: Boolean): Dp =
-        if (twoColumns) minOf(column, Look.Measures.twoColumnsColumn) else minOf(column * Look.Measures.sleeveShare, Look.Measures.sleeveMost)
+    fun side(column: Dp, twoColumns: Boolean): Dp = if (twoColumns) {
+        minOf(column, Look.Measures.twoColumnsColumn)
+    } else {
+        minOf(
+            column * Look.Measures.sleeveShare,
+            Look.Measures.sleeveMost
+        )
+    }
 
     fun record(side: Dp): Dp = side * Look.Measures.recordInSleeve
 
@@ -177,8 +186,11 @@ object SleeveSizes {
     fun oneColumn(width: Dp): Dp = minOf(width, Look.Measures.bopPage) - Look.Measures.bopPagePaddingHorizontal * 2
 
     /** Each of the two columns, apart by [TWO_COLUMNS_GAP], in from each side of the widest two columns. */
-    fun twoColumns(width: Dp): Dp =
-        minOf(Look.Measures.twoColumnsColumn, (minOf(width, Look.Measures.twoColumns) - Look.Measures.twoColumnsPaddingHorizontal * 2 - TWO_COLUMNS_GAP) / 2)
+    fun twoColumns(width: Dp): Dp = minOf(
+        Look.Measures.twoColumnsColumn,
+        (minOf(width, Look.Measures.twoColumns) - Look.Measures.twoColumnsPaddingHorizontal * 2 - TWO_COLUMNS_GAP) /
+            2
+    )
 
     val ONE_COLUMN_TOP = Look.Measures.bopPagePaddingTop
     val TWO_COLUMNS_GAP = Look.Measures.twoColumnsGap
@@ -239,7 +251,14 @@ private fun BopPageLayout(twoColumns: Boolean, modifier: Modifier, content: @Com
 
 /** The title, the artist and the album beside Copy and Share, and the music apps. */
 @Composable
-private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: Boolean, twoColumns: Boolean, opened: (MusicApp) -> Unit) {
+private fun BopPageInfo(
+    bop: Bop,
+    passOn: PassOn,
+    order: MusicAppOrder,
+    maker: Boolean,
+    twoColumns: Boolean,
+    opened: (MusicApp) -> Unit
+) {
     val colours = Look.Colours.current
     Column {
         Text(
@@ -248,12 +267,12 @@ private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: B
             fontWeight = FontWeight.Bold,
             letterSpacing = Look.Measures.titleTracking.em,
             lineHeight = Look.Measures.titleLineHeight.em,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.semantics { heading() }
         )
         Row(
             modifier = Modifier.padding(top = Look.Measures.artistGap, bottom = Look.Measures.metaRulePadding),
             horizontalArrangement = Arrangement.spacedBy(Look.Measures.roundButtonsLeading),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Look.Measures.albumGap)) {
                 if (bop.artist.isNotEmpty()) Text(bop.artist, fontSize = Look.Measures.artist)
@@ -262,7 +281,10 @@ private fun BopPageInfo(bop: Bop, passOn: PassOn, order: MusicAppOrder, maker: B
             PassOnButtons(bop, passOn, copyFilled = maker)
         }
         HorizontalDivider(thickness = Look.Measures.metaRule, color = colours.metaRule)
-        Column(Modifier.padding(top = Look.Measures.musicAppsTop), verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
+        Column(
+            Modifier.padding(top = Look.Measures.musicAppsTop),
+            verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)
+        ) {
             for (link in order.shown) MusicAppLinkRow(link, opened)
             if (order.more.isNotEmpty()) MoreMusicApps(order.more, opened)
         }
@@ -285,7 +307,14 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
     // system's animator scale shortens it, to nothing when animations are off.
     val out = remember { Animatable(if (BuildConfig.SCREENS_RUN || handover != null) SleeveSizes.OUT else 0f) }
     LaunchedEffect(Unit) {
-        out.animateTo(SleeveSizes.OUT, tween(durationMillis = Look.Times.slideOut, delayMillis = Look.Times.slideOutDelay, easing = Look.Curves.move))
+        out.animateTo(
+            SleeveSizes.OUT,
+            tween(
+                durationMillis = Look.Times.slideOut,
+                delayMillis = Look.Times.slideOutDelay,
+                easing = Look.Curves.move
+            )
+        )
     }
     val description =
         bop.album?.let { stringResource(R.string.coverOf, it) } ?: stringResource(R.string.coverArtFor, bop.title)
@@ -294,7 +323,12 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
         val side = SleeveSizes.side(maxWidth, twoColumns)
         val record = SleeveSizes.record(side)
         val inset = SleeveSizes.inset(side)
-        Box(Modifier.align(Alignment.TopCenter).offset(x = if (twoColumns) 0.dp else -side * SleeveSizes.LEFT_OF_MIDDLE).size(side)) {
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .offset(x = if (twoColumns) 0.dp else -side * SleeveSizes.LEFT_OF_MIDDLE)
+                .size(side)
+        ) {
             if (handover?.shown != false) {
                 TurningRecord(
                     playing = spinning,
@@ -303,8 +337,10 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
                     turntable = handover?.turntable ?: ownTurntable,
                     modifier =
                         Modifier
-                            .offset { IntOffset(((inset + record * out.value).toPx()).roundToInt(), inset.toPx().roundToInt()) }
-                            .size(record),
+                            .offset {
+                                IntOffset(((inset + record * out.value).toPx()).roundToInt(), inset.toPx().roundToInt())
+                            }
+                            .size(record)
                 )
             }
             Sleeve(
@@ -321,18 +357,26 @@ private fun CoverAndRecord(bop: Bop, passOn: PassOn, twoColumns: Boolean, handov
                                 contentDescription = description
                                 role = Role.Image
                             }
-                        },
+                        }
                     )
                     .clickable(onClickLabel = copyLink) {
                         passOn.copy(context)
                         copies++
                         spinning = !spinning
                         scope.launch {
-                            out.animateTo(if (spinning) SleeveSizes.OUT_SPINNING else SleeveSizes.OUT, tween(durationMillis = Look.Times.tap, easing = Look.Curves.move))
+                            out.animateTo(
+                                if (spinning) SleeveSizes.OUT_SPINNING else SleeveSizes.OUT,
+                                tween(durationMillis = Look.Times.tap, easing = Look.Curves.move)
+                            )
                         }
-                    },
+                    }
             )
-            CopiedBubble(copies, Modifier.align(Alignment.BottomCenter).offset(y = -Look.Measures.copiedAboveSleeve).wrapContentSize(unbounded = true))
+            CopiedBubble(
+                copies,
+                Modifier.align(Alignment.BottomCenter).offset(y = -Look.Measures.copiedAboveSleeve).wrapContentSize(
+                    unbounded = true
+                )
+            )
         }
     }
 }
@@ -348,7 +392,7 @@ enum class CoverShows { EmptySleeve, DrawnRecord, Cover }
 class CoverTries(private val place: Place, private val address: Boolean) {
     enum class Place(val tries: Int, val whileLoading: CoverShows) {
         Suggestion(Look.Rules.suggestionCoverTries, CoverShows.EmptySleeve),
-        Sleeve(Look.Rules.sleeveCoverTries, CoverShows.DrawnRecord),
+        Sleeve(Look.Rules.sleeveCoverTries, CoverShows.DrawnRecord)
     }
 
     var tries by mutableIntStateOf(if (address) 1 else 0)
@@ -370,12 +414,11 @@ class CoverTries(private val place: Place, private val address: Boolean) {
         outcome = null
     }
 
-    fun shows(): CoverShows =
-        when {
-            !address || outcome == false -> CoverShows.DrawnRecord
-            outcome == true -> CoverShows.Cover
-            else -> place.whileLoading
-        }
+    fun shows(): CoverShows = when {
+        !address || outcome == false -> CoverShows.DrawnRecord
+        outcome == true -> CoverShows.Cover
+        else -> place.whileLoading
+    }
 }
 
 /** What a cover's place draws as it is tried: the empty sleeve, the cover, or the drawn record. */
@@ -395,7 +438,15 @@ sealed interface CoverLoad {
 @Composable
 internal fun coverLoad(url: String?, place: CoverTries.Place, pixels: Int = COVER_PIXELS): CoverLoad {
     if (url == null) return CoverLoad.Missing
-    if (BuildConfig.SCREENS_RUN) return if (screensRunShowsNoCover) CoverLoad.Missing else CoverLoad.Loaded(painterResource(R.drawable.stand_in_cover))
+    if (BuildConfig.SCREENS_RUN) {
+        return if (screensRunShowsNoCover) {
+            CoverLoad.Missing
+        } else {
+            CoverLoad.Loaded(
+                painterResource(R.drawable.stand_in_cover)
+            )
+        }
+    }
     val platform = LocalPlatformContext.current
     val cover = remember(url, place) { CoverTries(place, address = true) }
     // A new painter is a new request: Coil keeps no failed load to answer it from.
@@ -451,7 +502,13 @@ internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
     val colours = Look.Colours.current
     Box(modifier.clip(shape).background(colours.emptySleeveGround, shape)) {
         when (load) {
-            is CoverLoad.Loaded -> Image(load.painter, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            is CoverLoad.Loaded -> Image(
+                load.painter,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+
             CoverLoad.Missing ->
                 Canvas(Modifier.fillMaxSize()) {
                     val side = minOf(size.width, size.height)
@@ -459,6 +516,7 @@ internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
                     drawCircle(colours.emptySleeveLabel, side * Look.EmptySleeve.label / 2)
                     drawCircle(colours.emptySleeveRecord, side * Look.EmptySleeve.spindle / 2)
                 }
+
             CoverLoad.Loading -> Unit
         }
     }
@@ -469,7 +527,12 @@ internal fun Sleeve(load: CoverLoad, modifier: Modifier) {
  * screen reader reads in place of the name.
  */
 @Composable
-internal fun MusicAppRow(musicApp: MusicApp, onClick: () -> Unit, said: String? = null, end: @Composable () -> Unit = {}) {
+internal fun MusicAppRow(
+    musicApp: MusicApp,
+    onClick: () -> Unit,
+    said: String? = null,
+    end: @Composable () -> Unit = {}
+) {
     val shape = RoundedCornerShape(Look.Measures.musicAppRadius)
     Row(
         modifier =
@@ -478,17 +541,27 @@ internal fun MusicAppRow(musicApp: MusicApp, onClick: () -> Unit, said: String? 
                 .heightIn(min = Look.Measures.musicAppRow)
                 .border(BorderStroke(1.dp, Look.Colours.current.musicAppEdge), shape)
                 .tappableRow(shape, onClick = onClick)
-                .then(if (said != null) Modifier.semantics(mergeDescendants = true) { contentDescription = said } else Modifier)
+                .then(
+                    if (said !=
+                        null
+                    ) {
+                        Modifier.semantics(mergeDescendants = true) { contentDescription = said }
+                    } else {
+                        Modifier
+                    }
+                )
                 .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
         horizontalArrangement = Arrangement.spacedBy(Look.Measures.musicAppGap),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         MusicAppMark(musicApp.id, musicApp.name, Look.Measures.musicAppMark)
         Text(
             musicApp.name,
             fontSize = Look.Measures.musicAppText,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp).then(if (said != null) Modifier.clearAndSetSemantics {} else Modifier),
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp).then(
+                if (said != null) Modifier.clearAndSetSemantics {} else Modifier
+            )
         )
         end()
     }
@@ -505,7 +578,7 @@ private fun MusicAppLinkRow(link: MusicAppLink, opened: (MusicApp) -> Unit) {
             opened(musicApp)
             LinkOut.open(context, link.url)
         },
-        said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name),
+        said = stringResource(if (link.real) R.string.openIn else R.string.searchIn, link.name)
     ) {
         // Both marks in one box, as boppin.de's `.end`, so a real link found while the page is open swaps in without
         // anything moving.
@@ -530,7 +603,7 @@ private fun EndMark(icon: Int, shown: Boolean) {
                 this.alpha = alpha
                 scaleX = scale
                 scaleY = scale
-            },
+            }
     )
 }
 
@@ -547,7 +620,10 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
         Image(painterResource(mark), contentDescription = null, modifier = modifier.size(size).testTag("mark"))
         return
     }
-    Box(modifier.size(size).testTag("mark").background(Look.Colours.current.unknownMark, CircleShape), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.size(size).testTag("mark").background(Look.Colours.current.unknownMark, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
         Text(
             remember(name) { MusicAppMarks.initial(name) },
             // Sized by the mark, not the person's text size, as the drawn marks are: the line too, which at the largest
@@ -555,7 +631,7 @@ internal fun MusicAppMark(id: String, name: String, size: Dp, modifier: Modifier
             fontSize = with(LocalDensity.current) { (size * 0.5f).toSp() },
             lineHeight = with(LocalDensity.current) { size.toSp() },
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.clearAndSetSemantics {},
+            modifier = Modifier.clearAndSetSemantics {}
         )
     }
 }
@@ -591,8 +667,13 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
                             style =
                                 Stroke(
                                     stroke,
-                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(Look.Measures.moreAppsDash.toPx(), Look.Measures.moreAppsDashGap.toPx())),
-                                ),
+                                    pathEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(
+                                            Look.Measures.moreAppsDash.toPx(),
+                                            Look.Measures.moreAppsDashGap.toPx()
+                                        )
+                                    )
+                                )
                         )
                     }
                     .tappableRow(shape) { open = !open }
@@ -600,31 +681,49 @@ private fun MoreMusicApps(links: List<MusicAppLink>, opened: (MusicApp) -> Unit)
                     .semantics(mergeDescendants = true) { stateDescription = state }
                     .padding(start = Look.Measures.musicAppPaddingLeading, end = Look.Measures.musicAppPaddingTrailing),
             horizontalArrangement = Arrangement.spacedBy(Look.Measures.moreAppsGap),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             if (stacked.isNotEmpty()) {
                 // Each mark in a ring of the page's colour, over the one before it, as boppin.de's `.stack`.
-                Box(Modifier.padding(start = Look.Measures.moreAppsStackInset).width(Look.Measures.moreAppsMark + step * (stacked.size - 1))) {
+                Box(
+                    Modifier.padding(start = Look.Measures.moreAppsStackInset).width(
+                        Look.Measures.moreAppsMark + step * (stacked.size - 1)
+                    )
+                ) {
                     stacked.forEachIndexed { index, link ->
                         MusicAppMark(
                             link.id,
                             link.name,
                             Look.Measures.moreAppsMark,
-                            Modifier.offset(x = step * index).drawBehind { drawCircle(colours.bg, radius = size.minDimension / 2 + Look.Measures.moreAppsMarkRing.toPx()) },
+                            Modifier.offset(x = step * index).drawBehind {
+                                drawCircle(
+                                    colours.bg,
+                                    radius = size.minDimension / 2 + Look.Measures.moreAppsMarkRing.toPx()
+                                )
+                            }
                         )
                     }
                 }
             }
-            Text(stringResource(R.string.moreMusicApps), fontSize = Look.Measures.moreAppsText, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(
+                stringResource(R.string.moreMusicApps),
+                fontSize = Look.Measures.moreAppsText,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
             Text("${links.size}", fontSize = Look.Measures.moreAppsCount, color = colours.muted)
             Icon(
                 painterResource(R.drawable.ic_chevron),
                 contentDescription = null,
                 tint = colours.muted,
-                modifier = Modifier.size(Look.Measures.moreAppsChevron).rotate(chevron),
+                modifier = Modifier.size(Look.Measures.moreAppsChevron).rotate(chevron)
             )
         }
-        AnimatedVisibility(visible = open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(Look.Measures.musicAppsGap)) {
                 for (link in links) MusicAppLinkRow(link, opened)
             }
@@ -640,7 +739,10 @@ private val neverStacked = setOf("tidal")
 @Composable
 private fun BopPageFooter(openHowToShare: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    FlowRow(modifier.fillMaxWidth().padding(bottom = Look.Measures.footerBottom), horizontalArrangement = Arrangement.Center) {
+    FlowRow(
+        modifier.fillMaxWidth().padding(bottom = Look.Measures.footerBottom),
+        horizontalArrangement = Arrangement.Center
+    ) {
         FooterLink(stringResource(R.string.howToShare), openHowToShare)
         FooterLink(stringResource(R.string.privacyLink)) { LinkOut.open(context, Boppin.PRIVACY) }
     }
@@ -658,7 +760,7 @@ private fun FooterLink(text: String, onClick: () -> Unit) {
                 .clickable(onClick = onClick)
                 .heightIn(min = Look.Measures.footerLink)
                 .wrapContentSize()
-                .padding(horizontal = Look.Measures.footerLinkPadding),
+                .padding(horizontal = Look.Measures.footerLinkPadding)
     )
 }
 
@@ -679,7 +781,12 @@ private fun PassOnButtons(bop: Bop, passOn: PassOn, copyFilled: Boolean) {
                 passOn.copy(context)
                 copies++
             }
-            CopiedBubble(copies, Modifier.align(Alignment.TopCenter).wrapContentSize(unbounded = true).above(Look.Measures.copiedAboveCopy))
+            CopiedBubble(
+                copies,
+                Modifier.align(Alignment.TopCenter).wrapContentSize(unbounded = true).above(
+                    Look.Measures.copiedAboveCopy
+                )
+            )
         }
         RoundButton(R.drawable.ic_share, stringResource(R.string.share), filled = false) {
             if (sharing) return@RoundButton
@@ -695,11 +802,10 @@ private fun PassOnButtons(bop: Bop, passOn: PassOn, copyFilled: Boolean) {
     }
 }
 
-private fun Modifier.above(gap: Dp): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) { placeable.place(0, -placeable.height - gap.roundToPx()) }
-    }
+private fun Modifier.above(gap: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(0, -placeable.height - gap.roundToPx()) }
+}
 
 /**
  * "Copied" for a moment after each copy, rising as boppin.de's does. From Android 13 the system shows what was copied
@@ -720,7 +826,7 @@ private fun CopiedBubble(copies: Int, modifier: Modifier) {
         visible = shown,
         enter = fadeIn(tween(Look.Times.copiedIn)) + slideInVertically(tween(Look.Times.copiedIn)) { rise },
         exit = fadeOut(),
-        modifier = modifier,
+        modifier = modifier
     ) {
         Text(
             stringResource(R.string.copied),
@@ -730,8 +836,11 @@ private fun CopiedBubble(copies: Int, modifier: Modifier) {
             modifier =
                 Modifier
                     .background(MaterialTheme.colorScheme.onBackground, CircleShape)
-                    .padding(horizontal = Look.Measures.copiedPaddingHorizontal, vertical = Look.Measures.copiedPaddingVertical)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                    .padding(
+                        horizontal = Look.Measures.copiedPaddingHorizontal,
+                        vertical = Look.Measures.copiedPaddingVertical
+                    )
+                    .semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
 }
@@ -746,13 +855,19 @@ private fun RoundButton(icon: Int, label: String, filled: Boolean, onClick: () -
             Modifier
                 .size(Look.Measures.roundButton)
                 .background(if (filled) ink else MaterialTheme.colorScheme.background, CircleShape)
-                .border(BorderStroke(Look.Measures.roundButtonEdge, if (filled) ink else Look.Colours.current.roundButtonEdge), CircleShape),
+                .border(
+                    BorderStroke(
+                        Look.Measures.roundButtonEdge,
+                        if (filled) ink else Look.Colours.current.roundButtonEdge
+                    ),
+                    CircleShape
+                )
     ) {
         Icon(
             painterResource(icon),
             contentDescription = label,
             tint = if (filled) MaterialTheme.colorScheme.background else ink,
-            modifier = Modifier.size(Look.Measures.roundButtonIcon),
+            modifier = Modifier.size(Look.Measures.roundButtonIcon)
         )
     }
 }

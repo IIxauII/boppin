@@ -41,7 +41,11 @@ class RecordFlightTest {
         assertNear(28.dp, sleeve.top, "the sleeve's top")
         assertNear(275.12.dp, sleeve.side, "the sleeve's side")
         val waiting = RecordFlight.waiting(screen)
-        assertNear(19.26.dp, waiting.x + waiting.diameter - (sleeve.left + sleeve.side), "out of the sleeve while it waits")
+        assertNear(
+            19.26.dp,
+            waiting.x + waiting.diameter - (sleeve.left + sleeve.side),
+            "out of the sleeve while it waits"
+        )
         val landed = RecordFlight.halfOut(sleeve)
         assertNear(PasteScreenLayout.Record(x = 111.42.dp, y = 36.25.dp, diameter = 258.61.dp), landed)
         assertNear(39.73.dp, landed.x - waiting.x, "the slide")
@@ -70,7 +74,10 @@ class RecordFlightTest {
         val waiting = PasteScreenLayout.Record(72.dp, 36.dp, 258.dp)
         assertEquals(RecordFlight.Frame(rest, 1f), RecordFlight.Move.at(rest, waiting, 0, still = false))
         val halfway = RecordFlight.Move.at(rest, waiting, 325, still = false).place
-        assertTrue("past halfway on boppin.de's curve, which starts fast: $halfway", halfway.y < 100.dp && halfway.diameter < 300.dp)
+        assertTrue(
+            "past halfway on boppin.de's curve, which starts fast: $halfway",
+            halfway.y < 100.dp && halfway.diameter < 300.dp
+        )
         assertEquals(RecordFlight.Frame(waiting, 1f), RecordFlight.Move.at(rest, waiting, 650, still = false))
         assertEquals(650, RecordFlight.Move.millis(still = false))
     }
@@ -80,7 +87,10 @@ class RecordFlightTest {
     fun theLandingSettlesHalfOutWithASmallBounce() {
         val waiting = PasteScreenLayout.Record(72.dp, 36.dp, 258.dp)
         val halfOut = PasteScreenLayout.Record(131.dp, 36.dp, 258.dp)
-        val path = (0..RecordFlight.Land.millis(still = false) step 5).map { RecordFlight.Land.at(waiting, halfOut, it, still = false).place }
+        val path =
+            (0..RecordFlight.Land.millis(still = false) step 5).map {
+                RecordFlight.Land.at(waiting, halfOut, it, still = false).place
+            }
         assertEquals(waiting, path.first())
         assertEquals(halfOut, path.last())
         // Most of the slide comes before the bounce.

@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -76,7 +77,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -89,13 +89,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.hideFromAccessibility
-import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.hintText
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -134,7 +134,7 @@ class PasteBoxModel(saved: SavedStateHandle) : ViewModel() {
             liveBop = { bop, askedAt -> liveBop(bop, { api.liveLinks(bop.id) }, askedAt, inSight) },
             suggest = api::suggestions,
             text = saved.saveable("text") { mutableStateOf("") },
-            readBop = api::readBop,
+            readBop = api::readBop
         )
 }
 
@@ -223,12 +223,18 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     // Slides in from the right as on boppin.de, except in a Screens run. The system's animator scale shortens it,
     // to nothing when animations are off.
     val recordIn = remember { Animatable(if (BuildConfig.SCREENS_RUN) 1f else 0f) }
-    LaunchedEffect(Unit) { recordIn.animateTo(1f, tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = Look.Curves.move)) }
+    LaunchedEffect(Unit) {
+        recordIn.animateTo(
+            1f,
+            tween(durationMillis = Look.Times.launch, delayMillis = Look.Times.launchDelay, easing = Look.Curves.move)
+        )
+    }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     // The window keeps its size under the keyboard (edge to edge), so the keyboard's height is read, a frame at a time
     // as it rises, and only the box moves with it: the record stays where it rests.
-    val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
+    val keyboard =
+        with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
     val hardwareKeyboard = LocalConfiguration.current.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
     var safeArea by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The Bop page's sleeve, in the safe area, once the page is laid out.
@@ -252,8 +258,11 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         val area = safeArea ?: return@RecordHandover
                         if (!placed.isAttached || !area.isAttached) return@RecordHandover
                         val bounds = area.localBoundingBoxOf(placed, clipBounds = false)
-                        sleeve = with(density) { SleeveSizes.Place(bounds.left.toDp(), bounds.top.toDp(), bounds.width.toDp()) }
-                    },
+                        sleeve =
+                            with(density) {
+                                SleeveSizes.Place(bounds.left.toDp(), bounds.top.toDp(), bounds.width.toDp())
+                            }
+                    }
                 )
             Box(
                 Modifier
@@ -271,7 +280,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                             shape = RoundedCornerShape(32.dp * gesture.progress)
                             clip = true
                         }
-                    },
+                    }
             ) {
                 bopPageState.SaveableStateProvider(made.bop.id) {
                     BopPage(
@@ -281,7 +290,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         openHowToShare = { howToShare = true },
                         opened = settings.firstOpen::opened,
                         handover = handover,
-                        bottom = { NextTimeCard(settings.firstOpen) },
+                        bottom = { NextTimeCard(settings.firstOpen) }
                     )
                 }
             }
@@ -302,13 +311,18 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                             }
                         } else {
                             Modifier
-                        },
-                    ),
+                        }
+                    )
             ) {
                 val screen = PasteScreenLayout.Screen(maxWidth, maxHeight)
                 // The back gesture shows the first screen as it leads there: at rest, with an empty box.
                 val layout =
-                    PasteScreenLayout(screen, if (previewingBack) 0.dp else keyboard, waiting = !previewingBack && (waiting || made != null), hardwareKeyboard = hardwareKeyboard)
+                    PasteScreenLayout(
+                        screen,
+                        if (previewingBack) 0.dp else keyboard,
+                        waiting = !previewingBack && (waiting || made != null),
+                        hardwareKeyboard = hardwareKeyboard
+                    )
                 val places = { place: RecordGoal.Place ->
                     when (place) {
                         RecordGoal.Place.Rest -> layout.record
@@ -331,7 +345,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                     slidIn = { recordIn.value },
                     width = maxWidth,
                     sleeve = { sleeve?.takeIf { made != null && !landed } },
-                    cutOut = { flight.pageAlpha() },
+                    cutOut = { flight.pageAlpha() }
                 ) { modifier ->
                     TurningRecord(
                         waiting = waiting,
@@ -340,7 +354,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         label = loadedCover(if (previewingBack) null else goal.label, goal.labelFrom),
                         turntable = turntable,
                         turns = !previewingBack,
-                        modifier = modifier,
+                        modifier = modifier
                     )
                 }
                 FirstScreenForeground(
@@ -354,7 +368,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         Modifier
                             .graphicsLayer { alpha = if (previewingBack) 1f else 1f - flight.pageAlpha() }
                             // Under the Claimed link's screen, it is no part of what a screen reader reads.
-                            .then(if (claimedLinkScreenShown) Modifier.clearAndSetSemantics {} else Modifier),
+                            .then(if (claimedLinkScreenShown) Modifier.clearAndSetSemantics {} else Modifier)
                 )
                 if (claimedLinkScreenShown) {
                     ClaimedLinkScreen(
@@ -362,7 +376,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
                         safe = safe,
                         // The Receiver's Bop page comes through it as it arrives, as through the first screen.
                         pageAlpha = { flight.pageAlpha() },
-                        modifier = Modifier.zIndex(1f),
+                        modifier = Modifier.zIndex(1f)
                     )
                 }
             }
@@ -383,7 +397,7 @@ private fun FlyingRecordView(
     width: Dp,
     sleeve: () -> SleeveSizes.Place?,
     cutOut: () -> Float,
-    record: @Composable (Modifier) -> Unit,
+    record: @Composable (Modifier) -> Unit
 ) {
     Box(
         modifier
@@ -406,17 +420,17 @@ private fun FlyingRecordView(
                     size = Size(behind.side.toPx(), behind.side.toPx()),
                     cornerRadius = CornerRadius(Look.Measures.sleeveRadius.toPx()),
                     alpha = cutOut(),
-                    blendMode = BlendMode.DstOut,
+                    blendMode = BlendMode.DstOut
                 )
             }
-            .wrapContentSize(Alignment.TopStart, unbounded = true),
+            .wrapContentSize(Alignment.TopStart, unbounded = true)
     ) {
         record(
             Modifier.layout { measurable, _ ->
                 val diameter = frame().place.diameter.roundToPx()
                 val placeable = measurable.measure(Constraints.fixed(diameter, diameter))
                 layout(diameter, diameter) { placeable.place(0, 0) }
-            },
+            }
         )
     }
 }
@@ -446,12 +460,11 @@ private class FlyingRecord(start: RecordGoal.Place) {
     }
 
     /** How much of the Bop page shows: it arrives at the start of the landing, and it stays. */
-    fun pageAlpha(): Float =
-        when {
-            goal != RecordGoal.Place.Sleeve -> 0f
-            from == null -> 1f
-            else -> (elapsed.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
-        }
+    fun pageAlpha(): Float = when {
+        goal != RecordGoal.Place.Sleeve -> 0f
+        from == null -> 1f
+        else -> (elapsed.value / if (still) PAGE_FADE_STILL else PAGE_FADE).coerceIn(0f, 1f)
+    }
 
     /** Back from the Bop page: at rest at once, as the page goes. */
     fun restAfterTheBopPage() {
@@ -510,7 +523,11 @@ private class ClaimedLinkScreenMotion {
         val to = if (on) 1f else 0f
         if (BuildConfig.SCREENS_RUN) return shown.snapTo(to)
         this.still = still
-        shown.animate(to, tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else Look.Curves.move), still)
+        shown.animate(
+            to,
+            tween(durationMillis = if (still) FADE else SLIDE, easing = if (still) LinearEasing else Look.Curves.move),
+            still
+        )
     }
 
     /** Back from the Receiver's Bop page: the first screen at rest at once, as the page goes. */
@@ -531,7 +548,7 @@ private fun ClaimedLinkScreen(
     claimedScreen: ClaimedLinkScreenMotion,
     safe: WindowInsets,
     pageAlpha: () -> Float,
-    modifier: Modifier,
+    modifier: Modifier
 ) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -543,15 +560,23 @@ private fun ClaimedLinkScreen(
         modifier
             // Past the safe area the first screen keeps to, so the first screen shows nowhere around it.
             .layout { measurable, constraints ->
-                val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top + bottom))
+                val placeable =
+                    measurable.measure(
+                        Constraints.fixed(constraints.maxWidth + left + right, constraints.maxHeight + top + bottom)
+                    )
                 layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(-left, -top) }
             }
             .graphicsLayer {
-                if (claimedScreen.still) alpha = claimedScreen.fraction else translationX = (1f - claimedScreen.fraction) * size.width
+                if (claimedScreen.still) {
+                    alpha = claimedScreen.fraction
+                } else {
+                    translationX =
+                        (1f - claimedScreen.fraction) * size.width
+                }
                 alpha *= 1f - pageAlpha()
             }
             .paperGrain()
-            .testTag("claimed-link"),
+            .testTag("claimed-link")
     )
 }
 
@@ -564,14 +589,21 @@ private fun FirstScreenForeground(
     text: String,
     layout: PasteScreenLayout,
     openSettings: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier
 ) {
     Box(modifier.fillMaxSize()) {
         if (layout.topRowShown) {
             Wordmark(layout)
             // Over the corner, as on iOS, so Settings is there before the first paste.
-            IconButton(onClick = openSettings, modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.SETTINGS_BUTTON)) {
-                Icon(painterResource(R.drawable.ic_faders), contentDescription = stringResource(R.string.settings), tint = Look.Colours.current.fg)
+            IconButton(
+                onClick = openSettings,
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = 8.dp).size(PasteScreenLayout.SETTINGS_BUTTON)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_faders),
+                    contentDescription = stringResource(R.string.settings),
+                    tint = Look.Colours.current.fg
+                )
             }
         }
         Column(
@@ -580,13 +612,18 @@ private fun FirstScreenForeground(
                     .align(Alignment.TopCenter)
                     .widthIn(max = Look.Measures.column)
                     .fillMaxSize()
-                    .padding(start = Look.Measures.columnPadding, end = Look.Measures.columnPadding, top = layout.suggestionsTop, bottom = layout.boxPadding)
+                    .padding(
+                        start = Look.Measures.columnPadding,
+                        end = Look.Measures.columnPadding,
+                        top = layout.suggestionsTop,
+                        bottom = layout.boxPadding
+                    )
                     // Read after the wordmark and the Settings button, though it starts above the resting wordmark.
                     .semantics {
                         isTraversalGroup = true
                         traversalIndex = 1f
                     },
-            verticalArrangement = Arrangement.spacedBy(PasteScreenLayout.SUGGESTIONS_GAP, Alignment.Bottom),
+            verticalArrangement = Arrangement.spacedBy(PasteScreenLayout.SUGGESTIONS_GAP, Alignment.Bottom)
         ) {
             val refused = state as? PasteBox.State.Refused
             if (refused != null) {
@@ -596,16 +633,29 @@ private fun FirstScreenForeground(
                 LaunchedEffect(noteIn) {
                     noteIn.animate(
                         1f,
-                        tween(durationMillis = Look.Times.noteFadeIn, delayMillis = if (refused.claimedLink) Look.Times.noteAfterClaimedLink else 0, easing = EaseOut),
-                        still = animationsOff(context),
+                        tween(
+                            durationMillis = Look.Times.noteFadeIn,
+                            delayMillis = if (refused.claimedLink) Look.Times.noteAfterClaimedLink else 0,
+                            easing = EaseOut
+                        ),
+                        still = animationsOff(context)
                     )
                 }
                 // Scrolls where it doesn't fit, its end next to the box.
-                Box(Modifier.weight(1f, fill = false).graphicsLayer { alpha = noteIn.value }.verticalScroll(rememberScrollState(), reverseScrolling = true)) {
+                Box(
+                    Modifier.weight(1f, fill = false).graphicsLayer {
+                        alpha = noteIn.value
+                    }.verticalScroll(rememberScrollState(), reverseScrolling = true)
+                ) {
                     RefusalNote(refused.refusal, canTryAgain = box.canTryAgain, tryAgain = box::tryAgain)
                 }
             } else {
-                SuggestionsPanel(panel, pick = box::pick, pickLink = box::pick, modifier = Modifier.weight(1f, fill = false))
+                SuggestionsPanel(
+                    panel,
+                    pick = box::pick,
+                    pickLink = box::pick,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
             }
             PasteField(
                 text = text,
@@ -618,7 +668,7 @@ private fun FirstScreenForeground(
                     Modifier.semantics {
                         isTraversalGroup = true
                         traversalIndex = -1f
-                    },
+                    }
             )
         }
     }
@@ -640,23 +690,29 @@ private fun BoxScope.Wordmark(layout: PasteScreenLayout) {
                 .centredAt(center)
                 .testTag("wordmark")
                 .semantics { heading() },
-        colorFilter = ColorFilter.tint(Look.Colours.current.fg),
+        colorFilter = ColorFilter.tint(Look.Colours.current.fg)
     )
 }
 
 /** Places what it modifies with its middle [y] below the top it would otherwise have. */
-private fun Modifier.centredAt(y: Dp): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) { placeable.place(0, y.roundToPx() - placeable.height / 2) }
-    }
+private fun Modifier.centredAt(y: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, placeable.height) { placeable.place(0, y.roundToPx() - placeable.height / 2) }
+}
 
 /**
  * boppin.de's `.field`: the box, its edge in full ink while it has the focus, and the clear button (×) once it holds
  * text. While a wait `held` it, it holds the paste or the typed words, greyed, and takes no tap, focus or edit.
  */
 @Composable
-private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, onGo: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {
+private fun PasteField(
+    text: String,
+    held: Boolean,
+    onChange: (String) -> Unit,
+    onGo: () -> Unit,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colours = Look.Colours.current
     val ink = colours.fg
     val shape = RoundedCornerShape(Look.Measures.pasteBoxRadius)
@@ -668,9 +724,15 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
                 .fillMaxWidth()
                 // Opaque, as boppin.de's `--fill-solid`, so the black record never shows through under the text.
                 .paperGrain(ground = colours.pasteBoxFill, shape = shape)
-                .border(BorderStroke(Look.Measures.pasteBoxEdge, if (focused) colours.pasteBoxFocusedEdge else colours.pasteBoxEdge), shape)
+                .border(
+                    BorderStroke(
+                        Look.Measures.pasteBoxEdge,
+                        if (focused) colours.pasteBoxFocusedEdge else colours.pasteBoxEdge
+                    ),
+                    shape
+                )
                 .padding(Look.Measures.pasteBoxPadding),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         BasicTextField(
             value = text,
@@ -695,7 +757,7 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
                     capitalization = KeyboardCapitalization.None,
                     autoCorrectEnabled = false,
                     keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Go,
+                    imeAction = ImeAction.Go
                 ),
             keyboardActions = KeyboardActions(onGo = { onGo() }),
             decorationBox = { field ->
@@ -703,11 +765,16 @@ private fun PasteField(text: String, held: Boolean, onChange: (String) -> Unit, 
                     if (text.isEmpty()) Text(name, color = colours.muted, fontSize = Look.Measures.pasteBoxText)
                     field()
                 }
-            },
+            }
         )
         if (PasteBoxRules.showsClearButton(text, held)) {
             val clear = stringResource(R.string.pasteBoxClear)
-            IconButton(onClick = onClear, modifier = Modifier.size(Look.Measures.clearButton).testTag("clear").semantics { contentDescription = clear }) {
+            IconButton(
+                onClick = onClear,
+                modifier = Modifier.size(Look.Measures.clearButton).testTag("clear").semantics {
+                    contentDescription = clear
+                }
+            ) {
                 ClearCross()
             }
         }
@@ -747,16 +814,19 @@ private fun RefusalNote(refusal: Refusal, canTryAgain: Boolean, tryAgain: () -> 
                 .fillMaxWidth()
                 .background(colours.bg, shape)
                 .border(BorderStroke(Look.Measures.noteEdge, colours.refusalNoteEdge), shape)
-                .padding(horizontal = Look.Measures.notePaddingHorizontal, vertical = Look.Measures.notePaddingVertical),
+                .padding(
+                    horizontal = Look.Measures.notePaddingHorizontal,
+                    vertical = Look.Measures.notePaddingVertical
+                ),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap),
+        verticalArrangement = Arrangement.spacedBy(Look.Measures.tryAgainGap)
     ) {
         Text(
             Texts.says(refusal, LocalResources.current),
             color = colours.fg,
             fontSize = Look.Measures.noteText,
             textAlign = TextAlign.Center,
-            modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite },
+            modifier = Modifier.testTag("refusal").semantics { liveRegion = LiveRegionMode.Polite }
         )
         if (canTryAgain) TryAgainButton(tryAgain)
     }
@@ -772,8 +842,13 @@ fun TryAgainButton(tryAgain: () -> Unit, modifier: Modifier = Modifier) {
         colors = ButtonDefaults.outlinedButtonColors(containerColor = colours.bg),
         border = BorderStroke(Look.Measures.tryAgainEdge, colours.tryAgainEdge),
         contentPadding = PaddingValues(horizontal = Look.Measures.tryAgainPaddingHorizontal),
-        modifier = modifier.heightIn(min = Look.Measures.tryAgain).testTag("try-again"),
+        modifier = modifier.heightIn(min = Look.Measures.tryAgain).testTag("try-again")
     ) {
-        Text(stringResource(R.string.tryAgain), color = colours.fg, fontSize = Look.Measures.tryAgainText, fontWeight = FontWeight.Medium)
+        Text(
+            stringResource(R.string.tryAgain),
+            color = colours.fg,
+            fontSize = Look.Measures.tryAgainText,
+            fontWeight = FontWeight.Medium
+        )
     }
 }

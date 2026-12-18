@@ -1,5 +1,10 @@
 package de.boppin
 
+import java.io.IOException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -27,11 +32,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeSource
 
 private const val LIVE = "bop/answers/saved/v1/bops/live"
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
@@ -40,17 +40,28 @@ private fun saved(name: String): String = Answers.message("$LIVE/$name.json")
 
 /** A bop whose `musicApp` shows what a rule case says, beside Spotify's real link. */
 internal fun bop(musicApp: String, shows: String): Bop {
-    val spotify = MusicAppLink("spotify", "Spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", real = true)
+    val spotify =
+        MusicAppLink("spotify", "Spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", real = true)
     val shown =
         when (shows) {
             "search link" -> listOf(MusicAppLink(musicApp, musicApp, "https://example.com/search?q=rick", real = false))
             "real link" -> listOf(MusicAppLink(musicApp, musicApp, "https://example.com/track/1", real = true))
             else -> emptyList()
         }
-    return Bop("Ab3dE9xZ", "https://boppin.de/s/Ab3dE9xZ", "Never Gonna Give You Up", "Rick Astley", null, null, 5, listOf(spotify) + shown)
+    return Bop(
+        "Ab3dE9xZ",
+        "https://boppin.de/s/Ab3dE9xZ",
+        "Never Gonna Give You Up",
+        "Rick Astley",
+        null,
+        null,
+        5,
+        listOf(spotify) + shown
+    )
 }
 
-internal fun JsonObject.time(key: String): Duration? = getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
+internal fun JsonObject.time(key: String): Duration? =
+    getValue(key).takeUnless { it is JsonNull }?.jsonPrimitive?.double?.seconds
 
 /** When a rule case's person leaves boppin and comes back, null where they stay. */
 internal val JsonObject.away: JsonObject? get() = getValue("away") as? JsonObject
@@ -67,7 +78,7 @@ internal suspend fun MutableStateFlow<Boolean>.leaveAndComeBack(away: JsonObject
 private class FakeSocket(
     private val sends: List<Pair<Duration, String>>,
     private val holdsOpen: Boolean = false,
-    private val fails: Boolean = false,
+    private val fails: Boolean = false
 ) {
     var closed = false
 
@@ -92,7 +103,8 @@ private class FakeSocket(
 private suspend fun TestScope.shown(before: Bop, socket: FakeSocket): List<Bop> =
     liveBop(before, { socket.messages }, testScheduler.timeSource.markNow()).toList()
 
-private fun linkMessage(type: String, musicApp: String, url: String): String = """{"type":"$type","links":[{"id":"$musicApp","url":"$url"}]}"""
+private fun linkMessage(type: String, musicApp: String, url: String): String =
+    """{"type":"$type","links":[{"id":"$musicApp","url":"$url"}]}"""
 
 /**
  * The Worker's side of a rule case: each socket opened sends a snapshot of the links sent so far, then each message
@@ -106,30 +118,37 @@ internal class FakeWorker(
     private val url: String,
     private val sentAt: Duration?,
     private val doneAt: Duration?,
-    private val answeredAt: Duration? = null,
+    private val answeredAt: Duration? = null
 ) {
     /** When each socket opened. */
     val opened = mutableListOf<Duration>()
 
-    fun socket(): Flow<String> =
-        flow {
-            opened += scheduler.currentTime.milliseconds
-            if (opened.size > 1 && answeredAt != null) delay(answeredAt - opened.last())
-            val now = scheduler.currentTime.milliseconds
-            val known = type == "link" || type == "snapshot"
-            emit(if (known && sentAt != null && sentAt < now) linkMessage("snapshot", musicApp, url) else """{"type":"snapshot","links":[]}""")
-            if (doneAt != null && doneAt < now) emit("""{"type":"done"}""")
-            val later =
-                listOfNotNull(
-                    sentAt?.takeIf { it >= now }?.let { it to linkMessage(type, musicApp, url) },
-                    doneAt?.takeIf { it >= now }?.let { it to """{"type":"done"}""" },
-                ).sortedBy { it.first }
-            for ((at, text) in later) {
-                delay(at - scheduler.currentTime.milliseconds)
-                emit(text)
+    fun socket(): Flow<String> = flow {
+        opened += scheduler.currentTime.milliseconds
+        if (opened.size > 1 && answeredAt != null) delay(answeredAt - opened.last())
+        val now = scheduler.currentTime.milliseconds
+        val known = type == "link" || type == "snapshot"
+        emit(
+            if (known && sentAt != null &&
+                sentAt < now
+            ) {
+                linkMessage("snapshot", musicApp, url)
+            } else {
+                """{"type":"snapshot","links":[]}"""
             }
-            awaitCancellation()
+        )
+        if (doneAt != null && doneAt < now) emit("""{"type":"done"}""")
+        val later =
+            listOfNotNull(
+                sentAt?.takeIf { it >= now }?.let { it to linkMessage(type, musicApp, url) },
+                doneAt?.takeIf { it >= now }?.let { it to """{"type":"done"}""" }
+            ).sortedBy { it.first }
+        for ((at, text) in later) {
+            delay(at - scheduler.currentTime.milliseconds)
+            emit(text)
         }
+        awaitCancellation()
+    }
 }
 
 class LiveLinksTest {
@@ -149,7 +168,16 @@ class LiveLinksTest {
                 val musicApp = rule.getValue("musicApp").jsonPrimitive.content
                 val url = rule.getValue("url").jsonPrimitive.content
                 val before = bop(musicApp, rule.getValue("shows").jsonPrimitive.content)
-                val worker = FakeWorker(testScheduler, rule.getValue("type").jsonPrimitive.content, musicApp, url, rule.time("sentAtS"), rule.time("doneAtS"), rule.time("answeredAtS"))
+                val worker =
+                    FakeWorker(
+                        testScheduler,
+                        rule.getValue("type").jsonPrimitive.content,
+                        musicApp,
+                        url,
+                        rule.time("sentAtS"),
+                        rule.time("doneAtS"),
+                        rule.time("answeredAtS")
+                    )
                 val inSight = MutableStateFlow(true)
                 rule.away?.let { away -> launch { inSight.leaveAndComeBack(away) } }
                 delay(rule.time("shownAtS")!!)
@@ -158,7 +186,12 @@ class LiveLinksTest {
                 assertEquals(name, rule.time("stopsListeningAtS"), currentTime.milliseconds)
                 assertEquals(name, rule.time("asksAtS"), worker.opened.drop(1).singleOrNull())
                 when (rule.getValue("then").jsonPrimitive.content) {
-                    "real link" -> assertEquals(name, MusicAppLink(musicApp, musicApp, url, real = true), shown.musicApps.first { it.id == musicApp })
+                    "real link" -> assertEquals(
+                        name,
+                        MusicAppLink(musicApp, musicApp, url, real = true),
+                        shown.musicApps.first { it.id == musicApp }
+                    )
+
                     else -> assertEquals(name, before, shown)
                 }
             }
@@ -172,82 +205,98 @@ class LiveLinksTest {
         for (file in files) assertTrue(file, LiveMessage.read(Answers.message(file)) != null)
         assertEquals(LiveMessage.Done, LiveMessage.read(saved("done")))
         assertEquals(
-            LiveMessage.Links(listOf(LiveLink("youtube", "https://music.youtube.com/watch?v=Om61naQC8is"), LiveLink("tidal", "https://tidal.com/track/490851477"))),
-            LiveMessage.read(saved("link")),
+            LiveMessage.Links(
+                listOf(
+                    LiveLink("youtube", "https://music.youtube.com/watch?v=Om61naQC8is"),
+                    LiveLink("tidal", "https://tidal.com/track/490851477")
+                )
+            ),
+            LiveMessage.read(saved("link"))
         )
-        assertEquals(listOf("apple", "deezer", "spotify"), (LiveMessage.read(saved("snapshot")) as LiveMessage.Links).links.map { it.id })
+        assertEquals(
+            listOf("apple", "deezer", "spotify"),
+            (LiveMessage.read(saved("snapshot")) as LiveMessage.Links).links.map { it.id }
+        )
     }
 
     @Test
     fun aMessageNoBoppinAppKnowsIsPassedBy() {
-        for (text in listOf("""{"type":"aTypeNoBoppinAppKnows","links":[]}""", """{"links":[{"id":"tidal","url":"https://tidal.com/track/1"}]}""", """{"type":"link"}""", "not JSON")) {
+        for (text in listOf(
+            """{"type":"aTypeNoBoppinAppKnows","links":[]}""",
+            """{"links":[{"id":"tidal","url":"https://tidal.com/track/1"}]}""",
+            """{"type":"link"}""",
+            "not JSON"
+        )) {
             assertNull(text, LiveMessage.read(text))
         }
     }
 
     @Test
     fun aLinkThatIsntReadableIsDroppedAndTheRestKept() {
-        val text = """{"type":"link","links":[{"id":7,"url":"https://tidal.com/track/1"},{"id":"tidal","url":"https://tidal.com/track/2"},{"id":"youtube"}]}"""
+        val text =
+            """{"type":"link","links":[{"id":7,"url":"https://tidal.com/track/1"},""" +
+                """{"id":"tidal","url":"https://tidal.com/track/2"},{"id":"youtube"}]}"""
         assertEquals(LiveMessage.Links(listOf(LiveLink("tidal", "https://tidal.com/track/2"))), LiveMessage.read(text))
     }
 
     @Test
-    fun eachRealLinkReplacesItsSearchLinkAsItIsFoundUntilDone() =
-        runTest {
-            val before = Answers.bop(NEW_SONG)
-            val socket = FakeSocket(listOf(1.seconds to saved("snapshot"), 3.seconds to saved("link"), 4.seconds to saved("done")))
-            val shown = shown(before, socket)
-            assertEquals(2, shown.size)
-            val real = shown.last().musicApps.filter { it.real }.associate { it.id to it.url }
-            assertEquals(
-                mapOf(
-                    "spotify" to "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-                    "youtube" to "https://music.youtube.com/watch?v=Om61naQC8is",
-                    "apple" to "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421",
-                    "deezer" to "https://www.deezer.com/track/14408104",
-                    "tidal" to "https://tidal.com/track/490851477",
-                ),
-                real,
+    fun eachRealLinkReplacesItsSearchLinkAsItIsFoundUntilDone() = runTest {
+        val before = Answers.bop(NEW_SONG)
+        val socket =
+            FakeSocket(
+                listOf(1.seconds to saved("snapshot"), 3.seconds to saved("link"), 4.seconds to saved("done"))
             )
-            assertEquals(before.musicApps.map { it.id to it.name }, shown.last().musicApps.map { it.id to it.name })
-            assertEquals(setOf("apple", "deezer"), shown.first().musicApps.filter { it.real && it.id != "spotify" }.map { it.id }.toSet())
-            assertTrue(socket.closed)
-        }
+        val shown = shown(before, socket)
+        assertEquals(2, shown.size)
+        val real = shown.last().musicApps.filter { it.real }.associate { it.id to it.url }
+        assertEquals(
+            mapOf(
+                "spotify" to "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+                "youtube" to "https://music.youtube.com/watch?v=Om61naQC8is",
+                "apple" to "https://music.apple.com/de/album/never-gonna-give-you-up/1559885420?i=1559885421",
+                "deezer" to "https://www.deezer.com/track/14408104",
+                "tidal" to "https://tidal.com/track/490851477"
+            ),
+            real
+        )
+        assertEquals(before.musicApps.map { it.id to it.name }, shown.last().musicApps.map { it.id to it.name })
+        assertEquals(
+            setOf("apple", "deezer"),
+            shown.first().musicApps.filter { it.real && it.id != "spotify" }.map { it.id }.toSet()
+        )
+        assertTrue(socket.closed)
+    }
 
     @Test
-    fun listeningStopsAtDoneThoughTheSocketStaysOpen() =
-        runTest {
-            val before = Answers.bop(NEW_SONG)
-            val socket = FakeSocket(listOf(1.seconds to saved("done"), 2.seconds to saved("link")), holdsOpen = true)
-            assertEquals(emptyList<Bop>(), shown(before, socket))
-            assertEquals(1_000L, currentTime)
-            assertTrue(socket.closed)
-        }
+    fun listeningStopsAtDoneThoughTheSocketStaysOpen() = runTest {
+        val before = Answers.bop(NEW_SONG)
+        val socket = FakeSocket(listOf(1.seconds to saved("done"), 2.seconds to saved("link")), holdsOpen = true)
+        assertEquals(emptyList<Bop>(), shown(before, socket))
+        assertEquals(1_000L, currentTime)
+        assertTrue(socket.closed)
+    }
 
     @Test
-    fun listeningStopsAfter35sThoughTheSocketStaysOpen() =
-        runTest {
-            val before = Answers.bop(NEW_SONG)
-            val socket = FakeSocket(listOf(34_900.milliseconds to saved("link")), holdsOpen = true)
-            val shown = shown(before, socket)
-            assertEquals(1, shown.size)
-            assertEquals(35_000L, currentTime)
-            assertTrue(socket.closed)
-        }
+    fun listeningStopsAfter35sThoughTheSocketStaysOpen() = runTest {
+        val before = Answers.bop(NEW_SONG)
+        val socket = FakeSocket(listOf(34_900.milliseconds to saved("link")), holdsOpen = true)
+        val shown = shown(before, socket)
+        assertEquals(1, shown.size)
+        assertEquals(35_000L, currentTime)
+        assertTrue(socket.closed)
+    }
 
     @Test
-    fun aLinkSentAt35sChangesNothing() =
-        runTest {
-            val socket = FakeSocket(listOf(35.seconds to saved("link")))
-            assertEquals(emptyList<Bop>(), shown(Answers.bop(NEW_SONG), socket))
-            assertTrue(socket.closed)
-        }
+    fun aLinkSentAt35sChangesNothing() = runTest {
+        val socket = FakeSocket(listOf(35.seconds to saved("link")))
+        assertEquals(emptyList<Bop>(), shown(Answers.bop(NEW_SONG), socket))
+        assertTrue(socket.closed)
+    }
 
     @Test
-    fun aSocketThatFailsChangesNothing() =
-        runTest {
-            assertEquals(emptyList<Bop>(), shown(Answers.bop(NEW_SONG), FakeSocket(emptyList(), fails = true)))
-        }
+    fun aSocketThatFailsChangesNothing() = runTest {
+        assertEquals(emptyList<Bop>(), shown(Answers.bop(NEW_SONG), FakeSocket(emptyList(), fails = true)))
+    }
 
     @Test
     fun theSocketAsksForTheBopsLiveLinksFromTheAndroidBoppinAppAndReadsEachMessage() {
@@ -260,7 +309,7 @@ class LiveLinksTest {
                             for (message in sent) webSocket.send(message)
                             webSocket.close(1000, null)
                         }
-                    },
+                    }
                 ).build()
         val (received, request) =
             Answers.serving(upgrade) { api, server ->
@@ -275,11 +324,16 @@ class LiveLinksTest {
     @Test
     fun aSocketToABopThatDoesntExistFailsAndChangesNothing() {
         val file = Answers.file("$LIVE/no-such-bop.json")
-        assertEquals("noSuchBop", file.getValue("body").jsonObject.getValue("refusal").jsonObject.getValue("code").jsonPrimitive.content)
+        assertEquals(
+            "noSuchBop",
+            file.getValue("body").jsonObject.getValue("refusal").jsonObject.getValue("code").jsonPrimitive.content
+        )
         val before = Answers.bop(NEW_SONG)
         val shown =
             Answers.serving(Answers.response("$LIVE/no-such-bop.json")) { api, _ ->
-                withTimeoutOrNull(2.seconds) { liveBop(before, { api.liveLinks(before.id) }, TimeSource.Monotonic.markNow()).firstOrNull() }
+                withTimeoutOrNull(2.seconds) {
+                    liveBop(before, { api.liveLinks(before.id) }, TimeSource.Monotonic.markNow()).firstOrNull()
+                }
             }
         assertNull(shown)
     }

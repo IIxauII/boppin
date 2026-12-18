@@ -52,9 +52,10 @@ object AccessibilityChecks {
                 TextContrastCheck::class,
                 "paste-box",
                 "A wait's greyed words are drawn at --muted, #9A9A9A on the box's #0F0F0F in dark: 6.9:1. The check " +
-                    "averages their letters' edges into #787878 (4.34:1), and whether that lands under 4.5 depends on " +
-                    "the letters: android-paste-box-wait-pick-dark, run 48793936614, while the plain wait's words pass.",
-            ),
+                    "averages their letters' edges into #787878 (4.34:1), and whether that lands under 4.5 depends " +
+                    "on the letters: android-paste-box-wait-pick-dark, run 48793936614, while the plain wait's words " +
+                    "pass."
+            )
         )
 }
 
@@ -67,10 +68,11 @@ class FalseAlarm(
     val element: String,
     val why: String,
     /** For an alarm the largest text size causes: at the default size the check still holds. */
-    val onlyAtLargestText: Boolean = false,
+    val onlyAtLargestText: Boolean = false
 ) {
     fun matches(result: AccessibilityViewCheckResult): Boolean =
-        result.accessibilityHierarchyCheck == check.java && result.element?.name == element && (largestText || !onlyAtLargestText)
+        result.accessibilityHierarchyCheck == check.java && result.element?.name == element &&
+            (largestText || !onlyAtLargestText)
 }
 
 /**
@@ -80,7 +82,9 @@ class FalseAlarm(
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: String) {
     // Compose's checks need Android 14: below it, a run that asks for them fails rather than passes unchecked.
-    check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { "accessibility checks need Android 14 or newer" }
+    check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        "accessibility checks need Android 14 or newer"
+    }
     val faults = mutableListOf<AccessibilityViewCheckResult>()
     val validator = AccessibilityValidator()
         .setRunChecksFromRootView(true)
@@ -89,7 +93,7 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: 
         .addCheckListener(
             AccessibilityValidator.AccessibilityCheckListener { _, results ->
                 faults += results.filter(AccessibilityChecks::isFault)
-            },
+            }
         )
     enableAccessibilityChecks(validator)
     try {
@@ -101,17 +105,22 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.checkAccessibility(screen: 
     throw AssertionError(
         faults.joinToString("\n", "$screen fails ${faults.size} accessibility check(s):\n") {
             "${it.accessibilityHierarchyCheck.simpleName} on ${it.element.described}: ${it.getMessage(Locale.ENGLISH)}"
-        },
+        }
     )
 }
 
 /** What a false alarm names an element by: its test tag, else its content description, else its text. */
 private val ViewHierarchyElement.name: String?
-    get() = listOf(testTag, contentDescription, text).firstNotNullOfOrNull { it?.toString()?.takeIf(String::isNotEmpty) }
+    get() = listOf(testTag, contentDescription, text).firstNotNullOfOrNull {
+        it?.toString()?.takeIf(String::isNotEmpty)
+    }
 
 private val ViewHierarchyElement?.described: String
     get() {
         val element = this ?: return "no element"
-        val name = element.name ?: return "an element of class ${element.className} with no test tag, content description or text, at ${element.boundsInScreen}"
+        val name =
+            element.name
+                ?: return "an element of class ${element.className} with no test tag, content description or text, " +
+                    "at ${element.boundsInScreen}"
         return "\"$name\" at ${element.boundsInScreen}"
     }

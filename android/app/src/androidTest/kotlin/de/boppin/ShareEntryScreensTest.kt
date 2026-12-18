@@ -48,7 +48,7 @@ class ShareEntryScreensTest {
                 var activity: ShareEntryActivity? = null
                 checkNotNull(scenario) { "nothing shared yet" }.onActivity { activity = it }
                 checkNotNull(activity)
-            },
+            }
         )
 
     @Before
@@ -122,7 +122,9 @@ class ShareEntryScreensTest {
      * The record telling the wait, either line: the wait starts as the activity does, and the emulator has shown the
      * window only 2 s later, when the record had moved on to the second.
      */
-    private val waiting = hasTestTag("record") and (hasContentDescription("bopping") or hasContentDescription("A music app is taking a while."))
+    private val waiting =
+        hasTestTag("record") and
+            (hasContentDescription("bopping") or hasContentDescription("A music app is taking a while."))
 
     /** Starts the Share entry as a music app's share sheet does, with what the music app shares. */
     private fun share(answer: String) {
@@ -143,7 +145,10 @@ class ShareEntryScreensTest {
         assertEquals(Lifecycle.State.DESTROYED, ended.state)
         var resumed = emptyList<String>()
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).map { it.javaClass.name }
+            resumed =
+                ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).map {
+                    it.javaClass.name
+                }
         }
         assertTrue("boppin opened $resumed", resumed.none { it.startsWith("de.boppin.") })
     }

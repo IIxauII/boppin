@@ -35,7 +35,10 @@ class SettingsScreenTest {
 
     private fun settings() {
         val saved = SavedMusicApp(app)
-        val musicApps = MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) { MusicAppsOutcome.Refused(Refusal.noConnection) }
+        val musicApps =
+            MusicAppsList(CoroutineScope(Dispatchers.Unconfined), saved) {
+                MusicAppsOutcome.Refused(Refusal.noConnection)
+            }
         compose.setContent { BoppinTheme { SettingsScreen(saved, musicApps, onBack = {}) } }
     }
 
@@ -67,7 +70,10 @@ class SettingsScreenTest {
     @Test
     fun theVersionShowsWithItsBuildNumber() {
         settings()
-        compose.onNodeWithText(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)).performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText(versionShown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+            .performScrollTo()
+            .assertIsDisplayed()
     }
 
     @Test
@@ -75,7 +81,8 @@ class SettingsScreenTest {
         val cases = RuleCases.android("catalog/cases/version.json")
         assertTrue(cases.size >= 2)
         for (case in cases) {
-            val shown = versionShown(case.getValue("version").jsonPrimitive.content, case.getValue("build").jsonPrimitive.int)
+            val shown =
+                versionShown(case.getValue("version").jsonPrimitive.content, case.getValue("build").jsonPrimitive.int)
             assertEquals(case.getValue("shows").jsonPrimitive.content, shown)
         }
     }

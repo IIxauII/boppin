@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -14,7 +15,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.regex.Pattern
 
 /**
  * The live test (#53): app → boppin.de → app, for real. The Android Live Test workflow builds the boppin app against
@@ -37,7 +37,10 @@ class LiveTest {
 
     @Before
     fun onlyInTheLiveTestWorkflow() {
-        assumeTrue("the Android Live Test workflow alone runs the live test", InstrumentationRegistry.getArguments().getString("live") == "YES")
+        assumeTrue(
+            "the Android Live Test workflow alone runs the live test",
+            InstrumentationRegistry.getArguments().getString("live") == "YES"
+        )
         closeADialogLeftFromTheBoot()
     }
 
@@ -77,7 +80,8 @@ class LiveTest {
 
         approveClaim(boppin, "boppin.de")
         tapInAChat(shortLink)
-        val shown = device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
+        val shown =
+            device.wait(Until.hasObject(By.pkg(boppin).text("Blade Runner Blues")), LIVE_ANSWER_TIMEOUT_MILLIS) == true
         // The Bop page fades in over the record's landing, which runs on real time even with animations off: a
         // picture taken at once showed it unseen.
         lookAtOnceStill("live-bop-page")

@@ -53,7 +53,7 @@ class ListingScreensTest {
                 var activity: MainActivity? = null
                 checkNotNull(scenario) { "the boppin app isn't started yet" }.onActivity { activity = it }
                 checkNotNull(activity)
-            },
+            }
         )
 
     @Before
@@ -67,7 +67,11 @@ class ListingScreensTest {
     fun backToTheSystemsLanguage() {
         scenario?.close()
         screensRunShowsNoCover = false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) localeManager().applicationLocales = LocaleList.getEmptyLocaleList()
+        if (Build.VERSION.SDK_INT >=
+            Build.VERSION_CODES.TIRAMISU
+        ) {
+            localeManager().applicationLocales = LocaleList.getEmptyLocaleList()
+        }
     }
 
     @Test
@@ -125,7 +129,10 @@ class ListingScreensTest {
     /** Starts the boppin app past the first-open slides, in [language], drawing no cover. */
     private fun start(language: String) {
         assumeTrue("the store listing's screens are light", theme == "light")
-        assumeTrue("Android 13 brought a language of the app's own", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+        assumeTrue(
+            "Android 13 brought a language of the app's own",
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        )
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
         localeManager().applicationLocales = LocaleList.forLanguageTags(language)
@@ -141,7 +148,11 @@ class ListingScreensTest {
     private fun keyboardUp(): Boolean {
         var up = false
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            up = ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            up =
+                ViewCompat.getRootWindowInsets(compose.activity.window.decorView)?.isVisible(
+                    WindowInsetsCompat.Type.ime()
+                ) ==
+                true
         }
         return up
     }

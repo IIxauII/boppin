@@ -27,7 +27,7 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false, 
 
         /** Beside the Settings button, while the keyboard is up or a wait runs. */
         TopRow(Look.Measures.wordmarkInTopRow),
-        Hidden(Look.Measures.wordmarkInTopRow),
+        Hidden(Look.Measures.wordmarkInTopRow)
     }
 
     data class Record(val x: Dp, val y: Dp, val diameter: Dp)
@@ -92,7 +92,11 @@ class PasteScreenLayout(screen: Screen, keyboard: Dp, waiting: Boolean = false, 
         fun record(screen: Screen): Record {
             val bottom = screen.height - REST_GAP - BOX_HEIGHT + RECORD_UNDER_BOX
             val diameter = maxOf(RECORD_AT_LEAST, minOf(RECORD_AT_MOST, bottom - CLEAR_ABOVE_RECORD))
-            return Record(x = screen.width - diameter * Look.Measures.recordAtRestShown, y = bottom - diameter, diameter = diameter)
+            return Record(
+                x = screen.width - diameter * Look.Measures.recordAtRestShown,
+                y = bottom - diameter,
+                diameter = diameter
+            )
         }
 
         /** The Suggestions as they are drawn, top to bottom: the best match last, next to the box. */

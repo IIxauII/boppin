@@ -39,7 +39,12 @@ class DrawnLookTest {
 
     private fun assertGrain(left: Dp, top: Dp, right: Dp, bottom: Dp) {
         val pixels = compose.onRoot().captureToImage().toPixelMap()
-        val shades = with(compose.density) { (left.roundToPx() until right.roundToPx()).flatMap { x -> (top.roundToPx() until bottom.roundToPx()).map { y -> pixels[x, y] } } }.toSet()
+        val shades =
+            with(compose.density) {
+                (left.roundToPx() until right.roundToPx()).flatMap { x ->
+                    (top.roundToPx() until bottom.roundToPx()).map { y -> pixels[x, y] }
+                }
+            }.toSet()
         assertTrue("${shades.size} shades", shades.size > 3)
         assertTrue("none of the page's own colour", Look.Colours.light.bg in shades)
     }
@@ -61,12 +66,21 @@ class DrawnLookTest {
 
     @Test
     fun theDrawnRecordIsTheLooksShareOfItsSleeve() {
-        compose.runOnUiThread { compose.activity.setContent { BoppinTheme { Sleeve(cover = null, Modifier.size(200.dp).testTag("sleeve")) } } }
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                BoppinTheme { Sleeve(cover = null, Modifier.size(200.dp).testTag("sleeve")) }
+            }
+        }
         val pixels = compose.onNodeWithTag("sleeve").captureToImage().toPixelMap()
         val middle = List(pixels.width / 2) { pixels[it, pixels.height / 2].red < 0.5f }
         val edges = middle.indices.drop(1).filter { middle[it] != middle[it - 1] }
         val shares = edges.map { 1f - 2f * it / pixels.width }
         assertEquals(3, shares.size)
-        listOf(Look.EmptySleeve.record, Look.EmptySleeve.label, Look.EmptySleeve.spindle).zip(shares) { expected, drawn -> assertEquals(expected, drawn, 0.01f) }
+        listOf(Look.EmptySleeve.record, Look.EmptySleeve.label, Look.EmptySleeve.spindle).zip(shares) {
+                expected,
+                drawn
+            ->
+            assertEquals(expected, drawn, 0.01f)
+        }
     }
 }

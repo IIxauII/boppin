@@ -1,5 +1,6 @@
 package de.boppin
 
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -8,7 +9,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import java.io.File
 
 /**
  * The Worker's saved and hand-written answers in `../libs/<subject>/answers/`, read as the Worker answered them
@@ -20,11 +20,10 @@ object Answers {
 
     fun file(path: String): JsonObject = Json.parseToJsonElement(File(libs, path).readText()).jsonObject
 
-    fun files(folder: String): List<String> =
-        checkNotNull(File(libs, folder).listFiles()) { "no folder $folder" }
-            .filter { it.isFile && it.name.endsWith(".json") }
-            .map { "$folder/${it.name}" }
-            .sorted()
+    fun files(folder: String): List<String> = checkNotNull(File(libs, folder).listFiles()) { "no folder $folder" }
+        .filter { it.isFile && it.name.endsWith(".json") }
+        .map { "$folder/${it.name}" }
+        .sorted()
 
     /** One message on a socket, `{ request, message }`, as the Worker sent it. */
     fun message(path: String): String = file(path).getValue("message").toString()
@@ -59,7 +58,9 @@ object Answers {
     fun suggestions(file: String): SuggestionsOutcome =
         serving(response("paste/answers/saved/v1/suggestions/$file")) { api, _ -> api.suggestions("blinding lights") }
 
-    fun suggestionsRefusal(file: String): Refusal = (suggestions(file) as? SuggestionsOutcome.Refused ?: error("$file found songs")).refusal
+    fun suggestionsRefusal(file: String): Refusal =
+        (suggestions(file) as? SuggestionsOutcome.Refused ?: error("$file found songs")).refusal
 
-    fun refusal(path: String): Refusal = (paste(path, "https://tidal.com/track/1") as? PasteOutcome.Refused ?: error("$path made a bop")).refusal
+    fun refusal(path: String): Refusal =
+        (paste(path, "https://tidal.com/track/1") as? PasteOutcome.Refused ?: error("$path made a bop")).refusal
 }

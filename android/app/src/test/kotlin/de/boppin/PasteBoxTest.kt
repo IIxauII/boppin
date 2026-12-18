@@ -28,184 +28,172 @@ class PasteBoxTest {
     /** What the Live links socket sends the Bop page: by default, nothing. */
     private var live: (Bop) -> Flow<Bop> = { emptyFlow() }
 
-    private fun TestScope.pasteBox(path: String): PasteBox =
-        PasteBox(
-            this,
-            makeBop = { text ->
-                pasted += text
-                Answers.paste(path, text)
-            },
-            liveBop = { bop, _ ->
-                listenedFor += bop
-                live(bop)
-            },
-        )
+    private fun TestScope.pasteBox(path: String): PasteBox = PasteBox(
+        this,
+        makeBop = { text ->
+            pasted += text
+            Answers.paste(path, text)
+        },
+        liveBop = { bop, _ ->
+            listenedFor += bop
+            live(bop)
+        }
+    )
 
     private fun made(path: String) = PasteBox.State.Made(Answers.bop(path), looking = true)
 
     @Test
-    fun aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertEquals(made(NEW_SONG), box.state.value)
-            assertEquals(listOf(LINK), pasted)
-        }
+    fun aPastedLinkBopsAtOnceAndTheMakerLandsOnItsBopPage() = runTest {
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertEquals(made(NEW_SONG), box.state.value)
+        assertEquals(listOf(LINK), pasted)
+    }
 
     @Test
-    fun aLinkPastedOverAnotherBopsAtOnce() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            val apple = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
-            for (end in 1..apple.length) box.changed(apple.take(end))
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertEquals(made(NEW_SONG), box.state.value)
-            assertEquals(listOf(LINK), pasted)
-        }
+    fun aLinkPastedOverAnotherBopsAtOnce() = runTest {
+        val box = pasteBox(NEW_SONG)
+        val apple = "https://music.apple.com/de/album/x/1559885420?i=1559885421"
+        for (end in 1..apple.length) box.changed(apple.take(end))
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertEquals(made(NEW_SONG), box.state.value)
+        assertEquals(listOf(LINK), pasted)
+    }
 
     @Test
-    fun aLinkTypedALetterAtATimeWaitsForReturn() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            for (end in 1..LINK.length) box.changed(LINK.take(end))
-            advanceUntilIdle()
-            assertEquals(PasteBox.State.Ready, box.state.value)
-            box.submit()
-            advanceUntilIdle()
-            assertEquals(made(NEW_SONG), box.state.value)
-            assertEquals(listOf(LINK), pasted)
-        }
+    fun aLinkTypedALetterAtATimeWaitsForReturn() = runTest {
+        val box = pasteBox(NEW_SONG)
+        for (end in 1..LINK.length) box.changed(LINK.take(end))
+        advanceUntilIdle()
+        assertEquals(PasteBox.State.Ready, box.state.value)
+        box.submit()
+        advanceUntilIdle()
+        assertEquals(made(NEW_SONG), box.state.value)
+        assertEquals(listOf(LINK), pasted)
+    }
 
     @Test
-    fun returnOnWordsOrAnEmptyBoxSendsNothing() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            box.changed("   ")
-            box.submit()
-            box.changed("never gonna give you up")
-            box.submit()
-            advanceUntilIdle()
-            assertEquals(PasteBox.State.Ready, box.state.value)
-            assertTrue(pasted.isEmpty())
-        }
+    fun returnOnWordsOrAnEmptyBoxSendsNothing() = runTest {
+        val box = pasteBox(NEW_SONG)
+        box.changed("   ")
+        box.submit()
+        box.changed("never gonna give you up")
+        box.submit()
+        advanceUntilIdle()
+        assertEquals(PasteBox.State.Ready, box.state.value)
+        assertTrue(pasted.isEmpty())
+    }
 
     @Test
-    fun aRefusalShowsUnderTheBoxWithTryAgainOnlyWhereItCanHelp() =
-        runTest {
-            val box = pasteBox("paste/answers/saved/v1/bops/not-a-source-music-app.json")
-            box.changed("https://tidal.com/track/1")
-            advanceUntilIdle()
-            assertEquals("notASourceMusicApp", (box.state.value as PasteBox.State.Refused).refusal.code)
-            assertFalse(box.canTryAgain)
-            box.tryAgain()
-            advanceUntilIdle()
-            assertEquals(listOf("https://tidal.com/track/1"), pasted)
-        }
+    fun aRefusalShowsUnderTheBoxWithTryAgainOnlyWhereItCanHelp() = runTest {
+        val box = pasteBox("paste/answers/saved/v1/bops/not-a-source-music-app.json")
+        box.changed("https://tidal.com/track/1")
+        advanceUntilIdle()
+        assertEquals("notASourceMusicApp", (box.state.value as PasteBox.State.Refused).refusal.code)
+        assertFalse(box.canTryAgain)
+        box.tryAgain()
+        advanceUntilIdle()
+        assertEquals(listOf("https://tidal.com/track/1"), pasted)
+    }
 
     @Test
-    fun tryAgainSendsTheSamePasteOnceMore() =
-        runTest {
-            val box = pasteBox("paste/answers/saved/v1/bops/music-app-not-answering.json")
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertTrue(box.canTryAgain)
-            box.tryAgain()
-            advanceUntilIdle()
-            assertEquals(listOf(LINK, LINK), pasted)
-            assertTrue(box.state.value is PasteBox.State.Refused)
-        }
+    fun tryAgainSendsTheSamePasteOnceMore() = runTest {
+        val box = pasteBox("paste/answers/saved/v1/bops/music-app-not-answering.json")
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertTrue(box.canTryAgain)
+        box.tryAgain()
+        advanceUntilIdle()
+        assertEquals(listOf(LINK, LINK), pasted)
+        assertTrue(box.state.value is PasteBox.State.Refused)
+    }
 
     @Test
-    fun aRefusalGoesOnceTheBoxChanges() =
-        runTest {
-            val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
-            box.changed(LINK)
-            advanceUntilIdle()
-            box.changed(LINK.dropLast(1))
-            assertEquals(PasteBox.State.Ready, box.state.value)
-        }
+    fun aRefusalGoesOnceTheBoxChanges() = runTest {
+        val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
+        box.changed(LINK)
+        advanceUntilIdle()
+        box.changed(LINK.dropLast(1))
+        assertEquals(PasteBox.State.Ready, box.state.value)
+    }
 
     @Test
-    fun aSecondPasteWhileBoppingIsNotSent() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            box.changed(LINK)
-            box.changed("")
-            box.changed(LINK)
-            box.submit()
-            advanceUntilIdle()
-            assertEquals(listOf(LINK), pasted)
-        }
+    fun aSecondPasteWhileBoppingIsNotSent() = runTest {
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        box.changed("")
+        box.changed(LINK)
+        box.submit()
+        advanceUntilIdle()
+        assertEquals(listOf(LINK), pasted)
+    }
 
     /** The boppin app keeps it in the activity's saved state, so it comes back after Android stopped boppin in the background. */
     @Test
-    fun theBoxHoldsItsTextInTheStateItIsGiven() =
-        runTest {
-            val kept = mutableStateOf("never")
-            val box = PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { _, _ -> emptyFlow() }, text = kept)
-            assertEquals("never", box.text)
-            box.changed("never gonna")
-            assertEquals("never gonna", kept.value)
-        }
+    fun theBoxHoldsItsTextInTheStateItIsGiven() = runTest {
+        val kept = mutableStateOf("never")
+        val box =
+            PasteBox(this, makeBop = { Answers.paste(NEW_SONG) }, liveBop = { _, _ -> emptyFlow() }, text = kept)
+        assertEquals("never", box.text)
+        box.changed("never gonna")
+        assertEquals("never gonna", kept.value)
+    }
 
     @Test
-    fun backFromTheBopPageTheBoxIsReady() =
-        runTest {
-            val box = pasteBox(NEW_SONG)
-            box.changed(LINK)
-            advanceUntilIdle()
-            box.leftBopPage()
-            assertEquals(PasteBox.State.Ready, box.state.value)
-        }
+    fun backFromTheBopPageTheBoxIsReady() = runTest {
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        advanceUntilIdle()
+        box.leftBopPage()
+        assertEquals(PasteBox.State.Ready, box.state.value)
+    }
 
     @Test
-    fun whileTheLookRunsEachRealLinkReplacesItsSearchLinkOnTheBopPage() =
-        runTest {
-            val messages = listOf("snapshot", "link", "done").map { Answers.message("bop/answers/saved/v1/bops/live/$it.json") }
-            live = { bop -> liveBop(bop, { messages.asFlow() }, testScheduler.timeSource.markNow()) }
-            val box = pasteBox(NEW_SONG)
-            box.changed(LINK)
-            advanceUntilIdle()
-            val made = box.state.value as PasteBox.State.Made
-            assertEquals(listOf(Answers.bop(NEW_SONG)), listenedFor)
-            assertEquals("https://tidal.com/track/490851477", made.bop.musicApps.first { it.id == "tidal" }.url)
-            assertTrue(made.bop.musicApps.first { it.id == "youtube" }.real)
-        }
+    fun whileTheLookRunsEachRealLinkReplacesItsSearchLinkOnTheBopPage() = runTest {
+        val messages =
+            listOf("snapshot", "link", "done").map { Answers.message("bop/answers/saved/v1/bops/live/$it.json") }
+        live = { bop -> liveBop(bop, { messages.asFlow() }, testScheduler.timeSource.markNow()) }
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        advanceUntilIdle()
+        val made = box.state.value as PasteBox.State.Made
+        assertEquals(listOf(Answers.bop(NEW_SONG)), listenedFor)
+        assertEquals("https://tidal.com/track/490851477", made.bop.musicApps.first { it.id == "tidal" }.url)
+        assertTrue(made.bop.musicApps.first { it.id == "youtube" }.real)
+    }
 
     @Test
-    fun aBopWithNoLookRunningIsNotListenedFor() =
-        runTest {
-            val box = pasteBox("bop/answers/saved/v1/bops/known-song.json")
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertEquals(false, (box.state.value as PasteBox.State.Made).looking)
-            assertTrue(listenedFor.isEmpty())
-        }
+    fun aBopWithNoLookRunningIsNotListenedFor() = runTest {
+        val box = pasteBox("bop/answers/saved/v1/bops/known-song.json")
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertEquals(false, (box.state.value as PasteBox.State.Made).looking)
+        assertTrue(listenedFor.isEmpty())
+    }
 
     @Test
-    fun leavingTheBopPageStopsListening() =
-        runTest {
-            var closed = false
-            live = {
-                flow {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        closed = true
-                    }
+    fun leavingTheBopPageStopsListening() = runTest {
+        var closed = false
+        live = {
+            flow {
+                try {
+                    awaitCancellation()
+                } finally {
+                    closed = true
                 }
             }
-            val box = pasteBox(NEW_SONG)
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertFalse(closed)
-            box.leftBopPage()
-            advanceUntilIdle()
-            assertTrue(closed)
-            assertEquals(PasteBox.State.Ready, box.state.value)
         }
+        val box = pasteBox(NEW_SONG)
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertFalse(closed)
+        box.leftBopPage()
+        advanceUntilIdle()
+        assertTrue(closed)
+        assertEquals(PasteBox.State.Ready, box.state.value)
+    }
 
     /**
      * The rule cases boppin.de's Paste box is tested against: a pasted link or ISRC bops, a typed one gets its row,
@@ -219,12 +207,16 @@ class PasteBoxTest {
             "bop" to PasteBoxRules.OnArrival.Bop,
             "link row" to PasteBoxRules.OnArrival.LinkRow,
             "isrc row" to PasteBoxRules.OnArrival.IsrcRow,
-            "no row" to PasteBoxRules.OnArrival.NoRow,
+            "no row" to PasteBoxRules.OnArrival.NoRow
         )
         for (case in cases) {
             val text = case.getValue("text").jsonPrimitive.content
             val arrived = case.getValue("arrived").jsonPrimitive.content
-            assertEquals("$text, $arrived", then.getValue(case.getValue("then").jsonPrimitive.content), PasteBoxRules.onArrival(text, pasted = arrived == "pasted"))
+            assertEquals(
+                "$text, $arrived",
+                then.getValue(case.getValue("then").jsonPrimitive.content),
+                PasteBoxRules.onArrival(text, pasted = arrived == "pasted")
+            )
         }
     }
 
@@ -235,7 +227,11 @@ class PasteBoxTest {
         assertTrue(cases.size > 5)
         for (case in cases) {
             val text = case.getValue("text").jsonPrimitive.content
-            assertEquals("\"$text\"", case.getValue("asks").jsonPrimitive.contentOrNull, PasteBoxRules.songsAskedFor(text))
+            assertEquals(
+                "\"$text\"",
+                case.getValue("asks").jsonPrimitive.contentOrNull,
+                PasteBoxRules.songsAskedFor(text)
+            )
         }
     }
 
@@ -254,55 +250,61 @@ class PasteBoxTest {
 
     /** Text longer than boppin takes stays in the box, and nothing happens: no wait, no Suggestions, no note. */
     @Test
-    fun aPasteOrTypingFollowsTheLongestPasteRuleCases() =
-        runTest {
-            val cases = RuleCases.android("paste/cases/longest-paste.json").filter { it.getValue("via").jsonPrimitive.content != "share" }
-            assertTrue(cases.size >= 5)
-            for (case in cases) {
-                val text = RuleCases.padded(case)
-                val asked = mutableListOf<String>()
-                pasted.clear()
-                val box =
-                    PasteBox(
-                        this,
-                        makeBop = { paste ->
-                            pasted += paste
-                            awaitCancellation()
-                        },
-                        liveBop = { _, _ -> emptyFlow() },
-                        suggest = { words ->
-                            asked += words
-                            SuggestionsOutcome.Songs(emptyList())
-                        },
-                    )
-                when (case.getValue("via").jsonPrimitive.content) {
-                    "paste" -> box.changed(text)
-                    // A letter at a time, faster than the pause.
-                    else -> for (end in 1..text.length) box.changed(text.take(end))
-                }
-                advanceTimeBy(PasteBox.PAUSE * 2)
-                runCurrent()
-                val what = "${case.getValue("via").jsonPrimitive.content} of ${text.length}"
-                assertEquals(what, text, box.text)
-                when (val then = case.getValue("then").jsonPrimitive.content) {
-                    "a wait" -> {
-                        assertTrue(what, box.state.value is PasteBox.State.Waiting)
-                        assertEquals(what, listOf(text), pasted)
-                    }
-                    "Suggestions asked for" -> {
-                        assertEquals(what, listOf(text.trim()), asked)
-                        assertTrue(what, pasted.isEmpty())
-                    }
-                    "nothing" -> {
-                        assertEquals(what, PasteBox.State.Ready, box.state.value)
-                        assertEquals(what, PasteBox.Panel.None, box.panel.value)
-                        assertTrue(what, pasted.isEmpty() && asked.isEmpty())
-                    }
-                    else -> error("no outcome $then")
-                }
-                box.back()
+    fun aPasteOrTypingFollowsTheLongestPasteRuleCases() = runTest {
+        val cases =
+            RuleCases.android("paste/cases/longest-paste.json").filter {
+                it.getValue("via").jsonPrimitive.content != "share"
             }
+        assertTrue(cases.size >= 5)
+        for (case in cases) {
+            val text = RuleCases.padded(case)
+            val asked = mutableListOf<String>()
+            pasted.clear()
+            val box =
+                PasteBox(
+                    this,
+                    makeBop = { paste ->
+                        pasted += paste
+                        awaitCancellation()
+                    },
+                    liveBop = { _, _ -> emptyFlow() },
+                    suggest = { words ->
+                        asked += words
+                        SuggestionsOutcome.Songs(emptyList())
+                    }
+                )
+            when (case.getValue("via").jsonPrimitive.content) {
+                "paste" -> box.changed(text)
+
+                // A letter at a time, faster than the pause.
+                else -> for (end in 1..text.length) box.changed(text.take(end))
+            }
+            advanceTimeBy(PasteBox.PAUSE * 2)
+            runCurrent()
+            val what = "${case.getValue("via").jsonPrimitive.content} of ${text.length}"
+            assertEquals(what, text, box.text)
+            when (val then = case.getValue("then").jsonPrimitive.content) {
+                "a wait" -> {
+                    assertTrue(what, box.state.value is PasteBox.State.Waiting)
+                    assertEquals(what, listOf(text), pasted)
+                }
+
+                "Suggestions asked for" -> {
+                    assertEquals(what, listOf(text.trim()), asked)
+                    assertTrue(what, pasted.isEmpty())
+                }
+
+                "nothing" -> {
+                    assertEquals(what, PasteBox.State.Ready, box.state.value)
+                    assertEquals(what, PasteBox.Panel.None, box.panel.value)
+                    assertTrue(what, pasted.isEmpty() && asked.isEmpty())
+                }
+
+                else -> error("no outcome $then")
+            }
+            box.back()
         }
+    }
 
     @Test
     fun theClearButtonShowsOnceTheBoxHoldsTextAndNeverDuringAWait() {
@@ -312,15 +314,14 @@ class PasteBoxTest {
     }
 
     @Test
-    fun theClearButtonEmptiesTheBoxAndTakesARefusalsNoteAway() =
-        runTest {
-            val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
-            box.changed(LINK)
-            advanceUntilIdle()
-            assertTrue(box.state.value is PasteBox.State.Refused)
-            box.clear()
-            assertEquals("", box.text)
-            assertEquals(PasteBox.State.Ready, box.state.value)
-            assertEquals(PasteBox.Panel.None, box.panel.value)
-        }
+    fun theClearButtonEmptiesTheBoxAndTakesARefusalsNoteAway() = runTest {
+        val box = pasteBox("paste/answers/saved/v1/bops/not-a-link.json")
+        box.changed(LINK)
+        advanceUntilIdle()
+        assertTrue(box.state.value is PasteBox.State.Refused)
+        box.clear()
+        assertEquals("", box.text)
+        assertEquals(PasteBox.State.Ready, box.state.value)
+        assertEquals(PasteBox.Panel.None, box.panel.value)
+    }
 }

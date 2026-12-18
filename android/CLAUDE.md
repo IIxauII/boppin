@@ -6,6 +6,10 @@
   required check on `main`. It runs on `main` too, after a merge that affects the app, to save the Gradle cache
   every PR's run reads. `mise run check` builds nothing here. Read a failure with
   `gh run view <id> --log-failed`.
+- **Formatted by ktlint.** Run `mise run //android:format` before a commit that touches a Kotlin or Gradle file, and
+  break by hand the long lines it names. Android Build fails on a file that isn't formatted. ktlint passes a comment,
+  or a string alone on its line, that is over 120 columns. A new Kotlin file a script writes goes in
+  `.editorconfig`'s list of files left out.
 - **Written by a script, changed at its source, never here.** A written source file says so at its head; these can't:
   - `fastlane/metadata/` (the texts files), and
     the launcher icon in `app/src/main/res/mipmap-*/` and Play's icon and feature graphic in

@@ -1,5 +1,8 @@
 package de.boppin
 
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -19,15 +22,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
 
 /** The Worker's API, as the boppin app and its Share entry call it. `base` is boppin.de, or the stand-in in a Screens run. */
-class BoppinApi(
-    base: String,
-    private val client: OkHttpClient = shared,
-) {
+class BoppinApi(base: String, private val client: OkHttpClient = shared) {
     private val base = base.trimEnd('/')
 
     /**
@@ -52,7 +49,8 @@ class BoppinApi(
 
     /** The music apps a person picks their Saved music app from, in the Worker's order for their country. */
     suspend fun musicApps(): MusicAppsOutcome {
-        val answered = answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)
+        val answered =
+            answer(request("api/v1/music-apps").get().build()) ?: return MusicAppsOutcome.Refused(Refusal.noConnection)
         return musicAppsOutcome(answered)
     }
 
@@ -60,28 +58,27 @@ class BoppinApi(
      * The messages on the bop's Live links socket, as they come, until the Worker closes it; a socket that can't open
      * or drops ends in its error. OkHttp asks for a `wss` socket at boppin.de's `https`, and `ws` at the stand-in's.
      */
-    fun liveLinks(id: String): Flow<String> =
-        callbackFlow {
-            val socket =
-                client.newWebSocket(
-                    request("api/v1/bops/$id/live").build(),
-                    object : WebSocketListener() {
-                        override fun onMessage(webSocket: WebSocket, text: String) {
-                            trySend(text)
-                        }
+    fun liveLinks(id: String): Flow<String> = callbackFlow {
+        val socket =
+            client.newWebSocket(
+                request("api/v1/bops/$id/live").build(),
+                object : WebSocketListener() {
+                    override fun onMessage(webSocket: WebSocket, text: String) {
+                        trySend(text)
+                    }
 
-                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
-                            webSocket.close(NORMAL_CLOSURE, null)
-                            channel.close()
-                        }
+                    override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                        webSocket.close(NORMAL_CLOSURE, null)
+                        channel.close()
+                    }
 
-                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                            channel.close(t)
-                        }
-                    },
-                )
-            awaitClose { socket.close(GOING_AWAY, null) }
-        }.buffer(Channel.UNLIMITED)
+                    override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                        channel.close(t)
+                    }
+                }
+            )
+        awaitClose { socket.close(GOING_AWAY, null) }
+    }.buffer(Channel.UNLIMITED)
 
     /** The songs the Song search finds for `words`. As a paste's text, the words go in the body and are never logged. */
     suspend fun suggestions(words: String): SuggestionsOutcome {
@@ -96,11 +93,10 @@ class BoppinApi(
 
     private fun request(path: String): Request.Builder = request("$base/$path".toHttpUrl())
 
-    private fun request(address: HttpUrl): Request.Builder =
-        Request.Builder()
-            .url(address)
-            .header("Accept", "application/json")
-            .header("User-Agent", Boppin.USER_AGENT)
+    private fun request(address: HttpUrl): Request.Builder = Request.Builder()
+        .url(address)
+        .header("Accept", "application/json")
+        .header("User-Agent", Boppin.USER_AGENT)
 
     /** The answer's body, whatever its status; null when the Worker didn't answer at all. */
     private suspend fun answer(request: Request): String? = client.newCall(request).answered { it.body.string() }
@@ -121,24 +117,23 @@ class BoppinApi(
 }
 
 /** What `read` makes of the answer, on OkHttp's thread; null with no answer, or one that breaks off. Cancelled with its coroutine. */
-internal suspend fun <T : Any> Call.answered(read: (Response) -> T?): T? =
-    suspendCancellableCoroutine { continuation ->
-        continuation.invokeOnCancellation { cancel() }
-        enqueue(
-            object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    continuation.resume(null)
-                }
+internal suspend fun <T : Any> Call.answered(read: (Response) -> T?): T? = suspendCancellableCoroutine { continuation ->
+    continuation.invokeOnCancellation { cancel() }
+    enqueue(
+        object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                continuation.resume(null)
+            }
 
-                override fun onResponse(call: Call, response: Response) {
-                    val answer =
-                        try {
-                            response.use(read)
-                        } catch (_: IOException) {
-                            null
-                        }
-                    continuation.resume(answer)
-                }
-            },
-        )
-    }
+            override fun onResponse(call: Call, response: Response) {
+                val answer =
+                    try {
+                        response.use(read)
+                    } catch (_: IOException) {
+                        null
+                    }
+                continuation.resume(answer)
+            }
+        }
+    )
+}

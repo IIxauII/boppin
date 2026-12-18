@@ -1,15 +1,15 @@
 package de.boppin
 
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import okhttp3.OkHttpClient
 import org.junit.Test
-import java.io.IOException
-import java.util.concurrent.TimeUnit
 
 private fun suggestions(file: String): SuggestionsOutcome = Answers.suggestions(file)
 
@@ -23,9 +23,11 @@ class SuggestionsTest {
                 title = "Blinding Lights",
                 artist = "The Weeknd",
                 album = null,
-                cover = "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/250x250-000000-80-0-0.jpg",
+                cover =
+                    "https://cdn-images.dzcdn.net/images/cover/fd00ebd6d30d7253f813dba3bb1c66a9/" +
+                        "250x250-000000-80-0-0.jpg"
             ),
-            songs.first(),
+            songs.first()
         )
         assertEquals(listOf("The Weeknd", "Emily Dawn", "Tebey", "Victoria Voss", "Loi"), songs.map { it.artist })
     }
@@ -44,29 +46,46 @@ class SuggestionsTest {
     @Test
     fun tooFewLettersAreRefusedWithHowManyASongSearchNeeds() {
         assertEquals(
-            SuggestionsOutcome.Refused(Refusal(code = "songSearchShort", values = mapOf("letters" to "3"), canRetry = false)),
-            suggestions("too-few-letters.json"),
+            SuggestionsOutcome.Refused(
+                Refusal(code = "songSearchShort", values = mapOf("letters" to "3"), canRetry = false)
+            ),
+            suggestions("too-few-letters.json")
         )
     }
 
     @Test
     fun theVisitorLimitAndASongSearchThatsDownAreRefusals() {
-        assertEquals(SuggestionsOutcome.Refused(Refusal(code = "songSearchLimit", canRetry = true)), suggestions("visitor-limit.json"))
-        assertEquals(SuggestionsOutcome.Refused(Refusal(code = "songSearchDown", canRetry = true)), suggestions("song-search-down.json"))
+        assertEquals(
+            SuggestionsOutcome.Refused(Refusal(code = "songSearchLimit", canRetry = true)),
+            suggestions("visitor-limit.json")
+        )
+        assertEquals(
+            SuggestionsOutcome.Refused(Refusal(code = "songSearchDown", canRetry = true)),
+            suggestions("song-search-down.json")
+        )
     }
 
     @Test
     fun anAnswerThatIsntBoppinsJsonIsAMusicAppNotAnswering() {
         val challenge = Answers.response(403, "<html>Just a moment...</html>", contentType = "text/html")
-        assertEquals(SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer), Answers.serving(challenge) { api, _ -> api.suggestions("blinding lights") })
+        assertEquals(
+            SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer),
+            Answers.serving(challenge) { api, _ -> api.suggestions("blinding lights") }
+        )
         val brokenSong = Answers.response(200, """{"kind":"words","songs":[{"title":"Blinding Lights"}]}""")
-        assertEquals(SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer), Answers.serving(brokenSong) { api, _ -> api.suggestions("blinding lights") })
+        assertEquals(
+            SuggestionsOutcome.Refused(Refusal.notBoppinsAnswer),
+            Answers.serving(brokenSong) { api, _ -> api.suggestions("blinding lights") }
+        )
     }
 
     @Test
     fun aKindANewerWorkerAddsShowsItsSongs() {
         val answer = Answers.response(200, """{"kind":"lyrics","songs":[]}""")
-        assertEquals(SuggestionsOutcome.Songs(emptyList()), Answers.serving(answer) { api, _ -> api.suggestions("never gonna") })
+        assertEquals(
+            SuggestionsOutcome.Songs(emptyList()),
+            Answers.serving(answer) { api, _ -> api.suggestions("never gonna") }
+        )
     }
 
     @Test
@@ -88,6 +107,9 @@ class SuggestionsTest {
         assertEquals("/api/v1/suggestions", request.url.encodedPath)
         assertNull(request.url.query)
         assertEquals("boppin-android", request.headers["User-Agent"])
-        assertEquals(JsonObject(mapOf("text" to JsonPrimitive("blinding lights"))), Json.parseToJsonElement(request.body!!.utf8()))
+        assertEquals(
+            JsonObject(mapOf("text" to JsonPrimitive("blinding lights"))),
+            Json.parseToJsonElement(request.body!!.utf8())
+        )
     }
 }

@@ -52,18 +52,23 @@ internal object OnAPhone {
 internal class HeldAnswers {
     val answers = mutableListOf<CompletableDeferred<PasteOutcome>>()
 
-    fun box(): PasteBox =
-        PasteBox(
-            CoroutineScope(Dispatchers.Unconfined),
-            makeBop = { CompletableDeferred<PasteOutcome>().also { answers += it }.await() },
-            liveBop = { _, _ -> emptyFlow() },
-        )
+    fun box(): PasteBox = PasteBox(
+        CoroutineScope(Dispatchers.Unconfined),
+        makeBop = { CompletableDeferred<PasteOutcome>().also { answers += it }.await() },
+        liveBop = { _, _ -> emptyFlow() }
+    )
 
     fun answer(path: String) = answers.last().complete(Answers.paste(path))
 }
 
 internal fun assertNear(expected: DpRect, actual: DpRect, what: String) {
-    val off = listOf(expected.left - actual.left, expected.top - actual.top, expected.right - actual.right, expected.bottom - actual.bottom)
+    val off =
+        listOf(
+            expected.left - actual.left,
+            expected.top - actual.top,
+            expected.right - actual.right,
+            expected.bottom - actual.bottom
+        )
     assertTrue("$what: $actual, expected $expected", off.all { it.value in -1f..1f })
 }
 
@@ -83,7 +88,8 @@ class TheRecordTest {
     private val held = HeldAnswers()
     private val box = held.box()
 
-    private fun show() = compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
+    private fun show() =
+        compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
 
     private val records get() = compose.onAllNodesWithTag("record").fetchSemanticsNodes()
 
@@ -94,7 +100,9 @@ class TheRecordTest {
             return compose.onNodeWithTag("record").getUnclippedBoundsInRoot()
         }
 
-    private val wordmarkWidth: Dp get() = compose.onNodeWithTag("wordmark").getUnclippedBoundsInRoot().let { it.right - it.left }
+    private val wordmarkWidth: Dp get() = compose.onNodeWithTag("wordmark").getUnclippedBoundsInRoot().let {
+        it.right - it.left
+    }
 
     private fun paste() {
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
@@ -129,9 +137,19 @@ class TheRecordTest {
         land()
         val sleeve = compose.onNode(hasContentDescription("Cover of", substring = true)).getUnclippedBoundsInRoot()
         val side = sleeve.right - sleeve.left
-        val expected = DpRect(left = sleeve.left + side * 0.03f + side * 0.94f * 0.26f, top = sleeve.top + side * 0.03f, right = 0.dp, bottom = 0.dp)
+        val expected =
+            DpRect(
+                left = sleeve.left + side * 0.03f + side * 0.94f * 0.26f,
+                top = sleeve.top + side * 0.03f,
+                right = 0.dp,
+                bottom = 0.dp
+            )
         val landed = record
-        assertNear(expected.copy(right = expected.left + side * 0.94f, bottom = expected.top + side * 0.94f), landed, "the record")
+        assertNear(
+            expected.copy(right = expected.left + side * 0.94f, bottom = expected.top + side * 0.94f),
+            landed,
+            "the record"
+        )
         compose.onNodeWithTag("paste-box").assertDoesNotExist()
     }
 
@@ -184,7 +202,10 @@ class TheRecordTest {
         compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitForIdle()
         compose.onNode(hasText("Never Gonna Give You Up")).assertDoesNotExist()
-        assertEquals("", compose.onNodeWithTag("paste-box").fetchSemanticsNode().config[SemanticsProperties.EditableText].text)
+        assertEquals(
+            "",
+            compose.onNodeWithTag("paste-box").fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        )
         assertNear(OnAPhone.rest, record, "the record")
     }
 
@@ -253,7 +274,12 @@ class TheRecordTest {
             seen += compose.onNodeWithTag("record").getUnclippedBoundsInRoot()
         }
         for (place in seen) {
-            assertTrue("the record at $place", listOf(OnAPhone.rest, OnAPhone.waiting).any { (it.left - place.left).value in -1f..1f && (it.top - place.top).value in -1f..1f })
+            assertTrue(
+                "the record at $place",
+                listOf(OnAPhone.rest, OnAPhone.waiting).any {
+                    (it.left - place.left).value in -1f..1f && (it.top - place.top).value in -1f..1f
+                }
+            )
         }
         assertNear(OnAPhone.waiting, seen.last(), "the record at the end")
     }
@@ -274,7 +300,12 @@ class TheFlyingRecordTest {
 
     @Test
     fun theRecordSaysTheWaitOnceItHasArrivedAndStaysPutWhileItSaysIt() {
-        val box = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { awaitCancellation() }, liveBop = { _, _ -> emptyFlow() })
+        val box =
+            PasteBox(
+                CoroutineScope(Dispatchers.Unconfined),
+                makeBop = { awaitCancellation() },
+                liveBop = { _, _ -> emptyFlow() }
+            )
         // The record turns for ever: the test's clock moves only when told.
         compose.mainClock.autoAdvance = false
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
@@ -285,12 +316,21 @@ class TheFlyingRecordTest {
             compose.mainClock.advanceTimeByFrame()
             val node = compose.onNodeWithTag("record").fetchSemanticsNode()
             assertEquals(LiveRegionMode.Polite, node.config.getOrNull(SemanticsProperties.LiveRegion))
-            frames += compose.onNodeWithTag("record").getUnclippedBoundsInRoot() to node.config.getOrNull(SemanticsProperties.ContentDescription)?.single()
+            frames +=
+                compose.onNodeWithTag("record").getUnclippedBoundsInRoot() to
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.single()
         }
-        assertTrue("it flies: ${frames.map { it.first.top }.distinct().size} places", frames.map { it.first }.distinct().size > 10)
+        assertTrue(
+            "it flies: ${frames.map { it.first.top }.distinct().size} places",
+            frames.map { it.first }.distinct().size > 10
+        )
         val saying = frames.filter { it.second != null }
         assertTrue("it says the wait", saying.isNotEmpty())
-        assertEquals("said from its first frame on", frames.indexOfFirst { it.second != null }, frames.size - saying.size)
+        assertEquals(
+            "said from its first frame on",
+            frames.indexOfFirst { it.second != null },
+            frames.size - saying.size
+        )
         assertEquals(setOf("bopping"), saying.map { it.second }.toSet())
         assertEquals("one place while it says the wait", 1, saying.map { it.first }.distinct().size)
         assertNear(OnAPhone.waiting, saying.first().first, "where it says it")

@@ -55,7 +55,11 @@ class ShareSheet(private val tag: String) {
         if (tapAndSeeTheSheetLeave(boppin)) return
         // A tap lost to the sheet rebuilding its rows under it opens nothing.
         Log.i(tag, "Neither the fold nor the sheet's leaving followed the tap on boppin: tapping it once more")
-        if (!tapAndSeeTheSheetLeave(boppinAgain())) failShowingTheSheet("the share sheet stayed after the tap on boppin")
+        if (!tapAndSeeTheSheetLeave(boppinAgain())) {
+            failShowingTheSheet(
+                "the share sheet stayed after the tap on boppin"
+            )
+        }
     }
 
     /**
@@ -87,7 +91,10 @@ class ShareSheet(private val tag: String) {
         // The fold's dialog is titled boppin too: its rows' words are android:id/text, the title's android:id/title.
         val shareEntry = By.res("android:id/text").text(Boppin.NAME)
         // The dialog draws its rows after its title: Android Live Test run 49835618411 found the screen blank between.
-        clickTheRowOf(device.wait(Until.findObject(shareEntry), 5_000) ?: failShowingTheSheet("the folded boppin offers no Share entry"))
+        clickTheRowOf(
+            device.wait(Until.findObject(shareEntry), 5_000)
+                ?: failShowingTheSheet("the folded boppin offers no Share entry")
+        )
         return true
     }
 
@@ -97,7 +104,9 @@ class ShareSheet(private val tag: String) {
      * Test run 50019724447: 944 ms). A row that takes no click action is tapped where [label] stands.
      */
     private fun clickTheRowOf(label: UiObject2) {
-        val row = nodeOf(label)?.let { node -> generateSequence(node) { it.parent }.firstOrNull { AccessibilityAction.ACTION_CLICK in it.actionList } }
+        val row = nodeOf(label)?.let { node ->
+            generateSequence(node) { it.parent }.firstOrNull { AccessibilityAction.ACTION_CLICK in it.actionList }
+        }
         if (row?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
         Log.i(tag, "The row of \"${label.text}\" offers no click action, or didn't take it: tapping it")
         label.click()
@@ -108,14 +117,17 @@ class ShareSheet(private val tag: String) {
         val text = label.text ?: return null
         val center = label.visibleCenter
         return windowRoots().flatMap { it.findAccessibilityNodeInfosByText(text) }
-            .firstOrNull { it.text?.toString() == text && Rect().also(it::getBoundsInScreen).contains(center.x, center.y) }
+            .firstOrNull {
+                it.text?.toString() == text && Rect().also(it::getBoundsInScreen).contains(center.x, center.y)
+            }
     }
 
     private fun boppinAgain(): UiObject2 = boppin() ?: failShowingTheSheet("boppin left the share sheet")
 
     /** Every window's elements, as UiAutomator finds the label in any of them, not only the focused one. */
-    private fun windowRoots(): List<AccessibilityNodeInfo> =
-        instrumentation.uiAutomation.windows.mapNotNull { it.root }.ifEmpty { listOfNotNull(instrumentation.uiAutomation.rootInActiveWindow) }
+    private fun windowRoots(): List<AccessibilityNodeInfo> = instrumentation.uiAutomation.windows.mapNotNull {
+        it.root
+    }.ifEmpty { listOfNotNull(instrumentation.uiAutomation.rootInActiveWindow) }
 
     /**
      * Opens the sheet to its full height, and on to the apps below, with its own scroll action, as TalkBack does: no
@@ -148,7 +160,8 @@ class ShareSheet(private val tag: String) {
     }
 
     private fun scrollablesIn(node: AccessibilityNodeInfo): List<AccessibilityNodeInfo> =
-        listOfNotNull(node.takeIf { it.isScrollable }) + (0 until node.childCount).mapNotNull(node::getChild).flatMap(::scrollablesIn)
+        listOfNotNull(node.takeIf { it.isScrollable }) +
+            (0 until node.childCount).mapNotNull(node::getChild).flatMap(::scrollablesIn)
 
     /** What `selector` finds once it stays put: the sheet slides as it opens, and a tap goes where boppin was found. */
     private fun heldStill(selector: BySelector): UiObject2? {

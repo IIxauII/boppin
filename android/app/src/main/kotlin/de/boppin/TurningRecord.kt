@@ -72,7 +72,7 @@ fun TurningRecord(
     label: Painter? = null,
     tappable: Boolean = true,
     turntable: Turntable = remember { Turntable() },
-    turns: Boolean = true,
+    turns: Boolean = true
 ) {
     val context = LocalContext.current
     var still by remember { mutableStateOf(BuildConfig.SCREENS_RUN || animationsOff(context)) }
@@ -110,7 +110,16 @@ fun TurningRecord(
                 }
             }
             .clip(CircleShape)
-            .then(if (tappable) Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { tapped = !tapped } else Modifier)
+            .then(
+                if (tappable) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { tapped = !tapped }
+                } else {
+                    Modifier
+                }
+            )
             // The sheen dodges the vinyl it is drawn over, not the screen behind the record.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
@@ -142,7 +151,11 @@ fun TurningRecord(
                         addOval(Rect(middle, r * Look.Record.sheenRing.to))
                         addOval(Rect(middle, r * Look.Record.sheenRing.from))
                     }
-                val sheenBrush = Brush.sweepGradient(*Look.Record.sheenStops.map { it.at to it.color }.toTypedArray(), center = middle)
+                val sheenBrush =
+                    Brush.sweepGradient(
+                        *Look.Record.sheenStops.map { it.at to it.color }.toTypedArray(),
+                        center = middle
+                    )
                 // The label, drawn in its own square of label units as boppin.de's SVG is.
                 val labelSide = Look.Record.labelUnits.toFloat()
                 val unit = diameter * Look.Record.label / labelSide
@@ -153,17 +166,39 @@ fun TurningRecord(
                         val intrinsic = it.intrinsicSize
                         val known = intrinsic.isSpecified && intrinsic.width > 0 && intrinsic.height > 0
                         val scale = if (known) labelSide * unit / min(intrinsic.width, intrinsic.height) else 1f
-                        if (known) Size(intrinsic.width * scale, intrinsic.height * scale) else Size(labelSide * unit, labelSide * unit)
+                        if (known) {
+                            Size(intrinsic.width * scale, intrinsic.height * scale)
+                        } else {
+                            Size(
+                                labelSide * unit,
+                                labelSide * unit
+                            )
+                        }
                     }
                 onDrawBehind {
                     drawCircle(colours.vinyl, r, center)
                     val grooveWidth = Look.Record.grooveWidth.toPx()
-                    for (radius in grooves) drawCircle(groove, radius + grooveWidth / 2, center, style = Stroke(grooveWidth))
+                    for (radius in grooves) {
+                        drawCircle(
+                            groove,
+                            radius + grooveWidth / 2,
+                            center,
+                            style = Stroke(grooveWidth)
+                        )
+                    }
                     translate(center.x, center.y) {
                         rotate(degrees, pivot = Offset.Zero) {
-                            drawPath(scratch, colours.dust.copy(alpha = Look.Record.scratchOpacity.toFloat()), style = Stroke(Look.Record.scratchWidth.toPx()))
+                            drawPath(
+                                scratch,
+                                colours.dust.copy(alpha = Look.Record.scratchOpacity.toFloat()),
+                                style = Stroke(Look.Record.scratchWidth.toPx())
+                            )
                             for (speck in dust.specks) {
-                                drawCircle(colours.dust.copy(alpha = speck.opacity.toFloat()), speck.radius.toFloat() * dp, Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp))
+                                drawCircle(
+                                    colours.dust.copy(alpha = speck.opacity.toFloat()),
+                                    speck.radius.toFloat() * dp,
+                                    Offset(speck.x.toFloat() * dp, speck.y.toFloat() * dp)
+                                )
                             }
                             drawCircle(colours.label, labelSide / 2 * unit, Offset.Zero)
                             if (label != null && cover != null) {
@@ -175,14 +210,14 @@ fun TurningRecord(
                                     colours.labelInk.copy(alpha = Look.Record.labelRingOpacity.toFloat()),
                                     Look.Record.labelRing.toFloat() * unit,
                                     Offset.Zero,
-                                    style = Stroke(Look.Record.labelRingStroke.toFloat() * unit),
+                                    style = Stroke(Look.Record.labelRingStroke.toFloat() * unit)
                                 )
                                 drawLine(
                                     colours.labelInk,
                                     Offset(0f, -Look.Record.labelLineFrom.toFloat() * unit),
                                     Offset(0f, -Look.Record.labelLineTo.toFloat() * unit),
                                     strokeWidth = Look.Record.labelLineStroke.toFloat() * unit,
-                                    cap = StrokeCap.Round,
+                                    cap = StrokeCap.Round
                                 )
                             }
                         }
@@ -190,14 +225,16 @@ fun TurningRecord(
                     // Colour dodge needs Android 10; drawn plainly before it, the sheen would be grey bands.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         // CSS's conic gradient starts at the top; Compose's sweep at the right.
-                        rotate(Look.Record.sheenStart - 90f, pivot = center) { drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge) }
+                        rotate(Look.Record.sheenStart - 90f, pivot = center) {
+                            drawPath(ring, sheenBrush, blendMode = BlendMode.ColorDodge)
+                        }
                     }
                     drawCircle(colours.vinyl, diameter * Look.Record.spindle / 2, center)
                     // Clear in light: a ring in dark alone.
                     val rim = Look.Record.rim.toPx()
                     drawCircle(colours.rim, r - rim / 2, center, style = Stroke(rim))
                 }
-            },
+            }
     )
 }
 
