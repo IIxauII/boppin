@@ -20,7 +20,7 @@ if (head === undefined || app === undefined || !isApp(app)) {
 const workflow = `${app}-screens.yml`;
 const device = DEVICE[app];
 
-function said(command: string, args: string[]): string {
+function said(command: string, args: readonly string[]): string {
   try {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
@@ -106,7 +106,7 @@ if (process.env.GITHUB_OUTPUT !== undefined) {
   appendFileSync(
     process.env.GITHUB_OUTPUT,
     Object.entries(outputs)
-      .map(([name, value]) => `${name}=${value}\n`)
+      .map(([name, value]: readonly [string, string | number]) => `${name}=${value}\n`)
       .join(""),
   );
 }

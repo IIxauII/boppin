@@ -1,9 +1,9 @@
 import { join } from "node:path";
 import { kotlinRefusals, stringResources, stringsFile } from "./android.ts";
-import { INFO_PLISTS, infoPlistStrings, infoPlistStringsFile } from "./info-plists.ts";
+import { type InfoPlist, INFO_PLISTS, infoPlistStrings, infoPlistStringsFile } from "./info-plists.ts";
 import { stringCatalog, swiftRefusals } from "./ios.ts";
 import { known } from "./records.ts";
-import { fieldFile, metadata, STORES } from "./stores.ts";
+import { fieldFile, metadata, type Store, STORES } from "./stores.ts";
 import { type Files, LANGUAGES, type Text } from "./text.ts";
 import { typeScript } from "./typescript.ts";
 
@@ -25,7 +25,7 @@ export type Paths = Record<
  * Android boppin app's resource folder; each store's listing into the metadata folder its app's
  * fastlane reads, given under the store's name.
  */
-export const BUILDS: Record<string, { write: (texts: Text[], paths: Paths) => Files }> = {
+export const BUILDS: Record<string, { write: (texts: readonly Text[], paths: Paths) => Files }> = {
   website: { write: (texts, { to }) => ({ [join(to, "website.ts")]: typeScript(texts) }) },
   worker: { write: (texts, { to }) => ({ [join(to, "worker.ts")]: typeScript(texts) }) },
   // The store listing's images: their headlines and the words on their drawn screens (tools/listing/).
@@ -45,13 +45,13 @@ export const BUILDS: Record<string, { write: (texts: Text[], paths: Paths) => Fi
     }),
   },
   ...Object.fromEntries(
-    Object.entries(STORES).map(([build, store]) => [
+    Object.entries(STORES).map(([build, store]: readonly [string, Store]) => [
       build,
       { write: (texts, paths) => metadata(store, texts, known(paths, build)) },
     ]),
   ),
   ...Object.fromEntries(
-    Object.entries(INFO_PLISTS).map(([build, plist]) => [
+    Object.entries(INFO_PLISTS).map(([build, plist]: readonly [string, InfoPlist]) => [
       build,
       { write: (texts, paths) => infoPlistStrings(plist, texts, known(paths, build)) },
     ]),
@@ -65,7 +65,7 @@ export const BUILDS: Record<string, { write: (texts: Text[], paths: Paths) => Fi
  * action's folder only `InfoPlist.strings`: its code and Info.plist live beside it.
  */
 export function owned(paths: Paths): string[] {
-  const fields = Object.entries(STORES).flatMap(([build, store]) =>
+  const fields = Object.entries(STORES).flatMap(([build, store]: readonly [string, Store]) =>
     Object.values(store.fields).flatMap(({ file }) =>
       LANGUAGES.map((language) => fieldFile(known(paths, build), language, file)),
     ),

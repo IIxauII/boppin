@@ -46,16 +46,18 @@ export async function output(): Promise<{ root: string; paths: Paths }> {
   return { root, paths: pathsIn(root) };
 }
 
-function websiteTexts(texts: Record<string, string>) {
-  return Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { builds: ["website"], text }]));
+function websiteTexts(texts: Readonly<Record<string, string>>) {
+  return Object.fromEntries(
+    Object.entries(texts).map(([key, text]: readonly [string, string]) => [key, { builds: ["website"], text }]),
+  );
 }
 
 /** Each text for the website. */
-export function pair(en: Record<string, string>, de: Record<string, string>): Promise<Run> {
+export function pair(en: Readonly<Record<string, string>>, de: Readonly<Record<string, string>>): Promise<Run> {
   return files(websiteTexts(en), websiteTexts(de));
 }
 
 /** One text of one key, for the same builds in both languages. */
-export function both(key: string, builds: string[], en: string, de = en): Promise<Run> {
+export function both(key: string, builds: readonly string[], en: string, de = en): Promise<Run> {
   return files({ [key]: { builds, text: en } }, { [key]: { builds, text: de } });
 }

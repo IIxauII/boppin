@@ -20,39 +20,39 @@ function newNonce(): string {
 }
 
 export interface OpenGraph {
-  title: string;
-  description: string;
-  image: string;
-  url: string;
-  type: "website" | "music.song";
+  readonly title: string;
+  readonly description: string;
+  readonly image: string;
+  readonly url: string;
+  readonly type: "website" | "music.song";
 }
 
 export interface PageOptions {
-  language: Language;
-  title: string;
-  description: string;
-  bodyClass: string;
-  body: SafeHtml;
-  og?: OpenGraph;
-  noindex?: boolean;
+  readonly language: Language;
+  readonly title: string;
+  readonly description: string;
+  readonly bodyClass: string;
+  readonly body: SafeHtml;
+  readonly og?: OpenGraph;
+  readonly noindex?: boolean;
   /** Our own code only: it is not escaped. */
-  script?: string;
-  data?: Record<string, string>;
+  readonly script?: string;
+  readonly data?: Readonly<Record<string, string>>;
   /**
    * A function, so a browser's request (nearly every one) spends none of its 10 ms of CPU on it.
    * `origin` is for pages built without one: an agent follows absolute links only.
    */
-  markdown: (origin: string) => string;
+  readonly markdown: (origin: string) => string;
   /** The markdown's frontmatter for a page in another language, since markdown stays English. */
-  markdownMeta?: { title: string; description: string };
+  readonly markdownMeta?: { readonly title: string; readonly description: string };
   /**
    * Opts the page into cross-document view transitions, without Reduce Motion only. `script` goes in
    * the head, as a `pagereveal` listener must be there before the page's first frame; our own code
    * only. `awaits` is the id of an element the first frame waits for, so a transition finds it.
    */
-  viewTransition?: { script: string; awaits?: string };
+  readonly viewTransition?: { readonly script: string; readonly awaits?: string };
   /** Request headers the page's HTML depends on beyond `Accept` and `Accept-Language`, for its `Vary`. */
-  variesOn?: string[];
+  readonly variesOn?: readonly string[];
 }
 
 // The pages' one rule that stops what moves with Reduce Motion doesn't reach a view
@@ -97,7 +97,9 @@ export function deck(): SafeHtml {
  */
 export function renderPage(options: PageOptions, nonce: string): string {
   const og = options.og;
-  const data = Object.entries(options.data ?? {}).map(([key, value]) => html` data-${trusted(key)}="${value}"`);
+  const data = Object.entries(options.data ?? {}).map(
+    ([key, value]: readonly [string, string]) => html` data-${trusted(key)}="${value}"`,
+  );
   return html`<!doctype html>
 <html lang="${options.language}">
 <head>
@@ -176,7 +178,7 @@ export function inAskedFormat(request: Request, response: Response): Response {
   return markdownResponse(options, options.markdown(new URL(request.url).origin), response.status);
 }
 
-export type Message = (language: Language) => { title: string; text: string };
+export type Message = (language: Language) => { readonly title: string; readonly text: string };
 
 /**
  * A page such as the 404 page, in the reader's language. Its markdown stays English, as every

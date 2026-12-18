@@ -3,10 +3,10 @@ import { ISRC_PATTERN, LINK_PATTERN, LONGEST_PASTE, SUGGEST_MIN_CHARS } from "@b
 // Rules the Paste box shares with the boppin apps, pinned by the rule cases in `@boppin/paste/cases/`.
 
 interface RuleInputs {
-  minLetters: number;
-  longest: number;
-  link: RegExp;
-  isrc: RegExp;
+  readonly minLetters: number;
+  readonly longest: number;
+  readonly link: RegExp;
+  readonly isrc: RegExp;
 }
 
 export type Arrived = "typed" | "pasted";
@@ -16,10 +16,10 @@ export type OnArrival = "bop" | "link row" | "isrc row" | "no row";
 
 export interface PasteBoxRules {
   /** Longer text stays in the box and nothing happens (`@boppin/paste/cases/longest-paste.json`). */
-  takes(text: string): boolean;
-  isLink(text: string): boolean;
-  songsAskedFor(text: string): string | null;
-  onArrival(text: string, arrived: Arrived): OnArrival;
+  readonly takes: (text: string) => boolean;
+  readonly isLink: (text: string) => boolean;
+  readonly songsAskedFor: (text: string) => string | null;
+  readonly onArrival: (text: string, arrived: Arrived) => OnArrival;
 }
 
 /**
@@ -63,6 +63,8 @@ export const PASTE_BOX_RULES = pasteBoxRules(INPUTS);
 
 /** For a page script: a `var` holding the rules, run from the same source. A number and a RegExp each write themselves as a literal. */
 export function pasteBoxRulesScript(name: string): string {
-  const inputs = Object.entries(INPUTS).map(([key, value]) => `${key}: ${String(value)}`);
+  const inputs = Object.entries(INPUTS).map(
+    ([key, value]: readonly [string, number | RegExp]) => `${key}: ${String(value)}`,
+  );
   return `var ${name} = (${pasteBoxRules.toString()})({ ${inputs.join(", ")} });`;
 }

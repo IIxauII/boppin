@@ -2,7 +2,7 @@ import type { Page, WebSocketRoute } from "@playwright/test";
 import { APPLE_BUTTON, appleState, appleTurnsReal, expect, test } from "./pages";
 
 const boxes = (page: Page) =>
-  page.locator("a.music-app").evaluateAll((all) =>
+  page.locator("a.music-app").evaluateAll((all: readonly HTMLElement[]) =>
     all.map((a) => {
       const r = a.getBoundingClientRect();
       return [r.x, r.y, r.width, r.height].map((edge) => Math.round(edge)).join(",");
@@ -18,7 +18,7 @@ const watchOutsideApple = (page: Page) =>
       });
     });
     window.changedOutsideApple = [];
-    new MutationObserver((records) => {
+    new MutationObserver((records: readonly MutationRecord[]) => {
       for (const record of records) {
         const element = record.target instanceof Element ? record.target : record.target.parentElement;
         if (!element?.closest(button))
@@ -34,7 +34,7 @@ const holdAppleFadeHalfway = (page: Page) =>
   page.evaluate((button) => {
     window.heldFade = new Promise((resolve) => {
       const apple = document.querySelector(button)!;
-      new MutationObserver((_, observer) => {
+      new MutationObserver((_: readonly MutationRecord[], observer) => {
         if (apple.classList.contains("is-search")) return;
         observer.disconnect();
         window.fades = apple
@@ -171,7 +171,7 @@ test("a found link swaps in for every Catalog music app with a link host", async
   const hrefs = () =>
     page
       .locator("a.music-app")
-      .evaluateAll((all: HTMLAnchorElement[]) =>
+      .evaluateAll((all: readonly HTMLAnchorElement[]) =>
         Object.fromEntries(
           all.map((a) => [a.dataset.musicApp!, a.classList.contains("is-search") ? "still a search link" : a.href]),
         ),
@@ -187,12 +187,12 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
   const found = [
     { musicApp: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
     { musicApp: "music163", url: "https://music.163.com/song?id=5221167" },
-  ];
+  ] as const;
   const refused = { musicApp: 'apple"]', url: "https://evil.example/" };
   const { page, problems, live } = await openBopPage();
   const ws = await test.step("the page opens its socket", () => live);
   await page.evaluate(
-    ({ button, ids }) => {
+    ({ button, ids }: { readonly button: string; readonly ids: readonly string[] }) => {
       const apple = document.querySelector<HTMLElement>(button)!;
       for (const id of ids) {
         const copy = document.importNode(apple, true);
@@ -214,7 +214,7 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
   await test.step("a link under an id the check refuses changes nothing, with no error", async () => {
     const taken = await page
       .locator("a.music-app")
-      .evaluateAll((all: HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, refused.url);
+      .evaluateAll((all: readonly HTMLAnchorElement[], url) => all.filter((a) => a.href === url).length, refused.url);
     expect
       .soft({ search: (await appleState(page)).search, taken, problems })
       .toEqual({ search: true, taken: 0, problems: [] });

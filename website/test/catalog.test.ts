@@ -8,7 +8,7 @@ import { MUSIC_APP_ID_PATTERN } from "../src/bop-page-rules";
 // `mise run page-checks` does the same on the page itself.
 describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's %s", (id) => {
   it("has a mark", () => {
-    expect(String(musicAppIcon(id))).toMatch(/<svg[^>]*>.*<(path|circle)/u);
+    expect(musicAppIcon(id).value).toMatch(/<svg[^>]*>.*<(path|circle)/u);
   });
 
   // The page puts the id into a selector, so it swaps no link in for an id its check refuses.

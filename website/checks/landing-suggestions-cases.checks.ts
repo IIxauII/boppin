@@ -5,17 +5,17 @@ import { TIMES } from "../src/look";
 import { expect, held, pause, runOn, test, type } from "./pages";
 
 type SuggestionsCase = {
-  builds: string[];
-  then: { comes: string; text?: string }[];
-  shows: string;
-  box: string;
-  asked: string[];
+  readonly builds: readonly string[];
+  readonly then: ReadonlyArray<{ readonly comes: string; readonly text?: string }>;
+  readonly shows: string;
+  readonly box: string;
+  readonly asked: readonly string[];
 };
 
 /** What the Suggestions show, by the names suggestions.json gives it. */
 const suggestionsShow = (page: Page) =>
   page.evaluate(
-    (says) => {
+    (says: Readonly<Record<"rows" | "notes", Readonly<Record<string, string>>>>) => {
       const panel = document.querySelector<HTMLElement>(".suggest")!;
       if (panel.hidden !== false) return "nothing";
       const linkRow = panel.querySelector("#suggest-link .song-title")?.textContent;
@@ -46,7 +46,7 @@ for (const [rule, step] of [
   ["losing the focus keeps the Suggestions", "losing the focus"],
   ["white space typed during the typing pause starts the pause again", "most of the pause"],
 ] as const) {
-  for (const { then, shows, box, asked } of (suggestionsCases.cases as SuggestionsCase[]).filter(
+  for (const { then, shows, box, asked } of (suggestionsCases.cases as readonly SuggestionsCase[]).filter(
     ({ builds, then: steps }) => builds.includes("website") && steps.some(({ comes }) => comes === step),
   )) {
     test(`${rule}: ${then.map(({ comes, text }) => (text === undefined ? comes : `${comes} ${JSON.stringify(text)}`)).join(", ")} → shows ${shows}`, async ({

@@ -113,7 +113,7 @@ describe("parseLink: links without https://, and what stays a link", () => {
     ["spotify.link/abc", { kind: "short", musicApp: "spotify" }],
     ["youtube.com/watch?v=-aIiQj79b6Q", { kind: "track", musicApp: "youtube" }],
     ["boppin.de/s/Ab3dE9xZ", { kind: "bop", id: "Ab3dE9xZ" }],
-  ])("still reads the bare domain %j as a link", (input, link) => {
+  ] as const)("still reads the bare domain %j as a link", (input, link) => {
     expect(parseLink(input)).toMatchObject(link);
   });
 

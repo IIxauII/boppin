@@ -10,8 +10,8 @@ export type Image = (typeof IMAGES)[number];
 export type App = "ios" | "android";
 
 export interface Size {
-  width: number;
-  height: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 /**
@@ -20,15 +20,15 @@ export interface Size {
  */
 export interface Ingredients {
   /** Whose Screens run took the two pictures, which places them in the window. */
-  app: App;
+  readonly app: App;
   /** The Bop page, light, with no status bar. */
-  bopPage: string;
+  readonly bopPage: string;
   /** Song search with "vangelis blade" typed, light, with no status bar. */
-  songSearch: string;
+  readonly songSearch: string;
   /** website/public/favicon.svg: the record, on its rounded white ground. */
-  favicon: string;
+  readonly favicon: string;
   /** The headlines' and drawn screens' font, a woff2 data: URL. */
-  font: string;
+  readonly font: string;
 }
 
 /**
@@ -39,8 +39,8 @@ const WIDE = 330;
 const TALL = 717;
 
 interface Screen {
-  texts: Texts;
-  ingredients: Ingredients;
+  readonly texts: Texts;
+  readonly ingredients: Ingredients;
 }
 
 /** What sets each image apart. The fourth is dark and without the record, so the strip ends on it. */
@@ -92,11 +92,11 @@ const WINDOW = { top: 170, height: 410, scale: 0.72 };
 const BAND = TALL - WINDOW.top - WINDOW.height;
 
 interface WindowPlace {
-  top: number;
-  height: number;
-  width: number;
+  readonly top: number;
+  readonly height: number;
+  readonly width: number;
   /** How much the screen, 330 wide, is shrunk to fill the window. */
-  scale: number;
+  readonly scale: number;
 }
 
 /**
@@ -120,11 +120,11 @@ export function posterPage({
   language,
   ingredients,
 }: {
-  image: Image;
-  size: Size;
-  scale: number;
-  language: Language;
-  ingredients: Ingredients;
+  readonly image: Image;
+  readonly size: Size;
+  readonly scale: number;
+  readonly language: Language;
+  readonly ingredients: Ingredients;
 }): string {
   const zoom = size.width / scale / WIDE;
   const high = (size.height / size.width) * WIDE;

@@ -28,37 +28,41 @@ const ASKED = "asked";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 export type Notice =
-  | { kind: "saved"; musicApp: MusicAppId; undoUrl: string }
-  | { kind: "opens-here"; musicApp: MusicAppId }
-  | { kind: "stopped"; musicApp: MusicAppId };
+  | { readonly kind: "saved"; readonly musicApp: MusicAppId; readonly undoUrl: string }
+  | { readonly kind: "opens-here"; readonly musicApp: MusicAppId }
+  | { readonly kind: "stopped"; readonly musicApp: MusicAppId };
 
 export interface BopPageView {
-  savedMusicApp: MusicAppId | null;
-  notice: Notice | null;
-  stopUrl: string | null;
+  readonly savedMusicApp: MusicAppId | null;
+  readonly notice: Notice | null;
+  readonly stopUrl: string | null;
   /**
    * The Saved music app the page Auto-opens by script if its real link arrives while a look runs, within
    * about 10 s of the page loading. Null when the page must not Auto-open.
    */
-  autoOpen: MusicAppId | null;
+  readonly autoOpen: MusicAppId | null;
   /** Set only for the Maker: the page fills Copy, and its script puts `address` in the address bar. */
-  maker: { address: string } | null;
+  readonly maker: { readonly address: string } | null;
   /** The page asks its question, to save the music app opened from it: once, and never while one is saved. */
-  asks: boolean;
-  saveUrl(musicApp: MusicAppId): string;
+  readonly asks: boolean;
+  readonly saveUrl: (musicApp: MusicAppId) => string;
 }
 
 export interface SettingsView {
-  savedMusicApp: MusicAppId | null;
+  readonly savedMusicApp: MusicAppId | null;
   /** `musicApp` is null for Ask each time. */
-  choices: Array<{ musicApp: MusicAppId | null; url: string; saved: boolean }>;
+  readonly choices: ReadonlyArray<{
+    readonly musicApp: MusicAppId | null;
+    readonly url: string;
+    readonly saved: boolean;
+  }>;
 }
 
 interface Reader {
-  savedMusicApp: MusicAppId | null;
+  readonly savedMusicApp: MusicAppId | null;
   /** Asked, or a music app saved, which needs no asking. */
-  asked: boolean;
-  bot: boolean;
+  readonly asked: boolean;
+  readonly bot: boolean;
 }
 
 function reader(request: Request): Reader {

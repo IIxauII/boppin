@@ -13,8 +13,8 @@ export function musicAppsToShow<Id extends string>(
 
 /** Whose bop page it is: where they are, and their Saved music app. */
 export interface Reader {
-  country: Country | null;
-  savedMusicApp: MusicAppId | null;
+  readonly country: Country | null;
+  readonly savedMusicApp: MusicAppId | null;
 }
 
 /**

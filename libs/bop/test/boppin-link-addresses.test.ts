@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "../cases/boppin-link-addresses.json";
 import { addressFiles, ANDROID_MANIFEST } from "../scripts/boppin-link-addresses.ts";
 
-const { cases } = boppinLinkAddresses;
+interface Case {
+  readonly address: string;
+  readonly is: string;
+  readonly builds: readonly string[];
+}
+
+const cases: readonly Case[] = boppinLinkAddresses.cases;
 const manifest = readFileSync(ANDROID_MANIFEST, "utf8");
 
 // This is what makes `mise run check` fail on addresses the script hasn't written yet.
@@ -13,9 +19,9 @@ it("the claims and the boppin apps hold the addresses as libs/bop has them (mise
 });
 
 interface Group {
-  allow: boolean;
-  path: string | null;
-  query: string | null;
+  readonly allow: boolean;
+  readonly path: string | null;
+  readonly query: string | null;
 }
 
 /** Android's globs, for the characters the claim uses: `.` is any character, and `*` and `+` repeat the one before. */

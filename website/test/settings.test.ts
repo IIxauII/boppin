@@ -103,7 +103,11 @@ describe("the store listings", () => {
 
 const APP_STORE = { en: "https://apps.apple.com/app/id6841894901", de: "https://apps.apple.com/de/app/id6841894901" };
 const GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=de.boppin";
-type Card = { title: string; line: string; buttons: [string, string][] };
+type Card = {
+  readonly title: string;
+  readonly line: string;
+  readonly buttons: ReadonlyArray<readonly [string, string]>;
+};
 const LINE = { en: "Share a song straight from your music app.", de: "Teile einen Song direkt aus deiner Musik-App." };
 const TEST_BUTTONS = {
   en: [
@@ -114,7 +118,7 @@ const TEST_BUTTONS = {
     ["Testgruppe", GROUP],
     ["Google Play (Test)", OPT_IN],
   ],
-} satisfies Record<string, [string, string][]>;
+} satisfies Record<string, Card["buttons"]>;
 const iPhoneCard = (language: "en" | "de"): Card => ({
   title: language === "en" ? "boppin for iPhone" : "boppin für iPhone",
   line: LINE[language],
@@ -132,7 +136,14 @@ const androidTestCard = (language: "en" | "de"): Card => ({
 const bothCards = (language: "en" | "de"): Card[] => [iPhoneCard(language), androidCard(language)];
 const bothTestCards = (language: "en" | "de"): Card[] => [iPhoneCard(language), androidTestCard(language)];
 
-const READERS: { reader: keyof typeof USER_AGENTS; language: "en" | "de"; onePublic: Card[]; twoPublic: Card[] }[] = [
+interface Reader {
+  readonly reader: keyof typeof USER_AGENTS;
+  readonly language: "en" | "de";
+  readonly onePublic: readonly Card[];
+  readonly twoPublic: readonly Card[];
+}
+
+const READERS: readonly Reader[] = [
   { reader: "Safari on an iPhone", language: "en", onePublic: [iPhoneCard("en")], twoPublic: [iPhoneCard("en")] },
   { reader: "Chrome on an iPhone", language: "de", onePublic: [iPhoneCard("de")], twoPublic: [iPhoneCard("de")] },
   {

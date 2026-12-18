@@ -11,7 +11,7 @@ import { BUILDS, owned, type Paths } from "./src/builds.ts";
 import { read } from "./src/read.ts";
 
 /** The folder of en.json and de.json, and where what they say is written. */
-export type Run = Paths & { from: string };
+export type Run = Paths & { readonly from: string };
 
 /**
  * Writes the files of each build a text names into `paths`: `to`, `stringCatalog`, `iosRefusals`,
@@ -45,7 +45,7 @@ export async function generate({ from, ...paths }: Run): Promise<{ changed: stri
 }
 
 /** Every file at or under the paths, once each. */
-async function filesIn(paths: string[]): Promise<Set<string>> {
+async function filesIn(paths: readonly string[]): Promise<Set<string>> {
   const files = new Set<string>();
   for (const path of paths) {
     const stats = await stat(path).catch(() => null);

@@ -62,8 +62,8 @@ function pathData(d: string): string {
 }
 
 interface Shape {
-  fill: string | undefined;
-  d: string;
+  readonly fill: string | undefined;
+  readonly d: string;
 }
 
 const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/gu;

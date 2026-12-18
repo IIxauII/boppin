@@ -38,7 +38,7 @@ export async function installKeyboardStandIn(context: BrowserContext) {
     Object.defineProperty(window, "visualViewport", { value: view, configurable: true });
     const browserScrolls = window.scrollTo.bind(window);
     window.scrolledByPage = 0;
-    window.scrollTo = (to?: ScrollToOptions | number, top?: number) => {
+    window.scrollTo = (to?: Readonly<ScrollToOptions> | number, top?: number) => {
       window.scrolledByPage++;
       if (typeof to === "number") browserScrolls(to, top ?? 0);
       else browserScrolls(to);
@@ -75,13 +75,17 @@ export const KEYBOARD = { height: 336, scrolls: 150 };
  */
 export const raiseKeyboard = (
   page: Page,
-  { height, scrolls, pans = 0 }: { height: number; scrolls: number; pans?: number } = KEYBOARD,
+  {
+    height,
+    scrolls,
+    pans = 0,
+  }: { readonly height: number; readonly scrolls: number; readonly pans?: number } = KEYBOARD,
 ) =>
   page.evaluate(
     (up) => {
       window.keyboardStandIn.raise(up.height, Math.min(up.scrolls, up.height), up.pans);
     },
-    { height, scrolls, pans },
+    { height, scrolls, pans } as const,
   );
 /** The keyboard goes as the box loses its focus. */
 export const lowerKeyboard = (page: Page) =>

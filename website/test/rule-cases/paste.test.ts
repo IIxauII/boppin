@@ -8,11 +8,11 @@ import { pasteBoxData } from "../../src/paste-box";
 import { PASTE_BOX_RULES, type Arrived } from "../../src/paste-box-rules";
 import { SUGGESTION_RULES } from "../../src/suggestion-rules";
 import { suggestionsData } from "../../src/suggestions";
-import { quoted, eachCase, oneOf } from "./rule-case";
+import { quoted, eachCase, oneOf, ruleFile } from "./rule-case";
 
 eachCase(
   "the song search's letters (song-search-letters.json)",
-  songSearchLetters,
+  ruleFile(songSearchLetters),
   ({ text, asks }) => `${quoted(text)} → ${asks === null ? "no songs asked for" : `songs asked for ${quoted(asks)}`}`,
   ({ text, asks }) => {
     expect(PASTE_BOX_RULES.songsAskedFor(text)).toBe(asks);
@@ -21,7 +21,7 @@ eachCase(
 
 eachCase(
   "a link's row (link-row.json)",
-  linkRow,
+  ruleFile(linkRow),
   ({ text, arrived, then }) => `${quoted(text)} ${arrived} → ${then}`,
   ({ text, arrived, then }) => {
     expect(PASTE_BOX_RULES.onArrival(text, oneOf(["typed", "pasted"], arrived))).toBe(then);
@@ -38,7 +38,7 @@ const WRITTEN_HERE: Record<string, (language: Language) => string | undefined> =
 
 eachCase(
   "the refusal sentences (refusal-sentences.json)",
-  refusalSentences,
+  ruleFile(refusalSentences),
   ({ code, on, en }) => `${code} on ${on} → ${quoted(en)}`,
   ({ code, en, de }) => {
     expect({ en: WRITTEN_HERE[code]?.("en"), de: WRITTEN_HERE[code]?.("de") }).toEqual({ en, de });
@@ -47,7 +47,7 @@ eachCase(
 
 eachCase(
   "the longest paste (longest-paste.json)",
-  longestPaste,
+  ruleFile(longestPaste),
   ({ via, text, paddedTo, then }) =>
     `${via} of ${quoted(text)}${paddedTo === null ? "" : ` padded to ${paddedTo}`} → ${then}`,
   ({ via, text, paddedTo, then }) => {

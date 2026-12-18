@@ -5,7 +5,8 @@ const expected: Expected = { musicApps: ["spotify", "apple", "deezer"], claimFil
 
 const LANDING =
   '<form class="convert" method="post" action="/api/v1/paste" novalidate><input id="url" name="url" type="text"></form>';
-const musicApps = (...ids: string[]) => JSON.stringify({ shown: 2, musicApps: ids.map((id) => ({ id, name: id })) });
+const musicApps = (...ids: readonly string[]) =>
+  JSON.stringify({ shown: 2, musicApps: ids.map((id) => ({ id, name: id })) });
 
 const live: Record<string, Answer> = {
   "/": { status: 200, contentType: "text/html; charset=utf-8", body: LANDING, challenged: false },
@@ -23,7 +24,7 @@ const live: Record<string, Answer> = {
   },
 };
 
-async function checked(changed: Record<string, Partial<Answer> | Error> = {}) {
+async function checked(changed: Readonly<Record<string, Partial<Answer> | Readonly<Error>>> = {}) {
   const checks = await smokeChecks((path) => {
     const change = changed[path];
     return change instanceof Error ? Promise.reject(change) : Promise.resolve({ ...live[path]!, ...change });

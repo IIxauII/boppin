@@ -23,7 +23,7 @@ async function placesOverAKeyboard(page: Page) {
 }
 
 /** The wordmark as small as the top row has it, beside the Settings button. */
-function expectWordmarkInTopRow({ wordmark, settingsButton }: Awaited<ReturnType<typeof places>>) {
+function expectWordmarkInTopRow({ wordmark, settingsButton }: Readonly<Awaited<ReturnType<typeof places>>>) {
   expect.soft(wordmark.width, "the wordmark is 110 px wide").toBeGreaterThanOrEqual(108);
   expect.soft(wordmark.width).toBeLessThanOrEqual(112);
   expect
@@ -81,7 +81,10 @@ test("the keyboard up on a phone: nothing moves before the box has focus and the
 
 const PANNED = 150;
 /** Where a box shows once the view is panned: that much higher than the page lays it out. */
-const panned = (box: { top: number; bottom: number }) => ({ top: box.top - PANNED, bottom: box.bottom - PANNED });
+const panned = (box: { readonly top: number; readonly bottom: number }) => ({
+  top: box.top - PANNED,
+  bottom: box.bottom - PANNED,
+});
 
 test("where the browser pans the view over the page for the keyboard instead of scrolling it, the page follows, so the box still rides 8 px above the keyboard, the wordmark in the top row and the record where it rests", async ({
   openLanding,

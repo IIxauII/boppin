@@ -9,8 +9,8 @@ import { type Picture, readPng, writePng } from "./png.ts";
  * `share`: the most pixels, as a share of all of them, that may differ and the screen still be the same.
  */
 export interface Tolerance {
-  channel: number;
-  share: number;
+  readonly channel: number;
+  readonly share: number;
 }
 
 export const TOLERANCE: Tolerance = { channel: 4, share: 0.0001 };
@@ -19,26 +19,26 @@ export const TOLERANCE: Tolerance = { channel: 4, share: 0.0001 };
 export type Verdict = "same" | "different" | "missing" | "unreferenced";
 
 export interface ScreenReport {
-  name: string;
-  verdict: Verdict;
+  readonly name: string;
+  readonly verdict: Verdict;
   /** Of a different screen, the share of its pixels that differ. */
-  differingShare?: number;
+  readonly differingShare?: number;
   /** Of a different screen, the picture marking its differing pixels. */
-  diff?: string;
+  readonly diff?: string;
   /** Of a different screen that can't be compared pixel by pixel, why. */
-  reason?: string;
+  readonly reason?: string;
 }
 
 export interface Report {
-  passed: boolean;
-  screens: ScreenReport[];
+  readonly passed: boolean;
+  readonly screens: readonly ScreenReport[];
 }
 
 export interface Folders {
-  references: string;
-  screens: string;
+  readonly references: string;
+  readonly screens: string;
   /** Where the diff pictures go. */
-  out: string;
+  readonly out: string;
 }
 
 const DIFF_MAGENTA = [255, 0, 255, 255];

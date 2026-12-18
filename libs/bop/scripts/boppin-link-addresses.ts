@@ -23,12 +23,12 @@ const WRITTEN_BY = `Written by \`mise run //libs/bop:addresses\` from ${SOURCE}:
 export const MANIFEST_START = `<!-- ${WRITTEN_BY} -->`;
 export const MANIFEST_END = "<!-- End of what mise run //libs/bop:addresses writes. -->";
 
-type Json = string | number | boolean | { [key: string]: Json };
+type Json = string | number | boolean | { readonly [key: string]: Json };
 
 function inline(value: Json): string {
   if (typeof value !== "object") return JSON.stringify(value);
   return `{ ${Object.entries(value)
-    .map(([key, item]) => `${JSON.stringify(key)}: ${inline(item)}`)
+    .map(([key, item]: readonly [string, Json]) => `${JSON.stringify(key)}: ${inline(item)}`)
     .join(", ")} }`;
 }
 
@@ -57,7 +57,7 @@ ${components.map((component) => `          ${inline(component)}`).join(",\n")}
 `;
 }
 
-function claimAlias(name: string, enabled: string, data: string[], targetApi?: number): string {
+function claimAlias(name: string, enabled: string, data: readonly string[], targetApi?: number): string {
   // Tells Android's lint which Android the alias is on from, so it takes attributes as new as that.
   const target = targetApi === undefined ? "" : `\n            tools:targetApi="${targetApi}"`;
   return `        <activity-alias
@@ -76,7 +76,7 @@ ${data.map((line) => `                ${line}`).join("\n")}
         </activity-alias>`;
 }
 
-const filterGroup = (allow: boolean, data: string[]): string[] => [
+const filterGroup = (allow: boolean, data: readonly string[]): string[] => [
   `<uri-relative-filter-group android:allow="${allow}">`,
   ...data.map((line) => `    ${line}`),
   "</uri-relative-filter-group>",
@@ -148,7 +148,7 @@ object BoppinLinkAddresses {
 }
 
 /** Each file the script writes, with what it holds; the manifest's from the manifest as it is now. */
-export function addressFiles(manifest: string): Array<[URL, string]> {
+export function addressFiles(manifest: string): Array<readonly [URL, string]> {
   return [
     [APPLE_CLAIM, appleClaim()],
     [ANDROID_MANIFEST, manifestWithClaim(manifest)],

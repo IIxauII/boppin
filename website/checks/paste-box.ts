@@ -47,18 +47,21 @@ export async function typeUntilSuggested(page: Page, text: string) {
 export const shownRows = (page: Page) =>
   page
     .locator(ROWS)
-    .evaluateAll((all) =>
-      all.map((row) => ({ link: row.dataset.link, on: row.getAttribute("aria-selected") === "true" })),
+    .evaluateAll((all: readonly HTMLElement[]) =>
+      all.map((row) => ({ link: row.dataset.link, on: row.getAttribute("aria-selected") === "true" }) as const),
     );
 export const highlighted = async (page: Page) => (await shownRows(page)).findIndex((row) => row.on);
 /** The row of a link that didn't come by paste: what it says, the text it holds, and whether it is highlighted. */
 export const linkRows = (page: Page) =>
-  page.locator(ROWS).evaluateAll((all) =>
-    all.map((row) => ({
-      says: row.querySelector(".song-title")!.textContent,
-      text: row.querySelector(".song-artist")!.textContent,
-      on: row.getAttribute("aria-selected") === "true",
-    })),
+  page.locator(ROWS).evaluateAll((all: readonly HTMLElement[]) =>
+    all.map(
+      (row) =>
+        ({
+          says: row.querySelector(".song-title")!.textContent,
+          text: row.querySelector(".song-artist")!.textContent,
+          on: row.getAttribute("aria-selected") === "true",
+        }) as const,
+    ),
   );
 
 /** The note the panel shows, "" when none shows, and what a screen reader is told. */

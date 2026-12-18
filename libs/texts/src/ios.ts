@@ -5,7 +5,7 @@ import { byCodeUnit, type Files, LANGUAGES, type Text, VALUE, WRITTEN_BY } from 
  * Xcode's String Catalog. A value becomes a numbered `%N$@`, numbered in the order of `values` so
  * each language may place it elsewhere; the comment says which number is which value.
  */
-export function stringCatalog(texts: Text[]): string {
+export function stringCatalog(texts: readonly Text[]): string {
   const strings = Object.fromEntries(
     texts.map(({ key, values, text }) => {
       const number = (name: string) => `%${values.indexOf(name) + 1}$@`;
@@ -52,7 +52,7 @@ function byXcodeOrder(a: string, b: string): number {
  * The refusals the iOS boppin app has a text for, by code, with the value names each text holds in the String
  * Catalog's order. `Texts.says` picks a refusal's text by it; a code missing here is unknown to the app.
  */
-export function swiftRefusals(texts: Text[], path: string): Files {
+export function swiftRefusals(texts: readonly Text[], path: string): Files {
   const refusals = texts.filter(({ refusal }) => refusal);
   if (refusals.length === 0) return {};
   return {

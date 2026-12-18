@@ -4,12 +4,12 @@ export const LANGUAGES = ["en", "de"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 export interface Text {
-  key: string;
-  builds: string[];
-  refusal: boolean;
+  readonly key: string;
+  readonly builds: readonly string[];
+  readonly refusal: boolean;
   /** The names of its values, sorted. */
-  values: string[];
-  text: Record<Language, string>;
+  readonly values: readonly string[];
+  readonly text: Readonly<Record<Language, string>>;
 }
 
 /** Each file's content, by its path. */

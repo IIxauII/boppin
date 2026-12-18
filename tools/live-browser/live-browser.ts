@@ -1,13 +1,21 @@
 // Drives a real browser against the live site and takes the screenshots for the screenshots branch.
 // usage: node tools/live-browser/live-browser.ts <base> <song-link> <out-dir>
 import { mkdirSync } from "node:fs";
-import { chromium } from "playwright";
+import { chromium, type Cookie } from "playwright";
 import { CATALOG_IDS } from "../catalog-ids.ts";
+
+interface Button {
+  readonly musicApp: string;
+  readonly search: boolean;
+  readonly href: string;
+}
+
+type Problem = readonly [what: string, musicApps: readonly string[]];
 
 /**
  * What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does.
  */
-function catalogMismatch(buttons: { musicApp: string; href: string }[]): string {
+function catalogMismatch(buttons: readonly Button[]): string {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
     missing: CATALOG_IDS.filter((musicApp) => !names.includes(musicApp)).toSorted(),
@@ -16,8 +24,8 @@ function catalogMismatch(buttons: { musicApp: string; href: string }[]): string 
     "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.musicApp),
   };
   return Object.entries(problems)
-    .filter(([, musicApps]) => musicApps.length > 0)
-    .map(([what, musicApps]) => `${what} ${JSON.stringify(musicApps)}`)
+    .filter(([, musicApps]: Problem) => musicApps.length > 0)
+    .map(([what, musicApps]: Problem) => `${what} ${JSON.stringify(musicApps)}`)
     .join("; ");
 }
 
@@ -73,7 +81,7 @@ const bopPage = await page.evaluate(() => ({
     const img = document.querySelector<HTMLImageElement>(".art img");
     return img !== null && img.complete && img.naturalWidth > 0;
   })(),
-  buttons: [...document.querySelectorAll<HTMLAnchorElement>(".bop-page-wrap a.music-app")].map((a) => ({
+  buttons: [...document.querySelectorAll<HTMLAnchorElement>(".bop-page-wrap a.music-app")].map((a): Button => ({
     musicApp: a.dataset.musicApp ?? "",
     search: a.classList.contains("is-search"),
     href: a.href,
@@ -109,7 +117,7 @@ check(
   `offered ${JSON.stringify(offered)}; Yes -> ${page.url()}; notice ${JSON.stringify(confirmed)}`,
 );
 const cookies = await desktop.cookies(base);
-const cookie = cookies.find((entry) => entry.name === "saved-music-app");
+const cookie = cookies.find((entry: Readonly<Cookie>) => entry.name === "saved-music-app");
 check(
   "cookie set",
   cookie !== undefined && cookie.value === real && cookie.httpOnly && cookie.secure && cookie.sameSite === "Lax",

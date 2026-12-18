@@ -6,10 +6,16 @@
 export type Outcome = "passed" | "failed" | "passed-again" | "skipped";
 
 export interface TestRun {
-  test: string;
-  outcome: Outcome;
+  readonly test: string;
+  readonly outcome: Outcome;
   /** What each failed try said, without the file and line. */
-  reasons: string[];
+  readonly reasons: readonly string[];
+}
+
+interface TestTries {
+  readonly test: string;
+  readonly tries: readonly string[];
+  readonly reasons: readonly string[];
 }
 
 // An XCTest message can run to a whole element tree, and its tail holds what differs from run to run.
@@ -51,7 +57,7 @@ export function testRuns(log: string): TestRun[] {
     if (tried) {
       const [, className, method, what = "", attempt = "1", reason] = tried;
       const test = named(className, method);
-      const before = Number(attempt) > 1 ? runs.filter((run) => run.test === test).at(-1) : undefined;
+      const before = Number(attempt) > 1 ? runs.filter((run: TestTries) => run.test === test).at(-1) : undefined;
       const run = before ?? { test, tries: [], reasons: [] };
       if (before === undefined) runs.push(run);
       run.tries.push(what);
@@ -62,16 +68,16 @@ export function testRuns(log: string): TestRun[] {
     if (said && last !== undefined && last.test === named(said[1], said[2]))
       last.reasons.push((said[3] ?? "").trim().slice(0, REASON_LENGTH));
   }
-  return runs.map(({ test, tries, reasons }) => ({ test, outcome: outcome(tries), reasons }));
+  return runs.map(({ test, tries, reasons }: TestTries) => ({ test, outcome: outcome(tries), reasons }));
 }
 
 /** How Gradle's JUnit results say one Android UI test ended. */
 export interface Tried {
   /** `de.boppin.ScreensTest#thePasteBoxEmpty`, as AndroidJUnitRunner's `class` argument names one test. */
-  test: string;
-  ended: "passed" | "failed" | "skipped";
+  readonly test: string;
+  readonly ended: "passed" | "failed" | "skipped";
   /** The failure's first line; empty when it didn't fail. */
-  reason: string;
+  readonly reason: string;
 }
 
 const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gu;
@@ -116,8 +122,13 @@ export function triedLine(tried: Tried, attempt: number): string {
   return `UI test ${tried.test} ${tried.ended} on try ${attempt}${tried.reason === "" ? "" : `: ${tried.reason}`}`;
 }
 
+export interface SecondTry {
+  readonly passedAgain: readonly string[];
+  readonly failedTwice: readonly string[];
+}
+
 /** A test the second try gives no result for counts as failed twice. */
-export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: string[]; failedTwice: string[] } {
+export function secondTry(failed: readonly Tried[], again: readonly Tried[]): SecondTry {
   const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
   const shown = (tried: Tried) => {
     const [className, method] = tried.test.split("#");
@@ -129,7 +140,7 @@ export function secondTry(failed: Tried[], again: Tried[]): { passedAgain: strin
   };
 }
 
-function outcome(tries: string[]): Outcome {
+function outcome(tries: readonly string[]): Outcome {
   const last = tries.at(-1);
   if (last === "skipped") return "skipped";
   if (last !== "passed") return "failed";
@@ -137,43 +148,56 @@ function outcome(tries: string[]): Outcome {
 }
 
 export interface TestCount {
-  ran: number;
-  failed: number;
-  passedAgain: number;
+  readonly ran: number;
+  readonly failed: number;
+  readonly passedAgain: number;
   /** What the failed tries said, and how often. */
-  reasons: Map<string, number>;
+  readonly reasons: ReadonlyMap<string, number>;
 }
 
 /** One job of a workflow over many runs, such as Devices's iPad: its tests by name. */
 export interface JobCount {
-  jobs: number;
-  tests: Map<string, TestCount>;
+  readonly jobs: number;
+  readonly tests: ReadonlyMap<string, TestCount>;
 }
 
-export function countJob(count: JobCount, log: string): void {
-  count.jobs += 1;
+export const NO_JOBS: JobCount = { jobs: 0, tests: new Map() };
+
+/** `count` with the job whose log this is added. */
+export function countJob(count: JobCount, log: string): JobCount {
+  const tests = new Map(count.tests);
   for (const run of testRuns(log)) {
     if (run.outcome === "skipped") continue;
-    const test = count.tests.get(run.test) ?? { ran: 0, failed: 0, passedAgain: 0, reasons: new Map<string, number>() };
-    count.tests.set(run.test, test);
-    test.ran += 1;
-    if (run.outcome === "failed") test.failed += 1;
-    if (run.outcome === "passed-again") test.passedAgain += 1;
-    for (const reason of run.reasons) test.reasons.set(reason, (test.reasons.get(reason) ?? 0) + 1);
+    const before = tests.get(run.test) ?? { ran: 0, failed: 0, passedAgain: 0, reasons: new Map<string, number>() };
+    const reasons = new Map(before.reasons);
+    for (const reason of run.reasons) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+    tests.set(run.test, {
+      ran: before.ran + 1,
+      failed: before.failed + (run.outcome === "failed" ? 1 : 0),
+      passedAgain: before.passedAgain + (run.outcome === "passed-again" ? 1 : 0),
+      reasons,
+    });
   }
+  return { jobs: count.jobs + 1, tests };
 }
+
+type NamedTest = readonly [name: string, test: TestCount];
+type SaidTimes = readonly [reason: string, times: number];
 
 /** The tests that failed at least once, most failures first, each with what it said under it. */
 export function tableLines(job: string, count: JobCount): string[] {
   const failing = [...count.tests]
-    .filter(([, test]) => test.failed + test.passedAgain > 0)
-    .toSorted(([a, x], [b, y]) => y.failed + y.passedAgain - (x.failed + x.passedAgain) || a.localeCompare(b));
+    .filter(([, test]: NamedTest) => test.failed + test.passedAgain > 0)
+    .toSorted(
+      ([a, x]: NamedTest, [b, y]: NamedTest) =>
+        y.failed + y.passedAgain - (x.failed + x.passedAgain) || a.localeCompare(b),
+    );
   const lines = [
     `${job}: ${count.jobs} ${count.jobs === 1 ? "job" : "jobs"}, ${failing.length === 0 ? "no test failed" : "failed | failed, then passed | ran"}`,
   ];
   for (const [name, test] of failing) {
     lines.push(`  ${pad(test.failed)} | ${pad(test.passedAgain)} | ${pad(test.ran)}  ${name}`);
-    const reasons = [...test.reasons].toSorted(([, x], [, y]) => y - x);
+    const reasons = [...test.reasons].toSorted(([, x]: SaidTimes, [, y]: SaidTimes) => y - x);
     for (const [reason, times] of reasons.slice(0, REASONS_SHOWN)) lines.push(`      ${pad(times)} x ${reason}`);
     if (reasons.length > REASONS_SHOWN) lines.push(`          and ${reasons.length - REASONS_SHOWN} more`);
   }

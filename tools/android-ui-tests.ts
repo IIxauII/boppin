@@ -13,7 +13,7 @@ if (title === undefined) {
 }
 
 const android = fileURLToPath(new URL("../android/", import.meta.url));
-const gradle = (only: string[]) =>
+const gradle = (only: readonly string[]) =>
   spawnSync("./gradlew", ["connectedDebugAndroidTest", ...asked, ...only], { cwd: android, stdio: "inherit" }).status ??
   1;
 // Blocks the thread, as spawnSync does: nothing else runs meanwhile.

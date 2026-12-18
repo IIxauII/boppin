@@ -9,10 +9,27 @@ const firstMusicAppTop = (page: Page) =>
     .first()
     .evaluate((a) => Math.round(a.getBoundingClientRect().top));
 
-type Box = { left: number; right: number; top: number; bottom: number; width: number; height: number };
+type Box = {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly width: number;
+  readonly height: number;
+};
+type Layout = {
+  readonly title: readonly Box[];
+  readonly artist: readonly Box[];
+  readonly album: readonly Box[];
+  readonly textLeft: readonly number[];
+  readonly titleWide: boolean;
+  readonly copy: Box | null;
+  readonly share: Box | null;
+  readonly sideways: boolean;
+};
 // The song's lines are measured as drawn, each line of text, not as their elements' boxes, which
 // span the whole column and so never overlap the buttons.
-const songLayout = (page: Page) =>
+const songLayout = (page: Page): Promise<Layout> =>
   page.evaluate(
     // Playwright hands a DOMRect over as its toJSON().
     ({ copySelector, shareSelector }) => {
@@ -42,9 +59,8 @@ const songLayout = (page: Page) =>
         sideways: document.documentElement.scrollWidth > innerWidth,
       };
     },
-    { copySelector: COPY_LINK, shareSelector: SHARE },
+    { copySelector: COPY_LINK, shareSelector: SHARE } as const,
   );
-type Layout = Awaited<ReturnType<typeof songLayout>>;
 const textBottom = (layout: Layout) =>
   Math.max(...[...layout.title, ...layout.artist, ...layout.album].map((line) => line.bottom));
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

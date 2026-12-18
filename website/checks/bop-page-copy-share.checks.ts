@@ -89,7 +89,10 @@ test("Tab reaches Copy, then Share, and each shows a focus ring", async ({ openB
     const focus = await page.evaluate(() => {
       const element = document.activeElement!;
       const style = getComputedStyle(element);
-      return { name: element.getAttribute("aria-label"), outline: `${style.outlineStyle} ${style.outlineWidth}` };
+      return {
+        name: element.getAttribute("aria-label"),
+        outline: `${style.outlineStyle} ${style.outlineWidth}`,
+      } as const;
     });
     walk.push(focus);
     if (focus.name === "Share") break;

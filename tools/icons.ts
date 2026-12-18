@@ -57,10 +57,10 @@ export async function writeIcons({
   android,
   play,
 }: {
-  favicon: string;
-  ios: string;
-  android: string;
-  play: string;
+  readonly favicon: string;
+  readonly ios: string;
+  readonly android: string;
+  readonly play: string;
 }): Promise<{ changed: string[] }> {
   const shapes = recordShapes(await readFile(favicon, "utf8"));
   const icons = new Map<string, PngImage | string>([

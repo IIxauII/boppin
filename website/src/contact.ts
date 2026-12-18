@@ -11,11 +11,11 @@ export const SOURCE_CODE = "https://github.com/IIxauII/boppin";
  * app, turns away anyone not in it, so the group comes first.
  */
 export type StoreListing = {
-  name: string;
-  phone: "iPhone" | "Android";
-  url: Record<Language, string>;
-  public: boolean;
-  test?: { group: string; optIn: string };
+  readonly name: string;
+  readonly phone: "iPhone" | "Android";
+  readonly url: Readonly<Record<Language, string>>;
+  readonly public: boolean;
+  readonly test?: { readonly group: string; readonly optIn: string };
 };
 
 /**

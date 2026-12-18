@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { BrowserContext, Page } from "@playwright/test";
+import type { BrowserContext, Cookie, Page } from "@playwright/test";
 import type { StoreListing } from "../src/contact";
 import { PHONE, type Viewport } from "./screens";
 import type { Opener, Site } from "./serving";
@@ -10,26 +10,26 @@ const PUBLIC_FILES: Record<string, string> = { "/apple-touch-icon.png": "image/p
 
 export interface SiteOptions {
   /** The Saved music app the browser has before the first page. */
-  savedMusicApp?: string | null;
-  script?: boolean;
-  viewport?: Viewport;
+  readonly savedMusicApp?: string | null;
+  readonly script?: boolean;
+  readonly viewport?: Viewport;
   /** The path of the first page opened. */
-  at?: string;
+  readonly at?: string;
   /** The browser's user agent, which the server hands on to the page as the Worker does: Playwright's Chromium's when left out. */
-  userAgent?: string;
+  readonly userAgent?: string;
   /** The browser's language, which it asks for in `Accept-Language`: Playwright's when left out. */
-  locale?: string;
-  colorScheme?: "light" | "dark";
+  readonly locale?: string;
+  readonly colorScheme?: "light" | "dark";
   /** The store listings Settings shows: today's when left out. */
-  storeListings?: readonly StoreListing[];
+  readonly storeListings?: readonly StoreListing[];
 }
 
 export interface SitePages {
-  page: Page;
-  context: BrowserContext;
-  origin: string;
+  readonly page: Page;
+  readonly context: BrowserContext;
+  readonly origin: string;
   /** The browser's Saved music app now, from its cookie: null when it has none. */
-  savedMusicApp: () => Promise<string | null>;
+  readonly savedMusicApp: () => Promise<string | null>;
 }
 
 // The landing page, Settings and /change, served as the Worker answers them by a server of the check's own on
@@ -38,7 +38,7 @@ export interface SitePages {
 export async function startSite(site: Site, storeListings?: readonly StoreListing[]): Promise<Server> {
   const pages: Record<
     string,
-    (url: string, headers: Record<string, string>) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>
+    (url: string, headers: Readonly<Record<string, string>>) => Promise<Awaited<ReturnType<Site["renderSettings"]>>>
   > = {
     "/": (url) => site.renderLanding(url),
     "/settings": (url, headers) => site.renderSettings(url, headers, storeListings),
@@ -97,6 +97,7 @@ export async function openSite(
   const page = await context.newPage();
   await page.goto(`${origin}${at}`);
   const saved = async () =>
-    (await context.cookies(origin)).find((cookie) => cookie.name === "saved-music-app")?.value ?? null;
+    (await context.cookies(origin)).find((cookie: Readonly<Cookie>) => cookie.name === "saved-music-app")?.value ??
+    null;
   return { page, context, origin, savedMusicApp: saved };
 }

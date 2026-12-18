@@ -9,9 +9,9 @@ import { byCodeUnit, type Language, LANGUAGES, perLanguage, type Text, VALUE, va
 
 /** What a texts file holds under a text's name. A refusal's name is also the code it is answered with. */
 interface Entry {
-  builds: string[];
-  refusal?: true;
-  text: string;
+  readonly builds: readonly string[];
+  readonly refusal?: true;
+  readonly text: string;
 }
 
 /** Every text in en.json's order. Throws at a file that holds no texts at all, else one error that lists every problem. */

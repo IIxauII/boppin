@@ -4,10 +4,10 @@ export type Build = "website" | "ios" | "android";
 
 /** A colour in sRGB: channels 0 to 255, opacity 0 to 1. */
 export interface Rgba {
-  r: number;
-  g: number;
-  b: number;
-  a: number;
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+  readonly a: number;
 }
 
 export function hex(value: string): Rgba {
@@ -52,16 +52,16 @@ export function contrast(one: Rgba, other: Rgba): number {
 }
 
 export interface Colour {
-  about: string;
-  light: Rgba;
-  dark: Rgba;
+  readonly about: string;
+  readonly light: Rgba;
+  readonly dark: Rgba;
 }
 
 /** Another name for one of the colours, in light and dark, for one thing that is drawn in it. */
 export interface Role<Name extends string> {
-  about: string;
-  light: Name;
-  dark: Name;
+  readonly about: string;
+  readonly light: Name;
+  readonly dark: Name;
 }
 
 /**
@@ -69,10 +69,10 @@ export interface Role<Name extends string> {
  * the window, where the boppin apps' is a number.
  */
 export interface Differs {
-  website: number | string;
-  ios: number;
-  android: number;
-  why: string;
+  readonly website: number | string;
+  readonly ios: number;
+  readonly android: number;
+  readonly why: string;
 }
 
 /**
@@ -83,9 +83,9 @@ export interface Differs {
 export type Kind = "length" | "text" | "share" | "number" | "count" | "time" | "angle";
 
 export interface Value {
-  kind: Kind;
-  about: string;
-  value: number | Differs;
+  readonly kind: Kind;
+  readonly about: string;
+  readonly value: number | Differs;
 }
 
 // Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
@@ -102,7 +102,7 @@ export const count = ofKind("count");
 export const angle = ofKind("angle");
 
 export function differs(
-  values: { website: number | string; apps: number } | Omit<Differs, "why">,
+  values: { readonly website: number | string; readonly apps: number } | Omit<Differs, "why">,
   why: string,
 ): Differs {
   return "apps" in values
@@ -118,24 +118,24 @@ export function valueFor(value: Value, build: Build): number | string {
 
 /** How far a move is at each moment of its time: a cubic Bézier from (0, 0) to (1, 1) by two control points, as CSS's cubic-bezier() takes them. */
 export interface Curve {
-  about: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+  readonly about: string;
+  readonly x1: number;
+  readonly y1: number;
+  readonly x2: number;
+  readonly y2: number;
 }
 
 /** A ring of the record, as fractions of its radius: plain inside `fadeIn`, whole from `from` to `to`, gone after `fadeOut`. boppin.de draws the fades; the boppin apps draw `from` to `to` with hard edges. */
 export interface Ring {
-  fadeIn: number;
-  from: number;
-  to: number;
-  fadeOut: number;
+  readonly fadeIn: number;
+  readonly from: number;
+  readonly to: number;
+  readonly fadeOut: number;
 }
 
 /** A stop of the record's sheen: `at` a fraction of the turn, a grey (0 to 255) at an opacity. */
 export interface SheenStop {
-  at: number;
-  grey: number;
-  a: number;
+  readonly at: number;
+  readonly grey: number;
+  readonly a: number;
 }

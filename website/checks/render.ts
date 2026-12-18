@@ -19,7 +19,7 @@ import unknownSite from "@boppin/paste/answers/saved/v1/paste/unknown-site.json"
 // The Worker's search link for this song, which its finders hand over for a music app with no real link.
 // Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
 // the Worker's search would cut.
-function searchLink(musicApp: MusicAppId, song: { title: string; artist: string }): MusicAppLink {
+function searchLink(musicApp: MusicAppId, song: { readonly title: string; readonly artist: string }): MusicAppLink {
   const info = CATALOG.find((entry) => entry.id === musicApp);
   if (info === undefined) throw new Error(`unknown music app: ${musicApp}`);
   return { musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
@@ -69,7 +69,9 @@ const BOP: Bop = {
 /** No stored bop looks like this: it lets a found link swap in for every music app at once. */
 const EVERY_MUSIC_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((musicApp) => searchLink(musicApp.id, track)) };
 
-export const EVERY_MUSIC_APP_FOUND: LiveLink[] = CATALOG.flatMap((musicApp) => exampleLinks(musicApp).slice(0, 1));
+export const EVERY_MUSIC_APP_FOUND: readonly LiveLink[] = CATALOG.flatMap((musicApp) =>
+  exampleLinks(musicApp).slice(0, 1),
+);
 
 export const APPLE_LINK: LiveLink = {
   musicApp: "apple",
@@ -85,7 +87,7 @@ export const wire = {
     JSON.stringify({ type: "link", links: [...links] } satisfies LiveMessage),
   done: (): string => JSON.stringify({ type: "done" } satisfies LiveMessage),
   links: (links: readonly LiveLink[] = []): string => JSON.stringify({ links: [...links] } satisfies LinksAnswer),
-};
+} as const;
 
 export type Song = Partial<Pick<Bop["recording"], "title" | "artist" | "album" | "artworkUrl">>;
 
@@ -119,7 +121,7 @@ export function renderLanding(url: string): Promise<Fulfilment> {
 /** The Settings page for the browser's request headers (its cookie, user agent and languages), with these store listings. */
 export function renderSettings(
   url: string,
-  headers: Record<string, string>,
+  headers: Readonly<Record<string, string>>,
   storeListings?: readonly StoreListing[],
 ): Promise<Fulfilment> {
   return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
@@ -153,7 +155,7 @@ export function renderPasted(): Promise<Fulfilment> {
 }
 
 /** The paste endpoint's refusals, as the Worker's tests saved them: one that trying again can't help, and one it can. */
-export const REFUSALS = { "unknown site": unknownSite, "music app not answering": musicAppNotAnswering } as const;
+const REFUSALS = { "unknown site": unknownSite, "music app not answering": musicAppNotAnswering } as const;
 export type RefusalName = keyof typeof REFUSALS;
 
 /** The paste endpoint's answer to a paste it refuses: as JSON for the script, the landing page with the message for a form post. */
@@ -176,7 +178,7 @@ export function renderRefused(
   );
 }
 
-export const SUGGESTED_ROWS: SongRow[] = [
+export const SUGGESTED_ROWS: readonly SongRow[] = [
   {
     link: "https://www.deezer.com/track/908604612",
     title: "Blinding Lights",
@@ -219,7 +221,11 @@ export function renderSuggestions(typed: string, answer: typeof SUGGESTED_ROWS |
   return fulfilment(suggestAnswer(songSearchWords(typed, new URL(PAGE).hostname) === null ? "paste" : answer));
 }
 
-type Fulfilment = { status: number; headers: Record<string, string>; body: string };
+type Fulfilment = {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: string;
+};
 
 async function fulfilment(response: Response): Promise<Fulfilment> {
   return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() };

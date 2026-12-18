@@ -43,7 +43,7 @@ function reach(rgbaAt: (x: number, y: number) => number[], side: number, dp: num
   return furthest;
 }
 
-type Band = { top: number; bottom: number; left: number; right: number };
+type Band = { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };
 
 /** Where a picture is dark, top to bottom: touching rows with a dark pixel are one band. */
 function darkBands(rgbAt: (x: number, y: number) => number[], width: number, height: number): Band[] {

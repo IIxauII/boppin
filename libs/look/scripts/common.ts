@@ -51,13 +51,13 @@ export const ABOUT = {
 
 /** A build's values, each under its comment, as `write` declares it. */
 export function declared(
-  entries: Record<string, Value>,
+  entries: Readonly<Record<string, Value>>,
   build: Build,
   indent: string,
   style: DocStyle,
   write: (name: string, value: Value) => string,
 ): string[] {
-  return Object.entries(entries).flatMap(([name, value]) => [
+  return Object.entries(entries).flatMap(([name, value]: readonly [string, Value]) => [
     ...doc(about(value, build), indent, style),
     `${indent}${write(name, value)}`,
   ]);

@@ -44,15 +44,20 @@ export function request(path: string, cookie: string | null, who: Who): { reques
 
 /** Flattened so a table row can state it. */
 export type Outcome =
-  | { redirect: string; setCookie: string | null }
-  | { show: { savedMusicApp: string | null; notice: string | null } };
+  | { readonly redirect: string; readonly setCookie: string | null }
+  | { readonly show: { readonly savedMusicApp: string | null; readonly notice: string | null } };
 
-function noticeLabel(notice: { kind: string; musicApp: string } | null): string | null {
+function noticeLabel(notice: { readonly kind: string; readonly musicApp: string } | null): string | null {
   return notice === null ? null : `${notice.kind} ${notice.musicApp}`;
 }
 
 export function outcome(
-  decision: Response | { savedMusicApp: string | null; notice: { kind: string; musicApp: string } | null },
+  decision:
+    | Response
+    | {
+        readonly savedMusicApp: string | null;
+        readonly notice: { readonly kind: string; readonly musicApp: string } | null;
+      },
 ): Outcome {
   if (decision instanceof Response) {
     expect(decision.status).toBe(302);
@@ -63,7 +68,7 @@ export function outcome(
 }
 
 /** A table row: what it says, the cookie, who asks, the query, and what comes of it. */
-export type Row = [says: string, cookie: string | null, who: Who, query: string, then: Outcome];
+export type Row = readonly [says: string, cookie: string | null, who: Who, query: string, then: Outcome];
 
 export const show = (savedMusicApp: string | null, notice: string | null = null): Outcome => ({
   show: { savedMusicApp, notice },

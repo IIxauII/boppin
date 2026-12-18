@@ -9,47 +9,49 @@ export type Build = (typeof BUILDS)[number];
 /** What the check reads, by paths relative to the repo's root. */
 export interface Repo {
   /** The names in a folder, or none for a folder that isn't there. */
-  list(folder: string): string[];
+  readonly list: (folder: string) => readonly string[];
   /** A file's text, or null for a file that isn't there. */
-  read(path: string): string | null;
+  readonly read: (path: string) => string | null;
 }
+
+type Say = (problem: string) => void;
 
 const isBuild = (value: unknown): value is Build => BUILDS.some((build) => build === value);
 
-function parsed(repo: Repo, path: string, problems: string[]): unknown {
+function parsed(repo: Repo, path: string, say: Say): unknown {
   const text = repo.read(path);
   if (text === null) {
-    problems.push(`${path}: missing`);
+    say(`${path}: missing`);
     return null;
   }
   try {
     return JSON.parse(text);
   } catch (error) {
-    problems.push(`${path}: not JSON (${error instanceof Error ? error.message : String(error)})`);
+    say(`${path}: not JSON (${error instanceof Error ? error.message : String(error)})`);
     return null;
   }
 }
 
 /** The `cases` of a case file or a scenario: none when it names none. */
-function casesOf(value: unknown, where: string, problems: string[]): unknown[] {
+function casesOf(value: unknown, where: string, say: Say): unknown[] {
   const cases = field(value, "cases") ?? [];
   if (Array.isArray(cases)) return cases;
-  problems.push(`${where}: its "cases" is no list`);
+  say(`${where}: its "cases" is no list`);
   return [];
 }
 
 /** Each case's builds, by case file: every case names at least one build, and only builds. */
-function caseBuilds(repo: Repo, subject: string, problems: string[]): Map<string, Set<Build>> {
+function caseBuilds(repo: Repo, subject: string, say: Say): Map<string, Set<Build>> {
   const byFile = new Map<string, Set<Build>>();
   for (const name of repo.list(`libs/${subject}/cases`).filter((file) => file.endsWith(".json"))) {
     const path = `libs/${subject}/cases/${name}`;
-    const file = parsed(repo, path, problems);
+    const file = parsed(repo, path, say);
     if (file === null) continue;
     const builds = new Set<Build>();
-    casesOf(file, path, problems).forEach((one, index) => {
+    casesOf(file, path, say).forEach((one, index) => {
       const named = field(one, "builds");
       if (!Array.isArray(named) || named.length === 0 || !named.every((build) => isBuild(build))) {
-        problems.push(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
+        say(`${path}: case ${index + 1} names no builds, or one that isn't ${BUILDS.join(", ")}`);
         return;
       }
       for (const build of named) builds.add(build);
@@ -92,9 +94,10 @@ function checkList(
   repo: Repo,
   subject: string,
   scenarios: readonly unknown[],
-  caseFiles: ReadonlyMap<string, Set<Build>>,
+  caseFiles: ReadonlyMap<string, ReadonlySet<Build>>,
 ): { problems: string[]; covered: Map<string, Set<Build>> } {
   const problems: string[] = [];
+  const say = (problem: string) => void problems.push(problem);
   const covered = new Map<string, Set<Build>>();
   for (const [index, entry] of scenarios.entries()) {
     const said = field(entry, "scenario");
@@ -107,7 +110,7 @@ function checkList(
       continue;
     }
     problems.push(...coverProblems(repo, where, builds, entry));
-    for (const name of casesOf(entry, where, problems)) {
+    for (const name of casesOf(entry, where, say)) {
       if (typeof name === "string" && caseFiles.has(name))
         covered.set(name, new Set([...(covered.get(name) ?? []), ...builds]));
       else problems.push(`${where}: names ${String(name)}, which isn't in libs/${subject}/cases`);
@@ -118,9 +121,10 @@ function checkList(
 
 function subjectProblems(repo: Repo, subject: string): string[] {
   const problems: string[] = [];
-  const caseFiles = caseBuilds(repo, subject, problems);
+  const say = (problem: string) => void problems.push(problem);
+  const caseFiles = caseBuilds(repo, subject, say);
   const path = `libs/${subject}/scenarios.json`;
-  const file = parsed(repo, path, problems);
+  const file = parsed(repo, path, say);
   if (file === null) return problems;
   const scenarios = field(file, "scenarios");
   if (!Array.isArray(scenarios)) return [...problems, `${path}: no "scenarios" list`];

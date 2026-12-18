@@ -3,11 +3,11 @@
 import { field } from "./json.ts";
 
 export interface Answer {
-  status: number;
-  contentType: string | null;
-  body: string;
+  readonly status: number;
+  readonly contentType: string | null;
+  readonly body: string;
   /** True when boppin.de's bot challenge answered in the site's place. */
-  challenged: boolean;
+  readonly challenged: boolean;
 }
 
 /** For curl's --write-out, after the body: what `curlAnswer` reads back. */
@@ -32,15 +32,15 @@ export type Get = (path: string) => Promise<Answer>;
 /** What this checkout says the site answers. */
 export interface Expected {
   /** The Catalog's music app ids, in any order. */
-  musicApps: readonly string[];
+  readonly musicApps: readonly string[];
   /** website/public/.well-known/apple-app-site-association, as it is in the checkout. */
-  claimFile: string;
+  readonly claimFile: string;
 }
 
 export interface Check {
-  name: string;
-  passed: boolean;
-  detail: string;
+  readonly name: string;
+  readonly passed: boolean;
+  readonly detail: string;
 }
 
 type Outcome = Pick<Check, "passed" | "detail">;

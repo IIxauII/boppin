@@ -3,12 +3,16 @@ import { expect, it } from "vitest";
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
 // against every case of its rule, in rule-cases/. A case's test is named in one line.
 
+interface CaseFile {
+  readonly cases: ReadonlyArray<{ readonly builds: readonly string[] }>;
+}
+
 declare global {
   interface ImportMeta {
     glob(
       pattern: string,
-      options: { eager: true; import: "default" },
-    ): Record<string, { cases: { builds: string[] }[] }>;
+      options: { readonly eager: true; readonly import: "default" },
+    ): Readonly<Record<string, CaseFile>>;
   }
 }
 
@@ -32,8 +36,8 @@ const READ = [
 // A rule case the website follows but doesn't read would let boppin.de drift from it unseen.
 it("reads every rule case in the libraries that names the website", () => {
   const files = import.meta.glob("../../libs/*/cases/*.json", { eager: true, import: "default" });
-  const followed = Object.entries(files).filter(([, { cases }]) =>
+  const followed = Object.entries(files).filter(([, { cases }]: readonly [string, CaseFile]) =>
     cases.some(({ builds }) => builds.includes("website")),
   );
-  expect(followed.map(([path]) => path).toSorted()).toEqual(READ);
+  expect(followed.map(([path]: readonly [string, CaseFile]) => path).toSorted()).toEqual(READ);
 });

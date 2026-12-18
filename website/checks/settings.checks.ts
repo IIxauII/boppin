@@ -48,7 +48,7 @@ for (const viewport of [PHONE, DESKTOP]) {
     // Nothing covers it, the record included: a tap at its middle lands on it.
     const atMiddle = await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href"),
-      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 } as const,
     );
     expect(atMiddle).toBe("/settings");
 

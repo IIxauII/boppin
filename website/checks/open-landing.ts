@@ -10,58 +10,61 @@ import { noOutsideAddress, routeSocket, type Opener, type Site } from "./serving
 type PasteAnswering = "bop" | "refused" | "refused, can be tried again" | "fail-fetch" | "error page";
 
 /** `delay` is how long the answer takes: milliseconds, or until a promise of the check's resolves. */
-type Suggested = { rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; delay: number | Promise<unknown> };
+type Suggested = { readonly rows: Site["SUGGESTED_ROWS"] | SuggestRefusal; readonly delay: number | Promise<unknown> };
 
 export interface LandingOptions {
-  script?: boolean;
+  readonly script?: boolean;
   /** Its viewport, and a touch screen when it has one: the phone's pick at any width. Overrides `viewport`. */
-  screen?: Screen;
+  readonly screen?: Screen;
   /** Stands in for a phone's keyboard: `raiseKeyboard` and `lowerKeyboard`. */
-  keyboard?: boolean;
-  reducedMotion?: "reduce" | "no-preference";
-  colorScheme?: "light" | "dark";
+  readonly keyboard?: boolean;
+  readonly reducedMotion?: "reduce" | "no-preference";
+  readonly colorScheme?: "light" | "dark";
   /** Opens the page on a failed paste of these words. */
-  failed?: string | null;
-  viewport?: Viewport;
+  readonly failed?: string | null;
+  readonly viewport?: Viewport;
   /** Answers a suggestion call. A link gets the paste mark. */
-  suggest?: (words: string) => Suggested;
+  readonly suggest?: (words: string) => Suggested;
   /** The paste endpoint answers only once this resolves. */
-  held?: Promise<unknown> | null;
+  readonly held?: Promise<unknown> | null;
   /**
    * How the paste endpoint answers: "bop" as the Worker answers a paste that makes the bop (JSON to
    * the script, the bop page to a form post), "refused" as it answers one it refuses that trying
    * again can't help, "refused, can be tried again" one it can, "error page" as another server between does, "fail-fetch" by failing the
    * script's post (a plain submit then gets the bop). A function answers each post in turn, counted from 0.
    */
-  answer?: PasteAnswering | ((post: number) => PasteAnswering);
+  readonly answer?: PasteAnswering | ((post: number) => PasteAnswering);
   /** The bop page is rendered with the Saved music app in this cookie. */
-  cookie?: string | null;
+  readonly cookie?: string | null;
   /** Plays the Bop's object for the bop page. */
-  socket?: ((ws: WebSocketRoute) => void) | null;
+  readonly socket?: ((ws: WebSocketRoute) => void) | null;
 }
 
 export interface Landing {
-  page: Page;
-  context: BrowserContext;
+  readonly page: Page;
+  readonly context: BrowserContext;
   /** What the paste box submitted to the paste endpoint. */
-  submits: (string | null)[];
+  readonly submits: ReadonlyArray<string | null>;
   /** The same, with which of the two sent each. */
-  posts: { by: "script" | "form"; url: string | null }[];
+  readonly posts: ReadonlyArray<{ readonly by: "script" | "form"; readonly url: string | null }>;
   /** The words of each suggestion call. */
-  suggests: (string | null)[];
-  problems: string[];
+  readonly suggests: ReadonlyArray<string | null>;
+  readonly problems: readonly string[];
   /** Each load of the landing page and the bop page. */
-  loads: string[];
+  readonly loads: readonly string[];
   /** The bop page's socket, once it opens one. */
-  live: Promise<WebSocketRoute>;
+  readonly live: Promise<WebSocketRoute>;
 }
 
 export const LANDING = "https://boppin.test/";
 
-type Seen = Pick<Landing, "submits" | "posts" | "suggests" | "loads">;
-
-/** The landing page and the bop page a paste leads to. */
-async function servePages(page: Page, site: Site, { failed = null, cookie = null }: LandingOptions, { loads }: Seen) {
+/** The landing page and the bop page a paste leads to. Answers the loads so far, as each serve… below answers what it saw. */
+async function servePages(
+  page: Page,
+  site: Site,
+  { failed = null, cookie = null }: LandingOptions,
+): Promise<Landing["loads"]> {
+  const loads: string[] = [];
   await page.route(
     (url) => url.origin === new URL(LANDING).origin && url.pathname === "/",
     async (route) => {
@@ -75,9 +78,16 @@ async function servePages(page: Page, site: Site, { failed = null, cookie = null
     loads.push(url);
     await route.fulfill(await site.render(url, cookie, true, null));
   });
+  return loads;
 }
 
-async function servePaste(page: Page, site: Site, options: LandingOptions, { submits, posts }: Seen) {
+async function servePaste(
+  page: Page,
+  site: Site,
+  options: LandingOptions,
+): Promise<Pick<Landing, "submits" | "posts">> {
+  const submits: Landing["submits"][number][] = [];
+  const posts: Landing["posts"][number][] = [];
   const { answer = "bop", held: release = null, cookie = null } = options;
   await page.route(`${LANDING}api/v1/paste`, async (route) => {
     const url = new URLSearchParams(route.request().postData() ?? "").get("url");
@@ -108,9 +118,11 @@ async function servePaste(page: Page, site: Site, options: LandingOptions, { sub
       .fulfill(by === "script" ? await site.renderPasted() : await site.render(site.ARRIVAL, cookie, true, null))
       .catch(() => {});
   });
+  return { submits, posts };
 }
 
-async function serveSuggestions(page: Page, site: Site, options: LandingOptions, { suggests }: Seen) {
+async function serveSuggestions(page: Page, site: Site, options: LandingOptions): Promise<Landing["suggests"]> {
+  const suggests: Landing["suggests"][number][] = [];
   const { suggest = () => ({ rows: site.SUGGESTED_ROWS, delay: 0 }) } = options;
   await page.route(`${LANDING}api/v1/suggestion-rows`, async (route) => {
     const words = new URLSearchParams(route.request().postData() ?? "").get("q");
@@ -120,6 +132,7 @@ async function serveSuggestions(page: Page, site: Site, options: LandingOptions,
     // The page may have aborted the call meanwhile.
     await route.fulfill(await site.renderSuggestions(words ?? "", rows)).catch(() => {});
   });
+  return suggests;
 }
 
 export async function openLanding({ newContext, site }: Opener, options: LandingOptions = {}): Promise<Landing> {
@@ -137,13 +150,12 @@ export async function openLanding({ newContext, site }: Opener, options: Landing
   if (script) await installClock(context);
   const page = await context.newPage();
   const problems: string[] = [];
-  const seen: Seen = { submits: [], posts: [], suggests: [], loads: [] };
-  page.on("pageerror", (error) => problems.push(String(error)));
-  await servePages(page, site, options, seen);
+  page.on("pageerror", (error: Readonly<Error>) => problems.push(`${error.name}: ${error.message}`));
+  const loads = await servePages(page, site, options);
   const { live } = await routeSocket(page, site.LIVE, options.socket ?? null);
-  await servePaste(page, site, options, seen);
-  await serveSuggestions(page, site, options, seen);
+  const { submits, posts } = await servePaste(page, site, options);
+  const suggests = await serveSuggestions(page, site, options);
   await page.goto(LANDING);
   if (script) await stopClock(page);
-  return { page, context, ...seen, problems, live };
+  return { page, context, submits, posts, suggests, problems, loads, live };
 }

@@ -29,10 +29,10 @@ export function pasteFailedPage(
   request: Request,
   url: URL,
   failure: {
-    pasted: string;
-    message: (language: Language) => string;
-    status: number;
-    sourceMusicApps: SourceMusicAppsOnPage;
+    readonly pasted: string;
+    readonly message: (language: Language) => string;
+    readonly status: number;
+    readonly sourceMusicApps: SourceMusicAppsOnPage;
   },
 ): Response {
   const state = {

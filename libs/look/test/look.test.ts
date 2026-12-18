@@ -3,14 +3,14 @@ import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } 
 import { RULES } from "../src/rules.ts";
 import { contrast, over, type Value } from "../src/values.ts";
 
-const VALUES: [name: string, value: Value][] = [
+const VALUES: ReadonlyArray<readonly [name: string, value: Value]> = [
   MEASURES,
   TIMES,
   RULES,
   RECORD.values,
   EMPTY_SLEEVE,
   GRAIN.values,
-].flatMap((values) => Object.entries(values));
+].flatMap((values: Readonly<Record<string, Value>>) => Object.entries(values));
 
 describe("the artist on the highlighted Suggestion", () => {
   // The row is fillStrong over the page; the grain under it is left out, as a contrast check leaves it out.

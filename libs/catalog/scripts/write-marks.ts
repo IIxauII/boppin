@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { ANDROID_RES, androidMarkFiles, androidMarksOnDisk } from "./android-marks.ts";
 import { IOS_ASSETS, iosMarkFiles, MARKS_FOLDER } from "./ios-marks.ts";
 
-function writeAll(root: URL, files: Map<string, string>): void {
+function writeAll(root: URL, files: ReadonlyMap<string, string>): void {
   for (const [path, content] of files) {
     const file = new URL(path, root);
     mkdirSync(new URL(".", file), { recursive: true });

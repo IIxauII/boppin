@@ -96,7 +96,7 @@ test("a refusal's note fades in, with Reduce Motion too, and never shows with th
       const everyKeyframes = ["offset", "computedOffset", "easing", "composite"];
       const changes = animation.effect
         .getKeyframes()
-        .flatMap((keyframe) => Object.keys(keyframe))
+        .flatMap((keyframe: Readonly<ComputedKeyframe>) => Object.keys(keyframe))
         .filter((name) => !everyKeyframes.includes(name));
       animation.pause();
       animation.currentTime = 0;

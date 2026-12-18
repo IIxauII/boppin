@@ -26,7 +26,7 @@ describe("arrivalUrl: where a paste lands", () => {
     expect(arrivalUrl(ID)).toBe(`/s/${ID}?made=1`);
   });
 
-  it.each<[string, string | null, Outcome]>([
+  it.each<readonly [string, string | null, Outcome]>([
     [
       "Deezer saved, real link: the page, not Auto-open, saying it opens here",
       "saved-music-app=deezer",
