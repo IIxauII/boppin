@@ -11,7 +11,12 @@ import { addQueuedFinder, linesDrained } from "./lines";
 import { musicBrainzAnswers, musicBrainzCalls, musicBrainzHeld, relation } from "./musicbrainz";
 
 let T0 = testStart();
-const DAY = 24 * 60 * 60 * 1000;
+
+beforeEach(async () => {
+  await resetBops();
+  T0 = testStart();
+});
+
 const RICK: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -66,19 +71,6 @@ async function looked(store = testBopStore(() => T0)): Promise<Bop> {
   return bop;
 }
 
-/** A bop page's socket: every message it got, and whether the bop's object closed it. */
-async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
-  const response = await env.BOPS.getByName(id).fetch(
-    new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),
-  );
-  return listenTo(response.webSocket!);
-}
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
-
 describe("a queued finder that follows the MusicBrainz finder", () => {
   it("is asked when MusicBrainz left its music app without a real link, with the bop's details", async () => {
     const search = addFollower();
@@ -111,7 +103,9 @@ describe("a queued finder that follows the MusicBrainz finder", () => {
     expect(search.asked).toEqual([]);
     expect((await testBopStore(() => T0).open(bop.recording.id))?.looking).toBe(false);
   });
+});
 
+describe("a queued finder on a look MusicBrainz isn't asked on, or with details it can't run on", () => {
   it("is asked again on a look MusicBrainz isn't asked on, having answered for the bop a moment ago", async () => {
     const search = addQueuedFinder("search", { musicApps: ["youtube"], queued: { follows: "musicbrainz" } });
     const store = testBopStore(() => T0);
@@ -182,6 +176,14 @@ describe("a line that can't be reached at the look's end", () => {
   });
 });
 
+/** A bop page's socket: every message it got, and whether the bop's object closed it. */
+async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
+  const response = await env.BOPS.getByName(id).fetch(
+    new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),
+  );
+  return listenTo(response.webSocket!);
+}
+
 describe("a bop page open while queued finders are asked", () => {
   it("gets both finders' links, and done only after the last", async () => {
     addFollower();
@@ -221,6 +223,8 @@ describe("a bop page open while queued finders are asked", () => {
     ]);
   });
 });
+
+const DAY = 24 * 60 * 60 * 1000;
 
 describe("a queued finder left out of the store's finders", () => {
   it("isn't queued, and its music apps make no bop due", async () => {

@@ -279,3 +279,13 @@ export const BROKEN_CACHE: SharedCache = {
 
 /** Apple is asked only by a paste's look, which keeps running while it is held. */
 export const appleHeld = () => held("https://itunes.apple.com/");
+
+/** What a paste that has to fail fails with. */
+export async function failureOf(pending: Promise<unknown>): Promise<unknown> {
+  try {
+    await pending;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("expected the paste to fail");
+}

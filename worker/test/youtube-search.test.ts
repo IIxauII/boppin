@@ -15,7 +15,12 @@ import { musicBrainzAnswers, musicBrainzCalls, relation } from "./musicbrainz";
 import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
-const DAY = 24 * 60 * 60 * 1000;
+
+beforeEach(async () => {
+  await resetBops();
+  T0 = testStart();
+});
+
 const RICK: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -61,12 +66,6 @@ async function paste(store: BopStore): Promise<Bop> {
   return bop;
 }
 
-async function recheck(store: BopStore, bop: Bop): Promise<void> {
-  expect(await store.startLook(bop.recording.id)).toBe(true);
-  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
-  await linesDrained();
-}
-
 /** Neither running nor failed: a failed look would make the bop due again ten minutes on. */
 async function endedWell(store: (now: number) => BopStore, bop: Bop): Promise<void> {
   const opened = (await store(T0).open(bop.recording.id))!;
@@ -75,27 +74,6 @@ async function endedWell(store: (now: number) => BopStore, bop: Bop): Promise<vo
 }
 
 const storeAt = (now: number) => testBopStore(() => now);
-
-const youTubeLine = () => env.LINES.getByName("youtube");
-
-async function spendTheDay(calls = 100): Promise<void> {
-  const today = Math.floor(Date.now() / DAY);
-  await runInDurableObject(youTubeLine(), (_, state) =>
-    state.storage.sql.exec("INSERT INTO spent (day, calls) VALUES (?, ?)", today, calls),
-  );
-}
-
-function spentToday(): Promise<number | undefined> {
-  return runInDurableObject(
-    youTubeLine(),
-    (_, state) => state.storage.sql.exec<{ calls: number }>("SELECT calls FROM spent").toArray()[0]?.calls,
-  );
-}
-
-beforeEach(async () => {
-  await resetBops();
-  T0 = testStart();
-});
 
 describe("the YouTube Music search finder", () => {
   it("finds a new bop's YouTube Music link when MusicBrainz has none", async () => {
@@ -125,6 +103,27 @@ describe("the YouTube Music search finder", () => {
     expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "isrc" });
   });
 
+  it("is switched off without its key, and the look ends well", async () => {
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers(FOUND);
+    const bop = await paste(storeAt(T0));
+
+    expect(musicBrainzCalls).toHaveLength(1);
+    expect(youTubeCalls).toEqual([]);
+    expect(await storedMatches(bop.recording.id)).not.toHaveProperty("youtube");
+    await endedWell(storeAt, bop);
+  });
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+
+async function recheck(store: BopStore, bop: Bop): Promise<void> {
+  expect(await store.startLook(bop.recording.id)).toBe(true);
+  await store.recordLook({ bop, source: null, links: [], details: {}, failed: false });
+  await linesDrained();
+}
+
+describe("the YouTube Music search on a re-check", () => {
   it("searches once on a re-check of a bop made before it, and not again on a re-check within 30 days", async () => {
     musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
     const bop = await paste(storeAt(T0));
@@ -139,7 +138,25 @@ describe("the YouTube Music search finder", () => {
     expect(youTubeCalls).toEqual(["search"]);
     await endedWell(storeAt, bop);
   });
+});
 
+const youTubeLine = () => env.LINES.getByName("youtube");
+
+async function spendTheDay(calls = 100): Promise<void> {
+  const today = Math.floor(Date.now() / DAY);
+  await runInDurableObject(youTubeLine(), (_, state) =>
+    state.storage.sql.exec("INSERT INTO spent (day, calls) VALUES (?, ?)", today, calls),
+  );
+}
+
+function spentToday(): Promise<number | undefined> {
+  return runInDurableObject(
+    youTubeLine(),
+    (_, state) => state.storage.sql.exec<{ calls: number }>("SELECT calls FROM spent").toArray()[0]?.calls,
+  );
+}
+
+describe("a day's YouTube searches", () => {
   it("answers nothing once the day's searches are used up while InnerTube is switched off, and the next look searches", async () => {
     switchOnYouTube();
     musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
@@ -187,24 +204,9 @@ describe("the YouTube Music search finder", () => {
     expect(await spentToday()).toBe(100);
     expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
   });
+});
 
-  it("answers nothing when InnerTube's answer is in a shape it doesn't know, and the next look asks again", async () => {
-    switchOnYouTube({ innerTube: true });
-    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
-    youTubeAnswers({ ...FOUND, innerTube: { body: JSON.stringify({ contents: {} }) } });
-    await spendTheDay();
-    const bop = await paste(storeAt(T0));
-
-    expect(youTubeCalls).toEqual(["innertube"]);
-    expect(await storedMatches(bop.recording.id)).not.toHaveProperty("youtube");
-    await endedWell(storeAt, bop);
-
-    youTubeAnswers(FOUND);
-    await recheck(storeAt(T0 + DAY), bop);
-    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
-    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
-  });
-
+describe("YouTube saying its quota is spent", () => {
   it("asks InnerTube in the same turn when YouTube says the quota is spent before the line's count is", async () => {
     switchOnYouTube({ innerTube: true });
     musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
@@ -216,22 +218,6 @@ describe("the YouTube Music search finder", () => {
     expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
     expect(await spentToday()).toBe(40);
     await endedWell(storeAt, bop);
-  });
-
-  it("answers nothing when InnerTube blocks the call, and the next look asks again", async () => {
-    switchOnYouTube({ innerTube: true });
-    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
-    youTubeAnswers({ ...FOUND, innerTube: { status: 429 } });
-    await spendTheDay();
-    const bop = await paste(storeAt(T0));
-
-    expect(youTubeCalls).toEqual(["innertube"]);
-    await endedWell(storeAt, bop);
-
-    youTubeAnswers(FOUND);
-    await recheck(storeAt(T0 + DAY), bop);
-    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
-    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
   });
 
   it("answers nothing when YouTube says the quota is spent while InnerTube is switched off, and the next look searches", async () => {
@@ -249,15 +235,39 @@ describe("the YouTube Music search finder", () => {
     await recheck(storeAt(T0 + DAY), bop);
     expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
   });
+});
 
-  it("is switched off without its key, and the look ends well", async () => {
+describe("InnerTube giving no answer", () => {
+  it("answers nothing when InnerTube's answer is in a shape it doesn't know, and the next look asks again", async () => {
+    switchOnYouTube({ innerTube: true });
     musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
-    youTubeAnswers(FOUND);
+    youTubeAnswers({ ...FOUND, innerTube: { body: JSON.stringify({ contents: {} }) } });
+    await spendTheDay();
     const bop = await paste(storeAt(T0));
 
-    expect(musicBrainzCalls).toHaveLength(1);
-    expect(youTubeCalls).toEqual([]);
+    expect(youTubeCalls).toEqual(["innertube"]);
     expect(await storedMatches(bop.recording.id)).not.toHaveProperty("youtube");
     await endedWell(storeAt, bop);
+
+    youTubeAnswers(FOUND);
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
+  });
+
+  it("answers nothing when InnerTube blocks the call, and the next look asks again", async () => {
+    switchOnYouTube({ innerTube: true });
+    musicBrainzAnswers({ [RICK.isrc!]: TIDAL_ONLY });
+    youTubeAnswers({ ...FOUND, innerTube: { status: 429 } });
+    await spendTheDay();
+    const bop = await paste(storeAt(T0));
+
+    expect(youTubeCalls).toEqual(["innertube"]);
+    await endedWell(storeAt, bop);
+
+    youTubeAnswers(FOUND);
+    await recheck(storeAt(T0 + DAY), bop);
+    expect(youTubeCalls).toEqual(["innertube", "innertube"]);
+    expect(await storedMatches(bop.recording.id)).toMatchObject({ youtube: "fuzzy" });
   });
 });

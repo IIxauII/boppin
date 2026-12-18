@@ -75,7 +75,7 @@ const inline = (inner: string) =>
 
 /**
  * For a document page's own static markup only, never upstream text: it knows headings,
- * paragraphs, list items, links and code, and ../worker/test/router.test.ts fails when the privacy page uses
+ * paragraphs, list items, links and code, and ../worker/test/router-markdown.test.ts fails when the privacy page uses
  * any other element.
  */
 export function docMarkdown(markup: string): string {

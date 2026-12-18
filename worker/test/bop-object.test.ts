@@ -5,6 +5,8 @@ import type { LiveMessage, MusicAppLink, Recording } from "@boppin/bop";
 import type { QueuedPlan } from "../src/bop-rows";
 import { listenTo, resetBops } from "./bops";
 
+beforeEach(resetBops);
+
 const T0 = Date.now();
 const LOOK = 35_000;
 const RECORDING: Recording = {
@@ -30,7 +32,6 @@ const APPLE: MusicAppLink = {
   url: "https://music.apple.com/de/album/x/1559885420?i=1559885421",
   match: "fuzzy",
 };
-const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
 
 const object = () => env.BOPS.getByName(RECORDING.id);
 
@@ -41,20 +42,6 @@ const lock = (now: number, dueIfCheckedBy = now) => ({
   forMusicApps: ["apple" as const],
   dueIfCheckedBy,
 });
-
-/** A bop page's socket: every message it got, and whether the object closed it. */
-async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
-  const response = await object().fetch(
-    new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
-  );
-  expect(response.status).toBe(101);
-  return listenTo(response.webSocket!);
-}
-
-/** Lets the object's sends reach the socket. */
-const settle = () => scheduler.wait(20);
-
-beforeEach(resetBops);
 
 describe("a look's lock", () => {
   it("lets one look start, and no second one while it runs", async () => {
@@ -70,6 +57,19 @@ describe("a look's lock", () => {
     expect(started.filter(Boolean)).toHaveLength(1);
   });
 
+  it("can start with the bop's first record, but not on a join while another look runs", async () => {
+    expect(await object().record(RECORDING, [SPOTIFY], lock(T0))).toMatchObject({ joined: false, started: true });
+    expect(await object().record(RECORDING, [APPLE], lock(T0 + 1))).toMatchObject({ joined: true, started: false });
+  });
+
+  it("starts nothing for an ID with no bop", async () => {
+    expect(await object().startLook(T0, T0 + LOOK)).toBe(false);
+  });
+});
+
+const { id: _id, createdAt: _createdAt, ...DETAILS } = RECORDING;
+
+describe("a look's lock freeing itself", () => {
   it("frees itself once its time is up, if the look never ended", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
     expect(await object().startLook(T0, T0 + LOOK)).toBe(true);
@@ -83,11 +83,19 @@ describe("a look's lock", () => {
     expect(await object().startLook(T0 + 1000, T0 + 1000 + LOOK)).toBe(true);
   });
 
-  it("can start with the bop's first record, but not on a join while another look runs", async () => {
-    expect(await object().record(RECORDING, [SPOTIFY], lock(T0))).toMatchObject({ joined: false, started: true });
-    expect(await object().record(RECORDING, [APPLE], lock(T0 + 1))).toMatchObject({ joined: true, started: false });
+  it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
+    const finders = Array.from({ length: 8 }, (_, i): QueuedPlan => ({ finder: `finder${i}`, musicApps: ["youtube"] }));
+    await object().record(RECORDING, [SPOTIFY], lock(T0));
+    // An answer undone by another shows only in some rounds.
+    for (let round = 0; round < 20; round++) {
+      await object().finishLook(DETAILS, [], { until: T0 + 30_000 + round, finders });
+      await Promise.all(finders.map(({ finder }) => object().queuedAnswered(finder, [], null, [])));
+      expect((await object().read())?.lookUntil).toBeNull();
+    }
   });
+});
 
+describe("a look's lock and when the bop was last checked", () => {
   it("takes no lock for a paste whose bop, once joined, has a real link for every music app the look is for", async () => {
     await object().record(RECORDING, [SPOTIFY, APPLE], null);
     expect(await object().record(RECORDING, [SPOTIFY], lock(T0))).toMatchObject({ joined: true, started: false });
@@ -113,22 +121,19 @@ describe("a look's lock", () => {
       started: true,
     });
   });
-
-  it("starts nothing for an ID with no bop", async () => {
-    expect(await object().startLook(T0, T0 + LOOK)).toBe(false);
-  });
-
-  it("frees itself once every queued finder has answered, when their answers come at the same moment", async () => {
-    const finders = Array.from({ length: 8 }, (_, i): QueuedPlan => ({ finder: `finder${i}`, musicApps: ["youtube"] }));
-    await object().record(RECORDING, [SPOTIFY], lock(T0));
-    // An answer undone by another shows only in some rounds.
-    for (let round = 0; round < 20; round++) {
-      await object().finishLook(DETAILS, [], { until: T0 + 30_000 + round, finders });
-      await Promise.all(finders.map(({ finder }) => object().queuedAnswered(finder, [], null, [])));
-      expect((await object().read())?.lookUntil).toBeNull();
-    }
-  });
 });
+
+/** A bop page's socket: every message it got, and whether the object closed it. */
+async function connect(): Promise<{ readonly messages: readonly unknown[]; readonly closed: Promise<void> }> {
+  const response = await object().fetch(
+    new Request(`https://boppin.test/s/${RECORDING.id}/live`, { headers: { Upgrade: "websocket" } }),
+  );
+  expect(response.status).toBe(101);
+  return listenTo(response.webSocket!);
+}
+
+/** Lets the object's sends reach the socket. */
+const settle = () => scheduler.wait(20);
 
 describe("an open bop page's socket", () => {
   it("gets the bop's real links, then each real link as it is found, then done", async () => {
@@ -176,7 +181,9 @@ describe("an open bop page's socket", () => {
       { type: "done" },
     ]);
   });
+});
 
+describe("a socket no look sends links to", () => {
   it("gets the snapshot and done at once when no look is running", async () => {
     await object().record(RECORDING, [SPOTIFY], null);
     const page = await connect();
