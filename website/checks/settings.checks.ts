@@ -173,8 +173,9 @@ for (const { reader, userAgent, viewport, onePublic, twoPublic } of READERS) {
         expect(await one.locator("img.icon").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
         const boxes = await buttons.evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ x, y, right }) => ({ x: Math.round(x), y: Math.round(y), right: Math.round(right) })));
         const cardRight = Math.round((await one.boundingBox())!.x + (await one.boundingBox())!.width);
-        expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
-        expect(boxes.every((box, j) => j === 0 || boxes[j - 1]!.x < box.x)).toBe(true);
+        // In a narrow window the reader's font decides whether the buttons share a row or stack.
+        if (viewport === DESKTOP) expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+        expect(boxes.every((box, j) => j === 0 || boxes[j - 1]!.y < box.y || (boxes[j - 1]!.y === box.y && boxes[j - 1]!.right < box.x))).toBe(true);
         expect(boxes.every((box) => box.right <= cardRight)).toBe(true);
       }
     });
