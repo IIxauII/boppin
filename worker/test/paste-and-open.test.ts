@@ -39,6 +39,11 @@ const pasted = (look: Promise<void> | null = null): Pasted => ({ bop: BOP, cache
 
 const request = (headers: Record<string, string> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
 
+function unrefused<Answer>(answer: Answer | Refusal): Answer {
+  if (answer instanceof Refusal) throw answer;
+  return answer;
+}
+
 describe("pasteAndOpen: a paste", () => {
   it("refuses words with the endpoint's own refusal, asking for no paste", async () => {
     const { bops } = setup({});
@@ -91,38 +96,36 @@ describe("pasteAndOpen: a paste", () => {
         return Promise.resolve({ bop: BOP, looking: true });
       },
     };
-    const started = await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(
-      SPOTIFY_LINK,
-      HOST,
-      notALink(),
+    const started = unrefused(
+      await setup({ paste: () => Promise.resolve(pasted(Promise.resolve())) }, store).bops.paste(
+        SPOTIFY_LINK,
+        HOST,
+        notALink(),
+      ),
     );
-    if (started instanceof Refusal) throw started;
     expect(started.bop).toBe(BOP);
     expect(started.headers).toEqual({ "X-Boppin-Cache": "MISS", "X-Boppin-Upstream-Calls": "2" });
     expect(await started.looking()).toBe(true);
     expect(asked).toEqual([]);
 
-    const joined = await setup({ paste: () => Promise.resolve(pasted()) }, store).bops.paste(
-      SPOTIFY_LINK,
-      HOST,
-      notALink(),
+    const joined = unrefused(
+      await setup({ paste: () => Promise.resolve(pasted()) }, store).bops.paste(SPOTIFY_LINK, HOST, notALink()),
     );
-    if (joined instanceof Refusal) throw joined;
     expect(await joined.looking()).toBe(true);
     expect(asked).toEqual([ID]);
   });
 });
 
-describe("pasteAndOpen: an opening", () => {
-  function opening(looking = false, look: Promise<void> | null = null) {
-    const asked: Array<{ id: string; byPerson: boolean }> = [];
-    const open = (id: string, byPerson: boolean): Promise<Opened | null> => {
-      asked.push({ id, byPerson });
-      return Promise.resolve(id === ID ? { bop: BOP, looking, look } : null);
-    };
-    return { asked, ...setup({ open }) };
-  }
+function opening(looking = false, look: Promise<void> | null = null) {
+  const asked: Array<{ id: string; byPerson: boolean }> = [];
+  const open = (id: string, byPerson: boolean): Promise<Opened | null> => {
+    asked.push({ id, byPerson });
+    return Promise.resolve(id === ID ? { bop: BOP, looking, look } : null);
+  };
+  return { asked, ...setup({ open }) };
+}
 
+describe("pasteAndOpen: an opening", () => {
   it("asks only for a well-formed ID, and refuses any other as noSuchBop", async () => {
     const { bops, asked } = opening();
     for (const id of ["", "nope", "%3Cscript%3E", "Ab3dE9xZ0", "Ab3dE9x-"])

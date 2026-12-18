@@ -11,7 +11,7 @@ import searchTwoSingersJson from "../fixtures/qqmusic-search-two-singers.json?ra
 import detailRickJson from "../fixtures/qqmusic-detail-rick.json?raw";
 import searchNoneJson from "../fixtures/qqmusic-search-none.json?raw";
 import searchRickJson from "../fixtures/qqmusic-search-rick.json?raw";
-import { recordedFetcher, type Recorded } from "../helpers";
+import { networkDown, recordedFetcher, type Recorded } from "../helpers";
 
 const MID = "000th8ka2NdnID";
 const SONG_PAGE = `https://y.qq.com/n/ryqq_v2/songDetail/${MID}`;
@@ -152,6 +152,16 @@ describe("QQ Music song reader, for a pasted song or a search hit", () => {
   });
 });
 
+function finder(routes: Record<string, Recorded | (() => Recorded)>) {
+  const fake = recordedFetcher(routes);
+  const logged: Array<Record<string, unknown>> = [];
+  return {
+    fake,
+    logged,
+    find: (details: TrackMeta) => findQqMusicLink(fake.fetch, details, (entry) => void logged.push(entry)),
+  };
+}
+
 describe("QQ Music finder: search, then the best hit's detail (recorded answers)", () => {
   const SEARCH = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg";
   const searchCall = (key: string): string => `${SEARCH}?key=${encodeURIComponent(key)}&format=json`;
@@ -171,16 +181,6 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
     artworkUrl: null,
     isrc: "USUG11904206",
   };
-
-  function finder(routes: Record<string, Recorded | (() => Recorded)>) {
-    const fake = recordedFetcher(routes);
-    const logged: Array<Record<string, unknown>> = [];
-    return {
-      fake,
-      logged,
-      find: (details: TrackMeta) => findQqMusicLink(fake.fetch, details, (entry) => void logged.push(entry)),
-    };
-  }
 
   it("links the hit whose detail length matches, as a fuzzy match, in one search and one detail call", async () => {
     const { fake, logged, find } = finder({
@@ -284,13 +284,9 @@ describe("QQ Music finder: search, then the best hit's detail (recorded answers)
     expect(logged).toEqual([{ event: "qqmusic_unusable_answer", call: "detail", mid: MID, reason }]);
   });
 
-  const down = (): Recorded => {
-    throw new TypeError("network down");
-  };
-
   it.each([
     ["the search", { [SEARCH]: { status: 503 }, [DETAIL]: { body: detailJson } }, "QQ Music search answered 503"],
-    ["the search", { [SEARCH]: down, [DETAIL]: { body: detailJson } }, "network down"],
+    ["the search", { [SEARCH]: networkDown, [DETAIL]: { body: detailJson } }, "network down"],
     [
       "the detail",
       { [SEARCH]: { body: searchBlindingLightsJson }, [DETAIL]: { status: 502 } },

@@ -17,7 +17,7 @@ function run(
     { name: "compare", conclusion: "failure", failedSteps: ["Compare with the references"] },
   ];
   for (const [name, conclusion] of Object.entries(change.jobs ?? {})) {
-    const job = jobs.find((job) => job.name === name);
+    const job = jobs.find((each) => each.name === name);
     if (job) job.conclusion = conclusion;
   }
   const artifacts = PASSES.filter((name) => !change.unsaved?.includes(name)).flatMap((name) => [

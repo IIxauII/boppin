@@ -8,7 +8,7 @@ import searchNoneJson from "../fixtures/bandcamp-search-none.json?raw";
 import searchSwedenJson from "../fixtures/bandcamp-search-sweden.json?raw";
 import noIsrcHtml from "../fixtures/bandcamp-track-no-isrc.html?raw";
 import trackHtml from "../fixtures/bandcamp-track.html?raw";
-import { recordedFetcher, trackedBody, type Recorded } from "../helpers";
+import { networkDown, recordedFetcher, trackedBody, type Recorded } from "../helpers";
 
 const PAGE = "https://michellezauner.bandcamp.com/track/be-sweet";
 const PASTED = parseLink(`${PAGE}?from=embed`) as TrackRef & { musicApp: "bandcamp" };
@@ -135,6 +135,25 @@ describe("Bandcamp look: the pasted track", () => {
   });
 });
 
+const searchBody = (text: string) =>
+  JSON.stringify({ search_text: text, search_filter: "t", full_page: false, fan_id: null });
+
+function finder(routes: Record<string, Recorded | (() => Recorded)>) {
+  const fake = recordedFetcher(routes);
+  const bodies: unknown[] = [];
+  const logged: Array<Record<string, unknown>> = [];
+  const fetch: Fetcher = (url, init) => {
+    bodies.push(init?.body);
+    return fake.fetch(url, init);
+  };
+  return {
+    fake,
+    bodies,
+    logged,
+    find: (details: TrackMeta) => findBandcampLink(fetch, details, (entry) => void logged.push(entry)),
+  };
+}
+
 describe("Bandcamp finder: search, then the best hit's track page (recorded answers)", () => {
   const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
   const BE_SWEET: TrackMeta = {
@@ -145,24 +164,6 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
     artworkUrl: null,
     isrc: "USJ5G2022502",
   };
-  const searchBody = (text: string) =>
-    JSON.stringify({ search_text: text, search_filter: "t", full_page: false, fan_id: null });
-
-  function finder(routes: Record<string, Recorded | (() => Recorded)>) {
-    const fake = recordedFetcher(routes);
-    const bodies: unknown[] = [];
-    const logged: Array<Record<string, unknown>> = [];
-    const fetch: Fetcher = (url, init) => {
-      bodies.push(init?.body);
-      return fake.fetch(url, init);
-    };
-    return {
-      fake,
-      bodies,
-      logged,
-      find: (details: TrackMeta) => findBandcampLink(fetch, details, (entry) => void logged.push(entry)),
-    };
-  }
 
   it("links the official track, past the edits listed before it, as a fuzzy match, in one search and one page read", async () => {
     const { fake, bodies, logged, find } = finder({
@@ -275,13 +276,9 @@ describe("Bandcamp finder: search, then the best hit's track page (recorded answ
     expect(logged).toEqual([{ event: "bandcamp_unusable_answer", call: "page", url: PAGE, reason }]);
   });
 
-  const down = (): Recorded => {
-    throw new TypeError("network down");
-  };
-
   it.each([
     ["the search", { [SEARCH]: { status: 503 } }, "Bandcamp search answered 503"],
-    ["the search", { [SEARCH]: down }, "network down"],
+    ["the search", { [SEARCH]: networkDown }, "network down"],
     ["the page", { [SEARCH]: { body: searchBeSweetJson }, [PAGE]: { status: 502 } }, "Bandcamp answered 502"],
   ])("throws when %s gets no answer, so the line counts the call failed", async (_, routes, message) => {
     const { logged, find } = finder(routes);

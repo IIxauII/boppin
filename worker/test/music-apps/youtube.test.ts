@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BudgetSpent, NotAnswered } from "../../src/lib/errors";
 import { Refusal, parseLink, type TrackRef } from "@boppin/paste";
 import { canSearchYouTube, findYouTubeLink, youTubeLook } from "../../src/music-apps/youtube";
-import type { TrackMeta } from "../../src/types";
+import type { Fetcher, TrackMeta } from "../../src/types";
 import keyInvalidJson from "../fixtures/youtube-key-invalid.json?raw";
 import oembedBbcJson from "../fixtures/youtube-oembed-bbc.json?raw";
 import oembedNotFoundText from "../fixtures/youtube-oembed-notfound.txt?raw";
@@ -36,6 +36,18 @@ function youtube(search: Recorded, videos = VIDEOS_RICK) {
   return recordedFetcher({ [SEARCH]: search, [VIDEOS]: videos });
 }
 
+/** The API key in each request's header, null for a request without one. */
+function notingKeys(fetcher: Fetcher): { fetch: Fetcher; keys: (string | null)[] } {
+  const keys: (string | null)[] = [];
+  return {
+    keys,
+    fetch: (url, init) => {
+      keys.push(new Headers(init?.headers).get("X-goog-api-key"));
+      return fetcher(url, init);
+    },
+  };
+}
+
 describe("YouTube Music search finder", () => {
   it("finds the artist's Topic upload, matched on title, artist and length, as a YouTube Music link", async () => {
     const fake = youtube({ body: searchRickJson });
@@ -66,13 +78,9 @@ describe("YouTube Music search finder", () => {
   });
 
   it("sends the key in a header, not in the URL", async () => {
-    const headers: (string | null)[] = [];
-    const fetcher = (url: string, init?: RequestInit) => {
-      headers.push(new Headers(init?.headers).get("X-goog-api-key"));
-      return Promise.resolve(new Response(url.startsWith(SEARCH) ? searchRickJson : videosRickJson));
-    };
-    await findYouTubeLink(fetcher, RICK, SECRETS, noLog);
-    expect(headers).toEqual(["test-key", "test-key"]);
+    const { fetch, keys } = notingKeys(youtube({ body: searchRickJson }).fetch);
+    await findYouTubeLink(fetch, RICK, SECRETS, noLog);
+    expect(keys).toEqual(["test-key", "test-key"]);
   });
 
   it("takes no music video or re-upload, only a Topic channel's", async () => {
@@ -190,12 +198,9 @@ describe("YouTube Music look: the pasted song (recorded oEmbed)", () => {
   });
 
   it("sends the key to the video's details in a header, and none to oEmbed", async () => {
-    const keys: (string | null)[] = [];
-    const fetcher = (url: string, init?: RequestInit) => {
-      keys.push(new Headers(init?.headers).get("X-goog-api-key"));
-      return Promise.resolve(new Response(url.startsWith(OEMBED) ? oembedRickTopicJson : videosRickTopicJson));
-    };
-    await youTubeLook(fetcher, SECRETS, noLog).source(pasted(TOPIC_LINK));
+    const fake = recordedFetcher({ [OEMBED]: { body: oembedRickTopicJson }, [VIDEOS]: VIDEOS_RICK_TOPIC });
+    const { fetch, keys } = notingKeys(fake.fetch);
+    await youTubeLook(fetch, SECRETS, noLog).source(pasted(TOPIC_LINK));
     expect(keys).toEqual([null, "test-key"]);
   });
 

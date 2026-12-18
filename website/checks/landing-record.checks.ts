@@ -10,6 +10,7 @@ import {
   REFUSED,
   SPOTIFY_LINK,
   WIDE_TOUCH_SCREEN,
+  boxes,
   expect,
   held,
   holdTheBopPageBack,
@@ -36,24 +37,10 @@ declare global {
 /** Where the record, the wordmark and the Settings button are, once they stand still. */
 async function places(page: Page) {
   await whenStill(page);
-  return page.evaluate(() => {
-    const box = (selector: string) => {
-      const r = document.querySelector(selector)!.getBoundingClientRect();
-      return {
-        left: Math.round(r.left),
-        top: Math.round(r.top),
-        width: Math.round(r.width),
-        middle: Math.round(r.left + r.width / 2),
-        bottom: Math.round(r.bottom),
-      };
-    };
-    return {
-      record: box(".deck"),
-      wordmark: box(".hero .wordmark"),
-      settingsButton: box(".settings-button"),
-      window: innerWidth,
-    };
-  });
+  return {
+    ...(await boxes(page, { record: ".deck", wordmark: ".hero .wordmark", settingsButton: ".settings-button" })),
+    window: await page.evaluate(() => innerWidth),
+  };
 }
 
 /** Where the Bop page's record is, half out of the sleeve, once it has slid out, on the same screen. */

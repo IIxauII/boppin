@@ -138,6 +138,14 @@ function sourceMusicAppsWithSpotify(entry: (spotify: SourceMusicApp) => SourceMu
   return SOURCE_MUSIC_APPS.map((musicApp) => (musicApp.id === "spotify" ? entry(musicApp) : musicApp));
 }
 
+/** The steps, but a look's end can't be recorded while `fails` says so. */
+function recordingLooks(inProcess: Steps, fails: () => boolean): Steps {
+  return {
+    ...inProcess,
+    recordLook: (look) => (fails() ? Promise.reject(new Error("D1 is down")) : inProcess.recordLook(look)),
+  };
+}
+
 beforeEach(resetBops);
 
 describe("pasting a new song", () => {
@@ -304,7 +312,7 @@ describe("pasting a new song", () => {
     ];
     const { fake, paste } = setup({
       ...HEALTHY,
-      "https://apple.co/rickroll": () => answers.shift() ?? { status: 500 },
+      "https://apple.co/rickroll": () => answers.shift()!,
     });
     const asked = () => fake.calls.filter((url) => url === "https://apple.co/rickroll").length;
 
@@ -357,11 +365,11 @@ describe("pasting a new song", () => {
 
   it("keeps Apple's search link when Apple fails after the answer, and looks again ten minutes later", async () => {
     let clock = testStart();
-    let down = true;
+    let itunes: Recorded = { status: 500 };
     const { fake, logged, store, paste } = setup(
       {
         ...HEALTHY,
-        "https://itunes.apple.com/search": () => (down ? { status: 500 } : { body: itunesSearchJson }),
+        "https://itunes.apple.com/search": () => itunes,
         "https://music.apple.com/": { status: 500 },
       },
       { now: () => clock },
@@ -377,7 +385,7 @@ describe("pasting a new song", () => {
     expect(fake.calls.length).toBe(calls);
 
     // Past it, the same paste still answers at once, and finds Apple after the answer.
-    down = false;
+    itunes = { body: itunesSearchJson };
     clock += 2 * 60 * 1000;
     logged.length = 0;
     const second = await paste(SPOTIFY_LINK);
@@ -423,14 +431,15 @@ describe("pasting a new song", () => {
   });
 });
 
+const audiomack = (oembed = audiomackOembedJson): Record<string, Recorded> => ({
+  "https://creators.audiomack.com/oembed": { body: oembed },
+  "https://api.deezer.com/search": { body: deezerSearchLastLastJson },
+  "https://itunes.apple.com/search": { body: NO_APPLE_MATCH },
+});
+
 describe("pasting an Audiomack song", () => {
   const ALIAS = "https://audiomack.com/burna-boy/song/last-last";
   const OWN_LINK = "https://audiomack.com/burna-boy/song/last-last-africa";
-  const audiomack = (oembed = audiomackOembedJson): Record<string, Recorded> => ({
-    "https://creators.audiomack.com/oembed": { body: oembed },
-    "https://api.deezer.com/search": { body: deezerSearchLastLastJson },
-    "https://itunes.apple.com/search": { body: NO_APPLE_MATCH },
-  });
 
   it("makes a bop from Deezer's match on title, artist and album, with the song's own link as Audiomack's real link", async () => {
     const { fake, logged, store, paste } = setup(audiomack());
@@ -672,6 +681,8 @@ describe("pasting a Bandcamp track", () => {
   });
 });
 
+const bandcampLink = (bop: Bop) => bop.links.find((link) => link.musicApp === "bandcamp");
+
 describe("finding a Bandcamp link for a song pasted from another music app (recorded Bandcamp answers)", () => {
   const BE_SWEET = "https://michellezauner.bandcamp.com/track/be-sweet";
   const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
@@ -680,7 +691,6 @@ describe("finding a Bandcamp link for a song pasted from another music app (reco
     "https://api.deezer.com/track/1257797152": { body: deezerBeSweetJson },
     "https://itunes.apple.com/search": { body: NO_APPLE_MATCH },
   };
-  const bandcampLink = (bop: Bop) => bop.links.find((link) => link.musicApp === "bandcamp");
 
   it("stores the track Bandcamp's search finds, once its page's length matches, in two Bandcamp calls", async () => {
     bandcampAnswers({ search: { body: bandcampSearchBeSweetJson }, pages: { [BE_SWEET]: { body: bandcampHtml } } });
@@ -734,6 +744,13 @@ describe("finding a Bandcamp link for a song pasted from another music app (reco
   });
 });
 
+/** The recorded search, with the picked recording's ISRCs replaced. */
+const searchListing = (isrcs: string[]): Recorded => {
+  const body = JSON.parse(musicBrainzSearchGotyeJson) as { recordings: { id: string; isrcs?: string[] }[] };
+  for (const recording of body.recordings) if (recording.id.startsWith("5b6ad1ba")) recording.isrcs = isrcs;
+  return { body: JSON.stringify(body) };
+};
+
 describe("a Spotify paste Deezer's search misses (recorded MusicBrainz and Deezer answers)", () => {
   const GOTYE_LINK = "https://open.spotify.com/track/4wCmqSrbyCgxEXROQE6vtV";
   const ROUTES: Record<string, Recorded> = {
@@ -746,12 +763,6 @@ describe("a Spotify paste Deezer's search misses (recorded MusicBrainz and Deeze
     "https://api.deezer.com/track/isrc:AUZS21100040": { body: deezerIsrcGotyeJson },
     "https://api.deezer.com/track/isrc:GBUM71111004": { body: deezerIsrcGotyeGbJson },
     "https://api.deezer.com/track/isrc:CAEZ11200024": { body: deezerIsrcKreeshaJson },
-  };
-  /** The recorded search, with the picked recording's ISRCs replaced. */
-  const searchListing = (isrcs: string[]): Recorded => {
-    const body = JSON.parse(musicBrainzSearchGotyeJson) as { recordings: { id: string; isrcs?: string[] }[] };
-    for (const recording of body.recordings) if (recording.id.startsWith("5b6ad1ba")) recording.isrcs = isrcs;
-    return { body: JSON.stringify(body) };
   };
 
   it("makes a bop under the ISRCs MusicBrainz's recording lists and Deezer confirms, dropping another song's", async () => {
@@ -887,9 +898,9 @@ describe("a Spotify paste Deezer's search misses, with TIDAL's secrets set", () 
     expect(fake.calls.filter((url) => url.startsWith(TIDAL_SEARCH))).toHaveLength(1);
     expect(musicBrainzSearches).toHaveLength(1);
     expect(
-      logged.filter(
-        (entry) => entry.event === "target_failed" && (entry.finder === "tidal" || entry.source === "tidal"),
-      ),
+      logged
+        .filter((entry) => entry.event === "target_failed")
+        .filter((entry) => [entry.finder, entry.source].includes("tidal")),
     ).toEqual([]);
   });
 
@@ -1241,10 +1252,7 @@ describe("re-checking a known song", () => {
       { ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) },
       {
         now: () => clock,
-        steps: (inProcess) => ({
-          ...inProcess,
-          recordLook: (look) => (recordFails ? Promise.reject(new Error("D1 is down")) : inProcess.recordLook(look)),
-        }),
+        steps: (inProcess) => recordingLooks(inProcess, () => recordFails),
       },
     );
     const first = await paste(SPOTIFY_LINK);
@@ -1260,19 +1268,19 @@ describe("re-checking a known song", () => {
   });
 });
 
-describe("opening a bop page", () => {
-  async function dueBop() {
-    let clock = testStart();
-    let itunes = NO_APPLE_MATCH;
-    const routes = { ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) };
-    const harness = setup(routes, { now: () => clock });
-    const first = await harness.paste(SPOTIFY_LINK);
-    await afterLook(harness.store, first);
-    itunes = itunesSearchJson;
-    clock += 25 * 60 * 60 * 1000;
-    return { ...harness, id: first.bop.recording.id, later: (ms: number) => void (clock += ms) };
-  }
+async function dueBop() {
+  let clock = testStart();
+  let itunes = NO_APPLE_MATCH;
+  const routes = { ...HEALTHY, "https://itunes.apple.com/search": () => ({ body: itunes }) };
+  const harness = setup(routes, { now: () => clock });
+  const first = await harness.paste(SPOTIFY_LINK);
+  await afterLook(harness.store, first);
+  itunes = itunesSearchJson;
+  clock += 25 * 60 * 60 * 1000;
+  return { ...harness, id: first.bop.recording.id, later: (ms: number) => void (clock += ms) };
+}
 
+describe("opening a bop page", () => {
   it("by a person starts a re-check of a due bop, after the answer", async () => {
     const { fake, store, open, id } = await dueBop();
     const calls = fake.calls.length;
@@ -1289,7 +1297,7 @@ describe("opening a bop page", () => {
     const calls = fake.calls.length;
     const opened = await Promise.all(Array.from({ length: 20 }, () => open(id)));
     expect(opened.every((one) => one?.looking === true)).toBe(true);
-    const looks = opened.flatMap((one) => (one?.look ? [one.look] : []));
+    const looks = opened.map((one) => one!.look).filter((look) => look !== null);
     expect(looks).toHaveLength(1);
     await Promise.all(looks);
     expect(fake.calls.slice(calls)).toHaveLength(1);
@@ -1411,6 +1419,8 @@ describe("a paste that can't be converted", () => {
   });
 });
 
+const toKeyed = (calls: string[]) => calls.filter((url) => url.startsWith("https://keyed.test/"));
+
 describe("a finder that names a secret", () => {
   const AMAZON: MusicAppLink = {
     musicApp: "amazon",
@@ -1433,7 +1443,6 @@ describe("a finder that names a secret", () => {
     },
   };
   const finders = [...FINDERS, keyed];
-  const toKeyed = (calls: string[]) => calls.filter((url) => url.startsWith("https://keyed.test/"));
 
   it("isn't asked while the secret is unset, and the paste makes the calls it made before", async () => {
     const { fake, store, paste } = setup(HEALTHY, { finders });
@@ -1475,13 +1484,14 @@ describe("a finder that names a secret", () => {
   );
 });
 
+const toTidal = (calls: string[]) => calls.filter((url) => url.includes("tidal.com/"));
+
 describe("the Tidal finder", () => {
   const SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
   const TIDAL: Record<string, Recorded> = {
     "https://auth.tidal.com/v1/oauth2/token": { body: tidalTokenJson },
     "https://openapi.tidal.com/v2/tracks": { body: tidalTracksJson },
   };
-  const toTidal = (calls: string[]) => calls.filter((url) => url.includes("tidal.com/"));
 
   it("stores a new bop's Tidal link, found by its ISRC, without waiting for the MusicBrainz line", async () => {
     const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
@@ -1561,7 +1571,6 @@ describe("pasting a TIDAL song", () => {
     [TRACK_URL]: { body: tidalTrackJson },
     [DEEZER_BY_ISRC]: { body: deezerIsrcJson },
   };
-  const toTidal = (calls: string[]) => calls.filter((url) => url.includes("tidal.com/"));
 
   it.each(["https://tidal.com/browse/track/1781883/u", "https://listen.tidal.com/track/1781883"])(
     "makes a bop from %s with TIDAL's ISRC and Deezer's details, and the pasted link as its Tidal real link",
@@ -1880,33 +1889,33 @@ describe("a source music app that names a secret", () => {
   });
 });
 
-describe("a source music app handed in with its own source", () => {
-  function fakeSpotify() {
-    const read: Array<{ link: string; secrets: SecretValues }> = [];
-    const fake = (spotify: SourceMusicApp): SourceMusicApp<"spotify"> => ({
-      id: "spotify",
-      secrets: ["FAKE_KEY"],
-      links: spotify.links,
-      async source(track, { fetcher, secrets }) {
-        read.push({ link: track.canonical, secrets });
-        const answer = await ask(fetcher, `https://fake.test/track/${track.id}`, { label: "Fake", read: "json" });
-        if (answer.kind !== "answered") throw answer.error;
-        return {
-          meta: {
-            title: "Never Gonna Give You Up",
-            artist: "Rick Astley",
-            album: null,
-            durationMs: 213_573,
-            artworkUrl: null,
-            isrc: "GBARL0600786",
-          },
-          link: { musicApp: "spotify", trackId: track.id, url: track.canonical, match: "source" },
-        };
-      },
-    });
-    return { read, sourceMusicApps: sourceMusicAppsWithSpotify(fake) };
-  }
+function fakeSpotify() {
+  const read: Array<{ link: string; secrets: SecretValues }> = [];
+  const fake = (spotify: SourceMusicApp): SourceMusicApp<"spotify"> => ({
+    id: "spotify",
+    secrets: ["FAKE_KEY"],
+    links: spotify.links,
+    async source(track, { fetcher, secrets }) {
+      read.push({ link: track.canonical, secrets });
+      const answer = await ask(fetcher, `https://fake.test/track/${track.id}`, { label: "Fake", read: "json" });
+      if (answer.kind !== "answered") throw answer.error;
+      return {
+        meta: {
+          title: "Never Gonna Give You Up",
+          artist: "Rick Astley",
+          album: null,
+          durationMs: 213_573,
+          artworkUrl: null,
+          isrc: "GBARL0600786",
+        },
+        link: { musicApp: "spotify", trackId: track.id, url: track.canonical, match: "source" },
+      };
+    },
+  });
+  return { read, sourceMusicApps: sourceMusicAppsWithSpotify(fake) };
+}
 
+describe("a source music app handed in with its own source", () => {
   it("is what a paste is read by, with its secret by the name its entry gave", async () => {
     const { read, sourceMusicApps } = fakeSpotify();
     const routes = {

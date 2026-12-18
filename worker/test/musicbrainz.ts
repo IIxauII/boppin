@@ -51,6 +51,11 @@ export function musicBrainzAnswers(next: Answer | Record<string, Recorded>): voi
   answer = typeof next === "function" ? next : (isrc) => next[isrc] ?? NOT_FOUND(isrc);
 }
 
+/** A link of a recording, as MusicBrainz lists it. */
+export function relation(resource: string) {
+  return { type: "free streaming", "target-type": "url", url: { resource } };
+}
+
 /** Each search's answer, by its query. */
 export function musicBrainzSearchAnswers(next: SearchAnswer): void {
   searchAnswer = next;

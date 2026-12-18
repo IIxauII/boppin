@@ -54,7 +54,7 @@ function steps(answers: Record<string, Partial<LinksFound> | (() => Promise<Part
 
 describe("the finder list", () => {
   it("names every finder once, in list order", () => {
-    expect(FINDERS.map((finder) => finder.name)).toEqual([
+    expect(FINDERS.map(({ name }) => name)).toEqual([
       "deezer",
       "apple",
       "tidal",
@@ -66,12 +66,26 @@ describe("the finder list", () => {
   });
 });
 
+const deezerLink = (id: string, match: MusicAppLink["match"]): MusicAppLink => ({
+  musicApp: "deezer",
+  trackId: id,
+  url: `https://www.deezer.com/track/${id}`,
+  match,
+});
+
+const appleLink = (id: string): MusicAppLink => ({
+  musicApp: "apple",
+  trackId: id,
+  url: `https://music.apple.com/de/song/${id}`,
+  match: "fuzzy",
+});
+
 describe("the real-link scheduler", () => {
   it("asks a finder only when it covers a music app still missing a real link", async () => {
     const step = steps();
     const finders = [finder("deezer", ["deezer"]), finder("apple", ["apple"]), finder("both", ["tidal", "youtube"])];
     await findRealLinks(SOURCE, ["apple", "youtube"], step.findLinks, finders);
-    expect(step.asked.map((ask) => ask.finder)).toEqual(["apple", "both"]);
+    expect(step.asked.map((asked) => asked.finder)).toEqual(["apple", "both"]);
   });
 
   const needsIsrc = finder("byIsrc", ["tidal"], (details) => details.isrc !== null);
@@ -91,7 +105,7 @@ describe("the real-link scheduler", () => {
     const known = { ...SOURCE, isrc: "GBARL0600786" };
     const done = findRealLinks(known, ["deezer", "tidal"], step.findLinks, [finder("deezer", ["deezer"]), needsIsrc]);
     await Promise.resolve();
-    expect(step.asked.map((ask) => ask.finder)).toEqual(["deezer", "byIsrc"]);
+    expect(step.asked.map((asked) => asked.finder)).toEqual(["deezer", "byIsrc"]);
     slow.resolve({});
     await done;
   });
@@ -121,33 +135,20 @@ describe("the real-link scheduler", () => {
     });
   });
 
-  const deezer = (id: string, match: MusicAppLink["match"]): MusicAppLink => ({
-    musicApp: "deezer",
-    trackId: id,
-    url: `https://www.deezer.com/track/${id}`,
-    match,
-  });
-  const apple = (id: string): MusicAppLink => ({
-    musicApp: "apple",
-    trackId: id,
-    url: `https://music.apple.com/de/song/${id}`,
-    match: "fuzzy",
-  });
-
   it("keeps the stronger of two links for one music app, and the earlier finder's on a tie", async () => {
     const finders = [finder("a", ["deezer", "apple"]), finder("b", ["deezer", "apple"]), finder("c", ["deezer"])];
     const step = steps({
-      a: { links: [deezer("1", "fuzzy"), apple("1")] },
-      b: { links: [deezer("2", "isrc"), apple("2")] },
-      c: { links: [deezer("3", "isrc")] },
+      a: { links: [deezerLink("1", "fuzzy"), appleLink("1")] },
+      b: { links: [deezerLink("2", "isrc"), appleLink("2")] },
+      c: { links: [deezerLink("3", "isrc")] },
     });
     const result = await findRealLinks(SOURCE, ["deezer", "apple"], step.findLinks, finders);
-    expect(result.links).toEqual([deezer("2", "isrc"), apple("1")]);
+    expect(result.links).toEqual([deezerLink("2", "isrc"), appleLink("1")]);
   });
 
   it("drops links for a music app that wasn't missing, and links off the music app's own host", async () => {
-    const offHost: MusicAppLink = { ...deezer("2", "isrc"), url: "https://evil.example/track/2" };
-    const step = steps({ a: { links: [apple("1"), offHost] } });
+    const offHost: MusicAppLink = { ...deezerLink("2", "isrc"), url: "https://evil.example/track/2" };
+    const step = steps({ a: { links: [appleLink("1"), offHost] } });
     const result = await findRealLinks(SOURCE, ["deezer"], step.findLinks, [finder("a", ["deezer", "apple"])]);
     expect(result.links).toEqual([]);
   });
@@ -165,7 +166,7 @@ describe("the real-link scheduler", () => {
     const appleAnswer = Promise.withResolvers<Partial<LinksFound>>();
     const handed: string[][] = [];
     const step = steps({
-      deezer: { links: [deezer("1", "fuzzy")] },
+      deezer: { links: [deezerLink("1", "fuzzy")] },
       apple: () => appleAnswer.promise,
     });
     const pending = findRealLinks(
@@ -180,15 +181,15 @@ describe("the real-link scheduler", () => {
     );
     await scheduler.wait(0);
     expect(handed).toEqual([["deezer"]]);
-    appleAnswer.resolve({ links: [apple("1")] });
+    appleAnswer.resolve({ links: [appleLink("1")] });
     await pending;
     expect(handed).toEqual([["deezer"], ["apple"]]);
   });
 
   it("holds a music app's link until its other finder answers, then hands on the stronger one", async () => {
     const handed: MusicAppLink[][] = [];
-    const strong = { ...apple("2"), match: "isrc" as const };
-    const step = steps({ first: { links: [apple("1")] }, second: () => Promise.resolve({ links: [strong] }) });
+    const strong = { ...appleLink("2"), match: "isrc" as const };
+    const step = steps({ first: { links: [appleLink("1")] }, second: () => Promise.resolve({ links: [strong] }) });
     await findRealLinks(
       SOURCE,
       ["apple"],

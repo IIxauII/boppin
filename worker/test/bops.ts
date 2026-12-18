@@ -3,6 +3,7 @@ import { bopStore, type BopStore } from "../src/bop-store";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";
 import type { Bop, MusicAppLink, Recording } from "@boppin/bop";
+import type { MusicAppId } from "@boppin/catalog";
 import type { TrackMeta } from "../src/types";
 import { linesBase, linesWaiting, resetLines } from "./lines";
 
@@ -29,6 +30,11 @@ export function testBopStore(
   if (finders !== undefined) return bopStore({ db: env.DB, bops: env.BOPS, lines: env.LINES, finders, now, log });
   const { allFinders, secrets } = linesBase(env);
   return lookParts(env, { allFinders, secrets, now, log }).store();
+}
+
+/** A link found for a song, for a test that only asks whether the music app has one. */
+export function foundLink(musicApp: MusicAppId): MusicAppLink {
+  return { musicApp, trackId: "1", url: `https://example.test/${musicApp}`, match: "fuzzy" };
 }
 
 export async function seedBop(meta: TrackMeta, link: MusicAppLink): Promise<Bop> {

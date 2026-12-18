@@ -80,7 +80,7 @@ export function parseLink(input: string, ownHost?: string): ParsedLink | Words {
 
   for (const musicApp of SOURCE_MUSIC_APP_IDS) {
     const read = SOURCE_MUSIC_APP_LINKS[musicApp].readUri?.(text) ?? null;
-    if (read !== null) return parsed(musicApp, read);
+    if (read !== null) return pastedRef(musicApp, read);
   }
 
   const embedded = linkTextIn(text);
@@ -140,7 +140,7 @@ function readUrl(url: URL, ownHost: string | undefined): ParsedLink | null {
   const link = linkUrl(url);
   for (const musicApp of SOURCE_MUSIC_APP_IDS) {
     const read = SOURCE_MUSIC_APP_LINKS[musicApp].read(link);
-    if (read !== null) return parsed(musicApp, read);
+    if (read !== null) return pastedRef(musicApp, read);
   }
 
   const { host, segments } = link;
@@ -186,7 +186,7 @@ function track(musicApp: SourceMusicAppId, read: Extract<LinkRead, { kind: "trac
 }
 
 /** What the person who pasted is told about a link that is `musicApp`'s but no song's is worded here, for every music app alike. */
-function parsed(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
+function pastedRef(musicApp: SourceMusicAppId, read: LinkRead): TrackRef | ShortRef {
   switch (read.kind) {
     case "track":
       return track(musicApp, read);

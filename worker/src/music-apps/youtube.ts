@@ -49,10 +49,10 @@ export async function findYouTubeLink(
   fetcher: Fetcher,
   details: TrackMeta,
   secrets: SecretValues,
-  log: Log,
+  logTo: Log,
 ): Promise<MusicAppLink | null> {
   const call = dataApi(fetcher, secrets, (entry) => {
-    log({ ...entry, finder: "youtube" });
+    logTo({ ...entry, finder: "youtube" });
   });
   const query = new URLSearchParams({
     part: "snippet",
@@ -76,7 +76,7 @@ export interface YouTubeLook {
  * No route gives an ISRC, so a paste goes through the ISRC sources. The pasted link is the bop's
  * YouTube Music link whether or not the video is a Topic upload.
  */
-export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): YouTubeLook {
+export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, logTo: Log): YouTubeLook {
   return {
     async source(track) {
       const watch = `https://www.youtube.com/watch?v=${track.id}`;
@@ -92,7 +92,7 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
       const channel = text(field(oembed.body, "author_name")) ?? "";
 
       const call = dataApi(fetcher, secrets, (entry) => {
-        log({ ...entry, source: "youtube" });
+        logTo({ ...entry, source: "youtube" });
       });
       let videos: unknown;
       try {
@@ -124,7 +124,11 @@ export function youTubeLook(fetcher: Fetcher, secrets: SecretValues, log: Log): 
 }
 
 /** Throws `NotAnswered` when YouTube refuses the key or the quota is spent, and any other error when a call gets no answer. */
-function dataApi(fetcher: Fetcher, secrets: SecretValues, log: Log): (label: string, url: string) => Promise<unknown> {
+function dataApi(
+  fetcher: Fetcher,
+  secrets: SecretValues,
+  logTo: Log,
+): (label: string, url: string) => Promise<unknown> {
   // In a header, so the key is in no URL a log or an error might print.
   const headers = { "X-goog-api-key": secrets.YOUTUBE_API_KEY ?? "" };
   return async (label, url) => {
@@ -138,7 +142,7 @@ function dataApi(fetcher: Fetcher, secrets: SecretValues, log: Log): (label: str
     if (answer.kind === "answered") return answer.body;
     if (answer.kind === "refused") {
       const keyRejected = answer.status === 400 || answer.status === 401;
-      log({ event: keyRejected ? "key_rejected" : "youtube_refused", call: label, status: answer.status });
+      logTo({ event: keyRejected ? "key_rejected" : "youtube_refused", call: label, status: answer.status });
       // A 403 can be the key or the quota; only its body tells. Only the search's own refusal means
       // the day's searches are spent: refused details come after a search YouTube counted.
       if (label === SEARCH_LABEL && answer.status === 403 && quotaExceeded(answer.body))

@@ -30,7 +30,7 @@ const COUNTRY_HEADS: ReadonlyArray<readonly [countries: string, head: readonly M
 ];
 
 const HEAD_BY_COUNTRY = new Map<Country, readonly MusicAppId[]>(
-  COUNTRY_HEADS.flatMap(([countries, head]) => countries.split(" ").map((country) => [country, head])),
+  COUNTRY_HEADS.flatMap(([codes, head]) => codes.split(" ").map((country) => [country, head])),
 );
 
 /**

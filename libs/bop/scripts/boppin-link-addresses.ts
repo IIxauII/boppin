@@ -76,18 +76,21 @@ ${data.map((line) => `                ${line}`).join("\n")}
         </activity-alias>`;
 }
 
+const filterGroup = (allow: boolean, data: string[]): string[] => [
+  `<uri-relative-filter-group android:allow="${allow}">`,
+  ...data.map((line) => `    ${line}`),
+  "</uri-relative-filter-group>",
+];
+
 // Android matches a query pattern against each item, decoded, and the first group that matches decides. A path
 // outside the groups would be matched before them, so the path is in each group.
 function androidClaim(): string {
   const path = `<data android:pathPattern="/${BOP_PAGE_FOLDER}/${".".repeat(SHARE_ID_LENGTH)}" />`;
-  const group = (allow: boolean, data: string[]): string[] => [
-    `<uri-relative-filter-group android:allow="${allow}">`,
-    ...data.map((line) => `    ${line}`),
-    "</uri-relative-filter-group>",
-  ];
   const leavingAQueryOut = [
-    ...BROWSER_MEANING.flatMap((name) => group(false, [path, `<data android:queryAdvancedPattern="${name}=.+" />`])),
-    ...group(true, [path]),
+    ...BROWSER_MEANING.flatMap((name) =>
+      filterGroup(false, [path, `<data android:queryAdvancedPattern="${name}=.+" />`]),
+    ),
+    ...filterGroup(true, [path]),
   ];
   return [
     `        ${MANIFEST_START}`,

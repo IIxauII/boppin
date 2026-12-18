@@ -45,8 +45,8 @@ type Who = "person" | "bot";
 function request(path: string, cookie: string | null, who: Who): { request: Request; url: URL } {
   const headers: Record<string, string> = { "User-Agent": who === "bot" ? BOT : PERSON };
   if (cookie !== null) headers.Cookie = cookie;
-  const request = new Request(`${ORIGIN}${path}`, { headers });
-  return { request, url: new URL(request.url) };
+  const asked = new Request(`${ORIGIN}${path}`, { headers });
+  return { request: asked, url: new URL(asked.url) };
 }
 
 /** Flattened so a table row can state it. */
@@ -294,12 +294,12 @@ describe("bopPageDecision: /s/:id", () => {
   });
 });
 
-describe("arrivalUrl: where a paste lands", () => {
-  const view = (cookie: string | null, who: Who, path = arrivalUrl(ID)) => {
-    const { request: req, url } = request(path, cookie, who);
-    return bopPageDecision(req, url, BOP);
-  };
+const arrivalView = (cookie: string | null, who: Who, path = arrivalUrl(ID)) => {
+  const { request: req, url } = request(path, cookie, who);
+  return bopPageDecision(req, url, BOP);
+};
 
+describe("arrivalUrl: where a paste lands", () => {
   it("is the bop's bop page with the marker", () => {
     expect(arrivalUrl(ID)).toBe(`/s/${ID}?made=1`);
   });
@@ -313,23 +313,23 @@ describe("arrivalUrl: where a paste lands", () => {
     ["Tidal saved, search link: the page", "saved-music-app=tidal", show("tidal")],
     ["no music app: the page", null, show(null)],
   ])("%s", (_name, cookie, expected) => {
-    expect(outcome(view(cookie, "person"))).toEqual(expected);
+    expect(outcome(arrivalView(cookie, "person"))).toEqual(expected);
   });
 
   it("never Auto-opens on the page either, when the Saved music app's real link arrives", () => {
-    expect((view("saved-music-app=tidal", "person") as BopPageView).autoOpen).toBeNull();
+    expect((arrivalView("saved-music-app=tidal", "person") as BopPageView).autoOpen).toBeNull();
   });
 
   it("marks the Maker, and gives the plain short link for the address bar", () => {
     for (const cookie of [null, "saved-music-app=deezer"])
-      expect((view(cookie, "person") as BopPageView).maker).toEqual({ address: `/s/${ID}` });
+      expect((arrivalView(cookie, "person") as BopPageView).maker).toEqual({ address: `/s/${ID}` });
   });
 
   it("marks nobody else: not a Receiver, not one who asked to see the page, not a Preview bot", () => {
-    expect((view(null, "person", `/s/${ID}`) as BopPageView).maker).toBeNull();
-    expect((view("saved-music-app=deezer", "person", `/s/${ID}?show=1`) as BopPageView).maker).toBeNull();
-    expect(outcome(view("saved-music-app=deezer", "bot"))).toEqual(show(null));
-    expect((view("saved-music-app=deezer", "bot") as BopPageView).maker).toBeNull();
+    expect((arrivalView(null, "person", `/s/${ID}`) as BopPageView).maker).toBeNull();
+    expect((arrivalView("saved-music-app=deezer", "person", `/s/${ID}?show=1`) as BopPageView).maker).toBeNull();
+    expect(outcome(arrivalView("saved-music-app=deezer", "bot"))).toEqual(show(null));
+    expect((arrivalView("saved-music-app=deezer", "bot") as BopPageView).maker).toBeNull();
   });
 });
 
@@ -459,12 +459,12 @@ describe("the page asks its question once", () => {
   });
 });
 
-describe("settingsDecision: /settings", () => {
-  const view = (cookie: string | null, country: Country | null = null, who: Who = "person") =>
-    settingsDecision(request("/settings", cookie, who).request, country);
+const settingsView = (cookie: string | null, country: Country | null = null, who: Who = "person") =>
+  settingsDecision(request("/settings", cookie, who).request, country);
 
+describe("settingsDecision: /settings", () => {
   it("lists Ask each time, then every music app in the Worker's order for the reader's country, each a /change link", () => {
-    expect(view(null, "DE").choices.map(({ musicApp, url }) => [musicApp, url])).toEqual([
+    expect(settingsView(null, "DE").choices.map(({ musicApp, url }) => [musicApp, url])).toEqual([
       [null, "/change"],
       ["spotify", "/change?music-app=spotify"],
       ["youtube", "/change?music-app=youtube"],
@@ -479,18 +479,18 @@ describe("settingsDecision: /settings", () => {
       ["qqmusic", "/change?music-app=qqmusic"],
     ]);
     expect(
-      view(null, "CN")
+      settingsView(null, "CN")
         .choices.map(({ musicApp }) => musicApp)
         .slice(0, 3),
     ).toEqual([null, "qqmusic", "apple"]);
   });
 
   it("keeps the saved music app in its place in the order, not first", () => {
-    expect(view("saved-music-app=qqmusic").choices.at(-1)?.musicApp).toBe("qqmusic");
+    expect(settingsView("saved-music-app=qqmusic").choices.at(-1)?.musicApp).toBe("qqmusic");
   });
 
   // Which saved music app counts is saved-music-app-listed.json's, which rule-cases.test.ts runs.
   it("treats the old svc cookie as no Saved music app", () => {
-    expect(view("svc=spotify").savedMusicApp).toBeNull();
+    expect(settingsView("svc=spotify").savedMusicApp).toBeNull();
   });
 });

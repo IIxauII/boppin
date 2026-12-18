@@ -117,13 +117,13 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     }
   }
 
-  async function writeMirror(token: Token): Promise<void> {
-    const maxAge = Math.floor((token.expiresAt - deps.now()) / 1000);
+  async function writeMirror(fresh: Token): Promise<void> {
+    const maxAge = Math.floor((fresh.expiresAt - deps.now()) / 1000);
     try {
-      const body = JSON.stringify({ value: token.value, expiresAt: token.expiresAt });
+      const body = JSON.stringify({ value: fresh.value, expiresAt: fresh.expiresAt });
       await deps
         .sharedCache()
-        ?.put(mirrorKey(token.clientId), new Response(body, { headers: { "Cache-Control": `max-age=${maxAge}` } }));
+        ?.put(mirrorKey(fresh.clientId), new Response(body, { headers: { "Cache-Control": `max-age=${maxAge}` } }));
     } catch {
       // See readMirror.
     }

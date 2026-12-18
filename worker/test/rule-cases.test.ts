@@ -174,11 +174,12 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
   });
 });
 
+const padWith = (one: (typeof longestPaste.cases)[number], padding: string) =>
+  one.paddedTo === null ? one.text : one.text.padEnd(one.paddedTo, padding);
+
 describe("the longest paste (libs/paste/cases/longest-paste.json)", () => {
   // Three bytes of UTF-8, so nine once a form writes each as %XX: the most any code unit takes.
   const OUTSIDE_ASCII = "語";
-  const padWith = (one: (typeof longestPaste.cases)[number], padding: string) =>
-    one.paddedTo === null ? one.text : one.text.padEnd(one.paddedTo, padding);
   const cases = forWorker(longestPaste.cases).map((one) => ({
     ...one,
     length: one.paddedTo ?? one.text.length,
@@ -253,7 +254,7 @@ describe("the song search's letters (libs/paste/cases/song-search-letters.json)"
         const asked = fake.calls
           .filter((url) => url.startsWith(SEARCH))
           .map((url) => new URL(url).searchParams.get("q"));
-        expect(asked).toEqual(one.asks === null ? [] : [one.asks]);
+        expect(asked).toEqual([one.asks].filter((asks) => asks !== null));
       },
     );
   });

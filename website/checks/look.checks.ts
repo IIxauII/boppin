@@ -10,15 +10,15 @@ type Place = { x: number; y: number; width: number; height: number };
 async function reds(page: Page, clip: Place): Promise<number[][]> {
   const picture = (await page.screenshot({ clip, animations: "disabled" })).toString("base64");
   const blank = await page.context().newPage();
-  const rows = await blank.evaluate(async (picture) => {
+  const rows = await blank.evaluate(async (png) => {
     const image = new Image();
-    image.src = `data:image/png;base64,${picture}`;
+    image.src = `data:image/png;base64,${png}`;
     await image.decode();
     const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
     canvas.drawImage(image, 0, 0);
     const { data, width, height } = canvas.getImageData(0, 0, image.width, image.height);
-    return Array.from({ length: height }, (_, y) =>
-      Array.from({ length: width }, (_, x) => data[(y * width + x) * 4]!),
+    return Array.from({ length: height }, (_row, y) =>
+      Array.from({ length: width }, (_pixel, x) => data[(y * width + x) * 4]!),
     );
   }, picture);
   await blank.close();

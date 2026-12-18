@@ -127,11 +127,11 @@ interface SearchHit {
 export async function findBandcampLink(
   fetcher: Fetcher,
   details: TrackMeta,
-  log: (entry: Record<string, unknown>) => void,
+  logTo: (entry: Record<string, unknown>) => void,
 ): Promise<MusicAppLink | null> {
   const hits = await search(fetcher, `${details.artist} ${titleForSearch(details.title)}`.trim());
   if (!Array.isArray(hits)) {
-    log({ event: "bandcamp_unusable_answer", call: "search", reason: hits.reason });
+    logTo({ event: "bandcamp_unusable_answer", call: "search", reason: hits.reason });
     return null;
   }
   const hit = bestHit(details, hits);
@@ -139,7 +139,7 @@ export async function findBandcampLink(
   const read = await readTrackPage(fetcher, hit.track.canonical);
   if (read.kind === "failed") throw read.error;
   if (read.kind !== "found") {
-    log({
+    logTo({
       event: "bandcamp_unusable_answer",
       call: "page",
       url: hit.track.canonical,

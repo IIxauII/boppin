@@ -42,6 +42,7 @@ function network(answer: (url: string) => Response) {
 
 const refused = () => new Response("slow down", { status: 429, headers: { "Retry-After": "1" } });
 const noSongs = () => new Response('{"data":[]}');
+const refusing = (refusedUrl: string) => (url: string) => (url === refusedUrl ? refused() : noSongs());
 
 /** Whether the Worker's suggestions hold back from Deezer, as they do only while its gate is closed. */
 async function deezerGateClosed(asked: string[]): Promise<boolean> {
@@ -125,7 +126,7 @@ afterEach(() => {
 
 describe("the Worker's line", () => {
   it("closes the Deezer gate when Deezer refuses a queued finder's call with a 429", async () => {
-    const asked = network((url) => (url === DEEZER_TRACK ? refused() : noSongs()));
+    const asked = network(refusing(DEEZER_TRACK));
     await deezerGateOpen(asked);
 
     await workerLineTakesTurn(standInFinder((fetcher) => fetcher(DEEZER_TRACK)));
@@ -135,7 +136,7 @@ describe("the Worker's line", () => {
   });
 
   it("closes the Deezer gate when Deezer refuses a waited call with a 429", async () => {
-    const asked = network((url) => (url === DEEZER_TRACK ? refused() : noSongs()));
+    const asked = network(refusing(DEEZER_TRACK));
     await deezerGateOpen(asked);
 
     expect(await workerLineAsksFirst(standInSource((fetcher) => fetcher(DEEZER_TRACK)))).toEqual({
@@ -149,7 +150,7 @@ describe("the Worker's line", () => {
   });
 
   it("hands back the answer to a call that isn't Deezer's untouched, and closes nothing", async () => {
-    const asked = network((url) => (url === NOT_DEEZER ? refused() : noSongs()));
+    const asked = network(refusing(NOT_DEEZER));
     await deezerGateOpen(asked);
     let answer: { status: number; retryAfter: string | null; body: string } | undefined;
 

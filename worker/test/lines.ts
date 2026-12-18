@@ -65,11 +65,11 @@ function allFinders(): AnyFinder[] {
 /**
  * What the tests' lines are built over (`test/worker.ts`), and by default a test's store and
  * `Looks` too, so all of them go by the same lists. The real finders are boppin.de's but for their
- * lines' gaps (`lineGapMs`). Of `env`'s secrets only `TEST_SECRET` is
+ * lines' gaps (`lineGapMs`). Of `workerEnv`'s secrets only `TEST_SECRET` is
  * read: a developer's own keys in `.dev.vars` would otherwise switch real finders on here. A
  * request no queued finder's music app answers is refused, so no test reaches the network.
  */
-export function linesBase(env: object): LineBase {
+export function linesBase(workerEnv: object): LineBase {
   return {
     log,
     fetcher: (url) =>
@@ -80,7 +80,7 @@ export function linesBase(env: object): LineBase {
       Promise.reject(new Error(`unexpected request in a line: ${url}`)),
     allFinders: allFinders(),
     allIsrcSources: [...ISRC_SOURCES, ...addedSources],
-    secrets: { ...secretsFor(env, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
+    secrets: { ...secretsFor(workerEnv, { secrets: ["TEST_SECRET"] }), ...youTubeSecrets() },
   };
 }
 

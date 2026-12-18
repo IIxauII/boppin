@@ -30,6 +30,40 @@ function pixels(png: Buffer): (x: number, y: number) => number[] {
   return (x, y) => [...rows.subarray(y * stride + 1 + x * channels, y * stride + 1 + (x + 1) * channels)];
 }
 
+/** How far from its centre a square layer is drawn on, in dp. */
+function reach(rgbaAt: (x: number, y: number) => number[], side: number, dp: number): number {
+  const centre = (side * dp) / 2;
+  let furthest = 0;
+  for (let y = 0; y < side * dp; y++) {
+    for (let x = 0; x < side * dp; x++) {
+      if (rgbaAt(x, y)[3] === 0) continue;
+      furthest = Math.max(furthest, Math.hypot(x + 0.5 - centre, y + 0.5 - centre) / dp);
+    }
+  }
+  return furthest;
+}
+
+type Band = { top: number; bottom: number; left: number; right: number };
+
+/** Where a picture is dark, top to bottom: touching rows with a dark pixel are one band. */
+function darkBands(rgbAt: (x: number, y: number) => number[], width: number, height: number): Band[] {
+  const dark = (x: number, y: number) => rgbAt(x, y).every((channel) => channel < 128);
+  const bands: Band[] = [];
+  for (let y = 0; y < height; y++) {
+    const inked = Array.from({ length: width }, (_, x) => x).filter((x) => dark(x, y));
+    if (inked.length === 0) continue;
+    const last = bands.at(-1);
+    if (last?.bottom === y - 1)
+      Object.assign(last, {
+        bottom: y,
+        left: Math.min(last.left, inked[0]!),
+        right: Math.max(last.right, inked.at(-1)!),
+      });
+    else bands.push({ top: y, bottom: y, left: inked[0]!, right: inked.at(-1)! });
+  }
+  return bands;
+}
+
 /** Android's densities and their scale over mdpi, where 1 dp is 1 px. */
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
@@ -90,17 +124,9 @@ describe("the record on Android's launcher icon", () => {
   it("keeps the record inside the 66 dp safe zone, and at least 48 dp across", async () => {
     await writeIcons(paths);
     const rgbaAt = pixels(await readFile(join(android, "mipmap-xxxhdpi", "ic_launcher_foreground.png")));
-    const dp = 4;
-    const centre = 54 * dp;
-    let reach = 0;
-    for (let y = 0; y < 108 * dp; y++) {
-      for (let x = 0; x < 108 * dp; x++) {
-        if (rgbaAt(x, y)[3] === 0) continue;
-        reach = Math.max(reach, Math.hypot(x + 0.5 - centre, y + 0.5 - centre) / dp);
-      }
-    }
-    expect(reach).toBeGreaterThanOrEqual(24);
-    expect(reach).toBeLessThanOrEqual(33);
+    const reached = reach(rgbaAt, 108, 4);
+    expect(reached).toBeGreaterThanOrEqual(24);
+    expect(reached).toBeLessThanOrEqual(33);
   });
 
   it("themes the record's dark as ink and its white label as a hole", async () => {
@@ -150,22 +176,9 @@ describe("Play's feature graphic", () => {
   it("draws the feature graphic as the wordmark above the record, centred on white, and nothing else", async () => {
     await writeIcons(paths);
     const rgbAt = pixels(await readFile(join(play, "en-US", "images", "featureGraphic.png")));
-    const dark = (x: number, y: number) => rgbAt(x, y).every((channel) => channel < 128);
-    const bands: { top: number; bottom: number; left: number; right: number }[] = [];
-    for (let y = 0; y < 500; y++) {
-      const inked = Array.from({ length: 1024 }, (_, x) => x).filter((x) => dark(x, y));
-      if (inked.length === 0) continue;
-      const last = bands.at(-1);
-      if (last?.bottom === y - 1)
-        Object.assign(last, {
-          bottom: y,
-          left: Math.min(last.left, inked[0]!),
-          right: Math.max(last.right, inked.at(-1)!),
-        });
-      else bands.push({ top: y, bottom: y, left: inked[0]!, right: inked.at(-1)! });
-    }
+    const bands = darkBands(rgbAt, 1024, 500);
     expect(bands).toHaveLength(2);
-    const [wordmark, record] = bands as [(typeof bands)[number], (typeof bands)[number]];
+    const [wordmark, record] = bands as [Band, Band];
     // The wordmark is three times as wide as it is high; the record is round.
     expect((wordmark.right - wordmark.left) / (wordmark.bottom - wordmark.top)).toBeGreaterThan(2.5);
     expect(Math.abs(record.right - record.left - (record.bottom - record.top))).toBeLessThanOrEqual(1);

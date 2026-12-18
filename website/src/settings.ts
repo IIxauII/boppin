@@ -112,6 +112,8 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
   ]);
 }
 
+const pageTitle = (texts: (typeof TEXTS)[Language]) => `${texts.settings} · ${SITE_NAME}`;
+
 /**
  * The markdown stays English, as every page's does, and leaves the picks out: they only set a browser's cookie.
  * `storeListings` is an input, as the landing page's source music apps are, so a test can make one public. The cards
@@ -120,16 +122,15 @@ function storesMarkdown(storeListings: readonly StoreListing[]): string[] {
 export function settingsPage(request: Request, storeListings: readonly StoreListing[] = STORE_LISTINGS): Response {
   const language = readerLanguage(request.headers.get("Accept-Language"));
   const view = settingsDecision(request, readerCountry(request));
-  const title = (texts: (typeof TEXTS)[Language]) => `${texts.settings} · ${SITE_NAME}`;
   return pageResponse({
     language,
-    title: title(TEXTS[language]),
+    title: pageTitle(TEXTS[language]),
     description: TEXTS[language].sitePitch,
     bodyClass: "settings-page",
     noindex: true,
     body: body(view, storesFor(request, storeListings), language),
     variesOn: ["User-Agent"],
-    markdownMeta: { title: title(TEXTS.en), description: TEXTS.en.sitePitch },
+    markdownMeta: { title: pageTitle(TEXTS.en), description: TEXTS.en.sitePitch },
     markdown: (origin) =>
       [
         `# ${TEXTS.en.settings}`,

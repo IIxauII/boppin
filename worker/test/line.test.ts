@@ -4,8 +4,9 @@ import { AnsweredError, NotAnswered } from "../src/lib/errors";
 import { lineOf } from "../src/line";
 import { musicBrainzFinder } from "../src/music-apps/musicbrainz";
 import type { MusicAppLink } from "@boppin/bop";
-import type { TrackMeta } from "../src/types";
-import { resetBops, storedMatches, storedTables, testBopStore } from "./bops";
+import type { Fetcher, TrackMeta } from "../src/types";
+import { foundLink, resetBops, storedMatches, storedTables, testBopStore } from "./bops";
+import { inTurn, type Recorded } from "./helpers";
 import isrcJson from "./fixtures/musicbrainz-isrc.json?raw";
 import { addQueuedFinder, addQueuedIsrcSource, lineGapMs, linesDrained } from "./lines";
 import searchGotyeJson from "./fixtures/musicbrainz-search-gotye.json?raw";
@@ -17,10 +18,11 @@ import {
   musicBrainzSearches,
 } from "./musicbrainz";
 
-const BUSY = {
+const BUSY: Recorded = {
   status: 503,
   body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}',
 };
+const unknownIsrc = (): Recorded => ({ status: 404, body: "{}" });
 const GAP_MS = lineGapMs(musicBrainzFinder);
 const enqueue = (id: string, finder = "musicbrainz") => lineOf(env.LINES, finder).enqueue(finder, id);
 
@@ -157,14 +159,11 @@ describe("the MusicBrainz finder's line", () => {
 
   it("gets past one busy answer to the bop behind it, and back to the first", async () => {
     const [rick, other] = [await seed(RICK), await seed(OTHER)];
-    let busy = true;
-    musicBrainzAnswers((isrc) => {
-      if (isrc === "GBARL0600786" && busy) {
-        busy = false;
-        return BUSY;
-      }
-      return { status: 404, body: "{}" };
-    });
+    const answers: Record<string, () => Recorded> = {
+      GBARL0600786: inTurn(() => BUSY, unknownIsrc),
+      USQX91300809: unknownIsrc,
+    };
+    musicBrainzAnswers((isrc) => answers[isrc]!());
     await enqueue(rick.id);
     await enqueue(other.id);
     await linesDrained();
@@ -173,20 +172,11 @@ describe("the MusicBrainz finder's line", () => {
 
   it("makes no call for a bop that got a real link for each of the finder's music apps while it waited", async () => {
     const { store, id } = await seed();
-    const real = (musicApp: MusicAppLink["musicApp"]): MusicAppLink => ({
-      musicApp,
-      trackId: "1",
-      url: `https://example.test/${musicApp}`,
-      match: "fuzzy",
-    });
-    await store.recordFound(id, [
-      real("apple"),
-      real("deezer"),
-      real("youtube"),
-      real("tidal"),
-      real("qobuz"),
-      real("audiomack"),
-    ]);
+    const musicApps = ["apple", "deezer", "youtube", "tidal", "qobuz", "audiomack"] as const;
+    await store.recordFound(
+      id,
+      musicApps.map((musicApp) => foundLink(musicApp)),
+    );
     await enqueue(id);
     await linesDrained();
     expect(musicBrainzCalls).toEqual([]);
@@ -277,12 +267,12 @@ describe("a paste's call waited for at the front of the MusicBrainz line", () =>
   });
 
   it("is tried once more the gap after a busy answer", async () => {
-    let busy = true;
-    musicBrainzSearchAnswers(() => {
-      if (!busy) return { body: searchGotyeJson };
-      busy = false;
-      return BUSY;
-    });
+    musicBrainzSearchAnswers(
+      inTurn(
+        () => BUSY,
+        () => ({ body: searchGotyeJson }),
+      ),
+    );
     expect(await askFirst()).toEqual({
       kind: "answered",
       isrcs: ["CAEZ11200024", "GBUM71111004", "AUZS21100040"],
@@ -317,12 +307,13 @@ describe("a line whose try fails before the finder is called", () => {
     });
     const { id } = await seed();
     // The line's store reads every finder's music apps as it is built, inside the try: the first read fails.
-    let reads = 0;
     Object.defineProperty(fake.finder, "musicApps", {
-      get: () => {
-        if (reads++ === 0) throw new Error("the bop can't be read");
-        return ["youtube"];
-      },
+      get: inTurn(
+        () => {
+          throw new Error("the bop can't be read");
+        },
+        () => ["youtube"],
+      ),
     });
     const queuedAt = Date.now();
     await enqueue(id, "gapped");
@@ -334,18 +325,18 @@ describe("a line whose try fails before the finder is called", () => {
 });
 
 describe("a line whose finder does I/O before its first request", () => {
-  const GAP_MS = 300;
+  const OWN_GAP_MS = 300;
   // Long enough that the next turn's own I/O (the alarm, reading the bop) can't make up for it.
   const SLOW_START_MS = 250;
   const slowStart = () => scheduler.wait(SLOW_START_MS);
 
   it("sends no two requests closer than its gap", async () => {
-    let turns = 0;
+    // Only the first turn is slow to start: its request comes late, the next one at once.
+    const start = inTurn(slowStart, () => Promise.resolve());
     addQueuedFinder("slow-start", {
-      queued: { gapMs: GAP_MS },
+      queued: { gapMs: OWN_GAP_MS },
       answer: async (details, fetcher) => {
-        // Only the first turn is slow to start: its request comes late, the next one at once.
-        if (turns++ === 0) await slowStart();
+        await start();
         await fetcher(`https://musicbrainz.org/ws/2/isrc/${details.isrc}?fmt=json`);
         return [];
       },
@@ -357,26 +348,28 @@ describe("a line whose finder does I/O before its first request", () => {
 
     const [first, second] = musicBrainzCalls;
     expect(musicBrainzCalls).toHaveLength(2);
-    expect(second!.at - first!.at).toBeGreaterThanOrEqual(GAP_MS);
+    expect(second!.at - first!.at).toBeGreaterThanOrEqual(OWN_GAP_MS);
   });
 
   it("tries a paste's busy call once more no sooner than its gap after the request", async () => {
-    addQueuedFinder("slow-start", { queued: { gapMs: GAP_MS } });
-    let tries = 0;
-    addQueuedIsrcSource("slow-source", "slow-start", async (_, fetcher) => {
-      if (tries++ === 0) {
+    addQueuedFinder("slow-start", { queued: { gapMs: OWN_GAP_MS } });
+    const answerInTurn = inTurn(
+      async (fetcher: Fetcher): Promise<never> => {
         await slowStart();
         await fetcher("https://musicbrainz.org/ws/2/recording?query=busy");
         throw new AnsweredError("MusicBrainz", 503);
-      }
-      await fetcher("https://musicbrainz.org/ws/2/recording?query=again");
-      return [];
-    });
+      },
+      async (fetcher: Fetcher) => {
+        await fetcher("https://musicbrainz.org/ws/2/recording?query=again");
+        return [];
+      },
+    );
+    addQueuedIsrcSource("slow-source", "slow-start", (_, fetcher) => answerInTurn(fetcher));
     const answer = await lineOf(env.LINES, "slow-start").askFirst("slow-source", RICK, Date.now() + 3000);
 
     expect(answer).toEqual({ kind: "answered", isrcs: [], calls: 2 });
     const [busy, again] = musicBrainzSearches;
-    expect(again!.at - busy!.at).toBeGreaterThanOrEqual(GAP_MS);
+    expect(again!.at - busy!.at).toBeGreaterThanOrEqual(OWN_GAP_MS);
   });
 });
 
@@ -392,20 +385,20 @@ describe("a line whose finder needs a secret", () => {
 
 describe("a line whose finder's music app refuses a call for a reason that isn't the song's", () => {
   it("doesn't count it against the budget, and asks again on the bop's next look", async () => {
-    let refuse = true;
     const fake = addQueuedFinder("refused", {
       queued: { askAgainAfterMs: 60_000, perDay: 1 },
-      answer: () => {
-        if (refuse) throw new NotAnswered("quota spent");
-        return [youtube("searched")];
-      },
+      answer: inTurn(
+        () => {
+          throw new NotAnswered("quota spent");
+        },
+        () => [youtube("searched")],
+      ),
     });
     const { id } = await seed();
     await enqueue(id, "refused");
     await linesDrained();
     expect(await storedMatches(id)).toEqual({ spotify: "source" });
 
-    refuse = false;
     expect(await enqueue(id, "refused")).toBe(true);
     await linesDrained();
     expect(fake.asked).toHaveLength(2);

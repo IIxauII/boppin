@@ -3,7 +3,7 @@ import { deezerGate, watchDeezer, type DeezerGate } from "../../src/music-apps/d
 import notFoundJson from "../fixtures/deezer-notfound.json?raw";
 import quotaJson from "../fixtures/deezer-quota.json?raw";
 import trackJson from "../fixtures/deezer-track.json?raw";
-import { recordedFetcher, sharedCache, type Recorded } from "../helpers";
+import { inTurn, recordedFetcher, sharedCache, type Recorded } from "../helpers";
 
 const TRACK = "https://api.deezer.com/track/14408104";
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
@@ -71,11 +71,14 @@ describe("the Deezer throttle gate", () => {
   });
 
   it("still lets every call through to Deezer while closed, and hands back Deezer's answer unchanged", async () => {
-    let refuse = true;
-    const { gate, now, calls, fetch } = isolate({ [TRACK]: () => (refuse ? REFUSED : { body: trackJson }) });
+    const { gate, now, calls, fetch } = isolate({
+      [TRACK]: inTurn(
+        () => REFUSED,
+        () => ({ body: trackJson }),
+      ),
+    });
     const refused = await fetch(TRACK);
     expect(refused.status).toBe(429);
-    refuse = false;
 
     const answered = await fetch(TRACK);
 

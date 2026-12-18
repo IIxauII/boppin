@@ -102,7 +102,7 @@ export function deezerGate(sharedCache: () => Cache | null): DeezerGate {
   const gate = new ThrottleGate(GATE_KEY, sharedCache);
   return {
     throttled: async (now) => !(await gate.isOpen(now)),
-    refused: (now, retryAfterSeconds) => gate.close(now, retryAfterSeconds),
+    refused: (now, seconds) => gate.close(now, seconds),
   };
 }
 

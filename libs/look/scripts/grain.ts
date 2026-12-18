@@ -64,9 +64,10 @@ interface Stitch {
   wrapY: number;
 }
 
+const sCurve = (t: number) => t * t * (3 - 2 * t);
+const lerp = (t: number, a: number, b: number) => a + t * (b - a);
+
 function noise2({ selector, gradient }: Lattice, x: number, y: number, stitch: Stitch): number {
-  const sCurve = (t: number) => t * t * (3 - 2 * t);
-  const lerp = (t: number, a: number, b: number) => a + t * (b - a);
   let t = x + PERLIN_N;
   let bx0 = Math.trunc(t);
   let bx1 = bx0 + 1;

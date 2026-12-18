@@ -9,6 +9,7 @@ import {
   readUntil,
   retryAfterSeconds,
   USER_AGENT,
+  type Answer,
 } from "../src/lib/http";
 import type { Fetcher } from "../src/types";
 import { trackedBody } from "./helpers";
@@ -36,6 +37,13 @@ function rejecting(value: unknown): Fetcher {
     Promise.try(() => {
       throw value;
     });
+}
+
+const refusing = (text: string) => answering(() => new Response(text, { status: 403 })).fetch;
+
+function errorOf(answer: Answer<unknown>): unknown {
+  if (answer.kind !== "failed") throw new Error(`answered as ${answer.kind}, not as failed`);
+  return answer.error;
 }
 
 describe("ask: one request to a music app", () => {
@@ -161,7 +169,7 @@ describe("ask: one request to a music app", () => {
       const body = trackedBody(["<html>error</html>"]);
       const answer = await ask(answering(() => new Response(body.stream, { status })).fetch, TARGET, HEAD_READ);
       expect(answer).toMatchObject({ kind: "failed", status, error: { message: `X answered ${status}` } });
-      expect(answer.kind === "failed" && answer.error).toBeInstanceOf(Error);
+      expect(errorOf(answer)).toBeInstanceOf(Error);
       expect(body.pulls()).toBe(0);
       expect(body.cancelled()).toBe(true);
     },
@@ -190,7 +198,6 @@ describe("ask: one request to a music app", () => {
   );
 
   it("reads a refusal's body when the caller asks, up to its limit", async () => {
-    const refusing = (text: string) => answering(() => new Response(text, { status: 403 })).fetch;
     const options = { ...JSON_READ, refuses: [403], readRefusal: { maxBytes: 16 } };
     expect(await ask(refusing('{"why":"quota"}'), TARGET, options)).toMatchObject({
       kind: "refused",
@@ -226,20 +233,20 @@ describe("ask: one request to a music app", () => {
     const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
     const answer = await ask(rejecting(timeout), TARGET, JSON_READ);
     expect(answer).toMatchObject({ kind: "failed", status: null });
-    expect(answer.kind === "failed" && answer.error).toBe(timeout);
+    expect(errorOf(answer)).toBe(timeout);
   });
 
   it("calls a request that can't reach the music app failed, keeping its own error", async () => {
     const down = new TypeError("network down");
     const answer = await ask(rejecting(down), TARGET, HEAD_READ);
     expect(answer).toMatchObject({ kind: "failed", status: null });
-    expect(answer.kind === "failed" && answer.error).toBe(down);
+    expect(errorOf(answer)).toBe(down);
   });
 
   it("wraps a thrown value that isn't an Error", async () => {
     const answer = await ask(rejecting("boom"), TARGET, JSON_READ);
     expect(answer).toMatchObject({ kind: "failed", status: null, error: { message: "boom" } });
-    expect(answer.kind === "failed" && answer.error).toBeInstanceOf(Error);
+    expect(errorOf(answer)).toBeInstanceOf(Error);
   });
 
   it("calls a JSON body that doesn't parse failed, with the parser's own error", async () => {
@@ -249,7 +256,7 @@ describe("ask: one request to a music app", () => {
       status: 200,
       error: { message: `Unexpected token '<', "<html>" is not valid JSON` },
     });
-    expect(answer.kind === "failed" && answer.error).toBeInstanceOf(SyntaxError);
+    expect(errorOf(answer)).toBeInstanceOf(SyntaxError);
   });
 
   it("fails a JSON body over the cap, unread when it declares its length", async () => {
@@ -288,7 +295,7 @@ describe("ask: one request to a music app", () => {
     const body = trackedBody(['{"title":"<head>'], { failWith: broken });
     const answer = await askWith(answering(() => new Response(body.stream)).fetch);
     expect(answer).toMatchObject({ kind: "failed", status: 200 });
-    expect(answer.kind === "failed" && answer.error).toBe(broken);
+    expect(errorOf(answer)).toBe(broken);
   });
 });
 

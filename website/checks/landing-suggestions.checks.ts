@@ -578,7 +578,7 @@ for (const [rule, step] of [
   ["white space typed during the typing pause starts the pause again", "most of the pause"],
 ] as const) {
   for (const { then, shows, box, asked } of (suggestionsCases.cases as SuggestionsCase[]).filter(
-    ({ builds, then }) => builds.includes("website") && then.some(({ comes }) => comes === step),
+    ({ builds, then: steps }) => builds.includes("website") && steps.some(({ comes }) => comes === step),
   )) {
     test(`${rule}: ${then.map(({ comes, text }) => (text === undefined ? comes : `${comes} ${JSON.stringify(text)}`)).join(", ")} → shows ${shows}`, async ({
       openLanding,

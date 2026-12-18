@@ -42,10 +42,6 @@
     "typescript/no-unsafe-type-assertion": "off",
     // From outside the three categories; to go on everywhere but in the tests and page checks.
     "typescript/no-non-null-assertion": "off",
-    // #443
-    "eslint/no-shadow": "off",
-    "unicorn/consistent-function-scoping": "off",
-    "vitest/no-conditional-in-test": "off",
     // #444
     "eslint/require-unicode-regexp": "off",
     "typescript/no-deprecated": "off",

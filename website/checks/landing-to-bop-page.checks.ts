@@ -7,6 +7,7 @@ import {
   SPOTIFY_LINK,
   appleState,
   appleTurnsReal,
+  boxes,
   expect,
   paste,
   shownRows,
@@ -159,17 +160,10 @@ test("without the script a submitted link ends on its bop page", async ({ openLa
 /** Where the record and the wordmark rest, once their moves are over, and the record's label: an image is a cover. */
 async function atRest(page: Page) {
   await whenStill(page);
-  return page.evaluate(() => {
-    const box = (selector: string) => {
-      const r = document.querySelector(selector)!.getBoundingClientRect();
-      return [r.left, r.top, r.width].map(Math.round);
-    };
-    return {
-      record: box(".deck"),
-      wordmark: box(".hero .wordmark"),
-      cover: document.querySelector(".deck .disc-label") instanceof HTMLImageElement,
-    };
-  });
+  return {
+    ...(await boxes(page, { record: ".deck", wordmark: ".hero .wordmark" })),
+    cover: await page.evaluate(() => document.querySelector(".deck .disc-label") instanceof HTMLImageElement),
+  };
 }
 
 test("back from the bop page shows the landing page at rest: the paste box empty and ready, the record and the wordmark where they rest", async ({

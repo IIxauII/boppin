@@ -3,6 +3,7 @@ import { linksRoute, liveRoute, bopPageRoute } from "../src/bop-page-route";
 import { searchLink } from "../src/music-apps/music-app-links";
 import type { MusicAppId } from "@boppin/catalog";
 import type { Bop, LinksAnswer } from "@boppin/bop";
+import { matched } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const ID = "Ab3dE9xZ";
@@ -63,12 +64,13 @@ function liveData(page: string): Record<string, string> {
   return Object.fromEntries([...body.matchAll(/data-([\w-]+)="([^"]*)"/g)].map((match) => [match[1], match[2]]));
 }
 
+const musicAppIds = (part: string) =>
+  [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
+
 /** A bop page's music apps top to bottom: the buttons that show, and the ones behind "More apps". */
 function musicApps(page: string): { shown: string[]; more: string[] } {
-  const ids = (part: string) =>
-    [...part.matchAll(/<a class="music-app [^>]*data-music-app="(\w+)"/g)].map((match) => match[1] ?? "");
   const [shown = "", more = ""] = page.split("<details");
-  return { shown: ids(shown), more: ids(more) };
+  return { shown: musicAppIds(shown), more: musicAppIds(more) };
 }
 
 /** One music app's button on a bop page, from its opening tag to its closing one. */
@@ -81,6 +83,12 @@ async function musicAppsFor(init: Visit, bop: Bop = FULL_BOP): Promise<{ shown: 
   expect(response.status).toBe(200);
   return musicApps(await response.text());
 }
+
+const stackedMarks = async (country: string) => {
+  const page = await (await visit(ID, store(false, FULL_BOP).open, { query: "?show=1", country })).text();
+  const marks = matched(/<span class="stack">(.*?)<\/span>More apps/s, page);
+  return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /g)].map((match) => match[1]);
+};
 
 describe("bopPageRoute: the music apps of a bop page", () => {
   it('orders them by the reader\'s country, five showing and the rest behind "More apps"', async () => {
@@ -149,13 +157,8 @@ describe("bopPageRoute: the music apps of a bop page", () => {
   });
 
   it("shows the marks of the music apps behind \"More apps\" on it, but never TIDAL's, whose diamond mustn't be overlapped", async () => {
-    const stack = async (country: string) => {
-      const page = await (await visit(ID, store(false, FULL_BOP).open, { query: "?show=1", country })).text();
-      const marks = /<span class="stack">(.*?)<\/span>More apps/s.exec(page)?.[1] ?? "";
-      return [...marks.matchAll(/<span class="music-app-(\w+)"><svg /g)].map((match) => match[1]);
-    };
-    expect(await stack("DE")).toEqual(["soundcloud", "qobuz", "audiomack", "bandcamp"]);
-    expect(await stack("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
+    expect(await stackedMarks("DE")).toEqual(["soundcloud", "qobuz", "audiomack", "bandcamp"]);
+    expect(await stackedMarks("KE")).toEqual(["soundcloud", "bandcamp", "amazon", "qobuz"]);
   });
 
   it("puts the Saved music app first whatever the country, with no tag", async () => {
@@ -302,16 +305,17 @@ describe("liveRoute: GET /s/<id>/live", () => {
   });
 });
 
+const findBop = (id: string) => Promise.resolve(id === ID ? BOP : null);
+
 describe("linksRoute: GET /s/<id>/links", () => {
   it("gives the bop's real links, not its search links", async () => {
-    const response = await linksRoute(ID, (id) => Promise.resolve(id === ID ? BOP : null));
+    const response = await linksRoute(ID, findBop);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(await response.json()).toEqual<LinksAnswer>({ links: [{ musicApp: "spotify", url: SPOTIFY_TRACK }] });
   });
 
   it("answers 404 for an unknown or malformed id", async () => {
-    const find = () => Promise.resolve(null);
-    expect((await linksRoute("AAAAAAAA", find)).status).toBe(404);
+    expect((await linksRoute("AAAAAAAA", findBop)).status).toBe(404);
     expect((await linksRoute("nope", () => Promise.resolve(BOP))).status).toBe(404);
   });
 });

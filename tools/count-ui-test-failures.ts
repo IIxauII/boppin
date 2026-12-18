@@ -49,10 +49,10 @@ for (const workflow of WORKFLOWS) {
     '.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure") | .id',
   );
   const jobs: { id: string; name: string }[] = [];
-  await each(runs, async (run) => {
+  await each(runs, async (runId) => {
     // The step has been "UI tests" and "UI tests, light and dark": a job whose tests never started has no log to read.
     const ended = await lines(
-      `runs/${run}/jobs?per_page=100&filter=all`,
+      `runs/${runId}/jobs?per_page=100&filter=all`,
       '.jobs[] | select(any(.steps[]?; (.name | startswith("UI tests")) and (.conclusion == "success" or .conclusion == "failure"))) | [.id, .name] | @tsv',
     );
     for (const line of ended) {

@@ -7,11 +7,11 @@ describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's 
   });
 });
 
-describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
-  const bandcamp = (url: string) => onMusicAppHost({ musicApp: "bandcamp", url });
+const onBandcampHost = (url: string) => onMusicAppHost({ musicApp: "bandcamp", url });
 
+describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
   it.each(["https://artist.bandcamp.com/track/a-song", "https://some.artist.bandcamp.com/"])("accepts %s", (url) => {
-    expect(bandcamp(url)).toBe(true);
+    expect(onBandcampHost(url)).toBe(true);
   });
 
   it.each([
@@ -21,7 +21,7 @@ describe("a host suffix rule, as Bandcamp's link hosts have it", () => {
     "https://artist.bandcamp.com@evil.example/track/a-song",
     "http://artist.bandcamp.com/track/a-song",
   ])("refuses %s", (url) => {
-    expect(bandcamp(url)).toBe(false);
+    expect(onBandcampHost(url)).toBe(false);
   });
 
   it("sits beside a fixed host in one list", () => {

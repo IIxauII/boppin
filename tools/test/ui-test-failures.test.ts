@@ -15,6 +15,12 @@ const ended = (test: string, how: string) => `Test Case '-[${inLog(test)}]' ${ho
 const said = (test: string, what: string) =>
   `/Users/runner/work/boppin/boppin/ios/UITests/ScreensTests.swift:350: error: -[${inLog(test)}] : ${what}`;
 
+const tapped = (pid: number) =>
+  said(
+    "ScreensTests.testThePasteBoxEmpty",
+    `Failed to tap Button (First Match): No matches found for first query match sequence: \`Descendants matching type Button\`, given input App element pid: ${pid}`,
+  );
+
 describe("a job's log", () => {
   it("names each test and how it ended, in the order they ran", () => {
     const log = stamped([
@@ -96,29 +102,23 @@ describe("a failure in a job's log", () => {
   });
 
   it("cuts a long message short, so the same failure reads the same from run to run", () => {
-    const tapped = (pid: number) =>
-      said(
-        "ScreensTests.testThePasteBoxEmpty",
-        `Failed to tap Button (First Match): No matches found for first query match sequence: \`Descendants matching type Button\`, given input App element pid: ${pid}`,
-      );
-    const [first, second] =
-      testRuns(
-        stamped([
-          started("ScreensTests.testThePasteBoxEmpty"),
-          tapped(8122),
-          tapped(16582),
-          ended("ScreensTests.testThePasteBoxEmpty", "failed"),
-        ]),
-      )[0]?.reasons ?? [];
+    const [first, second] = testRuns(
+      stamped([
+        started("ScreensTests.testThePasteBoxEmpty"),
+        tapped(8122),
+        tapped(16582),
+        ended("ScreensTests.testThePasteBoxEmpty", "failed"),
+      ]),
+    )[0]!.reasons;
     expect(first).toHaveLength(100);
     expect(second).toBe(first);
   });
 });
 
-describe("an Android job's log", () => {
-  const tried = (test: string, ended: "passed" | "failed" | "skipped", attempt: number, reason = "") =>
-    triedLine({ test: `de.boppin.${test.replace(".", "#")}`, ended, reason }, attempt);
+const tried = (test: string, outcome: "passed" | "failed" | "skipped", attempt: number, reason = "") =>
+  triedLine({ test: `de.boppin.${test.replace(".", "#")}`, ended: outcome, reason }, attempt);
 
+describe("an Android job's log", () => {
   it("reads each try's line, the second try continuing the test's run", () => {
     const log = stamped([
       tried("ScreensTest.thePasteBoxEmpty", "passed", 1),

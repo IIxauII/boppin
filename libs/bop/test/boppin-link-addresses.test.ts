@@ -76,6 +76,6 @@ describe("the Android manifest's claim from Android 15", () => {
 
   // Android 14 and older take every query: the boppin app's own test runs those.
   it.each(followed.map((one) => [`${one.address} → ${one.is}`, one] as const))("%s", (_, { address, is }) => {
-    expect(android15Claims(address) ? "claimed" : "not claimed").toBe(is === "claimed" ? "claimed" : "not claimed");
+    expect(android15Claims(address)).toBe(is === "claimed");
   });
 });

@@ -2,14 +2,23 @@ import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetcher } from "../src/types";
 import type { BopAnswer } from "../src/app-endpoints";
-import { createRouter } from "../src/router";
 import { resetBops, storedTables, testStart } from "./bops";
 import deezerNotFoundJson from "./fixtures/deezer-notfound.json?raw";
 import deezerSearchNoneJson from "./fixtures/deezer-search-none.json?raw";
 import deezerBladeRunnerBluesJson from "./fixtures/deezer-track-blade-runner-blues.json?raw";
 import itunesBladeRunnerBluesJson from "./fixtures/itunes-search-blade-runner-blues.json?raw";
 import itunesSearchJson from "./fixtures/itunes-search.json?raw";
-import { appleHeld, HEALTHY, held, keptContext, recordedFetcher, testRouter, type Recorded } from "./helpers";
+import {
+  appleHeld,
+  HEALTHY,
+  held,
+  holding,
+  keptContext,
+  recordedFetcher,
+  storelessRouter,
+  testRouter,
+  type Recorded,
+} from "./helpers";
 import { linesDrained } from "./lines";
 import { expectSavedAnswer } from "./saved-answers";
 
@@ -230,8 +239,9 @@ describe("POST /api/v1/bops", () => {
   });
 });
 
+const savedRead = (name: string) => `../libs/bop/answers/saved/v1/bops/read/${name}.json`;
+
 describe("GET /api/v1/bops/<id>", () => {
-  const savedRead = (name: string) => `../libs/bop/answers/saved/v1/bops/read/${name}.json`;
   const READ_REQUEST = `GET /api/v1/bops/${SAVED_ID}`;
 
   it("answers a known bop as making it does, asking no music app, with no look running", async () => {
@@ -290,22 +300,19 @@ describe("GET /api/v1/bops/<id>", () => {
       "https://itunes.apple.com/search": { body: JSON.stringify({ resultCount: 0, results: [] }) },
     });
     let appleAnswers: Promise<void> = Promise.resolve();
-    const fetch: Fetcher = async (url, init) => {
-      if (url.startsWith("https://itunes.apple.com/")) await appleAnswers;
-      return fake.fetch(url, init);
-    };
+    const fetch = holding("https://itunes.apple.com/", () => appleAnswers, fake.fetch);
     const { post, read, settled } = setup(fetch, { now: () => clock });
     const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
     await settled();
     await linesDrained();
     clock += 25 * 60 * 60 * 1000;
-    const apple = Promise.withResolvers<void>();
-    appleAnswers = apple.promise;
+    const recheck = Promise.withResolvers<void>();
+    appleAnswers = recheck.promise;
     const asked = fake.calls.length;
 
     expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
     expect((await (await read(bop.id)).json<BopAnswer>()).looking).toBe(true);
-    apple.resolve();
+    recheck.resolve();
     await settled();
     expect(fake.calls.slice(asked)).toEqual([expect.stringContaining("https://itunes.apple.com/search")]);
   });
@@ -321,9 +328,11 @@ describe("GET /api/v1/bops/<id>", () => {
       expect(await response.clone().json(), id).toMatchObject({
         refusal: { code: "noSuchBop", values: {}, canRetry: false },
       });
-      if (id === "AAAAAAAA")
-        await expectSavedAnswer(savedRead("no-such-bop"), { request: "GET /api/v1/bops/AAAAAAAA", response });
     }
+    await expectSavedAnswer(savedRead("no-such-bop"), {
+      request: "GET /api/v1/bops/AAAAAAAA",
+      response: await read("AAAAAAAA"),
+    });
     expect(fake.calls).toEqual([]);
     expect(await storedTables("AAAAAAAA")).toEqual([]);
   });
@@ -342,11 +351,7 @@ describe("GET /api/v1/bops/<id>", () => {
   });
 
   it("answers a store that fails as a refusal worth trying again, not boppin.de's error page", async () => {
-    const fail = (): never => {
-      throw new Error("no store");
-    };
-    const router = createRouter({ looksFor: fail, suggestFor: fail });
-    const response = await router.fetch(readRequest(SAVED_ID), env, createExecutionContext());
+    const response = await storelessRouter().fetch(readRequest(SAVED_ID), env, createExecutionContext());
     expect(response.status).toBe(502);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
     expect(await response.json()).toEqual({

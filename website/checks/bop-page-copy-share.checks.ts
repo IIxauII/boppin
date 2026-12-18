@@ -45,37 +45,29 @@ type Box = { left: number; right: number; top: number; bottom: number; width: nu
 const songLayout = (page: Page) =>
   page.evaluate(
     ({ copySelector, shareSelector }) => {
-      const box = (r: DOMRect): Box => ({
-        left: r.left,
-        right: r.right,
-        top: r.top,
-        bottom: r.bottom,
-        width: r.width,
-        height: r.height,
-      });
-      const lines = (selector: string) => {
+      const [title, artist, album] = [".title", ".artist", ".album"].map((selector) => {
         const element = document.querySelector(`.meta ${selector}`);
         if (!element) return [];
         const range = document.createRange();
         range.selectNodeContents(element);
-        return [...range.getClientRects()].map(box);
-      };
-      const shownBox = (selector: string) => {
+        return [...range.getClientRects()].map((r) => r.toJSON() as Box);
+      });
+      const [copy, share] = [copySelector, shareSelector].map((selector) => {
         const found = document.querySelector(selector);
-        return found && found.getClientRects().length > 0 ? box(found.getBoundingClientRect()) : null;
-      };
+        return found && found.getClientRects().length > 0 ? (found.getBoundingClientRect().toJSON() as Box) : null;
+      });
       return {
-        title: lines(".title"),
-        artist: lines(".artist"),
-        album: lines(".album"),
+        title: title!,
+        artist: artist!,
+        album: album!,
         textLeft: [...document.querySelectorAll(".meta .title, .meta .artist, .meta .album")].map((e) =>
           Math.round(e.getBoundingClientRect().left),
         ),
         titleWide:
           document.querySelector(".meta .title")!.getBoundingClientRect().width ===
           document.querySelector(".meta")!.clientWidth,
-        copy: shownBox(copySelector),
-        share: shownBox(shareSelector),
+        copy: copy ?? null,
+        share: share ?? null,
         sideways: document.documentElement.scrollWidth > innerWidth,
       };
     },
@@ -354,13 +346,14 @@ test('a click on the cover copies the short link, says "Copied" on the cover for
   });
 });
 
+const refuseCopies = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    Clipboard.prototype.writeText = () => Promise.reject(new Error("refused"));
+  });
+
 test('a copy the browser refuses says "Couldn\'t copy" on the cover and at the Copy button, then both go, with no error', async ({
   openBopPage,
 }) => {
-  const refuseCopies = (context: BrowserContext) =>
-    context.addInitScript(() => {
-      Clipboard.prototype.writeText = () => Promise.reject(new Error("refused"));
-    });
   const { page, problems } = await openBopPage({
     looking: false,
     beforeLoad: async (context) => {
@@ -381,16 +374,17 @@ test('a copy the browser refuses says "Couldn\'t copy" on the cover and at the C
   });
 });
 
+// An old browser, or a page not served over https, has no navigator.clipboard.
+const noClipboardApi = (context: BrowserContext) =>
+  context.addInitScript(() => {
+    window.realClipboard = navigator.clipboard;
+    Object.defineProperty(Navigator.prototype, "clipboard", { value: undefined });
+  });
+
 test("without the clipboard API the copy still works, and leaves nothing behind in the page", async ({
   openBopPage,
   site,
 }) => {
-  // An old browser, or a page not served over https, has no navigator.clipboard.
-  const noClipboardApi = (context: BrowserContext) =>
-    context.addInitScript(() => {
-      window.realClipboard = navigator.clipboard;
-      Object.defineProperty(Navigator.prototype, "clipboard", { value: undefined });
-    });
   const { page, problems } = await openBopPage({
     looking: false,
     permissions: CLIPBOARD_ALLOWED,

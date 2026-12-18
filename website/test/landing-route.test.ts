@@ -37,17 +37,17 @@ describe("landingRoute: GET /", () => {
   });
 });
 
-describe("pasteFailedPage", () => {
-  function failed(pasted: string): Promise<string> {
-    const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
-    return pasteFailedPage(request, new URL(request.url), {
-      pasted,
-      message: () => "No.",
-      status: 400,
-      sourceMusicApps: SOURCE_MUSIC_APPS,
-    }).text();
-  }
+function failed(pasted: string): Promise<string> {
+  const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
+  return pasteFailedPage(request, new URL(request.url), {
+    pasted,
+    message: () => "No.",
+    status: 400,
+    sourceMusicApps: SOURCE_MUSIC_APPS,
+  }).text();
+}
 
+describe("pasteFailedPage", () => {
   it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {
     const pasted = ` ${"a".repeat(2046)} `;
     expect(await failed(pasted)).toContain(`value="${pasted}"`);

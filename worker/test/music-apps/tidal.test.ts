@@ -257,13 +257,14 @@ describe("the TIDAL token", () => {
   });
 });
 
+const withTrack = (change: (document: TrackDocument) => void): Recorded => {
+  const document = JSON.parse(trackJson) as TrackDocument;
+  change(document);
+  return { body: JSON.stringify(document) };
+};
+
 describe("a pasted TIDAL track", () => {
   const TRACK_URL = "https://openapi.tidal.com/v2/tracks/";
-  const withTrack = (change: (document: TrackDocument) => void): Recorded => {
-    const document = JSON.parse(trackJson) as TrackDocument;
-    change(document);
-    return { body: JSON.stringify(document) };
-  };
 
   it("is read in one call, with its artists, as details to find the song by and not to keep", async () => {
     const { sent, read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: { body: trackJson } });

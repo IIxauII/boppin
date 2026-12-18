@@ -40,15 +40,16 @@ function pngStart(width: number, height: number, colourType: number): Buffer {
   return header;
 }
 
+const imagePaths = (name: string, sizes: string[]) =>
+  ["en-US", "de-DE"].flatMap((locale) =>
+    sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)),
+  );
+
 describe("the listing images' set", () => {
   it("is 24 images: four in each of two languages, at Apple's two iPhone sizes and Play's one", () => {
-    const store = (name: string, sizes: string[]) =>
-      ["en-US", "de-DE"].flatMap((locale) =>
-        sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)),
-      );
     expect(plan().map((shot) => shot.path)).toEqual([
-      ...store("app-store", ["1320x2868", "1206x2622"]),
-      ...store("google-play", ["1080x1920"]),
+      ...imagePaths("app-store", ["1320x2868", "1206x2622"]),
+      ...imagePaths("google-play", ["1080x1920"]),
     ]);
   });
 
