@@ -66,8 +66,8 @@ export async function writeIcons({
   const icons = new Map<string, PngImage | string>([
     [join(ios, "AppIcon.png"), opaque(draw(shapes, IOS_SIZE, IOS_SIZE, "#fff"), IOS_SIZE, IOS_SIZE)],
     [join(ios, "Contents.json"), IOS_CONTENTS],
+    [join(android, "mipmap-anydpi", "ic_launcher.xml"), ANDROID_ICON],
   ]);
-  icons.set(join(android, "mipmap-anydpi", "ic_launcher.xml"), ANDROID_ICON);
   const layer = padded(shapes, ANDROID_LAYER_DP / ANDROID_SHOWN_DP);
   for (const [density, scale] of Object.entries(ANDROID_DENSITIES)) {
     const size = ANDROID_LAYER_DP * scale;
@@ -103,7 +103,7 @@ export function recordShapes(favicon: string): string {
   const grounds = favicon.match(/<rect\b[^>]*\/>/g) ?? [];
   if (grounds.length !== 1)
     throw new Error(`Expected the favicon to have one <rect>, its ground; it has ${grounds.length}.`);
-  return favicon.replace(grounds[0]!, "");
+  return favicon.replace(grounds[0], "");
 }
 
 /** The folders of a listing's languages, as libs/texts writes them: Play shows its images per language. */
@@ -193,7 +193,7 @@ function monochrome(drawn: Buffer, size: number): PngImage {
   return pngImage(pixels, size, size, 4);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const { changed } = await writeIcons({
     favicon: join(root, "website/public/favicon.svg"),

@@ -26,7 +26,7 @@ const INK = "@color/ink";
 function argb(colour: string): string {
   const hex = colour.slice(1).toUpperCase();
   if (!/^([0-9A-F]{3}|[0-9A-F]{6})$/.test(hex)) throw new Error(`Not a colour a vector drawable takes: ${colour}`);
-  return `#FF${hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex}`;
+  return `#FF${hex.length === 3 ? Array.from(hex, (digit) => digit + digit).join("") : hex}`;
 }
 
 const PARAMETERS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
@@ -45,14 +45,16 @@ function pathData(d: string): string {
     if (count === undefined) throw new Error(`Not path data: ${rest}`);
     rest = rest.slice(1);
     const numbers: string[] = [];
-    do {
+    let more = count > 0;
+    while (more) {
       for (let i = 0; i < count; i++) {
         const match = (command.toLowerCase() === "a" && (i === 3 || i === 4) ? FLAG : NUMBER).exec(rest);
         if (match?.[1] === undefined) throw new Error(`Path data with too few numbers after ${command}: ${d}`);
         numbers.push(match[1]);
         rest = rest.slice(match[0].length);
       }
-    } while (count > 0 && NUMBER.test(rest));
+      more = NUMBER.test(rest);
+    }
     commands.push(command + numbers.join(" "));
     rest = rest.trimStart();
   }

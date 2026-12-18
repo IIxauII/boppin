@@ -12,8 +12,8 @@ import { SOURCE_MUSIC_APPS, type SourceMusicApp } from "./source-music-apps";
 
 export interface LookBase {
   /** The caller's own: this module keeps no clock, so two builds share one only if handed one. */
-  now(): number;
-  log(entry: Record<string, unknown>): void;
+  now: () => number;
+  log: (entry: Record<string, unknown>) => void;
   /** Read by name. `env` unless given. */
   secrets?: object | undefined;
   allFinders?: readonly AnyFinder[] | undefined;

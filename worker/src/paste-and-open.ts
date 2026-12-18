@@ -4,7 +4,7 @@
  * of answer from these (`src/router.ts` for boppin.de, `src/app-endpoints.ts` for the boppin apps).
  */
 import { SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
-import { parseLink, Refusal, refused } from "@boppin/paste";
+import { parseLink, refused, type Refusal } from "@boppin/paste";
 import { isPreviewBot } from "@boppin/website";
 import type { BopStore } from "./bop-store";
 import { pastedHeaders, pasteRefusal, type Looks, type Pasted } from "./looks";
@@ -48,8 +48,8 @@ export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext):
       // Every caller gives up 10 s in (`@boppin/paste/cases/the-wait.json`): the paste carries on without it, so Try again finds the bop.
       ctx.waitUntil(
         pasting.then(
-          (pasted) => pasted.look ?? undefined,
-          () => undefined,
+          (pasted) => pasted.look,
+          () => null,
         ),
       );
       let pasted: Pasted;

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { generate } from "../generate.mjs";
+import { byCodeUnit, generate } from "../generate.mjs";
 
 const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 const EXPECTED = join(FIXTURES, "expected");
@@ -69,7 +69,7 @@ describe("generate", () => {
   it("says which files it changed, rewriting a hand edit and removing a file no build has or a store field no text fills", async () => {
     const { root, paths } = await output();
     const changed = async () =>
-      (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).sort();
+      (await generate({ from: FIXTURES, ...paths })).changed.map((path) => relative(root, path)).sort(byCodeUnit);
     expect(await changed()).toEqual(Object.keys(await written(EXPECTED)).sort());
     expect(await changed()).toEqual([]);
     await writeFile(join(root, "generated/worker.ts"), "// edited by hand\n");
@@ -124,7 +124,7 @@ describe("generate", () => {
     const texts = await pair({ home: "Home" }, { home: "Startseite" });
     await writeFile(texts.stringCatalog, "{}\n");
     expect((await generate(texts)).changed).toContain(texts.stringCatalog);
-    await expect(readFile(texts.stringCatalog)).rejects.toThrow();
+    await expect(readFile(texts.stringCatalog)).rejects.toThrow("ENOENT");
   });
 
   it("removes the string resources once no text names Android", async () => {
@@ -133,7 +133,7 @@ describe("generate", () => {
     await mkdir(join(strings, ".."), { recursive: true });
     await writeFile(strings, "<resources />\n");
     expect((await generate(texts)).changed).toContain(strings);
-    await expect(readFile(strings)).rejects.toThrow();
+    await expect(readFile(strings)).rejects.toThrow("ENOENT");
   });
 
   it("removes each app's table of refusals once no refusal names its app", async () => {
@@ -143,7 +143,7 @@ describe("generate", () => {
     );
     await writeFile(texts.androidRefusals, "");
     expect((await generate(texts)).changed).toEqual(expect.arrayContaining([texts.androidRefusals, texts.iosRefusals]));
-    await expect(readFile(texts.androidRefusals)).rejects.toThrow();
+    await expect(readFile(texts.androidRefusals)).rejects.toThrow("ENOENT");
     expect(await readFile(texts.iosRefusals, "utf8")).toContain('"gone": [],');
     await generate(
       await files(
@@ -151,7 +151,7 @@ describe("generate", () => {
         { gone: { builds: ["worker", "ios"], text: "Weg" } },
       ).then((other) => ({ ...other, iosRefusals: texts.iosRefusals })),
     );
-    await expect(readFile(texts.iosRefusals)).rejects.toThrow();
+    await expect(readFile(texts.iosRefusals)).rejects.toThrow("ENOENT");
   });
 
   it("fails on a refusal marked in one language only, or marked other than true", async () => {
@@ -342,7 +342,7 @@ describe("generate", () => {
 
   it("writes nothing when the texts fail", async () => {
     const files = await pair({ home: "Home", gone: "Gone" }, { home: "Startseite" });
-    await expect(generate(files)).rejects.toThrow();
-    await expect(readdir(files.to)).rejects.toThrow();
+    await expect(generate(files)).rejects.toThrow("gone: missing in de.json");
+    await expect(readdir(files.to)).rejects.toThrow("ENOENT");
   });
 });

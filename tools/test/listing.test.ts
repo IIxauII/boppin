@@ -15,7 +15,9 @@ const INGREDIENTS = {
   font: "data:font/woff2;base64,FONT",
 };
 
-function page(image: Image, language: Language = "en", size = { width: 1320, height: 2868 }): string {
+const LARGEST_IPHONE = { width: 1320, height: 2868 };
+
+function page(image: Image, language: Language = "en", size = LARGEST_IPHONE): string {
   return posterPage({ image, size, scale: SCALE, language, ingredients: INGREDIENTS });
 }
 

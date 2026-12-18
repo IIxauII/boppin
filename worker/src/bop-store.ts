@@ -103,8 +103,8 @@ export interface BopStoreDeps {
   lines: DurableObjectNamespace<Line>;
   /** Every finder that is switched on. One left out is never queued, and its music apps make no bop due. */
   finders: readonly AnyFinder[];
-  now(): number;
-  log(entry: Record<string, unknown>): void;
+  now: () => number;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 const RECHECK_AFTER_MS = 24 * 60 * 60 * 1000;

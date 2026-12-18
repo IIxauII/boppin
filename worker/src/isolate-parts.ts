@@ -9,10 +9,10 @@ import { visitorAllowed } from "./visitor-limit";
 export interface IsolateBase {
   /** As it reaches the network: `isolateParts` puts the watch for Deezer's refusals around it. */
   fetcher: Fetcher;
-  now(): number;
-  log(entry: Record<string, unknown>): void;
+  now: () => number;
+  log: (entry: Record<string, unknown>) => void;
   /** What the isolates of one data centre share; null where there is none. */
-  sharedCache(): Cache | null;
+  sharedCache: () => Cache | null;
 }
 
 export interface IsolateParts {
@@ -21,7 +21,7 @@ export interface IsolateParts {
   readonly watched: Fetcher;
   readonly tidal: TidalAccess;
   /** The suggestions go through `watched`, under the visitor limit. */
-  routerOptions(looksFor: RouterOptions["looksFor"]): RouterOptions;
+  routerOptions: (looksFor: RouterOptions["looksFor"]) => RouterOptions;
 }
 
 /**

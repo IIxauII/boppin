@@ -47,9 +47,9 @@ test("the record under the pointer", async ({ openBopPage }) => {
       .evaluate(async (platter: HTMLElement): Promise<Record<"right" | "below" | "left" | "above", Spot>> => {
         await Promise.all(platter.parentElement!.getAnimations().map((slide) => slide.finished.catch(() => {})));
         const box = platter.getBoundingClientRect();
-        const x = Math.round(box.left + box.width / 2),
-          y = Math.round(box.top + box.height / 2),
-          reach = Math.round(platter.offsetWidth * 0.3);
+        const x = Math.round(box.left + box.width / 2);
+        const y = Math.round(box.top + box.height / 2);
+        const reach = Math.round(platter.offsetWidth * 0.3);
         return { right: [x + reach, y], below: [x, y + reach], left: [x - reach, y], above: [x, y - reach] };
       });
   // The lean follows the pointer and moves where the middle shows, so the pointer comes to rest on a

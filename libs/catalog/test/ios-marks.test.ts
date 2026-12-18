@@ -27,7 +27,7 @@ describe("the music apps' marks for the iOS boppin app", () => {
     const imageSets = new Set(
       [...files.keys()].filter((path) => path !== "MusicApps/Contents.json").map((path) => path.split("/")[1]),
     );
-    expect([...imageSets].sort()).toEqual(CATALOG.map((musicApp) => `${musicApp.id}.imageset`).sort());
+    expect(imageSets).toEqual(new Set(CATALOG.map((musicApp) => `${musicApp.id}.imageset`)));
     expect(files.get("MusicApps/Contents.json")).toBe(`{
   "info" : {
     "author" : "xcode",

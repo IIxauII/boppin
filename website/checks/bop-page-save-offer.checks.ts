@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./pages";
+import { expect, test, type Site } from "./pages";
 
-async function answerChange(page: Page, site: typeof import("./render")): Promise<string[]> {
+async function answerChange(page: Page, site: Site): Promise<string[]> {
   const asked: string[] = [];
   await page.route("https://boppin.test/change*", async (route) => {
     asked.push(new URL(route.request().url()).search);

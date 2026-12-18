@@ -23,7 +23,7 @@ export function readPng(bytes: Uint8Array): Picture {
   const data: Uint8Array[] = [];
   for (let at = SIGNATURE.length; at < bytes.length;) {
     const length = view.getUint32(at);
-    const type = String.fromCharCode(...bytes.subarray(at + 4, at + 8));
+    const type = String.fromCodePoint(...bytes.subarray(at + 4, at + 8));
     const body = bytes.subarray(at + 8, at + 8 + length);
     if (type === "IHDR") {
       width = view.getUint32(at + 8);

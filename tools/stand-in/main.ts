@@ -19,7 +19,7 @@ const existing = async (kind: string) =>
     await Promise.all(
       libraries.map(async (entry) => {
         const folder = join(libs, entry.name, "answers", kind);
-        return (await readdir(folder).catch(() => undefined)) ? folder : undefined;
+        return (await readdir(folder).catch(() => null)) === null ? undefined : folder;
       }),
     )
   ).filter((folder) => folder !== undefined);

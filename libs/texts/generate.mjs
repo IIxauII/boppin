@@ -231,7 +231,7 @@ function problemsWith(key, entries) {
   // R.string.<name> is a Java field.
   if (entries[LANGUAGES[0]].builds.includes("android") && JAVA_KEYWORDS.has(key))
     problems.push("a word Java reserves, which can't name a string resource");
-  const builds = LANGUAGES.map((language) => [...entries[language].builds].sort().join());
+  const builds = LANGUAGES.map((language) => [...entries[language].builds].sort(byCodeUnit).join());
   if (new Set(builds).size > 1)
     problems.push(`${LANGUAGES.map((language) => `${language}.json`).join(" and ")} name other builds`);
   const refusalIn = LANGUAGES.filter((language) => entries[language].refusal === true);
@@ -388,7 +388,7 @@ function isEntry(entry) {
 }
 
 function valuesIn(text) {
-  return [...new Set([...text.matchAll(VALUE)].map((match) => match[1]))].sort();
+  return [...new Set([...text.matchAll(VALUE)].map((match) => match[1]))].sort(byCodeUnit);
 }
 
 function typeScript(texts) {
@@ -459,7 +459,13 @@ function xcodeJson(value, indent = "") {
 
 /** Foundation's sorted keys: case ignored and digits by number (`songs` before `songTitle`, `step2` before `step10`). */
 function byXcodeOrder(a, b) {
-  return a.localeCompare(b, "en", { numeric: true, sensitivity: "base" }) || (a < b ? -1 : a > b ? 1 : 0);
+  const order = a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+  return order === 0 ? byCodeUnit(a, b) : order;
+}
+
+/** The order `sort()` gives strings. */
+export function byCodeUnit(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
@@ -523,7 +529,7 @@ function expression(text) {
     .join(" + ");
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   const here = fileURLToPath(new URL(".", import.meta.url));
   const root = join(here, "../..");
   try {

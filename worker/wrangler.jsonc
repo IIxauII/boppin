@@ -55,7 +55,7 @@
   // and kept per Cloudflare location (see src/visitor-limit.ts). Links aren't limited.
   "ratelimits": [{ "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } }],
   // The Worker calls its own LookSteps entrypoint, so each lookup at a music app and the final
-  // store run as separate invocations, each with its own CPU budget (see src/index.ts).
+  // store run as separate invocations, each with its own CPU budget (see src/look-steps-entrypoint.ts).
   "services": [{ "binding": "STEPS", "service": "boppin", "entrypoint": "LookSteps" }],
   "observability": {
     "enabled": true,
