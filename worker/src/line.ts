@@ -238,7 +238,7 @@ export class Line extends DurableObject<Env> {
 
   /**
    * The gap counts from a turn's last request, not from when its call began: whatever a finder does before its first
-   * request would otherwise come off the next turn's gap (#160).
+   * request would otherwise come off the next turn's gap.
    */
   private stampedFetcher(
     gapMs: number,

@@ -25,7 +25,8 @@ export class LookSteps extends WorkerEntrypoint<Env> implements Steps, applePage
     return lookParts(this.env, base).inProcessSteps({ fetcher, apple: appleForInvocation, tidal });
   }
 
-  // Written out by hand: RPC exposes only methods declared on the class.
+  // Written out by hand, since RPC exposes only methods declared on the class, and without a check of the caller, since
+  // a named entrypoint can't be reached from the internet.
   expand(short: ShortRef) {
     return this.inProcess.expand(short);
   }

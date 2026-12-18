@@ -80,7 +80,7 @@ const deezerSearch: DirectIsrcSource = {
   },
 };
 
-/** Answers most of Deezer's misses without a wait in MusicBrainz's line (#78). */
+/** Answers most of Deezer's misses without a wait in MusicBrainz's line. */
 const tidalSearch: DirectIsrcSource = {
   name: "tidal",
   kind: "by-name",
@@ -93,7 +93,7 @@ const tidalSearch: DirectIsrcSource = {
   },
 };
 
-/** MusicBrainz allows one call a second per application, so this shares its finder's line. */
+/** MusicBrainz's limit is per application, so this shares its finder's line. */
 const musicBrainzSearch: QueuedIsrcSource = {
   name: "musicbrainz",
   kind: "by-name",

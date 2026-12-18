@@ -98,7 +98,8 @@ export class BopsObject extends DurableObject<Env> {
     if (this.rows.read() === null) return null;
     this.send({ type: "link", links: this.rows.addQueued(links, checkedAtMost) });
     const queued = this.rows.wanted(followers);
-    // Two lines can answer at the same moment, and between these awaits one answer's write would undo the other's.
+    // Two lines can answer at the same moment, and the second read before the write lets the other's call in, so one
+    // answer's write would undo the other's.
     await this.ctx.blockConcurrencyWhile(async () => {
       const wait = await this.ctx.storage.get<QueuedWait>(QUEUED_WAIT);
       if (wait === undefined) return;
@@ -142,7 +143,10 @@ export class BopsObject extends DurableObject<Env> {
     closeQuietly(socket, code === 1005 ? 1000 : code);
   }
 
-  /** A storage call holds the object's input gate, so two looks starting at the same moment can't both get the lock. */
+  /**
+   * The input gate lets no other call in between one read and a write right after it, so two looks can't both get the
+   * lock: another await between these two would let them.
+   */
   private async lock(look: LookLock): Promise<boolean> {
     if (lookRunning(await this.ctx.storage.getAlarm(), look.now)) return false;
     await this.ctx.storage.setAlarm(look.until);

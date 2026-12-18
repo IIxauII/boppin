@@ -41,8 +41,6 @@
   ],
   // A brake on scripts, not a quota: Cloudflare's counts are approximate and kept per location.
   "ratelimits": [{ "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } }],
-  // The Worker binds to itself so that each lookup at a music app and the final store is an invocation with a CPU
-  // budget of its own.
   "services": [{ "binding": "STEPS", "service": "boppin", "entrypoint": "LookSteps" }],
   "observability": {
     "enabled": true,

@@ -247,8 +247,8 @@ function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
 }
 
 /**
- * MusicBrainz seldom has an Amazon Music or SoundCloud link (#1), and nothing says how often it has the other two, so a
- * bop missing only these isn't queued for it.
+ * MusicBrainz seldom has an Amazon Music or SoundCloud link, and nothing says how often it has the other two, so a bop
+ * missing only these isn't queued for it.
  */
 const TAKEN_IN_PASSING: ReadonlySet<MusicAppId> = new Set(["amazon", "soundcloud", "bandcamp", "qqmusic"]);
 

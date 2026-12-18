@@ -45,7 +45,7 @@ type Failed = { readonly kind: "failed"; readonly error: Error };
 const JSON_LD = '<script type="application/ld+json">';
 /** The JSON-LD block ends 32 to 36 kB in. */
 const READ_LIMIT_BYTES = 64 * 1024;
-/** Unofficial, but Bandcamp has no lookup by ISRC and MusicBrainz holds no Bandcamp links. */
+/** Unofficial, but Bandcamp has no lookup by ISRC. */
 const SEARCH = "https://bandcamp.com/api/bcsearch_public_api/1/autocomplete_elastic";
 const SEARCH_LIMIT_BYTES = 256 * 1024;
 /** Bandcamp documents neither, so both are taken as a block. */

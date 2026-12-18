@@ -130,7 +130,6 @@ describe("re-checking an old bop", () => {
 describe("re-checking a title-only bop", () => {
   it("fills in the artist and matches of a title-only bop once Spotify's page is readable again", async () => {
     let clock = testStart();
-    // Stored by an older boppin, which made a bop from a title alone.
     const titleOnly: TrackMeta = {
       title: "Never Gonna Give You Up",
       artist: "",

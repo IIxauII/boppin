@@ -12,11 +12,7 @@ interface ReadUntil {
   readonly maxBytes: number;
 }
 
-export type Read =
-  | "json"
-  | ReadUntil
-  | { readonly maxBytes: number }
-  | "none";
+export type Read = "json" | ReadUntil | { readonly maxBytes: number } | "none";
 
 export interface AskOptions<R extends Read = Read> {
   readonly label: string;

@@ -94,7 +94,7 @@ export class TidalApi {
   }
 
   /**
-   * Every TIDAL call on this client ID shares one limit (#88): a burst of about 7, then about 2 a second, and a 429 with
+   * Every TIDAL call on this client ID shares one limit: a burst of about 7, then about 2 a second, and a 429 with
    * `Retry-After: 4` past that.
    */
   private async waitingOutOneRefusal<T>(send: () => Promise<Answer<T>>, patient: boolean): Promise<T> {

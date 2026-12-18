@@ -88,6 +88,7 @@ function counting(steps: Steps): { readonly steps: Steps; readonly calls: () => 
   };
 }
 
+/** A look that fails needn't release its lock, which runs out by itself. */
 async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): Promise<void> {
   const { recording } = bop;
   try {
@@ -95,7 +96,7 @@ async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): P
     let failed = false;
     const sourceLink = bop.links.find((link) => link.match === "source");
     const spotifyOn = options.sourceMusicApps.some((musicApp) => musicApp.id === "spotify");
-    // Spotify sometimes gives only a title the first time.
+    // An older boppin made a bop from a title alone, when Spotify gave no more.
     if (
       spotifyOn &&
       recording.artist.length === 0 &&
@@ -122,7 +123,6 @@ async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): P
         try {
           await options.steps.recordFound(recording.id, links);
         } catch (error) {
-          // Not fatal: `recordLook` stores the links again at the end.
           options.log({ event: "found_write_failed", id: recording.id, error: describe(error) });
         }
       },
@@ -132,7 +132,6 @@ async function lookFor(bop: Bop, options: LooksOptions, outcome: LookOutcome): P
     await options.steps.recordLook({ bop, source, links: found.links, details: found.details, failed });
     options.log({ event: outcome, id: recording.id, found: found.links.map((link) => link.musicApp), failed });
   } catch (error) {
-    // The look lock needs no release here: it runs out by itself.
     options.log({
       event: outcome === "looked" ? "look_failed" : "recheck_failed",
       id: recording.id,

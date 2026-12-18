@@ -40,7 +40,7 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
 
       async searchIsrc(details, secrets) {
         if (!canMatchFuzzily(details)) return null;
-        // In the order #88 measured: both of its Deezer misses were TIDAL's first hit.
+        // The title goes first, as measured: both songs Deezer's search missed were then TIDAL's first hit.
         const words = Array.from(`${titleForSearch(details.title)} ${details.artist}`.trim());
         // TIDAL refuses a longer query with a 400, and with the title first only a long artist list is cut.
         const query = encodeURIComponent(words.slice(0, MAX_QUERY_LENGTH).join(""));
@@ -71,7 +71,7 @@ function refuseTrack(error: unknown): never {
   throw error;
 }
 
-/** One ISRC is on the original and on every compilation that carries it: the original is by far the most popular (#88). */
+/** One ISRC is on the original and on every compilation that carries it: the original is by far the most popular. */
 function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   const data = field(body, "data");
   if (!Array.isArray(data)) throw new TypeError("TIDAL tracks answer has no data");
@@ -150,7 +150,7 @@ function durationMs(value: unknown): number | null {
   return ms !== null && ms > 0 ? ms : null;
 }
 
-/** By ISRC only, like the MusicBrainz finder, so whichever answers first gives an exact link (#78). */
+/** By ISRC only, like the MusicBrainz finder, so whichever answers first gives an exact link. */
 export const tidalFinder: Finder = {
   name: "tidal",
   musicApps: ["tidal"],

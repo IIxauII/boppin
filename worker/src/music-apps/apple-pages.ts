@@ -21,10 +21,6 @@ export function applePagesInProcess(fetcher: Fetcher): ApplePages {
   };
 }
 
-/**
- * Each read is an invocation of its own, to spare the lookup's CPU budget, so it must read in-process: over the binding
- * again would loop.
- */
 export interface ApplePageCalls {
   readonly appleSearchPage: (term: string, storefront: string) => Promise<Candidate[]>;
   readonly appleSongPage: (id: string, storefront: string) => Promise<Candidate | null>;

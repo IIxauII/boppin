@@ -127,7 +127,7 @@ function namesAlbum(details: TrackMeta): boolean {
 
 /**
  * Where a music app never gives a length, the album stands in for it, at the accepted risk of taking a live take or a
- * re-recording on the same album for the original (#103).
+ * re-recording on the same album for the original.
  */
 function lengthsOrAlbumsMatch(a: TrackMeta, b: TrackMeta): boolean {
   if (a.durationMs !== null && b.durationMs !== null) return durationsMatch(a.durationMs, b.durationMs);
