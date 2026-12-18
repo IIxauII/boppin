@@ -4,24 +4,9 @@ import { LONGEST_PASTE, notALink, Refusal, refused } from "@boppin/paste";
 import type { Looks, Opened, Pasted } from "../src/looks";
 import { pasteAndOpen, type BopParts, type PastedBop } from "../src/paste-and-open";
 import { keptContext } from "./helpers";
+import { SPOTIFY_LINK } from "./song-links";
 
-const ID = "Ab3dE9xZ";
 const HOST = "boppin.test";
-const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
-const BOP: Bop = {
-  recording: {
-    id: ID,
-    isrc: null,
-    title: "Never Gonna Give You Up",
-    artist: "Rick Astley",
-    album: null,
-    durationMs: null,
-    artworkUrl: null,
-    createdAt: 1,
-    checkedAt: 1,
-  },
-  links: [{ musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_LINK, match: "source" }],
-};
 
 const unasked = (): never => {
   throw new Error("not asked for in this test");
@@ -35,16 +20,7 @@ function setup(looks: Partial<Looks>, store = UNASKED_STORE) {
   return { bops: pasteAndOpen(parts, ctx), kept };
 }
 
-const pasted = (look: Promise<void> | null = null): Pasted => ({ bop: BOP, cached: false, upstreamCalls: 2, look });
-
-const request = (headers: Readonly<Record<string, string>> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
-
-function unrefused(answer: PastedBop | Readonly<Refusal>): PastedBop {
-  if (!("bop" in answer)) throw new Error(`refused as ${answer.code}`);
-  return answer;
-}
-
-describe("pasteAndOpen: a paste", () => {
+describe("pasteAndOpen: a paste it refuses", () => {
   it("refuses words with the endpoint's own refusal, asking for no paste", async () => {
     const { bops } = setup({});
     const words = refused("songSearchNeedsScript");
@@ -68,7 +44,33 @@ describe("pasteAndOpen: a paste", () => {
     expect(refusal).toBeInstanceOf(Refusal);
     expect(refusal).toMatchObject({ code: "lookFailed", tryAgain: true });
   });
+});
 
+const ID = "Ab3dE9xZ";
+
+const BOP: Bop = {
+  recording: {
+    id: ID,
+    isrc: null,
+    title: "Never Gonna Give You Up",
+    artist: "Rick Astley",
+    album: null,
+    durationMs: null,
+    artworkUrl: null,
+    createdAt: 1,
+    checkedAt: 1,
+  },
+  links: [{ musicApp: "spotify", trackId: "4uLU6hMCjMI75M1A2tKUQC", url: SPOTIFY_LINK, match: "source" }],
+};
+
+const pasted = (look: Promise<void> | null = null): Pasted => ({ bop: BOP, cached: false, upstreamCalls: 2, look });
+
+function unrefused(answer: PastedBop | Readonly<Refusal>): PastedBop {
+  if (!("bop" in answer)) throw new Error(`refused as ${answer.code}`);
+  return answer;
+}
+
+describe("pasteAndOpen: a paste", () => {
   it("keeps the paste running from its start, past a caller that gave up, and its look after it", async () => {
     const paste = Promise.withResolvers<Pasted>();
     const look = Promise.withResolvers<void>();
@@ -115,6 +117,8 @@ describe("pasteAndOpen: a paste", () => {
     expect(asked).toEqual([ID]);
   });
 });
+
+const request = (headers: Readonly<Record<string, string>> = {}) => new Request(`https://${HOST}/s/${ID}`, { headers });
 
 function opening(looking = false, look: Promise<void> | null = null) {
   const asked: Array<{ readonly id: string; readonly byPerson: boolean }> = [];

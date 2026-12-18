@@ -13,6 +13,7 @@ import searchPageHtml from "./fixtures/apple-search.html?raw";
 import songPageHtml from "./fixtures/apple-song.html?raw";
 import { itunesGate as newItunesGate } from "../src/music-apps/itunes";
 import { HEALTHY, recordedFetcher, testLooksFor, type Routes } from "./helpers";
+import { SPOTIFY_LINK } from "./song-links";
 
 const META: TrackMeta = {
   title: "Never Gonna Give You Up",
@@ -98,7 +99,6 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
   });
 });
 
-const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
 const PASTE_FAILED = "A music service didn&#39;t answer. Try again in a minute.";
 
 type Fetch = (request: Request) => Promise<Response>;

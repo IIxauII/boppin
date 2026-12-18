@@ -57,6 +57,27 @@ describe("lookups: every method returns data, never throws", () => {
     expect(logged[0]).toMatchObject({ event: "lookup_failed" });
   });
 
+  it("answers a source music app that is switched off with a failure, and asks nobody", async () => {
+    const { lookups: l, fake, logged } = lookups({});
+    const track: TrackRef = {
+      kind: "track",
+      musicApp: "tidal",
+      id: "1781883",
+      storefront: null,
+      canonical: "https://tidal.com/track/1781883",
+    };
+    expect(await l.source(track)).toEqual({
+      ok: false,
+      refused: null,
+      error: "unknown source music app: tidal",
+      calls: 0,
+    });
+    expect(fake.calls).toEqual([]);
+    expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source music app: tidal" }]);
+  });
+});
+
+describe("the requests a lookup counts", () => {
   it("returns the source with its link and the number of requests it took", async () => {
     const { lookups: l } = lookups({ "https://open.spotify.com/track/": { body: spotifyHtml } });
     const track = pastedSong("spotify", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=x");
@@ -91,24 +112,5 @@ describe("lookups: every method returns data, never throws", () => {
     });
     expect(asked).toEqual(["song de 1559523359"]);
     expect(fake.calls).toHaveLength(1);
-  });
-
-  it("answers a source music app that is switched off with a failure, and asks nobody", async () => {
-    const { lookups: l, fake, logged } = lookups({});
-    const track: TrackRef = {
-      kind: "track",
-      musicApp: "tidal",
-      id: "1781883",
-      storefront: null,
-      canonical: "https://tidal.com/track/1781883",
-    };
-    expect(await l.source(track)).toEqual({
-      ok: false,
-      refused: null,
-      error: "unknown source music app: tidal",
-      calls: 0,
-    });
-    expect(fake.calls).toEqual([]);
-    expect(logged).toEqual([{ event: "lookup_failed", error: "unknown source music app: tidal" }]);
   });
 });

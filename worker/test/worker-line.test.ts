@@ -11,6 +11,12 @@ import { resetBops, testBopStore } from "./bops";
 import { fakeQueuedFinder, fakeQueuedIsrcSource } from "./lines";
 import { musicBrainzSearches } from "./musicbrainz";
 
+beforeEach(resetBops);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 const RICK: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -27,7 +33,6 @@ const SPOTIFY: MusicAppLink = {
 };
 const DEEZER_TRACK = "https://api.deezer.com/track/3135556";
 const DEEZER_SUGGEST = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
-const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";
 
 /** The network as the Worker's fetcher reaches it: the runtime's `fetch`, which the line and the Worker share in this isolate. */
 function network(answer: (url: string) => Response) {
@@ -120,12 +125,9 @@ function workerLineAsksFirst(source: QueuedIsrcSource) {
   );
 }
 
-beforeEach(resetBops);
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+const NOT_DEEZER = "https://musicbrainz.org/ws/2/recording?query=isrc:GBARL0600786&fmt=json";
 
-describe("the Worker's line", () => {
+describe("the Deezer gate and the Worker's line", () => {
   it("closes the Deezer gate when Deezer refuses a queued finder's call with a 429", async () => {
     const asked = network(refusing(DEEZER_TRACK));
     await deezerGateOpen(asked);
@@ -169,7 +171,9 @@ describe("the Worker's line", () => {
     expect(answer).toEqual({ status: 429, retryAfter: "1", body: "slow down" });
     expect(await deezerGateClosed(asked)).toBe(false);
   });
+});
 
+describe("the Worker's line", () => {
   it("asks through the runtime's fetch, by the lists the Worker's env switches on", async () => {
     const asked = network(
       () => new Response('{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}'),

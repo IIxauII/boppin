@@ -77,7 +77,9 @@ describe("POST /api/v1/suggestions", () => {
     expect(new Set(answer.songs.map((song) => song.artist))).toEqual(new Set(["Vangelis"]));
     await expectSavedAnswer(`${SAVED}/vangelis-blade.json`, { request: REQUEST, response });
   });
+});
 
+describe("words POST /api/v1/suggestions finds no songs for", () => {
   it("answers words Deezer finds nothing for with no songs", async () => {
     const { suggestions } = setup({
       "https://api.deezer.com/search?q=zzqxv%20blorp&limit=5": { body: '{"data":[],"total":0}' },
@@ -90,6 +92,37 @@ describe("POST /api/v1/suggestions", () => {
     await expectSavedAnswer(`${SAVED}/none-found.json`, { request: REQUEST, response });
   });
 
+  it("refuses fewer than three letters, saying how many a song search needs, asking Deezer nothing", async () => {
+    const { suggestions, calls } = setup();
+
+    const response = await suggestions("  ab  ");
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.clone().json()).toEqual({
+      refusal: { code: "songSearchShort", values: { letters: "3" }, canRetry: false, pasteInstead: null },
+    });
+    expect(calls).toEqual([]);
+    await expectSavedAnswer(`${SAVED}/too-few-letters.json`, { request: REQUEST, response });
+  });
+
+  it("refuses an empty Paste box, and a body that isn't { text }, as too few letters", async () => {
+    const { suggestions, request } = setup();
+    const post = (body: string) =>
+      request("/api/v1/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+
+    for (const response of [
+      await suggestions(""),
+      await post("never gonna"),
+      await post('{"text":42}'),
+      await post("[]"),
+    ]) {
+      expect(await response.json()).toMatchObject({ refusal: { code: "songSearchShort" } });
+    }
+  });
+});
+
+describe("a link or an ISRC posted to /api/v1/suggestions", () => {
   it("answers a link with its kind and no songs, asking Deezer nothing, so the boppin app shows its Bop this link row", async () => {
     const { suggestions, calls } = setup();
 
@@ -126,36 +159,9 @@ describe("POST /api/v1/suggestions", () => {
     expect(calls).toEqual([]);
     await expectSavedAnswer(`${SAVED}/isrc.json`, { request: REQUEST, response });
   });
+});
 
-  it("refuses fewer than three letters, saying how many a song search needs, asking Deezer nothing", async () => {
-    const { suggestions, calls } = setup();
-
-    const response = await suggestions("  ab  ");
-
-    expect(response.status).toBe(400);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(await response.clone().json()).toEqual({
-      refusal: { code: "songSearchShort", values: { letters: "3" }, canRetry: false, pasteInstead: null },
-    });
-    expect(calls).toEqual([]);
-    await expectSavedAnswer(`${SAVED}/too-few-letters.json`, { request: REQUEST, response });
-  });
-
-  it("refuses an empty Paste box, and a body that isn't { text }, as too few letters", async () => {
-    const { suggestions, request } = setup();
-    const post = (body: string) =>
-      request("/api/v1/suggestions", { method: "POST", headers: { "Content-Type": "application/json" }, body });
-
-    for (const response of [
-      await suggestions(""),
-      await post("never gonna"),
-      await post('{"text":42}'),
-      await post("[]"),
-    ]) {
-      expect(await response.json()).toMatchObject({ refusal: { code: "songSearchShort" } });
-    }
-  });
-
+describe("POST /api/v1/suggestions while the Song search is down", () => {
   it("refuses while the Song search is down, saying trying again can help", async () => {
     const { suggestions } = setup({
       [BLINDING_LIG]: () => {
@@ -186,7 +192,9 @@ describe("POST /api/v1/suggestions", () => {
     expect(await during.json()).toMatchObject({ refusal: { code: "songSearchDown", canRetry: true } });
     expect(calls).toEqual([BLINDING_LIG]);
   });
+});
 
+describe("the limit POST /api/v1/suggestions shares with the browser", () => {
   it("refuses the 61st suggestion call in a minute, counting the browser's and the boppin app's together, asking Deezer nothing", async () => {
     const { suggestions, request, calls } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
     const visitor = crypto.randomUUID();
@@ -210,7 +218,9 @@ describe("POST /api/v1/suggestions", () => {
     expect((await suggestions("blinding lig")).status).toBe(200);
     await expectSavedAnswer(`${SAVED}/visitor-limit.json`, { request: REQUEST, response });
   });
+});
 
+describe("the typed words in the logs", () => {
   it("never logs the typed words: not when songs are found, not in Deezer's error, not from a body that isn't JSON", async () => {
     const consoleLines: (readonly unknown[])[] = [];
     for (const method of ["log", "info", "warn", "error", "debug"] as const)

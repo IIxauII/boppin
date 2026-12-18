@@ -1,5 +1,3 @@
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
-import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { looksEnded, resetBops } from "./bops";
 import blindingLig from "./fixtures/deezer-suggest-blinding-lig.json";
@@ -7,77 +5,12 @@ import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import deezerBlindingLightsJson from "./fixtures/deezer-track-blinding-lights.json?raw";
 import hallelujahJeffBuckley from "./fixtures/deezer-songs-hallelujah-jeff-buckley.json";
 import neverGonna from "./fixtures/deezer-songs-never-gonna-give-you-up.json";
-import { HEALTHY, recordedFetcher, testRouter, type Routes } from "./helpers";
-
-const ORIGIN = "https://boppin.test";
-const BLINDING_LIG = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
-const BLINDING_LIGHTS = "https://api.deezer.com/search?q=blinding%20lights&limit=5";
-const HALLELUJAH_JEFF_BUCKLEY = "https://api.deezer.com/search?q=hallelujah%20jeff%20buckley&limit=5";
-const NEVER_GONNA = "https://api.deezer.com/search?q=never%20gonna%20give%20you%20up&limit=5";
-
-interface Row {
-  readonly link: string;
-  readonly title: string;
-  readonly artist: string;
-  readonly album: string | null;
-  readonly cover: string | null;
-}
-
-function setup(routes: Routes, options: { readonly now?: () => number } = {}) {
-  const fake = recordedFetcher(routes);
-  const logged: Array<Record<string, unknown>> = [];
-  const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry), now: options.now });
-  const contexts: ExecutionContext[] = [];
-  const request = (path: string, init: RequestInit = {}) => {
-    const ctx = createExecutionContext();
-    contexts.push(ctx);
-    return router.fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
-  };
-  const post = (path: string, body: Readonly<Record<string, string>>, init: RequestInit = {}) =>
-    request(path, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(body).toString(),
-      ...init,
-    });
-  const suggest = (words: string, init: RequestInit = {}) => post("/api/suggest", { q: words }, init);
-  const settled = () => Promise.all(contexts.map((ctx) => waitOnExecutionContext(ctx)));
-  return {
-    suggest,
-    submit: (text: string) => post("/api/paste", { url: text }),
-    request,
-    settled,
-    calls: fake.calls,
-    logged,
-  };
-}
+import { HEALTHY } from "./helpers";
+import { BLINDING_LIG, setup, rows } from "./suggestion-rows";
 
 beforeEach(async () => {
   await resetBops();
 });
-
-/** The local limiter keeps its counts for the whole run, so each test is a visitor of its own. */
-function fromNewVisitor(): RequestInit {
-  return { headers: { "Content-Type": "application/x-www-form-urlencoded", "CF-Connecting-IP": crypto.randomUUID() } };
-}
-
-/** The suggestion rows in an answer, in order: each one's link and what it shows. */
-function rows(fragment: string): Row[] {
-  return [
-    ...fragment.matchAll(
-      /<li class="song" role="option" id="suggest-\d+" aria-selected="false" data-link="([^"]+)">([\s\S]*?)<\/li>/gu,
-    ),
-  ].map((match) => {
-    const inner = match[2]!;
-    return {
-      link: match[1]!,
-      title: /<span class="song-title">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
-      artist: /<span class="song-artist">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
-      album: /<span class="song-album">([^<]*)<\/span>/u.exec(inner)?.[1] ?? null,
-      cover: /<img [^>]*src="([^"]+)"/u.exec(inner)?.[1] ?? null,
-    };
-  });
-}
 
 describe("suggestions as you type", () => {
   it("asks Deezer's search for five songs and answers with their rows, The Weeknd's first", async () => {
@@ -115,7 +48,9 @@ describe("suggestions as you type", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("");
   });
+});
 
+describe("typed text that is no song search", () => {
   it("asks Deezer nothing for fewer than three characters, or for a link", async () => {
     const { suggest, calls } = setup({});
 
@@ -145,7 +80,9 @@ describe("suggestions as you type", () => {
       expect((await suggest(typed)).headers.get("X-Boppin-Paste"), typed).toBeNull();
     }
   });
+});
 
+describe("typed text a paste would be refused for", () => {
   it("answers no rows and asks Deezer nothing for text a paste would be refused for", async () => {
     const { suggest, calls } = setup({});
     const texts = {
@@ -167,7 +104,20 @@ describe("suggestions as you type", () => {
     }
     expect(calls).toEqual([]);
   });
+});
 
+describe("the requests the suggestions take", () => {
+  it("takes only a form post", async () => {
+    const { suggest } = setup({});
+
+    expect((await suggest("blinding lig", { method: "GET", body: null })).status).toBe(405);
+    expect((await suggest("blinding lig", { headers: { "Content-Type": "application/json" } })).status).toBe(400);
+  });
+});
+
+const HALLELUJAH_JEFF_BUCKLEY = "https://api.deezer.com/search?q=hallelujah%20jeff%20buckley&limit=5";
+
+describe("the rows of suggestions", () => {
   it("leaves out a hit without an ISRC and a second hit with the same ISRC", async () => {
     const body: { data: Array<{ isrc?: string }> } = structuredClone(blindingLig);
     delete body.data[1]!.isrc;
@@ -177,99 +127,6 @@ describe("suggestions as you type", () => {
     const shown = rows(await (await suggest("blinding lig")).text());
 
     expect(shown.map((row) => row.artist)).toEqual(["The Weeknd", "Tebey", "Loi"]);
-  });
-
-  it("logs only how many characters were typed and how many hits came back, never the words", async () => {
-    const { suggest, logged } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
-
-    await suggest("blinding lig");
-
-    expect(logged).toEqual([{ event: "song_suggest", chars: 12, hits: 5 }]);
-  });
-
-  it("answers 503 when Deezer fails, and logs Deezer's error without the words", async () => {
-    const { suggest, logged } = setup({
-      [BLINDING_LIG]: () => {
-        throw new Error(`fetch to ${BLINDING_LIG} failed for "blinding lig"`);
-      },
-    });
-
-    const response = await suggest("blinding lig");
-
-    expect(response.status).toBe(503);
-    expect(rows(await response.text())).toEqual([]);
-    expect(JSON.stringify(logged)).not.toMatch(/blinding/iu);
-    expect(logged).toEqual([
-      {
-        event: "song_suggest_failed",
-        chars: 12,
-        error: 'fetch to https://api.deezer.com/search?q=<words>&limit=5 failed for "<words>"',
-      },
-    ]);
-  });
-
-  it("answers 429 past 60 suggestion calls a minute from one visitor, asking Deezer nothing", async () => {
-    const { suggest, calls } = setup({ [BLINDING_LIG]: { body: blindingLigJson } });
-    const visitor = fromNewVisitor();
-    for (let i = 0; i < 60; i++) expect(rows(await (await suggest("blinding lig", visitor)).text())).toHaveLength(5);
-
-    const refused = await suggest("blinding lig", visitor);
-
-    expect(refused.status).toBe(429);
-    expect(refused.headers.get("Cache-Control")).toBe("no-store");
-    expect(rows(await refused.text())).toEqual([]);
-    expect(calls).toHaveLength(60);
-    expect(rows(await (await suggest("blinding lig", fromNewVisitor())).text())).toHaveLength(5);
-  });
-
-  it("answers 503 and asks Deezer nothing after a Deezer 429 until its Retry-After is over", async () => {
-    let now = 1_000_000;
-    const { suggest, calls } = setup(
-      {
-        [BLINDING_LIG]: { body: blindingLigJson },
-        [BLINDING_LIGHTS]: { status: 429, headers: { "Retry-After": "30" } },
-      },
-      { now: () => now },
-    );
-    const refusedByDeezer = await suggest("blinding lights");
-
-    now += 29_000;
-    const during = await suggest("blinding lig");
-    now += 2_000;
-    const after = await suggest("blinding lig");
-
-    expect(refusedByDeezer.status).toBe(503);
-    expect(during.status).toBe(503);
-    expect(during.headers.get("Cache-Control")).toBe("no-store");
-    expect(rows(await during.text())).toEqual([]);
-    expect(after.status).toBe(200);
-    expect(rows(await after.text())).toHaveLength(5);
-    expect(calls).toEqual([BLINDING_LIGHTS, BLINDING_LIG]);
-  });
-
-  it("doesn't count a call Deezer's throttling turned away against the visitor's limit", async () => {
-    let now = 1_000_000;
-    const { suggest } = setup(
-      {
-        [BLINDING_LIG]: { body: blindingLigJson },
-        [BLINDING_LIGHTS]: { status: 429, headers: { "Retry-After": "30" } },
-      },
-      { now: () => now },
-    );
-    await suggest("blinding lights");
-    const visitor = fromNewVisitor();
-    for (let i = 0; i < 60; i++) await suggest("blinding lig", visitor);
-
-    now += 31_000;
-
-    expect(rows(await (await suggest("blinding lig", visitor)).text())).toHaveLength(5);
-  });
-
-  it("takes only a form post", async () => {
-    const { suggest } = setup({});
-
-    expect((await suggest("blinding lig", { method: "GET", body: null })).status).toBe(405);
-    expect((await suggest("blinding lig", { headers: { "Content-Type": "application/json" } })).status).toBe(400);
   });
 
   it("shows the album on two rows with the same title and artist, and on no other row", async () => {
@@ -286,6 +143,8 @@ describe("suggestions as you type", () => {
     ]);
   });
 });
+
+const NEVER_GONNA = "https://api.deezer.com/search?q=never%20gonna%20give%20you%20up&limit=5";
 
 describe("a picked Suggestion", () => {
   it("makes its song's bop through the paste path", async () => {

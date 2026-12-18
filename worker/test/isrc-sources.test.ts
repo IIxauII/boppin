@@ -5,9 +5,11 @@ import { itunesGate } from "../src/music-apps/itunes";
 import type { SecretValues } from "../src/secrets";
 import type { TrackMeta } from "../src/types";
 import { resetBops } from "./bops";
-import { HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
+import { failureOf, HEALTHY, recordedFetcher, testLooksFor } from "./helpers";
+import { SPOTIFY_LINK } from "./song-links";
 
-const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+beforeEach(resetBops);
+
 const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
 
@@ -58,18 +60,7 @@ function setup(isrcSources: readonly IsrcSource[], secrets: SecretValues = {}, i
   return { store, paste: (input: string) => looks.paste(input, "boppin.test") };
 }
 
-async function failureOf(pending: Promise<unknown>): Promise<unknown> {
-  try {
-    await pending;
-  } catch (error) {
-    return error;
-  }
-  throw new Error("expected the paste to fail");
-}
-
 const COULD_NOT_FIND = { code: "songNotFound", values: {} };
-
-beforeEach(resetBops);
 
 describe("the ISRC sources a paste without an ISRC asks", () => {
   it("stop at the first that gives an ISRC: the bop shows it, and no later source is asked", async () => {
@@ -112,7 +103,9 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     expect(asked).toEqual([]);
     expect((await setup([keyed], { KEYED_TOKEN: "t" }).paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600001");
   });
+});
 
+describe("the ISRC sources when none gives an ISRC", () => {
   it("end as a miss once the wait has gone by, 3 s on boppin.de, asking no later source", async () => {
     // boppin.de's own wait is read off what a source is told, not waited out.
     let until = 0;
@@ -151,7 +144,9 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(asked).toEqual(["deezer", "misses"]);
   });
+});
 
+describe("the ISRC sources when two bops hold the ISRCs they give", () => {
   it("lead a paste whose ISRCs two bops hold to the first in source order", async () => {
     const { fakeSource } = fakeSources();
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") })]);

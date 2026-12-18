@@ -110,11 +110,6 @@
       // A test says with `!` what it has just set up: a value missing after all fails it there.
       "files": ["**/test/**", "website/checks/**"],
       "rules": { "typescript/no-non-null-assertion": "off" }
-    },
-    {
-      // Still to do, #465: the Worker's tests whose long functions and files are still to be split.
-      "files": ["worker/test/*.ts"],
-      "rules": { "eslint/max-lines": "off", "eslint/max-lines-per-function": "off" }
     }
   ],
   "ignorePatterns": [

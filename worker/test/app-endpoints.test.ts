@@ -10,11 +10,11 @@ import { listenTo, resetBops, storedTables } from "./bops";
 import { linesDrained } from "./lines";
 import { musicBrainzHeld } from "./musicbrainz";
 import musicBrainzJson from "./fixtures/musicbrainz-isrc.json?raw";
-
-const ORIGIN = "https://boppin.test";
-const SPOTIFY_LINK = "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC";
+import { SPOTIFY_LINK } from "./song-links";
 
 beforeEach(resetBops);
+
+const ORIGIN = "https://boppin.test";
 
 async function request(
   path: string,
@@ -61,6 +61,17 @@ describe("GET /api/v1/music-apps", () => {
     });
   });
 
+  it("takes only GET and HEAD, refusing anything else as an address no endpoint answers", async () => {
+    const response = await request("/api/v1/music-apps", { method: "POST" });
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    expect(await response.json()).toEqual({
+      refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null },
+    });
+  });
+});
+
+describe("GET /api/v1/music-apps from France", () => {
   it("answers France's order, Deezer second", async () => {
     const response = await request("/api/v1/music-apps", { country: "FR" });
     const answer = await response.clone().json<MusicAppsAnswer>();
@@ -81,15 +92,6 @@ describe("GET /api/v1/music-apps", () => {
       request: "GET /api/v1/music-apps",
       country: "FR",
       response,
-    });
-  });
-
-  it("takes only GET and HEAD, refusing anything else as an address no endpoint answers", async () => {
-    const response = await request("/api/v1/music-apps", { method: "POST" });
-    expect(response.status).toBe(405);
-    expect(response.headers.get("Allow")).toBe("GET, HEAD");
-    expect(await response.json()).toEqual({
-      refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null },
     });
   });
 });
@@ -229,7 +231,9 @@ describe("GET /api/v1/bops/<id>/live", () => {
       });
     }
   });
+});
 
+describe("a look both the boppin app and the bop page listen to", () => {
   it("leaves boppin.de's bop page listening to the same look its own messages, naming the music app as musicApp", async () => {
     const musicBrainz = musicBrainzHeld({ GBARL0600786: { body: musicBrainzJson } });
     const id = await paste(SPOTIFY_LINK);
@@ -253,7 +257,9 @@ describe("GET /api/v1/bops/<id>/live", () => {
       { type: "done" },
     ]);
   });
+});
 
+describe("a socket GET /api/v1/bops/<id>/live refuses", () => {
   it("refuses a request that isn't a socket's, and any method but GET, as noSuchEndpoint", async () => {
     const id = await paste(SPOTIFY_LINK);
     const plain = await request(`/api/v1/bops/${id}/live`);

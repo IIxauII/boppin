@@ -17,28 +17,27 @@ import { musicBrainzAnswers, musicBrainzSearches, relation } from "./musicbrainz
 import { switchOnYouTube, youTubeAnswers, youTubeCalls } from "./youtube";
 
 let T0 = testStart();
-const RICK: TrackMeta = {
-  title: "Never Gonna Give You Up",
-  artist: "Rick Astley",
-  album: null,
-  durationMs: 213_573,
-  artworkUrl: null,
-  isrc: "GBARL0600786",
-};
-const SPOTIFY: MusicAppLink = {
-  musicApp: "spotify",
-  trackId: "4uLU6hMCjMI75M1A2tKUQC",
-  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
-  match: "source",
-};
-const names = (list: readonly { readonly name: string }[]) => list.map((entry) => entry.name);
-const now = () => T0;
-const log = () => {};
 
 beforeEach(async () => {
   await resetBops();
   T0 = testStart();
 });
+
+const names = (list: readonly { readonly name: string }[]) => list.map((entry) => entry.name);
+const now = () => T0;
+const log = () => {};
+
+const secretsGiven: unknown[] = [];
+const keyed: Finder = {
+  name: "keyed",
+  musicApps: ["amazon"],
+  secrets: ["TEST_SECRET"],
+  canRun: () => true,
+  find: (_, tools) => {
+    secretsGiven.push(tools.secrets);
+    return Promise.resolve({ links: [], details: {} });
+  },
+};
 
 describe("a look's parts", () => {
   it("switches a finder, an ISRC source and a source music app on by the same record", () => {
@@ -54,25 +53,30 @@ describe("a look's parts", () => {
     expect(on.secretsFor(on.finders[2]!)).toEqual({ TIDAL_CLIENT_ID: "id", TIDAL_CLIENT_SECRET: "secret" });
   });
 
-  const secretsGiven: unknown[] = [];
-  const keyed: Finder = {
-    name: "keyed",
-    musicApps: ["amazon"],
-    secrets: ["TEST_SECRET"],
-    canRun: () => true,
-    find: (_, tools) => {
-      secretsGiven.push(tools.secrets);
-      return Promise.resolve({ links: [], details: {} });
-    },
-  };
-
   it("reads secrets from the Worker's env unless it is given a record", () => {
     const parts = lookParts(env, { now, log, allFinders: [keyed] });
     expect(names(parts.finders)).toEqual(["keyed"]);
     expect(parts.secretsFor(keyed)).toEqual({ TEST_SECRET: "test-secret-value" });
     expect(names(lookParts(env, { now, log, allFinders: [keyed], secrets: {} }).finders)).toEqual([]);
   });
+});
 
+const RICK: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
+const SPOTIFY: MusicAppLink = {
+  musicApp: "spotify",
+  trackId: "4uLU6hMCjMI75M1A2tKUQC",
+  url: "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC",
+  match: "source",
+};
+
+describe("the steps a look's parts run right here", () => {
   it("gives the steps run right here the list its store has, and the store the request reads", async () => {
     const fake = recordedFetcher({});
     const through = () => ({
