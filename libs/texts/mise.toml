@@ -9,7 +9,7 @@ description = "Run tsc"
 run = "pnpm run typecheck"
 
 [tasks.lint]
-description = "Run oxlint over the script and its test, not the written texts, by the root .oxlintrc.jsonc"
+description = "Run oxlint over the script and its tests, not the written texts, by the root .oxlintrc.jsonc"
 run = "pnpm run lint"
 
 [tasks.test]
