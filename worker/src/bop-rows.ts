@@ -89,7 +89,6 @@ export class BopRows {
     return this.ctx.storage.transactionSync(() => this.addLinks(links));
   }
 
-  /** What a look ended with. */
   finish(details: LookedDetails, links: readonly MusicAppLink[]): LiveLink[] {
     return this.ctx.storage.transactionSync(() => {
       this.ctx.storage.sql.exec(

@@ -46,7 +46,6 @@ export function appleAccess(deps: AppleAccessDeps): AppleAccess {
   };
 }
 
-/** The ways one look reaches Apple Music. */
 interface Reach {
   readonly fetcher: Fetcher;
   readonly viaItunes: ViaItunes;

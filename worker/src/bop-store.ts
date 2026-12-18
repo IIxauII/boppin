@@ -3,7 +3,7 @@ import type { MusicAppId } from "@boppin/catalog";
 import { coveredMusicApps, queuedFinders, type AnyFinder, type FoundDetails } from "./real-links";
 import { bopIndex, type BopIndex } from "./bop-index";
 import { lookRunning, type BopsObject, type LookLock } from "./bop-object";
-import { bopQueue, type BopQueue } from "./bop-queue";
+import { createBopLines, type BopLines } from "./bop-lines";
 import {
   bopDetails,
   checkedAt,
@@ -120,11 +120,10 @@ function lookLock(now: number): LookLock {
   return { now, until: now + LOOK_LOCK_MS };
 }
 
-/** What the store's operations work on. */
 interface StoreParts {
   readonly object: (id: string) => DurableObjectStub<BopsObject>;
   readonly index: BopIndex;
-  readonly queue: BopQueue;
+  readonly bopLines: BopLines;
   /** The music apps some finder covers. */
   readonly covered: ReadonlySet<MusicAppId>;
   readonly now: () => number;
@@ -134,8 +133,8 @@ export function bopStore({ db, bops, lines, finders, now, log }: BopStoreDeps): 
   const index = bopIndex(db, log);
   const object = (id: string) => bops.getByName(id);
   const covered = coveredMusicApps(finders);
-  const queue = bopQueue({ object, index, lines, finders: queuedFinders(finders), now, log });
-  const parts: StoreParts = { object, index, queue, covered, now };
+  const bopLines = createBopLines({ object, index, lines, finders: queuedFinders(finders), now, log });
+  const parts: StoreParts = { object, index, bopLines, covered, now };
 
   return {
     find: (way, pastedLinks = []) => find(parts, way, pastedLinks),
@@ -170,8 +169,8 @@ export function bopStore({ db, bops, lines, finders, now, log }: BopStoreDeps): 
     },
 
     recordLook: (look) => recordLook(parts, look),
-    queuedAsk: queue.ask,
-    recordQueued: queue.record,
+    queuedAsk: bopLines.ask,
+    recordQueued: bopLines.record,
   };
 }
 
@@ -217,13 +216,13 @@ async function recordPaste({ object, index, covered, now }: StoreParts, look: Pa
   return { bop: withSearchLinks(bop.recording, bop.links), joined, startedLook: started };
 }
 
-async function recordLook({ object, index, queue, now }: StoreParts, look: LookResult): Promise<Bop | null> {
+async function recordLook({ object, index, bopLines, now }: StoreParts, look: LookResult): Promise<Bop | null> {
   const { recording } = look.bop;
   const ask = recheckAsk(look.bop, look.source);
   const found = bopDetails(ask.details, look.details);
   const details = { ...found, isrc: recording.isrc ?? (await freeIsrc(index, found.isrc, recording.id)) };
   const links = [...realLinksByMusicApp(look.links).values()];
-  const first = queue.first(details);
+  const first = bopLines.first(details);
   const endedAt = now();
   const finished = await object(recording.id).finishLook(
     { ...details, checkedAt: checkedAt(look.failed, endedAt) },
@@ -232,7 +231,7 @@ async function recordLook({ object, index, queue, now }: StoreParts, look: LookR
   );
   if (finished === null) return null;
   await index.add(recording.id, finished.bop.links, []);
-  await queue.enqueue(recording.id, finished.bop.recording, finished.queued);
+  await bopLines.enqueue(recording.id, finished.bop.recording, finished.queued);
   return withSearchLinks(finished.bop.recording, finished.bop.links);
 }
 

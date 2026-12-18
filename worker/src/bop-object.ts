@@ -46,7 +46,8 @@ export function lookRunning(lookUntil: number | null, now: number): boolean {
 
 /**
  * The one home of one bop, named by its share ID. The bop rules live in the bop store
- * (`src/bop-store.ts`); this object only keeps the rows (`src/bop-rows.ts`), each write in one transaction.
+ * (`src/bop-store.ts`) and `src/bop-rules.ts`; this object only keeps the rows (`src/bop-rows.ts`),
+ * each write in one transaction.
  *
  * A look's lock is the object's alarm, set to when the lock frees itself. Each storage call holds
  * the object's input gate, so two pastes of one song make one bop, in either order, and twenty

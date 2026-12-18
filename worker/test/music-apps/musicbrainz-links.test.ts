@@ -5,10 +5,10 @@ import type { MusicAppLink } from "@boppin/bop";
 import isrcJson from "../fixtures/musicbrainz-isrc.json?raw";
 import type { Recorded } from "../helpers";
 import { relation } from "../musicbrainz";
-import { ISRC, ask } from "./musicbrainz";
+import { ISRC, askAnswering } from "./musicbrainz";
 
 async function recordingsOf(recorded: Recorded): Promise<readonly MusicBrainzRecording[]> {
-  const { answer } = await ask(recorded);
+  const { answer } = await askAnswering(recorded);
   if (answer.kind !== "answered") throw answer.error;
   return answer.recordings;
 }

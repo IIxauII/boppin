@@ -100,7 +100,7 @@ async function findLinks(options: LocalLookupOptions, name: string, details: Tra
     });
     return { ...found, failed: false, calls: counter.calls() };
   } catch (error) {
-    const failed = isFailure(error, { finder: name }, finder, options.log);
+    const failed = loggedAsFailure(error, { finder: name }, finder, options.log);
     return { ...foundNothing(failed), calls: counter.calls() };
   }
 }
@@ -126,7 +126,7 @@ async function findIsrcs(options: LocalLookupOptions, name: string, ask: IsrcAsk
     });
     return { ...found, failed: false, calls: counter.calls() };
   } catch (error) {
-    const failed = isFailure(error, { source: name }, source, options.log);
+    const failed = loggedAsFailure(error, { source: name }, source, options.log);
     return { isrcs: [], links: [], details: {}, failed, calls: counter.calls() };
   }
 }
@@ -137,7 +137,7 @@ async function findIsrcs(options: LocalLookupOptions, name: string, ask: IsrcAsk
  * bop: asking again changes nothing until the key does, and a busy music app answers again by the
  * next re-check. For an ISRC source, a failure would tell the person a music service isn't answering.
  */
-function isFailure(
+function loggedAsFailure(
   error: unknown,
   asked: { readonly finder: string } | { readonly source: string },
   entry: NeedsSecrets | undefined,

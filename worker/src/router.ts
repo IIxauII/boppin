@@ -97,7 +97,6 @@ async function readField(request: Request, name: string): Promise<string | typeo
   return text === null ? TOO_LONG : (new URLSearchParams(text).get(name) ?? "");
 }
 
-/** A request and what answers it. */
 interface Call {
   readonly request: Request;
   readonly env: Env;
@@ -217,7 +216,8 @@ function handleBoppinApp({ request, env, ctx, url, options }: Call): Promise<Res
 function readPage(call: Call): Response | Promise<Response> {
   const { request, env, url, options } = call;
   const { pathname } = url;
-  const { sourceMusicApps } = options.looksFor(env);
+  const parts = options.looksFor(env);
+  const { sourceMusicApps } = parts;
   if (pathname === "/") return landingRoute(request, url, sourceMusicApps);
   if (pathname === "/change") return changeDecision(request, url);
   if (pathname === "/settings") return settingsPage(request);
@@ -226,17 +226,17 @@ function readPage(call: Call): Response | Promise<Response> {
   if (pathname === "/robots.txt") return robotsTxt(url.origin);
   if (pathname === "/sitemap.xml") return sitemapXml(url.origin);
   const [, id, endpoint] = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname) ?? [];
-  if (id !== undefined) return readBopPage(call, id, endpoint);
+  if (id !== undefined) return readBopPage(call, parts, id, endpoint);
   return messagePage(languageOf(request), PAGE_MISSING, 404);
 }
 
 /** The bop page, or what its script asks one of the page's endpoints for. */
 async function readBopPage(
-  { request, env, ctx, url, options }: Call,
+  { request, ctx, url }: Call,
+  parts: ReturnType<RouterOptions["looksFor"]>,
   id: string,
   endpoint: string | undefined,
 ): Promise<Response> {
-  const parts = options.looksFor(env);
   const { store } = parts;
   if (endpoint === "live") return liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
   if (endpoint === "links") return linksRoute(id, (bopId) => store.find({ id: bopId }));

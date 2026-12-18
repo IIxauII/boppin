@@ -49,7 +49,7 @@ function notingSent(routes: Routes): { readonly fetcher: Fetcher; readonly sent:
   return { fetcher, sent };
 }
 
-export function setup(
+export function tidalLookups(
   routes: Routes,
   options: {
     readonly now?: () => number;

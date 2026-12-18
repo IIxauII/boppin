@@ -106,7 +106,7 @@ describe("Deezer look: a pasted ISRC (recorded responses)", () => {
   });
 });
 
-describe("Deezer look: a pasted ISRC that finds no song", () => {
+describe("Deezer look: a pasted ISRC without a song Deezer can name", () => {
   it("says it couldn't find a song for an ISRC Deezer doesn't have", async () => {
     const { look } = deezer({ "https://api.deezer.com/track/isrc:": { body: notFoundJson } });
     const miss = look.isrc("XX0000000000");

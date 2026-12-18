@@ -4,7 +4,7 @@ import tracksJson from "../fixtures/tidal-tracks-isrc.json?raw";
 import track from "../fixtures/tidal-track.json";
 import trackJson from "../fixtures/tidal-track.json?raw";
 import type { Recorded } from "../helpers";
-import { TOKEN_URL, setup, tokens, tokenCalls, THROTTLED } from "./tidal";
+import { TOKEN_URL, tidalLookups, tokens, tokenCalls, THROTTLED } from "./tidal";
 
 const withTrack = (change: (document: TrackDocument) => TrackDocument): Recorded => ({
   body: JSON.stringify(change(track)),
@@ -29,7 +29,7 @@ interface TrackDocument {
 
 describe("a pasted TIDAL track", () => {
   it("is read in one call, with its artists, as details to find the song by and not to keep", async () => {
-    const { sent, read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: { body: trackJson } });
+    const { sent, read } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: { body: trackJson } });
     expect(await read()).toEqual({
       ok: true,
       meta: {
@@ -67,7 +67,7 @@ describe("a pasted TIDAL track", () => {
       },
       included: [...included, { id: "2", type: "artists", attributes: { name: "Kimbra" } }],
     }));
-    const { read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
+    const { read } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
     expect(await read()).toMatchObject({
       ok: true,
       meta: { title: "Never Gonna Give You Up (Remastered)", artist: "Kimbra, Rick Astley", durationMs: 3_723_000 },
@@ -77,7 +77,7 @@ describe("a pasted TIDAL track", () => {
 
 describe("a pasted TIDAL track: the calls, and how they fail", () => {
   it("shares the finder's token", async () => {
-    const { sent, find, read } = setup({
+    const { sent, find, read } = tidalLookups({
       [TOKEN_URL]: tokens("first"),
       "https://openapi.tidal.com/v2/tracks?": { body: tracksJson },
       [TRACK_URL]: { body: trackJson },
@@ -94,7 +94,7 @@ describe("a pasted TIDAL track: the calls, and how they fail", () => {
   ])(
     "fails the paste with a message for the person when %s",
     async (_, answer: Recorded, failure: Readonly<Record<string, unknown>>) => {
-      const { read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
+      const { read } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
       expect(await read()).toMatchObject({ ok: false, refused: failure });
     },
   );
@@ -106,7 +106,7 @@ describe("a pasted TIDAL track: the calls, and how they fail", () => {
       withTrack(({ data, ...rest }) => ({ ...rest, data: { ...data, attributes: { ...data.attributes, title: "" } } })),
     ],
   ])("takes %s as TIDAL failing, not as a message for the person", async (_, answer) => {
-    const { logged, read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
+    const { logged, read } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
     expect(await read()).toMatchObject({ ok: false, refused: null });
     expect(logged).toContainEqual({ event: "lookup_failed", error: "TIDAL's answer for track 1781883 changed shape" });
   });

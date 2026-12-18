@@ -6,7 +6,7 @@ import searchAdele from "../fixtures/tidal-search-adele.json";
 import searchAdeleJson from "../fixtures/tidal-search-adele.json?raw";
 import searchGotyeJson from "../fixtures/tidal-search-gotye.json?raw";
 import { tidalSearchKeeping } from "../helpers";
-import { TOKEN_URL, TRACKS_URL, setup, tokens, tokenCalls, THROTTLED } from "./tidal";
+import { TOKEN_URL, TRACKS_URL, tidalLookups, tokens, tokenCalls, THROTTLED } from "./tidal";
 
 const SEARCH_URL = "https://openapi.tidal.com/v2/searchResults";
 
@@ -30,7 +30,10 @@ const GOTYE: TrackMeta = {
 
 describe("TIDAL's search, as an ISRC source: the hit it takes", () => {
   it("searches by title and artist in one call, and gives the ISRC of the hit the fuzzy rule takes", async () => {
-    const { sent, search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: searchAdeleJson } });
+    const { sent, search } = tidalLookups({
+      [TOKEN_URL]: { body: tokenJson },
+      [SEARCH_URL]: { body: searchAdeleJson },
+    });
     expect(await search(ADELE)).toEqual({ isrcs: ["GBBKS1000335"], links: [], details: {}, failed: false, calls: 2 });
     expect(sent[1]!.url).toBe(
       "https://openapi.tidal.com/v2/searchResults?filter[query]=Rolling%20in%20the%20Deep%20Adele&countryCode=DE&include=tracks,tracks.artists",
@@ -40,12 +43,12 @@ describe("TIDAL's search, as an ISRC source: the hit it takes", () => {
   });
 
   it("reads the hit's artists, both of them for a duet", async () => {
-    const { search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: searchGotyeJson } });
+    const { search } = tidalLookups({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: searchGotyeJson } });
     expect(await search(GOTYE)).toMatchObject({ isrcs: ["AUZS21100040"], failed: false });
   });
 
   it("takes a remix named only in `version` as another recording: a miss, not the original", async () => {
-    const { search } = setup({
+    const { search } = tidalLookups({
       [TOKEN_URL]: { body: tokenJson },
       [SEARCH_URL]: tidalSearchKeeping(searchAdele, "900000012"),
     });
@@ -56,7 +59,7 @@ describe("TIDAL's search, as an ISRC source: the hit it takes", () => {
 describe("TIDAL's search, as an ISRC source: how it asks", () => {
   it("misses, without failing or waiting, when TIDAL throttles the search", async () => {
     let slept = 0;
-    const { sent, logged, search } = setup(
+    const { sent, logged, search } = tidalLookups(
       { [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: THROTTLED },
       {
         sleep: () => {
@@ -72,7 +75,10 @@ describe("TIDAL's search, as an ISRC source: how it asks", () => {
   });
 
   it("cuts a query past TIDAL's 256 characters, keeping the title", async () => {
-    const { sent, search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: searchAdeleJson } });
+    const { sent, search } = tidalLookups({
+      [TOKEN_URL]: { body: tokenJson },
+      [SEARCH_URL]: { body: searchAdeleJson },
+    });
     await search({ ...ADELE, artist: Array.from({ length: 40 }, (_, n) => `Singer Number ${n}`).join(", ") });
     const query = new URL(sent[1]!.url).searchParams.get("filter[query]")!;
     expect(query).toHaveLength(256);
@@ -80,13 +86,13 @@ describe("TIDAL's search, as an ISRC source: how it asks", () => {
   });
 
   it("isn't asked for details the fuzzy rule can't match", async () => {
-    const { sent, search } = setup({});
+    const { sent, search } = tidalLookups({});
     expect(await search({ ...ADELE, durationMs: null })).toMatchObject({ isrcs: [], failed: false, calls: 0 });
     expect(sent).toHaveLength(0);
   });
 
   it("shares the finder's token", async () => {
-    const { sent, find, search } = setup({
+    const { sent, find, search } = tidalLookups({
       [TOKEN_URL]: tokens("first"),
       [TRACKS_URL]: { body: tracksJson },
       [SEARCH_URL]: { body: searchAdeleJson },

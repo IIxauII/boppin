@@ -139,7 +139,7 @@ describe("YouTube Music search finder: what it asks YouTube", () => {
   });
 });
 
-describe("YouTube Music search finder: a call YouTube refuses", () => {
+describe("YouTube Music search finder: a call YouTube refuses, or doesn't answer", () => {
   it.each([
     ["the key is rejected", { status: 400, body: keyInvalidJson }, "key_rejected"],
     ["the day's quota is spent", { status: 403, body: quotaExceededJson }, "youtube_refused"],
