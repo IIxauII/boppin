@@ -5,6 +5,6 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     // Off unless `--coverage` asks. Istanbul, as in the Worker, so the folders' numbers compare.
-    coverage: { provider: "istanbul", include: ["generate.ts"], reporter: ["text", "html"] },
+    coverage: { provider: "istanbul", include: ["generate.ts", "src/**"], reporter: ["text", "html"] },
   },
 });

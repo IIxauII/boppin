@@ -1,66 +1,11 @@
-import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { byCodeUnit, generate, type Paths, type Run } from "../generate.ts";
+import { generate } from "../generate.ts";
+import { byCodeUnit } from "../src/text.ts";
+import { files, FIXTURES, output, pair, written } from "./runs.ts";
 
-const FIXTURES = new URL("./fixtures/", import.meta.url).pathname;
 const EXPECTED = join(FIXTURES, "expected");
-
-/** Every file under `to`, by its path from there. */
-async function written(to: string): Promise<Record<string, string>> {
-  const paths = (await readdir(to, { recursive: true, withFileTypes: true }))
-    .filter((entry) => entry.isFile())
-    .map((entry) => relative(to, join(entry.parentPath, entry.name)));
-  return Object.fromEntries(
-    await Promise.all(
-      paths.sort().map(async (file): Promise<[string, string]> => [file, await readFile(join(to, file), "utf8")]),
-    ),
-  );
-}
-
-function pathsIn(root: string): Paths {
-  return {
-    to: join(root, "generated"),
-    stringCatalog: join(root, "Localizable.xcstrings"),
-    iosRefusals: join(root, "RefusalTexts.swift"),
-    androidResources: join(root, "androidResources"),
-    androidRefusals: join(root, "RefusalTexts.kt"),
-    appStore: join(root, "appStore"),
-    googlePlay: join(root, "googlePlay"),
-    iosShareLink: join(root, "iosShareLink"),
-    iosOpen: join(root, "iosOpen"),
-  };
-}
-
-/** Unknown, so a test can hand `generate` a file it must refuse. */
-async function files(en: unknown, de: unknown): Promise<Run> {
-  const from = await mkdtemp(join(tmpdir(), "texts-"));
-  await writeFile(join(from, "en.json"), JSON.stringify(en));
-  await writeFile(join(from, "de.json"), JSON.stringify(de));
-  return { from, ...pathsIn(from) };
-}
-
-/** Every path in one folder, `root`, so the output reads as one tree beside `expected/`. */
-async function output(): Promise<{ root: string; paths: Paths }> {
-  const root = await mkdtemp(join(tmpdir(), "texts-"));
-  return { root, paths: pathsIn(root) };
-}
-
-/** Each text for the website. */
-const websiteTexts = (texts: Record<string, string>) =>
-  Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { builds: ["website"], text }]));
-
-const pair = (en: Record<string, string>, de: Record<string, string>) => files(websiteTexts(en), websiteTexts(de));
-
-/** One text of one key, for the same builds in both languages. */
-const both = (key: string, builds: string[], en: string, de = en) =>
-  files({ [key]: { builds, text: en } }, { [key]: { builds, text: de } });
-
-const home = (entry: object = {}) => ({ home: { builds: ["website"], text: "Home", ...entry } });
-
-/** 98 bytes before the last keyword. */
-const keywords = (last: string) => `${"a,".repeat(49)}${last}`;
 
 describe("generate", () => {
   it("writes each build's texts: typed TypeScript for the website, the Worker and the listing images, a String Catalog and a table of refusals for iOS, string resources and a table of refusals for Android, fastlane's metadata for each store, the localized Info.plist of Share boppin link and Open in boppin, and nothing else", async () => {
@@ -98,6 +43,14 @@ describe("generate", () => {
     expect(await written(root)).toEqual(await written(EXPECTED));
   });
 
+  it("writes nothing when the texts fail", async () => {
+    const texts = await pair({ home: "Home", gone: "Gone" }, { home: "Startseite" });
+    await expect(generate(texts)).rejects.toThrow("gone: missing in de.json");
+    await expect(readdir(texts.to)).rejects.toThrow("ENOENT");
+  });
+});
+
+describe("a file beside the written ones", () => {
   it("leaves the other files in the metadata, resource and action folders: fastlane's images, one version's change notes and the store's settings, Android's other resources, and the action's code and Info.plist", async () => {
     const { root, paths } = await output();
     await generate({ from: FIXTURES, ...paths });
@@ -122,7 +75,9 @@ describe("generate", () => {
     expect((await generate({ from: FIXTURES, ...paths })).changed).toEqual([]);
     expect(Object.keys(await written(root))).toEqual(expect.arrayContaining(others));
   });
+});
 
+describe("a written file no text needs any more", () => {
   it("removes the String Catalog once no text names iOS", async () => {
     const texts = await pair({ home: "Home" }, { home: "Startseite" });
     await writeFile(texts.stringCatalog, "{}\n");
@@ -155,179 +110,5 @@ describe("generate", () => {
       ).then((other) => ({ ...other, iosRefusals: texts.iosRefusals })),
     );
     await expect(readFile(texts.iosRefusals)).rejects.toThrow("ENOENT");
-  });
-
-  it("fails on a refusal marked in one language only, or marked other than true", async () => {
-    await expect(generate(await files(home({ refusal: true }), home()))).rejects.toThrow(
-      "home: a refusal in en.json only",
-    );
-    await expect(generate(await files(home({ refusal: false }), home({ refusal: false })))).rejects.toThrow(
-      'home: not { "builds": [...], "text": "..." } in en.json, with an optional "refusal": true',
-    );
-  });
-
-  it("orders the String Catalog's texts as Xcode does: case ignored, digits by number", async () => {
-    const named = Object.fromEntries(
-      ["step10", "songTitle", "step2", "songs"].map((key) => [key, { builds: ["ios"], text: key }]),
-    );
-    const texts = await files(named, named);
-    await generate(texts);
-    const catalog = await readFile(texts.stringCatalog, "utf8");
-    // As text: `JSON.parse` gives an untyped value, and only the order in the file counts.
-    expect(catalog.match(/(?<=^ {4}")\w+(?=" : \{$)/gmu)).toEqual(["songs", "songTitle", "step2", "step10"]);
-  });
-
-  it("fails on a % in a text for iOS, which the String Catalog would read as a value", async () => {
-    await expect(generate(await both("off", ["ios"], "50% off"))).rejects.toThrow(
-      "off: a % in en.json, which iOS would read as a value",
-    );
-    await expect(generate(await both("off", ["website"], "50% off"))).resolves.toBeDefined();
-  });
-
-  it("fails on a % in a text for Android, which a string resource would read as a value", async () => {
-    await expect(generate(await both("off", ["android"], "50% off"))).rejects.toThrow(
-      "off: a % in en.json, which Android would read as a value",
-    );
-  });
-
-  it("fails on a text for Android named by a word Java reserves, which can't name a string resource", async () => {
-    await expect(generate(await both("new", ["android"], "New", "Neu"))).rejects.toThrow(
-      "new: a word Java reserves, which can't name a string resource",
-    );
-    await expect(generate(await both("null", ["android"], "None", "Keiner"))).rejects.toThrow(
-      "null: a word Java reserves, which can't name a string resource",
-    );
-    await expect(generate(await both("new", ["website"], "New", "Neu"))).resolves.toBeDefined();
-  });
-
-  it("fails on a store text over its store's limit in either language, keywords counted in bytes", async () => {
-    const subtitle = "One link, every music app";
-    await expect(
-      generate(await both("appStoreSubtitle", ["appStore"], subtitle, "Ein Link für jede Musik-App!!!!")),
-    ).rejects.toThrow("appStoreSubtitle: 31 characters in de.json, over the App Store's 30 for subtitle");
-    await expect(
-      generate(await both("appStoreSubtitle", ["appStore"], subtitle, "Ein Link für jede Musik-App!!!")),
-    ).resolves.toBeDefined();
-
-    // "hö" is 3 bytes in 2 characters, "ö" 2 bytes.
-    await expect(generate(await both("appStoreKeywords", ["appStore"], keywords("x"), keywords("hö")))).rejects.toThrow(
-      "appStoreKeywords: 101 bytes in de.json, over the App Store's 100 for keywords",
-    );
-    await expect(
-      generate(await both("appStoreKeywords", ["appStore"], keywords("x"), keywords("ö"))),
-    ).resolves.toBeDefined();
-
-    const long = "x".repeat(4001);
-    await expect(generate(await both("storeDescription", ["appStore", "googlePlay"], long, "kurz"))).rejects.toThrow(
-      "- storeDescription: 4001 characters in en.json, over the App Store's 4000 for description\n- storeDescription: 4001 characters in en.json, over Google Play's 4000 for full_description",
-    );
-
-    // One note for both stores keeps to the smaller limit, Play's.
-    await expect(
-      generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(501))),
-    ).rejects.toThrow("storeReleaseNote: 501 characters in de.json, over Google Play's 500 for changelogs/default");
-    await expect(
-      generate(await both("storeReleaseNote", ["appStore", "googlePlay"], "Fixes.", "ö".repeat(500))),
-    ).resolves.toBeDefined();
-  });
-
-  it("fails on a store text that fills no field of its store's listing, or that holds a value", async () => {
-    await expect(generate(await both("appStoreSubtitle", ["googlePlay"], "One link"))).rejects.toThrow(
-      "appStoreSubtitle: no field of Google Play's listing, named in en.json: those are googlePlayName, googlePlayShortDescription, storeDescription, storeReleaseNote",
-    );
-    await expect(generate(await both("appStoreSubtitle", ["appStore"], "One link for {name}"))).rejects.toThrow(
-      "appStoreSubtitle: a value in en.json, which the App Store would show as it is",
-    );
-  });
-
-  it("fails on a text for an action that localizes no key of its Info.plist, or that holds a value", async () => {
-    await expect(generate(await both("shareTitle", ["iosShareLink"], "Share"))).rejects.toThrow(
-      "shareTitle: no key of Share boppin link's Info.plist, named in en.json: those are shareBoppinLinkTitle",
-    );
-    await expect(generate(await both("shareBoppinLinkTitle", ["iosShareLink"], "Share {song}"))).rejects.toThrow(
-      "shareBoppinLinkTitle: a value in en.json, which Share boppin link's Info.plist would show as it is",
-    );
-  });
-
-  it("fits every real store text in its store's limits", async () => {
-    const { root, paths } = await output();
-    await expect(generate({ from: new URL("../", import.meta.url).pathname, ...paths })).resolves.toBeDefined();
-    expect(
-      Object.keys(await written(root))
-        .filter((file) => file.startsWith("appStore/en-US/"))
-        .sort(),
-    ).toEqual(
-      ["description", "keywords", "name", "privacy_url", "release_notes", "subtitle", "support_url"].map(
-        (field) => `appStore/en-US/${field}.txt`,
-      ),
-    );
-    expect(
-      Object.keys(await written(root))
-        .filter((file) => file.startsWith("googlePlay/de-DE/"))
-        .sort(),
-    ).toEqual(
-      ["changelogs/default", "full_description", "short_description", "title"].map(
-        (field) => `googlePlay/de-DE/${field}.txt`,
-      ),
-    );
-  });
-
-  it("fails on a text missing in one language, naming it and the file it's missing from", async () => {
-    await expect(generate(await pair({ home: "Home", gone: "Gone" }, { home: "Startseite" }))).rejects.toThrow(
-      "gone: missing in de.json",
-    );
-    await expect(generate(await pair({ home: "Home" }, { home: "Startseite", gone: "Weg" }))).rejects.toThrow(
-      "gone: missing in en.json",
-    );
-    await expect(generate(await pair({ constructor: "Builder" }, {}))).rejects.toThrow(
-      "constructor: missing in de.json",
-    );
-  });
-
-  it("fails on a value named in only one language, so a translation can't drop a song's title", async () => {
-    await expect(generate(await pair({ playing: "{title} by {artist}" }, { playing: "{title}" }))).rejects.toThrow(
-      "playing: {artist} only in en.json",
-    );
-    await expect(generate(await pair({ playing: "{title}" }, { playing: "{titel}" }))).rejects.toThrow(
-      "playing: {title} only in en.json, {titel} only in de.json",
-    );
-  });
-
-  it("fails on a text it can't place: no known build, other builds in each language, a brace that isn't a value, or no text", async () => {
-    await expect(generate(await files(home({ builds: ["webiste"] }), home({ builds: ["webiste"] })))).rejects.toThrow(
-      'home: "webiste" in en.json is no build',
-    );
-    await expect(generate(await files(home({ builds: [] }), home({ builds: [] })))).rejects.toThrow(
-      "home: names no build in en.json",
-    );
-    await expect(generate(await files(home(), home({ builds: ["worker"] })))).rejects.toThrow(
-      "home: en.json and de.json name other builds",
-    );
-    await expect(generate(await files(home({ text: "{ Home" }), home()))).rejects.toThrow(
-      "home: a { or } in en.json that isn't a value",
-    );
-    await expect(generate(await files(home(), { home: "Startseite" }))).rejects.toThrow(
-      'home: not { "builds": [...], "text": "..." } in de.json, with an optional "refusal": true',
-    );
-    await expect(generate(await both("not-found", ["website"], "Gone", "Weg"))).rejects.toThrow(
-      "not-found: a name of letters and digits, starting with a lowercase letter",
-    );
-  });
-
-  it("fails on a file that isn't an object of texts, rather than removing every written text", async () => {
-    await expect(generate(await files([], {}))).rejects.toThrow("en.json isn't an object of texts");
-    await expect(generate(await files({}, null))).rejects.toThrow("de.json isn't an object of texts");
-  });
-
-  it("lists every problem at once", async () => {
-    await expect(generate(await pair({ home: "Home", gone: "Gone" }, { home: "{x}", left: "Links" }))).rejects.toThrow(
-      "- home: {x} only in de.json\n- gone: missing in de.json\n- left: missing in en.json",
-    );
-  });
-
-  it("writes nothing when the texts fail", async () => {
-    const texts = await pair({ home: "Home", gone: "Gone" }, { home: "Startseite" });
-    await expect(generate(texts)).rejects.toThrow("gone: missing in de.json");
-    await expect(readdir(texts.to)).rejects.toThrow("ENOENT");
   });
 });
