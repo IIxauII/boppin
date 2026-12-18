@@ -1,4 +1,3 @@
-// usage: mise run //libs/look:write
 import { mkdirSync, writeFileSync } from "node:fs";
 import { REPO } from "./common.ts";
 import { lookFiles } from "./files.ts";

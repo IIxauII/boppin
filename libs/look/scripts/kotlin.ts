@@ -1,21 +1,10 @@
-// The Android boppin app's look: android/app/src/main/kotlin/de/boppin/Look.kt.
 import { COLOURS, CURVES, EMPTY_SLEEVE, GRAIN, MEASURES, RECORD, ROLES, TIMES } from "../src/look.ts";
 import { RULES } from "../src/rules.ts";
 import { grey, type Rgba, type Ring, type SheenStop, type Value, valueFor } from "../src/values.ts";
-import {
-  ABOUT,
-  declared,
-  doc,
-  header,
-  type NamedColour,
-  type NamedCurve,
-  type NamedRole,
-  type Values,
-} from "./common.ts";
+import { header, type NamedColour, type NamedCurve, type NamedRole, type NamedValue, type Values } from "./common.ts";
 
 export const KOTLIN_LOOK = "android/app/src/main/kotlin/de/boppin/Look.kt";
 
-/** The paper grain's drawable, in drawable/ and drawable-night/. */
 export const GRAIN_DRAWABLE = "paper_grain";
 
 const float = (n: number) => `${n}f`;
@@ -42,7 +31,7 @@ function literal(value: Value): string {
 }
 
 const constants = (entries: Values) =>
-  declared(entries, "android", "        ", "/**", (name, value) => `val ${name} = ${literal(value)}`);
+  Object.entries(entries).map(([name, value]: NamedValue) => `        val ${name} = ${literal(value)}`);
 
 const ring = ({ fadeIn, from, to, fadeOut }: Ring) =>
   `Ring(${[fadeIn, from, to, fadeOut].map((number) => float(number)).join(", ")})`;
@@ -69,28 +58,21 @@ function palette(mode: "light" | "dark"): string[] {
 
 function colours(): string[] {
   return [
-    "    /** The colours in light or in dark: [current] picks by the system's theme. */",
     "    class Colours private constructor(",
-    ...Object.entries(COLOURS).flatMap(([name, each]: NamedColour) => [
-      ...doc(each.about, "        ", "/**"),
-      `        val ${name}: Color,`,
-    ]),
-    ...doc(GRAIN.ink.about, "        ", "/**"),
+    ...Object.keys(COLOURS).map((name) => `        val ${name}: Color,`),
     "        val grain: Color,",
     "        private val isDark: Boolean,",
     "    ) {",
-    ...Object.entries(ROLES).flatMap(([name, role]: NamedRole) => [
-      ...doc(role.about, "        ", "/**"),
+    ...Object.entries(ROLES).map(([name, role]: NamedRole) =>
       role.light === role.dark
         ? `        val ${name}: Color get() = ${role.light}`
         : `        val ${name}: Color get() = if (isDark) ${role.dark} else ${role.light}`,
-    ]),
+    ),
     "",
     "        companion object {",
     ...palette("light"),
     ...palette("dark"),
     "",
-    "            /** The system's theme's colours. */",
     "            val current: Colours",
     "                @Composable get() = if (isSystemInDarkTheme()) dark else light",
     "        }",
@@ -101,12 +83,11 @@ function colours(): string[] {
 
 function measuresAndTimes(): string[] {
   return [
-    "    /** Sizes in dp, text sizes in sp, shares as fractions. */",
     "    object Measures {",
     ...constants(MEASURES),
     "    }",
     "",
-    "    /** Times in milliseconds. */",
+    "    /** In milliseconds. */",
     "    object Times {",
     ...constants(TIMES),
     "    }",
@@ -116,44 +97,41 @@ function measuresAndTimes(): string[] {
 
 function curves(): string[] {
   return [
-    ...doc(`${ABOUT.curves}.`, "    ", "/**"),
     "    object Curves {",
-    ...Object.entries(CURVES).flatMap(([name, { about, x1, y1, x2, y2 }]: NamedCurve) => [
-      ...doc(about, "        ", "/**"),
-      `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map((number) => float(number)).join(", ")})`,
-    ]),
+    ...Object.entries(CURVES).map(
+      ([name, { x1, y1, x2, y2 }]: NamedCurve) =>
+        `        val ${name} = CubicBezierEasing(${[x1, y1, x2, y2].map((number) => float(number)).join(", ")})`,
+    ),
     "    }",
     "",
   ];
 }
 
 function rules(): string[] {
-  return [...doc(ABOUT.rules("milliseconds"), "    ", "/**"), "    object Rules {", ...constants(RULES), "    }", ""];
+  return [
+    "    /** Times in milliseconds, speeds in turns a minute. */",
+    "    object Rules {",
+    ...constants(RULES),
+    "    }",
+    "",
+  ];
 }
 
 function record(): string[] {
   return [
-    ...doc(ABOUT.record, "    ", "/**"),
+    "    /** Rings in fractions of the radius, times in milliseconds, angles in degrees. */",
     "    object Record {",
-    "        /**",
-    "         * A ring of the record: plain inside [fadeIn], whole from [from] to [to], gone after [fadeOut]. boppin.de draws",
-    "         * the fades; a boppin app draws [from] to [to].",
-    "         */",
     "        data class Ring(val fadeIn: Float, val from: Float, val to: Float, val fadeOut: Float)",
     "",
-    "        /** A stop of the sheen: [at] a fraction of its turn. */",
     "        data class SheenStop(val at: Float, val color: Color)",
     "",
-    ...doc(ABOUT.grooveBands, "        ", "/**"),
     "        val grooveBands =",
     "            listOf(",
     ...RECORD.grooveBands.map((band: Ring) => `                ${ring(band)},`),
     "            )",
     "",
-    ...doc(ABOUT.sheenRing, "        ", "/**"),
     `        val sheenRing = ${ring(RECORD.sheenRing)}`,
     "",
-    ...doc(ABOUT.sheenStops, "        ", "/**"),
     "        val sheenStops =",
     "            listOf(",
     ...RECORD.sheenStops.map(
@@ -169,12 +147,11 @@ function record(): string[] {
 
 function sleeveAndGrain(): string[] {
   return [
-    ...doc(`${ABOUT.emptySleeve}.`, "    ", "/**"),
+    "    /** Diameters in shares of the sleeve's side. */",
     "    object EmptySleeve {",
     ...constants(EMPTY_SLEEVE),
     "    }",
     "",
-    ...doc(ABOUT.grain(`R.drawable.${GRAIN_DRAWABLE}`, "dp"), "    ", "/**"),
     "    object Grain {",
     `        val drawable = R.drawable.${GRAIN_DRAWABLE}`,
     ...constants(GRAIN.values),
@@ -194,7 +171,6 @@ export function kotlinLook(): string {
     "import androidx.compose.ui.unit.dp",
     "import androidx.compose.ui.unit.sp",
     "",
-    "/** boppin's look, the same as boppin.de's and the iOS boppin app's. */",
     "object Look {",
     ...colours(),
     ...measuresAndTimes(),

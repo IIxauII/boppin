@@ -39,7 +39,6 @@ export const COLOURS = {
 
 export type ColourName = keyof typeof COLOURS;
 
-/** What each thing is drawn in, by the colours' names: the same grey wherever the same thing shows. */
 export const ROLES = {
   pasteBoxEdge: { about: "The Paste box's edge.", light: "line", dark: "line" },
   pasteBoxFocusedEdge: { about: "The Paste box's edge while it has the focus: full ink.", light: "fg", dark: "fg" },

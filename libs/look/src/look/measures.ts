@@ -7,7 +7,6 @@ const IOS_LINE_HEIGHTS = "The iOS boppin app keeps its font's own.";
 const ANDROID_TOUCH_TARGETS = "Android's accessibility checks in its Screens run ask for 48 dp to touch.";
 
 export const MEASURES = {
-  // The first screen.
   column: length("The first screen's column at its widest.", 600),
   columnPadding: length("The first screen's column's sides.", 20),
   pasteBoxHeight: length(
@@ -67,7 +66,6 @@ export const MEASURES = {
   ),
   wordmarkInTopRow: length("The wordmark's width in the top row.", 110),
 
-  // The Suggestions.
   suggestionsPadding: length("Inside the Suggestions panel.", 6),
   suggestionsRadius: length("The Suggestions panel's corners.", 16),
   suggestionsEdge: length("The Suggestions panel's edge.", 1),
@@ -97,7 +95,6 @@ export const MEASURES = {
   spinner: length("The Suggestions' spinner.", 14),
   spinnerStroke: length("The Suggestions' spinner's stroke.", 2),
 
-  // A refusal's note.
   notePaddingVertical: length("Above and below a refusal's note's words.", 12),
   notePaddingHorizontal: length("Beside a refusal's note's words.", 16),
   noteRadius: length("A refusal's note's corners.", 12),
@@ -110,7 +107,6 @@ export const MEASURES = {
   tryAgainPaddingHorizontal: length("Beside Try again's words.", 20),
   buttonRadius: length("A button's corners: Try again, the Share card's buttons.", 12),
 
-  // The Bop page.
   bopPage: length("The Bop page's column at its widest.", 468),
   bopPagePaddingTop: length("Above the Bop page's sleeve.", 28),
   bopPagePaddingHorizontal: length("The Bop page's sides.", 20),
@@ -192,13 +188,11 @@ export const MEASURES = {
   copiedAboveCopy: length("Copied over Copy: from Copy's top.", 8),
   copiedRise: length("How far Copied rises as it shows.", 6),
 
-  // The first-open slides.
   slideStepMark: length(
     "A step's mark on the How to share slide, the turning record or a share screen's button in its ring: in the Android boppin app alone, as the iOS boppin app's slides show no steps.",
     44,
   ),
 
-  // The Share card, in the boppin apps alone.
   shareCardCorner: length("The Share card's corners.", 38),
   shareCardMost: length("The Share card at its widest.", 520),
   shareCardMargin: length("Around the Share card, inside the safe area.", 10),

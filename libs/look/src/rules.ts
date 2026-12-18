@@ -1,7 +1,4 @@
-// The numbers the rule cases in libs/*/cases/ pin: the waits, the limits and the record's speeds. No case pins
-// turnsHovered, which only boppin.de has: it is here beside the other speeds. Plain values with no imports, so
-// @boppin/paste and @boppin/bop read them as they are (`@boppin/look/rules`); the writers check each is a Value and
-// write it into every build with the rest of the look.
+// Plain values with no imports, so @boppin/paste and @boppin/bop can read this file as it is.
 
 export const RULES = {
   takingAWhile: {

@@ -9,7 +9,6 @@ function expectHeld(onDisk: Buffer, content: string | PngImage): void {
   else expect(holdsImage(onDisk, content)).toBe(true);
 }
 
-// This is what makes `mise run check` fail on a written file the script hasn't written anew.
 describe("each build holds the look as src/look.ts has it (mise run //libs/look:write writes it)", () => {
   for (const [path, content] of lookFiles()) {
     it(path, () => {

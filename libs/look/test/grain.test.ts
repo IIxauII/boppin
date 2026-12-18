@@ -17,7 +17,6 @@ it("draws a faint grain, in the ink of each appearance", () => {
     ["light", 0],
     ["dark", 255],
   ] as const) {
-    // Each row is led by its filter byte, then holds a grey and an opacity for each pixel.
     const pixels = grainTile(mode).rows.filter((_, index) => index % (side * 2 + 1) !== 0);
     const opacities = pixels.filter((_, index) => index % 2 === 1);
     const mean = opacities.reduce((sum, each) => sum + each, 0) / opacities.length / 255;

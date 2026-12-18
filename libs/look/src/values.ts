@@ -1,8 +1,6 @@
-// The shapes of the look's values, and the helpers src/look/ writes them with.
-
 export type Build = "website" | "ios" | "android";
 
-/** A colour in sRGB: channels 0 to 255, opacity 0 to 1. */
+/** sRGB: channels from 0 to 255, opacity from 0 to 1. */
 export interface Rgba {
   readonly r: number;
   readonly g: number;
@@ -28,24 +26,22 @@ export function white(a: number): Rgba {
   return grey(255, a);
 }
 
-/** `top` laid over the opaque `under`, as one opaque colour. */
+/** `under` has to be opaque. */
 export function over(top: Rgba, under: Rgba): Rgba {
   const mix = (t: number, u: number) => Math.round(t * top.a + u * (1 - top.a));
   return { r: mix(top.r, under.r), g: mix(top.g, under.g), b: mix(top.b, under.b), a: 1 };
 }
 
-/** One sRGB channel of a colour, made linear for `luminance`. */
 const linear = (value: number) => {
   const c = value / 255;
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 };
 
-/** WCAG 2.2's relative luminance. */
 function luminance({ r, g, b }: Rgba): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-/** WCAG 2.2's contrast ratio of two opaque colours. */
+/** WCAG 2.2's contrast ratio. Both colours have to be opaque. */
 export function contrast(one: Rgba, other: Rgba): number {
   const luminances = [luminance(one), luminance(other)];
   return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
@@ -57,29 +53,21 @@ export interface Colour {
   readonly dark: Rgba;
 }
 
-/** Another name for one of the colours, in light and dark, for one thing that is drawn in it. */
 export interface Role<Name extends string> {
   readonly about: string;
   readonly light: Name;
   readonly dark: Name;
 }
 
-/**
- * A value that differs between builds on purpose, with why. boppin.de's may be a CSS expression where it scales with
- * the window, where the boppin apps' is a number.
- */
 export interface Differs {
+  /** A string is a CSS expression. */
   readonly website: number | string;
   readonly ios: number;
   readonly android: number;
   readonly why: string;
 }
 
-/**
- * - length: CSS pixels, points, dp. text: a text size, the same units at the default text size.
- * - share: a fraction of something the `about` names. number: a plain number.
- * - count: a whole number. time: milliseconds. angle: degrees.
- */
+/** Lengths and texts are in CSS pixels, points or dp, times in milliseconds, angles in degrees. */
 export type Kind = "length" | "text" | "share" | "number" | "count" | "time" | "angle";
 
 export interface Value {
@@ -88,7 +76,6 @@ export interface Value {
   readonly value: number | Differs;
 }
 
-// Each keeps its value's own type, so the scripts read a value that is the same in every build as a number.
 type Accepted<Of extends Kind> = Of extends "number" | "count" | "angle" ? number : Value["value"];
 const ofKind =
   <Of extends Kind>(kind: Of) =>
@@ -116,7 +103,6 @@ export function valueFor(value: Value, build: Build): number | string {
   return typeof value.value === "number" ? value.value : value.value[build];
 }
 
-/** How far a move is at each moment of its time: a cubic Bézier from (0, 0) to (1, 1) by two control points, as CSS's cubic-bezier() takes them. */
 export interface Curve {
   readonly about: string;
   readonly x1: number;
@@ -125,7 +111,7 @@ export interface Curve {
   readonly y2: number;
 }
 
-/** A ring of the record, as fractions of its radius: plain inside `fadeIn`, whole from `from` to `to`, gone after `fadeOut`. boppin.de draws the fades; the boppin apps draw `from` to `to` with hard edges. */
+/** Fractions of the record's radius. Only boppin.de draws the fades. */
 export interface Ring {
   readonly fadeIn: number;
   readonly from: number;
@@ -133,7 +119,7 @@ export interface Ring {
   readonly fadeOut: number;
 }
 
-/** A stop of the record's sheen: `at` a fraction of the turn, a grey (0 to 255) at an opacity. */
+/** `at` is a fraction of the turn, `grey` from 0 to 255. */
 export interface SheenStop {
   readonly at: number;
   readonly grey: number;

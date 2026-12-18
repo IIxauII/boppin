@@ -1,18 +1,16 @@
-// PNGs of 8 bits a channel with every row unfiltered, as @boppin/tools' icon script writes them too. tools/compare/png.ts
-// keeps its own: the job that compares the Screens pictures runs it with no packages installed.
+// tools/compare/png.ts can't share this: the job that compares the Screens pictures runs it with no packages installed.
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 
 const SIGNATURE = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
 
 const COLOUR_TYPES = { 2: 4, 3: 2, 4: 6 } as const;
 
-/** A PNG before compression: its IHDR chunk's data, and its rows, each led by its filter byte. */
 export interface PngImage {
   readonly header: Uint8Array;
+  /** Each row is led by its filter byte. */
   readonly rows: Uint8Array;
 }
 
-/** Of grey and opacity, red, green and blue, or those and opacity, by how many channels a pixel has. */
 export function pngImage(
   pixels: Uint8Array,
   width: number,
@@ -52,10 +50,7 @@ export function encodePng({ header, rows }: PngImage): Uint8Array {
 const sameBytes = (one: Uint8Array | undefined, other: Uint8Array) =>
   one !== undefined && Buffer.compare(one, other) === 0;
 
-/**
- * Whether the file holds the image, whatever its bytes: Node's zlib may compress the same rows differently on another
- * machine's CPU.
- */
+/** Node's zlib may compress the same rows differently on another machine's CPU, so the bytes aren't compared. */
 export function holdsImage(file: Uint8Array, { header, rows }: PngImage): boolean {
   if (!sameBytes(file.subarray(0, SIGNATURE.length), SIGNATURE)) return false;
   const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
