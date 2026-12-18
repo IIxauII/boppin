@@ -1,5 +1,8 @@
 package de.boppin
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,15 +17,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.TimeMark
 
 /** A real link a look found, as the Live links socket sends it: the music app by `id`, as a bop names it. */
 data class LiveLink(
     val id: String,
     /** As it came: the rule, not the reading, turns away one that doesn't open an https address. */
-    val url: String,
+    val url: String
 )
 
 /**
@@ -44,12 +44,15 @@ sealed interface LiveMessage {
                     // One link that doesn't read is dropped rather than the message, as boppin.de passes it by.
                     Links(links.mapNotNull { (it as? JsonObject)?.let(::liveLink) })
                 }
+
                 "done" -> Done
+
                 else -> null
             }
         }
 
-        private fun liveLink(json: JsonObject): LiveLink? = LiveLink(id = json.text("id") ?: return null, url = json.text("url") ?: return null)
+        private fun liveLink(json: JsonObject): LiveLink? =
+            LiveLink(id = json.text("id") ?: return null, url = json.text("url") ?: return null)
     }
 }
 
@@ -77,6 +80,7 @@ class LiveLinks(bop: Bop) {
                 doneAt = at
                 emptyList()
             }
+
             is LiveMessage.Links -> message.links.mapNotNull(::replaceSearchLink)
         }
     }
@@ -103,38 +107,42 @@ class LiveLinks(bop: Bop) {
  * is open; coming back while the page still listens opens one again, and its snapshot is the one ask for the links found
  * meanwhile. Collection ending, as when the person leaves the Bop page, closes the socket.
  */
-fun liveBop(bop: Bop, messages: () -> Flow<String>, startedAt: TimeMark, inSight: StateFlow<Boolean> = MutableStateFlow(true)): Flow<Bop> =
-    channelFlow {
-        val links = LiveLinks(bop)
-        withTimeoutOrNull(LiveLinks.LISTEN_FOR - startedAt.elapsedNow()) {
-            while (true) {
-                inSight.first { it }
-                if (!links.listening(startedAt.elapsedNow())) break
-                var left = false
-                coroutineScope {
-                    val socket =
-                        launch {
-                            messages()
-                                .catch {}
-                                .mapNotNull(LiveMessage::read)
-                                .takeWhile { message ->
-                                    val at = startedAt.elapsedNow()
-                                    if (links.receive(message, at).isNotEmpty()) send(links.bop)
-                                    links.listening(at)
-                                }
-                                .collect()
-                        }
-                    val leaving =
-                        launch {
-                            inSight.first { !it }
-                            left = true
-                            socket.cancel()
-                        }
-                    socket.invokeOnCompletion { leaving.cancel() }
-                }
-                if (!links.listening(startedAt.elapsedNow())) break
-                // A socket that dropped is not opened again until boppin is left and come back to.
-                if (!left) inSight.first { !it }
+fun liveBop(
+    bop: Bop,
+    messages: () -> Flow<String>,
+    startedAt: TimeMark,
+    inSight: StateFlow<Boolean> = MutableStateFlow(true)
+): Flow<Bop> = channelFlow {
+    val links = LiveLinks(bop)
+    withTimeoutOrNull(LiveLinks.LISTEN_FOR - startedAt.elapsedNow()) {
+        while (true) {
+            inSight.first { it }
+            if (!links.listening(startedAt.elapsedNow())) break
+            var left = false
+            coroutineScope {
+                val socket =
+                    launch {
+                        messages()
+                            .catch {}
+                            .mapNotNull(LiveMessage::read)
+                            .takeWhile { message ->
+                                val at = startedAt.elapsedNow()
+                                if (links.receive(message, at).isNotEmpty()) send(links.bop)
+                                links.listening(at)
+                            }
+                            .collect()
+                    }
+                val leaving =
+                    launch {
+                        inSight.first { !it }
+                        left = true
+                        socket.cancel()
+                    }
+                socket.invokeOnCompletion { leaving.cancel() }
             }
+            if (!links.listening(startedAt.elapsedNow())) break
+            // A socket that dropped is not opened again until boppin is left and come back to.
+            if (!left) inSight.first { !it }
         }
     }
+}

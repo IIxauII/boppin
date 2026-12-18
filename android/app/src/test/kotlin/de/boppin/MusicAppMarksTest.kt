@@ -17,7 +17,10 @@ class MusicAppMarksTest {
 
     @Test
     fun everyMusicAppTheWorkerListsHasItsMark() {
-        val listed = Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").jsonObject.getValue("musicApps").jsonArray
+        val listed =
+            Answers.file("catalog/answers/saved/v1/music-apps/DE.json").getValue("body").jsonObject.getValue(
+                "musicApps"
+            ).jsonArray
         for (musicApp in listed) {
             val id = musicApp.jsonObject.getValue("id").jsonPrimitive.content
             assertNotNull(id, MusicAppMarks.drawable(app, id))

@@ -27,7 +27,11 @@ class PassOn(bop: Bop) {
      * grant to read it with the ClipData. Android 8 and 9 show no preview.
      */
     fun shareIntent(cover: Uri? = null): Intent {
-        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link).putExtra(Intent.EXTRA_TITLE, header)
+        val send =
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link).putExtra(
+                Intent.EXTRA_TITLE,
+                header
+            )
         if (cover != null) {
             send.clipData = ClipData.newRawUri(null, cover)
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

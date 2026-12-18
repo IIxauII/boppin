@@ -34,7 +34,10 @@ class LinkOutTest {
     fun aMusicAppsLinkIsHandedToTheSystemAsItCame() {
         val spotify = Answers.bop("bop/answers/saved/v1/bops/new-song.json").musicApps.first()
         LinkOut.open(activity, spotify.url)
-        assertEquals(Uri.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), checkNotNull(shadowOf(activity).nextStartedActivity).data)
+        assertEquals(
+            Uri.parse("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"),
+            checkNotNull(shadowOf(activity).nextStartedActivity).data
+        )
     }
 
     /** Auto-open's link goes to a task of its own, so boppin can step behind the app the Claimed link was tapped in. */

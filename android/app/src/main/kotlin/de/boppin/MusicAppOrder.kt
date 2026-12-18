@@ -11,7 +11,13 @@ class MusicAppOrder(musicApps: List<MusicAppLink>, shown: Int, saved: String?) {
     init {
         val index = musicApps.indexOfFirst { it.id == saved }
         // A Saved music app the list doesn't hold moves nothing.
-        val ordered = if (index < 0) musicApps else listOf(musicApps[index]) + musicApps.filterIndexed { i, _ -> i != index }
+        val ordered = if (index <
+            0
+        ) {
+            musicApps
+        } else {
+            listOf(musicApps[index]) + musicApps.filterIndexed { i, _ -> i != index }
+        }
         val cut = shown.coerceIn(0, ordered.size)
         this.shown = ordered.take(cut)
         more = ordered.drop(cut)

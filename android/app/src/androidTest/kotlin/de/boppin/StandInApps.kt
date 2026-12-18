@@ -29,7 +29,14 @@ class ChatStandIn : Activity() {
         }
         // As big as the message alone, in the middle of the screen: UiAutomator taps a view's middle, which must be on
         // the link, and clear of the status bar the window is drawn under.
-        setContentView(message, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        setContentView(
+            message,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
         this.message = message
     }
 
@@ -54,9 +61,16 @@ class ChatStandIn : Activity() {
 /** Taps [link] in the [ChatStandIn], which opens it the way a chat's link does. */
 fun tapInAChat(link: String) {
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val chat = Intent().setClassName(instrumentation.context.packageName, ChatStandIn::class.java.name).putExtra(ChatStandIn.LINK, link)
+    val chat =
+        Intent().setClassName(instrumentation.context.packageName, ChatStandIn::class.java.name).putExtra(
+            ChatStandIn.LINK,
+            link
+        )
     instrumentation.context.startActivity(chat.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    val shown = checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(link)), 10_000)) { "the chat didn't show $link" }
+    val shown =
+        checkNotNull(UiDevice.getInstance(instrumentation).wait(Until.findObject(By.text(link)), 10_000)) {
+            "the chat didn't show $link"
+        }
     shown.click()
 }
 

@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -43,9 +46,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
-import kotlin.time.Duration.Companion.seconds
 
 private const val NEW_SONG = "bop/answers/saved/v1/bops/new-song.json"
 private const val NOT_A_SOURCE_MUSIC_APP = "paste/answers/saved/v1/bops/not-a-source-music-app.json"
@@ -77,7 +77,7 @@ class PasteScreenTest {
                 CoroutineScope(Dispatchers.Unconfined),
                 makeBop = { Answers.paste(pasting) },
                 liveBop = { _, _ -> emptyFlow() },
-                suggest = { Answers.suggestions("words.json") },
+                suggest = { Answers.suggestions("words.json") }
             )
         compose.setContent { BoppinTheme { PasteScreen(box, SettingsModel(RuntimeEnvironment.getApplication())) } }
     }
@@ -135,7 +135,10 @@ class PasteScreenTest {
         assertNear(screen.bottom - 12.dp, box.bottom, "the box's bottom")
         assertNear(220.dp, wordmark.right - wordmark.left, "the wordmark's width")
         val best = suggestion(ARTISTS.first()).getUnclippedBoundsInRoot()
-        assertTrue("the best match, ending at ${best.bottom}, is above the box at ${box.top}", best.bottom <= box.top - 8.dp)
+        assertTrue(
+            "the best match, ending at ${best.bottom}, is above the box at ${box.top}",
+            best.bottom <= box.top - 8.dp
+        )
     }
 
     @Test
@@ -148,7 +151,10 @@ class PasteScreenTest {
         typeWords()
         for (artist in ARTISTS) {
             val row = suggestion(artist).getUnclippedBoundsInRoot()
-            assertTrue("$artist, from ${row.top} to ${row.bottom}, is between the top row and the box", row.top >= 56.dp && row.bottom <= box.top)
+            assertTrue(
+                "$artist, from ${row.top} to ${row.bottom}, is between the top row and the box",
+                row.top >= 56.dp && row.bottom <= box.top
+            )
         }
     }
 
@@ -165,7 +171,10 @@ class PasteScreenTest {
     fun talkBackReadsTheSuggestionsBestMatchFirst() {
         showPasteScreen()
         typeWords()
-        val read = ARTISTS.sortedBy { suggestion(it).fetchSemanticsNode().config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f }
+        val read =
+            ARTISTS.sortedBy {
+                suggestion(it).fetchSemanticsNode().config.getOrNull(SemanticsProperties.TraversalIndex) ?: 0f
+            }
         assertEquals(ARTISTS, read)
     }
 
@@ -176,7 +185,10 @@ class PasteScreenTest {
         compose.waitUntilAtLeastOneExists(hasText("Tidal links", substring = true), 5_000)
         val note = compose.onNodeWithTag("refusal").getUnclippedBoundsInRoot()
         assertTrue("the note, ending at ${note.bottom}, is above the box at ${box.top}", note.bottom <= box.top - 8.dp)
-        assertTrue("the note, from ${note.left} to ${note.right}, is within the box's width", note.left >= box.left && note.right <= box.right)
+        assertTrue(
+            "the note, from ${note.left} to ${note.right}, is within the box's width",
+            note.left >= box.left && note.right <= box.right
+        )
         assertNear(220.dp, wordmark.right - wordmark.left, "the wordmark's width")
     }
 
@@ -196,6 +208,7 @@ class PasteScreenTest {
     fun theRecordTellsAScreenReaderAboutTheWait() {
         val (box, clock) = showAWaitThatNeverEnds()
         val record = { compose.onNodeWithTag("record").fetchSemanticsNode().config }
+
         fun says(): List<String>? = record().getOrNull(SemanticsProperties.ContentDescription)
 
         assertEquals(LiveRegionMode.Polite, record().getOrNull(SemanticsProperties.LiveRegion))
@@ -272,13 +285,21 @@ class PasteScreenTest {
 
         val picture = button.captureToImage()
         val pixels = picture.toPixelMap()
-        val drawn = (0 until picture.width).flatMap { x -> (0 until picture.height).map { y -> x to y } }.filter { (x, y) -> pixels[x, y] == Look.Colours.light.clearGlyph }
+        val drawn =
+            (0 until picture.width).flatMap { x -> (0 until picture.height).map { y -> x to y } }.filter { (x, y) ->
+                pixels[x, y] == Look.Colours.light.clearGlyph
+            }
         val across = Look.Measures.clearGlyph - Look.Measures.clearGlyphInset * 2 + Look.Measures.clearGlyphStroke
         for (places in listOf(drawn.map { it.first }, drawn.map { it.second })) {
-            with(compose.density) { assertNear(across, (places.max() - places.min()).toDp(), "the cross, from end to end") }
+            with(compose.density) {
+                assertNear(across, (places.max() - places.min()).toDp(), "the cross, from end to end")
+            }
         }
         // A row through the cross between its middle and its ends cuts both strokes, each at 45°.
-        val row = (picture.height / 2 + with(compose.density) { 3.dp.roundToPx() }).let { y -> drawn.count { it.second == y } }
+        val row =
+            (picture.height / 2 + with(compose.density) { 3.dp.roundToPx() }).let { y ->
+                drawn.count { it.second == y }
+            }
         with(compose.density) { assertNear(Look.Measures.clearGlyphStroke * 2 * sqrt(2f), row.toDp(), "the strokes") }
     }
 
@@ -294,12 +315,19 @@ class PasteScreenTest {
     /** No answer has no sentence: Try again shows alone, and a screen reader is told it as it shows. */
     @Test
     fun noAnswerShowsTryAgainAlone() {
-        val noAnswer = PasteBox(CoroutineScope(Dispatchers.Unconfined), makeBop = { PasteOutcome.Refused(Refusal.noConnection) }, liveBop = { _, _ -> emptyFlow() })
+        val noAnswer =
+            PasteBox(
+                CoroutineScope(Dispatchers.Unconfined),
+                makeBop = { PasteOutcome.Refused(Refusal.noConnection) },
+                liveBop = { _, _ -> emptyFlow() }
+            )
         compose.setContent { BoppinTheme { PasteScreen(noAnswer, SettingsModel(RuntimeEnvironment.getApplication())) } }
         compose.onNodeWithTag("paste-box").performTextInput(LINK)
         compose.waitUntilAtLeastOneExists(hasTestTag("try-again"), 5_000)
         compose.onNodeWithTag("refusal").assertDoesNotExist()
-        compose.onNodeWithTag("try-again").assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
+        compose.onNodeWithTag("try-again").assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        )
         val note = compose.onNodeWithTag("try-again").getUnclippedBoundsInRoot()
         assertTrue("Try again, ending at ${note.bottom}, is above the box at ${box.top}", note.bottom <= box.top - 8.dp)
     }

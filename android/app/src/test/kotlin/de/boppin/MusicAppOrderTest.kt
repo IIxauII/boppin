@@ -22,8 +22,16 @@ class MusicAppOrderTest {
             val shown = case.getValue("shown").jsonPrimitive.int
             val order = MusicAppOrder(workerOrder.map(::link), shown, saved)
             val said = "${saved ?: "none"} saved, $workerOrder cut at $shown"
-            assertEquals(said, case.getValue("shows").jsonArray.map { it.jsonPrimitive.content }, order.shown.map { it.id })
-            assertEquals(said, case.getValue("moreApps").jsonArray.map { it.jsonPrimitive.content }, order.more.map { it.id })
+            assertEquals(
+                said,
+                case.getValue("shows").jsonArray.map { it.jsonPrimitive.content },
+                order.shown.map { it.id }
+            )
+            assertEquals(
+                said,
+                case.getValue("moreApps").jsonArray.map { it.jsonPrimitive.content },
+                order.more.map { it.id }
+            )
         }
     }
 
@@ -38,7 +46,10 @@ class MusicAppOrderTest {
     fun aMusicAppNoBoppinAppKnowsKeepsItsPlaceBeforeTheCut() {
         val order = MusicAppOrder(Answers.bop("bop/answers/by-hand/v1/bops/unknown-music-app.json"), saved = null)
         assertEquals(listOf("spotify", "napster", "youtube", "amazon", "apple"), order.shown.map { it.id })
-        assertEquals(listOf("deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"), order.more.map { it.id })
+        assertEquals(
+            listOf("deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"),
+            order.more.map { it.id }
+        )
     }
 
     @Test

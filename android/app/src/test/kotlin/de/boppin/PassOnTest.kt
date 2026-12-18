@@ -44,7 +44,10 @@ class PassOnTest {
 
     @Test
     fun theSecondShareSheetsHeaderNamesTheSongInOneLine() {
-        assertEquals("Never Gonna Give You Up – Rick Astley", passOn.shareIntent().sent().getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals(
+            "Never Gonna Give You Up – Rick Astley",
+            passOn.shareIntent().sent().getStringExtra(Intent.EXTRA_TITLE)
+        )
     }
 
     @Test

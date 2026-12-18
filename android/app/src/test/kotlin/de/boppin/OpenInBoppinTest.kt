@@ -26,15 +26,14 @@ class OpenInBoppinTest {
     private val app = RuntimeEnvironment.getApplication()
     private val pasted = mutableListOf<String>()
 
-    private fun TestScope.pasteBox(): PasteBox =
-        PasteBox(
-            this,
-            makeBop = { text ->
-                pasted += text
-                Answers.paste(NEW_SONG, text)
-            },
-            liveBop = { _, _ -> emptyFlow() },
-        )
+    private fun TestScope.pasteBox(): PasteBox = PasteBox(
+        this,
+        makeBop = { text ->
+            pasted += text
+            Answers.paste(NEW_SONG, text)
+        },
+        liveBop = { _, _ -> emptyFlow() }
+    )
 
     @Test
     fun theShareSheetOffersOpenInBoppinBesideTheShareEntry() {
@@ -47,33 +46,32 @@ class OpenInBoppinTest {
     }
 
     @Test
-    fun whatWasSharedIsTakenAsAPasteAndLandsOnItsBopPage() =
-        runTest {
-            val box = pasteBox()
-            box.arrived(LINK)
-            advanceUntilIdle()
-            assertEquals(listOf(LINK), pasted)
-            assertEquals(Answers.bop(NEW_SONG), (box.state.value as PasteBox.State.Made).bop)
-        }
+    fun whatWasSharedIsTakenAsAPasteAndLandsOnItsBopPage() = runTest {
+        val box = pasteBox()
+        box.arrived(LINK)
+        advanceUntilIdle()
+        assertEquals(listOf(LINK), pasted)
+        assertEquals(Answers.bop(NEW_SONG), (box.state.value as PasteBox.State.Made).bop)
+    }
 
     @Test
-    fun whatWasSharedOnABopPageTakesItsPlace() =
-        runTest {
-            val box = pasteBox()
-            box.changed(LINK)
-            advanceUntilIdle()
-            box.arrived("https://www.deezer.com/track/14408104")
-            advanceUntilIdle()
-            assertEquals(listOf(LINK, "https://www.deezer.com/track/14408104"), pasted)
-            assertTrue(box.state.value is PasteBox.State.Made)
-        }
+    fun whatWasSharedOnABopPageTakesItsPlace() = runTest {
+        val box = pasteBox()
+        box.changed(LINK)
+        advanceUntilIdle()
+        box.arrived("https://www.deezer.com/track/14408104")
+        advanceUntilIdle()
+        assertEquals(listOf(LINK, "https://www.deezer.com/track/14408104"), pasted)
+        assertTrue(box.state.value is PasteBox.State.Made)
+    }
 
     /** Through `MainActivity`, for the shares of `../libs/paste/cases/longest-paste.json` that come to nothing, and one without text. */
     @Test
     fun aShareItCantTakeOpensTheBoppinAppAsByItself() {
         val cases =
             RuleCases.android("paste/cases/longest-paste.json").filter {
-                it.getValue("via").jsonPrimitive.content == "share" && it.getValue("then").jsonPrimitive.content == "nothing"
+                it.getValue("via").jsonPrimitive.content == "share" &&
+                    it.getValue("then").jsonPrimitive.content == "nothing"
             }
         assertTrue(cases.size >= 3)
         for (text in cases.map(RuleCases::padded) + null) {

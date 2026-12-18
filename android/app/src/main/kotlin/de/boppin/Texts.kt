@@ -19,14 +19,20 @@ object Texts {
     }
 
     /** A note under the Paste box, as boppin.de's says it. */
-    fun says(note: PasteBox.Note, resources: Resources): String =
-        when (note) {
-            PasteBox.Note.Finding -> resources.getString(R.string.songSearchFinding)
-            PasteBox.Note.NoneFound -> resources.getString(R.string.songSearchNone)
-            PasteBox.Note.KeepTyping -> resources.getString(R.string.songSearchShort, PasteBoxRules.MIN_LETTERS.toString())
-            PasteBox.Note.EmptyBox -> resources.getString(R.string.songSearchEmpty)
-            is PasteBox.Note.Refused -> says(note.refusal, resources)
-        }
+    fun says(note: PasteBox.Note, resources: Resources): String = when (note) {
+        PasteBox.Note.Finding -> resources.getString(R.string.songSearchFinding)
+
+        PasteBox.Note.NoneFound -> resources.getString(R.string.songSearchNone)
+
+        PasteBox.Note.KeepTyping -> resources.getString(
+            R.string.songSearchShort,
+            PasteBoxRules.MIN_LETTERS.toString()
+        )
+
+        PasteBox.Note.EmptyBox -> resources.getString(R.string.songSearchEmpty)
+
+        is PasteBox.Note.Refused -> says(note.refusal, resources)
+    }
 
     /** A newer Worker's code: updating boppin is what gives it a text. */
     private fun generic(resources: Resources): String = resources.getString(R.string.noSuchEndpoint)
@@ -35,13 +41,22 @@ object Texts {
     private fun hint(pasteInstead: Refusal.PasteInstead, resources: Resources): String? {
         val names = pasteInstead.musicApps.map { it.name }
         val last = names.lastOrNull() ?: return null
-        val musicApps = if (names.size == 1) last else resources.getString(R.string.musicAppsOr, last, names.dropLast(1).joinToString(", "))
+        val musicApps = if (names.size ==
+            1
+        ) {
+            last
+        } else {
+            resources.getString(R.string.musicAppsOr, last, names.dropLast(1).joinToString(", "))
+        }
         // English's "an Apple Music song link": each kind has a text for either article, the same text in German.
         val an = musicApps.firstOrNull()?.let { it in "AEIOU" } ?: false
         val text =
             when (pasteInstead.kind) {
                 "songLink" -> if (an) R.string.pasteInsteadSongLinkAn else R.string.pasteInsteadSongLink
-                "songLinkOrSong" -> if (an) R.string.pasteInsteadSongLinkOrSongAn else R.string.pasteInsteadSongLinkOrSong
+
+                "songLinkOrSong" ->
+                    if (an) R.string.pasteInsteadSongLinkOrSongAn else R.string.pasteInsteadSongLinkOrSong
+
                 else -> return null
             }
         return resources.getString(text, musicApps)

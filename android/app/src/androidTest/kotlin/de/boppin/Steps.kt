@@ -47,7 +47,9 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.paste(answer: String) {
  * one in a chat instead.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.openClaimedLink(id: String) {
-    activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(activity.packageName))
+    activity.startActivity(
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://boppin.de/s/$id")).setPackage(activity.packageName)
+    )
     waitForIdle()
 }
 
@@ -62,7 +64,12 @@ fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardToGo() {
  * never comes up goes on after 10 s.
  */
 fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboard() {
-    if (!waitForTheKeyboardTo(show = true)) Log.w("Steps", "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link")
+    if (!waitForTheKeyboardTo(show = true)) {
+        Log.w(
+            "Steps",
+            "The keyboard didn't come up in 10 s: pasting anyway, and the box may lose the link"
+        )
+    }
 }
 
 /** Whether the keyboard came up or went, as [show] says, within 10 s. */
@@ -72,7 +79,9 @@ private fun AndroidComposeTestRule<*, out ComponentActivity>.waitForTheKeyboardT
     while (SystemClock.uptimeMillis() < deadline) {
         var shown = !show
         instrumentation.runOnMainSync {
-            shown = ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+            shown =
+                ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                true
         }
         if (shown == show) {
             waitForIdle()

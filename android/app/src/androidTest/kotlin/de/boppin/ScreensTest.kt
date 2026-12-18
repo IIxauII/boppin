@@ -210,7 +210,10 @@ class ScreensTest {
     @LargestText
     fun theFirstScreenAfterAClaimedLinksBopIsMissing() {
         compose.openClaimedLink("AAAAAAAA")
-        compose.waitUntilAtLeastOneExists(hasText("That boppin link doesn't exist any more.", substring = true), ANSWER_TIMEOUT_MILLIS)
+        compose.waitUntilAtLeastOneExists(
+            hasText("That boppin link doesn't exist any more.", substring = true),
+            ANSWER_TIMEOUT_MILLIS
+        )
         compose.waitUntilDoesNotExist(hasTestTag("claimed-link"), 5_000)
         compose.onNode(hasText("Try again")).assertDoesNotExist()
         compose.capture("claimed-link-refused-missing-bop")
@@ -412,7 +415,9 @@ class ScreensTest {
         shell("input keyevent KEYCODE_HOME")
         waitFor(activity, Lifecycle.State.CREATED)
         val app = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-        shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $app/de.boppin.MainActivity")
+        shell(
+            "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $app/de.boppin.MainActivity"
+        )
         waitFor(activity, Lifecycle.State.RESUMED)
     }
 
@@ -457,17 +462,18 @@ annotation class NewPerson
  * before the boppin app starts.
  */
 class PastTheSlides : TestRule {
-    override fun apply(base: Statement, description: Description): Statement =
-        object : Statement() {
-            override fun evaluate() {
-                if (description.getAnnotation(NewPerson::class.java) == null) {
-                    val app = InstrumentationRegistry.getInstrumentation().targetContext
-                    FirstOpen(app, SavedMusicApp(app)).slidesOpened()
-                }
-                if (description.getAnnotation(DeezerSaved::class.java) != null) {
-                    SavedMusicApp(InstrumentationRegistry.getInstrumentation().targetContext).save(MusicApp("deezer", "Deezer"))
-                }
-                base.evaluate()
+    override fun apply(base: Statement, description: Description): Statement = object : Statement() {
+        override fun evaluate() {
+            if (description.getAnnotation(NewPerson::class.java) == null) {
+                val app = InstrumentationRegistry.getInstrumentation().targetContext
+                FirstOpen(app, SavedMusicApp(app)).slidesOpened()
             }
+            if (description.getAnnotation(DeezerSaved::class.java) != null) {
+                SavedMusicApp(InstrumentationRegistry.getInstrumentation().targetContext).save(
+                    MusicApp("deezer", "Deezer")
+                )
+            }
+            base.evaluate()
         }
+    }
 }
