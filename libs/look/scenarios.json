@@ -43,7 +43,7 @@
       "scenario": "The marks in More apps start in line with the music apps' marks above, each over the one before",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/bop-page-links.checks.ts#the marks in \"More apps\" start in line with the music apps",
+        "website": "website/checks/bop-page-more-apps.checks.ts#the marks in \"More apps\" start in line with the music apps",
         "android": "android/app/src/test/kotlin/de/boppin/LargeWindowsTest.kt#theMarksInMoreAppsStartInLineWithTheMusicAppsMarksAboveEachOverTheOneBefore"
       },
       "gaps": {
@@ -54,7 +54,7 @@
       "scenario": "The clear button's cross is drawn the same in every build",
       "builds": ["website", "ios", "android"],
       "tests": {
-        "website": "website/checks/landing-paste-box.checks.ts#the clear button is the look's",
+        "website": "website/checks/landing-clear-button.checks.ts#the clear button is the look's",
         "android": "android/app/src/test/kotlin/de/boppin/PasteScreenTest.kt#theClearButtonsCrossIsTheLooks"
       },
       "gaps": {

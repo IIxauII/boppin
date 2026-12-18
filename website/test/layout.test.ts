@@ -28,7 +28,7 @@ async function nonces(
   };
 }
 
-describe("pageResponse", () => {
+describe("pageResponse's nonce and policy", () => {
   it("allows exactly the nonce the page's inline style and script carry", async () => {
     const found = await nonces(pageResponse(OPTIONS));
     expect(found.style).not.toBe("");
@@ -57,7 +57,9 @@ describe("pageResponse", () => {
       ].join("; "),
     );
   });
+});
 
+describe("pageResponse", () => {
   it("loads no font file: pages use the device's own font", async () => {
     const page = await pageResponse(OPTIONS).text();
     expect(page).not.toContain("@font-face");

@@ -1,6 +1,5 @@
-import type { BrowserContext, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { RULES } from "../src/look";
-import type { Screen } from "./pages";
 import {
   DESKTOP_WITH_A_MOUSE,
   NOT_ANSWERING,
@@ -9,8 +8,6 @@ import {
   RECORD_SETTLES,
   REFUSED,
   SPOTIFY_LINK,
-  WIDE_TOUCH_SCREEN,
-  boxes,
   expect,
   held,
   holdTheBopPageBack,
@@ -20,28 +17,12 @@ import {
   test,
   turning,
   typeUntilSuggested,
-  whenStill,
+  type Screen,
 } from "./pages";
+import { places, type Box } from "./record-places";
 
 // The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
 // lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
-
-type Box = { left: number; top: number; width: number; middle: number };
-
-declare global {
-  interface Window {
-    revealed: Promise<{ transition: "ran" | "skipped" | "none"; groups: string[] }>;
-  }
-}
-
-/** Where the record, the wordmark and the Settings button are, once they stand still. */
-async function places(page: Page) {
-  await whenStill(page);
-  return {
-    ...(await boxes(page, { record: ".deck", wordmark: ".hero .wordmark", settingsButton: ".settings-button" })),
-    window: await page.evaluate(() => innerWidth),
-  };
-}
 
 /** Where the Bop page's record is, half out of the sleeve, once it has slid out, on the same screen. */
 async function recordInTheSleeve(
@@ -195,134 +176,4 @@ test("a picked Suggestion's cover stays the record's label once its bop came, un
     label: await label(page),
     problems,
   }).toEqual({ lands: true, label: COVER, problems: [] });
-});
-
-/** Tells the check how each page after the landing page was revealed: by a view transition that ran, by one skipped, or plainly; and the names of what the transition moved or faded. */
-const watchReveals = (context: BrowserContext) =>
-  context.addInitScript(() => {
-    window.revealed = new Promise((resolve) => {
-      addEventListener("pagereveal", (event) => {
-        const transition = event.viewTransition;
-        if (!transition) {
-          resolve({ transition: "none", groups: [] });
-          return;
-        }
-        resolve(
-          transition.ready.then(
-            () => ({
-              transition: "ran",
-              groups: [
-                ...new Set(
-                  document
-                    .getAnimations()
-                    .flatMap(
-                      (animation) =>
-                        (animation.effect as KeyframeEffect).pseudoElement?.match(
-                          /^::view-transition-[a-z-]+\((.+)\)$/u,
-                        )?.[1] ?? [],
-                    ),
-                ),
-              ].toSorted(),
-            }),
-            () => ({ transition: "skipped", groups: [] }),
-          ),
-        );
-      });
-    });
-  });
-
-/** Stops the landing page's record at half a turn, standing still, so the Bop page's record shows whether it took the angle over. */
-const stopTheRecordAtHalfATurn = (page: Page) =>
-  page.locator(".deck .platter").evaluate((platter) => {
-    const [spin] = platter.getAnimations();
-    spin!.currentTime = 30_000;
-    spin!.playbackRate = 0;
-  });
-
-/** The Bop page's record: its angle in degrees, and the names of the animations that move it. */
-const sleeveRecord = (page: Page) =>
-  page.locator(".cover .disc").evaluate((disc) => {
-    const [spin] = disc.querySelector(".platter")!.getAnimations();
-    return {
-      angle: Math.round(((Number(spin!.currentTime) % 60_000) / 60_000) * 360),
-      moves: disc.getAnimations().map((animation) => (animation as CSSAnimation).animationName),
-    };
-  });
-
-for (const screen of [PHONE_WITH_TOUCH, WIDE_TOUCH_SCREEN, DESKTOP_WITH_A_MOUSE]) {
-  test(`on ${screen.name} the record lands in the sleeve by a view transition, at the angle it had, and slows to the Bop page's turning`, async ({
-    openLanding,
-    site,
-  }) => {
-    const answer = held();
-    const { page, context, problems } = await openLanding({ screen, held: answer.until });
-    await watchReveals(context);
-    await paste(page, SPOTIFY_LINK);
-    await page.clock.runFor(RECORD_SETTLES);
-    await stopTheRecordAtHalfATurn(page);
-    answer.release();
-    await expect(page).toHaveURL(site.PAGE);
-    const revealed = await page.evaluate(() => window.revealed);
-    const landed = await sleeveRecord(page);
-    await page.clock.runFor(RECORD_SETTLES);
-    expect({ revealed, landed, rpm: await turning(page, ".cover .platter"), problems }).toEqual({
-      revealed: { transition: "ran", groups: ["record", "root", "sleeve"] },
-      landed: { angle: 180, moves: ["settle"] },
-      rpm: [2],
-      problems: [],
-    });
-  });
-}
-
-test("where the browser runs no view transition, the Bop page's own record slides out of the sleeve", async ({
-  openLanding,
-  site,
-}) => {
-  const { page, context, problems } = await openLanding({ screen: PHONE_WITH_TOUCH });
-  await watchReveals(context);
-  // As a browser without cross-document view transitions, or one whose Bop page took over 4 s.
-  await page.evaluate(() => {
-    addEventListener("pageswap", (event) => event.viewTransition?.skipTransition());
-  });
-  await paste(page, SPOTIFY_LINK);
-  await expect(page).toHaveURL(site.PAGE);
-  const revealed = await page.evaluate(() => window.revealed);
-  expect({ revealed: revealed.transition, moves: (await sleeveRecord(page)).moves, problems }).toEqual({
-    revealed: "none",
-    moves: ["slide"],
-    problems: [],
-  });
-});
-
-test("with Reduce Motion the record waits in the middle at once, nothing animates, and no view transition runs", async ({
-  openLanding,
-  site,
-}) => {
-  const answer = held();
-  const { page, context, problems } = await openLanding({
-    screen: PHONE_WITH_TOUCH,
-    reducedMotion: "reduce",
-    held: answer.until,
-  });
-  await watchReveals(context);
-  const rest = await places(page);
-  await paste(page, SPOTIFY_LINK);
-  const animating = await page.evaluate(() => document.getAnimations().length);
-  const waiting = await places(page);
-  answer.release();
-  await expect(page).toHaveURL(site.PAGE);
-  const revealed = await page.evaluate(() => window.revealed);
-  expect({
-    rose: waiting.record.top < rest.record.top,
-    animating,
-    revealed: revealed.transition,
-    bopPageAnimating: await page.evaluate(() => document.getAnimations().length),
-    problems,
-  }).toEqual({
-    rose: true,
-    animating: 0,
-    revealed: "none",
-    bopPageAnimating: 0,
-    problems: [],
-  });
 });
