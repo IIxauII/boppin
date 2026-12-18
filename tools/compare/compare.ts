@@ -49,8 +49,8 @@ export async function compareScreens(folders: Folders, tolerance: Tolerance = TO
   const screens: ScreenReport[] = [];
   for (const name of [...new Set([...references, ...captured])].sort()) {
     if (!captured.includes(name)) screens.push({ name, verdict: "missing" });
-    else if (!references.includes(name)) screens.push({ name, verdict: "unreferenced" });
-    else screens.push(await compareScreen(name, folders, tolerance));
+    else if (references.includes(name)) screens.push(await compareScreen(name, folders, tolerance));
+    else screens.push({ name, verdict: "unreferenced" });
   }
   return { passed: screens.every((screen) => screen.verdict === "same"), screens };
 }

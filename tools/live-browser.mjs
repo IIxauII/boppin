@@ -23,7 +23,11 @@ const { CATALOG } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
 const MUSIC_APPS = CATALOG.map((musicApp) => musicApp.id);
 
-/** What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does. */
+/**
+ * What keeps the buttons from being each Catalog music app once, each with an https link; empty when nothing does.
+ *
+ * @param {{ musicApp: string; href: string }[]} buttons
+ */
 function catalogMismatch(buttons) {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
@@ -133,18 +137,17 @@ check(
 // challenge answers with 403 whatever its user agent. With `fetch`, told not to follow: the music app's
 // own site, where the redirect leads, is never loaded. The page's script sees nothing of such an answer,
 // so it is read off the network.
-const redirect = page
-  .waitForResponse((response) => response.url() === `${base}/s/${id}`, { timeout: 30000 })
-  .catch(() => null);
-await page.evaluate(
-  (url) =>
-    fetch(url, { redirect: "manual" }).then(
-      () => {},
-      () => {},
-    ),
-  `${base}/s/${id}`,
-);
-const second = await redirect;
+const [second] = await Promise.all([
+  page.waitForResponse((response) => response.url() === `${base}/s/${id}`, { timeout: 30000 }).catch(() => null),
+  page.evaluate(
+    (url) =>
+      fetch(url, { redirect: "manual" }).then(
+        () => null,
+        () => null,
+      ),
+    `${base}/s/${id}`,
+  ),
+]);
 check(
   "second visit redirects",
   second?.status() === 302,

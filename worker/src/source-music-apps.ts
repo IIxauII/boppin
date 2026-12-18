@@ -39,7 +39,7 @@ export interface SourceMusicAppTools {
   tidal: TidalLook;
   /** The source music app's own, by the names it gave. */
   secrets: SecretValues;
-  log(entry: Record<string, unknown>): void;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 type Entries = { [P in SourceMusicAppId]: Omit<SourceMusicApp<P>, "links"> };

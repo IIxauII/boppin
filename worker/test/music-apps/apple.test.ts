@@ -49,7 +49,9 @@ function apple(routes: Record<string, Recorded | (() => Recorded)>, options: Acc
   const fake = recordedFetcher(routes);
   const logged: Array<Record<string, unknown>> = [];
   let calls = 0;
-  const count = () => void calls++;
+  const count = () => {
+    calls++;
+  };
   const fetcher: Fetcher = (url, init) => (count(), fake.fetch(url, init));
   const access = appleAccess({
     gate: options.gate ?? itunesGate(() => null),
@@ -471,7 +473,7 @@ describe("Apple access: what a look answers", () => {
     });
     await expect(look().findRealLink(SOURCE)).rejects.toThrow("music.apple.com answered 503");
     expect(fake.calls.filter((url) => url.includes("/song/"))).toHaveLength(1);
-    await expect(look().findRealLink(SOURCE)).rejects.toThrow();
+    await expect(look().findRealLink(SOURCE)).rejects.toThrow("music.apple.com answered 503");
     expect(itunesCalls(fake.calls)).toBe(2);
   });
 });

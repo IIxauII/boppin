@@ -6,7 +6,7 @@ run = "pnpm run typecheck"
 
 # The linter reads types, the bindings' too, and stops without them.
 [tasks.lint]
-description = "Generate binding types, then run oxlint: mistakes only, by the root .oxlintrc.jsonc"
+description = "Generate binding types, then run oxlint, by the root .oxlintrc.jsonc"
 run = ["pnpm run types", "pnpm run lint"]
 
 [tasks.test]

@@ -9,7 +9,7 @@ const from = (ip?: string) =>
 
 function binding(answer: () => Promise<RateLimitOutcome>): { binding: RateLimit; keys: string[] } {
   const keys: string[] = [];
-  return { keys, binding: { limit: (options: RateLimitOptions) => (keys.push(options.key), answer()) } as RateLimit };
+  return { keys, binding: { limit: (options: RateLimitOptions) => (keys.push(options.key), answer()) } };
 }
 
 describe("a visitor's limit", () => {

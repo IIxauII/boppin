@@ -18,7 +18,7 @@ export interface SongSuggestDeps {
   fetcher: Fetcher;
   allowed(): Promise<boolean>;
   throttled(): Promise<boolean>;
-  log(entry: Record<string, unknown>): void;
+  log: (entry: Record<string, unknown>) => void;
 }
 
 /**
@@ -27,7 +27,7 @@ export interface SongSuggestDeps {
  */
 export function songSuggest(deps: SongSuggestDeps): SongSuggest {
   return async (words) => {
-    const chars = [...words].length;
+    const chars = Array.from(words).length;
     if (chars < SUGGEST_MIN_CHARS) return [];
     if (await deps.throttled()) return "down";
     if (!(await deps.allowed())) return "limit";

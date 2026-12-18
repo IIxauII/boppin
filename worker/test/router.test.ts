@@ -124,7 +124,7 @@ describe("POST /api/paste", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(response.headers.get("X-Boppin-Cache")).toBe("MISS");
     expect(response.headers.get("X-Boppin-Upstream-Calls")).toBe("2");
-    const { to } = (await response.json()) as { to: string };
+    const { to } = await response.json<{ to: string }>();
     await settled();
     const id = await paste(request, SPOTIFY_LINK);
     expect(to).toBe(`/s/${id}?made=1`);
@@ -1236,7 +1236,7 @@ describe("GET /settings", () => {
 
   it("orders the music apps for the reader's country", async () => {
     const { request } = setup();
-    const page = await (await request("/settings", { cf: { country: "CN" } } as RequestInit)).text();
+    const page = await (await request("/settings", { cf: { country: "CN" } })).text();
     expect(
       openLinksIn(page)
         .map((entry) => entry.name)

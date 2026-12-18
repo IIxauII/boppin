@@ -158,7 +158,7 @@ async function make(out: string): Promise<void> {
       try {
         checkPng(png, shot.size);
       } catch (error) {
-        throw new Error(`${shot.path}: ${error instanceof Error ? error.message : error}`, { cause: error });
+        throw new Error(`${shot.path}: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
       }
       const file = join(out, "listing", folder, shot.path);
       await mkdir(join(file, ".."), { recursive: true });
@@ -170,7 +170,7 @@ async function make(out: string): Promise<void> {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === import.meta.filename) {
   const out = process.argv[2];
   if (out === undefined) {
     console.error("usage: node tools/listing/make.ts <out-dir>");

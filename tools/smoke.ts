@@ -19,7 +19,7 @@ export function curlAnswer(output: string): Answer {
   const status = lines.pop();
   return {
     status: Number(status),
-    contentType: contentType || null,
+    contentType: contentType === undefined || contentType === "" ? null : contentType,
     body: lines.join("\n"),
     challenged: challenge === "challenge",
   };

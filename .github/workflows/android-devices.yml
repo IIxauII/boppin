@@ -157,7 +157,7 @@ jobs:
           "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name devices --package "$IMAGE" --device "$DEVICE"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx devices || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          grep -qx devices <<< "$("$ANDROID_HOME/emulator/emulator" -list-avds)" || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -avd devices -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
@@ -225,7 +225,7 @@ jobs:
         if: always() && steps.tests.outcome != 'skipped'
         run: |
           find android/app/build/outputs/connected_android_test_additional_output -name '*android-*.png' -exec cp {} "$OUT/screens/" \; || true
-          cp -r android/app/build/reports/androidTests/connected "$OUT/report" || true
+          cp -R android/app/build/reports/androidTests/connected "$OUT/report" || true
           adb logcat -d > "$OUT/logcat.txt" || true
           ls "$OUT/screens"
 

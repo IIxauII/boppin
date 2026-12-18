@@ -129,7 +129,7 @@ jobs:
           "$sdkmanager" --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdkmanager.log"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name recordings --package "$IMAGE" --device "$DEVICE"
-          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx recordings || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          grep -qx recordings <<< "$("$ANDROID_HOME/emulator/emulator" -list-avds)" || { echo "::error::avdmanager made no device the emulator finds"; cat "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           "$ANDROID_HOME/emulator/emulator" -avd recordings -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader_indirect -camera-back none -camera-front none -dns-server 127.0.0.1 \
@@ -177,7 +177,7 @@ jobs:
               -Pandroid.testInstrumentationRunnerArguments.annotation=de.boppin.Recording \
               -Pandroid.testInstrumentationRunnerArguments.recording=YES \
               -Pandroid.testInstrumentationRunnerArguments.window="$WINDOW" || failed=1
-            cp -r app/build/reports/androidTests/connected "$OUT/report-animations-$pass" || true
+            cp -R app/build/reports/androidTests/connected "$OUT/report-animations-$pass" || true
           done
           for file in $(adb shell 'ls /sdcard/recordings/*.mp4' | tr -d '\r'); do adb pull "$file" "$OUT/recordings/" || true; done
           adb logcat -d > "$OUT/logcat.txt" || true
@@ -189,9 +189,10 @@ jobs:
         run: |
           # The runner's image has no ffmpeg: Ubuntu's is installed, and if it won't install, the sheets are left out,
           # not the job.
-          if ! command -v ffmpeg > /dev/null; then
-            sudo apt-get update -q > /dev/null && sudo apt-get install -y -q --no-install-recommends ffmpeg > /dev/null \
-              || { echo "::notice title=Recordings::ffmpeg didn't install: no frame sheets"; exit 0; }
+          if ! command -v ffmpeg > /dev/null \
+            && ! { sudo apt-get update -q > /dev/null && sudo apt-get install -y -q --no-install-recommends ffmpeg > /dev/null; }; then
+            echo "::notice title=Recordings::ffmpeg didn't install: no frame sheets"
+            exit 0
           fi
           for clip in "$OUT"/recordings/*.mp4; do
             [ -e "$clip" ] || continue

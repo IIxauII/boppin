@@ -27,7 +27,7 @@ interface Group {
 
 /** Android's globs, for the characters the claim uses: `.` is any character, and `*` and `+` repeat the one before. */
 function glob(pattern: string, repeats: string): RegExp {
-  const source = [...pattern]
+  const source = Array.from(pattern)
     .map((char) => (char === "." || repeats.includes(char) ? char : char.replace(/[$()+*?[\]\\^{|}]/g, "\\$&")))
     .join("");
   return new RegExp(`^${source}$`, "s");

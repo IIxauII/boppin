@@ -4,7 +4,7 @@
  * for their own tests only.
  */
 import type { Fetcher } from "../types";
-import { AnsweredError } from "./errors";
+import { AnsweredError, asError } from "./errors";
 
 export const USER_AGENT = "boppin/1.0 (+https://boppin.de)";
 export const TIMEOUT_MS = 6000;
@@ -121,16 +121,12 @@ export async function ask(fetcher: Fetcher, url: string, options: AskOptions): P
     return { kind: "failed", status: response.status, error: asError(error) };
   } finally {
     // A read leaves the stream locked to its reader, and cancelling a locked stream throws.
-    if (!response.bodyUsed) await response.body?.cancel().catch(() => undefined);
+    if (!response.bodyUsed) await response.body?.cancel().catch(() => {});
   }
 }
 
 function answeredError(label: string, status: number): Error {
   return new AnsweredError(label, status);
-}
-
-function asError(value: unknown): Error {
-  return value instanceof Error ? value : new Error(String(value));
 }
 
 function requestHeaders(init: HeadersInit | undefined): Headers {
@@ -167,7 +163,7 @@ export async function readUntil(response: Response, until: string, maxBytes: num
     }
     return text + decoder.decode();
   } finally {
-    await reader.cancel().catch(() => undefined);
+    await reader.cancel().catch(() => {});
   }
 }
 
@@ -182,7 +178,7 @@ export async function readSmall(body: ReadableStream<Uint8Array> | null, maxByte
     if (done) return text + decoder.decode();
     bytes += value.byteLength;
     if (bytes > maxBytes) {
-      await reader.cancel().catch(() => undefined);
+      await reader.cancel().catch(() => {});
       return null;
     }
     text += decoder.decode(value, { stream: true });
@@ -215,7 +211,7 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
 export function decodeEntities(text: string): string {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
     if (body[0] === "#") {
-      const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
+      const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : Number(body.slice(1));
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
     }
     return ENTITIES[body.toLowerCase()] ?? whole;
@@ -231,7 +227,7 @@ export function metaContent(html: string, key: string): string | null {
   return decodeEntities(content[1] ?? content[2] ?? "");
 }
 
-export function isoDurationMs(value: string | null | undefined): number | null {
+export function isoDurationMs(value?: string | null): number | null {
   if (typeof value !== "string") return null;
   const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value);
   if (match === null || (match[1] === undefined && match[2] === undefined && match[3] === undefined)) return null;

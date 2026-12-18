@@ -4,8 +4,8 @@ import { countJob, type JobCount, junitTests, tableLines, testRuns, triedLine } 
 // Lines as a job's log holds them: GitHub's time in front, the workflow's own script repeated in colour.
 const stamped = (lines: string[]) => lines.map((line) => `2026-12-06T20:27:57.0284350Z ${line}`).join("\n");
 const SCRIPT = [
-  `\u001b[36;1mended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }\u001b[0m`,
-  `\u001b[36;1magain="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"\u001b[0m`,
+  `\u001B[36;1mended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }\u001B[0m`,
+  `\u001B[36;1magain="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"\u001B[0m`,
 ];
 // A test is named as the table names it, `Class.method`, and written here as xcodebuild's log has it.
 const inLog = (test: string) => `UITests.${test.replace(".", " ")}`;

@@ -34,7 +34,7 @@ function fetchClaimFile(): Promise<Response> {
 /** Apple's wildcards: `*` matches any run of characters, `?` any one. */
 function matches(pattern: string | undefined, value: string): boolean {
   if (pattern === undefined) return true;
-  const source = [...pattern]
+  const source = Array.from(pattern)
     .map((char) => (char === "*" ? ".*" : char === "?" ? "." : char.replace(/[.+^${}()|[\]\\/]/g, "\\$&")))
     .join("");
   return new RegExp(`^${source}$`).test(value);

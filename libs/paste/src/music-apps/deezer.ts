@@ -7,7 +7,7 @@ const OTHER_PAGES = new Set(["album", "playlist", "artist", "show", "episode"]);
 export const deezerLinks: SourceMusicAppLinks = {
   read({ host, segments }) {
     if (SHORT_HOSTS.has(host))
-      return segments.length >= 1
+      return segments.length > 0
         ? { kind: "short", url: `https://${host}/${segments.join("/")}` }
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;

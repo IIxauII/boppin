@@ -65,7 +65,7 @@ jobs:
             echo "Nothing to run: this PR affects no project."
           fi | tee -a "$GITHUB_STEP_SUMMARY"
 
-  # Every Node folder's check, not only the affected folders': it takes under a minute.
+  # Every Node folder's check and the workflows' lint, not only the affected folders' checks.
   check:
     needs: affected
     if: needs.affected.outputs.check == 'true'

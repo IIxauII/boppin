@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 import { CURL_WRITE_OUT, curlAnswer, smokeChecks, type Check, type Get } from "./smoke.ts";
+import { stderrOf } from "./stderr.ts";
 
 // A deploy takes a moment to answer everywhere, so a failed round is asked again for about a minute.
 const TRY_FOR_MS = 60_000;
@@ -40,8 +41,9 @@ const get: Get = async (path) => {
     "-w",
     CURL_WRITE_OUT,
     `${base}${path}`,
-  ]).catch((error: { stderr?: string; message: string }) => {
-    throw new Error(error.stderr?.trim() || error.message);
+  ]).catch((error: Error) => {
+    const said = stderrOf(error).trim();
+    throw new Error(said === "" ? error.message : said);
   });
   return curlAnswer(asked.stdout);
 };

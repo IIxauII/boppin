@@ -1,3 +1,4 @@
+import { asError } from "./lib/errors";
 import { canMatchFuzzily, isFuzzyMatch } from "./lib/normalize";
 import type { TrackRef } from "@boppin/paste";
 import { asLink } from "./music-apps/music-app-links";
@@ -73,7 +74,7 @@ export interface IsrcTools {
   /** The source's own, by the names it gave. */
   secrets: SecretValues;
   /** A queued source's `inLine`, waited for at the front of its line. Throws when the call fails. */
-  line(details: TrackMeta): Promise<string[]>;
+  line: (details: TrackMeta) => Promise<string[]>;
 }
 
 const NO_ISRC: IsrcAnswer = { isrcs: [], links: [], details: {} };
@@ -155,13 +156,13 @@ const MOST_CONFIRMED = 3;
 async function confirmOnDeezer(listed: readonly string[], details: TrackMeta, deezer: DeezerLook): Promise<IsrcAnswer> {
   const confirmed: { isrc: string; link: MusicAppLink | null; details: FoundDetails }[] = [];
   let contradicted = false;
-  let unchecked: unknown = null;
+  let unchecked: Error | null = null;
   for (const isrc of listed.slice(0, MOST_CONFIRMED)) {
     let song: Candidate | null;
     try {
       song = await deezer.byIsrc(isrc);
     } catch (error) {
-      unchecked = error;
+      unchecked = asError(error);
       continue;
     }
     if (song === null) continue;

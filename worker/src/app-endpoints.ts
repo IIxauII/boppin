@@ -123,7 +123,7 @@ function musicApps(country: Country | null): MusicAppsAnswer {
 async function suggestions(request: Request, { url, suggest }: AppCall): Promise<SuggestionsAnswer> {
   const read = readPasteBox(await bodyText(request), url.hostname);
   if (read.kind !== "words") return { kind: read.kind, songs: [] };
-  if ([...read.text].length < SUGGEST_MIN_CHARS)
+  if (Array.from(read.text).length < SUGGEST_MIN_CHARS)
     throw refused("songSearchShort", { letters: String(SUGGEST_MIN_CHARS) });
   const songs = await suggest(read.text);
   if (typeof songs === "string") throw refused(songs === "limit" ? "songSearchLimit" : "songSearchDown");

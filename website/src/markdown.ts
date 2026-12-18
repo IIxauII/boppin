@@ -22,7 +22,7 @@ export function mdText(text: string): string {
 export function mdLink(text: string, url: string): string {
   const destination = url.replace(
     /[\s()<>]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`,
+    (char) => `%${(char.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(2, "0")}`,
   );
   return `[${mdText(text)}](${destination})`;
 }

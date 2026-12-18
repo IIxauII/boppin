@@ -36,7 +36,8 @@ describe("YouTube Music's InnerTube search", () => {
   it("searches songs by artist and title as YouTube Music's web client in Germany", async () => {
     const sent: { url: string; body: unknown; userAgent: string | null }[] = [];
     const fetcher = async (url: string, init?: RequestInit) => {
-      sent.push({ url, body: JSON.parse(String(init?.body)), userAgent: new Headers(init?.headers).get("User-Agent") });
+      const body: unknown = JSON.parse(await new Request(url, init).text());
+      sent.push({ url, body, userAgent: new Headers(init?.headers).get("User-Agent") });
       return new Response(searchRickJson);
     };
     await findInnerTubeLink(fetcher, { ...RICK, title: "Never Gonna Give You Up (2022 Remaster)" }, noLog);

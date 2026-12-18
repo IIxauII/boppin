@@ -121,7 +121,7 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
   return html`<div class="meta">
     <h1 class="title">${recording.title}</h1>
     ${recording.artist.length > 0 ? html`<p class="artist">${recording.artist}</p>` : ""}
-    ${recording.album !== null ? html`<p class="album">${recording.album}</p>` : ""}
+    ${recording.album === null ? "" : html`<p class="album">${recording.album}</p>`}
     ${passOn(shortLink, headline, savedMusicAppView.maker !== null, language)}
   </div>
   <nav class="music-apps" aria-label="${TEXTS[language].listenOn}">

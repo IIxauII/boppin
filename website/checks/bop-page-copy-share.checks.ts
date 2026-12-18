@@ -107,7 +107,7 @@ function layoutFaults(layout: Layout) {
   }
   if (layout.copy && layout.share && layout.copy.right > layout.share.left) faults.push("Share is not right of Copy");
   if (layout.sideways) faults.push("the page scrolls sideways");
-  if (new Set(layout.textLeft).size !== 1) faults.push(`the lines start at ${layout.textLeft}`);
+  if (new Set(layout.textLeft).size !== 1) faults.push(`the lines start at ${layout.textLeft.join(", ")}`);
   return faults;
 }
 
@@ -389,7 +389,7 @@ test("without the clipboard API the copy still works, and leaves nothing behind 
   const noClipboardApi = (context: BrowserContext) =>
     context.addInitScript(() => {
       window.realClipboard = navigator.clipboard;
-      Object.defineProperty(Navigator.prototype, "clipboard", { get: () => undefined });
+      Object.defineProperty(Navigator.prototype, "clipboard", { value: undefined });
     });
   const { page, problems } = await openBopPage({
     looking: false,

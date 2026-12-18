@@ -8,7 +8,7 @@ export const appleLinks: SourceMusicAppLinks = {
   read({ host, segments, url }) {
     // www.apple.co answers as apple.co does, so both are one pasted link.
     if (SHORT_HOSTS.has(host))
-      return segments.length >= 1
+      return segments.length > 0
         ? { kind: "short", url: `https://apple.co/${segments.join("/")}` }
         : { kind: "no-path" };
     if (!HOSTS.has(host)) return null;
@@ -16,11 +16,11 @@ export const appleLinks: SourceMusicAppLinks = {
     const storefront = hasStorefront ? (segments[0] as string).toLowerCase() : null;
     const rest = hasStorefront ? segments.slice(1) : segments;
     const type = rest[0];
-    const last = rest[rest.length - 1];
+    const last = rest.at(-1);
     if (type === "album") {
       // Apple's own apple.co redirects can start their tracking with a second "?": "?i=123?app=music".
       const track = /^\d+(?=\?|$)/.exec(url.searchParams.get("i") ?? "")?.[0];
-      return track !== undefined ? { kind: "track", id: track, storefront } : { kind: "other-page" };
+      return track === undefined ? { kind: "other-page" } : { kind: "track", id: track, storefront };
     }
     if (type === "song" && last !== undefined && rest.length >= 2) {
       const id = /^(?:id)?(\d+)$/.exec(last)?.[1];
