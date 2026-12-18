@@ -1,4 +1,5 @@
-# GitHub's Mac runner image with Xcode 27, which actionlint doesn't know yet.
+# xcode-27 is GitHub's own Mac runner, which actionlint 1.7.12 doesn't know. This key is its only way to accept a
+# label: boppin has no self-hosted runner. Delete this file once a newer actionlint passes without it.
 self-hosted-runner:
   labels:
     - xcode-27
