@@ -6,8 +6,6 @@ import Testing
 private let rickAstley =
     "Never Gonna Give You Up by Rick Astley\nhttps://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=abc"
 
-/// Stands for the open call: keeps each address it was asked to open and the way to answer it, and reaches iOS's
-/// `open` or not as `reached` says.
 @MainActor private final class OpenCall {
     private(set) var addresses: [URL] = []
     private var answers: [@Sendable (Bool) -> Void] = []
@@ -25,7 +23,6 @@ private let rickAstley =
         }
     }
 
-    /// iOS's answer to the last call: whether it took the address.
     func answer(_ opened: Bool) {
         answers.last?(opened)
     }

@@ -2,12 +2,8 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// boppin.de's `.suggest`, above the Paste box: up to five Suggestions, the "Bop this link" row, or a note. The best
-/// match is drawn next to the box and read first. Rows the room above the box can't hold scroll inside the panel, and
-/// dragging them puts the keyboard away.
 struct SuggestionsPanel: View {
     let panel: PasteBox.Panel
-    /// The link to paste, and a Suggestion's cover for the record's label.
     let pick: (String, URL?) -> Void
 
     var body: some View {
@@ -76,7 +72,6 @@ private struct RowButton<Label: View>: View {
     }
 }
 
-/// A tapped row's grey, the same in every build.
 struct RowStyle: ButtonStyle {
     let radius: CGFloat
 
@@ -89,10 +84,7 @@ struct RowStyle: ButtonStyle {
     }
 }
 
-/// The cover from the music app, tried once (`CoverTries`): the empty sleeve while it loads, and boppin's drawn record
-/// with none or after a failure. A Screens run shows the drawn record, as its Bop page does: the covers come from
-/// Deezer, not the stand-in, and would make a picture depend on Deezer's answer and its timing; and the store listing's
-/// pictures, taken in a Screens run, may show no album cover.
+/// The store listing's pictures, taken in a Screens run, may show no album cover.
 private struct Cover: View {
     let url: URL?
     @Environment(Covers.self) private var covers: Covers?
@@ -114,7 +106,6 @@ private struct Cover: View {
 }
 
 /// Whole, where boppin.de cuts each to a line: a cut line is text a person at a larger text size can't read.
-/// `suggestion` names the row's text for `falseAlarms` in UITests/AccessibilityAudit.swift.
 private struct RowText: View {
     let title: String
     let artist: String
@@ -141,7 +132,6 @@ private struct RowText: View {
     }
 }
 
-/// boppin.de's `.suggest .note`, read out as its status region is.
 private struct NoteText: View {
     let note: PasteBox.Note
 
@@ -152,7 +142,6 @@ private struct NoteText: View {
                 .scaledFont(size: Look.Measures.suggestionsNote, relativeTo: .subheadline)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            // Not in a Screens run, where nothing moves on its own.
             if note == .finding, !BuildSettings.main.screensRun {
                 ProgressView().controlSize(.small)
             }

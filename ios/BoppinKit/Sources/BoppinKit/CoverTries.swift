@@ -1,8 +1,5 @@
 import Foundation
 
-/// A cover tried at the address its Suggestion or bop gives (`../libs/bop/cases/covers.json`): a Suggestion's once, the
-/// Bop page's sleeve's twice, the second try a while after the first failed. Until a cover shows, the drawn record
-/// does, but a Suggestion's empty sleeve while its one try runs.
 public enum CoverTries {
     public enum Place: Equatable, Sendable {
         case suggestion
@@ -22,15 +19,13 @@ public enum CoverTries {
         }
     }
 
-    /// What shows for a cover that has an `address` or none, that `loaded`, or `failed` every try.
     public static func shows(_ place: Place, address: Bool, loaded: Bool, failed: Bool) -> Shows {
         if loaded { return .cover }
         if !address || failed { return .drawnRecord }
         return place == .suggestion ? .emptySleeve : .drawnRecord
     }
 
-    /// `fetch`'s picture of `url`, tried up to `tries` times; nil once every try failed, or once the task asking is
-    /// cancelled. `tries` is asked after each failure, as a place with more tries may ask for the cover meanwhile; on the
+    /// `tries` is asked again after each failure, as a place with more tries may ask for the cover meanwhile, on the
     /// main actor, so none asks between the last failure and the answer.
     @MainActor public static func load<Picture: Sendable>(
         _ url: URL,

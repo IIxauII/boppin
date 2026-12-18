@@ -1,7 +1,4 @@
-# fastlane for the iOS Release workflow's build-number and upload jobs only (../.github/workflows/ios-release.yml): it
-# asks for the build number, uploads, and never opens the project. Gemfile.lock holds every gem's version and
-# checksum, so the jobs that hold the App Store Connect key run no gem they didn't run before. The upload job runs on
-# the xcode-27 runner and the build-number job on Linux: rewrite the lock with
+# The jobs that run these gems, on macOS and on Linux, hold the App Store Connect key, so rewrite the lock with
 # `bundle lock --add-checksums --add-platform arm64-darwin x86_64-linux`.
 source "https://rubygems.org"
 

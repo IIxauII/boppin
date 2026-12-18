@@ -1,8 +1,6 @@
 import XCTest
 
 extension XCTestCase {
-    /// Takes the screen as `<name>.png`, attached to the test, and written to the folder the run names in the
-    /// environment variable `folder` when it names one.
     @MainActor func keepScreen(_ name: String, in folder: String) {
         let shot = settledScreen()
         let attachment = XCTAttachment(screenshot: shot)
@@ -15,9 +13,7 @@ extension XCTestCase {
         }
     }
 
-    /// The screen once two screenshots a quarter second apart are the same, for up to 5 s, then the last one: an
-    /// element XCTest found can still be sliding in, as the Bop page once was, taken with its back button not yet
-    /// drawn and the screen's corners still rounded.
+    /// An element XCTest found can still be sliding in, so the screen is taken once two screenshots are the same.
     @MainActor private func settledScreen() -> XCUIScreenshot {
         var shot = XCUIScreen.main.screenshot()
         let deadline = Date.now.addingTimeInterval(5)

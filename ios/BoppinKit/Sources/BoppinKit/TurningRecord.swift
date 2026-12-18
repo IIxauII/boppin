@@ -1,11 +1,6 @@
 #if canImport(UIKit)
 import SwiftUI
 
-/// boppin.de's record (`.disc` in ../website/src/styles.ts): black vinyl with its grooves, the label, and dust that
-/// glints under a still sheen as it turns. It turns slowly, fast while `playing`, fastest while `waiting`, and a tap
-/// sets it turning fast or back. It stands still in a Screens run, so its pictures compare, and for Reduce Motion. On
-/// a Bop page its label is the cover. Here, not in the boppin app, because the Share card shows it too. Given a
-/// `turntable`, it turns on that one, so a record that takes over from another keeps its angle.
 public struct TurningRecord: View {
     let playing: Bool
     let waiting: Bool
@@ -41,7 +36,6 @@ public struct TurningRecord: View {
     }
 }
 
-/// The record standing still with its own label: the Second share sheet's picture, and boppin's tile in How to share's.
 public struct StillRecord: View {
     public init() {}
 
@@ -100,7 +94,6 @@ private struct RecordFace: View {
                     height: speck.radius * 2)
                 platter.fill(Path(ellipseIn: dot), with: .color(Look.Colours.dust.opacity(speck.opacity)))
             }
-            // The label, drawn in its own square of label units as boppin.de's SVG is.
             let unit = diameter * Look.Record.label / Look.Record.labelUnits
             let half = Look.Record.labelUnits / 2 * unit
             let labelSquare = CGRect(x: -half, y: -half, width: 2 * half, height: 2 * half)
@@ -109,7 +102,6 @@ private struct RecordFace: View {
                 var cover = platter
                 cover.clip(to: Path(ellipseIn: labelSquare))
                 let image = cover.resolve(label)
-                // Filling the square, cropped as the sleeve crops it, never squashed.
                 let scale = max(
                     labelSquare.width / max(image.size.width, 1), labelSquare.height / max(image.size.height, 1))
                 let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
@@ -141,7 +133,6 @@ private struct RecordFace: View {
                 style: FillStyle(eoFill: true))
 
             context.fill(circle(diameter * Look.Record.spindle / 2), with: .color(Look.Colours.vinyl))
-            // Clear in light: the rim shows in dark alone.
             let rim = Double(Look.Record.rim)
             context.stroke(circle(r - rim / 2), with: .color(Look.Colours.rim), lineWidth: rim)
         }

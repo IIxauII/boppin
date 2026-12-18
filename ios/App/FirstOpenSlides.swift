@@ -1,7 +1,6 @@
 import BoppinKit
 import SwiftUI
 
-/// The two slides a new person sees once, on first open: how to share, then where boppin links should open.
 struct FirstOpenSlides: View {
     @Binding var slide: FirstOpenSlide
     let done: () -> Void
@@ -23,7 +22,6 @@ struct FirstOpenSlides: View {
                 }
             }
         }
-        // Read while slide 1 is up, so slide 2 usually opens on the list.
         .task { await list.load(telling: saved) }
         .onChange(of: FirstOpen.skipsWhereLinksOpen(list.listed)) { _, skipped in
             if skipped && slide == .whereLinksOpen { done() }
@@ -31,7 +29,6 @@ struct FirstOpenSlides: View {
     }
 }
 
-/// Slide 1, also opened alone from Settings and the Bop page's footer.
 struct HowToShareSlide: View {
     let button: LocalizedStringResource
     let action: () -> Void
@@ -93,7 +90,6 @@ private struct WhereLinksOpenSlide: View {
     }
 }
 
-/// A slide's column: its title, what it holds scrolling under it, and its button held at the bottom.
 private struct Slide<Content: View, Bottom: View>: View {
     let title: LocalizedStringResource
     @ViewBuilder let content: Content
@@ -126,7 +122,6 @@ private struct Slide<Content: View, Bottom: View>: View {
     }
 }
 
-/// boppin.de's `.btn`: filled in the page's ink, or outlined.
 private struct WideButton: View {
     let label: LocalizedStringResource
     let filled: Bool
@@ -157,7 +152,6 @@ private struct WideButton: View {
 }
 
 extension View {
-    /// boppin.de's outlined row.
     fileprivate func outlined(minHeight: CGFloat, radius: CGFloat) -> some View {
         frame(minHeight: minHeight)
             .contentShape(RoundedRectangle(cornerRadius: radius))
@@ -166,17 +160,14 @@ extension View {
 }
 
 extension View {
-    /// The slides over the boppin app on its first open.
     func firstOpenSlides() -> some View {
         modifier(FirstOpenSlidesCover())
     }
 
-    /// Tells `FirstOpen` when boppin leaves the front and comes back, which is when "next time?" is asked.
     func watchesComingBack() -> some View {
         modifier(ComingBack())
     }
 
-    /// How to share in Settings and the Bop page's footer: slide 1 alone, closed with Done.
     func howToShare(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
             HowToShareSlide(button: Texts.done) { isPresented.wrappedValue = false }
@@ -184,17 +175,14 @@ extension View {
     }
 }
 
-/// The slides open once, for a new person. The slide showing is kept with the scene, so when the system ends the
-/// boppin app during the slides they come back on the same slide; a person who closes the boppin app themselves starts
-/// past them, as the system then drops what the scene kept.
 private struct FirstOpenSlidesCover: ViewModifier {
     @Environment(FirstOpen.self) private var firstOpen
+    /// Comes back only when the system ended the boppin app: it drops what the scene kept when a person closes the app.
     @SceneStorage("firstOpenSlide") private var slide = FirstOpenSlide.closed
     @State private var open = false
 
-    /// A Screens run never comes back to a slide: no test may count on what another left. Nor does a UI test end the
-    /// boppin app as the system does: after the home button and XCTest's terminate it came back past the slides, on
-    /// both devices of iOS Devices run 49673970892, every try.
+    /// No test may count on a slide another left, and none can test this: after the home button and XCTest's terminate
+    /// the boppin app came back past the slides (iOS Devices run 49673970892).
     private static let restoresSlide = !BuildSettings.main.screensRun
 
     func body(content: Content) -> some View {
@@ -229,9 +217,8 @@ private struct ComingBack: ViewModifier {
     }
 }
 
-/// "Go straight to … next time?" held at the bottom of the Bop page the person came back to, as boppin.de's save
-/// offer. A card in the page, not an alert or a sheet: an alert's text stops growing with the person's text size, and
-/// a sheet's glass and height failed the Screens audit's contrast and clipped text checks.
+/// Not an alert, whose text stops growing with the person's text size, nor a sheet, whose glass and height failed the
+/// Screens audit's contrast and clipped text checks.
 struct NextTimeCard: View {
     @Environment(FirstOpen.self) private var firstOpen
 
@@ -249,7 +236,7 @@ struct NextTimeCard: View {
                         .foregroundStyle(.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // Stacked, as on the slides: side by side in a ViewThatFits, the audit found their text couldn't grow.
+                // Stacked: side by side in a ViewThatFits, the Screens audit found their text couldn't grow.
                 VStack(spacing: 8) {
                     WideButton(label: Texts.nextTimeYes, filled: true) { firstOpen.answer(yes: true) }
                     WideButton(label: Texts.notNow, filled: false) { firstOpen.answer(yes: false) }

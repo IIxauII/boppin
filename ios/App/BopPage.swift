@@ -2,18 +2,10 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// A bop's page, as boppin.de's: the cover with the record behind it, the title across, the artist and the album
-/// beside Copy and Share, then the music apps, the Saved music app first, cut at `shown`, the rest behind More apps.
-/// While a look runs, each real link replaces its search link as it is found, and coming back to boppin asks for the
-/// links found meanwhile (`LiveBop`).
 struct BopPage: View {
     @State private var liveBop: LiveBop
-    /// Copy is filled for the Maker, who came to copy the link.
     let maker: Bool
-    /// The Maker's wait landed here: the record slips out of the sleeve from the page's first frame, on the first
-    /// screen's turntable (`RecordHandOver`).
     let landing: Bool
-    /// The cover the sleeve shows, once loaded, for Share's preview.
     @State private var shownCover: Image?
     @Environment(SavedMusicApp.self) private var saved
     @Environment(FirstOpen.self) private var firstOpen
@@ -25,7 +17,6 @@ struct BopPage: View {
         self.init(liveBop: LiveBop(bop, looking: looking, api: api, clock: askedAt), maker: maker, landing: landing)
     }
 
-    /// A Claimed link's page listens on the opening's own LiveBop, which Auto-opens a real link found in time.
     init(liveBop: LiveBop, maker: Bool, landing: Bool = false) {
         _liveBop = State(initialValue: liveBop)
         self.maker = maker
@@ -36,7 +27,6 @@ struct BopPage: View {
         let bop = liveBop.bop
         let passOn = PassOn(bop)
         let order = MusicAppOrder(bop, saved: saved.id)
-        // At the accessibility text sizes the artist beside Copy and Share would wrap a word to a line.
         let meta =
             textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.Measures.roundButtonsLeading))
@@ -94,7 +84,7 @@ struct BopPage: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .task { await liveBop.listen() }
-        // From the start: a wait that ended while boppin was in the background makes the page there.
+        // Initially too: a wait that ends while boppin is in the background makes the page there.
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .background: liveBop.wentAway()
@@ -106,15 +96,11 @@ struct BopPage: View {
     }
 }
 
-/// Puts the short link on the clipboard and says so to VoiceOver; the caller shows "Copied" where it was tapped.
 @MainActor private func copy(_ passOn: PassOn) {
     UIPasteboard.general.string = passOn.clipboardText
     AccessibilityNotification.Announcement(String(localized: Texts.copied)).post()
 }
 
-/// boppin.de's `.cover`: the sleeve, with the record half out behind it and the cover as its label. A tap copies the
-/// link and slides the record further out, turning fast, or back. After a landing it slips out with a bounce, from the
-/// page's first frame, on the turntable it took over (`RecordHandOver`).
 private struct CoverAndRecord: View {
     let bop: Bop
     let passOn: PassOn
@@ -122,7 +108,6 @@ private struct CoverAndRecord: View {
     @Binding var shown: Image?
     @State private var spinning = false
     @State private var copies = 0
-    // Slides out from behind the sleeve as on boppin.de, except in a Screens run and after a landing.
     @State private var recordOut: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(RecordHandOver.self) private var handOver: RecordHandOver?
@@ -137,10 +122,8 @@ private struct CoverAndRecord: View {
     }
 
     var body: some View {
-        // Loading since the bop's answer after a landing, so the cover shows from the page's first frame, not after the
-        // push. Meanwhile, and once its tries failed, the drawn record shows. A Screens run shows the drawn record
-        // alone: covers come from the music apps' servers, not the stand-in, and a UI test waiting for one failed
-        // whenever the runner's connection did.
+        // Covers come from the music apps' servers, not the stand-in, so a UI test waiting for one failed whenever the
+        // runner's connection did.
         let art = BuildSettings.main.screensRun ? nil : covers?.image(bop.cover)
         GeometryReader { geometry in
             let side = geometry.size.width
@@ -196,8 +179,6 @@ private struct CoverAndRecord: View {
     }
 }
 
-/// boppin.de's `.art`, or `.noart`'s drawn record when the bop has no cover or it hasn't loaded: boppin's
-/// missing-cover drawing, which a Screens run's Suggestions show too.
 struct Sleeve: View {
     let art: Image?
 
@@ -223,8 +204,6 @@ struct Sleeve: View {
     }
 }
 
-/// A music app's row: its mark and name, and an arrow for a real link or a magnifier for a search link. A tap opens
-/// the link, in the music app when it claims the address.
 private struct MusicAppRow: View {
     let link: MusicAppLink
     @ScaledMetric(relativeTo: .body) private var mark: CGFloat = Look.Measures.musicAppMark
@@ -235,8 +214,6 @@ private struct MusicAppRow: View {
     var body: some View {
         Link(destination: link.url) {
             Group {
-                // At the accessibility text sizes the name gets a line of its own under the mark and the arrow:
-                // beside them, "SoundCloud" breaks mid-word.
                 if textSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -281,7 +258,6 @@ private struct MusicAppRow: View {
         Text(link.name).scaledFont(size: Look.Measures.musicAppText, weight: .semibold, relativeTo: .body)
     }
 
-    /// The magnifier giving way to the real link's arrow is boppin.de's.
     private var arrow: some View {
         ZStack {
             if link.real {
@@ -303,10 +279,7 @@ private struct MusicAppRow: View {
     }
 }
 
-/// The music app's mark from the asset catalog, or for a music app this build has none for, such as one a newer
-/// Worker added, a neutral round mark with its initial: the music app shows with no app release.
 struct MusicAppMark: View {
-    /// A mark grown with the text stops here: past it, it takes the name's room and tells no more.
     static let largest: CGFloat = 44
 
     let id: String
@@ -318,8 +291,8 @@ struct MusicAppMark: View {
             if UIImage(named: "MusicApps/\(id)") != nil {
                 Image("MusicApps/\(id)").resizable().scaledToFit()
             } else {
-                // The initial is a symbol, not text: text would be read and audited as its own element, at a size
-                // set by the mark's, not the person's.
+                // A symbol, not text: text would be read and audited as its own element, at a size set by the mark's,
+                // not the person's.
                 Circle()
                     .fill(Look.Colours.unknownMark)
                     .overlay(Image(systemName: initialSymbol).resizable().scaledToFit().fontWeight(.medium))
@@ -329,15 +302,12 @@ struct MusicAppMark: View {
         .accessibilityHidden(true)
     }
 
-    /// SF Symbols has a circled letter for each from a to z; any other first character gets a circled question mark.
     private var initialSymbol: String {
         guard let first = name.lowercased().first, first.isASCII, first.isLetter else { return "questionmark.circle" }
         return "\(first).circle"
     }
 }
 
-/// boppin.de's `.more`: a dashed row, not a button of the list, with the marks of what it holds and how many, that
-/// opens in place.
 private struct MoreMusicApps: View {
     let links: [MusicAppLink]
     @State private var open = false
@@ -346,7 +316,7 @@ private struct MoreMusicApps: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let marksShown = 4
-    // TIDAL's Design Guidelines forbid overlapping its diamond, so the next music app's mark takes its place.
+    // TIDAL's Design Guidelines forbid overlapping its diamond.
     private static let neverStacked: Set<String> = ["tidal"]
 
     var body: some View {
@@ -355,7 +325,6 @@ private struct MoreMusicApps: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: Look.Times.moreAppsChevron)) { open.toggle() }
             } label: {
                 HStack(spacing: Look.Measures.moreAppsGap) {
-                    // At the accessibility text sizes the marks go above the text, as in a music app's row.
                     let marksAndText =
                         textSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -366,7 +335,6 @@ private struct MoreMusicApps: View {
                                 links.filter { !Self.neverStacked.contains($0.id) }.prefix(Self.marksShown), id: \.id
                             ) { link in
                                 MusicAppMark(id: link.id, name: link.name, size: min(mark, MusicAppMark.largest))
-                                    // The ring, as boppin.de's shadow is: it takes no room.
                                     .background(Circle().fill(Look.Colours.bg).padding(-Look.Measures.moreAppsMarkRing))
                             }
                         }
@@ -398,7 +366,6 @@ private struct MoreMusicApps: View {
             }
             .buttonStyle(RowStyle(radius: Look.Measures.musicAppRadius))
             .accessibilityLabel(Text(Texts.moreMusicApps))
-            // A <details> on boppin.de, which says whether it is open; a button doesn't on its own.
             .accessibilityValue(
                 Text(verbatim: "\(links.count), \(String(localized: open ? Texts.expanded : Texts.collapsed))"))
             if open {
@@ -408,7 +375,6 @@ private struct MoreMusicApps: View {
     }
 }
 
-/// boppin.de's `.foot`, with How to share. Links out open in the browser, never in the app.
 private struct BopPageFooter: View {
     @State private var howToShare = false
 
@@ -443,8 +409,6 @@ private struct BopPageFooter: View {
     }
 }
 
-/// Copy puts the short link on the clipboard; Share hands the system share sheet the short link alone, its header
-/// naming the song beside boppin's record, with the cover once it has loaded.
 private struct PassOnButtons: View {
     let passOn: PassOn
     let cover: Image?
@@ -463,12 +427,10 @@ private struct PassOnButtons: View {
         }
     }
 
-    // Given a preview, the sheet names the song at once. Without one, Apple's docs say, it fetches the link for a
-    // header, which waits on the network. Messages sends the preview as it is, never boppin.de's, so a chat shows
-    // the cover only if it is in there. The record stands in for a cover not loaded, or none: one ShareLink either
-    // way, as a second one in its place when the cover lands could close a sheet already open.
+    // Without a preview the sheet fetches the link for its header, and a chat in Messages shows no cover.
     private var share: some View {
         let record = ShareSheetRecord.picture.map(Image.init(uiImage:)) ?? Image(systemName: "link")
+        // One ShareLink, cover or not: a second one in its place when the cover loads could close a sheet already open.
         return ShareLink(item: passOn.link, preview: SharePreview(passOn.header, image: cover ?? record, icon: record))
         {
             RoundFace(symbol: "square.and.arrow.up", filled: false)
@@ -485,7 +447,6 @@ private enum CopiedPlace {
     case overSleeve, aboveCopy
 }
 
-/// "Copied" for a moment after each copy; a copy while it shows starts the moment again.
 private struct CopiedFlash: ViewModifier {
     let copies: Int
     let place: CopiedPlace
@@ -533,7 +494,6 @@ private struct CopiedBubble: View {
     }
 }
 
-/// boppin.de's `.round` button, and `.round.filled`.
 private struct RoundFace: View {
     let symbol: String
     let filled: Bool

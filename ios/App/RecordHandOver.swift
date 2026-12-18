@@ -2,29 +2,18 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// The landing: the first screen's record waits, turning, while the push slides the Bop page over it, and the page's
-/// own record, which takes over its turntable, slips half out of the sleeve from the frame the page comes into the
-/// window. Not a record flown into the sleeve: SwiftUI has no shared element for a push and no custom push can be
-/// written; drawn above the navigation with a hole cut for the sleeve, it shows in front of the cover whenever the main
-/// thread runs late, and drawn in the page, the push clips it to the page's rounded edges.
-///
-/// The slip counts from the page's first frame, not from the bop's answer: the main thread can stand still for most of
-/// a second between the two while the page is built. It runs on Core Animation's clock, so a busy main thread doesn't
-/// stall it.
+/// No record flies into the sleeve, as SwiftUI has no shared element for a push: one drawn above the navigation shows
+/// in front of the cover whenever the main thread runs late, and one drawn in the page is clipped to its rounded edges.
 @MainActor @Observable
 final class RecordHandOver {
-    /// What the Bop page's record turns on, taken from the first screen's when the page shows, so it keeps its angle.
     let turntable = Turntable()
 
     @ObservationIgnored private var waiting: Turntable?
 
-    /// The bop landed, the first screen's record turning on `table`; with no `table` the page's record is half out from
-    /// the start, as with Reduce Motion or in a Screens run.
     func land(turning table: Turntable?) {
         waiting = table
     }
 
-    /// The Bop page's record came into the window: whether it slips out now, having taken over the turntable.
     func pageCameIn() -> Bool {
         guard let waiting else { return false }
         self.waiting = nil
@@ -32,13 +21,12 @@ final class RecordHandOver {
         return true
     }
 
-    /// The wait ended otherwise, or the page covered the first screen.
     func reset() {
         waiting = nil
     }
 }
 
-/// The Bop page's record, laid out where it ends half out of the sleeve, from where it slips out after a landing.
+/// In UIKit, so the slip runs on Core Animation's clock and a busy main thread doesn't stall it.
 struct LandingRecord: UIViewRepresentable {
     let handOver: RecordHandOver
     let record: TurningRecord
@@ -63,7 +51,8 @@ struct HostedRecord: View {
 final class LandingRecordView: UIView {
     let host: UIHostingController<HostedRecord>
     private weak var handOver: RecordHandOver?
-    /// When the page came into the window, until the slip is added once the record has its size.
+    /// Counted from the page's first frame, not the bop's answer: building the page can hold the main thread for most
+    /// of a second.
     private var slipStarts: CFTimeInterval?
 
     init(handOver: RecordHandOver, record: TurningRecord) {
@@ -93,7 +82,6 @@ final class LandingRecordView: UIView {
         host.view.frame = bounds
         guard let start = slipStarts, bounds.width > 0 else { return }
         slipStarts = nil
-        // Added to wherever SwiftUI puts the record, half out.
         let steps = Int((RecordMotion.landingLasts * 60).rounded())
         let slip = CAKeyframeAnimation(keyPath: "position.x")
         slip.values = (0...steps).map { step in

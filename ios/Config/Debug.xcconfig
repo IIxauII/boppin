@@ -1,6 +1,5 @@
 #include "Base.xcconfig"
 
-// Xcode's template puts these in the project file; a hand-written one gets them here.
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
 SWIFT_OPTIMIZATION_LEVEL = -Onone
 GCC_OPTIMIZATION_LEVEL = 0

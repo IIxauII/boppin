@@ -2,7 +2,6 @@ import BoppinKit
 import Foundation
 import Testing
 
-/// A device's own defaults, as the boppin app's, but apart from every other test's.
 func freshDefaults() -> UserDefaults {
     let suite = "boppin-tests-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: suite)!
@@ -65,8 +64,6 @@ private func musicApps(_ ids: [String]) -> MusicApps {
     MusicApps(shown: 5, musicApps: ids.map { MusicApp(id: $0, name: $0) })
 }
 
-/// Settings, Auto-open, Next time? and the Bop page all read the Saved music app's `id`, which is the one that counts. A
-/// launch is a new `SavedMusicApp` over the same defaults, as the boppin app makes it before it opens any link.
 @MainActor @Test func aSavedMusicAppCountsWhileTheWorkersListHoldsItAsTheRuleCasesSay() async throws {
     let cases: [ListedCase] = try Answers.ruleCases("catalog/cases/saved-music-app-listed.json")
     #expect(cases.count >= 13)
@@ -105,7 +102,6 @@ private func musicApps(_ ids: [String]) -> MusicApps {
     #expect(restarted.musicApp == deezer)
 }
 
-/// The Worker added Tidal after the boppin app last read its list, and a Bop page shows it.
 @MainActor @Test func aMusicAppSavedFromABopPageCountsThoughTheRememberedListIsOlder() {
     let defaults = freshDefaults()
     SavedMusicApp(defaults: defaults).listed(MusicApps(shown: 5, musicApps: [deezer]))
@@ -119,14 +115,14 @@ private func musicApps(_ ids: [String]) -> MusicApps {
     #expect(SavedMusicApp(defaults: defaults).musicApp == tidal)
 }
 
-/// The boppin app keeps its Saved music app in its standard defaults: whatever the requests carry, it is not there.
 @MainActor @Test func theSavedMusicAppIsNeverSentToTheWorker() async throws {
+    // The boppin app's standard defaults, not `freshDefaults()`: a request could only leak what is stored there.
     let saved = SavedMusicApp()
     let before = saved.id.map { MusicApp(id: $0, name: saved.name ?? $0) }
     defer {
         if let before { saved.save(before) } else { saved.clear() }
     }
-    // Named by no saved answer and no pasted link below, so finding it in a request can only be the Saved music app.
+    // No saved answer and no link below names Audiomack, so finding it in a request can only be the Saved music app.
     saved.save(MusicApp(id: "audiomack", name: "Audiomack"))
 
     let sent = Sent()

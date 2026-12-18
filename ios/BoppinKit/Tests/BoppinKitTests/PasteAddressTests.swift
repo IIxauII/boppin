@@ -2,8 +2,6 @@ import BoppinKit
 import Foundation
 import Testing
 
-// MARK: Written and read back
-
 @Test(arguments: [
     "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC?si=a1b2&utm_source=copy-link#t=0:42",
     "Listen to this: https://music.apple.com/de/album/x/1559885420?i=1559885421 🎶",
@@ -31,8 +29,6 @@ func whatWasSharedIsWrittenAndReadBackWhole(text: String) throws {
     #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2)) != nil)
     #expect(PasteAddress(text: String(repeating: "🎶", count: PasteBoxRules.longestPaste / 2 + 1)) == nil)
 }
-
-// MARK: Discarded
 
 @Test(arguments: [
     "https://boppin.de/s/Ab3dE9xZ",
@@ -67,8 +63,6 @@ func anythingElseIsNoAddress(address: String) throws {
     #expect(ClaimedLink(address.url) == nil)
     #expect(PasteAddress(address.url)?.text == "https://boppin.de/s/Ab3dE9xZ")
 }
-
-// MARK: Declared
 
 @Test func theBoppinAppDeclaresTheScheme() throws {
     let file = Answers.libs.deletingLastPathComponent().appending(path: "ios/App/Info.plist")

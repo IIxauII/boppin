@@ -29,12 +29,11 @@ private struct LiveLinksCase: Decodable {
     }
 }
 
-/// What comes in a rule case, in the order taken where two come at once.
+/// Where two come at once, they are taken in the order of these cases.
 private enum Comes: Int {
     case stillListening, link, leaving, comingBack, done, stopped
 }
 
-/// A Claimed link's Bop page, run on the test's time: its bop is asked for at 0 s and read at `shownAtS`.
 @MainActor @Test(.timeLimit(.minutes(1))) func liveLinksFillTheBopPageAsTheRuleCasesSay() async throws {
     let cases: [LiveLinksCase] = try Answers.ruleCases("bop/cases/live-links.json")
     #expect(cases.count >= 31)
@@ -97,7 +96,6 @@ private enum Comes: Int {
                 if rule.then == "real link" {
                     #expect(await eventually { page.bop.musicApps.contains(real) }, "\(name): not taken")
                 } else {
-                    // Given the time to show, were it taken.
                     try await Task.sleep(for: .milliseconds(20))
                 }
             case .leaving:
@@ -126,7 +124,6 @@ private enum Comes: Int {
     }
 }
 
-/// The Maker's Bop page, its link pasted a while after the Paste box was made and its bop slow to come.
 @MainActor @Test(.timeLimit(.minutes(1))) func aPastedBopsLiveLinksCountFromThePaste() async throws {
     let made = try await Answers.bop("bop/answers/saved/v1/bops/new-song.json")
     let time = PageTime()
@@ -146,7 +143,6 @@ private enum Comes: Int {
     defer { listening.cancel() }
     #expect(await eventually { time.waitedFor })
     time.pass(to: 1 + Look.Rules.liveLinksFor - 0.1)
-    // Given the time to stop, were its time over.
     try await Task.sleep(for: .milliseconds(20))
     #expect(page.listening)
     time.pass(to: 1 + Look.Rules.liveLinksFor)
@@ -171,7 +167,6 @@ private enum Comes: Int {
     #expect(snapshot.map(\.id) == ["apple", "deezer", "spotify"])
 }
 
-/// A socket to a bop that doesn't exist fails to open, which changes nothing (`aSocketThatFailsChangesNothing`).
 @Test func theSavedRefusalForNoSuchBopIsNoSuchBop() throws {
     let (status, body) = try Answers.answer("bop/answers/saved/v1/bops/live/no-such-bop.json")
     #expect(status == 404)
@@ -195,7 +190,6 @@ func aMessageNoBoppinAppKnowsIsPassedBy(text: String) {
     #expect(LiveMessage(json: Data(text.utf8)) == .links([LiveLink(id: "tidal", url: "https://tidal.com/track/2")]))
 }
 
-/// A socket that sends `messages` and then closes, or holds open, recording what asked for it and whether it closed.
 private final class FakeSocket: Sendable {
     private let state = Mutex(State())
     let messages: [Data]
@@ -236,7 +230,6 @@ private final class FakeSocket: Sendable {
     }
 }
 
-/// A clock where every message arrives `at` seconds after loading, and the 35 s come at once when `timesOut`, else never.
 private func fakeClock(at seconds: Double = 1, timesOut: Bool = false) -> LiveBop.Clock {
     LiveBop.Clock(
         elapsed: { seconds },
@@ -251,7 +244,6 @@ private func saved(_ name: String) throws -> Data {
     try Answers.liveMessageText("bop/answers/saved/v1/bops/live/\(name).json")
 }
 
-/// The Maker's Bop page for a new song, its look running, on `socket`.
 @MainActor private func newSongPage(on socket: FakeSocket, clock: LiveBop.Clock = fakeClock()) async throws -> (
     page: LiveBop, before: Bop
 ) {
@@ -352,7 +344,6 @@ private func saved(_ name: String) throws -> Data {
     #expect(socket.requests.count == 1)
 }
 
-/// How many times the bop was read.
 private final class Reads: Sendable {
     private let count = Mutex(0)
 
@@ -367,7 +358,6 @@ private final class Reads: Sendable {
     var ids: [String] = []
 }
 
-/// The bop's read, as a page coming back asks for it: the saved read of the same bop, Apple Music's link now real.
 private func readCounting(_ reads: Reads) throws -> BoppinAPI {
     let (_, body) = try Answers.answer("bop/answers/saved/v1/bops/read/known-bop.json")
     return BoppinAPI(base: BuildSettings.boppinDe) { request in
@@ -377,7 +367,6 @@ private func readCounting(_ reads: Reads) throws -> BoppinAPI {
     }
 }
 
-/// iOS may close the socket while boppin is in the background, or leave a dead one that has not said so yet.
 @MainActor @Test(.timeLimit(.minutes(1)), arguments: [true, false])
 func eachComingBackToAPageStillListeningAsksOnceAndOpensTheSocketAgain(closed: Bool) async throws {
     let reads = Reads()

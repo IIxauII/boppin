@@ -1,12 +1,10 @@
 import Foundation
 
-/// The dust on boppin.de's record (`drawDust` in ../website/src/scripts.ts): what shows the black vinyl turning
-/// as each speck glints under the still sheen. The same seed every time, so the dust never moves between visits.
-/// Places are in points from the record's centre, the way a page lays them out in CSS pixels.
+/// The same dust as `drawDust` in ../website/src/scripts.ts draws, so the random numbers are taken in its order.
 public struct Dust: Equatable, Sendable {
     public struct Scratch: Equatable, Sendable {
         public let radius: Double
-        /// Radians, clockwise from the right, as a canvas draws an arc.
+        /// In radians, clockwise from the right.
         public let start: Double
         public let length: Double
     }
@@ -44,7 +42,7 @@ public struct Dust: Equatable, Sendable {
         }
     }
 
-    /// The page's `rand`, bit for bit: JavaScript's int32 sums and `Math.imul` are UInt32's wrapping ones.
+    /// `rand` in `drawDust`, bit for bit: JavaScript's int32 sums and `Math.imul` are UInt32's wrapping ones.
     private struct SeededRandom {
         var seed: UInt32
 
@@ -57,17 +55,11 @@ public struct Dust: Equatable, Sendable {
     }
 }
 
-/// How fast boppin.de's record turns (`../website/src/turntable.ts`): slowly at rest and on a Bop page, faster after a
-/// tap, fastest while a wait runs (`../libs/paste/cases/the-wait.json`), easing between them. Ask it for the angle once
-/// a frame.
 public final class Turntable {
-    /// In turns a minute.
     public static let idle = Look.Rules.turnsAtRest
     public static let playing = Look.Rules.turnsTapped
     public static let waiting = Look.Rules.turnsWaiting
 
-    /// The speed the record eases towards: a wait's, whatever a tap said, else a tap's. With Reduce Motion it stands
-    /// still.
     public static func turnsPerMinute(waiting: Bool, tapped: Bool, reduceMotion: Bool = false) -> Double {
         reduceMotion ? 0 : waiting ? Self.waiting : tapped ? playing : idle
     }
@@ -78,14 +70,12 @@ public final class Turntable {
 
     public init() {}
 
-    /// Carries on at `other`'s angle and speed: the record that takes over from another's turns on as it was.
     public func take(from other: Turntable) {
         speed = other.speed
         degrees = other.degrees
         last = other.last
     }
 
-    /// The angle at `now` in degrees, the speed eased towards `goal` since the frame before.
     public func angle(at now: Date, goal: Double) -> Double {
         // A frame after a pause, such as the app coming back, moves no more than a normal one.
         let dt = min(Look.Record.speedStepMost, max(0, last.map { now.timeIntervalSince($0) } ?? 0))

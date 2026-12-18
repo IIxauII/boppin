@@ -5,8 +5,6 @@ import Testing
 private let english = Locale(identifier: "en_US")
 private let german = Locale(identifier: "de_DE")
 
-/// The rule cases for what a refusal says, the Worker's own sentences for boppin.de among them, each answered to a paste
-/// or a share: what shows and what a screen reader is told say the same.
 @MainActor @Test func aRefusalSaysWhatTheRefusalSentenceRuleCasesSay() async throws {
     let cases = try Answers.ruleCaseObjects("paste/cases/refusal-sentences.json")
     #expect(cases.count > 20)
@@ -40,8 +38,7 @@ private let german = Locale(identifier: "de_DE")
     }
 }
 
-// pasteTooLong's saved answer is the one an installed boppin app may still read: this one never sends a longer paste,
-// so it has no text for it.
+// This boppin app never sends a paste that is too long, so it has no text for pasteTooLong.
 @Test func everySavedRefusalButPasteTooLongHasItsOwnText() async throws {
     for file in try Answers.files(in: "paste/answers/saved/v1/bops") {
         let refusal = try await Answers.refusal(file)

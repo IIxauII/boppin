@@ -2,11 +2,9 @@ import BoppinKit
 import SwiftUI
 import UIKit
 
-/// Where boppin links open, and everything else in one place. Links out open in the browser, never in an in-app
-/// browser, which would cost the boppin app its 4+ rating.
+/// Links out open in the browser: an in-app browser would cost the boppin app its 4+ rating.
 struct SettingsScreen: View {
     @Environment(SavedMusicApp.self) private var saved
-    // A new screen each time Settings opens, so each opening reads the list anew.
     @State private var list = MusicAppsList(api: BoppinAPI(base: BuildSettings.main.apiBase))
     @State private var openLinksIn = false
     @State private var howToShare = false
@@ -14,8 +12,7 @@ struct SettingsScreen: View {
     var body: some View {
         List {
             Section {
-                // Not a NavigationLink, whose press a List shows its own way, whatever its button style. Its chevron is
-                // drawn here in its place.
+                // Not a NavigationLink, whose press a List shows its own way, whatever its button style.
                 Button {
                     openLinksIn = true
                 } label: {
@@ -52,9 +49,8 @@ struct SettingsScreen: View {
         }
         .scrollContentBackground(.hidden)
         .background { PaperGrain().ignoresSafeArea() }
-        // No title in sight, as on boppin.de, whose heading only a screen reader hears. The principal item takes the
-        // title's place in the bar, holding nothing to see but a heading VoiceOver reads there; the title itself
-        // still names the screen in the back button's menu on Open links in.
+        // No title in sight, as on boppin.de: the principal item takes its place with a heading only VoiceOver reads,
+        // and the title still names the screen in the back button's menu on Open links in.
         .navigationTitle(Text(Texts.settings))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -67,8 +63,7 @@ struct SettingsScreen: View {
             }
             .sharedBackgroundVisibility(.hidden)
         }
-        // Once for the screen, not again on coming back from Open links in, which shows the same list; in a task of its
-        // own, which opening Open links in doesn't cancel.
+        // Not `.task`, which opening Open links in would cancel.
         .onAppear {
             guard list.reads == 0 else { return }
             Task { await list.load(telling: saved) }
@@ -79,7 +74,6 @@ struct SettingsScreen: View {
 }
 
 extension View {
-    /// A row's button in a List, its row in boppin's grey while it is pressed, in place of the List's own highlight.
     fileprivate func greyWhilePressed() -> some View {
         modifier(GreyWhilePressed())
     }
@@ -98,8 +92,8 @@ private struct GreyWhilePressed: ViewModifier {
 private struct ListRowStyle: ButtonStyle {
     @Binding var pressed: Bool
 
-    /// Over the insets a List puts around the label, so the whole row takes the tap, as it does by itself only with the
-    /// List's own button style. The row's cell takes no touch past its edge.
+    /// Over the insets a List puts around the label, as the whole row takes the tap by itself only with the List's own
+    /// button style; the row's cell takes no touch past its edge.
     private static let reach: CGFloat = 20
 
     func makeBody(configuration: Configuration) -> some View {
@@ -110,7 +104,7 @@ private struct ListRowStyle: ButtonStyle {
     }
 }
 
-/// The grey lets what is behind it through, and a row's own background takes the place of the List's.
+/// The grey is see-through, and a row's own background takes the place of the List's, so both are drawn.
 private struct PressedGround: View {
     var body: some View {
         Color(uiColor: .secondarySystemGroupedBackground).overlay { Look.Colours.pressedRow }
@@ -150,8 +144,6 @@ private struct LinkOut: View {
     }
 }
 
-/// boppin.de's Change menu: Ask each time, then every music app in the Worker's order for the person's country. A
-/// tap saves it, or clears it for Ask each time, and goes back to Settings.
 struct MusicAppPicker: View {
     let list: MusicAppsList
     @Environment(SavedMusicApp.self) private var saved
@@ -176,7 +168,6 @@ struct MusicAppPicker: View {
                         }
                     }
                 case .failure?:
-                    // With no answer, Try again alone.
                     VStack(alignment: .leading, spacing: Look.Measures.tryAgainGap) {
                         if let reason = list.reason {
                             Text(Texts.says(reason, withHint: false))
@@ -193,7 +184,6 @@ struct MusicAppPicker: View {
                     .scaledFont(size: Look.Measures.tryAgainText, relativeTo: .subheadline)
                     .padding(.vertical, 4)
                 case nil:
-                    // Being read, after Try again too.
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }

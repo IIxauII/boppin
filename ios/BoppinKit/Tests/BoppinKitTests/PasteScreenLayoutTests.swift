@@ -1,12 +1,11 @@
 import BoppinKit
 import Testing
 
-/// The spec's iPhone: 402 × 874 pt, its keyboard 336 pt tall with the prediction bar.
 private let iPhone = PasteScreenLayout.Screen(width: 402, height: 874, top: 62, bottom: 34)
 private let smallestIPhone = PasteScreenLayout.Screen(width: 375, height: 667, top: 20, bottom: 0)
 private let iPhoneOnItsSide = PasteScreenLayout.Screen(width: 874, height: 402, top: 0, bottom: 21)
 
-/// Five Suggestions of two lines each: 56 pt a row and the panel's 6 pt padding above and below.
+/// 56 pt a row, and the panel's 6 pt padding above and below.
 private let fiveSuggestions = 5 * 56.0 + 12
 
 @Test func atRestTheBoxSitsAtTheBottomAcrossTheRecordsLowerEdgeUnderTheWordmark() {
@@ -40,12 +39,11 @@ private let fiveSuggestions = 5 * 56.0 + 12
             == PasteScreenLayout(screen: iPhone, bottomInset: 34).record)
 }
 
-/// A hardware keyboard shows no keyboard, or only its bar: nothing moves, the wordmark keeps its size, and the
-/// Suggestions open above the resting box.
 @Test func aHardwareKeyboardMovesNothingAndTheSuggestionsOpenAboveTheRestingBox() {
     let rest = PasteScreenLayout(screen: iPhone, bottomInset: 34)
     #expect(rest.suggestionsBottom == rest.boxBottom - 64 - 8)
     #expect(rest.room >= fiveSuggestions)
+    // With a hardware keyboard iOS shows no keyboard, or only its bar.
     let bar = PasteScreenLayout(screen: iPhone, bottomInset: 55)
     #expect(!bar.keyboardUp)
     #expect(bar.wordmark == .rest)

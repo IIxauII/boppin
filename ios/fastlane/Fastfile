@@ -1,6 +1,4 @@
-# The iOS Release workflow's build-number and upload jobs run this (../../.github/workflows/ios-release.yml) with the
-# App Store Connect key in APP_STORE_CONNECT_API_KEY_KEY_ID, _ISSUER_ID and _KEY. It never opens the project: fastlane
-# 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
+# fastlane 2.242.0's build_app crashes on Xcode 27.2's JSON project (#21), so xcodebuild builds and signs, and fastlane
 # only uploads and submits.
 default_platform(:ios)
 
@@ -20,8 +18,7 @@ def wait_for(what, tries: 40)
   UI.user_error!("Gave up waiting for #{what} after #{tries * POLL_SECONDS / 60} minutes")
 end
 
-# A cancelled submission is CANCELING for a while, and only then is the version one deliver may change: rejected,
-# by Apple or the developer, or not yet submitted.
+# A cancelled submission is CANCELING for a while, and deliver may change its version only after that.
 def wait_out_of_review(submission, version)
   submission_states = Spaceship::ConnectAPI::ReviewSubmission::ReviewSubmissionState
   open = [submission_states::CANCELING, submission_states::WAITING_FOR_REVIEW, submission_states::IN_REVIEW,
@@ -36,9 +33,8 @@ def wait_out_of_review(submission, version)
   end
 end
 
-# A newer build replaces the version waiting for or in review, and one approved but not yet released (#52): taken out
-# of review here, before deliver runs. deliver renames the version it may edit before it takes anything out of
-# review, and counts one waiting for review as such a version.
+# Has to run before deliver, which renames the version it may edit before it takes anything out of review, and counts
+# one waiting for review as such a version.
 def take_out_of_review(app, platform, version)
   submission = app.get_in_progress_review_submission(platform: platform, includes: "appStoreVersionForReview")
   if submission
@@ -51,9 +47,7 @@ def take_out_of_review(app, platform, version)
   approved = app.get_pending_release_app_store_version(platform: platform)
   return unless approved
 
-  # Untested against Apple: its help lets the owner remove an approved version from review, and cancelling the
-  # submission that brought it there is how one still in review is removed. Apple may refuse the cancel, or take
-  # it and leave the version approved: either way the owner is told the step by hand.
+  # Untested against Apple, which may refuse the cancel, or take it and leave the version approved.
   by_hand_step = "In App Store Connect, open iOS #{approved.version_string} and remove it from review, or release it."
   begin
     submission = app.get_review_submissions(
@@ -76,21 +70,17 @@ def take_out_of_review(app, platform, version)
 end
 
 platform :ios do
-  # The build-number job: one past the highest build number App Store Connect lists for the app, written to the
-  # job's output. Every version's builds count, expired, invalid and still processing ones too: Apple refuses a
-  # number it has taken once.
   lane :next_build do
     app_store_connect_api_key
     bundle_id = ENV.fetch("BUNDLE_ID")
     app = Spaceship::ConnectAPI::App.find(bundle_id)
     by_hand("make the app record for the bundle ID #{bundle_id} in App Store Connect.") unless app
 
+    # Apple refuses a number it has taken once, so expired, invalid and still processing builds count too.
     taken = Spaceship::ConnectAPI::Build.all(app_id: app.id, includes: nil, limit: 200).map(&:version)
     next_build_number(taken, "App Store Connect")
   end
 
-  # No notes for testers: the owner is the only one. Returns once Apple has processed the build, so the tag that
-  # follows marks a build Apple took.
   lane :testers do
     app_store_connect_api_key
     bundle_id = ENV.fetch("BUNDLE_ID")
@@ -107,6 +97,7 @@ platform :ios do
     upload_to_testflight(
       ipa: ipa,
       distribute_external: false,
+      # The tag that follows marks a build Apple took.
       skip_waiting_for_build_processing: false,
     )
 
@@ -121,7 +112,6 @@ platform :ios do
       build || UI.user_error!("App Store Connect lists no build #{version} (#{build_number})")
     end
 
-    # A group with automatic distribution has every build already; the others get this one.
     groups_without_every_build = internal.reject(&:has_access_to_all_builds)
     begin
       find_build.call.add_beta_groups(beta_groups: groups_without_every_build) unless groups_without_every_build.empty?
@@ -152,8 +142,6 @@ platform :ios do
     end
   end
 
-  # Once the owner has switched submission on: the build the testers lane sent, with the listing and the notes for
-  # Apple's reviewer.
   lane :review do
     app_store_connect_api_key
     bundle_id = ENV.fetch("BUNDLE_ID")
@@ -165,7 +153,6 @@ platform :ios do
 
     take_out_of_review(app, platform, version)
 
-    # Without precheck: when it finds a problem, deliver skips the submission and still succeeds. App Review checks.
     deliver(
       app_identifier: bundle_id,
       platform: "ios",
@@ -178,6 +165,7 @@ platform :ios do
       app_review_information: { notes: ENV.fetch("REVIEW_NOTES") },
       automatic_release: false,
       submit_for_review: true,
+      # When precheck finds a problem, deliver skips the submission and still succeeds.
       run_precheck_before_submit: false,
       force: true,
     )

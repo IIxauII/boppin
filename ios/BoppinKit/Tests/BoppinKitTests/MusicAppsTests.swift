@@ -66,7 +66,6 @@ private struct ListCase: Decodable {
     }
 }
 
-/// The Worker's list as the test answers it: each read waits until the test gives its answer.
 private final class HeldReads: Sendable {
     private let waiting = Mutex<CheckedContinuation<Result<MusicApps, Refusal>, Never>?>(nil)
 
@@ -86,8 +85,6 @@ private final class HeldReads: Sendable {
     }
 }
 
-/// A Settings that `opens` is a new screen with a new list in the boppin app; one list stands for them here, as only
-/// what each opening reads and shows is compared.
 @MainActor @Test func settingsReadsTheListOfMusicAppsAsTheRuleCasesSay() async throws {
     let cases: [ListCase] = try Answers.ruleCases("catalog/cases/music-app-list.json")
     #expect(cases.count >= 11)

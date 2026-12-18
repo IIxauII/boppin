@@ -1,8 +1,5 @@
 import Foundation
 
-/// The texts a person reads, from `Localizable.xcstrings`, which `../libs/texts/generate.ts` writes.
-/// The system picks the language: German when the device's order or the boppin app's own language
-/// setting puts it before English, English otherwise.
 public enum Texts {
     public static var pasteBoxPlaceholder: LocalizedStringResource { text("pasteBoxPlaceholder") }
     public static var pasteBoxClear: LocalizedStringResource { text("pasteBoxClear") }
@@ -17,7 +14,6 @@ public enum Texts {
     public static var songSearchLinkRow: LocalizedStringResource { text("songSearchLinkRow") }
     public static var songSearchIsrcRow: LocalizedStringResource { text("songSearchIsrcRow") }
 
-    /// A note under the Paste box, as boppin.de's says it.
     public static func says(_ note: PasteBox.Note, locale: Locale = .current) -> String {
         switch note {
         case .finding: string("songSearchFinding", locale: locale)
@@ -32,8 +28,6 @@ public enum Texts {
         }
     }
 
-    /// What a screen reader is told of a wait, which shows no words, a refusal's reason as the note says it, and Try
-    /// again where no answer came.
     public static func spoken(_ told: PasteBox.Told, locale: Locale = .current) -> String {
         switch told {
         case .bopping: string("pasteBoxBopping", locale: locale)
@@ -58,8 +52,6 @@ public enum Texts {
     public static var howToShare: LocalizedStringResource { text("howToShare") }
     public static var howToShareLine: LocalizedStringResource { text("howToShareLine") }
     public static var howToShareMore: LocalizedStringResource { text("howToShareMore") }
-    // The texts the texts script writes into each action's Info.plist, so How to share names an action as the share
-    // sheet does.
     public static var shareBoppinLinkTitle: LocalizedStringResource { text("shareBoppinLinkTitle") }
     public static var openInBoppinTitle: LocalizedStringResource { text("openInBoppinTitle") }
     public static var next: LocalizedStringResource { text("next") }
@@ -73,9 +65,8 @@ public enum Texts {
         string("nextTimeQuestion", locale: locale, [musicApp])
     }
 
-    /// What How to share's picture of the share sheet shows, for VoiceOver.
     public static func howToSharePicture(locale: Locale = .current) -> String {
-        // The values in the order of their names, as the String Catalog numbers them.
+        // The String Catalog numbers a text's values in the order of their names.
         string(
             "howToSharePicture", locale: locale,
             [string("openInBoppinTitle", locale: locale), string("shareBoppinLinkTitle", locale: locale)])
@@ -101,9 +92,6 @@ public enum Texts {
         string("coverArtFor", locale: locale, [song])
     }
 
-    /// What a refusal says under the Paste box: its own text, then what to paste instead. A code this boppin app
-    /// has no text for, or whose values don't fit its text, says the one generic text, with no hint. The Share card
-    /// says the refusal's own text alone, `withHint: false`: it has no Paste box to paste into.
     public static func says(_ refusal: Refusal, locale: Locale = .current, withHint: Bool = true) -> String {
         guard let names = refusalValues[refusal.code] else { return generic(locale) }
         var values: [String] = []
@@ -118,19 +106,17 @@ public enum Texts {
         return "\(said) \(hint)"
     }
 
-    /// A newer Worker's code: updating boppin is what gives it a text.
+    /// For a newer Worker's code: only an update gives it a text, and this one says to update.
     private static func generic(_ locale: Locale) -> String {
         string("noSuchEndpoint", locale: locale)
     }
 
-    /// As the Worker writes it for the website (`../worker/src/refusal-text.ts`), from the names the answer gives.
     private static func hint(_ pasteInstead: Refusal.PasteInstead, locale: Locale) -> String? {
         let names = pasteInstead.musicApps.map(\.name)
         guard let last = names.last else { return nil }
         let musicApps =
             names.count == 1
             ? last : string("musicAppsOr", locale: locale, [last, names.dropLast().joined(separator: ", ")])
-        // English's "an Apple Music song link": each kind has a text for either article, the same text in German.
         let an = musicApps.first.map { "AEIOU".contains($0) } ?? false
         switch pasteInstead.kind {
         case "songLink":
@@ -149,8 +135,7 @@ public enum Texts {
         return values.isEmpty ? format : String(format: format, locale: locale, arguments: values.map { $0 as CVarArg })
     }
 
-    // A resource, not a String, so a test can set its locale: String(localized:locale:) formats
-    // with the locale but still looks the text up in the system's language.
+    // A resource, not a String: `String(localized:locale:)` still looks the text up in the system's language.
     private static func text(_ key: String.LocalizationValue) -> LocalizedStringResource {
         LocalizedStringResource(key, bundle: .atURL(Bundle.module.bundleURL))
     }

@@ -3,13 +3,9 @@ import Foundation
 import Synchronization
 import Testing
 
-// The first screen's record as the wait: where it is, how fast it turns and what its label shows, at rest, while it
-// waits, landed and refused, and how it moves between them. Sizes are the spec's, on its 402 × 874 pt iPhone.
-
 private let iPhone = PasteScreenLayout.Screen(width: 402, height: 874, top: 62, bottom: 34)
 private let start = Date(timeIntervalSinceReferenceDate: 0)
 
-/// A bop request held until the test answers it.
 private final class Held: Sendable {
     private let waiting = Mutex<CheckedContinuation<PasteOutcome, Never>?>(nil)
 
@@ -130,7 +126,6 @@ func theRecordRestsTurningSlowlyAndWaitsInTheMiddleTurningFast(
     #expect(RecordMotion.curve(1) == 1)
     let values = stride(from: 0.0, through: 1, by: 0.01).map(RecordMotion.curve)
     #expect(zip(values, values.dropFirst()).allSatisfy { $0 <= $1 })
-    // The curve is most of the way there by half time.
     #expect(RecordMotion.curve(0.5) > 0.9)
 }
 

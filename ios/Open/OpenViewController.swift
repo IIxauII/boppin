@@ -1,11 +1,9 @@
 import BoppinKit
 import UIKit
 
-/// Open in boppin's entry point, as iOS asks of an action extension: BoppinKit's `OpenInBoppinController` does all of
-/// it but the open call itself, so unit tests reach what each of iOS's answers leads to.
 final class OpenViewController: OpenInBoppinController {
-    /// As Firefox's extensions do: up the responder chain to `UIApplication`, then `open`. An extension is built with
-    /// `APPLICATION_EXTENSION_API_ONLY`, which hides `open` from Swift, so it is reached by its selector (#254).
+    /// An extension is built with `APPLICATION_EXTENSION_API_ONLY`, which hides `UIApplication.open` from Swift, so it
+    /// is reached by its selector up the responder chain, as Firefox's extensions do (#254).
     override func open(_ address: URL, answered: @escaping @Sendable (Bool) -> Void) -> OpenInBoppin.Reached {
         var responder: UIResponder? = self
         while let current = responder, !(current is UIApplication) {
