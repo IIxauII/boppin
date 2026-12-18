@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { looksEnded, resetBops } from "./bops";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
@@ -63,16 +64,16 @@ function fromNewVisitor(): RequestInit {
 function rows(fragment: string): Row[] {
   return [
     ...fragment.matchAll(
-      /<li class="song" role="option" id="suggest-\d+" aria-selected="false" data-link="([^"]+)">([\s\S]*?)<\/li>/g,
+      /<li class="song" role="option" id="suggest-\d+" aria-selected="false" data-link="([^"]+)">([\s\S]*?)<\/li>/gu,
     ),
   ].map((match) => {
     const inner = match[2] as string;
     return {
       link: match[1] as string,
-      title: /<span class="song-title">([^<]*)<\/span>/.exec(inner)?.[1] ?? "",
-      artist: /<span class="song-artist">([^<]*)<\/span>/.exec(inner)?.[1] ?? "",
-      album: /<span class="song-album">([^<]*)<\/span>/.exec(inner)?.[1] ?? null,
-      cover: /<img [^>]*src="([^"]+)"/.exec(inner)?.[1] ?? null,
+      title: /<span class="song-title">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
+      artist: /<span class="song-artist">([^<]*)<\/span>/u.exec(inner)?.[1] ?? "",
+      album: /<span class="song-album">([^<]*)<\/span>/u.exec(inner)?.[1] ?? null,
+      cover: /<img [^>]*src="([^"]+)"/u.exec(inner)?.[1] ?? null,
     };
   });
 }
@@ -196,7 +197,7 @@ describe("suggestions as you type", () => {
 
     expect(response.status).toBe(503);
     expect(rows(await response.text())).toEqual([]);
-    expect(JSON.stringify(logged)).not.toMatch(/blinding/i);
+    expect(JSON.stringify(logged)).not.toMatch(/blinding/iu);
     expect(logged).toEqual([
       {
         event: "song_suggest_failed",

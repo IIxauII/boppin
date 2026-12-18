@@ -3,7 +3,7 @@ import { CATALOG, httpsOn, MARKS, onMusicAppHost } from "../src";
 
 describe.each(CATALOG.map((musicApp) => [musicApp.id] as const))("the catalog's %s", (id) => {
   it("has a mark", () => {
-    expect(MARKS[id].body).toMatch(/<(path|circle)/);
+    expect(MARKS[id].body).toMatch(/<(path|circle)/u);
   });
 });
 

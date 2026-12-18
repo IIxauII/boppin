@@ -62,8 +62,8 @@ export function readerLanguage(acceptLanguage: string | null): Language {
 
 /** Null for a q that isn't a qvalue (RFC 9110, 12.4.2): the entry is skipped. */
 function quality(params: readonly string[]): number | null {
-  const q = params.find((param) => /^q\s*=/.test(param));
+  const q = params.find((param) => /^q\s*=/u.test(param));
   if (q === undefined) return 1;
-  const value = q.replace(/^q\s*=\s*/, "");
-  return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/.test(value) ? Number(value) : null;
+  const value = q.replace(/^q\s*=\s*/u, "");
+  return /^(?:0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/u.test(value) ? Number(value) : null;
 }

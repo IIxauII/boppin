@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Fetcher } from "../src/types";
 import type { BopAnswer } from "../src/app-endpoints";
@@ -78,7 +79,7 @@ async function save(path: string, response: Response, id: string, request = "POS
 }
 
 const savedRefusal = (code: string) =>
-  `../libs/paste/answers/saved/v1/bops/${code.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.json`;
+  `../libs/paste/answers/saved/v1/bops/${code.replaceAll(/[A-Z]/gu, (letter) => `-${letter.toLowerCase()}`)}.json`;
 
 const linkOf = (answer: BopAnswer, id: string) => answer.bop.musicApps.find((musicApp) => musicApp.id === id);
 
@@ -89,11 +90,11 @@ describe("POST /api/v1/bops", () => {
     const { post, settled } = setup();
     const response = await post(`${SPOTIFY_LINK}?si=abc`);
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     const answer = await response.clone().json<BopAnswer>();
     const { id } = answer.bop;
-    expect(id).toMatch(/^[0-9A-Za-z]{8}$/);
+    expect(id).toMatch(/^[0-9A-Za-z]{8}$/u);
     expect(answer).toMatchObject({
       bop: {
         shortLink: `${ORIGIN}/s/${id}`,
@@ -255,7 +256,7 @@ describe("GET /api/v1/bops/<id>", () => {
 
     const response = await read(bop.id);
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.clone().json()).toEqual(made);
     expect(made.looking).toBe(false);
@@ -323,7 +324,7 @@ describe("GET /api/v1/bops/<id>", () => {
     for (const id of ["AAAAAAAA", "nope"]) {
       const response = await read(id);
       expect(response.status, id).toBe(404);
-      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
+      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/u);
       expect(response.headers.get("Cache-Control"), id).toBe("private, no-store");
       expect(await response.clone().json(), id).toMatchObject({
         refusal: { code: "noSuchBop", values: {}, canRetry: false },
@@ -353,7 +354,7 @@ describe("GET /api/v1/bops/<id>", () => {
   it("answers a store that fails as a refusal worth trying again, not boppin.de's error page", async () => {
     const response = await storelessRouter().fetch(readRequest(SAVED_ID), env, createExecutionContext());
     expect(response.status).toBe(502);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(await response.json()).toEqual({
       refusal: { code: "lookFailed", values: {}, canRetry: true, pasteInstead: null },
     });
@@ -465,7 +466,7 @@ describe("a paste POST /api/v1/bops refuses", () => {
     const { post, settled } = setup(recordedFetcher({ ...HEALTHY, ...routes }).fetch);
     const response = await post(pasted);
     expect(response.status).toBe(status);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.clone().json()).toEqual({ refusal: { code, ...refusal } });
     await expectSavedAnswer(savedRefusal(code), { request: "POST /api/v1/bops", response });

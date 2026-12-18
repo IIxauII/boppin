@@ -23,8 +23,8 @@ const ART_TRACK = "MUSIC_VIDEO_TYPE_ATV";
 /** Answers measured 98 to 300 kB. */
 const READ_LIMIT_BYTES = 1024 * 1024;
 const BLOCKED = [403, 429];
-const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
-const LENGTH = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/;
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
+const LENGTH = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/u;
 
 type Unusable = { kind: "unusable"; reason: string };
 type SongsRead = { kind: "songs"; songs: Candidate[] } | Unusable;
@@ -92,7 +92,8 @@ function readSongs(text: string): SongsRead {
     const contents = path(section, "musicShelfRenderer", "contents");
     return Array.isArray(contents) ? contents : [];
   });
-  if (items.length === 0) return sections.some(isNoResults) ? { kind: "songs", songs: [] } : unusable("no song shelf");
+  if (items.length === 0)
+    return sections.some((section) => isNoResults(section)) ? { kind: "songs", songs: [] } : unusable("no song shelf");
   const read = items.map((item) => readItem(field(item, "musicResponsiveListItemRenderer")));
   // One odd item mustn't hide a good one further down; only a list with none readable has changed.
   if (read.every((item) => item.kind === "unreadable")) return unusable("no readable song");
@@ -146,7 +147,7 @@ function readItem(item: unknown): ItemRead {
 }
 
 function path(value: unknown, ...keys: string[]): unknown {
-  return keys.reduce(field, value);
+  return keys.reduce((inside, key) => field(inside, key), value);
 }
 
 /** A column's text comes in runs, split where a part of it links somewhere. */

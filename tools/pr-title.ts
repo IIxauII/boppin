@@ -1,8 +1,8 @@
 const types = ["feat", "fix", "perf", "chore", "refactor", "docs", "test", "ci", "build", "style", "revert"];
 
 const typeAndScope = `^(${types.join("|")})(\\([^()\\s]+\\))?`;
-const typed = new RegExp(`${typeAndScope}: \\S`);
-const breaking = new RegExp(`${typeAndScope}!:`);
+const typed = new RegExp(`${typeAndScope}: \\S`, "u");
+const breaking = new RegExp(`${typeAndScope}!:`, "u");
 
 const howToType =
   'Type the PR title as "<type>(<scope>): <what changes>", the scope optional, for example ' +

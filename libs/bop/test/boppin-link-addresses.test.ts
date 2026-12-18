@@ -28,13 +28,13 @@ interface Group {
 /** Android's globs, for the characters the claim uses: `.` is any character, and `*` and `+` repeat the one before. */
 function glob(pattern: string, repeats: string): RegExp {
   const source = Array.from(pattern)
-    .map((char) => (char === "." || repeats.includes(char) ? char : char.replace(/[$()+*?[\]\\^{|}]/g, "\\$&")))
+    .map((char) => (char === "." || repeats.includes(char) ? char : char.replaceAll(/[$()+*?[\]\\^{|}]/gu, "\\$&")))
     .join("");
-  return new RegExp(`^${source}$`, "s");
+  return new RegExp(`^${source}$`, "su");
 }
 
 function attribute(name: string, element: string): string | null {
-  return new RegExp(`android:${name}="([^"]*)"`).exec(element)?.[1] ?? null;
+  return new RegExp(`android:${name}="([^"]*)"`, "u").exec(element)?.[1] ?? null;
 }
 
 // Robolectric reads no uri-relative-filter-group, so this reads the claim as Android 15 does
@@ -42,11 +42,11 @@ function attribute(name: string, element: string): string | null {
 // matched decoded, and a query pattern against each decoded item, split on & (or on ; when there is no &).
 function android15Claims(address: string): boolean {
   const alias =
-    /<activity-alias\s+android:name="\.ClaimedLinkLeavingAQueryOut"[\s\S]*?<\/activity-alias>/.exec(manifest)?.[0] ??
+    /<activity-alias\s+android:name="\.ClaimedLinkLeavingAQueryOut"[\s\S]*?<\/activity-alias>/u.exec(manifest)?.[0] ??
     "";
   const groups: Group[] = [
     ...alias.matchAll(
-      /<uri-relative-filter-group android:allow="(true|false)">([\s\S]*?)<\/uri-relative-filter-group>/g,
+      /<uri-relative-filter-group android:allow="(true|false)">([\s\S]*?)<\/uri-relative-filter-group>/gu,
     ),
   ].map(([, allow, body = ""]) => ({
     allow: allow === "true",

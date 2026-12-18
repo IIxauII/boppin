@@ -88,7 +88,7 @@ export function bopPageRules(inputs: RuleInputs): BopPageRules {
 
 // The page's script builds a selector from a sent link's music app id, so it takes no id outside this
 // shape. test/catalog.test.ts holds every Catalog id to it.
-export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/;
+export const MUSIC_APP_ID_PATTERN = /^[a-z0-9-]+$/u;
 
 const INPUTS: RuleInputs = {
   listenMs: RULES.liveLinksFor,

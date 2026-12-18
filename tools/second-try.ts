@@ -32,7 +32,7 @@ type Folders = ReturnType<typeof foldersIn>;
 function resultsIn(folder: string): Tried[] {
   if (!existsSync(folder)) return [];
   return readdirSync(folder, { recursive: true, encoding: "utf8" })
-    .filter((file) => /(^|\/)TEST-[^/]*\.xml$/.test(file))
+    .filter((file) => /(^|\/)TEST-[^/]*\.xml$/u.test(file))
     .flatMap((file) => junitTests(readFileSync(join(folder, file), "utf8")));
 }
 

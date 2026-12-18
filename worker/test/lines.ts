@@ -1,4 +1,5 @@
-import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
 import { log } from "../src/lib/log";
 import type { LineBase } from "../src/line";
@@ -59,7 +60,7 @@ const added: AnyFinder[] = [];
 const addedSources: IsrcSource[] = [];
 
 function allFinders(): AnyFinder[] {
-  return [...FINDERS.map(withShortGap), ...added];
+  return [...FINDERS.map((finder) => withShortGap(finder)), ...added];
 }
 
 /**

@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vitest";
 import blindingLigJson from "./fixtures/deezer-suggest-blinding-lig.json?raw";
 import vangelisBladeJson from "./fixtures/deezer-suggest-vangelis-blade.json?raw";
@@ -38,7 +39,7 @@ describe("POST /api/v1/suggestions", () => {
     const response = await suggestions("blinding lig");
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(calls).toEqual([BLINDING_LIG]);
     const answer = await response.clone().json<SuggestionsAnswer>();
@@ -239,7 +240,7 @@ describe("POST /api/v1/suggestions", () => {
         error: 'fetch to https://api.deezer.com/search?q=<words>&limit=5 failed for "<words>"',
       },
     ]);
-    expect(JSON.stringify(consoleLines)).not.toMatch(/blinding/i);
+    expect(JSON.stringify(consoleLines)).not.toMatch(/blinding/iu);
     vi.restoreAllMocks();
   });
 });

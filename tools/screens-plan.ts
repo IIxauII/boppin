@@ -51,7 +51,7 @@ export function planScreens(app: App, head: string, references: string, look: Lo
   const referencesFile = `${app}/references.txt`;
   if (references === "") return full(`${referencesFile} names no references yet`);
   // Before it reaches git or GitHub: the line is the PR's to write.
-  if (!/^[0-9a-f]{40}$/.test(references)) return full(`${referencesFile} names no commit by its full sha`);
+  if (!/^[0-9a-f]{40}$/u.test(references)) return full(`${referencesFile} names no commit by its full sha`);
   try {
     const others = look.changed(references, head).filter((file) => file !== referencesFile);
     if (others.length > 0) {
@@ -60,7 +60,7 @@ export function planScreens(app: App, head: string, references: string, look: Lo
       );
     }
     // The way out when a run's pictures differ from the references recorded from another run of that commit.
-    const differed = look.runsOn(head).find(comparedAnotherRunsAndFailed);
+    const differed = look.runsOn(head).find((run) => comparedAnotherRunsAndFailed(run));
     if (differed !== undefined) {
       return full(
         `run ${differed.id} compared this commit with another run's pictures and failed, so this one takes its own`,

@@ -122,7 +122,7 @@ describe("recording a new paste", () => {
     const store = testBopStore(() => T0);
     const { bop, joined } = await store.recordPaste(look({ links: [DEEZER] }));
     expect(joined).toBe(false);
-    expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/);
+    expect(bop.recording.id).toMatch(/^[0-9A-Za-z]{8}$/u);
     expect(matches(bop)).toEqual({
       spotify: "source",
       apple: "search",

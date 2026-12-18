@@ -11,7 +11,7 @@ export interface Rgba {
 }
 
 export function hex(value: string): Rgba {
-  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(value);
+  const match = /^#([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})([0-9A-Fa-f]{2})$/u.exec(value);
   if (match === null) throw new Error(`not a #rrggbb colour: ${value}`);
   return { r: parseInt(match[1] ?? "", 16), g: parseInt(match[2] ?? "", 16), b: parseInt(match[3] ?? "", 16), a: 1 };
 }
@@ -47,7 +47,7 @@ function luminance({ r, g, b }: Rgba): number {
 
 /** WCAG 2.2's contrast ratio of two opaque colours. */
 export function contrast(one: Rgba, other: Rgba): number {
-  const [lighter, darker] = [luminance(one), luminance(other)].sort((x, y) => y - x) as [number, number];
+  const [lighter, darker] = [luminance(one), luminance(other)].toSorted((x, y) => y - x) as [number, number];
   return (lighter + 0.05) / (darker + 0.05);
 }
 

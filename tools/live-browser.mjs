@@ -21,6 +21,7 @@ await build({
 });
 const { CATALOG } = await import(pathToFileURL(bundle).href);
 rmSync(bundleDir, { recursive: true });
+/** @type {string[]} */
 const MUSIC_APPS = CATALOG.map((musicApp) => musicApp.id);
 
 /**
@@ -31,9 +32,9 @@ const MUSIC_APPS = CATALOG.map((musicApp) => musicApp.id);
 function catalogMismatch(buttons) {
   const names = buttons.map((button) => button.musicApp);
   const problems = {
-    missing: MUSIC_APPS.filter((musicApp) => !names.includes(musicApp)).sort(),
-    "not in the Catalog": names.filter((musicApp) => !MUSIC_APPS.includes(musicApp)).sort(),
-    twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].sort(),
+    missing: MUSIC_APPS.filter((musicApp) => !names.includes(musicApp)).toSorted(),
+    "not in the Catalog": names.filter((musicApp) => !MUSIC_APPS.includes(musicApp)).toSorted(),
+    twice: [...new Set(names.filter((musicApp, index) => names.indexOf(musicApp) !== index))].toSorted(),
     "no https link": buttons.filter((button) => !button.href.startsWith("https://")).map((button) => button.musicApp),
   };
   return Object.entries(problems)
@@ -42,8 +43,8 @@ function catalogMismatch(buttons) {
     .join("; ");
 }
 
-const [base, link, out] = process.argv.slice(2);
-if (!base || !link || !out) {
+const [base = "", link = "", out = ""] = process.argv.slice(2);
+if (base === "" || link === "" || out === "") {
   console.error("usage: node tools/live-browser.mjs <base> <song-link> <out-dir>");
   process.exit(2);
 }
@@ -55,6 +56,7 @@ const asked = await browser.newPage();
 const userAgent = (await asked.evaluate(() => navigator.userAgent)).replace("HeadlessChrome", "Chrome");
 await asked.close();
 let failed = false;
+/** @type {(name: string, passed: boolean, detail: string) => void} */
 const check = (name, passed, detail) => {
   if (!passed) failed = true;
   console.log(`[${passed ? "PASS" : "FAIL"}] browser · ${name}: ${detail}`);
@@ -67,12 +69,12 @@ check("landing page", landing.status() === 200, `GET ${base}/ -> ${landing.statu
 const started = Date.now();
 await page.locator("#url").focus();
 await page.evaluate((value) => {
-  const input = document.getElementById("url");
+  const input = document.querySelector("#url");
   input.value = value;
   input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true }));
 }, link);
 await page
-  .waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/.test(url.pathname) && url.search === "", { timeout: 45000 })
+  .waitForURL((url) => /^\/s\/[0-9A-Za-z]{8}$/u.test(url.pathname) && url.search === "", { timeout: 45000 })
   .catch(() => {});
 const id = new URL(page.url()).pathname.slice("/s/".length);
 const copyFilled = await page
@@ -81,7 +83,7 @@ const copyFilled = await page
   .catch(() => false);
 check(
   "paste lands on the bop page as the Maker",
-  /^[0-9A-Za-z]{8}$/.test(id) && copyFilled,
+  /^[0-9A-Za-z]{8}$/u.test(id) && copyFilled,
   `pasted ${link} -> ${page.url()} after ${Date.now() - started} ms, Copy filled: ${copyFilled}`,
 );
 
@@ -91,7 +93,7 @@ const bopPage = await page.evaluate(() => ({
   artist: document.querySelector(".artist")?.textContent,
   coverLoaded: (() => {
     const img = document.querySelector(".art img");
-    return Boolean(img && img.complete && img.naturalWidth > 0);
+    return img !== null && img.complete === true && img.naturalWidth > 0;
   })(),
   buttons: [...document.querySelectorAll(".bop-page-wrap a.music-app")].map((a) => ({
     musicApp: a.dataset.musicApp,
@@ -119,7 +121,7 @@ await page.click(`.bop-page-wrap a.music-app[data-music-app="${real}"]`);
 await (await opened).close();
 await page.waitForSelector(".save-offer:not([hidden])");
 const offered = await page.textContent("[data-save-offer-name]");
-await Promise.all([page.waitForURL(/[?&]saved=/), page.click("[data-save-offer-yes]")]);
+await Promise.all([page.waitForURL(/[?&]saved=/u), page.click("[data-save-offer-yes]")]);
 const confirmed = await page.textContent(".notice");
 check(
   "the save offer saves the music app",

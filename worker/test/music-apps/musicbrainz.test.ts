@@ -168,7 +168,7 @@ describe("asking MusicBrainz by ISRC (recorded response)", () => {
   });
 
   it("is queued only for the music apps it often has a link for", () => {
-    expect([...musicBrainzFinder.musicApps].sort()).toEqual([
+    expect([...musicBrainzFinder.musicApps].toSorted()).toEqual([
       "apple",
       "audiomack",
       "deezer",

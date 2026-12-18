@@ -1,4 +1,5 @@
-import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HEALTHY, madeId, recordedFetcher, testRouter } from "./helpers";
 import { expectSavedAnswer, expectSavedMessage } from "./saved-answers";
@@ -35,7 +36,7 @@ describe("GET /api/v1/music-apps", () => {
   it("answers the music apps in the bop page's order for Germany, five before More apps", async () => {
     const response = await request("/api/v1/music-apps", { country: "DE" });
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     const answer = await response.clone().json<MusicAppsAnswer>();
     expect(answer.shown).toBe(5);
     expect(ids(answer)).toEqual([
@@ -132,7 +133,7 @@ describe("an ended version", () => {
   it("answers 410 appTooOld, so the boppin app says to update boppin", async () => {
     const response = await request("/api/v1/music-apps", { ...ended, country: "DE" });
     expect(response.status).toBe(410);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(await response.json()).toEqual({
       refusal: { code: "appTooOld", values: {}, canRetry: false, pasteInstead: null },
     });
@@ -155,7 +156,7 @@ describe("an address under /api/ that no endpoint answers", () => {
   it("answers the noSuchEndpoint refusal, not the 404 page", async () => {
     const response = await request("/api/v1/no-such-endpoint");
     expect(response.status).toBe(404);
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json/u);
     expect(await response.clone().json()).toEqual({
       refusal: { code: "noSuchEndpoint", values: {}, canRetry: false, pasteInstead: null },
     });
@@ -267,7 +268,7 @@ describe("GET /api/v1/bops/<id>/live", () => {
     for (const id of ["AAAAAAAA", "nope"]) {
       const response = await request(`/api/v1/bops/${id}/live`, { headers: { Upgrade: "websocket" } });
       expect(response.status, id).toBe(404);
-      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
+      expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/u);
       expect(await response.clone().json(), id).toMatchObject({
         refusal: { code: "noSuchBop", values: {}, canRetry: false },
       });

@@ -1,5 +1,5 @@
-import { env, runInDurableObject } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
+import { runInDurableObject } from "cloudflare:test";
+import { env, exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Line } from "../src/index";
 import { ISRC_SOURCES, type IsrcSource, type QueuedIsrcSource } from "../src/isrc-sources";
@@ -180,7 +180,7 @@ describe("the Worker's line", () => {
 
     expect(answer).toEqual({ kind: "answered", isrcs: [], calls: 1 });
     expect(asked).toHaveLength(1);
-    expect(asked[0]).toMatch(/^https:\/\/musicbrainz\.org\/ws\/2\/recording\?/);
+    expect(asked[0]).toMatch(/^https:\/\/musicbrainz\.org\/ws\/2\/recording\?/u);
     expect(musicBrainzSearches).toEqual([]);
   });
 });

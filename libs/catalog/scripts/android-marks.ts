@@ -25,13 +25,13 @@ const INK = "@color/ink";
 
 function argb(colour: string): string {
   const hex = colour.slice(1).toUpperCase();
-  if (!/^([0-9A-F]{3}|[0-9A-F]{6})$/.test(hex)) throw new Error(`Not a colour a vector drawable takes: ${colour}`);
+  if (!/^([0-9A-F]{3}|[0-9A-F]{6})$/u.test(hex)) throw new Error(`Not a colour a vector drawable takes: ${colour}`);
   return `#FF${hex.length === 3 ? Array.from(hex, (digit) => digit + digit).join("") : hex}`;
 }
 
 const PARAMETERS: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
-const NUMBER = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
-const FLAG = /^[\s,]*([01])/;
+const NUMBER = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/u;
+const FLAG = /^[\s,]*([01])/u;
 
 // Simple Icons writes an arc's two flags run together with what follows ("a9.2 9.2 0 00-.2-2.2"), which
 // SVG allows; whether every Android version's parser reads them so is untested, so each number is written
@@ -66,14 +66,14 @@ interface Shape {
   d: string;
 }
 
-const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/g;
+const ELEMENT = /<(path|circle)\s([^>]*?)\s*\/>/gu;
 const DRAWN: Record<string, readonly string[]> = { path: ["fill", "d"], circle: ["fill", "cx", "cy", "r"] };
 
 // Anything else in a mark (another element, a fill-rule, a transform) would be dropped and the mark
 // drawn wrong, so it stops the script instead.
 function attributes(element: string, text: string): Map<string, string> {
-  const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/g)].map((match) => [match[1] ?? "", match[2] ?? ""]));
-  const unknown = [...attrs.keys()].filter((name) => !DRAWN[element]?.includes(name));
+  const attrs = new Map([...text.matchAll(/([\w-]+)="([^"]*)"/gu)].map((match) => [match[1] ?? "", match[2] ?? ""]));
+  const unknown = [...attrs.keys()].filter((name) => DRAWN[element]?.includes(name) !== true);
   if (unknown.length > 0)
     throw new Error(`A mark's <${element}> has what a vector drawable can't draw: ${unknown.join(", ")}`);
   return attrs;
@@ -81,7 +81,7 @@ function attributes(element: string, text: string): Map<string, string> {
 
 // A vector drawable has paths alone: a circle becomes two half arcs.
 function shapes(body: string): Shape[] {
-  const left = body.replace(ELEMENT, "").trim();
+  const left = body.replaceAll(ELEMENT, "").trim();
   if (left !== "") throw new Error(`A mark's body holds what a vector drawable can't draw: ${left}`);
   return [...body.matchAll(ELEMENT)].map(([, element = "", text = ""]) => {
     const attrs = attributes(element, text);

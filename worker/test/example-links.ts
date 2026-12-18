@@ -5,6 +5,6 @@ import type { LiveLink } from "@boppin/bop";
 export function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
   return (musicApp.linkHosts ?? []).map((host) => ({
     musicApp: musicApp.id,
-    url: `https://${host.replace(/^\*\./, "artist.")}/track/1`,
+    url: `https://${host.replace(/^\*\./u, "artist.")}/track/1`,
   }));
 }

@@ -1,4 +1,5 @@
-import { env, listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { listDurableObjectIds, runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { bopStore, type BopStore } from "../src/bop-store";
 import { lookParts } from "../src/look-parts";
 import type { AnyFinder } from "../src/real-links";

@@ -3,6 +3,7 @@
  * means is each music app module's own rule. `readAll`, `readUntil` and `retryAfterSeconds` are exported
  * for their own tests only.
  */
+import { anyCase } from "@boppin/paste";
 import type { Fetcher } from "../types";
 import { AnsweredError, asError } from "./errors";
 
@@ -209,7 +210,7 @@ export function retryAfterSeconds(response: Response, fallback = 60): number {
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 export function decodeEntities(text: string): string {
-  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body: string) => {
+  return text.replaceAll(/&(#[Xx][0-9A-Fa-f]+|#\d+|[A-Za-z]+);/gu, (whole, body: string) => {
     if (body[0] === "#") {
       const code = body[1] === "x" || body[1] === "X" ? parseInt(body.slice(2), 16) : Number(body.slice(1));
       return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
@@ -219,17 +220,17 @@ export function decodeEntities(text: string): string {
 }
 
 export function metaContent(html: string, key: string): string | null {
-  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const tag = new RegExp(`<meta\\s[^>]*(?:property|name)=["']${escaped}["'][^>]*>`, "i").exec(html)?.[0];
+  const escaped = key.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const tag = anyCase(new RegExp(`<meta\\s[^>]*(?:property|name)=["']${escaped}["'][^>]*>`, "u")).exec(html)?.[0];
   if (tag === undefined) return null;
-  const content = /\scontent=(?:"([^"]*)"|'([^']*)')/i.exec(tag);
+  const content = anyCase(/\scontent=(?:"([^"]*)"|'([^']*)')/u).exec(tag);
   if (content === null) return null;
   return decodeEntities(content[1] ?? content[2] ?? "");
 }
 
 export function isoDurationMs(value?: string | null): number | null {
   if (typeof value !== "string") return null;
-  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/.exec(value);
+  const match = /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$/u.exec(value);
   if (match === null || (match[1] === undefined && match[2] === undefined && match[3] === undefined)) return null;
   return Math.round((Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0)) * 1000);
 }

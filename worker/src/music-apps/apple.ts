@@ -1,6 +1,6 @@
 /** How boppin reaches Apple Music: the iTunes Search/Lookup API while it isn't throttling us, else Apple's public pages. */
 import { ThrottledError, noSongAt } from "../lib/errors";
-import type { TrackOf } from "@boppin/paste";
+import { anyCase, type TrackOf } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { describe } from "../lib/log";
 import { ThrottleGate } from "../lib/throttle-gate";
@@ -173,10 +173,12 @@ interface ItunesSong {
   artworkUrl100?: string;
 }
 
+const ARTWORK_SIZE = anyCase(/\/[^/]*\.(?:jpe?g|png|webp)$/u);
+
 /** Any Apple artwork URL ends in a size segment (`100x100bb.jpg`, `1200x630wp-60.jpg`) that sets the size served. */
 export function artwork600(url: string | null | undefined): string | null {
   if (typeof url !== "string" || url.length === 0) return null;
-  return url.replace(/\/[^/]*\.(?:jpe?g|png|webp)$/i, "/600x600bb.jpg");
+  return url.replace(ARTWORK_SIZE, "/600x600bb.jpg");
 }
 
 function fromItunes(song: ItunesSong): Candidate | null {
@@ -209,7 +211,7 @@ async function itunes(fetcher: Fetcher, path: string): Promise<Candidate[]> {
   if (answer.kind !== "answered") throw answer.error;
   const body = answer.body as { results?: ItunesSong[] };
   const results = Array.isArray(body.results) ? body.results : [];
-  return results.map(fromItunes).filter((candidate): candidate is Candidate => candidate !== null);
+  return results.map((song) => fromItunes(song)).filter((candidate): candidate is Candidate => candidate !== null);
 }
 
 function itunesLookup(fetcher: Fetcher, id: string, storefront: string): Promise<Candidate[]> {
@@ -232,8 +234,10 @@ interface SongJsonLd {
   };
 }
 
+const JSON_LD = anyCase(/<script[^>]*type="?application\/ld\+json"?[^>]*>([\s\S]*?)<\/script>/u);
+
 export function parseSongPage(html: string, id: string, storefront: string): Candidate | null {
-  const block = /<script[^>]*type="?application\/ld\+json"?[^>]*>([\s\S]*?)<\/script>/i.exec(html)?.[1];
+  const block = JSON_LD.exec(html)?.[1];
   if (block === undefined) return null;
   let data: SongJsonLd;
   try {
@@ -279,7 +283,7 @@ interface SearchSection {
   items?: SearchLockup[];
 }
 
-const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/g;
+const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/gu;
 
 /**
  * The whole blob is about 400 kB of JSON, the song section a quarter of that, so the section is cut

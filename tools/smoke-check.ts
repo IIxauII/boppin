@@ -16,7 +16,7 @@ const ANSWER_WITHIN_S = 10;
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
-const base = (process.argv[2] ?? "https://boppin.de").replace(/\/$/, "");
+const base = (process.argv[2] ?? "https://boppin.de").replace(/\/$/u, "");
 const inRepo = (path: string) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 
 // The Worker's tests keep the saved answer in step with the Catalog (root CLAUDE.md, "Saved answers");

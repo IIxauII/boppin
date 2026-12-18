@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
 import { forWorker } from "./helpers";
@@ -35,9 +35,9 @@ function fetchClaimFile(): Promise<Response> {
 function matches(pattern: string | undefined, value: string): boolean {
   if (pattern === undefined) return true;
   const source = Array.from(pattern)
-    .map((char) => (char === "*" ? ".*" : char === "?" ? "." : char.replace(/[.+^${}()|[\]\\/]/g, "\\$&")))
+    .map((char) => (char === "*" ? ".*" : char === "?" ? "." : char.replaceAll(/[.+^${}()|[\]\\/]/gu, "\\$&")))
     .join("");
-  return new RegExp(`^${source}$`).test(value);
+  return new RegExp(`^${source}$`, "u").test(value);
 }
 
 /** Apple reads an absent query item as one with an empty value, and a repeated one must match in every instance (WWDC 2019, session 717). */
@@ -74,7 +74,7 @@ describe("Apple's claim file", () => {
     const response = await fetchClaimFile();
     expect(response.status).toBe(200);
     expect(response.headers.get("Location")).toBeNull();
-    expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/);
+    expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);
   });
 
   // The rest of a case is the boppin app's to read: its host, its scheme, and an address the claim can't leave out.
@@ -94,7 +94,10 @@ describe("Apple's claim file", () => {
   const withAnEmptyValue = cases
     .filter(({ is }) => is === "opened without Auto-open")
     .filter(({ builds }) => !builds.includes("worker"));
-  it.each(withAnEmptyValue.map(said))("takes %s, with an empty value beside one that isn't", async (_, address) => {
-    expect(claims(await readClaimFile(), address)).toBe(true);
-  });
+  it.each(withAnEmptyValue.map((one) => said(one)))(
+    "takes %s, with an empty value beside one that isn't",
+    async (_, address) => {
+      expect(claims(await readClaimFile(), address)).toBe(true);
+    },
+  );
 });

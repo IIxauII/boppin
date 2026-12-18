@@ -89,7 +89,7 @@ function moreMusicApps(
     .map((link) => html`<span class="music-app-${link.musicApp}">${musicAppIcon(link.musicApp)}</span>`);
   return html`<details class="more">
       <summary><span class="stack">${marks}</span>${TEXTS[language].moreMusicApps}<span class="count">${links.length}</span>${CHEVRON}</summary>
-      <div class="fold">${links.map(button)}</div>
+      <div class="fold">${links.map((link) => button(link))}</div>
     </details>`;
 }
 
@@ -125,7 +125,7 @@ function cardInfo(bop: Bop, context: BopPageContext, shortLink: string, headline
     ${passOn(shortLink, headline, savedMusicAppView.maker !== null, language)}
   </div>
   <nav class="music-apps" aria-label="${TEXTS[language].listenOn}">
-    ${shown.map(button)}
+    ${shown.map((link) => button(link))}
     ${moreMusicApps(more, button, language)}
   </nav>`;
 }

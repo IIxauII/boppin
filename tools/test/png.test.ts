@@ -120,10 +120,10 @@ describe("a file that can't be read as a PNG", () => {
   it("refuses a 16-bit picture by name instead of reading it wrong", () => {
     const sixteenBit = bytes(PYTHON_RGB);
     sixteenBit[24] = 16;
-    expect(() => readPng(sixteenBit)).toThrow(/bit depth 16/);
+    expect(() => readPng(sixteenBit)).toThrow(/bit depth 16/u);
   });
 
   it("refuses a file that isn't a PNG", () => {
-    expect(() => readPng(new TextEncoder().encode("GIF89a"))).toThrow(/not a PNG/);
+    expect(() => readPng(new TextEncoder().encode("GIF89a"))).toThrow(/not a PNG/u);
   });
 });

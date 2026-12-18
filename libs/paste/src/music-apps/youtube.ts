@@ -3,7 +3,7 @@ import type { SourceMusicAppLinks } from "../source-music-app-links";
 
 const WATCH_HOSTS = new Set(["music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com"]);
 const OTHER_PAGES = new Set(["playlist", "browse", "channel"]);
-export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/u;
 
 function videoIdIn({ host, segments, url }: LinkUrl): string | null {
   if (host === "youtu.be") return segments.length === 1 ? segments[0]! : null;
