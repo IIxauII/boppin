@@ -101,7 +101,6 @@ class PasteScreenLayoutTest {
         assertTrue(layout.room >= fiveSuggestions)
     }
 
-    /** Beside a hardware keyboard some keyboards keep a word bar up, which Android reports as the IME's height (#305). */
     @Test
     fun aHardwareKeyboardsBarMovesNothing() {
         val layout = PasteScreenLayout(phone, keyboard = 48.dp, hardwareKeyboard = true)

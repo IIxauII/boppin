@@ -202,7 +202,7 @@ fun PasteScreen(box: PasteBox, settings: SettingsModel) {
     }
     val density = LocalDensity.current
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    // The keyboard's height is read, as padding the whole screen by it would move the record too.
+    // Only the box follows the keyboard: padding the whole screen by its height would move the record too.
     val keyboard =
         with(density) { (WindowInsets.ime.getBottom(density) - safe.getBottom(density)).coerceAtLeast(0).toDp() }
     val hardwareKeyboard = LocalConfiguration.current.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
@@ -362,7 +362,7 @@ private fun FlyingRecordView(
             }
             .graphicsLayer {
                 alpha = frame().alpha
-                // Only for the cut-out, which needs it: an offscreen layer clips the record at the screen's edge.
+                // Only for the cut-out, as an offscreen layer clips the record, which rests past the screen's edge.
                 if (sleeve() != null) compositingStrategy = CompositingStrategy.Offscreen
             }
             .drawWithContent {

@@ -39,7 +39,6 @@ class ShareEntry(
     private val current = MutableStateFlow<State>(State.Waiting(takingAWhile = false))
     val state: StateFlow<State> = current.asStateFlow()
 
-    /** Held only for Try again, and never logged. */
     private var shared: String? = null
 
     val canTryAgain: Boolean

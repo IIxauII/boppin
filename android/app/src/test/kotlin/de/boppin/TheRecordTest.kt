@@ -269,7 +269,6 @@ class TheRecordTest {
     }
 }
 
-/** If the record moved while it carries the wait's words, TalkBack would be sent a change every 100 ms (#297). */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w411dp-h914dp-port")
 class TheFlyingRecordTest {

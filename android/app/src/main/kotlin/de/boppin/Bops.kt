@@ -18,12 +18,7 @@ data class Bop(
 )
 
 /** `id` is text, not a closed list, so a music app a newer Worker adds still shows. */
-data class MusicAppLink(
-    val id: String,
-    val name: String,
-    val url: String,
-    val real: Boolean
-)
+data class MusicAppLink(val id: String, val name: String, val url: String, val real: Boolean)
 
 data class Refusal(
     val code: String,
@@ -31,10 +26,7 @@ data class Refusal(
     val canRetry: Boolean,
     val pasteInstead: PasteInstead? = null
 ) {
-    data class PasteInstead(
-        val kind: String,
-        val musicApps: List<SourceMusicApp>
-    )
+    data class PasteInstead(val kind: String, val musicApps: List<SourceMusicApp>)
 
     data class SourceMusicApp(val id: String, val name: String)
 

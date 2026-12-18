@@ -18,10 +18,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-data class LiveLink(
-    val id: String,
-    val url: String
-)
+data class LiveLink(val id: String, val url: String)
 
 sealed interface LiveMessage {
     data class Links(val links: List<LiveLink>) : LiveMessage

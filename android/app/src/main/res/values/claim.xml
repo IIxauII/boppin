@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 15 brought leaving a query out of a claim, and older Android ignores how it is written. -->
 <resources>
     <bool name="claimLeavesAQueryOut">false</bool>
     <bool name="claimTakesEveryQuery">true</bool>

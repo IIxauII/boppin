@@ -3,13 +3,7 @@ package de.boppin
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-data class Suggestion(
-    val link: String,
-    val title: String,
-    val artist: String,
-    val album: String?,
-    val cover: String?
-)
+data class Suggestion(val link: String, val title: String, val artist: String, val album: String?, val cover: String?)
 
 sealed interface SuggestionsOutcome {
     data class Songs(val songs: List<Suggestion>) : SuggestionsOutcome

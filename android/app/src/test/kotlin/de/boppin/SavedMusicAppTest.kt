@@ -22,7 +22,6 @@ import org.robolectric.RuntimeEnvironment
 private val deezer = MusicApp("deezer", "Deezer")
 private val tidal = MusicApp("tidal", "Tidal")
 
-/** Robolectric gives each test a new app, so each starts as a new install. */
 @RunWith(RobolectricTestRunner::class)
 class SavedMusicAppTest {
     private val app = RuntimeEnvironment.getApplication()

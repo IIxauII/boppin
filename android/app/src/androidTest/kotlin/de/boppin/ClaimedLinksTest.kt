@@ -85,7 +85,6 @@ class ClaimedLinksTest {
         }
     }
 
-    /** Before Android 15 a claim can't leave out a query. */
     @Test
     fun fromAndroid15AnAddressWithItsBrowserMeaningIsLeftToTheBrowser() {
         assumeFalse("a dark pass takes pictures alone", picturesOnly)

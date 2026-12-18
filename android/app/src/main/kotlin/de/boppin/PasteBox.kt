@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-/** Typed and pasted text is never logged: shared text often names the sharer. */
 class PasteBox(
     private val scope: CoroutineScope,
     private val makeBop: suspend (String) -> PasteOutcome,
@@ -165,6 +164,7 @@ class PasteBox(
                             when (now.note) {
                                 // A refusal isn't about these words, so it stays until the next answer.
                                 is Note.Refused -> true
+
                                 Note.Finding, Note.NoneFound, Note.KeepTyping, Note.EmptyBox -> false
                             }
                     }

@@ -5,7 +5,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
-/** `id` is text, not an enum, so a music app a newer Worker adds still shows. */
 data class MusicApp(val id: String, val name: String)
 
 data class MusicApps(val shown: Int, val musicApps: List<MusicApp>)

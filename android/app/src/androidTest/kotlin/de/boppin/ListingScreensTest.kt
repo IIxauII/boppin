@@ -111,7 +111,6 @@ class ListingScreensTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         FirstOpen(app, SavedMusicApp(app)).slidesOpened()
         localeManager().applicationLocales = LocaleList.forLanguageTags(language)
-        // The store listing may show no album cover.
         screensRunShowsNoCover = true
         scenario = ActivityScenario.launch(MainActivity::class.java)
         val shown = compose.activity.resources.configuration.locales[0].language

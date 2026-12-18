@@ -23,7 +23,7 @@ class LiveTest {
     private val boppin = instrumentation.targetContext.packageName
     private val sheet = ShareSheet("LiveTest")
 
-    /** "Blade Runner Blues", which boppin.de knows, so the test doesn't prove the music apps' answers. */
+    /** "Blade Runner Blues", which boppin.de knows, so it answers without asking any music app. */
     private val song = "https://www.deezer.com/track/691099"
 
     @get:Rule
@@ -67,7 +67,6 @@ class LiveTest {
     }
 
     private companion object {
-        /** boppin.de asks every music app about the song before it answers, and an emulator just booted is slow. */
         const val LIVE_ANSWER_TIMEOUT_MILLIS = 2 * ANSWER_TIMEOUT_MILLIS
 
         /**

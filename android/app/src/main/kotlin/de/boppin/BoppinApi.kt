@@ -71,7 +71,7 @@ class BoppinApi(base: String, private val client: OkHttpClient = shared) {
         return suggestionsOutcome(answered)
     }
 
-    /** The text goes in the body, never the address, and is never logged: shared text often names the sharer. */
+    /** The text goes in the body, as the address reaches the Worker's logs and shared text often names the sharer. */
     private suspend fun post(path: String, text: String): String? {
         val body = JsonObject(mapOf("text" to JsonPrimitive(text))).toString().toRequestBody(JSON)
         return answer(request(path).post(body).build())

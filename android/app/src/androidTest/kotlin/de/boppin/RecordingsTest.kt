@@ -144,7 +144,7 @@ class RecordingsTest {
 
     private fun paste(answer: String) {
         waitFor(PASTE_BOX).click()
-        // Pasted while the keyboard is still starting, the link is taken back by its start.
+        // As `waitForTheKeyboard` in Steps.kt, which needs a Compose test rule.
         val deadline = SystemClock.uptimeMillis() + 10_000
         while (!keyboardUp() && SystemClock.uptimeMillis() < deadline) Thread.sleep(100)
         Thread.sleep(300)
