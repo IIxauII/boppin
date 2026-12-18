@@ -1,7 +1,3 @@
-// usage: node tools/plan-screens.ts <head sha> <app>
-// Run by a boppin app's Screens workflow's plan job (<app>-screens.yml), in a checkout of the PR branch's commit, with gh signed in by
-// GH_TOKEN: says whether the run takes its own pictures, and writes the plan to the job's outputs.
-// With its arguments it always exits 0: a plan that can't be made is a full run.
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { field } from "./json.ts";
@@ -24,7 +20,7 @@ function said(command: string, args: readonly string[]): string {
   try {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
-    // What git or gh said last, for the run's summary, in place of Node's message, which is the whole command.
+    // Node's own message is the whole command, too long for the run's summary.
     const last = stderrOf(error).trim().split("\n").at(-1) ?? "";
     throw new Error(last === "" ? (error instanceof Error ? error.message : String(error)) : last, { cause: error });
   }
@@ -49,7 +45,6 @@ const isJob = (value: unknown): value is Job => {
 const isArtifact = (value: unknown): value is Artifact =>
   isName(field(value, "name")) && typeof field(value, "expired") === "boolean";
 
-/** A list of GitHub's as `jq` shapes it, each entry checked: one of another shape throws, and the plan is a full run. */
 function listed<T>(path: string, jq: string, fits: (entry: unknown) => entry is T): T[] {
   const answer = github(path, jq);
   if (!Array.isArray(answer) || !answer.every((one) => fits(one)))
@@ -59,15 +54,14 @@ function listed<T>(path: string, jq: string, fits: (entry: unknown) => entry is 
 
 const look: Lookups = {
   changed(from, to) {
-    // The checkout holds the PR branch's commit alone. GitHub serves any commit of the repo by its sha, also
-    // one no branch holds any more.
+    // The checkout holds one commit alone. GitHub serves any other by its sha, also one no branch holds any more.
     said("git", ["fetch", "--no-tags", "--depth", "1", "origin", from]);
     return said("git", ["diff", "--name-only", from, to])
       .split("\n")
       .filter((file) => file !== "");
   },
   runsOn(commit) {
-    // Any other label on the PR starts a run that skips every job: it has nothing to read.
+    // A label other than the Screens ones starts a run too, one that skips every job.
     const ids = listed(
       `workflows/${workflow}/runs?head_sha=${commit}&per_page=100`,
       '[.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.conclusion != "skipped") | .id]',
@@ -85,7 +79,6 @@ const look: Lookups = {
   },
 };
 
-// The line as the commit holds it, whatever the checkout's files say.
 function referencesLine(commit: string): string {
   try {
     return (said("git", ["show", `${commit}:${app}/references.txt`]).split("\n")[0] ?? "").trim();

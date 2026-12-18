@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { countJob, type JobCount, junitTests, NO_JOBS, tableLines, testRuns, triedLine } from "../ui-test-failures.ts";
 
-// Lines as a job's log holds them: GitHub's time in front, the workflow's own script repeated in colour.
 const stamped = (lines: readonly string[]) => lines.map((line) => `2026-12-06T20:27:57.0284350Z ${line}`).join("\n");
+// A job's log repeats the workflow's own script, in colour.
 const SCRIPT = [
   `\u001B[36;1mended() { grep -o -E "$1" "$OUT/xcodebuild.log" | grep -o -E "test[A-Za-z0-9_]+" | sort -u || true; }\u001B[0m`,
   `\u001B[36;1magain="$(comm -12 <(ended "Test Case '[^']+' failed|Restarting after unexpected exit, crash, or test timeout in [^;]+") <(ended "Test Case '[^']+' passed") | xargs)"\u001B[0m`,
 ];
-// A test is named as the table names it, `Class.method`, and written here as xcodebuild's log has it.
 const inLog = (test: string) => `UITests.${test.replace(".", " ")}`;
 const started = (test: string, iteration?: number) =>
   `Test Case '-[${inLog(test)}]' started${iteration === undefined ? "." : ` (Iteration ${iteration} of 2).`}`;

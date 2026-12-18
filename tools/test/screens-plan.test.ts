@@ -5,7 +5,6 @@ const HEAD = "b".repeat(40);
 const REFERENCES = "a".repeat(40);
 const PASSES = ["light", "dark"];
 
-/** A run as GitHub lists it: it found the app affected, its passes all succeeded and saved their pictures, its comparison failed. */
 function run(
   id: number,
   change: {
@@ -31,7 +30,6 @@ function run(
   return { id, jobs, artifacts: [...artifacts, { name: `${app}-screens`, expired: false }] };
 }
 
-/** A run that compared another run's pictures: GitHub lists its skipped passes as one job. */
 function reusing(
   id: number,
   compare: string,
@@ -42,6 +40,7 @@ function reusing(
     jobs: [
       { name: "affected", conclusion: "success", failedSteps: [] },
       { name: "plan", conclusion: "success", failedSteps: [] },
+      // GitHub lists the skipped passes as one job.
       { name: "matrix.name", conclusion: "skipped", failedSteps: [] },
       { name: "compare", conclusion: compare, failedSteps },
     ],

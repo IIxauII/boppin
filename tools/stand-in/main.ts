@@ -1,6 +1,3 @@
-// usage: node tools/stand-in/main.ts <port> [country]
-// Serves every library's saved answers (libs/*/answers/saved), and its hand-written ones (libs/*/answers/by-hand)
-// to a paste that names one, until stopped, logging each request.
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";

@@ -8,14 +8,12 @@ import { writeIcons } from "../icons.ts";
 
 const FAVICON = fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url));
 
-/** Width, height and colour type from a PNG's IHDR chunk, which always comes first. */
 function pngHeader(png: Buffer) {
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect(png.toString("latin1", 12, 16)).toBe("IHDR");
   return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), bitDepth: png[24], colourType: png[25] };
 }
 
-/** The pixels of an 8-bit RGB or RGBA PNG whose rows are all unfiltered, as the icon script writes them. */
 function pixels(png: Buffer): (x: number, y: number) => number[] {
   const { width, height, colourType } = pngHeader(png);
   const channels = colourType === 6 ? 4 : 3;
@@ -30,7 +28,6 @@ function pixels(png: Buffer): (x: number, y: number) => number[] {
   return (x, y) => [...rows.subarray(y * stride + 1 + x * channels, y * stride + 1 + (x + 1) * channels)];
 }
 
-/** How far from its centre a square layer is drawn on, in dp. */
 function reach(rgbaAt: (x: number, y: number) => number[], side: number, dp: number): number {
   const centre = (side * dp) / 2;
   let furthest = 0;
@@ -45,7 +42,6 @@ function reach(rgbaAt: (x: number, y: number) => number[], side: number, dp: num
 
 type Band = { readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };
 
-/** Where a picture is dark, top to bottom: touching rows with a dark pixel are one band. */
 function darkBands(rgbAt: (x: number, y: number) => number[], width: number, height: number): Band[] {
   const dark = (x: number, y: number) => rgbAt(x, y).every((channel) => channel < 128);
   const bands: Band[] = [];
@@ -64,7 +60,6 @@ function darkBands(rgbAt: (x: number, y: number) => number[], width: number, hei
   return bands;
 }
 
-/** Android's densities and their scale over mdpi, where 1 dp is 1 px. */
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 let out: string;
@@ -99,7 +94,6 @@ describe("Android's launcher icon", () => {
     for (const [density, scale] of Object.entries(DENSITIES)) {
       for (const layer of ["ic_launcher_foreground.png", "ic_launcher_monochrome.png"]) {
         const header = pngHeader(await readFile(join(android, `mipmap-${density}`, layer)));
-        // Colour type 6 is RGBA: the white ground is its own layer, behind these.
         expect(header, `${density}/${layer}`).toEqual({
           width: 108 * scale,
           height: 108 * scale,
@@ -120,7 +114,7 @@ describe("Android's launcher icon", () => {
 });
 
 describe("the record on Android's launcher icon", () => {
-  // Android's numbers: a logo at least 48 dp and inside the 66 dp no launcher's mask clips.
+  // Android asks for both: no launcher's mask clips the inner 66 dp.
   it("keeps the record inside the 66 dp safe zone, and at least 48 dp across", async () => {
     await writeIcons(paths);
     const rgbaAt = pixels(await readFile(join(android, "mipmap-xxxhdpi", "ic_launcher_foreground.png")));
@@ -135,8 +129,8 @@ describe("the record on Android's launcher icon", () => {
     const colour = pixels(await readFile(join(dir, "ic_launcher_foreground.png")));
     const themed = pixels(await readFile(join(dir, "ic_launcher_monochrome.png")));
     const dp = 4;
-    // 6 dp right of the centre is on the label, 25 dp right on the black disc between its grooves.
     const label = [60 * dp, 54 * dp] as const;
+    // 25 dp right of the centre, between the disc's grooves.
     const disc = [79 * dp, 54 * dp] as const;
     expect(colour(...label)).toEqual([255, 255, 255, 255]);
     expect(themed(...label)[3]).toBe(0);
@@ -180,7 +174,6 @@ describe("Play's feature graphic", () => {
     expect(bands).toHaveLength(2);
     const wordmark = bands[0]!;
     const record = bands[1]!;
-    // The wordmark is three times as wide as it is high; the record is round.
     expect((wordmark.right - wordmark.left) / (wordmark.bottom - wordmark.top)).toBeGreaterThan(2.5);
     expect(Math.abs(record.right - record.left - (record.bottom - record.top))).toBeLessThanOrEqual(1);
     for (const band of bands) expect(Math.abs((band.left + band.right) / 2 - 511.5)).toBeLessThanOrEqual(1);

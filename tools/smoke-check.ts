@@ -1,6 +1,3 @@
-// usage: node tools/smoke-check.ts [<base>]
-// Asks a site, boppin.de unless told otherwise, the smoke check's GETs (smoke.ts) and fails unless
-// every one is answered as this checkout says. Run from the commit that is live. The deploy runs it last.
 import { readFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { CATALOG_IDS } from "./catalog-ids.ts";
@@ -8,12 +5,11 @@ import { run } from "./run.ts";
 import { CURL_WRITE_OUT, curlAnswer, smokeChecks, type Check, type Get } from "./smoke.ts";
 import { stderrOf } from "./stderr.ts";
 
-// A deploy takes a moment to answer everywhere, so a failed round is asked again for about a minute.
+// A deploy takes a moment to answer everywhere.
 const TRY_FOR_MS = 60_000;
 const BETWEEN_TRIES_MS = 5_000;
 const ANSWER_WITHIN_S = 10;
-// curl with a browser's user agent, as live-checks.py asks: boppin.de's bot challenge answers 403 to
-// curl's own user agent, and to Node's fetch whatever user agent it sends.
+// boppin.de's bot challenge answers 403 to curl's own user agent, and to Node's fetch whatever user agent it sends.
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
 
@@ -60,7 +56,7 @@ for (const check of checks) console.log(`[${check.passed ? "PASS" : "FAIL"}] smo
 const failed = failedOf(checks);
 if (failed.length > 0) {
   const message = `${base} failed the smoke check for ${Math.round((Date.now() - started) / 1000)} s: ${failed.map((check) => `${check.name}: ${check.detail}`).join("; ")}`;
-  // A workflow command, so the run's page shows the problem as an error; %, CR and LF would end it.
+  // GitHub reads a workflow command to the end of its line, and % as the start of an escape.
   const escaped = message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
   console.log(`::error title=Smoke check::${escaped}`);
   process.exitCode = 1;

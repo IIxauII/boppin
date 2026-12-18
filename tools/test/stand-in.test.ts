@@ -9,7 +9,6 @@ import { field } from "../json.ts";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
 
 const SAVED = [fileURLToPath(new URL("../../libs/catalog/answers/saved", import.meta.url))];
-/** The body of an answer in `libs/`. */
 const bodyIn = (path: string): unknown =>
   field(JSON.parse(readFileSync(new URL(`../../libs/${path}`, import.meta.url), "utf8")), "body");
 const saved = (lib: string, path: string) => bodyIn(`${lib}/answers/saved/v1/${path}`);

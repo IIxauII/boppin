@@ -1,14 +1,8 @@
-/**
- * How one test ended in one run of the UI tests. `passed-again`: it failed, then passed when run once more, which
- * the iOS workflows' `-retry-tests-on-failure` and the Android workflows' tools/android-ui-tests.ts let a job pass on.
- * A test that started and never ended, in a job cut off or with a runner that died, is `failed`.
- */
 export type Outcome = "passed" | "failed" | "passed-again" | "skipped";
 
 export interface TestRun {
   readonly test: string;
   readonly outcome: Outcome;
-  /** What each failed try said, without the file and line. */
   readonly reasons: readonly string[];
 }
 
@@ -25,16 +19,12 @@ const REASONS_SHOWN = 3;
 // The "-[" keeps out the workflow's own script, which a job's log repeats and which greps for these lines.
 const ENDED = /Test Case '-\[(\S+) (\w+)\]' (started|passed|failed|skipped)(?: \(Iteration (\d+) of \d+\))?/u;
 const SAID = / error: -\[(\S+) (\w+)\] : (.*)$/u;
-// What tools/android-ui-tests.ts writes of each test after each try (`triedLine`).
 const TRIED = /UI test ([^\s#]+)#(\S+) (passed|failed|skipped) on try (\d+)(?:: (.*))?/u;
-/** `Class.method`, without the module or package: two classes may each have a test of one name. */
 const named = (moduleAndClass = "", method = "") => `${moduleAndClass.split(".").at(-1)}.${method}`;
 
 /**
- * Every test of a job's log, in the order they ran. A log holds one xcodebuild run or several, as iOS Screens's
- * `light-and-dark` job's does, light and then dark, so a test passing in a later pass is a run of its own:
- * only a start that xcodebuild numbers as a second try continues the run before it. An Android job's second try
- * comes after the whole first, and continues the test's last run.
+ * One log can hold several xcodebuild runs, such as light and then dark, so a test that starts again is on its second
+ * try only when xcodebuild numbers it so.
  */
 export function testRuns(log: string): TestRun[] {
   const runs: { test: string; tries: string[]; reasons: string[] }[] = [];
@@ -71,12 +61,9 @@ export function testRuns(log: string): TestRun[] {
   return runs.map(({ test, tries, reasons }: TestTries) => ({ test, outcome: outcome(tries), reasons }));
 }
 
-/** How Gradle's JUnit results say one Android UI test ended. */
 export interface Tried {
-  /** `de.boppin.ScreensTest#thePasteBoxEmpty`, as AndroidJUnitRunner's `class` argument names one test. */
   readonly test: string;
   readonly ended: "passed" | "failed" | "skipped";
-  /** The failure's first line; empty when it didn't fail. */
   readonly reason: string;
 }
 
@@ -84,7 +71,6 @@ const TESTCASE = /<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/gu;
 const ATTRIBUTE = /([\w:-]+)\s*=\s*"([^"]*)"/gu;
 const FAILURE = /<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/u;
 
-/** Every test of one JUnit XML file, as the Android Gradle plugin writes one per device. */
 export function junitTests(xml: string): Tried[] {
   return [...xml.matchAll(TESTCASE)].map(([, attributes = "", body = ""]): Tried => {
     const { classname = "", name = "" } = attributesOf(attributes);
@@ -117,7 +103,6 @@ function unescaped(text: string): string {
     .replaceAll("&amp;", "&");
 }
 
-/** The line a try writes to the job's log for each test, which `testRuns` reads back. */
 export function triedLine(tried: Tried, attempt: number): string {
   return `UI test ${tried.test} ${tried.ended} on try ${attempt}${tried.reason === "" ? "" : `: ${tried.reason}`}`;
 }
@@ -127,7 +112,6 @@ export interface SecondTry {
   readonly failedTwice: readonly string[];
 }
 
-/** A test the second try gives no result for counts as failed twice. */
 export function secondTry(failed: readonly Tried[], again: readonly Tried[]): SecondTry {
   const passed = new Set(again.filter((tried) => tried.ended === "passed").map((tried) => tried.test));
   const shown = (tried: Tried) => {
@@ -151,11 +135,9 @@ export interface TestCount {
   readonly ran: number;
   readonly failed: number;
   readonly passedAgain: number;
-  /** What the failed tries said, and how often. */
   readonly reasons: ReadonlyMap<string, number>;
 }
 
-/** One job of a workflow over many runs, such as Devices's iPad: its tests by name. */
 export interface JobCount {
   readonly jobs: number;
   readonly tests: ReadonlyMap<string, TestCount>;
@@ -163,7 +145,6 @@ export interface JobCount {
 
 export const NO_JOBS: JobCount = { jobs: 0, tests: new Map() };
 
-/** `count` with the job whose log this is added. */
 export function countJob(count: JobCount, log: string): JobCount {
   const tests = new Map(count.tests);
   for (const run of testRuns(log)) {
@@ -184,7 +165,6 @@ export function countJob(count: JobCount, log: string): JobCount {
 type NamedTest = readonly [name: string, test: TestCount];
 type SaidTimes = readonly [reason: string, times: number];
 
-/** The tests that failed at least once, most failures first, each with what it said under it. */
 export function tableLines(job: string, count: JobCount): string[] {
   const failing = [...count.tests]
     .filter(([, test]: NamedTest) => test.failed + test.passedAgain > 0)

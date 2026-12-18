@@ -21,14 +21,12 @@ function page(image: Image, language: Language = "en", size: Size = LARGEST_IPHO
   return posterPage({ image, size, scale: SCALE, language, ingredients: INGREDIENTS });
 }
 
-/** The window's width and height, and how much the screen in it is shrunk, from a page's HTML. */
 function windowOf(html: string): { width: number; height: number; scale: number } {
   const [, width, height] = /class="window" style="[^"]*width:([\d.]+)px;height:([\d.]+)px/u.exec(html)!;
   const [, scale] = /\.screen\{[^}]*scale\(([\d.]+)\)/u.exec(html)!;
   return { width: Number(width), height: Number(height), scale: Number(scale) };
 }
 
-/** A PNG's signature and IHDR chunk, which is all `checkPng` reads. */
 function pngStart(width: number, height: number, colourType: number): Buffer {
   const header = Buffer.alloc(33);
   Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).copy(header, 0);
@@ -108,7 +106,7 @@ describe("a listing image's pictures", () => {
     const lefts = IMAGES.slice(0, 3).map((image) =>
       Number(/class="record"[^>]*left:(-?[\d.]+)px/u.exec(page(image))![1]),
     );
-    // Each a poster's width and the store's gap further left: one record, laid across the strip.
+    // A poster's width and the store's gap.
     expect([lefts[0]! - lefts[1]!, lefts[1]! - lefts[2]!]).toEqual([342, 342]);
   });
 
@@ -131,7 +129,6 @@ describe("a listing image's size", () => {
     const play = windowOf(page("pick", "en", { width: 1080, height: 1920 }));
     expect(play.width).toBe(200);
     expect(play.height).toBeCloseTo(344.83, 2);
-    // So the window still shows the 569 of a screen's 717 that Apple's does.
     expect(play.height / play.scale).toBeCloseTo(410 / 0.72, 6);
   });
 
