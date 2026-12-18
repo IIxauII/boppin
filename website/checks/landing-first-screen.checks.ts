@@ -14,9 +14,6 @@ import {
 } from "./pages";
 import { places, noteAndField } from "./first-screen";
 
-// Where the first screen puts the Paste box, the record and the wordmark, at rest and while typing,
-// on the four screens the landing page picks its layout for (#305's "The first screen, state by state").
-
 for (const screen of PHONES_PICK_SCREENS) {
   test(`at rest on ${screen.name} the box is on the page's bottom line across the record's lower edge, with the wordmark and the Settings button above it, and no focus`, async ({
     openLanding,

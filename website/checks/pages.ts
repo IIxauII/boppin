@@ -1,7 +1,3 @@
-// The website's tests run no browser, so the checks are the only place the bop page's and the
-// landing page's scripts run before a deploy. Playwright routes stand in for the socket,
-// the links endpoint, the paste and suggest endpoints, and every address outside the site.
-// The checks import from here what more than one subject of them uses.
 import { mkdtempSync, rmSync } from "node:fs";
 import type { Server } from "node:http";
 import { tmpdir } from "node:os";
@@ -45,20 +41,21 @@ type Fixtures = {
 
 type WorkerFixtures = { readonly site: Site };
 
-// Typed by what the checks take, which leaves out Playwright's own fixtures: its options among them are no readonly types.
+// The type leaves out Playwright's own fixtures, as the options among them are no readonly types.
 export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, WorkerFixtures>({
   site: [
     async ({}: object, use) => {
-      // src/ imports without file extensions, the way the Worker bundler wants, which Node can't load.
-      // keepNames as the Worker's bundler has it, since a page script inlines the source of a function.
-      // Playwright's own loader would rewrite that source: playwright.config.ts keeps it off this file, by its name.
+      // Playwright's own loader would rewrite the functions a page script inlines, so playwright.config.ts keeps it off
+      // this bundle, by its name.
       const bundleDir = mkdtempSync(join(tmpdir(), "page-checks-"));
       const bundle = join(bundleDir, "render.mjs");
+      // src/ imports without file extensions, which Node can't load.
       await build({
         entryPoints: [fileURLToPath(new URL("./render.ts", import.meta.url))],
         bundle: true,
         format: "esm",
         platform: "node",
+        // As the Worker's bundler has it, since a page script inlines the source of a function.
         keepNames: true,
         outfile: bundle,
         logLevel: "warning",
@@ -71,7 +68,7 @@ export const test: TestType<Fixtures, WorkerFixtures> = base.extend<Fixtures, Wo
     { scope: "worker" },
   ],
 
-  // Playwright closes only the context of its own `page` after a check, and a check here may open two.
+  // Playwright closes only the context of its own `page` after a check.
   newContext: async ({ browser }: { readonly browser: Browser }, use) => {
     const contexts: BrowserContext[] = [];
     await use(async (options) => {

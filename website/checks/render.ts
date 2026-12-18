@@ -1,5 +1,3 @@
-// Renders the real bop page for one bop, and the landing page, as the Worker answers them, so the
-// checks drive the same markup, styles, CSP and scripts without a Worker or a Bop's object behind them.
 import { bopPageOutcome } from "../src/bop-page-outcome";
 import { pageResponse } from "../src/layout";
 import { landingContext, landingPage } from "../src/landing";
@@ -16,16 +14,13 @@ import { SOURCE_MUSIC_APPS } from "../test/source-music-apps";
 import musicAppNotAnswering from "@boppin/paste/answers/saved/v1/paste/music-app-not-answering.json";
 import unknownSite from "@boppin/paste/answers/saved/v1/paste/unknown-site.json";
 
-// The Worker's search link for this song, which its finders hand over for a music app with no real link.
-// Built here from the Catalog, as the website imports nothing from the Worker; the title has nothing
-// the Worker's search would cut.
+// The Worker's search cuts parts of some titles, which this doesn't, so a title here has none of them.
 function searchLink(musicApp: MusicAppId, song: { readonly title: string; readonly artist: string }): MusicAppLink {
   const info = CATALOG.find((entry) => entry.id === musicApp);
   if (info === undefined) throw new Error(`unknown music app: ${musicApp}`);
   return { musicApp, trackId: null, url: info.searchUrl(`${song.artist} ${song.title}`), match: "search" };
 }
 
-/** One per link host, as a finder would hand them over. */
 function exampleLinks(musicApp: MusicAppInfo): LiveLink[] {
   return (musicApp.linkHosts ?? []).map((host) => ({
     musicApp: musicApp.id,
@@ -37,7 +32,6 @@ export const ID = "Ab3dE9xZ";
 export const PAGE = `https://boppin.test/s/${ID}`;
 export const LIVE = `wss://boppin.test/api/v1/bop-pages/${ID}/live`;
 export const LINKS = `https://boppin.test/api/v1/bop-pages/${ID}/links`;
-/** Where a paste of the bop lands: its bop page, as the Maker. */
 export const ARRIVAL = new URL(arrivalUrl(ID), PAGE).href;
 const track = { title: "Never Gonna Give You Up", artist: "Rick Astley" };
 const BOP: Bop = {
@@ -66,7 +60,6 @@ const BOP: Bop = {
   ],
 };
 
-/** No stored bop looks like this: it lets a found link swap in for every music app at once. */
 const EVERY_MUSIC_APP_A_SEARCH: Bop = { ...BOP, links: CATALOG.map((musicApp) => searchLink(musicApp.id, track)) };
 
 export const EVERY_MUSIC_APP_FOUND: readonly LiveLink[] = CATALOG.flatMap((musicApp) =>
@@ -79,7 +72,6 @@ export const APPLE_LINK: LiveLink = {
 };
 export const TIDAL_LINK: LiveLink = { musicApp: "tidal", url: "https://tidal.com/track/1582390" };
 
-/** What the Bop's object sends a socket and what LINKS answers, as the text that travels. */
 export const wire = {
   snapshot: (more: readonly LiveLink[] = []): string =>
     JSON.stringify({ type: "snapshot", links: [...liveLinks(BOP.links), ...more] } satisfies LiveMessage),
@@ -118,7 +110,6 @@ export function renderLanding(url: string): Promise<Fulfilment> {
   );
 }
 
-/** The Settings page for the browser's request headers (its cookie, user agent and languages), with these store listings. */
 export function renderSettings(
   url: string,
   headers: Readonly<Record<string, string>>,
@@ -127,14 +118,12 @@ export function renderSettings(
   return fulfilment(settingsPage(new Request(url, { headers }), storeListings));
 }
 
-/** A pick on Settings or a bop page's Stop auto-opening: the redirect, and the cookie it sets. */
 export function renderChange(url: string, cookie: string | null): Promise<Fulfilment> {
   return fulfilment(
     changeDecision(new Request(url, { headers: cookie === null ? {} : { Cookie: cookie } }), new URL(url)),
   );
 }
 
-/** The landing page after a paste that failed, the paste back in the box and its error in the note. */
 export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilment> {
   return fulfilment(
     landingPage(
@@ -149,16 +138,13 @@ export function renderPasteFailed(url: string, pasted: string): Promise<Fulfilme
   );
 }
 
-/** The paste endpoint's answer to the page's script for a paste of the bop. */
 export function renderPasted(): Promise<Fulfilment> {
   return fulfilment(Response.json({ to: arrivalUrl(ID) } satisfies PasteAnswer));
 }
 
-/** The paste endpoint's refusals, as the Worker's tests saved them: one that trying again can't help, and one it can. */
 const REFUSALS = { "unknown site": unknownSite, "music app not answering": musicAppNotAnswering } as const;
 export type RefusalName = keyof typeof REFUSALS;
 
-/** The paste endpoint's answer to a paste it refuses: as JSON for the script, the landing page with the message for a form post. */
 export function renderRefused(
   byScript: boolean,
   url: string,
@@ -216,7 +202,6 @@ export const SUGGESTED_ROWS: readonly SongRow[] = [
   },
 ];
 
-/** The suggest endpoint's answer for `typed`: these rows, none, or a refusal for any words; the paste mark for a link. */
 export function renderSuggestions(typed: string, answer: typeof SUGGESTED_ROWS | SuggestRefusal): Promise<Fulfilment> {
   return fulfilment(suggestAnswer(songSearchWords(typed, new URL(PAGE).hostname) === null ? "paste" : answer));
 }

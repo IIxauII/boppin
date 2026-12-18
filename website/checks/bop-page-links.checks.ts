@@ -8,10 +8,9 @@ const boxes = (page: Page) =>
       return [r.x, r.y, r.width, r.height].map((edge) => Math.round(edge)).join(",");
     }),
   );
-/** Records every change to the page outside Apple's button, from now on. */
 const watchOutsideApple = (page: Page) =>
   page.evaluate(async (button) => {
-    // The record's script draws its dust once more in the page's first frame, which is not a change to record.
+    // The record's script draws its dust once more in the page's first frame.
     await new Promise((resolve) => {
       requestAnimationFrame(() => {
         requestAnimationFrame(resolve);
@@ -27,9 +26,7 @@ const watchOutsideApple = (page: Page) =>
     }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
   }, APPLE_BUTTON);
 
-// The arrow and the magnifier fade for 300 ms of real time, which a look from here can miss on a busy
-// runner. So the page itself holds both fades halfway, in the task that turns Apple's button real,
-// and `window.heldFade` gives how many it held and what the two marks show then.
+// The fades take 300 ms of real time, which a look from here can miss on a busy runner, so the page itself holds them.
 const holdAppleFadeHalfway = (page: Page) =>
   page.evaluate((button) => {
     window.heldFade = new Promise((resolve) => {
@@ -153,7 +150,7 @@ for (const [name, socket] of BROKEN_SOCKETS) {
     await page.waitForTimeout(800);
     const state = await appleState(page);
     const changed = await page.evaluate(() => window.changedOutsideApple);
-    // Chromium logs the failed handshake itself; anything else is the page's.
+    // Chromium logs the failed handshake itself.
     const pageErrors = problems.filter((text) => !text.startsWith(`WebSocket connection to '${site.LIVE}' failed`));
     expect({ search: state.search, changed, pageErrors }).toEqual({ search: true, changed: [], pageErrors: [] });
   });
@@ -183,7 +180,6 @@ test("a found link swaps in for every Catalog music app with a link host", async
 });
 
 test("links found under music app ids the Catalog doesn't have", async ({ openBopPage }) => {
-  // No Catalog music app has such an id yet, so these buttons are copies of Apple's under another id.
   const found = [
     { musicApp: "qq-music", url: "https://y.qq.com/n/ryqq/songDetail/0039MnYb0qxYhV" },
     { musicApp: "music163", url: "https://music.163.com/song?id=5221167" },
@@ -223,7 +219,6 @@ test("links found under music app ids the Catalog doesn't have", async ({ openBo
 
 test("with no look running the page opens no socket", async ({ openBopPage }) => {
   const { page, seen } = await openBopPage({ looking: false });
-  // A socket would be counted within this.
   await page.waitForTimeout(800);
   expect(seen.sockets).toBe(0);
   expect(await page.evaluate(() => "live" in document.body.dataset)).toBe(false);

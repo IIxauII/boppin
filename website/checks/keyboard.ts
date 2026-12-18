@@ -12,12 +12,8 @@ declare global {
 }
 
 /**
- * Stands in for a phone's keyboard, as the prototype's Chromium run did (#255): Chromium has none, so
- * `visualViewport` is replaced by one the check shrinks by the keyboard's height. Raising it does what
- * Safari on an iPhone was measured doing: the page may scroll by up to the keyboard's height, the
- * browser scrolls it to bring the focused box up, and then reports the keyboard. A browser may pan the
- * view over the page instead (`offsetTop`), which Chromium can't draw: a check reads what shows as
- * drawn that much higher. `scrolledByPage` counts the page's own calls to `scrollTo`.
+ * Chromium has no keyboard, so raising this one does what Safari on an iPhone was measured doing (#255): the page may
+ * scroll by up to the keyboard's height, the browser scrolls the focused box up, and only then reports the keyboard.
  */
 export async function installKeyboardStandIn(context: BrowserContext) {
   await context.addInitScript(() => {
@@ -67,12 +63,9 @@ export async function installKeyboardStandIn(context: BrowserContext) {
     };
   });
 }
-/** A phone's keyboard, as high as an iPhone's with its suggestion bar, and how far Safari scrolled the page for it there. */
+/** An iPhone's keyboard with its suggestion bar, and how far Safari scrolled the page for it there. */
 export const KEYBOARD = { height: 336, scrolls: 150 };
-/**
- * Safari scrolls the page only for a focused box: `scrolls` is how far, 0 for a keyboard raised with no box
- * focused. `pans` is how far a browser pans the view instead, 0 in Safari.
- */
+/** Safari scrolls the page only for a focused box, and never pans the view over it as other browsers may. */
 export const raiseKeyboard = (
   page: Page,
   {
@@ -87,7 +80,6 @@ export const raiseKeyboard = (
     },
     { height, scrolls, pans } as const,
   );
-/** The keyboard goes as the box loses its focus. */
 export const lowerKeyboard = (page: Page) =>
   page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();

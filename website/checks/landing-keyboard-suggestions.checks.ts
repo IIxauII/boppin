@@ -14,7 +14,6 @@ import { PHONE_SIDEWAYS, places, settled } from "./first-screen";
 
 const SMALL_PHONE: Screen = { name: "a small phone", viewport: { width: 375, height: 667 }, touch: true };
 
-/** Each shown row's place, in the order a screen reader reads them, and the panel's. */
 const suggestionPlaces = (page: Page) =>
   page.evaluate(() => {
     const panel = document.querySelector(".suggest:not([hidden])")!;
@@ -168,7 +167,6 @@ test("a pick with the keyboard up starts a wait: the Suggestions fold away and t
   await raiseKeyboard(page);
   await typeUntilSuggested(page, "blinding lig");
   await page.keyboard.press("Enter");
-  // The keyboard goes with the box's focus.
   await page.evaluate(() => {
     window.keyboardStandIn.lower();
   });

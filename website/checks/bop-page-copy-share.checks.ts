@@ -63,7 +63,6 @@ test("where the browser can share, Share shows and hands the share sheet the son
   const shown = await page.locator(SHARE).isVisible();
   await page.click(SHARE);
   await expect.poll(() => page.evaluate(() => window.shared)).toEqual({ title: HEADLINE, url: site.PAGE });
-  // An error from the closed share sheet would be thrown within this.
   await page.waitForTimeout(100);
   expect({ shown, problems }).toEqual({ shown: true, problems: [] });
 });

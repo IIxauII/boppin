@@ -15,12 +15,9 @@ import {
 } from "./pages";
 import { holds, triesToType, now, rpm } from "./waiting";
 
-// The wait as ../libs/paste/cases/the-wait.json pins it, on the real page with the clock moved by
-// hand: what shows and what a screen reader is told at a given moment of it.
-
 const TAKING_A_WHILE = "A music app is taking a while.";
 
-/** Every element whose own text says "bopping", drawn bigger than the 1 px a screen reader's line takes: none should be. */
+/** A line only for screen readers is drawn 1 px big. */
 const boppingInSight = (page: Page) =>
   page.evaluate(
     () =>
@@ -36,7 +33,6 @@ const boppingInSight = (page: Page) =>
         }).length,
   );
 
-/** What the first screen holds once the page has been open for `ms`. */
 async function holdsAt(page: Page, ms: number) {
   await runClockTo(page, ms);
   return holds(page);
@@ -95,7 +91,6 @@ test("during a wait", async ({ openLanding }) => {
 const GIVES_UP_AT = `${RULES.giveUp / 1000} s`;
 
 test(`the give-up at ${GIVES_UP_AT}`, async ({ openLanding, site }) => {
-  // The first post's bop comes only after the give-up; Try again's post gets its bop at once.
   const late = held();
   const { page, posts, loads, problems } = await openLanding({ held: late.until });
   const start = await now(page);

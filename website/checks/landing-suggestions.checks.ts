@@ -42,7 +42,6 @@ test("a long press on a row still makes its bop", async ({ openLanding, site }) 
   const row = (await page.locator(`.suggest [data-link="${site.SUGGESTED_ROWS[1]!.link}"]`).boundingBox())!;
   await page.mouse.move(row.x + row.width / 2, row.y + row.height / 2);
   await page.mouse.down();
-  // Held past the 200 ms the panel waits after the box loses focus.
   await page.clock.runFor(400);
   await page.mouse.up();
   await expect.poll(() => submits).toEqual([site.SUGGESTED_ROWS[1]!.link]);
@@ -64,7 +63,7 @@ test("Enter again while a picked row converts opens nothing and asks nothing", a
 });
 
 test("Enter before the rows show", async ({ openLanding, site }) => {
-  // The page's clock stands still, so a call sent before the answer is one sent without the typing pause.
+  // The page's clock stands still, so a call that goes out didn't wait for the typing pause.
   const answer = held();
   const { page, submits, suggests, problems } = await openLanding({
     suggest: () => ({ rows: site.SUGGESTED_ROWS, delay: answer.until }),
@@ -176,7 +175,6 @@ test("white space added while a song search is unanswered asks nothing more, and
 });
 
 test("a newer call cancels the one still running", async ({ openLanding, site }) => {
-  // The first call answers late, after the second was sent: only the second's rows may show.
   const rows = site.SUGGESTED_ROWS;
   const late = held();
   const { page, suggests } = await openLanding({
@@ -190,7 +188,6 @@ test("a newer call cancels the one still running", async ({ openLanding, site })
   await pause(page);
   await rowsShow(page);
   late.release();
-  // The late answer would have changed the rows within this.
   await page.waitForTimeout(500);
   expect({ suggests, shown: (await shownRows(page)).map((row) => row.link) }).toEqual({
     suggests: ["blinding", "blinding lig"],
@@ -203,7 +200,6 @@ test("without the script there is no combobox and no suggestion call, and Enter 
 }) => {
   const { page, submits, suggests } = await openLanding({ script: false });
   await page.fill("#url", "blinding lig");
-  // Longer than the pause that sends a call where the script runs.
   await page.waitForTimeout(700);
   const combobox = await page.getByRole("combobox").count();
   await page.keyboard.press("Enter");

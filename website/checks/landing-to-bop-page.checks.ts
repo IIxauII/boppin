@@ -16,7 +16,6 @@ import {
   whenStill,
 } from "./pages";
 
-/** Copy's look, against Share's ink: whether it is filled, as the Maker's is. */
 const copyLook = (page: Page) =>
   page.evaluate(() => {
     const copy = document.querySelector(".pass-on [data-copy]")!;
@@ -91,7 +90,6 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
   openLanding,
   site,
 }) => {
-  // Apple Music is saved and has only a search link, so a Receiver would be Auto-opened on its real link arriving.
   const { wire, APPLE_LINK } = site;
   const { page, problems, live } = await openLanding({
     cookie: "saved-music-app=apple",
@@ -105,7 +103,6 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
   ws.send(wire.found([APPLE_LINK]));
   await appleTurnsReal(page);
   ws.send(wire.done());
-  // An Auto-open would leave the page within this.
   await page.waitForTimeout(500);
   const apple = await appleState(page);
   expect({ now: page.url(), search: apple.search, href: apple.href, problems }).toEqual({
@@ -116,7 +113,6 @@ test("a Maker with a Saved music app stays on the bop page when that music app's
   });
 });
 
-// A plain form post can't give up, and the bop button posts the box again: there is no Try again.
 for (const [answer, message] of [
   ["refused", REFUSED],
   ["refused, can be tried again", NOT_ANSWERING],
@@ -157,7 +153,6 @@ test("without the script a submitted link ends on its bop page", async ({ openLa
   expect(posts).toEqual([{ by: "form", url: SPOTIFY_LINK }]);
 });
 
-/** Where the record and the wordmark rest, once their moves are over, and the record's label: an image is a cover. */
 async function atRest(page: Page) {
   await whenStill(page);
   return {
@@ -198,7 +193,6 @@ test("back from the bop page shows the landing page at rest: the paste box empty
   });
 });
 
-/** The note when a paste had no answer: Try again alone, its sentence there only for a screen reader. */
 const noAnswerNote = (page: Page) =>
   page.evaluate(() => {
     const note = document.querySelector<HTMLElement>(".error");

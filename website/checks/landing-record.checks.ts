@@ -21,10 +21,6 @@ import {
 } from "./pages";
 import { recordPlaces, type Box } from "./record-places";
 
-// The record as the wait (#310): it rises to wait in the middle of the window at the sleeve's height,
-// lands in the Bop page's sleeve by a view transition, and goes back to its rest on a refusal.
-
-/** Where the Bop page's record is, half out of the sleeve, once it has slid out, on the same screen. */
 async function recordInTheSleeve(
   openBopPage: (options: { readonly viewport: Screen["viewport"] }) => Promise<{ page: Page }>,
   screen: Screen,
@@ -58,7 +54,6 @@ for (const screen of PHONES_PICK_SCREENS) {
     const rest = await recordPlaces(page);
     await paste(page, SPOTIFY_LINK);
     const waiting = await recordPlaces(page);
-    // The top row is the Settings button's row: where the sleeve is higher than its bottom edge, the record waits just under it.
     const underTheTopRow = waiting.settingsButton.bottom + 16;
     await test.step("it waits centred sideways, as wide as the record in the sleeve, at the sleeve's height or just under the top row", () => {
       expect.soft(Math.abs(waiting.record.middle - waiting.window / 2), "centred sideways").toBeLessThanOrEqual(1);
@@ -140,7 +135,7 @@ test("a picked Suggestion's cover is the record's label from the pick, a refusal
   answer.release();
   await expect(page.locator("#error")).toHaveText(NOT_ANSWERING);
   const refused = await label(page);
-  // Read as the click starts the wait again, before its own refusal comes.
+  // Read in the same task as the click, before its own refusal comes.
   const again = await page.evaluate(() => {
     document.querySelector<HTMLButtonElement>(".try-again")!.click();
     const shown = document.querySelector(".deck .disc-label")!;

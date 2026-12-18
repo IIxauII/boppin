@@ -21,8 +21,7 @@ async function moveTo(page: Page, [x, y]: Spot) {
   await expect.poll(() => page.evaluate(() => window.pointerAt)).toBe(`${x},${y}`);
 }
 
-// Four spots round the platter's middle as it shows now. The disc slides by CSS, in real time, so
-// the spots are read once it stands still.
+// The disc slides by CSS, in real time, so the spots are read once it stands still.
 const spots = (page: Page) =>
   page
     .locator(".cover .platter")
@@ -35,8 +34,7 @@ const spots = (page: Page) =>
       return { right: [x + reach, y], below: [x, y + reach], left: [x - reach, y], above: [x, y - reach] };
     });
 
-// The lean follows the pointer and moves where the middle shows, so the pointer comes to rest on a
-// spot in two goes. After that the same spot is no move at all, and a sweep starts from a known angle.
+// The lean follows the pointer and moves where the middle shows, so the pointer needs two goes to rest on a spot.
 async function restOn(page: Page, spot: "right" | "below") {
   for (let go = 0; go < 2; go++) {
     await moveTo(page, (await spots(page))[spot]);
@@ -65,10 +63,7 @@ const recordOn = (page: Page) => ({
   isOut: () => page.locator(".cover").evaluate((cover) => cover.classList.contains("spinning")),
 });
 
-/** The record's speed after a quarter turn of the pointer along its spin, calm again, and after a full turn against it. */
 async function sweptRound(page: Page, { rpm }: BopRecord) {
-  // Screen angles grow clockwise, the way the record turns. A quarter turn along the spin is worth
-  // 3 rpm, and four the other way take off 12; each is read one frame later, a little faded.
   let at = await restOn(page, "right");
   await moveTo(page, at.right);
   await moveTo(page, at.below);
@@ -82,7 +77,6 @@ async function sweptRound(page: Page, { rpm }: BopRecord) {
   return { along, calm, against };
 }
 
-/** A click at `corner`, and the record's speed once it has slid out or back. */
 async function clicked(page: Page, { isOut, rpm }: BopRecord, corner: Spot, out: boolean) {
   await page.mouse.click(...corner);
   await expect.poll(isOut).toBe(out);
@@ -120,6 +114,7 @@ test("the record under the pointer", async ({ openBopPage }) => {
 
   await test.step("a quarter turn of the pointer along the spin speeds the record up by 3 rpm, the nudge fades, and a full turn against it turns the record backwards", async () => {
     const { along, calm, against } = await sweptRound(page, record);
+    // A quarter turn adds 3 rpm to the 5, and four against the spin take off 12, each a little faded a frame later.
     expect.soft(along).toBeGreaterThan(7.3);
     expect.soft(along).toBeLessThan(8.7);
     expect.soft(calm).toBe(5);

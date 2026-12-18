@@ -13,7 +13,7 @@ export const appleTurnsReal = (page: Page) => expect(page.locator(APPLE_BUTTON))
 export const COPY_LINK = ".pass-on [data-copy]";
 export const SHARE = ".pass-on [data-share]";
 
-// Chromium on Linux has no share sheet, so one is put in where a check needs it.
+// Chromium on Linux has no share sheet.
 export const shareSheet = (context: BrowserContext) =>
   context.addInitScript(() => {
     Navigator.prototype.share = function (data) {
