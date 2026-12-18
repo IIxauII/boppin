@@ -14,7 +14,6 @@ const NOTHING: QqMusicAnswers = { search: { body: searchNoneJson }, detail: { st
 let answers: QqMusicAnswers = NOTHING;
 export const qqMusicCalls: string[] = [];
 
-/** For the tests' lines' fetcher (`test/lines.ts`): null for an address not QQ Music's. Until a test says otherwise, the search finds no song. */
 export function qqMusicFetch(url: string): Promise<Response> | null {
   const recorded = url.startsWith(SEARCH) ? answers.search : url.startsWith(DETAIL) ? answers.detail : null;
   if (recorded === null) return null;
@@ -26,7 +25,6 @@ export function qqMusicAnswers(next: Partial<QqMusicAnswers>): void {
   answers = { ...NOTHING, ...next };
 }
 
-/** Back to finding no song; with `calls`, the calls seen so far are forgotten too. */
 export function forgetQqMusic(what: { readonly calls: boolean }): void {
   answers = NOTHING;
   if (what.calls) qqMusicCalls.length = 0;

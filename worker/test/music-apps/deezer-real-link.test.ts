@@ -18,7 +18,6 @@ const searchHit = (id: number) => searchHits.find((track) => track.id === id);
 
 const searchOf = (...hits: readonly unknown[]) => JSON.stringify({ data: hits });
 
-// From Spotify: a few seconds longer than Deezer's original, and no ISRC.
 const FROM_SPOTIFY: TrackMeta = {
   title: "Never Gonna Give You Up",
   artist: "Rick Astley",
@@ -30,7 +29,6 @@ const FROM_SPOTIFY: TrackMeta = {
 
 const ORIGINAL = "https://www.deezer.com/track/14408104";
 
-// The 1993 compilation recording: Deezer has it, but can't play it here.
 const UNPLAYABLE = "https://www.deezer.com/track/15646529";
 
 const ISRC_LOOK = "https://api.deezer.com/track/isrc:GBARL9300135";

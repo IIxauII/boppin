@@ -67,10 +67,8 @@ describe("binding adapter: a lookup whose call is refused or cut off", () => {
     ],
     ["isrc", (steps) => steps.isrc("GBARL0600786"), failed],
     ["source", (steps) => steps.source(TRACK), failed],
-    // A finder's step is logged under the finder's name.
     ["deezer", (steps) => steps.findLinks("deezer", META), { links: [], details: {}, failed: true, calls: 0 }],
     ["apple", (steps) => steps.findLinks("apple", META), { links: [], details: {}, failed: true, calls: 0 }],
-    // So is an ISRC source's.
     [
       "musicbrainz",
       (steps) => steps.findIsrcs("musicbrainz", { track: TRACK, details: META, until: Date.now() + 3000 }),
@@ -112,7 +110,6 @@ function form(url: string): Request {
   });
 }
 
-/** Each music app's match kind on the bop page: `search` or `real`. */
 async function bopPage(fetch: Fetch, location: string): Promise<Record<string, string>> {
   const page = await (await fetch(new Request(`https://boppin.test${location}`))).text();
   return Object.fromEntries(
@@ -201,10 +198,8 @@ describe("binding adapter in a paste", () => {
   });
 });
 
-/** Runs every step through the real STEPS binding. */
 const throughWorker: Fetch = (request) => exports.default.fetch(request);
 
-/** The look runs after the Worker's answer, where the test can't wait on it: read the page until Apple's link is in. */
 async function onceAppleIsIn(location: string): Promise<Record<string, string>> {
   for (let tries = 0; tries < 50; tries++) {
     const shown = await bopPage(throughWorker, location);
@@ -214,10 +209,7 @@ async function onceAppleIsIn(location: string): Promise<Record<string, string>> 
   return bopPage(throughWorker, location);
 }
 
-/**
- * Answers the music apps from recordings. The steps run in this test's isolate, so they see this
- * stub. The queued finders' lines have a fetcher of their own (`test/lines.ts`).
- */
+/** Steps called over the STEPS binding run in this test's isolate, so they see this stub too. */
 function musicAppsAnswer(routes: Routes) {
   const fake = recordedFetcher(routes);
   vi.spyOn(globalThis, "fetch").mockImplementation((input, init) =>
@@ -229,7 +221,7 @@ function musicAppsAnswer(routes: Routes) {
 // In this order: the throttled case closes the Worker's iTunes gate for the rest of the file.
 describe("production: the Worker over the STEPS binding", () => {
   beforeEach(resetBops);
-  // The look outlives the Worker's answer: let it end on the recorded answers before they go.
+  // The look outlives the Worker's answer, so it has to end before the recorded answers go.
   afterEach(async () => {
     await looksEnded();
     vi.restoreAllMocks();
@@ -266,8 +258,6 @@ describe("production: the Worker over the STEPS binding", () => {
     const response = await throughWorker(form(SPOTIFY_LINK));
     expect(response.status).toBe(303);
     expect((await onceAppleIsIn(response.headers.get("Location")!)).apple).toBe("real");
-    // The search page, then three song pages: every hit's recorded page is on "3 Originals", not
-    // the shared "Whenever You Need Somebody", so none stops the reading before the cap.
     expect(fake.calls.filter((url) => url.startsWith("https://music.apple.com/"))).toHaveLength(4);
   });
 });

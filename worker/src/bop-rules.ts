@@ -1,4 +1,3 @@
-/** The bop rules that need nothing but the bop: no storage, no music app. */
 import { CATALOG, onArtworkHost, type MusicAppId } from "@boppin/catalog";
 import { isRealMatch, type Bop, type MusicAppLink, type Recording } from "@boppin/bop";
 import { searchLink } from "./music-apps/music-app-links";
@@ -34,7 +33,6 @@ export function recheckAsk(bop: Bop, source: TrackMeta | null): RecheckAsk {
   };
 }
 
-/** `covered` are the music apps some finder covers. */
 export function isDue(bop: Bop, covered: ReadonlySet<MusicAppId>, now: number): boolean {
   return (
     missingMusicApps(bop).some((musicApp) => covered.has(musicApp)) && bop.recording.checkedAt <= dueIfCheckedBy(now)
@@ -45,7 +43,6 @@ export function dueIfCheckedBy(now: number): number {
   return now - RECHECK_AFTER_MS;
 }
 
-/** A failed look is backdated so it falls due after the short wait, not a full day. */
 export function checkedAt(failed: boolean, now: number): number {
   return failed ? dueIfCheckedBy(now) + RETRY_AFTER_FAILURE_MS : now;
 }
@@ -60,10 +57,6 @@ export function withSearchLinks(recording: Recording, links: readonly MusicAppLi
 
 type BopDetails = Omit<Recording, "id" | "createdAt" | "checkedAt">;
 
-/**
- * Of `notKept` details only the ISRC stays. A paste makes a new bop from them only with a
- * found title; a join keeps the bop's own details.
- */
 export function bopDetails(source: TrackMeta, found: FoundDetails): BopDetails {
   const kept: TrackMeta = source.notKept
     ? { title: found.title ?? "", artist: "", album: null, durationMs: null, artworkUrl: null, isrc: source.isrc }

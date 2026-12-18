@@ -1,4 +1,3 @@
-/** Apple Music's public pages, read when the iTunes API doesn't answer. */
 import { anyCase } from "@boppin/paste";
 import { ask, isoDurationMs, metaContent } from "../lib/http";
 import { field, list, text } from "../lib/json";
@@ -11,7 +10,7 @@ const SEARCH_PAGE_LIMIT_BYTES = 2 * 1024 * 1024;
 
 export interface ApplePages {
   readonly search: (term: string, storefront: string) => Promise<Candidate[]>;
-  /** Null rather than an error when there is no song: error subclasses don't survive RPC. */
+  /** Null rather than an error for no song: error subclasses don't survive RPC. */
   readonly song: (id: string, storefront: string) => Promise<Candidate | null>;
 }
 
@@ -22,10 +21,6 @@ export function applePagesInProcess(fetcher: Fetcher): ApplePages {
   };
 }
 
-/**
- * Page reads in an invocation of their own, so they aren't charged to the lookup's CPU budget. Not
- * steps: a paste never calls them. They must read in-process, never over the binding again, which would loop.
- */
 export interface ApplePageCalls {
   readonly appleSearchPage: (term: string, storefront: string) => Promise<Candidate[]>;
   readonly appleSongPage: (id: string, storefront: string) => Promise<Candidate | null>;
@@ -76,7 +71,6 @@ function artistNames(artists: unknown, nameKey: string): string {
     .join(", ");
 }
 
-/** Only the `<head>` is read: the song's JSON-LD block is there. */
 export async function fetchSongPage(fetcher: Fetcher, id: string, storefront: string): Promise<Candidate | null> {
   const answer = await ask(fetcher, songPageUrl(encodeURIComponent(id), storefront), {
     label: "music.apple.com",
@@ -89,10 +83,7 @@ export async function fetchSongPage(fetcher: Fetcher, id: string, storefront: st
 
 const OTHER_SECTION = /\{"id":"(?!track-section)[a-z-]+-section - [a-z_]+"/gu;
 
-/**
- * The whole blob is about 400 kB of JSON, the song section a quarter of that, so the section is cut
- * out and parsed on its own; if the cut isn't valid JSON (the page changed shape), the whole blob is parsed.
- */
+/** The whole blob is about 400 kB of JSON and the song section a quarter of that, so only the section is parsed. */
 function songSection(html: string, start: number, end: number): unknown {
   const sectionStart = html.indexOf('{"id":"track-section', start);
   if (sectionStart !== -1 && sectionStart < end) {
@@ -100,10 +91,10 @@ function songSection(html: string, start: number, end: number): unknown {
     const next = OTHER_SECTION.exec(html);
     if (next !== null && next.index < end) {
       try {
-        // The sections are siblings in an array: this one ends at the comma before the next.
+        // Leaves out the comma between the two sections.
         return JSON.parse(html.slice(sectionStart, next.index - 1));
       } catch {
-        // Fall through to the whole blob.
+        // The page changed shape, so the whole blob is parsed.
       }
     }
   }

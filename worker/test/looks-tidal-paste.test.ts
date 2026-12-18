@@ -31,7 +31,7 @@ describe("pasting a TIDAL song", () => {
     async (pasted) => {
       const { fake, logged, store, paste } = setup(ROUTES, { secrets: TIDAL_SECRETS });
       const result = await paste(pasted);
-      // TIDAL's terms don't let a bop keep TIDAL's details: Deezer's length and cover, not TIDAL's 3:33.
+      // TIDAL's terms don't let a bop keep TIDAL's details, so the length and cover are Deezer's.
       expect(result.bop.recording).toMatchObject({
         isrc: "GBARL0600786",
         title: "Never Gonna Give You Up",

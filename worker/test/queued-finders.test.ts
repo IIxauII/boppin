@@ -41,7 +41,6 @@ const BUSY = {
   status: 503,
   body: '{"error": "The MusicBrainz web server is currently busy. Please try again later."}',
 };
-/** What MusicBrainz knows of the song when it has a Tidal link and no YouTube one. */
 const TIDAL_ONLY = {
   body: JSON.stringify({
     isrc: RICK.isrc,
@@ -54,11 +53,9 @@ const TIDAL_ONLY = {
   }),
 };
 
-/** A search finder for YouTube Music that follows the MusicBrainz finder. */
 const addFollower = () =>
   addQueuedFinder("search", { musicApps: ["youtube"], queued: { follows: "musicbrainz" }, answer: () => [SEARCHED] });
 
-/** A pasted bop whose look has ended with nothing more found, so its queued finders are due. */
 async function looked(store = testBopStore(() => T0)): Promise<Bop> {
   const { bop } = await store.recordPaste({
     source: { meta: RICK, link: SPOTIFY },
@@ -176,7 +173,6 @@ describe("a line that can't be reached at the look's end", () => {
   });
 });
 
-/** A bop page's socket: every message it got, and whether the bop's object closed it. */
 async function connect(id: string): Promise<{ messages: unknown[]; closed: Promise<void> }> {
   const response = await env.BOPS.getByName(id).fetch(
     new Request(`https://boppin.test/s/${id}/live`, { headers: { Upgrade: "websocket" } }),

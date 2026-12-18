@@ -50,7 +50,6 @@ export function fromNewVisitor(): RequestInit {
   return { headers: { "Content-Type": "application/x-www-form-urlencoded", "CF-Connecting-IP": crypto.randomUUID() } };
 }
 
-/** The suggestion rows in an answer, in order: each one's link and what it shows. */
 export function rows(fragment: string): Row[] {
   return [
     ...fragment.matchAll(

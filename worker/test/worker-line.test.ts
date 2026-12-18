@@ -34,7 +34,6 @@ const SPOTIFY: MusicAppLink = {
 const DEEZER_TRACK = "https://api.deezer.com/track/3135556";
 const DEEZER_SUGGEST = "https://api.deezer.com/search?q=blinding%20lig&limit=5";
 
-/** The network as the Worker's fetcher reaches it: the runtime's `fetch`, which the line and the Worker share in this isolate. */
 function network(answer: (url: string) => Response) {
   const asked: string[] = [];
   vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
@@ -49,7 +48,6 @@ const refused = () => new Response("slow down", { status: 429, headers: { "Retry
 const noSongs = () => new Response('{"data":[]}');
 const refusing = (refusedUrl: string) => (url: string) => (url === refusedUrl ? refused() : noSongs());
 
-/** Whether the Worker's suggestions hold back from Deezer, as they do only while its gate is closed. */
 async function deezerGateClosed(asked: readonly string[]): Promise<boolean> {
   const before = asked.length;
   const body = new URLSearchParams({ q: "blinding lig" });
@@ -64,7 +62,7 @@ async function deezerGateClosed(asked: readonly string[]): Promise<boolean> {
   return !asked.slice(before).includes(DEEZER_SUGGEST);
 }
 
-/** The Worker's gate stays closed for the rest of the isolate's second after a test's refusal. */
+/** The isolate and its gate outlive a test, so the last test's refusal can still hold the gate closed for a second. */
 async function deezerGateOpen(asked: readonly string[]): Promise<void> {
   for (let tries = 0; tries < 30; tries++) {
     if (!(await deezerGateClosed(asked))) return;
@@ -73,10 +71,7 @@ async function deezerGateOpen(asked: readonly string[]): Promise<void> {
   throw new Error("the Deezer gate never opened");
 }
 
-/**
- * The runtime builds the Worker's `Line` from its state and `env` alone, so it goes by the
- * module's own lists: a stand-in is put there for the test, and taken out after.
- */
+/** The runtime builds the Worker's `Line` from its state and `env` alone, so only the module's own lists can hand it a stand-in. */
 async function inWorkerList<E, T>(list: readonly E[], entry: E, run: () => Promise<T>): Promise<T> {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The list is a plain array, readonly only to the Worker's own code.
   const entries = list as E[];
@@ -92,12 +87,11 @@ function standInFinder(call: (fetcher: Fetcher) => Promise<unknown>): QueuedFind
   return fakeQueuedFinder("stand-in", { answer: async (_details, fetcher) => (await call(fetcher), []) }).finder;
 }
 
-/** Waits in the MusicBrainz finder's line, which the Worker's env switches on without a secret. */
 function standInSource(call: (fetcher: Fetcher) => Promise<unknown>): QueuedIsrcSource {
   return fakeQueuedIsrcSource("stand-in", "musicbrainz", async (_details, fetcher) => (await call(fetcher), []));
 }
 
-/** Only the alarm takes a bop from the line, and the runtime would run the tests' `Line`'s. */
+/** Calls `alarm` itself, since the runtime would run the one of the tests' `Line`. */
 async function workerLineTakesTurn(finder: QueuedFinder): Promise<void> {
   // Recorded before the stand-in is listed, so no line of the tests' own takes the bop first.
   const { bop } = await testBopStore(

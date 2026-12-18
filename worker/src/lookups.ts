@@ -17,21 +17,14 @@ export interface LocalLookupOptions {
   readonly fetcher: Fetcher;
   readonly log: Log;
   readonly apple: AppleAccess;
-  /** Kept for the isolate's life, as the iTunes gate is: it holds the TIDAL token. */
   readonly tidal: TidalAccess;
-  /** The ones switched on. */
   readonly finders: readonly AnyFinder[];
-  /** The ones switched on. */
   readonly isrcSources: readonly IsrcSource[];
-  /** The ones switched on. */
   readonly sourceMusicApps: readonly SourceMusicApp[];
-  /** Where a queued ISRC source's call waits. */
   readonly lines: DurableObjectNamespace<Line>;
-  /** Read only for the secrets a finder, a source music app or an ISRC source names. */
   readonly env: object;
 }
 
-/** Each step never throws: a failure is in its result. */
 export function localLookups(
   options: LocalLookupOptions,
 ): Pick<Steps, "expand" | "isrc" | "source" | "findLinks" | "findIsrcs"> {
@@ -60,7 +53,6 @@ export function localLookups(
 
 interface Counter {
   readonly fetcher: Fetcher;
-  /** For requests made elsewhere on this lookup's behalf. */
   readonly count: () => void;
   readonly calls: () => number;
 }
@@ -132,10 +124,8 @@ async function findIsrcs(options: LocalLookupOptions, name: string, ask: IsrcAsk
 }
 
 /**
- * Logs why a finder or an ISRC source threw, and says whether that fails the lookup. A rejected key
- * and a busy music app don't. For a finder, a failed look is repeated every 10 minutes, for every
- * bop: asking again changes nothing until the key does, and a busy music app answers again by the
- * next re-check. For an ISRC source, a failure would tell the person a music service isn't answering.
+ * A rejected key or a busy music app isn't a failure: a finder's would repeat the look every 10 minutes for every bop,
+ * and an ISRC source's would tell the person a music service isn't answering.
  */
 function loggedAsFailure(
   error: unknown,

@@ -1,4 +1,3 @@
-/** How boppin reaches Deezer: its public API, without a key. */
 import { refused, type TrackOf, deezerLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
 import { ask, bodyOf, retryAfterSeconds } from "../lib/http";
@@ -28,7 +27,6 @@ export interface DeezerLook {
   readonly isrc: (
     isrc: string,
   ) => Promise<{ readonly track: TrackOf<"deezer">; readonly meta: TrackMeta; readonly link: MusicAppLink }>;
-  /** Null when Deezer has no track with the ISRC. */
   readonly byIsrc: (isrc: string) => Promise<Candidate | null>;
   readonly findRealLink: (
     details: TrackMeta,
@@ -48,7 +46,6 @@ async function pastedIsrc(fetcher: Fetcher, isrc: string): ReturnType<DeezerLook
     storefront: null,
     canonical: deezerLinks.canonical(song.trackId),
   };
-  // The ISRC answer is the whole track, so the paste needs no second call to Deezer.
   return { track, meta: { ...(song as TrackMeta), isrc: song.isrc ?? isrc }, link: sourceLink(song, song.trackId) };
 }
 
@@ -65,7 +62,7 @@ async function findRealLink(fetcher: Fetcher, details: TrackMeta): ReturnType<De
       details,
       (await search(fetcher, details.artist, details.title)).filter((found) => found.trackId !== unplayable),
     );
-    // An exact but unplayable ISRC hit loses only to a playable twin of the same recording. A search hit has no country list, so the twin's own track answer is read.
+    // A search hit has no country list, so only the twin's own track answer says whether it is playable.
     if (best !== null && (exact === null || (await lookTrack(fetcher, best.trackId))?.playable === true))
       hit = { candidate: best, match: "fuzzy" };
   }
@@ -76,7 +73,6 @@ async function findRealLink(fetcher: Fetcher, details: TrackMeta): ReturnType<De
   return { link, details: { isrc, title, artist, album, durationMs, artworkUrl } };
 }
 
-/** The canonical link is safe: `id` was checked before (by the parser for a paste, by `isrc` for an ISRC). */
 function sourceLink(song: Candidate, id: string): MusicAppLink {
   return (
     asLink("deezer", song, "source") ?? {
@@ -93,12 +89,7 @@ const NO_DATA = 800;
 const READERS_COUNTRY = "DE";
 const GATE_KEY = "https://gate.boppin.invalid/deezer";
 
-/**
- * Whether Deezer is throttling boppin. Only suggestions read it (#157): a submitted song search
- * still makes its one call, and pastes are untouched. One per isolate (see ThrottleGate).
- */
 export interface DeezerGate {
-  /** Never rejects. */
   readonly throttled: (now: number) => Promise<boolean>;
   readonly refused: (now: number, retryAfterSeconds: number) => Promise<void>;
 }
@@ -111,17 +102,13 @@ export function deezerGate(sharedCache: () => SharedCache | null): DeezerGate {
   };
 }
 
-/**
- * Wraps the Worker's fetcher, so Deezer refusing a call closes the gate whichever path made it: a
- * paste, a finder, an ISRC source, a line's call or a song search. It only watches and never holds
- * a call back. It hands the request on before its first await, as a line's fetcher must (`LineBase`).
- */
 export function watchDeezer(
   fetcher: Fetcher,
   gate: DeezerGate,
   deps: { readonly now: () => number; readonly log: Log },
 ): Fetcher {
   return async (url, init) => {
+    // Nothing may be awaited before this: a line stamps its gap from when the request goes out (`LineBase`).
     const response = await fetcher(url, init);
     if (!url.startsWith(`${API}/`)) return response;
     const refusal = response.status === 429 ? "429" : response.ok && (await isQuotaError(response)) ? "quota" : null;
@@ -134,14 +121,11 @@ export function watchDeezer(
   };
 }
 
-/** Deezer's API errors page lists QUOTA as code 4. Unlike a 429, it comes as a 200. */
+/** Deezer's API errors page lists QUOTA as code 4, and it comes with a 200, not a 429. */
 const QUOTA = 4;
 const QUOTA_ERROR_MAX_BYTES = 512;
 
-/**
- * Reads only the first chunk of a copy, so the caller still reads the whole answer and a track or a
- * search costs one short look: a quota error is a few dozen bytes.
- */
+/** A quota error is a few dozen bytes, so the first chunk is enough, and a copy leaves the answer for the caller. */
 async function isQuotaError(response: Response): Promise<boolean> {
   const copy = bodyOf(response.clone());
   if (copy === null) return false;
@@ -163,17 +147,12 @@ function isError(body: unknown): boolean {
   return field(body, "error") !== undefined;
 }
 
-/**
- * A track from its own answer, the only one with a country list. `playable` is read from that list:
- * `readable` follows the country the request leaves from, which is the Worker's and not the
- * reader's, and the list is the same from anywhere.
- */
 interface TrackAnswer {
   readonly song: Candidate;
+  /** From the country list: Deezer's `readable` follows the country the request leaves from, the Worker's. */
   readonly playable: boolean;
 }
 
-/** Null for a track without an ID. */
 function toCandidate(track: unknown): Candidate | null {
   const id = field(track, "id");
   if (typeof id !== "number" && typeof id !== "string") return null;
@@ -192,10 +171,7 @@ function toCandidate(track: unknown): Candidate | null {
   };
 }
 
-/**
- * Deezer answers errors with HTTP 200 and an `error` object, so both layers are checked. A failed
- * request throws unchanged, so a network failure stays a music app failure, not a message for the user.
- */
+/** Deezer answers errors with HTTP 200 and an `error` object, so both are checked. */
 async function call(fetcher: Fetcher, path: string): Promise<unknown> {
   const answer = await ask(fetcher, `${API}${path}`, { label: "Deezer", read: "json" });
   if (answer.kind !== "answered") throw answer.error;
@@ -241,7 +217,6 @@ async function searchTracks(fetcher: Fetcher, query: string, limit: number): Pro
 }
 
 export interface SongHit {
-  /** The track's Deezer link: what picking it pastes. */
   readonly link: string;
   readonly isrc: string | null;
   readonly title: string;
@@ -251,7 +226,6 @@ export interface SongHit {
   readonly cover: string | null;
 }
 
-/** The words go to Deezer as typed, not split into an artist and a title. Throws when Deezer fails. */
 export async function searchSongs(fetcher: Fetcher, words: string, limit: number): Promise<SongHit[]> {
   // The ID becomes the link a pick posts back, so only a plain number makes a hit.
   return (await searchTracks(fetcher, words, limit)).flatMap((track) => {
@@ -263,10 +237,6 @@ export async function searchSongs(fetcher: Fetcher, words: string, limit: number
   });
 }
 
-/**
- * Deezer is the one music app that looks up an ISRC without a key. On a first look no source but Deezer
- * itself gives an ISRC, so its links are mostly `fuzzy`.
- */
 export const deezerFinder: Finder = {
   name: "deezer",
   musicApps: ["deezer"],

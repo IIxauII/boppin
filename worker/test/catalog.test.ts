@@ -5,9 +5,6 @@ import { MUSICBRAINZ_LINK_MUSIC_APPS } from "../src/music-apps/musicbrainz";
 import { coveredMusicApps, FINDERS } from "../src/real-links";
 import { exampleLinks } from "./example-links";
 
-// What one music app is lives in several places, and the compiler checks only some of them. This walks
-// every Catalog entry through the Worker's; the website's tests walk it through the pages', and
-// `mise run page-checks` does the same on the page itself.
 describe.each(CATALOG.map((musicApp) => [musicApp.id, musicApp] as const))("the catalog's %s", (id, musicApp) => {
   it("has a search link that carries the song", () => {
     const link = searchLink(id, { title: "Blue Monday", artist: "New Order" });
@@ -42,8 +39,7 @@ describe.each(CATALOG.map((musicApp) => [musicApp.id, musicApp] as const))("the 
 const linkHosts = (musicApp: MusicAppId) => CATALOG.find((entry) => entry.id === musicApp)?.linkHosts ?? [];
 
 describe("the catalog", () => {
-  // A finder's or MusicBrainz's links are kept only when they are on the music app's own host, so a music app
-  // without one, or with no entry at all, would lose every link found for it, without a word.
+  // A found link that isn't on the music app's own host is dropped without a word.
   it("gives every music app a finder or MusicBrainz finds links for at least one real-link host", () => {
     const musicApps = new Set([...coveredMusicApps(FINDERS), ...MUSICBRAINZ_LINK_MUSIC_APPS]);
     const withoutHosts = [...musicApps].filter((musicApp) => linkHosts(musicApp).length === 0);

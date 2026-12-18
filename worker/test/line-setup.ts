@@ -61,7 +61,6 @@ export const youtube = (id: string): MusicAppLink => ({
   match: "fuzzy",
 });
 
-/** A bop as a paste stores it, checked now. */
 export async function seed(meta: TrackMeta = RICK): Promise<{ readonly store: BopStore; readonly id: string }> {
   const store = testBopStore(() => Date.now());
   const { bop } = await store.recordPaste({

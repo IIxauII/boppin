@@ -16,7 +16,7 @@ const LETTER_MAP: Record<string, string> = {
   ı: "i",
 };
 
-// Version notes that describe the same recording in another music app.
+// Only notes that leave the recording the same: "Live", "Acoustic" or "Cake Mix" name another one.
 const NOISE = anyCase(
   /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/u,
 );
@@ -41,14 +41,13 @@ function squash(text: string): string {
 const NOISE_ALL = new RegExp(NOISE.source, "gu");
 const NOISE_LEFT_OVER = anyCase(/\b(?:version|edition|\d{4})\b/gu);
 
-/** True when `part` says nothing beyond a version note: "2011 Remaster" yes, "Clean Bandit Remix" no. */
+/** "Clean Bandit Remix" holds a version note's word, but isn't one. */
 function isOnlyNoise(part: string): boolean {
   if (!NOISE.test(part)) return false;
   const rest = part.replaceAll(NOISE_ALL, " ").replaceAll(NOISE_LEFT_OVER, " ");
   return !/[\p{L}\p{N}]/u.test(rest);
 }
 
-/** "Radio Edit - feat. X" is noise; "Live - 2011 Remaster" is not, because "Live" names another recording. */
 function isNoise(segment: string): boolean {
   const parts = segment.split(/\s+-\s+|[;/]/u).filter((part) => part.trim().length > 0);
   for (const part of parts) {
@@ -59,10 +58,6 @@ function isNoise(segment: string): boolean {
   return parts.length > 0;
 }
 
-/**
- * Version notes such as "(Remastered 2011)", "- Radio Edit" or "(feat. X)" go; notes that name a
- * different recording ("(Live)", "(Acoustic)", "(Cake Mix)") stay.
- */
 export function normalizeTitle(title: string): string {
   let text = fold(title);
   text = text.replaceAll(/[([]([^()[\]]*)[)\]]/gu, (whole, inner: string) => (isNoise(inner) ? " " : whole));
@@ -74,7 +69,6 @@ export function normalizeTitle(title: string): string {
   return squash(text);
 }
 
-/** Unlike `normalizeTitle`, keeps the original spelling: this is what goes into a music app's search box. */
 export function titleForSearch(title: string): string {
   let text = title.replaceAll(/[([]([^()[\]]*)[)\]]/gu, (whole, inner: string) => (isNoise(inner) ? " " : whole));
   for (;;) {
@@ -97,10 +91,7 @@ export function splitArtists(artist: string): string[] {
     .filter((name) => name.length > 0);
 }
 
-/**
- * Music apps credit collaborations differently ("A & B" vs. just "A"), so two credits match when the
- * whole string is equal or when either side's first-named artist appears in the other.
- */
+/** Music apps credit a collaboration differently: "A & B" in one is just "A" in another. */
 export function artistsMatch(a: string, b: string): boolean {
   const wholeA = normalizeArtist(a);
   const wholeB = normalizeArtist(b);
@@ -135,8 +126,8 @@ function namesAlbum(details: TrackMeta): boolean {
 }
 
 /**
- * The album stands in for the length only where a music app never gives one. It can't tell a live take
- * or a re-recording on the same album from the original: a risk taken by owner decision (#103).
+ * Where a music app never gives a length, the album stands in for it, at the accepted risk of taking a live take or a
+ * re-recording on the same album for the original.
  */
 function lengthsOrAlbumsMatch(a: TrackMeta, b: TrackMeta): boolean {
   if (a.durationMs !== null && b.durationMs !== null) return durationsMatch(a.durationMs, b.durationMs);
@@ -166,7 +157,6 @@ function rank(source: TrackMeta, candidate: Candidate): [number, number, number,
     candidate.readable === false ? 1 : 0,
     sameLiteralTitle(candidate.title, source.title) ? 0 : 1,
     sameAlbum(source.album, candidate.album) ? 0 : 1,
-    // Without a length on one side there is no closest one: the music app's own order decides.
     source.durationMs === null || candidate.durationMs === null
       ? 0
       : Math.abs(candidate.durationMs - source.durationMs),
@@ -181,11 +171,6 @@ export function isFullMatch(source: TrackMeta, candidate: Candidate): boolean {
   );
 }
 
-/**
- * Ties go to a playable track, then to the same literal title (so "Song" doesn't pick
- * "Song (Remastered)" when both exist), then to the same album (the release that was shared, not a
- * compilation), then to the closest length, then to the earlier candidate.
- */
 export function pickBestMatch<T extends Candidate>(source: TrackMeta, candidates: readonly T[]): T | null {
   let best: T | null = null;
   let bestRank: number[] | null = null;

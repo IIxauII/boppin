@@ -10,7 +10,6 @@ const TRACK = "https://api.deezer.com/track/14408104";
 
 const REFUSED: Recorded = { status: 429, body: '{"error":"too many requests"}' };
 
-/** One isolate's Worker-wide fetcher, watched; `clock` is the time in seconds. */
 function isolate(routes: Routes, options: { readonly cache?: SharedCache | null } = {}) {
   const clock = { seconds: 1000 };
   const now = () => clock.seconds * 1000;
@@ -128,7 +127,6 @@ describe("the Deezer throttle gate: shared with other isolates", () => {
     const { gate, now, fetch } = isolate({ [TRACK]: REFUSED }, { cache: BROKEN_CACHE });
     expect(await throttled(gate, now)).toBe(false);
     expect((await fetch(TRACK)).status).toBe(429);
-    // The isolate's own memory still closed it.
     expect(await throttled(gate, now)).toBe(true);
   });
 });

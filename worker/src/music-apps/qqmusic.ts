@@ -1,8 +1,3 @@
-/**
- * How boppin reaches QQ Music: its song detail call, keyless and unofficial. The owner allowed that
- * unofficial route for QQ Music alone, because its song pages answer boppin with an 8-byte stub and
- * its official search needs a QQ Music account.
- */
 import { type TrackOf, qqMusicLinks, isQqMusicMid } from "@boppin/paste";
 import { musicAppNotAnswering, noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
@@ -39,10 +34,6 @@ export interface QqMusicLook {
   readonly source: (track: TrackOf<"qqmusic">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
-/**
- * `unusable`: QQ Music answered, but not with something boppin can read (a changed shape, a
- * non-zero code, a block). `failed`: no answer came (a timeout, a network error, an HTTP error).
- */
 export type SongRead =
   | { readonly kind: "found"; readonly song: Candidate }
   | { readonly kind: "missing" }
@@ -53,14 +44,17 @@ type Unusable = { readonly kind: "unusable"; readonly reason: string };
 type Failed = { readonly kind: "failed"; readonly reason: string };
 type QqMusicAnswer = { readonly kind: "answered"; readonly body: unknown } | Unusable | Failed;
 
+/**
+ * Both calls are unofficial, because QQ Music's song pages answer boppin with an 8-byte stub and its official search
+ * needs a QQ Music account.
+ */
 const DETAIL = "https://u.y.qq.com/cgi-bin/musicu.fcg";
 const SEARCH = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg";
 const NO_SUCH_SONG = 404;
 const SHAPE_CHANGED: Unusable = { kind: "unusable", reason: "changed shape" };
-/** Neither is documented: QQ Music's calls are unofficial, so these are taken as a block. */
+/** Undocumented, so taken as a block. */
 const BLOCKED = [403, 429];
 
-/** For a pasted song or a search hit. A read never throws. */
 export async function readQqMusicSong(fetcher: Fetcher, mid: string): Promise<SongRead> {
   // The mid becomes part of the song's link.
   if (!isQqMusicMid(mid)) return { kind: "unusable", reason: "malformed mid" };
@@ -82,7 +76,6 @@ function whyNoSong(read: Exclude<SongRead, { kind: "found" }>): string {
   return read.kind === "missing" ? `songinfo code ${NO_SUCH_SONG}` : read.reason;
 }
 
-/** Both calls answer `code` 0 when they answer at all. */
 async function askQqMusic(fetcher: Fetcher, url: string, label: string): Promise<QqMusicAnswer> {
   const answer = await ask(fetcher, url, { label, read: "json", refuses: BLOCKED });
   if (answer.kind === "refused") return { kind: "unusable", reason: `blocked (${answer.status})` };
@@ -104,11 +97,8 @@ interface SearchHit {
 }
 
 /**
- * The suggestion search gives no album or length, so the best hit on title and artist is read in
- * detail and judged on the usual rule: two calls at most. An unusable answer finds nothing, so a
- * block or a changed shape doesn't make every look fail and come back ten minutes later.
- *
- * Throws when a call gets no answer.
+ * An unusable answer finds nothing instead of throwing: otherwise a block or a changed shape would make every look fail
+ * and come back ten minutes later.
  */
 export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, logTo: Log): Promise<MusicAppLink | null> {
   const key = `${details.artist} ${titleForSearch(details.title)}`.trim();
@@ -121,6 +111,7 @@ export async function findQqMusicLink(fetcher: Fetcher, details: TrackMeta, logT
   }
   const hit = bestHit(details, hits);
   if (hit === null) return null;
+  // The search gives no album or length, so the hit is read in detail to be judged.
   const read = await readQqMusicSong(fetcher, hit.mid);
   if (read.kind === "failed") throw new Error(read.reason);
   if (read.kind !== "found") {
@@ -174,7 +165,6 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
     trackId: mid,
     url: qqMusicLinks.canonical(mid),
     title,
-    // Joined as Spotify's and Apple Music's artists are.
     artist: names.join(", "),
     album: text(field(album, "name")),
     durationMs: interval > 0 ? interval * 1000 : null,
@@ -183,21 +173,17 @@ function toCandidate(track: unknown, mid: string): Candidate | null {
   };
 }
 
-/**
- * QQ Music's suggestion search and song detail calls are unofficial, OK'd by the owner for QQ Music
- * alone (#87, #125). Its line's gap keeps the two calls of each ask to about one a second.
- */
 export const qqMusicFinder: QueuedFinder = {
   name: "qqmusic",
   musicApps: ["qqmusic"],
   secrets: [],
   canRun: canMatchFuzzily,
   queued: {
+    // Each ask makes up to two calls, so this keeps them to about one a second.
     gapMs: 2000,
-    // Another try would make more than the two calls a look may make. A failed look's re-check
-    // asks again.
+    // Another try would make more than the two calls a look may make.
     tries: 1,
-    // As for MusicBrainz: a failed look's re-check 10 minutes later would get the same answer.
+    // A failed look's re-check comes 10 minutes later, when QQ Music's answer won't have changed.
     askAgainAfterMs: 20 * 60 * 60 * 1000,
   },
   async ask(details, fetcher) {

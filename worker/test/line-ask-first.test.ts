@@ -46,7 +46,7 @@ describe("a Waited call in the MusicBrainz line", () => {
     const { id } = await seed();
     await enqueue(id);
     while (musicBrainzCalls.length === 0) await scheduler.wait(10);
-    // Counted from the bop's call, not from now: the paste gives up halfway through the gap however late this test gets here.
+    // Counted from the bop's call, not from now, or in a slow run the paste would give up only after the gap.
     expect(await askFirst(GOTYE, musicBrainzCalls[0]!.at + GAP_MS / 2)).toEqual({
       kind: "failed",
       error: "the paste stopped waiting",
@@ -60,13 +60,13 @@ describe("a Waited call in the MusicBrainz line", () => {
 describe("when the MusicBrainz line makes a Waited call", () => {
   it("is served before the bops already waiting, the gap after the call before it and the gap before the next", async () => {
     const bops = [await seed(RICK), await seed(OTHER), await seed(THIRD)];
-    // The first bop's call is held until the paste's is in the line: with the tests' short gap, a slow run could reach the second bop's turn first.
+    // Held until the paste's call is in the line: with the tests' short gap, a slow run could reach the second bop's turn first.
     const musicBrainz = musicBrainzHeld({});
     for (const bop of bops) await enqueue(bop.id);
     while (musicBrainzCalls.length === 0) await scheduler.wait(10);
     const line = lineOf(env.LINES, "musicbrainz");
     const waited = line.askFirst("musicbrainz", GOTYE, Date.now() + 3000);
-    // One stub's calls reach the line in the order they were made: once this one is back, the paste's is in.
+    // One stub's calls reach the line in the order they were made, so once this one is back, the paste's is in.
     await line.enqueue("musicbrainz", bops[0]!.id);
     musicBrainz.release();
     expect(await waited).toEqual({ kind: "answered", isrcs: [], calls: 1 });

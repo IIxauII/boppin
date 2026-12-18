@@ -1,10 +1,6 @@
 import { CONTENT_SIGNAL } from "@boppin/website";
 
-// URLs are built from the request's origin, so each host (boppin.de, a local run, the tests) lists its own:
-// the Sitemaps protocol lets a sitemap list only URLs on its own host.
-
-// Bop pages are left out: each bop page is noindex, so a sitemap entry would only ask search
-// engines to fetch a page they are told not to index. A new indexed page gets its path here.
+// Bop pages are noindex, so a sitemap entry would ask search engines to fetch a page they are told not to index.
 const INDEXED_PATHS = ["/", "/privacy", "/support"] as const;
 
 const CACHE = "public, max-age=86400";
@@ -20,6 +16,7 @@ export function robotsTxt(origin: string): Response {
   });
 }
 
+/** The Sitemaps protocol lets a sitemap list only URLs on its own host. */
 export function sitemapXml(origin: string): Response {
   const urls = INDEXED_PATHS.map((path) => `  <url><loc>${origin}${path}</loc></url>\n`).join("");
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}</urlset>\n`;

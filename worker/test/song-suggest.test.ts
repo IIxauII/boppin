@@ -130,7 +130,6 @@ describe("the rows of suggestions", () => {
   });
 
   it("shows the album on two rows with the same title and artist, and on no other row", async () => {
-    // Five of the recorded hits for these words: Deezer's 1st, 2nd, 6th, 16th and 18th.
     const body = { ...hallelujahJeffBuckley, data: [0, 1, 5, 15, 17].map((i) => hallelujahJeffBuckley.data[i]) };
     const { suggest } = setup({ [HALLELUJAH_JEFF_BUCKLEY]: { body: JSON.stringify(body) } });
 

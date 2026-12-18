@@ -1,8 +1,3 @@
-/**
- * What boppin.de's endpoints and the boppin apps' share: reading a paste, keeping it running past a
- * caller that gave up, opening a bop, and the Refusal either ends in. Each endpoint writes its own kind
- * of answer from these (`src/router.ts` for boppin.de, `src/app-endpoints.ts` for the boppin apps).
- */
 import { SHARE_ID_PATTERN, type Bop } from "@boppin/bop";
 import { parseLink, refused, type Refusal } from "@boppin/paste";
 import { isPreviewBot } from "@boppin/website";
@@ -16,26 +11,20 @@ export interface BopParts {
 
 export interface PastedBop {
   readonly bop: Bop;
-  /** Whether music apps were asked before the answer (`pastedHeaders`). */
   readonly headers: Readonly<Record<string, string>>;
-  /** True while any look for the bop runs, not only one this paste started. */
   readonly looking: () => Promise<boolean>;
 }
 
 export interface OpenedBop {
   readonly bop: Bop;
-  /** True while a look for the bop runs, this opening's own or an earlier one. */
   readonly looking: boolean;
 }
 
 export interface PasteAndOpen {
-  /** `words` is what text that isn't a link is refused with: each endpoint has its own reason. */
   readonly paste: (text: string, ownHost: string, words: Readonly<Refusal>) => Promise<PastedBop | Refusal>;
-  /** A person's opening may start a re-check; a Preview bot's never does. A malformed or unknown ID is `noSuchBop`. */
   readonly open: (request: Request, id: string) => Promise<OpenedBop | Refusal>;
 }
 
-/** One per request: what it starts is kept running by the request's `ctx`. */
 export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext): PasteAndOpen {
   return {
     async paste(text, ownHost, words) {
@@ -45,7 +34,7 @@ export function pasteAndOpen({ looks, store }: BopParts, ctx: ExecutionContext):
         return pasteRefusal(error);
       }
       const pasting = looks.paste(text, ownHost);
-      // Every caller gives up 10 s in (`@boppin/paste/cases/the-wait.json`): the paste carries on without it, so Try again finds the bop.
+      // Every caller gives up 10 s in: the paste carries on without it, so Try again finds the bop.
       ctx.waitUntil(
         pasting.then(
           (pasted) => pasted.look,

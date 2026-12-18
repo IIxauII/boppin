@@ -77,7 +77,6 @@ describe("a bop page in markdown", () => {
       buttons(html).map((button) => ({ href: button.href.replaceAll("&amp;", "&"), search: button.search })),
     );
     expect(text).toContain(`- [Deezer](${DEEZER_LINK})\n`);
-    // The HTML page's meta robots, which markdown has no place for.
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
   });
 
@@ -167,7 +166,6 @@ describe("Privacy policy and terms in markdown", () => {
     const { request } = setup();
     const html = await (await request("/privacy")).text();
     const main = matched(/<main class="doc-wrap">[\s\S]*<\/main>/u, html);
-    // The wordmark's link and logo carry no text; every other element is one docMarkdown knows.
     const tags = new Set([...main.matchAll(/<([a-z][a-z0-9]*)\b/gu)].map((match) => match[1]!));
     expect(
       [...tags].filter((tag) => !["main", "a", "svg", "path", "h1", "h2", "h3", "p", "ul", "li", "code"].includes(tag)),

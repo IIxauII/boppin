@@ -1,9 +1,3 @@
-/**
- * How boppin reaches MusicBrainz: one ISRC lookup with the recordings' URL relationships, and a
- * recording search by name for a paste without an ISRC. Only recording-level links point at the
- * track; the lookup's own `inc=url-rels` gives no others, and a recording's links to an album or
- * artist page are dropped by shape.
- */
 import { ask } from "../lib/http";
 import { DURATION_TOLERANCE_MS, isFuzzyMatch, titleForSearch } from "../lib/normalize";
 import type { QueuedFinder } from "../real-links";
@@ -32,19 +26,13 @@ export async function askMusicBrainz(fetcher: Fetcher, isrc: string): Promise<Mu
     : { kind: "answered", recordings };
 }
 
-/** The search needs a title, an artist and a length: without the length its answers can't be told apart. */
 export function canSearchMusicBrainz(details: TrackMeta): boolean {
   return details.title.length > 0 && firstArtist(details.artist).length > 0 && details.durationMs !== null;
 }
 
-/** Each recording carries every release it is on, so a hit's answer runs to hundreds of kilobytes. */
+/** Each recording carries every release it is on, so an answer runs to hundreds of kilobytes. */
 const SEARCH_MAX_BYTES = 4 * 1024 * 1024;
 
-/**
- * The ISRCs of the recording a search on the details picks, as MusicBrainz lists them: empty when
- * none fits, as without a length none can (`canSearchMusicBrainz`). Throws when the call fails, with
- * the status kept (`AnsweredError`) for the line to retry a busy answer.
- */
 export async function searchMusicBrainz(details: TrackMeta, fetcher: Fetcher): Promise<readonly string[]> {
   const { durationMs } = details;
   if (durationMs === null) return [];
@@ -67,7 +55,6 @@ interface FoundRecording {
 
 const LIVE = anyCase(/\blive\b/u);
 
-/** Among the fuzzy matches that aren't a live take: one with ISRCs, then the one on the most releases. */
 function pickByName(details: TrackMeta, recordings: readonly FoundRecording[]): FoundRecording | null {
   const rank = (recording: FoundRecording) => (recording.isrcs.length > 0 ? 1_000_000 : 0) + recording.releases;
   let best: FoundRecording | null = null;
@@ -103,7 +90,6 @@ function readSearch(body: unknown): FoundRecording[] | null {
   }));
 }
 
-/** "Gotye feat. Kimbra", as the credit reads. */
 function credit(names: unknown): string {
   if (!Array.isArray(names)) return "";
   return names
@@ -118,10 +104,7 @@ function credit(names: unknown): string {
 
 const BETWEEN_NAMES = anyCase(/\s*(?:,|;|&|\+|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bwith\b|\bvs\b\.?)\s*/u);
 
-/**
- * The credit's first name, spelled as given: a phrase the full credit on MusicBrainz holds too.
- * Unlike `splitArtists`, it keeps "AC/DC" whole.
- */
+/** MusicBrainz is searched for the name as a phrase, so unlike `splitArtists` this keeps "AC/DC" whole. */
 function firstArtist(artist: string): string {
   const names = artist.split(BETWEEN_NAMES);
   return names.map((name) => name.trim()).find((name) => name.length > 0) ?? "";
@@ -133,9 +116,8 @@ function phrase(text: string): string {
 }
 
 /**
- * One ISRC can carry several recordings (a remaster, a live take). Only the one closest to the bop's
- * length, within the fuzzy rule's tolerance, gives links; without a length, only a lone recording.
- * A real link is never replaced, so a wrong pick would stay for good.
+ * One ISRC can carry several recordings (a remaster, a live take), and a real link is never replaced, so a wrong pick
+ * would stay for good.
  */
 export function musicBrainzLinks(
   recordings: readonly MusicBrainzRecording[],
@@ -204,7 +186,6 @@ const ID = /^[A-Za-z0-9_-]+$/u;
 const only = (value: string | null | undefined): string | null =>
   value !== undefined && value !== null && ID.test(value) ? value : null;
 
-/** The track page of each music app boppin takes no paste from, and how boppin writes it. A source music app's link is read as a paste of it is (`@boppin/paste`). */
 const TARGET_ONLY_SHAPES: readonly Shape[] = [
   {
     musicApp: "amazon",
@@ -255,7 +236,7 @@ function trackLink(resource: string): MusicAppLink | null {
   return null;
 }
 
-/** Apple Music's song page keeps the storefront an editor entered: the ID alone doesn't say which. YouTube's are all written for YouTube Music, the Catalog's music app. */
+/** An Apple Music ID alone doesn't say which storefront has the song. */
 function songUrl(track: TrackRef): string | null {
   if (track.musicApp !== "apple") return track.canonical;
   return track.storefront === null ? null : `https://music.apple.com/${track.storefront}/song/${track.id}`;
@@ -265,26 +246,22 @@ function isObject(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * MusicBrainz seldom has an Amazon Music or SoundCloud link, and nothing says how often it has the other two, so a bop
+ * missing only these isn't queued for it.
+ */
 const TAKEN_IN_PASSING: ReadonlySet<MusicAppId> = new Set(["amazon", "soundcloud", "bandcamp", "qqmusic"]);
 
-/**
- * Its one call gives the track links an editor added to the ISRC's recordings. MusicBrainz allows
- * one call a second per application, and Workers share their egress addresses.
- *
- * It seldom has an Amazon Music or SoundCloud link (#1's research), so a bop missing only those is
- * never queued or due for it: their links are taken when it is asked for another music app. So are
- * Bandcamp's and QQ Music's: nothing says how often it has them.
- */
 export const musicBrainzFinder: QueuedFinder = {
   name: "musicbrainz",
   musicApps: MUSICBRAINZ_LINK_MUSIC_APPS.filter((musicApp) => !TAKEN_IN_PASSING.has(musicApp)),
   secrets: [],
   canRun: (details) => details.isrc !== null,
   queued: {
+    // MusicBrainz allows one call a second per application, and Workers share their egress addresses.
     gapMs: 1000,
     tries: 3,
-    // A failed look's re-check comes 10 minutes later, and MusicBrainz's answer won't have changed.
-    // A day's re-check asks again.
+    // A failed look's re-check comes 10 minutes later, when MusicBrainz's answer won't have changed.
     askAgainAfterMs: 20 * 60 * 60 * 1000,
   },
   async ask(details, fetcher) {

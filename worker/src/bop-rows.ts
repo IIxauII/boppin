@@ -1,7 +1,6 @@
 import type { MusicAppId } from "@boppin/catalog";
 import { liveLinks, type LiveLink, type MatchKind, type MusicAppLink, type Recording } from "@boppin/bop";
 
-/** Without the search links, which the store builds on read. */
 export interface StoredBop {
   readonly recording: Recording;
   readonly links: readonly MusicAppLink[];
@@ -9,18 +8,12 @@ export interface StoredBop {
 
 export type LookedDetails = Omit<Recording, "id" | "createdAt">;
 
-/** A queued finder the bop is to wait for, wanted only while one of `musicApps` has no real link. */
 export interface QueuedPlan {
   readonly finder: string;
   readonly musicApps: readonly MusicAppId[];
 }
 
-/**
- * One bop's rows, in its object's own storage (`src/bop-object.ts`): each write is one transaction,
- * and gives back the real links that are new.
- *
- * The tables are made by the first write, so a visit to a made-up short link leaves no object behind.
- */
+/** The tables are made by the first write, so a visit to a made-up short link leaves no object behind. */
 export class BopRows {
   constructor(private readonly ctx: DurableObjectState) {}
 
@@ -50,14 +43,12 @@ export class BopRows {
     };
   }
 
-  /** The bop where it is sure to be kept: just written, or already read in the same call. */
   kept(): StoredBop {
     const bop = this.read();
     if (bop === null) throw new Error("The bop's object holds no bop");
     return bop;
   }
 
-  /** A join keeps the bop's details: an ISRC is only filled in. */
   record(
     recording: Recording,
     links: readonly MusicAppLink[],
@@ -78,8 +69,7 @@ export class BopRows {
         recording.createdAt,
         recording.checkedAt,
       ).rowsWritten;
-      // A joining paste's ISRC leads here in the index, so a bop without one takes it: an earlier
-      // re-check may have claimed it there and then failed to store it.
+      // An earlier re-check may have claimed the ISRC for this bop in the index and then failed to store it here.
       if (made === 0 && recording.isrc !== null) sql.exec("UPDATE bop SET isrc = ? WHERE isrc IS NULL", recording.isrc);
       return { joined: made === 0, madeReal: this.addLinks(links) };
     });
@@ -105,7 +95,6 @@ export class BopRows {
     });
   }
 
-  /** A queued finder's answer: with `checkedAtMost`, the check time is moved back to it at the latest. */
   addQueued(links: readonly MusicAppLink[], checkedAtMost: number | null): LiveLink[] {
     return this.ctx.storage.transactionSync(() => {
       if (checkedAtMost !== null)
@@ -114,7 +103,6 @@ export class BopRows {
     });
   }
 
-  /** The finders among `plans` with a music app that has no real link. */
   wanted(plans: readonly QueuedPlan[]): string[] {
     const real = new Set(
       this.ctx.storage.sql
@@ -132,7 +120,7 @@ export class BopRows {
     );
   }
 
-  /** Both tables are WITHOUT ROWID: each then takes one page fewer, and a bop is mostly its tables. */
+  /** WITHOUT ROWID saves each table a page, and a bop is mostly its tables. */
   private makeTables(): void {
     this.ctx.storage.sql.exec(`
       CREATE TABLE IF NOT EXISTS bop (
@@ -154,7 +142,6 @@ export class BopRows {
       ) WITHOUT ROWID;`);
   }
 
-  /** A real link is never replaced; a stored search link is replaced by a real one. Returns the real links that are new. */
   private addLinks(links: readonly MusicAppLink[]): LiveLink[] {
     const madeReal: MusicAppLink[] = [];
     for (const link of links) {

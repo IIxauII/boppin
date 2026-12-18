@@ -34,18 +34,12 @@ import { appEndpoint, ENDED_VERSIONS } from "./app-endpoints";
 import { refusalText } from "./refusal-text";
 
 export interface RouterOptions {
-  /**
-   * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
-   * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
-   */
   readonly looksFor: (env: Env) => {
     readonly looks: Looks;
     readonly store: Pick<BopStore, "find" | "open" | "connect">;
     readonly sourceMusicApps: readonly SourceMusicApp[];
   };
-  /** Per request: the visitor's limit is counted from the request. */
   readonly suggestFor: (env: Env, request: Request) => SongSuggest;
-  /** `ENDED_VERSIONS` unless a test ends one for itself. */
   readonly endedVersions?: ReadonlySet<string> | undefined;
 }
 
@@ -53,14 +47,11 @@ export interface RouterOptions {
 const FORM_BYTES_PER_CODE_UNIT = 3 * 3;
 const TOO_LONG = Symbol("a body longer than the longest paste fills");
 
-// The browser's endpoints answer at the versioned addresses the pages call, and at the unversioned
-// ones a page loaded before a deploy still calls (../docs/adr/0003-each-endpoint-is-versioned-on-its-own.md).
+// A page loaded before a deploy still calls the unversioned addresses.
 const PASTE_ADDRESSES: ReadonlySet<string> = new Set([PASTE_ENDPOINT, "/api/paste"]);
 const SUGGESTION_ROWS_ADDRESSES: ReadonlySet<string> = new Set([SUGGESTION_ROWS_ENDPOINT, "/api/suggest"]);
-/** Both of the bop page's endpoints, `liveEndpoint` and `linksEndpoint` in `@boppin/website`. */
 const ENDPOINT_NAMES = BOP_PAGE_ENDPOINT_NAMES.join("|");
 const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/([^/]+)/(${ENDPOINT_NAMES})$`, "u");
-// A trailing slash is served too, though no claim takes it: the browser shows that bop page.
 const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(${ENDPOINT_NAMES}))?/?$`, "u");
 
 const PAGE_MISSING: Message = (language) => ({
@@ -69,15 +60,10 @@ const PAGE_MISSING: Message = (language) => ({
 });
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
 
-/** Kept by no shared cache, as the 303 it stands in for. */
 function pasteAnswer(answer: PasteAnswer, status: number, headers: Readonly<Record<string, string>> = {}): Response {
   return Response.json(answer, { status, headers: { ...headers, "Cache-Control": "private, no-store" } });
 }
 
-/**
- * Words reach the paste endpoint only from a browser without the page's script: with it, the
- * Suggestions are the song search and only a picked row's link is posted.
- */
 function songSearchNeedsScript(): Refusal {
   return refused("songSearchNeedsScript");
 }
@@ -89,7 +75,6 @@ function plain(text: string, status: number, headers: Readonly<Record<string, st
   return new Response(text, { status, headers: all });
 }
 
-/** Only the paste box's posts: the body is one field, so reading stops as soon as it is clearly something else. */
 async function readField(request: Request, name: string): Promise<string | typeof TOO_LONG | null> {
   const type = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (!type.includes("application/x-www-form-urlencoded")) return null;
@@ -105,7 +90,7 @@ interface Call {
   readonly options: RouterOptions;
 }
 
-/** One instance lives for the life of the isolate, so it keeps no request state. */
+/** One instance serves every request of the isolate, so it keeps no request state. */
 export function createRouter(options: RouterOptions): {
   readonly fetch: (request: Request, env: Env, ctx: ExecutionContext) => Promise<Response>;
 } {
@@ -115,7 +100,6 @@ export function createRouter(options: RouterOptions): {
       try {
         return inAskedFormat(request, response);
       } catch (error) {
-        // The HTML page says the same: better than a 500 for a page that was found.
         logError({ event: "markdown_failed", path: new URL(request.url).pathname, error: describe(error) });
         return response;
       }
@@ -142,13 +126,11 @@ async function route(call: Call): Promise<Response> {
     return await readPage(call);
   } catch (error) {
     logError({ event: "unhandled", path: pathname, error: describe(error) });
-    // A boppin app reads only a refusal: no switched-on source music apps to name, as lookFailed names none.
     if (forBoppinApp(pathname)) return refusalAnswer(refused("lookFailed"), []);
     return messagePage(languageOf(request), FAILED, 500);
   }
 }
 
-/** One address for everything: www.boppin.de/… goes to boppin.de/… (308 keeps the method). */
 function withoutWww(url: URL): Response {
   const bare = new URL(url);
   bare.hostname = url.hostname.slice(4);
@@ -174,12 +156,12 @@ function languageOf(request: Request): Language {
 async function handlePaste({ request, env, ctx, url, options }: Call): Promise<Response> {
   const field = await readField(request, "url");
   if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
-  // Only a post made by hand gets here too long: the box itself takes no more than the longest paste.
+  // The box takes no more than the longest paste, so only a post made by hand loses its text here.
   const pasted = field === TOO_LONG ? "" : field;
 
   const parts = options.looksFor(env);
   const { sourceMusicApps } = parts;
-  // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
+  // The page's script asks for JSON, as its fetch would follow the 303 and load the bop page a second time.
   const json = asksForJson(request.headers.get("Accept"));
   const result =
     field === TOO_LONG
@@ -196,7 +178,7 @@ async function handlePaste({ request, env, ctx, url, options }: Call): Promise<R
   return redirect(to, 303, result.headers);
 }
 
-// A post, not a GET with the words in its address, as the address goes into the Worker's logs.
+// A GET would put the typed words in the address, which goes into the Worker's logs.
 async function handleSuggest({ request, env, url, options }: Call): Promise<Response> {
   const typed = await readField(request, "q");
   if (typed === null || typed === TOO_LONG) return plain('Post a field named "q".', 400);
@@ -230,7 +212,6 @@ function readPage(call: Call): Response | Promise<Response> {
   return messagePage(languageOf(request), PAGE_MISSING, 404);
 }
 
-/** The bop page, or what its script asks one of the page's endpoints for. */
 async function readBopPage(
   { request, ctx, url }: Call,
   parts: ReturnType<RouterOptions["looksFor"]>,

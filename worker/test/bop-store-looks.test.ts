@@ -136,14 +136,12 @@ describe("a look's end", () => {
   });
 
   it("frees its lock at its end for a bop with no ISRC, makes no MusicBrainz call, and isn't marked failed", async () => {
-    // As an older boppin stored a bop whose ISRC another bop held.
     await storeRows({ ...RICK, isrc: null, id: "Ab3dE9xZ", createdAt: testStart(), checkedAt: testStart() }, [SPOTIFY]);
     let clock = testStart() + DAY;
     const store = testBopStore(() => clock);
     const bop = (await store.find({ id: "Ab3dE9xZ" }))!;
     expect(await store.startLook(bop.recording.id)).toBe(true);
     const after = await store.recordLook({ bop, source: null, ...NOTHING, failed: false });
-    // The QQ Music and Bandcamp finders search by title and artist, so their answers end the look.
     await linesDrained();
     expect(await store.open(bop.recording.id)).toEqual({ bop: after, looking: false });
     expect(musicBrainzCalls).toEqual([]);

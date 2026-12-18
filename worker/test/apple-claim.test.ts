@@ -6,7 +6,6 @@ import { forWorker, type DeepReadonly } from "./helpers";
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
 
-/** The boppin app's bundle ID under the owner's Apple team, as registered in #94. */
 const APP_ID = "UH6472V43Q.boppin";
 
 interface Component {
@@ -27,7 +26,6 @@ function fetchClaimFile(): Promise<Response> {
   return env.TEST_ASSETS.fetch(`${ORIGIN}${CLAIM_FILE}`, { redirect: "manual" });
 }
 
-/** Apple's wildcards: `*` matches any run of characters, `?` any one. */
 function matches(pattern: string | undefined, value: string): boolean {
   if (pattern === undefined) return true;
   const source = Array.from(pattern)
@@ -36,7 +34,10 @@ function matches(pattern: string | undefined, value: string): boolean {
   return new RegExp(`^${source}$`, "u").test(value);
 }
 
-/** Apple reads an absent query item as one with an empty value, and a repeated one must match in every instance (WWDC 2019, session 717). */
+/**
+ * Apple reads an absent query item as one with an empty value, and a repeated one must match in every instance (WWDC
+ * 2019, session 717).
+ */
 function queryItemMatches(url: URL, name: string, pattern: string): boolean {
   const values = url.searchParams.getAll(name);
   return (values.length === 0 ? [""] : values).every((value) => matches(pattern, value));
@@ -51,7 +52,6 @@ function componentMatches(component: Component, url: URL): boolean {
   );
 }
 
-/** Whether iOS opens this address in the app: the first component that matches decides, and none matching means no. */
 function claims(file: ClaimFile, address: string): boolean {
   const url = new URL(address, ORIGIN);
   const components = file.applinks.details
@@ -75,7 +75,6 @@ describe("Apple's claim file", () => {
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json\b/u);
   });
 
-  // The rest of a case is the boppin app's to read: its host, its scheme, and an address the claim can't leave out.
   describe("claims the addresses the rule cases say", () => {
     const followed = forWorker(cases);
 
@@ -88,7 +87,7 @@ describe("Apple's claim file", () => {
     });
   });
 
-  // Apple reads an empty value as an item that isn't there, so its claim takes these: the boppin app opens them with no Auto-open.
+  // Apple reads an empty value as an item that isn't there, so its claim can't leave these out.
   const withAnEmptyValue = cases
     .filter(({ is }) => is === "opened without Auto-open")
     .filter(({ builds }) => !builds.includes("worker"));

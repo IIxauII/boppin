@@ -1,15 +1,8 @@
-// A song search makes no bop by itself: it answers with Suggestions, and picking one pastes its
-// Deezer link through the paste path (#144). Nothing is kept between calls (#161).
-
 import { describe, type Log } from "./lib/log";
 import { searchSongs, type SongHit } from "./music-apps/deezer";
 import type { Fetcher } from "./types";
 import { SUGGEST_MIN_CHARS, type SongRow, type SuggestRefusal } from "@boppin/paste";
 
-/**
- * Never throws: rows, none for too few characters or when nothing fits, "limit" for a visitor past
- * their limit, and "down" while Deezer fails or throttles. The panel words each (#228).
- */
 export type SongSuggest = (words: string) => Promise<SongRow[] | SuggestRefusal>;
 
 const SUGGEST_HITS = 5;
@@ -21,14 +14,12 @@ export interface SongSuggestDeps {
   readonly log: Log;
 }
 
-/**
- * The typed words are never logged or kept: the log line holds only their length, the count and
- * Deezer's error. A call Deezer's throttling turns away is not counted against the visitor (`allowed`).
- */
+/** The typed words are private, so they are never logged or kept. */
 export function songSuggest(deps: SongSuggestDeps): SongSuggest {
   return async (words) => {
     const chars = Array.from(words).length;
     if (chars < SUGGEST_MIN_CHARS) return [];
+    // Before `allowed`, which counts the call against the visitor.
     if (await deps.throttled()) return "down";
     if (!(await deps.allowed())) return "limit";
     let hits: SongHit[];
@@ -50,11 +41,7 @@ function withoutWords(error: unknown, words: string): string {
 
 const titleAndArtist = (hit: SongHit) => `${hit.title.toLowerCase()}\u0000${hit.artist.toLowerCase()}`;
 
-/**
- * One row per ISRC, the first hit of each in Deezer's order: a song on a single, an album and a
- * compilation is one song, and the paste path would make the same bop of each. A hit without an
- * ISRC could make no bop, so it is left out.
- */
+/** Hits that share an ISRC would all make the same bop, and a hit without one could make none. */
 function songRows(hits: readonly SongHit[]): SongRow[] {
   const seen = new Set<string>();
   const kept: SongHit[] = [];

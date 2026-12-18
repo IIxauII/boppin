@@ -21,20 +21,15 @@ const SAMPLE: Candidate = {
 };
 
 /**
- * V8 compiles functions and regular expressions on first use, which measured several milliseconds
- * for a first-time paste; start-up has a much larger CPU budget than a request's 10 ms. Only pure
- * code may run here: no fetch, no random values, no bindings, so pages are rendered with a fixed
- * nonce, not through `pageResponse`.
- *
- * Returns whether every sample ran: index.ts logs `warmup_failed` when one didn't, and tests use it
- * to see a warm-up that silently stopped warming.
+ * V8 compiles functions and regular expressions on first use, which measured several milliseconds for a first-time
+ * paste, and start-up has a much larger CPU budget than a request's 10 ms.
  */
 export function warmUp(): boolean {
   try {
     warmReaders();
     return warmPages(sampleBop());
   } catch {
-    // Warming up is an optimisation; a sample that stops parsing must never keep the Worker from starting.
+    // A sample that stops parsing must never keep the Worker from starting.
     return false;
   }
 }
@@ -85,19 +80,20 @@ function sampleBop(): Bop {
   };
 }
 
-/** False when the sample no longer reaches the bop page. */
+/**
+ * Start-up allows no fetch, random values or bindings, so pages are rendered with a fixed nonce, not through
+ * `pageResponse`.
+ */
 function warmPages(bop: Bop): boolean {
   const landing = new URL("https://boppin.de/");
   renderPage(
     landingPageOptions(landingContext(new Request(landing), landing, SOURCE_MUSIC_APPS, { shows: "paste-box" })),
     "warm",
   );
-  // A paste lands on its bop page as the Maker, so that is the page a first paste waits for.
   const url = new URL(`https://boppin.de${arrivalUrl(bop.recording.id)}&stopped=tidal`);
   const request = new Request(url);
   JSON.stringify(bop);
   const looking = true;
-  // The Maker's arrival never Auto-opens, so a redirect here means the sample no longer warms the bop page.
   const outcome = bopPageOutcome(request, url, bop, looking);
   if (outcome instanceof Response) return false;
   renderPage(outcome, "warm");

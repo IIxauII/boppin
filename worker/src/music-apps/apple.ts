@@ -1,4 +1,3 @@
-/** How boppin reaches Apple Music: the iTunes Search/Lookup API while it isn't throttling us, else Apple's public pages. */
 import { noSongAt } from "../lib/errors";
 import type { TrackOf } from "@boppin/paste";
 import type { Log } from "../lib/log";
@@ -19,14 +18,12 @@ import { applePagesInProcess, songPageUrl, type ApplePages } from "./apple-pages
 import { itunesLookup, itunesSearch, throughGate, type ItunesGate, type ViaItunes } from "./itunes";
 import { asLink } from "./music-app-links";
 
-/** Storefront for lookups that don't come with one: the German catalogue. */
 const DEFAULT_STOREFRONT = "de";
 
 const MAX_PAGE_CHECKS = 3;
 
 export interface AppleAccessDeps {
   readonly gate: ItunesGate;
-  /** Production passes `applePagesOverBinding`, so each page read is an invocation of its own; omitted, pages are read in-process. */
   readonly pages?: ApplePages | undefined;
   readonly now: () => number;
   readonly log: Log;
@@ -52,10 +49,7 @@ interface Reach {
   readonly pages: ApplePages;
 }
 
-/**
- * Pages read elsewhere bypass the look's fetcher, so each is counted here, before it starts: a read
- * that fails was still a request.
- */
+/** Pages read elsewhere bypass the look's counting fetcher, so each is counted here. */
 function pagesForLook(elsewhere: ApplePages | undefined, fetcher: Fetcher, count: () => void): ApplePages {
   if (elsewhere === undefined) return applePagesInProcess(fetcher);
   return {
@@ -70,11 +64,10 @@ async function pastedSong(
 ): Promise<{ meta: TrackMeta; link: MusicAppLink }> {
   const country = storefront ?? DEFAULT_STOREFRONT;
   const looked = await viaItunes(() => itunesLookup(fetcher, id, country));
-  // Lookup may answer with no result or another track's: not a failure, so the song page answers without a log.
+  // The lookup can answer with another track's result.
   const found = looked.ok ? looked.value.find((candidate) => candidate.trackId === id) : undefined;
   const song = found ?? (await pages.song(id, country));
   if (song === null) throw noSongAt("apple");
-  // The pasted link itself is the fallback: its ID was validated by the parser.
   const link = asLink("apple", song, "source") ?? {
     musicApp: "apple",
     trackId: id,
@@ -93,26 +86,22 @@ async function findRealLink({ fetcher, viaItunes, pages }: Reach, details: Track
 }
 
 export interface AppleAccess {
-  /** `count` is called once per page read elsewhere, which `fetcher` never sees. */
   readonly forLook: (fetcher: Fetcher, count: () => void) => AppleLook;
 }
 
-/** A failed page read rejects the whole call: no next hit, no retry, no gate change. */
 export interface AppleLook {
   readonly source: (track: TrackOf<"apple">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
   readonly findRealLink: (details: TrackMeta) => Promise<MusicAppLink | null>;
 }
 
-/** Search rows carry no album or length, so those come from each hit's own song page, read as few as the ranking allows. */
+/** Search hits carry no album or length, so those come from each hit's own song page. */
 async function matchViaPages(pages: ApplePages, source: TrackMeta, storefront: string): Promise<Candidate | null> {
   const hits = await pages.search(searchTerm(source), storefront);
   const plausible = hits.filter(
     (hit) => titlesMatch(source.title, hit.title) && artistsMatch(source.artist, hit.artist),
   );
-  // Hits carry their titles, so the same literal title goes first at no cost; search order holds within each group.
   const literal = plausible.filter((hit) => sameLiteralTitle(source.title, hit.title));
   const ordered = [...literal, ...plausible.filter((hit) => !literal.includes(hit))].slice(0, MAX_PAGE_CHECKS);
-  // One page at a time, stopping at a fit nothing could beat but by length; otherwise rank every fit read.
   const fits: Candidate[] = [];
   for (const hit of ordered) {
     const song = await pages.song(hit.trackId, storefront);

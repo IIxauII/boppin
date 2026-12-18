@@ -3,18 +3,14 @@
   "name": "boppin",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-10",
-  // Wrangler sends usage to Cloudflare unless told not to. This key covers every wrangler command
-  // run from this folder, in CI and on contributors' machines; only WRANGLER_SEND_METRICS outranks it.
-  // Its prompt to update Cloudflare's agent skills ignores the key: `pnpm exec wrangler telemetry disable` here turns it off.
+  // WRANGLER_SEND_METRICS outranks this, and wrangler's prompt to update Cloudflare's agent skills ignores it:
+  // `pnpm exec wrangler telemetry disable` here turns that off.
   "send_metrics": false,
-  // Off: a workers.dev host sits outside the boppin.de zone, so the zone's bot challenge and rules
-  // would not cover it, and search engines would index a second copy of the site.
+  // A workers.dev host sits outside the boppin.de zone, so the zone's bot challenge and rules would not cover it, and
+  // search engines would index a second copy of the site.
   "workers_dev": false,
   "preview_urls": false,
-  // boppin.de's static files are the website's, served from here in the same deploy.
   "assets": { "directory": "../website/public" },
-  // Custom Domains: the deploy creates the DNS records and certificates. www only redirects to
-  // the bare domain (see src/router.ts).
   "routes": [
     { "pattern": "boppin.de", "custom_domain": true },
     { "pattern": "www.boppin.de", "custom_domain": true }
@@ -27,10 +23,6 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Each bop lives in its own Durable Object, named by its share ID (see src/bop-object.ts). D1
-  // holds only the index: the ways from an ISRC, a track or a pasted link to a share ID.
-  // LINES holds one object per queued finder, named after it: the line of bops waiting for that
-  // finder's call (see src/line.ts).
   "durable_objects": {
     "bindings": [
       { "name": "BOPS", "class_name": "BopsObject" },
@@ -41,21 +33,14 @@
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["BopObject"] },
     { "tag": "v2", "new_sqlite_classes": ["MusicBrainzLine"] },
-    // The calls waiting in the old line are dropped with it: their bops fall due on the next re-check.
     { "tag": "v3", "deleted_classes": ["MusicBrainzLine"], "new_sqlite_classes": ["Line"] },
-    // Every bop starts again in the new class, whose tables say music_app and track_id (migrations/0003
-    // empties the index with it). A line's call for a bop of the old class finds no bop.
     { "tag": "v4", "new_sqlite_classes": ["BopsObject"] },
-    // The old class's bops are deleted with it. It goes in a version of its own: Cloudflare refuses to
-    // delete a class the live version binds (code 10061), and refuses a version that stops exporting a
-    // class it hasn't deleted (code 10064). So v4's version still exported BopObject, unbound.
+    // Needs a deploy of its own: Cloudflare refuses to delete a class the live version binds (code 10061), and refuses a
+    // version that stops exporting a class it hasn't deleted (code 10064).
     { "tag": "v5", "deleted_classes": ["BopObject"] }
   ],
-  // Per visitor, keyed on the IP address: a brake on scripts, not a quota. Counts are approximate
-  // and kept per Cloudflare location (see src/visitor-limit.ts). Links aren't limited.
+  // A brake on scripts, not a quota: Cloudflare's counts are approximate and kept per location.
   "ratelimits": [{ "name": "SUGGESTIONS", "namespace_id": "15302", "simple": { "limit": 60, "period": 60 } }],
-  // The Worker calls its own LookSteps entrypoint, so each lookup at a music app and the final
-  // store run as separate invocations, each with its own CPU budget (see src/look-steps-entrypoint.ts).
   "services": [{ "binding": "STEPS", "service": "boppin", "entrypoint": "LookSteps" }],
   "observability": {
     "enabled": true,

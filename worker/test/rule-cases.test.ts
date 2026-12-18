@@ -26,19 +26,16 @@ const READ = [
 
 type Router = ReturnType<typeof testRouter>;
 
-/** What a paste ended in, as either kind of answer says it. */
 type Ended =
   | { readonly bop: true; readonly cache: string | null }
   | { readonly bop: false; readonly status: number; readonly code: string | undefined; readonly canRetry: boolean };
 
-/** boppin.de's answer names no code, only the Refusal's sentence: its text, then what to paste instead. */
 const codeSaidBy = (sentence = ""): RefusalCode | undefined =>
   REFUSAL_CODES.find((code) => {
     const text = TEXTS.en[code];
     return typeof text === "string" && sentence.startsWith(text);
   });
 
-/** boppin.de's Paste box, as its script posts, and a boppin app's: each answers in its own kind. */
 const PASTERS: readonly {
   readonly name: string;
   readonly refusesWords: RefusalCode;
@@ -93,7 +90,6 @@ const PASTERS: readonly {
   },
 ];
 
-/** A refusal as a paste ends in it; `canRetry` stands in for the refusal's own where a case says whether Try again can help. */
 function refusedAs(code: string, canRetry?: boolean): Ended {
   const refusal = refusalOf(code);
   return { bop: false, status: refusal.status, code, canRetry: canRetry ?? refusal.tryAgain };
@@ -151,7 +147,6 @@ describe("the wait (libs/paste/cases/the-wait.json)", () => {
         const { ctx: gaveUpOn, kept } = keptContext();
         const text = `${SPOTIFY_TRACK}4uLU6hMCjMI75M1A2tKUQC`;
 
-        // Never read, as by a caller that gave up.
         void paster.post(router, text, gaveUpOn);
         await vi.waitUntil(() => kept.length > 0);
         spotify.release();

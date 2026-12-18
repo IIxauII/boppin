@@ -2,7 +2,6 @@ import { musicAppName } from "@boppin/catalog";
 import type { PasteInstead, Refusal, SourceMusicAppId } from "@boppin/paste";
 import { TEXTS, type Language, type Texts } from "@boppin/texts/worker";
 
-/** The Refusal's text in `language`, then what to paste instead, naming `sourceMusicApps`: the switched-on ones. */
 export function refusalText(
   refusal: Readonly<Refusal>,
   language: Language,
@@ -25,7 +24,6 @@ function pasteInsteadText(
   const names = sourceMusicApps.map((musicApp) => musicAppName(musicApp.id));
   const last = names.pop() ?? "";
   const musicApps = names.length === 0 ? last : texts.musicAppsOr({ musicApps: names.join(", "), musicApp: last });
-  // English's "an Apple Music song link": each has a text for either article, the same text in German.
   const an = /^[AEIOU]/u.test(musicApps);
   const text =
     pasteInstead === "songLink"

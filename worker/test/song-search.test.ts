@@ -13,7 +13,6 @@ function setup() {
   const logged: Array<Record<string, unknown>> = [];
   const router = testRouter(fake.fetch, { log: (entry) => void logged.push(entry) });
   const contexts: ExecutionContext[] = [];
-  /** The paste box's form post, as a browser without JavaScript sends it. */
   const submit = (text: string) => {
     const ctx = createExecutionContext();
     contexts.push(ctx);

@@ -14,7 +14,6 @@ import { NO_APPLE_MATCH, setup, afterLook, outcomes } from "./looks-setup";
 
 beforeEach(resetBops);
 
-/** The steps, but a look's end can't be recorded while `fails` says so. */
 function failingToRecord(inProcess: Steps, fails: () => boolean): Steps {
   return {
     ...inProcess,
@@ -70,7 +69,6 @@ describe("re-checking a known song", () => {
   });
 });
 
-/** A bop stored before MusicBrainz was asked: real links from the music apps boppin asks itself. */
 async function bopBeforeMusicBrainz(): Promise<Bop> {
   const meta: TrackMeta = {
     title: "Never Gonna Give You Up",
@@ -132,7 +130,6 @@ describe("re-checking an old bop", () => {
 describe("re-checking a title-only bop", () => {
   it("fills in the artist and matches of a title-only bop once Spotify's page is readable again", async () => {
     let clock = testStart();
-    // Stored by an older boppin, which made a bop from a title alone.
     const titleOnly: TrackMeta = {
       title: "Never Gonna Give You Up",
       artist: "",

@@ -1,4 +1,3 @@
-/** A request was answered with a status that isn't an answer. The status is kept for the callers that tell some apart. */
 export class AnsweredError extends Error {
   readonly status: number;
 

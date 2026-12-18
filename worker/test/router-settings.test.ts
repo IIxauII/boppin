@@ -46,7 +46,6 @@ describe("GET /settings", () => {
   });
 });
 
-/** The Settings page's "Open links in" list: each entry's name, its link, and whether it is ticked. */
 function openLinksIn(page: string): Array<{ readonly name: string; readonly href: string; readonly ticked: boolean }> {
   const list = matched(/<details class="open-links">([\s\S]*?)<\/details>/u, page);
   return [
@@ -60,7 +59,6 @@ function openLinksIn(page: string): Array<{ readonly name: string; readonly href
   }));
 }
 
-/** What the folded "Open links in" row names at its right. */
 function openLinksInSays(page: string): string | undefined {
   return /<summary class="row"><span class="name">[^<]+<\/span><span class="value">([^<]+)<\/span>/u.exec(page)?.[1];
 }

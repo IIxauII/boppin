@@ -36,7 +36,6 @@ describe("Apple access: a pasted track from the iTunes Lookup API (recorded resp
 describe("Apple access: a real link from the iTunes Search API (recorded responses)", () => {
   it("finds the track by the fuzzy rule: not a mix, not the piano version, and the closest length of the rest", async () => {
     const { fake, look } = apple({ "https://itunes.apple.com/search": { body: searchJson } });
-    // Three releases pass the rule (214.72 s, 213.56 s remaster, 213.57 s); the literal title closest to 214 s wins.
     expect(await look().findRealLink(SOURCE)).toEqual({
       musicApp: "apple",
       trackId: "1559885421",

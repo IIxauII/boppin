@@ -1,8 +1,3 @@
-/**
- * How boppin reaches Audiomack: its keyless oEmbed, for pasted songs only. It gives no length and
- * no ISRC, so a paste is matched on title, artist and album (#87, #103). No Data API key and no
- * direct finder: Audiomack's terms and limits for one are unpublished.
- */
 import { linkIn, type TrackOf, audiomackLinks } from "@boppin/paste";
 import { noSongAt } from "../lib/errors";
 import { ask } from "../lib/http";
@@ -11,6 +6,7 @@ import type { MusicAppLink } from "@boppin/bop";
 import type { Fetcher, TrackMeta } from "../types";
 import { onMusicAppHost } from "@boppin/catalog";
 
+/** Pasted songs only: a finder would need the Data API, and Audiomack publishes no terms or limits for it. */
 export function audiomackLook(fetcher: Fetcher): AudiomackLook {
   return {
     async source(track) {
@@ -39,7 +35,7 @@ export interface AudiomackLook {
   readonly source: (track: TrackOf<"audiomack">) => Promise<{ readonly meta: TrackMeta; readonly link: MusicAppLink }>;
 }
 
-/** The answer's own link, when it is an Audiomack song: a pasted alias slug leads to it. */
+/** A pasted alias slug is answered with the song's own link. */
 function songId(url: unknown): string | null {
   if (typeof url !== "string" || !onMusicAppHost({ musicApp: "audiomack", url })) return null;
   const link = linkIn(url);

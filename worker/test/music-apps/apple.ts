@@ -1,4 +1,3 @@
-/** Apple Music for the tests of how boppin reaches it: the recorded answers, and the look over them. */
 import { appleAccess } from "../../src/music-apps/apple";
 import {
   applePagesOverBinding,

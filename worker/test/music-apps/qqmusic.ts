@@ -1,4 +1,3 @@
-/** QQ Music's detail call and its recorded answer, for the tests of how boppin reaches it. */
 import blindingLightsDetail from "../fixtures/qqmusic-detail.json";
 
 export const MID = "000th8ka2NdnID";

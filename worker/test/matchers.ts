@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 
-// Vitest types these matchers as `any`, which would spread into the value a test expects. `unknown` fits there too.
+// Vitest types these matchers as `any`, which would spread into the value a test expects.
 
 export const textWith = (part: string): unknown => expect.stringContaining(part);
 

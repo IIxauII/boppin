@@ -33,13 +33,6 @@ function askHop(fetcher: Fetcher, url: string, route: ShortLinkRoute): Promise<A
     : ask(fetcher, url, { ...options, read: "none" });
 }
 
-/**
- * Short links answer with a redirect, or with an HTML page that contains the track URL. Either has
- * to lead to a song in the short link's own music app, by the route its entry gives. A request that gets
- * no answer, or a page that breaks off mid-read, rejects with its own error: that is the music app
- * failing, not the link leading nowhere. So is a 403, a 429 or a 5xx, the music app blocking boppin or
- * down: the same link can work a minute later.
- */
 export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promise<TrackRef> {
   const gone = refused("musicAppShortLinkNotASong");
   const route = SOURCE_MUSIC_APP_LINKS[short.musicApp].shortLinks;
@@ -58,10 +51,11 @@ export async function expandShortLink(fetcher: Fetcher, short: ShortRef): Promis
     }
     if (answer.kind === "failed") {
       const { status } = answer;
+      // A 2xx fails when its page breaks off mid-read.
       if (status === null || (status >= 200 && status < 300)) throw answer.error;
+      // The music app blocks boppin or is down: the same link can work a minute later.
       if (status === 403 || status === 429 || status >= 500) throw musicAppNotAnswering();
     }
-    // Any other status, a page off the route's page hosts (never read, so without a body), and a page over the cap all lead nowhere.
     if (answer.kind !== "answered" || answer.body === null) throw gone;
     const found = findTrackUrl(answer.body, short.musicApp);
     const track = found === null ? null : asTrack(found, short.musicApp);

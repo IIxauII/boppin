@@ -14,7 +14,6 @@ async function expectSays(response: Response, texts: readonly string[], id: stri
 const PREVIEW_BOT = "WhatsApp/2.23.20.0 A";
 const SAVED = { Cookie: "saved-music-app=deezer" };
 
-/** What each visit says, `{id}` standing for the bop's share ID. */
 const GERMAN = {
   page: [
     '<html lang="de">',
