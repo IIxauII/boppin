@@ -102,7 +102,7 @@ function attributesOf(text: string): Record<string, string> {
 
 function unescaped(text: string): string {
   return text
-    .replaceAll(/&#x([0-9a-f]+);/giu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replaceAll(/&#[Xx]([0-9A-Fa-f]+);/gu, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16)))
     .replaceAll(/&#(\d+);/gu, (_, decimal: string) => String.fromCodePoint(Number(decimal)))
     .replaceAll("&lt;", "<")
     .replaceAll("&gt;", ">")

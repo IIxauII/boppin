@@ -223,7 +223,7 @@ export function metaContent(html: string, key: string): string | null {
   const escaped = key.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
   const tag = anyCase(new RegExp(`<meta\\s[^>]*(?:property|name)=["']${escaped}["'][^>]*>`, "u")).exec(html)?.[0];
   if (tag === undefined) return null;
-  const content = /\scontent=(?:"([^"]*)"|'([^']*)')/iu.exec(tag);
+  const content = anyCase(/\scontent=(?:"([^"]*)"|'([^']*)')/u).exec(tag);
   if (content === null) return null;
   return decodeEntities(content[1] ?? content[2] ?? "");
 }

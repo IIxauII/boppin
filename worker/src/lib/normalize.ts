@@ -20,7 +20,7 @@ const LETTER_MAP: Record<string, string> = {
 const NOISE = anyCase(
   /\b(?:(?:\d{4}\s+)?(?:digital(?:ly)?\s+)?re-?master(?:ed)?(?:\s+(?:version|edition|\d{4}))?|radio\s+(?:edit|version|mix)|single\s+(?:version|edit)|album\s+version|original\s+(?:version|mix)|(?:mono|stereo)(?:\s+(?:version|mix))?|explicit|clean(?:\s+version)?|bonus\s+track|deluxe(?:\s+(?:edition|version))?)\b/u,
 );
-const FEATURING = /^\s*(?:feat\.?|ft\.?|featuring|with)\s/iu;
+const FEATURING = anyCase(/^\s*(?:feat\.?|ft\.?|featuring|with)\s/u);
 
 function fold(text: string): string {
   return text
