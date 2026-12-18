@@ -37,7 +37,7 @@ import { WAIT_RULES, type Told, type Wait } from "../src/wait-rules";
 import { DEEZER_TRACK, DEEZERS_REAL_LINK, RECORDING } from "./bops";
 
 // The rule cases boppin.de shares with the boppin apps: each function the pages run is checked
-// against every case of its rule. A case is one line, and so is its test's name.
+// against every case of its rule. A case's test is named in one line.
 
 declare global {
   interface ImportMeta {

@@ -17,9 +17,10 @@
     "android/",
     // Written by a script or the Worker's tests, which would write them back.
     "libs/texts/generated/",
-    "libs/texts/test/fixtures/expected/",
     "libs/*/answers/saved/",
     "website/src/look.ts",
+    // What generate.mjs must write, to the character.
+    "libs/texts/test/fixtures/expected/",
     // Recorded responses, kept as they came.
     "worker/test/fixtures/",
     // Served as they are.
