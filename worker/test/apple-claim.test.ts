@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import boppinLinkAddresses from "@boppin/bop/cases/boppin-link-addresses.json";
-import { forWorker } from "./helpers";
+import { forWorker, type DeepReadonly } from "./helpers";
 
 const ORIGIN = "https://boppin.test";
 const CLAIM_FILE = "/.well-known/apple-app-site-association";
@@ -15,13 +15,7 @@ interface Component {
   readonly exclude?: boolean;
 }
 
-interface Case {
-  readonly builds: readonly string[];
-  readonly address: string;
-  readonly is: string;
-}
-
-const cases: readonly Case[] = boppinLinkAddresses.cases;
+const cases: DeepReadonly<typeof boppinLinkAddresses.cases> = boppinLinkAddresses.cases;
 
 interface ClaimFile {
   readonly applinks: {
@@ -71,7 +65,7 @@ function readClaimFile(): Promise<ClaimFile> {
   return fetchClaimFile().then((response) => response.json<ClaimFile>());
 }
 
-const said = ({ address, is }: Case) => [`${address} → ${is}`, address] as const;
+const said = ({ address, is }: (typeof cases)[number]) => [`${address} → ${is}`, address] as const;
 
 describe("Apple's claim file", () => {
   it("is answered 200 as JSON, with no redirect", async () => {

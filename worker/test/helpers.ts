@@ -211,7 +211,7 @@ export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[]
   return { ctx, kept };
 }
 
-type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+export type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
 
 /** An imported JSON file's type is mutable all the way down, so its cases are handed out readonly. */
 export const forWorker = <C extends { readonly builds: readonly string[] }>(

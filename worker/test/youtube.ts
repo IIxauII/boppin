@@ -1,4 +1,5 @@
 import { INNERTUBE_SWITCH } from "../src/music-apps/innertube";
+import type { SecretValues } from "../src/secrets";
 import searchNoneJson from "./fixtures/youtube-search-none.json?raw";
 import { recordedResponse, type Recorded } from "./recorded";
 
@@ -38,10 +39,10 @@ export function youTubeAnswers(next: Partial<YouTubeAnswers>): void {
   answers = { ...NOTHING, ...next };
 }
 
-let secrets: Record<string, string> = {};
+let secrets: SecretValues = {};
 
 /** The secrets `switchOnYouTube` set, which the tests' lines and stores read (`test/lines.ts`). */
-export function youTubeSecrets(): Record<string, string> {
+export function youTubeSecrets(): SecretValues {
   return secrets;
 }
 

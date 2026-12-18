@@ -29,7 +29,6 @@
       {
         "allow": [
           // The language's and the runtime's own, taken as they are handed over.
-          "Cache",
           "D1Database",
           "DurableObjectId",
           "DurableObjectNamespace",
