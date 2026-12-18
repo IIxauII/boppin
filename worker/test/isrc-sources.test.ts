@@ -11,22 +11,45 @@ const NO_DEEZER_MATCH = JSON.stringify({ data: [], total: 0 });
 const NOTHING: IsrcAnswer = { isrcs: [], links: [], details: {} };
 
 /** A source that makes no request: it gives `answer`, or never answers. */
-function fakeSource(name: string, options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & { wait?: "direct" | "queued"; answer?: IsrcAnswer | "never"; throws?: boolean }, asked: string[]): IsrcSource {
+function fakeSource(
+  name: string,
+  options: Partial<Pick<IsrcSource, "kind" | "musicApp" | "secrets">> & {
+    wait?: "direct" | "queued";
+    answer?: IsrcAnswer | "never";
+    throws?: boolean;
+  },
+  asked: string[],
+): IsrcSource {
   const find = async (): Promise<IsrcAnswer> => {
     asked.push(name);
     if (options.throws === true) throw new Error(`${name} is down`);
     if (options.answer === "never") return new Promise<IsrcAnswer>(() => {});
     return options.answer ?? NOTHING;
   };
-  const shared = { name, kind: options.kind ?? "by-name", secrets: options.secrets ?? [], find, ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }) };
-  return options.wait === "queued" ? { ...shared, wait: "queued", line: "musicbrainz", inLine: async () => [] } : { ...shared, wait: "direct" };
+  const shared = {
+    name,
+    kind: options.kind ?? "by-name",
+    secrets: options.secrets ?? [],
+    find,
+    ...(options.musicApp === undefined ? {} : { musicApp: options.musicApp }),
+  };
+  return options.wait === "queued"
+    ? { ...shared, wait: "queued", line: "musicbrainz", inLine: async () => [] }
+    : { ...shared, wait: "direct" };
 }
 
 const found = (...isrcs: string[]): IsrcAnswer => ({ isrcs, links: [], details: {} });
 
 function setup(isrcSources: readonly IsrcSource[], secrets: Record<string, string> = {}, isrcWaitMs?: number) {
   const fake = recordedFetcher({ ...HEALTHY, "https://api.deezer.com/search": { body: NO_DEEZER_MATCH } });
-  const { looks, store } = testLooksFor(env, fake.fetch, { now: () => Date.now(), log: () => {}, itunesGate: itunesGate(() => null), isrcSources, secrets, isrcWaitMs });
+  const { looks, store } = testLooksFor(env, fake.fetch, {
+    now: () => Date.now(),
+    log: () => {},
+    itunesGate: itunesGate(() => null),
+    isrcSources,
+    secrets,
+    isrcWaitMs,
+  });
   return { store, paste: (input: string) => looks.paste(input, "boppin.test") };
 }
 
@@ -46,7 +69,11 @@ beforeEach(resetBops);
 describe("the ISRC sources a paste without an ISRC asks", () => {
   it("stop at the first that gives an ISRC: the bop shows it, and no later source is asked", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("misses", {}, asked), fakeSource("finds", { answer: found("QZPRB2600001", "QZPRB2600002") }, asked), fakeSource("later", { answer: found("QZPRB2600003") }, asked)]);
+    const { paste } = setup([
+      fakeSource("misses", {}, asked),
+      fakeSource("finds", { answer: found("QZPRB2600001", "QZPRB2600002") }, asked),
+      fakeSource("later", { answer: found("QZPRB2600003") }, asked),
+    ]);
     const { bop } = await paste(SPOTIFY_LINK);
     expect(bop.recording.isrc).toBe("QZPRB2600001");
     expect(asked).toEqual(["misses", "finds"]);
@@ -54,14 +81,21 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
   it("are asked by track first, then by name directly, then through a line, whatever the list's order", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("queued", { wait: "queued" }, asked), fakeSource("by-name", {}, asked), fakeSource("by-track", { kind: "by-track", musicApp: "spotify" }, asked)]);
+    const { paste } = setup([
+      fakeSource("queued", { wait: "queued" }, asked),
+      fakeSource("by-name", {}, asked),
+      fakeSource("by-track", { kind: "by-track", musicApp: "spotify" }, asked),
+    ]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(asked).toEqual(["by-track", "by-name", "queued"]);
   });
 
   it("ask a by-track source only for a paste from its own music app", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("deezer-api", { kind: "by-track", musicApp: "deezer", answer: found("QZPRB2600001") }, asked), fakeSource("by-name", { answer: found("QZPRB2600002") }, asked)]);
+    const { paste } = setup([
+      fakeSource("deezer-api", { kind: "by-track", musicApp: "deezer", answer: found("QZPRB2600001") }, asked),
+      fakeSource("by-name", { answer: found("QZPRB2600002") }, asked),
+    ]);
     expect((await paste(SPOTIFY_LINK)).bop.recording.isrc).toBe("QZPRB2600002");
     expect(asked).toEqual(["by-name"]);
   });
@@ -77,7 +111,13 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
   it("end as a miss once the wait has gone by, 3 s on boppin.de, asking no later source", async () => {
     // boppin.de's own wait is read off what a source is told, not waited out.
     let until = 0;
-    const told: IsrcSource = { name: "told", kind: "by-name", wait: "direct", secrets: [], find: async (ask) => ((until = ask.until), NOTHING) };
+    const told: IsrcSource = {
+      name: "told",
+      kind: "by-name",
+      wait: "direct",
+      secrets: [],
+      find: async (ask) => ((until = ask.until), NOTHING),
+    };
     const toldFrom = Date.now();
     expect(await failureOf(setup([told]).paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(until - toldFrom).toBeGreaterThanOrEqual(3000);
@@ -85,7 +125,11 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
     const waitMs = 300;
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)], {}, waitMs);
+    const { paste } = setup(
+      [fakeSource("hangs", { answer: "never" }, asked), fakeSource("finds", { answer: found("QZPRB2600001") }, asked)],
+      {},
+      waitMs,
+    );
     const started = Date.now();
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject(COULD_NOT_FIND);
     expect(Date.now() - started).toBeGreaterThanOrEqual(waitMs);
@@ -95,7 +139,10 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
 
   it("say a music service isn't answering, naming none, when a source failed and none found an ISRC", async () => {
     const asked: string[] = [];
-    const { paste } = setup([fakeSource("deezer", { musicApp: "deezer", throws: true }, asked), fakeSource("misses", {}, asked)]);
+    const { paste } = setup([
+      fakeSource("deezer", { musicApp: "deezer", throws: true }, asked),
+      fakeSource("misses", {}, asked),
+    ]);
     expect(await failureOf(paste(SPOTIFY_LINK))).toMatchObject({ code: "musicAppNotAnswering", values: {} });
     expect(asked).toEqual(["deezer", "misses"]);
   });
@@ -104,8 +151,24 @@ describe("the ISRC sources a paste without an ISRC asks", () => {
     const asked: string[] = [];
     const { store, paste } = setup([fakeSource("finds", { answer: found("QZPRB2600002", "QZPRB2600001") }, asked)]);
     const seed = (isrc: string, id: string) => {
-      const meta: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc };
-      return store.recordPaste({ source: { meta, link: { musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match: "source" } }, links: [], details: {}, failed: false, pastedLinks: [] });
+      const meta: TrackMeta = {
+        title: "Never Gonna Give You Up",
+        artist: "Rick Astley",
+        album: null,
+        durationMs: 213_573,
+        artworkUrl: null,
+        isrc,
+      };
+      return store.recordPaste({
+        source: {
+          meta,
+          link: { musicApp: "deezer", trackId: id, url: `https://www.deezer.com/track/${id}`, match: "source" },
+        },
+        links: [],
+        details: {},
+        failed: false,
+        pastedLinks: [],
+      });
     };
     const first = await seed("QZPRB2600001", "1");
     const second = await seed("QZPRB2600002", "2");

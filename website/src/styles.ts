@@ -31,10 +31,12 @@ const VINYL_BANDS = [
   }),
 ].join(",");
 
-const SHEEN_STOPS = RECORD.sheenStops.map(({ at, colour }, index) => {
-  if (index === 0) return `${colour} 0 ${pc(at)}`;
-  return index === RECORD.sheenStops.length - 1 ? `${colour} ${pc(at)} 100%` : `${colour} ${pc(at)}`;
-}).join(",");
+const SHEEN_STOPS = RECORD.sheenStops
+  .map(({ at, colour }, index) => {
+    if (index === 0) return `${colour} 0 ${pc(at)}`;
+    return index === RECORD.sheenStops.length - 1 ? `${colour} ${pc(at)} 100%` : `${colour} ${pc(at)}`;
+  })
+  .join(",");
 const SHEEN_RING = `radial-gradient(closest-side,transparent ${pc(RECORD.sheenRing.fadeIn)},#000 ${pc(RECORD.sheenRing.from)} ${pc(RECORD.sheenRing.to)},transparent ${pc(RECORD.sheenRing.fadeOut)})`;
 
 /** The record drawn where a sleeve has no cover: a radial gradient at closest-side reads its diameters' shares as its stops. */
@@ -47,7 +49,10 @@ const SHADES = Object.entries(MARKS)
   .flatMap(([musicApp, { shades }]) =>
     shades === undefined
       ? []
-      : [`.music-app-${musicApp} .ic{color:${shades.light}}`, `@media (prefers-color-scheme:dark){.music-app-${musicApp} .ic{color:${shades.dark}}}`],
+      : [
+          `.music-app-${musicApp} .ic{color:${shades.light}}`,
+          `@media (prefers-color-scheme:dark){.music-app-${musicApp} .ic{color:${shades.dark}}}`,
+        ],
   )
   .join("\n");
 

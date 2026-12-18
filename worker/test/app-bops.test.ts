@@ -24,7 +24,12 @@ const SAVED_ID = "Ab3dE9xZ";
 
 /** As a boppin app posts: `{text}` as JSON, from Germany. */
 function bopsRequest(body: string, headers: Record<string, string> = {}): Request {
-  return new Request(`${ORIGIN}/api/v1/bops`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body, cf: { country: "DE" } });
+  return new Request(`${ORIGIN}/api/v1/bops`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body,
+    cf: { country: "DE" },
+  });
 }
 
 const textBody = (text: string) => JSON.stringify({ text });
@@ -37,7 +42,11 @@ function readRequest(id: string, headers: Record<string, string> = {}): Request 
 function setup(
   fetcher: Fetcher = recordedFetcher(HEALTHY).fetch,
   options: Parameters<typeof testRouter>[1] = {},
-): { post: (text: string) => Promise<Response>; read: (id: string, headers?: Record<string, string>) => Promise<Response>; settled: () => Promise<void> } {
+): {
+  post: (text: string) => Promise<Response>;
+  read: (id: string, headers?: Record<string, string>) => Promise<Response>;
+  settled: () => Promise<void>;
+} {
   const router = testRouter(fetcher, options);
   const contexts: ExecutionContext[] = [];
   const send = (request: Request) => {
@@ -59,7 +68,8 @@ async function save(path: string, response: Response, id: string, request = "POS
   await expectSavedAnswer(path, { request, country: "DE", response: new Response(body, { status: response.status }) });
 }
 
-const savedRefusal = (code: string) => `../libs/paste/answers/saved/v1/bops/${code.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.json`;
+const savedRefusal = (code: string) =>
+  `../libs/paste/answers/saved/v1/bops/${code.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.json`;
 
 const linkOf = (answer: BopAnswer, id: string) => answer.bop.musicApps.find((musicApp) => musicApp.id === id);
 
@@ -85,7 +95,19 @@ describe("POST /api/v1/bops", () => {
       },
       looking: true,
     });
-    expect(answer.bop.musicApps.map((musicApp) => musicApp.id)).toEqual(["spotify", "youtube", "amazon", "apple", "deezer", "tidal", "soundcloud", "qobuz", "audiomack", "bandcamp", "qqmusic"]);
+    expect(answer.bop.musicApps.map((musicApp) => musicApp.id)).toEqual([
+      "spotify",
+      "youtube",
+      "amazon",
+      "apple",
+      "deezer",
+      "tidal",
+      "soundcloud",
+      "qobuz",
+      "audiomack",
+      "bandcamp",
+      "qqmusic",
+    ]);
     expect(linkOf(answer, "spotify")).toEqual({ id: "spotify", name: "Spotify", url: SPOTIFY_LINK, real: true });
     expect(linkOf(answer, "deezer")).toEqual({ id: "deezer", name: "Deezer", url: DEEZER_LINK, real: true });
     expect(linkOf(answer, "youtube")).toMatchObject({ id: "youtube", name: "YouTube Music", real: false });
@@ -127,7 +149,10 @@ describe("POST /api/v1/bops", () => {
     const answer = await response.clone().json<BopAnswer>();
     expect(answer.looking).toBe(false);
     expect(answer.bop).toMatchObject({ title: "Blade Runner Blues", artist: "Vangelis", shown: 5 });
-    expect(answer.bop.musicApps.filter((musicApp) => musicApp.real).map((musicApp) => musicApp.id)).toEqual(["apple", "deezer"]);
+    expect(answer.bop.musicApps.filter((musicApp) => musicApp.real).map((musicApp) => musicApp.id)).toEqual([
+      "apple",
+      "deezer",
+    ]);
     await save("../libs/bop/answers/saved/v1/bops/store-listing-song.json", response, bop.id);
   });
 
@@ -151,7 +176,10 @@ describe("POST /api/v1/bops", () => {
 
   it("leaves a search link for a music app that didn't answer during the look, with no look running after it", async () => {
     const down = { status: 500 };
-    const { post, settled } = setup(recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": down, "https://itunes.apple.com/lookup": down }).fetch);
+    const { post, settled } = setup(
+      recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": down, "https://itunes.apple.com/lookup": down })
+        .fetch,
+    );
     const { bop } = await (await post(SPOTIFY_LINK)).json<BopAnswer>();
     await settled();
     await linesDrained();
@@ -159,7 +187,12 @@ describe("POST /api/v1/bops", () => {
     const response = await post(SPOTIFY_LINK);
     const answer = await response.clone().json<BopAnswer>();
     expect(answer.looking).toBe(false);
-    expect(linkOf(answer, "apple")).toEqual({ id: "apple", name: "Apple Music", url: "https://music.apple.com/de/search?term=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up", real: false });
+    expect(linkOf(answer, "apple")).toEqual({
+      id: "apple",
+      name: "Apple Music",
+      url: "https://music.apple.com/de/search?term=Rick%20Astley%20Never%20Gonna%20Give%20You%20Up",
+      real: false,
+    });
     await save("../libs/bop/answers/saved/v1/bops/music-app-not-answering.json", response, bop.id);
   });
 
@@ -190,7 +223,9 @@ describe("POST /api/v1/bops", () => {
 
     const router = testRouter(recordedFetcher(HEALTHY).fetch);
     const ctx = createExecutionContext();
-    expect((await router.fetch(bopsRequest(textBody(SPOTIFY_LINK), { "CF-Connecting-IP": ip }), env, ctx)).status).toBe(200);
+    expect((await router.fetch(bopsRequest(textBody(SPOTIFY_LINK), { "CF-Connecting-IP": ip }), env, ctx)).status).toBe(
+      200,
+    );
     await waitOnExecutionContext(ctx);
   });
 });
@@ -250,7 +285,10 @@ describe("GET /api/v1/bops/<id>", () => {
 
   it("starts no second re-check: a read while one runs says a look is running and asks no music app", async () => {
     let clock = testStart();
-    const fake = recordedFetcher({ ...HEALTHY, "https://itunes.apple.com/search": { body: JSON.stringify({ resultCount: 0, results: [] }) } });
+    const fake = recordedFetcher({
+      ...HEALTHY,
+      "https://itunes.apple.com/search": { body: JSON.stringify({ resultCount: 0, results: [] }) },
+    });
     let appleAnswers: Promise<void> = Promise.resolve();
     const fetch: Fetcher = async (url, init) => {
       if (url.startsWith("https://itunes.apple.com/")) await appleAnswers;
@@ -280,8 +318,11 @@ describe("GET /api/v1/bops/<id>", () => {
       expect(response.status, id).toBe(404);
       expect(response.headers.get("Content-Type"), id).toMatch(/^application\/json/);
       expect(response.headers.get("Cache-Control"), id).toBe("private, no-store");
-      expect(await response.clone().json(), id).toMatchObject({ refusal: { code: "noSuchBop", values: {}, canRetry: false } });
-      if (id === "AAAAAAAA") await expectSavedAnswer(savedRead("no-such-bop"), { request: "GET /api/v1/bops/AAAAAAAA", response });
+      expect(await response.clone().json(), id).toMatchObject({
+        refusal: { code: "noSuchBop", values: {}, canRetry: false },
+      });
+      if (id === "AAAAAAAA")
+        await expectSavedAnswer(savedRead("no-such-bop"), { request: "GET /api/v1/bops/AAAAAAAA", response });
     }
     expect(fake.calls).toEqual([]);
     expect(await storedTables("AAAAAAAA")).toEqual([]);
@@ -290,7 +331,11 @@ describe("GET /api/v1/bops/<id>", () => {
   it("only a GET, as a read starts a re-check", async () => {
     const router = testRouter(recordedFetcher(HEALTHY).fetch);
     for (const method of ["POST", "HEAD"]) {
-      const response = await router.fetch(new Request(`${ORIGIN}/api/v1/bops/${SAVED_ID}`, { method }), env, createExecutionContext());
+      const response = await router.fetch(
+        new Request(`${ORIGIN}/api/v1/bops/${SAVED_ID}`, { method }),
+        env,
+        createExecutionContext(),
+      );
       expect(response.status, method).toBe(405);
       expect(response.headers.get("Allow"), method).toBe("GET");
     }
@@ -304,33 +349,113 @@ describe("GET /api/v1/bops/<id>", () => {
     const response = await router.fetch(readRequest(SAVED_ID), env, createExecutionContext());
     expect(response.status).toBe(502);
     expect(response.headers.get("Content-Type")).toMatch(/^application\/json/);
-    expect(await response.json()).toEqual({ refusal: { code: "lookFailed", values: {}, canRetry: true, pasteInstead: null } });
+    expect(await response.json()).toEqual({
+      refusal: { code: "lookFailed", values: {}, canRetry: true, pasteInstead: null },
+    });
   });
 });
 
 describe("a paste POST /api/v1/bops refuses", () => {
-  const PASTE_SONG_LINK = { kind: "songLink", musicApps: [{ id: "spotify", name: "Spotify" }, { id: "apple", name: "Apple Music" }, { id: "deezer", name: "Deezer" }, { id: "audiomack", name: "Audiomack" }, { id: "qqmusic", name: "QQ Music" }, { id: "bandcamp", name: "Bandcamp" }] };
+  const PASTE_SONG_LINK = {
+    kind: "songLink",
+    musicApps: [
+      { id: "spotify", name: "Spotify" },
+      { id: "apple", name: "Apple Music" },
+      { id: "deezer", name: "Deezer" },
+      { id: "audiomack", name: "Audiomack" },
+      { id: "qqmusic", name: "QQ Music" },
+      { id: "bandcamp", name: "Bandcamp" },
+    ],
+  };
   const PASTE_SONG_LINK_OR_SONG = { ...PASTE_SONG_LINK, kind: "songLinkOrSong" };
 
   // Every code a paste ends in. The others are no paste's: songSearchNeedsScript is the browser's
   // without a script, noSuchEndpoint and appTooOld any app endpoint's (app-endpoints.test.ts).
-  it.each<[code: string, pasted: string, routes: Record<string, Recorded>, status: number, refusal: Record<string, unknown>]>([
+  it.each<
+    [code: string, pasted: string, routes: Record<string, Recorded>, status: number, refusal: Record<string, unknown>]
+  >([
     ["emptyPasteBox", "  ", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK_OR_SONG }],
-    ["pasteTooLong", `${SPOTIFY_LINK}?${"x".repeat(2048)}`, {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
+    [
+      "pasteTooLong",
+      `${SPOTIFY_LINK}?${"x".repeat(2048)}`,
+      {},
+      400,
+      { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK },
+    ],
     ["notALink", "never gonna give you up", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["boppinLinkNotABop", "https://boppin.de/privacy", {}, 400, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["notASongLink", "https://open.spotify.com/", {}, 400, { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null }],
+    [
+      "boppinLinkNotABop",
+      "https://boppin.de/privacy",
+      {},
+      400,
+      { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK },
+    ],
+    [
+      "notASongLink",
+      "https://open.spotify.com/",
+      {},
+      400,
+      { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null },
+    ],
     ["unknownSite", "https://example.com/x", {}, 422, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["notASourceMusicApp", "https://tidal.com/browse/track/1", {}, 422, { values: { musicApp: "Tidal" }, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["notASong", "https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4", {}, 422, { values: {}, canRetry: false, pasteInstead: null }],
+    [
+      "notASourceMusicApp",
+      "https://tidal.com/browse/track/1",
+      {},
+      422,
+      { values: { musicApp: "Tidal" }, canRetry: false, pasteInstead: PASTE_SONG_LINK },
+    ],
+    [
+      "notASong",
+      "https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4",
+      {},
+      422,
+      { values: {}, canRetry: false, pasteInstead: null },
+    ],
     ["noSuchBop", `${ORIGIN}/s/${SAVED_ID}`, {}, 404, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["musicAppShortLinkNotASong", "https://apple.co/rickroll", { "https://apple.co/rickroll": { status: 404 } }, 404, { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["musicAppHasNoSong", SPOTIFY_LINK, { "https://open.spotify.com/track/": { status: 404 } }, 404, { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null }],
-    ["isrcNotFound", "USXXX2600001", { "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson } }, 404, { values: { isrc: "USXXX2600001" }, canRetry: false, pasteInstead: PASTE_SONG_LINK }],
-    ["songNotFound", SPOTIFY_LINK, { "https://api.deezer.com/search": { body: deezerSearchNoneJson } }, 404, { values: {}, canRetry: false, pasteInstead: null }],
-    ["musicAppNotAnswering", SPOTIFY_LINK, { "https://open.spotify.com/track/": { status: 500 } }, 502, { values: {}, canRetry: true, pasteInstead: null }],
+    [
+      "musicAppShortLinkNotASong",
+      "https://apple.co/rickroll",
+      { "https://apple.co/rickroll": { status: 404 } },
+      404,
+      { values: {}, canRetry: false, pasteInstead: PASTE_SONG_LINK },
+    ],
+    [
+      "musicAppHasNoSong",
+      SPOTIFY_LINK,
+      { "https://open.spotify.com/track/": { status: 404 } },
+      404,
+      { values: { musicApp: "Spotify" }, canRetry: false, pasteInstead: null },
+    ],
+    [
+      "isrcNotFound",
+      "USXXX2600001",
+      { "https://api.deezer.com/track/isrc:": { body: deezerNotFoundJson } },
+      404,
+      { values: { isrc: "USXXX2600001" }, canRetry: false, pasteInstead: PASTE_SONG_LINK },
+    ],
+    [
+      "songNotFound",
+      SPOTIFY_LINK,
+      { "https://api.deezer.com/search": { body: deezerSearchNoneJson } },
+      404,
+      { values: {}, canRetry: false, pasteInstead: null },
+    ],
+    [
+      "musicAppNotAnswering",
+      SPOTIFY_LINK,
+      { "https://open.spotify.com/track/": { status: 500 } },
+      502,
+      { values: {}, canRetry: true, pasteInstead: null },
+    ],
     // A step that fails without a Refusal: here Deezer's answer for an ISRC is malformed.
-    ["lookFailed", "GBARL0600786", { "https://api.deezer.com/track/isrc:": { body: JSON.stringify({ id: "x/../1", title: "Odd" }) } }, 502, { values: {}, canRetry: true, pasteInstead: null }],
+    [
+      "lookFailed",
+      "GBARL0600786",
+      { "https://api.deezer.com/track/isrc:": { body: JSON.stringify({ id: "x/../1", title: "Odd" }) } },
+      502,
+      { values: {}, canRetry: true, pasteInstead: null },
+    ],
   ])("%s, as its code, values and whether trying again can help", async (code, pasted, routes, status, refusal) => {
     const { post, settled } = setup(recordedFetcher({ ...HEALTHY, ...routes }).fetch);
     const response = await post(pasted);

@@ -7,7 +7,13 @@ import { checkPng, plan, SCALE, screensPaths } from "../listing/make.ts";
 import { IMAGES, posterPage, type Image } from "../listing/poster.ts";
 
 const FAVICON = readFileSync(fileURLToPath(new URL("../../website/public/favicon.svg", import.meta.url)), "utf8");
-const INGREDIENTS = { app: "ios" as const, bopPage: "data:image/png;base64,BOP", songSearch: "data:image/png;base64,SEARCH", favicon: FAVICON, font: "data:font/woff2;base64,FONT" };
+const INGREDIENTS = {
+  app: "ios" as const,
+  bopPage: "data:image/png;base64,BOP",
+  songSearch: "data:image/png;base64,SEARCH",
+  favicon: FAVICON,
+  font: "data:font/woff2;base64,FONT",
+};
 
 function page(image: Image, language: Language = "en", size = { width: 1320, height: 2868 }): string {
   return posterPage({ image, size, scale: SCALE, language, ingredients: INGREDIENTS });
@@ -35,8 +41,13 @@ function pngStart(width: number, height: number, colourType: number): Buffer {
 describe("the listing images' set", () => {
   it("is 24 images: four in each of two languages, at Apple's two iPhone sizes and Play's one", () => {
     const store = (name: string, sizes: string[]) =>
-      ["en-US", "de-DE"].flatMap((locale) => sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)));
-    expect(plan().map((shot) => shot.path)).toEqual([...store("app-store", ["1320x2868", "1206x2622"]), ...store("google-play", ["1080x1920"])]);
+      ["en-US", "de-DE"].flatMap((locale) =>
+        sizes.flatMap((size) => [1, 2, 3, 4].map((number) => `${name}/${locale}/${number}-${size}.png`)),
+      );
+    expect(plan().map((shot) => shot.path)).toEqual([
+      ...store("app-store", ["1320x2868", "1206x2622"]),
+      ...store("google-play", ["1080x1920"]),
+    ]);
   });
 
   it("lays each size out in whole CSS pixels, so Chromium's screenshot is exactly that size", () => {
@@ -57,9 +68,15 @@ describe("the listing images' set", () => {
 
 describe("a listing image's page", () => {
   it("has the headline from the texts files, in English and in German", () => {
-    const headlines = { share: "listingShareHeadline", send: "listingSendHeadline", pick: "listingPickHeadline", search: "listingSearchHeadline" } as const;
+    const headlines = {
+      share: "listingShareHeadline",
+      send: "listingSendHeadline",
+      pick: "listingPickHeadline",
+      search: "listingSearchHeadline",
+    } as const;
     for (const language of ["en", "de"] as const) {
-      for (const image of IMAGES) expect(page(image, language)).toContain(`<div class="headline">${TEXTS[language][headlines[image]]}</div>`);
+      for (const image of IMAGES)
+        expect(page(image, language)).toContain(`<div class="headline">${TEXTS[language][headlines[image]]}</div>`);
     }
     expect(page("pick", "de")).toContain(">Auswählen.<");
   });
@@ -71,7 +88,8 @@ describe("a listing image's page", () => {
   });
 
   it("shows the Bop page and Song search as the Screens run took them, and draws the share sheet and the chat", () => {
-    const pictures = (image: Image) => [INGREDIENTS.bopPage, INGREDIENTS.songSearch].filter((picture) => page(image).includes(picture));
+    const pictures = (image: Image) =>
+      [INGREDIENTS.bopPage, INGREDIENTS.songSearch].filter((picture) => page(image).includes(picture));
     expect(IMAGES.map(pictures)).toEqual([[], [], [INGREDIENTS.bopPage], [INGREDIENTS.songSearch]]);
   });
 
@@ -82,13 +100,19 @@ describe("a listing image's page", () => {
 
   it("runs one record across the first three images, and leaves the fourth without it", () => {
     expect(IMAGES.map((image) => page(image).includes('class="record"'))).toEqual([true, true, true, false]);
-    const lefts = IMAGES.slice(0, 3).map((image) => Number(/class="record"[^>]*left:(-?[\d.]+)px/.exec(page(image))![1]));
+    const lefts = IMAGES.slice(0, 3).map((image) =>
+      Number(/class="record"[^>]*left:(-?[\d.]+)px/.exec(page(image))![1]),
+    );
     // Each a poster's width and the store's gap further left: one record, laid across the strip.
     expect([lefts[0]! - lefts[1]!, lefts[1]! - lefts[2]!]).toEqual([342, 342]);
   });
 
   it("keeps Apple's window at both of Apple's sizes, and shrinks it whole on Play's shorter poster", () => {
-    for (const size of [{ width: 1320, height: 2868 }, { width: 1206, height: 2622 }]) expect(windowOf(page("pick", "en", size))).toEqual({ width: 238, height: 410, scale: 0.72 });
+    for (const size of [
+      { width: 1320, height: 2868 },
+      { width: 1206, height: 2622 },
+    ])
+      expect(windowOf(page("pick", "en", size))).toEqual({ width: 238, height: 410, scale: 0.72 });
     // Play's poster is 586.7 high, 130.3 short of Apple's: half of that comes off the window.
     const play = windowOf(page("pick", "en", { width: 1080, height: 1920 }));
     expect(play.width).toBe(200);
@@ -98,7 +122,10 @@ describe("a listing image's page", () => {
   });
 
   it("draws the share sheet and the chat as tall as a phone's screen on Play's poster too", () => {
-    for (const image of ["share", "send"] as const) expect(page(image, "en", { width: 1080, height: 1920 })).toMatch(/class="screen drawn[^"]*" style="height:717px"/);
+    for (const image of ["share", "send"] as const)
+      expect(page(image, "en", { width: 1080, height: 1920 })).toMatch(
+        /class="screen drawn[^"]*" style="height:717px"/,
+      );
   });
 
   it("draws the record from the favicon without its ground, and refuses a favicon it can't read", () => {
@@ -115,8 +142,12 @@ describe("checking a taken image", () => {
   });
 
   it("refuses another size, an alpha channel, or a file that isn't a PNG", () => {
-    expect(() => checkPng(pngStart(1206, 2622, 2), { width: 1320, height: 2868 })).toThrow("1206 x 2622, not 1320 x 2868");
+    expect(() => checkPng(pngStart(1206, 2622, 2), { width: 1320, height: 2868 })).toThrow(
+      "1206 x 2622, not 1320 x 2868",
+    );
     expect(() => checkPng(pngStart(1320, 2868, 6), { width: 1320, height: 2868 })).toThrow("colour type 6");
-    expect(() => checkPng(Buffer.from("not a picture at all, but long enough"), { width: 1320, height: 2868 })).toThrow("not a PNG");
+    expect(() => checkPng(Buffer.from("not a picture at all, but long enough"), { width: 1320, height: 2868 })).toThrow(
+      "not a PNG",
+    );
   });
 });

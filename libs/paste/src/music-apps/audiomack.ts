@@ -23,7 +23,9 @@ export const audiomackLinks: SourceMusicAppLinks = {
     // Audiomack reads slugs in any case, so one song has one pasted-link key.
     if (pair !== null) return { kind: "track", id: pair.join("/").toLowerCase() };
     // An artist's page is `/<artist>`.
-    return segments.length === 1 || segments.some((segment) => segment === "album" || segment === "playlist") ? { kind: "other-page" } : { kind: "no-song" };
+    return segments.length === 1 || segments.some((segment) => segment === "album" || segment === "playlist")
+      ? { kind: "other-page" }
+      : { kind: "no-song" };
   },
   /** `id` is `<artist>/<slug>`. */
   canonical: (id) => `https://audiomack.com/${id.replace("/", "/song/")}`,

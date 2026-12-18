@@ -18,7 +18,12 @@ import { warmUp } from "./warmup";
 if (!warmUp()) logError({ event: "warmup_failed" });
 
 const now = () => Date.now();
-const { itunesGate, watched: fetcher, tidal, routerOptions } = isolateParts({ fetcher: (url, init) => fetch(url, init), now, log, sharedCache: () => caches.default });
+const {
+  itunesGate,
+  watched: fetcher,
+  tidal,
+  routerOptions,
+} = isolateParts({ fetcher: (url, init) => fetch(url, init), now, log, sharedCache: () => caches.default });
 // One for the request's store and for every step: `isDue` compares this clock with the time a record step wrote.
 const base: LookBase = { now, log };
 
@@ -39,7 +44,12 @@ export class Line extends LineObject {
 export class LookSteps extends WorkerEntrypoint<Env> implements Steps, apple.ApplePageCalls {
   private get inProcess(): Steps {
     // Each page a step needs is read in an invocation of its own, through the binding.
-    const appleForInvocation = apple.appleAccess({ gate: itunesGate, pages: apple.applePagesOverBinding(this.env.STEPS), now, log });
+    const appleForInvocation = apple.appleAccess({
+      gate: itunesGate,
+      pages: apple.applePagesOverBinding(this.env.STEPS),
+      now,
+      log,
+    });
     return lookParts(this.env, base).inProcessSteps({ fetcher, apple: appleForInvocation, tidal });
   }
 

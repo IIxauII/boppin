@@ -8,7 +8,13 @@ import { TIDAL_SECRETS, type TidalLook } from "./music-apps/tidal";
 import { YOUTUBE_SECRETS, youTubeLook } from "./music-apps/youtube";
 import type { NeedsSecrets, SecretValues } from "./secrets";
 import type { MusicAppLink } from "@boppin/bop";
-import { SOURCE_MUSIC_APP_IDS, SOURCE_MUSIC_APP_LINKS, type SourceMusicAppId, type SourceMusicAppLinks, type TrackOf } from "@boppin/paste";
+import {
+  SOURCE_MUSIC_APP_IDS,
+  SOURCE_MUSIC_APP_LINKS,
+  type SourceMusicAppId,
+  type SourceMusicAppLinks,
+  type TrackOf,
+} from "@boppin/paste";
 import type { Fetcher, TrackMeta } from "./types";
 
 export interface SourceMusicApp<P extends string = SourceMusicAppId> extends NeedsSecrets {
@@ -54,7 +60,11 @@ const ENTRIES = table({
   audiomack: { id: "audiomack", secrets: [], source: (track, { fetcher }) => audiomackLook(fetcher).source(track) },
   qqmusic: { id: "qqmusic", secrets: [], source: (track, { fetcher, log }) => qqMusicLook(fetcher, log).source(track) },
   bandcamp: { id: "bandcamp", secrets: [], source: (track, { fetcher }) => bandcampLook(fetcher).source(track) },
-  youtube: { id: "youtube", secrets: YOUTUBE_SECRETS, source: (track, { fetcher, secrets, log }) => youTubeLook(fetcher, secrets, log).source(track) },
+  youtube: {
+    id: "youtube",
+    secrets: YOUTUBE_SECRETS,
+    source: (track, { fetcher, secrets, log }) => youTubeLook(fetcher, secrets, log).source(track),
+  },
 });
 
 /**
@@ -63,4 +73,7 @@ const ENTRIES = table({
  * still recognised: the link reader goes by `@boppin/paste`'s table, not by an `env`'s. In that
  * table's order, which what to paste instead after a refusal names them in (`src/refusal-text.ts`).
  */
-export const SOURCE_MUSIC_APPS: readonly SourceMusicApp[] = SOURCE_MUSIC_APP_IDS.map((id): SourceMusicApp => ({ ...ENTRIES[id], links: SOURCE_MUSIC_APP_LINKS[id] }));
+export const SOURCE_MUSIC_APPS: readonly SourceMusicApp[] = SOURCE_MUSIC_APP_IDS.map((id): SourceMusicApp => ({
+  ...ENTRIES[id],
+  links: SOURCE_MUSIC_APP_LINKS[id],
+}));

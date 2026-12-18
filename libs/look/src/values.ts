@@ -86,8 +86,13 @@ export interface Value {
   value: number | Differs;
 }
 
-export function differs(values: { website: number | string; apps: number } | Omit<Differs, "why">, why: string): Differs {
-  return "apps" in values ? { website: values.website, ios: values.apps, android: values.apps, why } : { ...values, why };
+export function differs(
+  values: { website: number | string; apps: number } | Omit<Differs, "why">,
+  why: string,
+): Differs {
+  return "apps" in values
+    ? { website: values.website, ios: values.apps, android: values.apps, why }
+    : { ...values, why };
 }
 
 export function valueFor(value: Value, build: "ios" | "android"): number;

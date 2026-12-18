@@ -54,7 +54,9 @@ interface LinkFacts<Read extends LinkRead> {
 type ShortLinkRead = Extract<LinkRead, { kind: "short" | "no-path" }>;
 
 /** Only a music app that gives a short-link route may read a link as a short one: the expander has a route for every short link. */
-export type SourceMusicAppLinks = (LinkFacts<Exclude<LinkRead, ShortLinkRead>> & { shortLinks?: undefined }) | (LinkFacts<LinkRead> & { shortLinks: ShortLinkRoute });
+export type SourceMusicAppLinks =
+  | (LinkFacts<Exclude<LinkRead, ShortLinkRead>> & { shortLinks?: undefined })
+  | (LinkFacts<LinkRead> & { shortLinks: ShortLinkRoute });
 
 /** Keyed by music app, so none has two rows. A source music app is a music app of the Catalog. */
 function table<K extends MusicAppId>(entries: { [P in K]: SourceMusicAppLinks }): { [P in K]: SourceMusicAppLinks } {

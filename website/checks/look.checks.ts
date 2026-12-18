@@ -17,15 +17,25 @@ async function reds(page: Page, clip: Place): Promise<number[][]> {
     const canvas = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
     canvas.drawImage(image, 0, 0);
     const { data, width, height } = canvas.getImageData(0, 0, image.width, image.height);
-    return Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => data[(y * width + x) * 4]!));
+    return Array.from({ length: height }, (_, y) =>
+      Array.from({ length: width }, (_, x) => data[(y * width + x) * 4]!),
+    );
   }, picture);
   await blank.close();
   return rows;
 }
 
 for (const colorScheme of ["light", "dark"] as const) {
-  test(`in ${colorScheme} the paper grain lies behind the landing page, a bop page and Settings`, async ({ openLanding, openBopPage, openSite }) => {
-    const pages = { landing: (await openLanding({ colorScheme })).page, bopPage: (await openBopPage({ looking: false, colorScheme })).page, settings: (await openSite({ colorScheme })).page };
+  test(`in ${colorScheme} the paper grain lies behind the landing page, a bop page and Settings`, async ({
+    openLanding,
+    openBopPage,
+    openSite,
+  }) => {
+    const pages = {
+      landing: (await openLanding({ colorScheme })).page,
+      bopPage: (await openBopPage({ looking: false, colorScheme })).page,
+      settings: (await openSite({ colorScheme })).page,
+    };
     const corner = { x: 0, y: 0, width: 12, height: 200 };
     for (const [name, page] of Object.entries(pages)) {
       const shades = new Set((await reds(page, corner)).flat());
@@ -35,10 +45,17 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("the record drawn where a sleeve has no cover is the look's size, with its label and its spindle", async ({ openBopPage }) => {
+test("the record drawn where a sleeve has no cover is the look's size, with its label and its spindle", async ({
+  openBopPage,
+}) => {
   const { page } = await openBopPage({ looking: false, song: { artworkUrl: null } });
   const sleeve = (await page.locator(".art").boundingBox())!;
-  const [row] = await reds(page, { x: sleeve.x, y: Math.round(sleeve.y + sleeve.height / 2), width: sleeve.width, height: 1 });
+  const [row] = await reds(page, {
+    x: sleeve.x,
+    y: Math.round(sleeve.y + sleeve.height / 2),
+    width: sleeve.width,
+    height: 1,
+  });
   // From the sleeve's left edge to its middle, where each edge changes light for dark.
   const half = row!.slice(0, Math.round(row!.length / 2));
   const edges = half.flatMap((red, x) => (x > 0 && red < 128 !== half[x - 1]! < 128 ? [x] : []));
@@ -61,7 +78,9 @@ test("the wordmark moves to the top row in the look's time and curve", async ({ 
     }),
   );
   expect(move.length).toBeGreaterThan(0);
-  expect(new Set(move.map((one) => JSON.stringify(one)))).toEqual(new Set([JSON.stringify({ duration: TIMES.wordmarkMove, easing: CURVES.move, delay: 0 })]));
+  expect(new Set(move.map((one) => JSON.stringify(one)))).toEqual(
+    new Set([JSON.stringify({ duration: TIMES.wordmarkMove, easing: CURVES.move, delay: 0 })]),
+  );
   await expect.poll(async () => Math.round((await wordmark.boundingBox())!.width)).toBe(MEASURES.wordmarkInTopRow);
   expect((await wordmark.boundingBox())!.y).toBeLessThan(rest.y);
 });

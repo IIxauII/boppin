@@ -14,7 +14,9 @@ type Answer = (isrc: string) => Recorded | Promise<Recorded>;
 type SearchAnswer = (query: string) => Recorded | Promise<Recorded>;
 
 const NOT_FOUND: Answer = () => ({ status: 404, body: '{"error":"Not Found"}' });
-const NO_RECORDING: SearchAnswer = () => ({ body: '{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}' });
+const NO_RECORDING: SearchAnswer = () => ({
+  body: '{"created":"2026-11-25T21:50:00.000Z","count":0,"offset":0,"recordings":[]}',
+});
 
 let answer: Answer = NOT_FOUND;
 let searchAnswer: SearchAnswer = NO_RECORDING;
@@ -28,7 +30,9 @@ export const musicBrainzSearches: MusicBrainzSearch[] = [];
  */
 export function musicBrainzFetch(url: string): Promise<Response> | null {
   const isrc = /^https:\/\/musicbrainz\.org\/ws\/2\/isrc\/([^?]+)/.exec(url)?.[1];
-  const search = /^https:\/\/musicbrainz\.org\/ws\/2\/recording\?/.test(url) ? new URL(url).searchParams.get("query") : null;
+  const search = /^https:\/\/musicbrainz\.org\/ws\/2\/recording\?/.test(url)
+    ? new URL(url).searchParams.get("query")
+    : null;
   if (isrc === undefined && search === null) return null;
   return (async () => {
     let recorded: Recorded;

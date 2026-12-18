@@ -12,17 +12,23 @@ function visit(path: string): Response {
 }
 
 describe("landingRoute: GET /", () => {
-  it.each([`/?r=${ID}`, "/?r=AAAAAAAA", `/?r=${ID}&stopped=tidal`])("redirects %s for good to its bop page, held back from Auto-open", (path) => {
-    const response = visit(path);
-    expect(response.status).toBe(301);
-    expect(response.headers.get("Location")).toBe(`/s/${new URL(path, ORIGIN).searchParams.get("r")}?show=1`);
-  });
+  it.each([`/?r=${ID}`, "/?r=AAAAAAAA", `/?r=${ID}&stopped=tidal`])(
+    "redirects %s for good to its bop page, held back from Auto-open",
+    (path) => {
+      const response = visit(path);
+      expect(response.status).toBe(301);
+      expect(response.headers.get("Location")).toBe(`/s/${new URL(path, ORIGIN).searchParams.get("r")}?show=1`);
+    },
+  );
 
-  it.each(["/", "/?stopped=tidal", "/?r=", "/?r=nope", "/?r=%2F%2Fevil.example"])("shows the paste box for %s", async (path) => {
-    const response = visit(path);
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain('<form class="convert"');
-  });
+  it.each(["/", "/?stopped=tidal", "/?r=", "/?r=nope", "/?r=%2F%2Fevil.example"])(
+    "shows the paste box for %s",
+    async (path) => {
+      const response = visit(path);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain('<form class="convert"');
+    },
+  );
 
   it(`takes at most ${LONGEST_PASTE} characters in the box without the page's script, and the script lifts that`, async () => {
     const page = await visit("/").text();
@@ -34,7 +40,12 @@ describe("landingRoute: GET /", () => {
 describe("pasteFailedPage", () => {
   function failed(pasted: string): Promise<string> {
     const request = new Request(`${ORIGIN}/api/paste`, { method: "POST" });
-    return pasteFailedPage(request, new URL(request.url), { pasted, message: () => "No.", status: 400, sourceMusicApps: SOURCE_MUSIC_APPS }).text();
+    return pasteFailedPage(request, new URL(request.url), {
+      pasted,
+      message: () => "No.",
+      status: 400,
+      sourceMusicApps: SOURCE_MUSIC_APPS,
+    }).text();
   }
 
   it("puts a paste of up to 2048 characters back whole, spaces and all", async () => {

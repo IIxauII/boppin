@@ -19,7 +19,14 @@ import { recordedFetcher, tidalSearchKeeping, type Recorded } from "../helpers";
 const SECRETS = { TIDAL_CLIENT_ID: "client-id", TIDAL_CLIENT_SECRET: "client-secret" };
 const TOKEN_URL = "https://auth.tidal.com/v1/oauth2/token";
 const TRACKS_URL = "https://openapi.tidal.com/v2/tracks";
-const SONG: TrackMeta = { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_573, artworkUrl: null, isrc: "GBARL0600786" };
+const SONG: TrackMeta = {
+  title: "Never Gonna Give You Up",
+  artist: "Rick Astley",
+  album: null,
+  durationMs: 213_573,
+  artworkUrl: null,
+  isrc: "GBARL0600786",
+};
 
 interface Sent {
   url: string;
@@ -28,20 +35,60 @@ interface Sent {
   body: string | null;
 }
 
-function setup(routes: Record<string, Recorded | (() => Recorded)>, options: { now?: () => number; sharedCache?: () => Cache | null; sleep?: (ms: number) => Promise<void> } = {}) {
+function setup(
+  routes: Record<string, Recorded | (() => Recorded)>,
+  options: { now?: () => number; sharedCache?: () => Cache | null; sleep?: (ms: number) => Promise<void> } = {},
+) {
   const fake = recordedFetcher(routes);
   const sent: Sent[] = [];
   const fetcher: Fetcher = async (url, init) => {
-    sent.push({ url, method: init?.method ?? "GET", headers: new Headers(init?.headers), body: typeof init?.body === "string" ? init.body : null });
+    sent.push({
+      url,
+      method: init?.method ?? "GET",
+      headers: new Headers(init?.headers),
+      body: typeof init?.body === "string" ? init.body : null,
+    });
     return fake.fetch(url, init);
   };
   const logged: Array<Record<string, unknown>> = [];
   const log = (entry: Record<string, unknown>) => void logged.push(entry);
-  const tidal = tidalAccess({ sharedCache: options.sharedCache ?? (() => null), now: options.now ?? (() => START), sleep: options.sleep ?? (async () => {}) });
+  const tidal = tidalAccess({
+    sharedCache: options.sharedCache ?? (() => null),
+    now: options.now ?? (() => START),
+    sleep: options.sleep ?? (async () => {}),
+  });
   const apple = appleAccess({ gate: itunesGate(() => null), now: () => 1, log });
-  const lookups = localLookups({ fetcher, log, apple, tidal, finders: switchedOn(SECRETS, FINDERS), isrcSources: ISRC_SOURCES, sourceMusicApps: switchedOn(SECRETS, SOURCE_MUSIC_APPS), lines: env.LINES, env: SECRETS });
-  const read = (id = "1781883") => lookups.source({ kind: "track", musicApp: "tidal", id, storefront: null, canonical: `https://tidal.com/track/${id}` });
-  const search = (details: TrackMeta) => lookups.findIsrcs("tidal", { track: { kind: "track", musicApp: "spotify", id: "x", storefront: null, canonical: "https://open.spotify.com/track/x" }, details, until: Date.now() + 3000 });
+  const lookups = localLookups({
+    fetcher,
+    log,
+    apple,
+    tidal,
+    finders: switchedOn(SECRETS, FINDERS),
+    isrcSources: ISRC_SOURCES,
+    sourceMusicApps: switchedOn(SECRETS, SOURCE_MUSIC_APPS),
+    lines: env.LINES,
+    env: SECRETS,
+  });
+  const read = (id = "1781883") =>
+    lookups.source({
+      kind: "track",
+      musicApp: "tidal",
+      id,
+      storefront: null,
+      canonical: `https://tidal.com/track/${id}`,
+    });
+  const search = (details: TrackMeta) =>
+    lookups.findIsrcs("tidal", {
+      track: {
+        kind: "track",
+        musicApp: "spotify",
+        id: "x",
+        storefront: null,
+        canonical: "https://open.spotify.com/track/x",
+      },
+      details,
+      until: Date.now() + 3000,
+    });
   return { sent, logged, find: (details: TrackMeta = SONG) => lookups.findLinks("tidal", details), read, search };
 }
 
@@ -51,10 +98,18 @@ const HOUR = 60 * 60 * 1000;
 /** Each token call answers the next of these. */
 function tokens(...values: string[]): () => Recorded {
   let next = 0;
-  return () => ({ body: JSON.stringify({ scope: "", token_type: "Bearer", access_token: values[next++] ?? "spent", expires_in: 14400 }) });
+  return () => ({
+    body: JSON.stringify({
+      scope: "",
+      token_type: "Bearer",
+      access_token: values[next++] ?? "spent",
+      expires_in: 14400,
+    }),
+  });
 }
 
-const bearers = (sent: Sent[]) => sent.filter((request) => request.url.startsWith(TRACKS_URL)).map((request) => request.headers.get("Authorization"));
+const bearers = (sent: Sent[]) =>
+  sent.filter((request) => request.url.startsWith(TRACKS_URL)).map((request) => request.headers.get("Authorization"));
 const tokenCalls = (sent: Sent[]) => sent.filter((request) => request.url === TOKEN_URL).length;
 
 /** Each call answers the next of these, and the last one from then on. */
@@ -107,7 +162,10 @@ describe("a key TIDAL rejects", () => {
   });
 
   it("gets a fresh token when TIDAL stops taking the one it holds, and asks again", async () => {
-    const { sent, find } = setup({ [TOKEN_URL]: tokens("first", "second"), [TRACKS_URL]: inTurn({ body: tracksJson }, { status: 401 }, { body: tracksJson }) });
+    const { sent, find } = setup({
+      [TOKEN_URL]: tokens("first", "second"),
+      [TRACKS_URL]: inTurn({ body: tracksJson }, { status: 401 }, { body: tracksJson }),
+    });
     await find();
     expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
     expect(bearers(sent)).toEqual(["Bearer first", "Bearer first", "Bearer second"]);
@@ -123,7 +181,10 @@ describe("a key TIDAL rejects", () => {
 describe("TIDAL's rate limit", () => {
   it("is waited out for as long as its Retry-After says, then asked again", async () => {
     const waited: number[] = [];
-    const { find } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: inTurn(THROTTLED, { body: tracksJson }) }, { sleep: async (ms) => void waited.push(ms) });
+    const { find } = setup(
+      { [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: inTurn(THROTTLED, { body: tracksJson }) },
+      { sleep: async (ms) => void waited.push(ms) },
+    );
     expect(await find()).toMatchObject({ links: [{ trackId: "1781883" }], failed: false, calls: 3 });
     expect(waited).toEqual([4000]);
   });
@@ -136,7 +197,10 @@ describe("TIDAL's rate limit", () => {
 
   it("isn't waited for when it asks for longer than a look can wait", async () => {
     const waited: number[] = [];
-    const { find } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { status: 429, headers: { "Retry-After": "30" } } }, { sleep: async (ms) => void waited.push(ms) });
+    const { find } = setup(
+      { [TOKEN_URL]: { body: tokenJson }, [TRACKS_URL]: { status: 429, headers: { "Retry-After": "30" } } },
+      { sleep: async (ms) => void waited.push(ms) },
+    );
     expect(await find()).toEqual({ links: [], details: {}, failed: false, calls: 2 });
     expect(waited).toEqual([]);
   });
@@ -150,7 +214,10 @@ describe("TIDAL's rate limit", () => {
 describe("the TIDAL token", () => {
   it("is fetched once for the looks of four hours, and again once it is about to run out", async () => {
     let clock = START;
-    const { sent, find } = setup({ [TOKEN_URL]: tokens("first", "second"), [TRACKS_URL]: { body: tracksJson } }, { now: () => clock });
+    const { sent, find } = setup(
+      { [TOKEN_URL]: tokens("first", "second"), [TRACKS_URL]: { body: tracksJson } },
+      { now: () => clock },
+    );
     expect(await find()).toMatchObject({ calls: 2, failed: false });
     clock += 3 * HOUR;
     expect(await find()).toMatchObject({ calls: 1, failed: false });
@@ -176,8 +243,14 @@ describe("the TIDAL token", () => {
   });
 
   it("is fetched as usual when the cache can't be read or written", async () => {
-    const broken = { match: () => Promise.reject(new Error("no cache")), put: () => Promise.reject(new Error("no cache")) } as unknown as Cache;
-    const { sent, find } = setup({ [TOKEN_URL]: tokens("first"), [TRACKS_URL]: { body: tracksJson } }, { sharedCache: () => broken });
+    const broken = {
+      match: () => Promise.reject(new Error("no cache")),
+      put: () => Promise.reject(new Error("no cache")),
+    } as unknown as Cache;
+    const { sent, find } = setup(
+      { [TOKEN_URL]: tokens("first"), [TRACKS_URL]: { body: tracksJson } },
+      { sharedCache: () => broken },
+    );
     expect(await find()).toMatchObject({ calls: 2, failed: false, links: [{ trackId: "1781883" }] });
     expect(await find()).toMatchObject({ calls: 1, failed: false });
     expect(tokenCalls(sent)).toBe(1);
@@ -196,7 +269,15 @@ describe("a pasted TIDAL track", () => {
     const { sent, read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: { body: trackJson } });
     expect(await read()).toEqual({
       ok: true,
-      meta: { title: "Never Gonna Give You Up", artist: "Rick Astley", album: null, durationMs: 213_000, artworkUrl: null, isrc: "GBARL0600786", notKept: true },
+      meta: {
+        title: "Never Gonna Give You Up",
+        artist: "Rick Astley",
+        album: null,
+        durationMs: 213_000,
+        artworkUrl: null,
+        isrc: "GBARL0600786",
+        notKept: true,
+      },
       link: { musicApp: "tidal", trackId: "1781883", url: "https://tidal.com/track/1781883", match: "source" },
       calls: 2,
     });
@@ -215,11 +296,18 @@ describe("a pasted TIDAL track", () => {
       document.included.push({ id: "2", type: "artists", attributes: { name: "Kimbra" } });
     });
     const { read } = setup({ [TOKEN_URL]: { body: tokenJson }, [TRACK_URL]: answer });
-    expect(await read()).toMatchObject({ ok: true, meta: { title: "Never Gonna Give You Up (Remastered)", artist: "Kimbra, Rick Astley", durationMs: 3_723_000 } });
+    expect(await read()).toMatchObject({
+      ok: true,
+      meta: { title: "Never Gonna Give You Up (Remastered)", artist: "Kimbra, Rick Astley", durationMs: 3_723_000 },
+    });
   });
 
   it("shares the finder's token", async () => {
-    const { sent, find, read } = setup({ [TOKEN_URL]: tokens("first"), "https://openapi.tidal.com/v2/tracks?": { body: tracksJson }, [TRACK_URL]: { body: trackJson } });
+    const { sent, find, read } = setup({
+      [TOKEN_URL]: tokens("first"),
+      "https://openapi.tidal.com/v2/tracks?": { body: tracksJson },
+      [TRACK_URL]: { body: trackJson },
+    });
     await find();
     expect(await read()).toMatchObject({ ok: true, calls: 1 });
     expect(tokenCalls(sent)).toBe(1);
@@ -246,13 +334,29 @@ describe("a pasted TIDAL track", () => {
 
 describe("TIDAL's search, as an ISRC source", () => {
   const SEARCH_URL = "https://openapi.tidal.com/v2/searchResults";
-  const ADELE: TrackMeta = { title: "Rolling in the Deep", artist: "Adele", album: null, durationMs: 228_293, artworkUrl: null, isrc: null };
-  const GOTYE: TrackMeta = { title: "Somebody That I Used To Know", artist: "Gotye, Kimbra", album: null, durationMs: 244_973, artworkUrl: null, isrc: null };
+  const ADELE: TrackMeta = {
+    title: "Rolling in the Deep",
+    artist: "Adele",
+    album: null,
+    durationMs: 228_293,
+    artworkUrl: null,
+    isrc: null,
+  };
+  const GOTYE: TrackMeta = {
+    title: "Somebody That I Used To Know",
+    artist: "Gotye, Kimbra",
+    album: null,
+    durationMs: 244_973,
+    artworkUrl: null,
+    isrc: null,
+  };
 
   it("searches by title and artist in one call, and gives the ISRC of the hit the fuzzy rule takes", async () => {
     const { sent, search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: { body: searchAdeleJson } });
     expect(await search(ADELE)).toEqual({ isrcs: ["GBBKS1000335"], links: [], details: {}, failed: false, calls: 2 });
-    expect(sent[1]!.url).toBe("https://openapi.tidal.com/v2/searchResults?filter[query]=Rolling%20in%20the%20Deep%20Adele&countryCode=DE&include=tracks,tracks.artists");
+    expect(sent[1]!.url).toBe(
+      "https://openapi.tidal.com/v2/searchResults?filter[query]=Rolling%20in%20the%20Deep%20Adele&countryCode=DE&include=tracks,tracks.artists",
+    );
     expect(sent[1]!.headers.get("Authorization")).toBe("Bearer REMOVED-TOKEN-1");
     expect(sent[1]!.headers.get("Accept")).toBe("application/vnd.api+json");
   });
@@ -263,13 +367,19 @@ describe("TIDAL's search, as an ISRC source", () => {
   });
 
   it("takes a remix named only in `version` as another recording: a miss, not the original", async () => {
-    const { search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: tidalSearchKeeping(searchAdeleJson, "900000012") });
+    const { search } = setup({
+      [TOKEN_URL]: { body: tokenJson },
+      [SEARCH_URL]: tidalSearchKeeping(searchAdeleJson, "900000012"),
+    });
     expect(await search(ADELE)).toEqual({ isrcs: [], links: [], details: {}, failed: false, calls: 2 });
   });
 
   it("misses, without failing or waiting, when TIDAL throttles the search", async () => {
     let slept = 0;
-    const { sent, logged, search } = setup({ [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: THROTTLED }, { sleep: async () => void slept++ });
+    const { sent, logged, search } = setup(
+      { [TOKEN_URL]: { body: tokenJson }, [SEARCH_URL]: THROTTLED },
+      { sleep: async () => void slept++ },
+    );
     expect(await search(ADELE)).toEqual({ isrcs: [], links: [], details: {}, failed: false, calls: 2 });
     expect(slept).toBe(0);
     expect(sent.filter((request) => request.url.startsWith(SEARCH_URL))).toHaveLength(1);
@@ -291,7 +401,11 @@ describe("TIDAL's search, as an ISRC source", () => {
   });
 
   it("shares the finder's token", async () => {
-    const { sent, find, search } = setup({ [TOKEN_URL]: tokens("first"), [TRACKS_URL]: { body: tracksJson }, [SEARCH_URL]: { body: searchAdeleJson } });
+    const { sent, find, search } = setup({
+      [TOKEN_URL]: tokens("first"),
+      [TRACKS_URL]: { body: tracksJson },
+      [SEARCH_URL]: { body: searchAdeleJson },
+    });
     await find();
     expect(await search(ADELE)).toMatchObject({ isrcs: ["GBBKS1000335"], calls: 1 });
     expect(tokenCalls(sent)).toBe(1);
@@ -299,6 +413,10 @@ describe("TIDAL's search, as an ISRC source", () => {
 });
 
 interface TrackDocument {
-  data: { id: string; attributes: { title: string; version?: string; duration: string }; relationships: { artists: { data: Array<{ id: string; type: string }> } } };
+  data: {
+    id: string;
+    attributes: { title: string; version?: string; duration: string };
+    relationships: { artists: { data: Array<{ id: string; type: string }> } };
+  };
   included: Array<{ id: string; type: string; attributes: { name: string } }>;
 }

@@ -22,7 +22,10 @@ function said(command: string, args: string[]): string {
     return execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   } catch (error) {
     // What git or gh said last, for the run's summary, in place of Node's message, which is the whole command.
-    const last = String((error as { stderr?: unknown }).stderr ?? "").trim().split("\n").at(-1);
+    const last = String((error as { stderr?: unknown }).stderr ?? "")
+      .trim()
+      .split("\n")
+      .at(-1);
     throw new Error(last || (error instanceof Error ? error.message : String(error)));
   }
 }
@@ -37,7 +40,9 @@ const look: Lookups = {
     // The checkout holds the PR branch's commit alone. GitHub serves any commit of the repo by its sha, also
     // one no branch holds any more.
     said("git", ["fetch", "--no-tags", "--depth", "1", "origin", from]);
-    return said("git", ["diff", "--name-only", from, to]).split("\n").filter((file) => file !== "");
+    return said("git", ["diff", "--name-only", from, to])
+      .split("\n")
+      .filter((file) => file !== "");
   },
   runsOn(commit) {
     // Any other label on the PR starts a run that skips every job: it has nothing to read.
@@ -45,13 +50,14 @@ const look: Lookups = {
       `workflows/${workflow}/runs?head_sha=${commit}&per_page=100`,
       '[.workflow_runs | sort_by(.created_at) | reverse | .[] | select(.conclusion != "skipped") | .id]',
     );
-    return ids.map(
-      (id): Run => ({
-        id,
-        jobs: github<Job[]>(`runs/${id}/jobs?per_page=100`, '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]'),
-        artifacts: github<Artifact[]>(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]"),
-      }),
-    );
+    return ids.map((id): Run => ({
+      id,
+      jobs: github<Job[]>(
+        `runs/${id}/jobs?per_page=100`,
+        '[.jobs[] | {name, conclusion, failedSteps: [.steps[]? | select(.conclusion == "failure") | .name]}]',
+      ),
+      artifacts: github<Artifact[]>(`runs/${id}/artifacts?per_page=100`, "[.artifacts[] | {name, expired}]"),
+    }));
   },
 };
 
@@ -73,5 +79,10 @@ console.log(
 );
 if (process.env.GITHUB_OUTPUT !== undefined) {
   const outputs = plan.path === "reuse" ? { path: plan.path, run: plan.run, commit: plan.commit } : { path: plan.path };
-  appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`).join(""));
+  appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    Object.entries(outputs)
+      .map(([name, value]) => `${name}=${value}\n`)
+      .join(""),
+  );
 }

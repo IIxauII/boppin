@@ -48,7 +48,11 @@ export interface TestLooksOptions {
   isrcWaitMs?: number;
 }
 
-export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptions): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
+export function testLooksFor(
+  env: Env,
+  fetcher: Fetcher,
+  options: TestLooksOptions,
+): { looks: Looks; store: BopStore; sourceMusicApps: readonly SourceMusicApp[] } {
   const { now, log } = options;
   const lines = linesBase(env);
   const parts = lookParts(env, {
@@ -60,18 +64,34 @@ export function testLooksFor(env: Env, fetcher: Fetcher, options: TestLooksOptio
     secrets: options.secrets ?? lines.secrets,
     isrcWaitMs: options.isrcWaitMs,
   });
-  const inProcess = parts.inProcessSteps({ fetcher, apple: appleAccess({ gate: options.itunesGate, now, log }), tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }) });
+  const inProcess = parts.inProcessSteps({
+    fetcher,
+    apple: appleAccess({ gate: options.itunesGate, now, log }),
+    tidal: options.tidal ?? tidalAccess({ now, sharedCache: () => null }),
+  });
   return parts.forRequest(options.steps?.(inProcess) ?? inProcess);
 }
 
 /** One isolate: its parts are built as src/index.ts builds the Worker's, and kept across requests. The `Looks` is the tests' own (`testLooksFor`), with its steps run in-process. */
 export function testRouter(
   fetcher: Fetcher,
-  options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<TestLooksOptions, "secrets" | "sourceMusicApps"> & Pick<RouterOptions, "endedVersions"> = {},
+  options: { now?: () => number; log?: (entry: Record<string, unknown>) => void } & Pick<
+    TestLooksOptions,
+    "secrets" | "sourceMusicApps"
+  > &
+    Pick<RouterOptions, "endedVersions"> = {},
 ): ReturnType<typeof createRouter> {
   const { now = () => Date.now(), log: logTo = log, secrets, sourceMusicApps, endedVersions } = options;
   const parts = isolateParts({ fetcher, now, log: logTo, sharedCache: () => null });
-  const looksFor = (env: Env) => testLooksFor(env, parts.watched, { now, log: logTo, itunesGate: parts.itunesGate, tidal: parts.tidal, secrets, sourceMusicApps });
+  const looksFor = (env: Env) =>
+    testLooksFor(env, parts.watched, {
+      now,
+      log: logTo,
+      itunesGate: parts.itunesGate,
+      tidal: parts.tidal,
+      secrets,
+      sourceMusicApps,
+    });
   return createRouter({ ...parts.routerOptions(looksFor), endedVersions });
 }
 
@@ -142,11 +162,16 @@ export function recordedFetcher(routes: Record<string, Recorded | (() => Recorde
 /** A request's context whose `kept` holds what it was asked to keep running after its answer, for a test to await. */
 export function keptContext(): { ctx: ExecutionContext; kept: Promise<unknown>[] } {
   const kept: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (promise: Promise<unknown>) => void kept.push(promise), passThroughOnException: () => {}, props: {} } as unknown as ExecutionContext;
+  const ctx = {
+    waitUntil: (promise: Promise<unknown>) => void kept.push(promise),
+    passThroughOnException: () => {},
+    props: {},
+  } as unknown as ExecutionContext;
   return { ctx, kept };
 }
 
-export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] => cases.filter((one) => one.builds.includes("worker"));
+export const forWorker = <C extends { builds: readonly string[] }>(cases: readonly C[]): C[] =>
+  cases.filter((one) => one.builds.includes("worker"));
 
 /** A case gives its code as a plain string from JSON, so it is checked to be a Refusal code first. */
 export function refusalOf(code: string, values: Partial<Record<string, string>> = {}): Refusal {
@@ -154,7 +179,10 @@ export function refusalOf(code: string, values: Partial<Record<string, string>> 
   return new Refusal({ code, values } as RefusalFacts);
 }
 
-export function held(prefix: string, routes: Record<string, Recorded | (() => Recorded)> = HEALTHY): FakeFetcher & { release: () => void } {
+export function held(
+  prefix: string,
+  routes: Record<string, Recorded | (() => Recorded)> = HEALTHY,
+): FakeFetcher & { release: () => void } {
   const fake = recordedFetcher(routes);
   let release: () => void = () => {};
   const waiting = new Promise<void>((resolve) => (release = resolve));

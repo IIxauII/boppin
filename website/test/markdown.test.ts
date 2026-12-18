@@ -24,7 +24,9 @@ describe("mdText", () => {
 
 describe("mdLink", () => {
   it("keeps the destination one token", () => {
-    expect(mdLink("Song (Live)", "https://example.com/a b(c)<d>")).toBe("[Song (Live)](https://example.com/a%20b%28c%29%3Cd%3E)");
+    expect(mdLink("Song (Live)", "https://example.com/a b(c)<d>")).toBe(
+      "[Song (Live)](https://example.com/a%20b%28c%29%3Cd%3E)",
+    );
   });
 });
 
@@ -33,7 +35,7 @@ describe("docMarkdown", () => {
     const markup =
       '<main><a class="wordmark" href="/"><svg></svg></a><h1>Title</h1><p class="updated">Last &amp; first</p>' +
       '<h2 id="a">Part</h2><p>See the <a href="https://x.test/p">policy</a>, named <code>saved-music-app</code>.</p>' +
-      "<ul>\n<li>One</li>\n<li>Two</li></ul><h3>Sub</h3><p>End.</p></main><footer><a href=\"/\">Home</a></footer>";
+      '<ul>\n<li>One</li>\n<li>Two</li></ul><h3>Sub</h3><p>End.</p></main><footer><a href="/">Home</a></footer>';
     expect(docMarkdown(markup)).toBe(
       "# Title\n\nLast & first\n\n## Part\n\nSee the [policy](https://x.test/p), named `saved-music-app`.\n\n- One\n- Two\n\n### Sub\n\nEnd.",
     );
@@ -45,9 +47,19 @@ describe("landingMarkdown", () => {
     const url = new URL("https://boppin.test/");
     const pasted = "never gonna";
     const error = "Song search needs JavaScript. Paste a Spotify song link.";
-    const markdown = landingMarkdown(landingContext(new Request(url), url, SOURCE_MUSIC_APPS, { shows: "paste-failed", pasted, error, englishError: error }), error);
+    const markdown = landingMarkdown(
+      landingContext(new Request(url), url, SOURCE_MUSIC_APPS, {
+        shows: "paste-failed",
+        pasted,
+        error,
+        englishError: error,
+      }),
+      error,
+    );
     expect(markdown).toContain(error);
-    expect(markdown).toContain("Post the form field `url` (`application/x-www-form-urlencoded`) to https://boppin.test/api/v1/paste: a song link from");
+    expect(markdown).toContain(
+      "Post the form field `url` (`application/x-www-form-urlencoded`) to https://boppin.test/api/v1/paste: a song link from",
+    );
     expect(markdown).toContain("- A song's name is refused: finding a song by name takes the landing page's script.");
     expect(markdown).not.toContain("list of songs");
   });

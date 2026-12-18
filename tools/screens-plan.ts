@@ -34,8 +34,7 @@ export type App = "ios" | "android";
 
 export type Plan =
   /** `run` took the pictures, of `commit`. */
-  | { path: "reuse"; run: number; commit: string; why: string }
-  | { path: "full"; why: string };
+  { path: "reuse"; run: number; commit: string; why: string } | { path: "full"; why: string };
 
 // The workflows' jobs that take no pictures: every other job of a run is one of its passes.
 const NOT_A_PASS = ["affected", "plan", "compare"];
@@ -56,12 +55,16 @@ export function planScreens(app: App, head: string, references: string, look: Lo
   try {
     const others = look.changed(references, head).filter((file) => file !== referencesFile);
     if (others.length > 0) {
-      return full(`this commit differs from ${references}, the references' commit, in more than ${referencesFile}: ${listed(others)}`);
+      return full(
+        `this commit differs from ${references}, the references' commit, in more than ${referencesFile}: ${listed(others)}`,
+      );
     }
     // The way out when a run's pictures differ from the references recorded from another run of that commit.
     const differed = look.runsOn(head).find(comparedAnotherRunsAndFailed);
     if (differed !== undefined) {
-      return full(`run ${differed.id} compared this commit with another run's pictures and failed, so this one takes its own`);
+      return full(
+        `run ${differed.id} compared this commit with another run's pictures and failed, so this one takes its own`,
+      );
     }
     const whyNot: string[] = [];
     for (const run of look.runsOn(references)) {
@@ -93,8 +96,11 @@ function whyNotReused(run: Run, app: App): string | undefined {
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));
   if (passes.length === 0) return `run ${run.id} has no pass`;
   const failed = passes.find((job) => job.conclusion !== "success");
-  if (failed !== undefined) return `run ${run.id}'s ${failed.name} ${failed.conclusion === null ? "hasn't ended" : `ended in ${failed.conclusion}`}`;
-  const missing = passes.find((job) => !run.artifacts.some((artifact) => artifact.name === picturesOf(job.name) && !artifact.expired));
+  if (failed !== undefined)
+    return `run ${run.id}'s ${failed.name} ${failed.conclusion === null ? "hasn't ended" : `ended in ${failed.conclusion}`}`;
+  const missing = passes.find(
+    (job) => !run.artifacts.some((artifact) => artifact.name === picturesOf(job.name) && !artifact.expired),
+  );
   if (missing !== undefined) return `run ${run.id}'s ${picturesOf(missing.name)} has expired or was never saved`;
   return undefined;
 }
@@ -103,7 +109,11 @@ function whyNotReused(run: Run, app: App): string | undefined {
 function comparedAnotherRunsAndFailed(run: Run): boolean {
   const passes = run.jobs.filter((job) => !NOT_A_PASS.includes(job.name));
   const compare = run.jobs.find((job) => job.name === "compare");
-  return compare?.conclusion === "failure" && compare.failedSteps.includes(COMPARISON_STEP) && passes.every((job) => job.conclusion === "skipped");
+  return (
+    compare?.conclusion === "failure" &&
+    compare.failedSteps.includes(COMPARISON_STEP) &&
+    passes.every((job) => job.conclusion === "skipped")
+  );
 }
 
 function listed(files: string[]): string {

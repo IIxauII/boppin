@@ -75,10 +75,19 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
       const words = pasteBox.songsAskedFor(text);
       if (words === null) return rules.closed(text);
       const at = Object.assign({}, suggestions, { box: text });
-      if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone")) return Object.assign(at, { open: true, asking: null, pausing: false });
+      if (words === suggestions.rowsFor && (suggestions.holds === "songs" || suggestions.holds === "songSearchNone"))
+        return Object.assign(at, { open: true, asking: null, pausing: false });
       if (words === suggestions.asking) return at;
-      const kept = suggestions.holds === "songs" || suggestions.holds === "songSearchLimit" || suggestions.holds === "songSearchDown";
-      return Object.assign(at, { holds: kept ? suggestions.holds : "nothing", rowsFor: kept ? suggestions.rowsFor : null, asking: words, pausing: true });
+      const kept =
+        suggestions.holds === "songs" ||
+        suggestions.holds === "songSearchLimit" ||
+        suggestions.holds === "songSearchDown";
+      return Object.assign(at, {
+        holds: kept ? suggestions.holds : "nothing",
+        rowsFor: kept ? suggestions.rowsFor : null,
+        asking: words,
+        pausing: true,
+      });
     },
     paused(suggestions) {
       if (!suggestions.pausing || suggestions.asking === null) return { suggestions, ask: null, picks: false };
@@ -89,8 +98,13 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
       if (suggestions.asking !== words || suggestions.pausing) return suggestions;
       const at = Object.assign({}, suggestions, { asking: null, open: true });
       if (answer === "no answer") return Object.assign(at, { holds: "nothing", rowsFor: null, open: suggestions.open });
-      if (answer === "limit" || answer === "down") return Object.assign(at, { holds: answer === "limit" ? "songSearchLimit" : "songSearchDown", rowsFor: null });
-      if (answer === "paste") return Object.assign(at, { holds: pasteBox.onArrival(words, "typed") === "isrc row" ? "isrc row" : "link row", rowsFor: words });
+      if (answer === "limit" || answer === "down")
+        return Object.assign(at, { holds: answer === "limit" ? "songSearchLimit" : "songSearchDown", rowsFor: null });
+      if (answer === "paste")
+        return Object.assign(at, {
+          holds: pasteBox.onArrival(words, "typed") === "isrc row" ? "isrc row" : "link row",
+          rowsFor: words,
+        });
       return Object.assign(at, { holds: answer === "songs" ? "songs" : "songSearchNone", rowsFor: words });
     },
     // A bop is only made from a row the person has seen, so Enter picks the highlighted row only while the
@@ -102,18 +116,28 @@ export function suggestionRules(pasteBox: PasteBoxRules): SuggestionRules {
       const trimmed = text.trim();
       const words = pasteBox.songsAskedFor(text);
       const key = pasteBox.isLink(trimmed) ? trimmed : words;
-      const rows = suggestions.holds === "songs" || suggestions.holds === "link row" || suggestions.holds === "isrc row";
+      const rows =
+        suggestions.holds === "songs" || suggestions.holds === "link row" || suggestions.holds === "isrc row";
       if (rows && key !== null && key === suggestions.rowsFor) {
-        return suggestions.open ? { suggestions, ask: null, picks: true } : { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
+        return suggestions.open
+          ? { suggestions, ask: null, picks: true }
+          : { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
       }
       const arrival = pasteBox.onArrival(text, "typed");
       const shown = { box: text, open: true, asking: null, pausing: false };
-      if (arrival === "link row" || arrival === "isrc row") return { suggestions: Object.assign(shown, { holds: arrival, rowsFor: trimmed }), ask: null, picks: false };
+      if (arrival === "link row" || arrival === "isrc row")
+        return { suggestions: Object.assign(shown, { holds: arrival, rowsFor: trimmed }), ask: null, picks: false };
       const note: Holds = trimmed === "" ? "songSearchEmpty" : "songSearchShort";
-      if (words === null) return { suggestions: Object.assign(shown, { holds: note, rowsFor: null }), ask: null, picks: false };
-      if (suggestions.holds === "songSearchNone" && suggestions.rowsFor === words) return { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
+      if (words === null)
+        return { suggestions: Object.assign(shown, { holds: note, rowsFor: null }), ask: null, picks: false };
+      if (suggestions.holds === "songSearchNone" && suggestions.rowsFor === words)
+        return { suggestions: Object.assign({}, suggestions, { open: true }), ask: null, picks: false };
       const asked = suggestions.asking === words && !suggestions.pausing;
-      return { suggestions: Object.assign(shown, { holds: "songSearchFinding", rowsFor: null, asking: words }), ask: asked ? null : words, picks: false };
+      return {
+        suggestions: Object.assign(shown, { holds: "songSearchFinding", rowsFor: null, asking: words }),
+        ask: asked ? null : words,
+        picks: false,
+      };
     },
     escape(suggestions) {
       return Object.assign({}, suggestions, { open: false });

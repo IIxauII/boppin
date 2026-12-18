@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { type StandIn, startStandIn } from "../stand-in/stand-in.ts";
 
 const SAVED = [fileURLToPath(new URL("../../libs/catalog/answers/saved", import.meta.url))];
-const saved = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/catalog/answers/saved/${path}`, import.meta.url), "utf8"));
+const saved = (path: string) =>
+  JSON.parse(readFileSync(new URL(`../../libs/catalog/answers/saved/${path}`, import.meta.url), "utf8"));
 
 let standIn: StandIn | undefined;
 afterEach(async () => {
@@ -33,8 +34,10 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
   it("answers a request several saved answers share with the one a pasted stand-in.test link names, and the first by path otherwise", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`, `${libs}paste/answers/saved`] });
-    const paste = (text: string) => fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
-    const answer = (lib: string, path: string) => JSON.parse(readFileSync(new URL(`../../libs/${lib}/answers/saved/v1/bops/${path}`, import.meta.url), "utf8"));
+    const paste = (text: string) =>
+      fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (lib: string, path: string) =>
+      JSON.parse(readFileSync(new URL(`../../libs/${lib}/answers/saved/v1/bops/${path}`, import.meta.url), "utf8"));
 
     const refused = await paste("https://stand-in.test/paste/v1/bops/music-app-not-answering");
     expect(refused.status).toBe(502);
@@ -51,19 +54,29 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
   it("answers words typed for Suggestions with the answer a bare stand-in.test/<name> names, which the boppin app sends as words", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}paste/answers/saved`] });
-    const suggest = (text: string) => fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
-    const answer = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"));
+    const suggest = (text: string) =>
+      fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (path: string) =>
+      JSON.parse(
+        readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"),
+      );
 
     expect(await (await suggest("stand-in.test/paste/v1/suggestions/words")).json()).toEqual(answer("words.json").body);
-    expect(await (await suggest("  stand-in.test/paste/v1/suggestions/none-found  ")).json()).toEqual(answer("none-found.json").body);
+    expect(await (await suggest("  stand-in.test/paste/v1/suggestions/none-found  ")).json()).toEqual(
+      answer("none-found.json").body,
+    );
     expect(await (await suggest("blinding lights")).json()).toEqual(answer("isrc.json").body);
   });
 
   it("answers words with the answer named for them, so a UI test's Paste box shows the words a person types", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
     standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`, `${libs}paste/answers/saved`] });
-    const suggest = (text: string) => fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
-    const answer = (path: string) => JSON.parse(readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"));
+    const suggest = (text: string) =>
+      fetch(`${standIn!.url}/api/v1/suggestions`, { method: "POST", body: JSON.stringify({ text }) });
+    const answer = (path: string) =>
+      JSON.parse(
+        readFileSync(new URL(`../../libs/paste/answers/saved/v1/suggestions/${path}`, import.meta.url), "utf8"),
+      );
 
     expect(await (await suggest("vangelis blade")).json()).toEqual(answer("vangelis-blade.json").body);
     expect(await (await suggest(" Vangelis  Blade ")).json()).toEqual(answer("vangelis-blade.json").body);
@@ -72,15 +85,24 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
 
   it("answers with a hand-written answer only when a pasted stand-in.test link names it, its byHand note left out as the Worker would", async () => {
     const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
-    standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [`${libs}bop/answers/by-hand`, `${libs}paste/answers/by-hand`] });
-    const paste = (text: string) => fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
-    const byHand = JSON.parse(readFileSync(new URL("../../libs/bop/answers/by-hand/v1/bops/unknown-music-app.json", import.meta.url), "utf8"));
+    standIn = await startStandIn({
+      answers: [`${libs}bop/answers/saved`],
+      namedOnly: [`${libs}bop/answers/by-hand`, `${libs}paste/answers/by-hand`],
+    });
+    const paste = (text: string) =>
+      fetch(`${standIn!.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text }) });
+    const byHand = JSON.parse(
+      readFileSync(new URL("../../libs/bop/answers/by-hand/v1/bops/unknown-music-app.json", import.meta.url), "utf8"),
+    );
 
     const made = await paste("https://stand-in.test/bop/v1/bops/unknown-music-app");
     expect(made.status).toBe(200);
     expect(await made.json()).toEqual(byHand.body);
 
-    for (const unnamed of [await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), await paste("unknown music app")]) {
+    for (const unnamed of [
+      await paste("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"),
+      await paste("unknown music app"),
+    ]) {
       const { bop } = (await unnamed.json()) as { bop: { musicApps: { id: string }[] } };
       expect(bop.musicApps.map((link) => link.id)).not.toContain("napster");
     }
@@ -91,10 +113,22 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     try {
       const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops");
       mkdirSync(libFolder, { recursive: true });
-      writeFileSync(join(libFolder, "slow.json"), JSON.stringify({ byHand: "slow", request: "POST /api/v1/bops", status: 200, holdSeconds: 0.4, body: { held: true } }));
+      writeFileSync(
+        join(libFolder, "slow.json"),
+        JSON.stringify({
+          byHand: "slow",
+          request: "POST /api/v1/bops",
+          status: 200,
+          holdSeconds: 0.4,
+          body: { held: true },
+        }),
+      );
       standIn = await startStandIn({ answers: [], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
       const started = performance.now();
-      const response = await fetch(`${standIn.url}/api/v1/bops`, { method: "POST", body: JSON.stringify({ text: "https://stand-in.test/bop/v1/bops/slow" }) });
+      const response = await fetch(`${standIn.url}/api/v1/bops`, {
+        method: "POST",
+        body: JSON.stringify({ text: "https://stand-in.test/bop/v1/bops/slow" }),
+      });
       expect(await response.json()).toEqual({ held: true });
       expect(performance.now() - started).toBeGreaterThanOrEqual(400);
     } finally {
@@ -108,10 +142,21 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
       const libs = fileURLToPath(new URL("../../libs/", import.meta.url));
       const libFolder = join(folder, "bop", "answers", "by-hand", "v1", "bops", "read");
       mkdirSync(libFolder, { recursive: true });
-      writeFileSync(join(libFolder, "own.json"), JSON.stringify({ byHand: "own", request: "GET /api/v1/bops/OwnAddrs", status: 200, body: { own: true } }));
-      writeFileSync(join(libFolder, "known.json"), JSON.stringify({ byHand: "known", request: "GET /api/v1/bops/Ab3dE9xZ", status: 200, body: { byHand: true } }));
-      standIn = await startStandIn({ answers: [`${libs}bop/answers/saved`], namedOnly: [join(folder, "bop", "answers", "by-hand")] });
-      const saved = JSON.parse(readFileSync(new URL("../../libs/bop/answers/saved/v1/bops/read/known-bop.json", import.meta.url), "utf8"));
+      writeFileSync(
+        join(libFolder, "own.json"),
+        JSON.stringify({ byHand: "own", request: "GET /api/v1/bops/OwnAddrs", status: 200, body: { own: true } }),
+      );
+      writeFileSync(
+        join(libFolder, "known.json"),
+        JSON.stringify({ byHand: "known", request: "GET /api/v1/bops/Ab3dE9xZ", status: 200, body: { byHand: true } }),
+      );
+      standIn = await startStandIn({
+        answers: [`${libs}bop/answers/saved`],
+        namedOnly: [join(folder, "bop", "answers", "by-hand")],
+      });
+      const saved = JSON.parse(
+        readFileSync(new URL("../../libs/bop/answers/saved/v1/bops/read/known-bop.json", import.meta.url), "utf8"),
+      );
 
       const own = await fetch(`${standIn.url}/api/v1/bops/OwnAddrs`);
       expect(own.status).toBe(200);
@@ -163,7 +208,9 @@ describe("the stand-in server the boppin apps' UI tests talk to", () => {
     const { port } = new URL(standIn.url);
     await new Promise<void>((resolve, reject) => {
       const socket = connect(Number(port), "127.0.0.1", () => {
-        socket.write("POST /api/v1/bops HTTP/1.1\r\nHost: stand-in\r\nContent-Length: 100\r\n\r\n{\"text\":", () => socket.destroy());
+        socket.write('POST /api/v1/bops HTTP/1.1\r\nHost: stand-in\r\nContent-Length: 100\r\n\r\n{"text":', () =>
+          socket.destroy(),
+        );
       });
       socket.on("close", () => resolve());
       socket.on("error", reject);

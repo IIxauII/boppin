@@ -1,4 +1,22 @@
-import { arrivalUrl, asksForJson, changeDecision, inAskedFormat, landingRoute, messagePage, PASTE_ENDPOINT, pasteFailedPage, privacyPage, readerLanguage, redirect, settingsPage, SUGGESTION_ROWS_ENDPOINT, suggestAnswer, supportPage, type Message, type PasteAnswer } from "@boppin/website";
+import {
+  arrivalUrl,
+  asksForJson,
+  changeDecision,
+  inAskedFormat,
+  landingRoute,
+  messagePage,
+  PASTE_ENDPOINT,
+  pasteFailedPage,
+  privacyPage,
+  readerLanguage,
+  redirect,
+  settingsPage,
+  SUGGESTION_ROWS_ENDPOINT,
+  suggestAnswer,
+  supportPage,
+  type Message,
+  type PasteAnswer,
+} from "@boppin/website";
 import { LONGEST_PASTE, Refusal, refused, songSearchWords } from "@boppin/paste";
 import { BOP_PAGE_ENDPOINT_NAMES, BOP_PAGE_FOLDER } from "@boppin/bop";
 import { TEXTS, type Language } from "@boppin/texts/worker";
@@ -19,7 +37,11 @@ export interface RouterOptions {
    * Production runs the steps of `Looks` through the STEPS binding; tests run them in-process.
    * `sourceMusicApps` are the switched-on ones `Looks` takes pastes from: the pages name them.
    */
-  looksFor(env: Env): { looks: Looks; store: Pick<BopStore, "find" | "open" | "connect">; sourceMusicApps: readonly SourceMusicApp[] };
+  looksFor(env: Env): {
+    looks: Looks;
+    store: Pick<BopStore, "find" | "open" | "connect">;
+    sourceMusicApps: readonly SourceMusicApp[];
+  };
   /** Per request: the visitor's limit is counted from the request. */
   suggestFor(env: Env, request: Request): SongSuggest;
   /** `ENDED_VERSIONS` unless a test ends one for itself. */
@@ -40,7 +62,10 @@ const BOP_PAGE_ENDPOINTS = new RegExp(`^/api/v1/bop-pages/([^/]+)/(${ENDPOINT_NA
 // A trailing slash is served too, though no claim takes it: the browser shows that bop page.
 const BOP_PAGE_ROUTE = new RegExp(`^/${BOP_PAGE_FOLDER}/([^/]+)(?:/(${ENDPOINT_NAMES}))?/?$`);
 
-const PAGE_MISSING: Message = (language) => ({ title: TEXTS[language].pageMissingTitle, text: TEXTS[language].pageMissingText });
+const PAGE_MISSING: Message = (language) => ({
+  title: TEXTS[language].pageMissingTitle,
+  text: TEXTS[language].pageMissingText,
+});
 const FAILED: Message = (language) => ({ title: TEXTS[language].failedTitle, text: TEXTS[language].failedText });
 
 /** Kept by no shared cache, as the 303 it stands in for. */
@@ -71,9 +96,10 @@ async function readField(request: Request, name: string): Promise<string | typeo
   return text === null ? TOO_LONG : (new URLSearchParams(text).get(name) ?? "");
 }
 
-
 /** One instance lives for the life of the isolate, so it keeps no request state. */
-export function createRouter(options: RouterOptions): { fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> } {
+export function createRouter(options: RouterOptions): {
+  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response>;
+} {
   async function handlePaste(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
     const field = await readField(request, "url");
     if (field === null) return plain('Post the paste box\'s form: a field named "url".', 400);
@@ -84,10 +110,17 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
     const { sourceMusicApps } = parts;
     // The page's script asks for JSON, so that it opens the bop page once, by a plain navigation.
     const json = asksForJson(request.headers.get("Accept"));
-    const result = field === TOO_LONG ? refused("pasteTooLong") : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
+    const result =
+      field === TOO_LONG
+        ? refused("pasteTooLong")
+        : await pasteAndOpen(parts, ctx).paste(pasted, url.hostname, songSearchNeedsScript());
     if (result instanceof Refusal) {
       const message = (language: Language) => refusalText(result, language, sourceMusicApps);
-      if (json) return pasteAnswer({ error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: result.tryAgain }, result.status);
+      if (json)
+        return pasteAnswer(
+          { error: message(readerLanguage(request.headers.get("Accept-Language"))), canRetry: result.tryAgain },
+          result.status,
+        );
       return pasteFailedPage(request, url, { pasted, message, status: result.status, sourceMusicApps });
     }
 
@@ -110,11 +143,18 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
       // One address for everything: www.boppin.de/… goes to boppin.de/… (308 keeps the method).
       if (url.hostname.startsWith("www.")) {
         url.hostname = url.hostname.slice(4);
-        return new Response(null, { status: 308, headers: { Location: url.toString(), "Cache-Control": "public, max-age=86400" } });
+        return new Response(null, {
+          status: 308,
+          headers: { Location: url.toString(), "Cache-Control": "public, max-age=86400" },
+        });
       }
       const { pathname } = url;
       const read = request.method === "GET" || request.method === "HEAD";
-      const forBoppinApp = pathname.startsWith("/api/") && !PASTE_ADDRESSES.has(pathname) && !SUGGESTION_ROWS_ADDRESSES.has(pathname) && !BOP_PAGE_ENDPOINTS.test(pathname);
+      const forBoppinApp =
+        pathname.startsWith("/api/") &&
+        !PASTE_ADDRESSES.has(pathname) &&
+        !SUGGESTION_ROWS_ADDRESSES.has(pathname) &&
+        !BOP_PAGE_ENDPOINTS.test(pathname);
       try {
         if (PASTE_ADDRESSES.has(pathname)) {
           if (request.method !== "POST") return plain("Method not allowed", 405, { Allow: "POST" });
@@ -146,7 +186,8 @@ export function createRouter(options: RouterOptions): { fetch(request: Request, 
         const bopRoute = BOP_PAGE_ROUTE.exec(pathname) ?? BOP_PAGE_ENDPOINTS.exec(pathname);
         if (bopRoute !== null) {
           const id = bopRoute[1] as string;
-          if (bopRoute[2] === "live") return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
+          if (bopRoute[2] === "live")
+            return await liveRoute(request, id, (bopId, upgrade) => store.connect(bopId, upgrade, "website"));
           if (bopRoute[2] === "links") return await linksRoute(id, find);
           const opened = await pasteAndOpen(parts, ctx).open(request, id);
           return bopPageRoute(request, url, opened instanceof Refusal ? null : opened);

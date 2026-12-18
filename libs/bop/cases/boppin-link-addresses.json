@@ -2,27 +2,103 @@
   "rule": "A boppin link address is claimed, and opens in the boppin app, which may Auto-open it, when it is https on boppin.de, in any case, with the path /s/ and eight characters of any kind: the app asks the Worker about them as they come. Where its query holds music-app, made or show with a value, even beside an empty one of the same name, it is opened without Auto-open: the claims leave it to the browser where they can, and the boppin app opens it with no Auto-open where they can't, as on Android 14 and older, which claim every query, and in Apple's claim for an item repeated with an empty value. Such an item with an empty value or none means nothing, as Apple's claim can't leave it out. Every other address is left to the browser: another path, /live or /links after the share ID, a trailing slash, www.boppin.de, http. On boppin.de a claimed bop page may Auto-open, and one opened without Auto-open never does; the Worker serves Apple's claim, which decides by path and query alone. `builds` names the builds that follow a case.",
   "cases": [
     { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?utm_source=chat", "is": "claimed" },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?utm_source=chat",
+      "is": "claimed"
+    },
     { "builds": ["website", "ios", "android"], "address": "https://BOPPIN.DE/s/Ab3dE9xZ", "is": "claimed" },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3d-9_Z", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?made=", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?made", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?show=", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?music-app=", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?saved=spotify", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?stopped=deezer", "is": "claimed" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?music-app=spotify", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?music-app=napster", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?made=1", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?show=1", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?show=1&saved=spotify", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?utm_source=chat&made=1", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?music%2Dapp=spotify", "is": "opened without Auto-open" },
-    { "builds": ["worker", "website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?%6Dade=1", "is": "opened without Auto-open" },
-    { "builds": ["website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?made=&made=1", "is": "opened without Auto-open" },
-    { "builds": ["website", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ?show=1&show=", "is": "opened without Auto-open" },
-    { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ/live", "is": "left to the browser" },
-    { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ/links", "is": "left to the browser" },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?made=",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?made",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?show=",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?music-app=",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?saved=spotify",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?stopped=deezer",
+      "is": "claimed"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?music-app=spotify",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?music-app=napster",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?made=1",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?show=1",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?show=1&saved=spotify",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?utm_source=chat&made=1",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?music%2Dapp=spotify",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?%6Dade=1",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?made=&made=1",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["website", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ?show=1&show=",
+      "is": "opened without Auto-open"
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ/live",
+      "is": "left to the browser"
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "address": "https://boppin.de/s/Ab3dE9xZ/links",
+      "is": "left to the browser"
+    },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ/", "is": "left to the browser" },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9x", "is": "left to the browser" },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/s/Ab3dE9xZ1", "is": "left to the browser" },
@@ -31,8 +107,16 @@
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/?r=Ab3dE9xZ", "is": "left to the browser" },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/privacy", "is": "left to the browser" },
     { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/settings", "is": "left to the browser" },
-    { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/change?music-app=spotify", "is": "left to the browser" },
-    { "builds": ["worker", "ios", "android"], "address": "https://boppin.de/change?id=Ab3dE9xZ", "is": "left to the browser" },
+    {
+      "builds": ["worker", "ios", "android"],
+      "address": "https://boppin.de/change?music-app=spotify",
+      "is": "left to the browser"
+    },
+    {
+      "builds": ["worker", "ios", "android"],
+      "address": "https://boppin.de/change?id=Ab3dE9xZ",
+      "is": "left to the browser"
+    },
     { "builds": ["ios", "android"], "address": "https://www.boppin.de/s/Ab3dE9xZ", "is": "left to the browser" },
     { "builds": ["ios", "android"], "address": "http://boppin.de/s/Ab3dE9xZ", "is": "left to the browser" },
     { "builds": ["ios", "android"], "address": "https://example.com/s/Ab3dE9xZ", "is": "left to the browser" }

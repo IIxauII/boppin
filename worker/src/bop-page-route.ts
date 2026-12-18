@@ -23,8 +23,17 @@ export function liveRoute(request: Request, id: string, connect: ConnectBop): Pr
 /** The bop's real links, for a bop page coming back from the background while it listened. */
 export async function linksRoute(id: string, find: FindBop): Promise<Response> {
   const bop = SHARE_ID_PATTERN.test(id) ? await find(id) : null;
-  if (bop === null) return Response.json({ links: [] } satisfies LinksAnswer, { status: 404, headers: { "Cache-Control": "no-store" } });
-  return Response.json({ links: liveLinks(bop.links) } satisfies LinksAnswer, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  if (bop === null)
+    return Response.json({ links: [] } satisfies LinksAnswer, {
+      status: 404,
+      headers: { "Cache-Control": "no-store" },
+    });
+  return Response.json({ links: liveLinks(bop.links) } satisfies LinksAnswer, {
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+  });
 }
 
-const BOP_MISSING: Message = (language) => ({ title: TEXTS[language].bopMissingTitle, text: TEXTS[language].bopMissingText });
+const BOP_MISSING: Message = (language) => ({
+  title: TEXTS[language].bopMissingTitle,
+  text: TEXTS[language].bopMissingText,
+});

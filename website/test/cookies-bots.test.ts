@@ -25,14 +25,26 @@ describe("the Saved music app cookie", () => {
 
 describe("isPreviewBot", () => {
   it("recognises every preview fetcher boppin promises to handle", () => {
-    for (const name of ["facebookexternalhit", "Facebot", "Twitterbot", "WhatsApp", "TelegramBot", "Slackbot", "Discordbot", "LinkedInBot", "Applebot", "SkypeUriPreview"]) {
+    for (const name of [
+      "facebookexternalhit",
+      "Facebot",
+      "Twitterbot",
+      "WhatsApp",
+      "TelegramBot",
+      "Slackbot",
+      "Discordbot",
+      "LinkedInBot",
+      "Applebot",
+      "SkypeUriPreview",
+    ]) {
       expect(isPreviewBot(`Mozilla/5.0 (compatible; ${name}/1.0)`)).toBe(true);
       expect(isPreviewBot(`${name.toLowerCase()}/2.1`)).toBe(true);
     }
   });
 
   it("doesn't mistake a music app's in-app browser for its preview fetcher", () => {
-    const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+    const iphone =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
     expect(isPreviewBot(`${iphone} Snapchat/13.1.0.40 (like Safari/8615.1.26, panda)`)).toBe(false);
     expect(isPreviewBot(`${iphone} [Pinterest/iOS]`)).toBe(false);
     expect(isPreviewBot(`${iphone} Instagram 350.0.0 Signal Viber`)).toBe(false);
@@ -41,8 +53,16 @@ describe("isPreviewBot", () => {
   });
 
   it("treats ordinary browsers and missing user agents as people", () => {
-    expect(isPreviewBot("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe(false);
-    expect(isPreviewBot("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36")).toBe(false);
+    expect(
+      isPreviewBot(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+      ),
+    ).toBe(false);
+    expect(
+      isPreviewBot(
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+      ),
+    ).toBe(false);
     expect(isPreviewBot(null)).toBe(false);
   });
 });

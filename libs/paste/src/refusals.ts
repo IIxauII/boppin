@@ -82,6 +82,9 @@ export class Refusal extends Error {
 }
 
 /** `refused("isrcNotFound", { isrc })`; a code whose text needs no values takes none. */
-export function refused<Code extends RefusalCode>(code: Code, ...values: keyof RefusalValues<Code> extends never ? [] : [RefusalValues<Code>]): Refusal {
+export function refused<Code extends RefusalCode>(
+  code: Code,
+  ...values: keyof RefusalValues<Code> extends never ? [] : [RefusalValues<Code>]
+): Refusal {
   return new Refusal({ code, values: values[0] ?? {} } as RefusalFacts);
 }

@@ -51,10 +51,15 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
   let held: Token | null = null;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
-  async function token(fetcher: Fetcher, secrets: SecretValues, options: { fetchNew: boolean; patient: boolean }): Promise<{ value: string; fetchedNow: boolean }> {
+  async function token(
+    fetcher: Fetcher,
+    secrets: SecretValues,
+    options: { fetchNew: boolean; patient: boolean },
+  ): Promise<{ value: string; fetchedNow: boolean }> {
     const clientId = secrets.TIDAL_CLIENT_ID ?? "";
     if (!options.fetchNew) {
-      if (held !== null && held.clientId === clientId && held.expiresAt > deps.now()) return { value: held.value, fetchedNow: false };
+      if (held !== null && held.clientId === clientId && held.expiresAt > deps.now())
+        return { value: held.value, fetchedNow: false };
       const mirrored = await readMirror(clientId);
       if (mirrored !== null) {
         held = mirrored;
@@ -62,18 +67,20 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
       }
     }
     const credentials = btoa(`${clientId}:${secrets.TIDAL_CLIENT_SECRET ?? ""}`);
-    const answered = await waitingOutOneRefusal(() =>
-      ask(fetcher, TOKEN_URL, {
-        label: "TIDAL token",
-        read: "json",
-        headers: { Authorization: `Basic ${credentials}` },
-        form: { grant_type: "client_credentials" },
-        refuses: [429],
-      }),
+    const answered = await waitingOutOneRefusal(
+      () =>
+        ask(fetcher, TOKEN_URL, {
+          label: "TIDAL token",
+          read: "json",
+          headers: { Authorization: `Basic ${credentials}` },
+          form: { grant_type: "client_credentials" },
+          refuses: [429],
+        }),
       options.patient,
     );
     const body = answered as { access_token?: unknown; expires_in?: unknown };
-    if (typeof body.access_token !== "string" || typeof body.expires_in !== "number") throw new Error("TIDAL token answer has no token");
+    if (typeof body.access_token !== "string" || typeof body.expires_in !== "number")
+      throw new Error("TIDAL token answer has no token");
     held = { clientId, value: body.access_token, expiresAt: deps.now() + body.expires_in * 1000 - TOKEN_MARGIN_MS };
     await writeMirror(held);
     return { value: held.value, fetchedNow: true };
@@ -90,7 +97,8 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
       const answer = await send();
       if (answer.kind === "answered") return answer.body;
       if (answer.kind !== "refused") throw answer.error;
-      if (!patient || tries === 2 || answer.retryAfterSeconds > MAX_WAIT_SECONDS) throw new ThrottledError("TIDAL", answer.status, answer.retryAfterSeconds);
+      if (!patient || tries === 2 || answer.retryAfterSeconds > MAX_WAIT_SECONDS)
+        throw new ThrottledError("TIDAL", answer.status, answer.retryAfterSeconds);
       await sleep(answer.retryAfterSeconds * 1000);
     }
   }
@@ -101,7 +109,9 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
       const cached = await deps.sharedCache()?.match(mirrorKey(clientId));
       if (cached === undefined) return null;
       const { value, expiresAt } = (await cached.json()) as Partial<Token>;
-      return typeof value === "string" && typeof expiresAt === "number" && expiresAt > deps.now() ? { clientId, value, expiresAt } : null;
+      return typeof value === "string" && typeof expiresAt === "number" && expiresAt > deps.now()
+        ? { clientId, value, expiresAt }
+        : null;
     } catch {
       return null;
     }
@@ -111,16 +121,30 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
     const maxAge = Math.floor((token.expiresAt - deps.now()) / 1000);
     try {
       const body = JSON.stringify({ value: token.value, expiresAt: token.expiresAt });
-      await deps.sharedCache()?.put(mirrorKey(token.clientId), new Response(body, { headers: { "Cache-Control": `max-age=${maxAge}` } }));
+      await deps
+        .sharedCache()
+        ?.put(mirrorKey(token.clientId), new Response(body, { headers: { "Cache-Control": `max-age=${maxAge}` } }));
     } catch {
       // See readMirror.
     }
   }
 
-  async function askWithToken(fetcher: Fetcher, secrets: SecretValues, url: string, label: string, { patient } = { patient: true }): Promise<unknown> {
+  async function askWithToken(
+    fetcher: Fetcher,
+    secrets: SecretValues,
+    url: string,
+    label: string,
+    { patient } = { patient: true },
+  ): Promise<unknown> {
     const send = (bearer: string) =>
       waitingOutOneRefusal(
-        () => ask(fetcher, url, { label, read: "json", headers: { Authorization: `Bearer ${bearer}`, Accept: "application/vnd.api+json" }, refuses: [429] }),
+        () =>
+          ask(fetcher, url, {
+            label,
+            read: "json",
+            headers: { Authorization: `Bearer ${bearer}`, Accept: "application/vnd.api+json" },
+            refuses: [429],
+          }),
         patient,
       );
     const current = await token(fetcher, secrets, { fetchNew: false, patient });
@@ -158,12 +182,16 @@ export function tidalAccess(deps: TidalAccessDeps): TidalAccess {
           body = await askWithToken(fetcher, secrets, url, "TIDAL track");
         } catch (error) {
           if (error instanceof AnsweredError && error.status === 404) throw noSongAt("tidal");
-          if (error instanceof ThrottledError || (error instanceof AnsweredError && error.status >= 500)) throw musicAppNotAnswering();
+          if (error instanceof ThrottledError || (error instanceof AnsweredError && error.status >= 500))
+            throw musicAppNotAnswering();
           throw error;
         }
         const meta = trackMeta(body, track.id);
         if (meta === null) throw new Error(`TIDAL's answer for track ${track.id} changed shape`);
-        return { meta, link: { musicApp: "tidal", trackId: track.id, url: tidalLinks.canonical(track.id), match: "source" } };
+        return {
+          meta,
+          link: { musicApp: "tidal", trackId: track.id, url: tidalLinks.canonical(track.id), match: "source" },
+        };
       },
     }),
   };
@@ -194,7 +222,12 @@ function mostPopular(body: unknown, isrc: string): MusicAppLink | null {
   let best: { link: MusicAppLink; popularity: number } | null = null;
   for (const track of data as TidalTrack[]) {
     const { attributes } = track;
-    if (typeof track.id !== "string" || typeof attributes?.isrc !== "string" || attributes.isrc.toUpperCase() !== isrc.toUpperCase()) continue;
+    if (
+      typeof track.id !== "string" ||
+      typeof attributes?.isrc !== "string" ||
+      attributes.isrc.toUpperCase() !== isrc.toUpperCase()
+    )
+      continue;
     const href = attributes.externalLinks?.find((link) => link.meta?.type === "TIDAL_SHARING")?.href;
     if (typeof href !== "string") continue;
     const link: MusicAppLink = { musicApp: "tidal", trackId: track.id, url: href, match: "isrc" };

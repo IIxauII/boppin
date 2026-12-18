@@ -34,7 +34,8 @@ beforeEach(() => {
 });
 
 const put = (folder: string, name: string, picture: Picture) => writeFileSync(join(folder, name), writePng(picture));
-const verdicts = (report: Awaited<ReturnType<typeof compareScreens>>) => report.screens.map((screen) => [screen.name, screen.verdict]);
+const verdicts = (report: Awaited<ReturnType<typeof compareScreens>>) =>
+  report.screens.map((screen) => [screen.name, screen.verdict]);
 
 describe("comparing a Screens run's screens with their references", () => {
   it("passes a screen that is the same as its reference", async () => {
@@ -51,7 +52,12 @@ describe("comparing a Screens run's screens with their references", () => {
     const report = await compareScreens({ references, screens, out });
     expect(report.passed).toBe(false);
     expect(report.screens).toEqual([
-      { name: "ios-launch-dark.png", verdict: "different", differingShare: 0.005, diff: join(out, "ios-launch-dark.diff.png") },
+      {
+        name: "ios-launch-dark.png",
+        verdict: "different",
+        differingShare: 0.005,
+        diff: join(out, "ios-launch-dark.diff.png"),
+      },
     ]);
     const diff = readPng(readFileSync(join(out, "ios-launch-dark.diff.png")));
     expect([...diff.rgba.subarray(0, 4)]).toEqual([255, 0, 255, 255]);
@@ -64,7 +70,10 @@ describe("comparing a Screens run's screens with their references", () => {
     put(references, "a-few-levels.png", plain([200, 200, 200]));
     put(screens, "a-few-levels.png", plain([203, 197, 202]));
     const report = await compareScreens({ references, screens, out });
-    expect(verdicts(report)).toEqual([["a-few-levels.png", "same"], ["one-pixel.png", "same"]]);
+    expect(verdicts(report)).toEqual([
+      ["a-few-levels.png", "same"],
+      ["one-pixel.png", "same"],
+    ]);
     expect(report.passed).toBe(true);
   });
 
@@ -81,7 +90,10 @@ describe("comparing a Screens run's screens with their references", () => {
     put(screens, "ios-settings-light.png", plain([255, 255, 255]));
     const report = await compareScreens({ references, screens, out });
     expect(report.passed).toBe(false);
-    expect(verdicts(report)).toEqual([["ios-launch-light.png", "same"], ["ios-settings-light.png", "unreferenced"]]);
+    expect(verdicts(report)).toEqual([
+      ["ios-launch-light.png", "same"],
+      ["ios-settings-light.png", "unreferenced"],
+    ]);
   });
 
   it("fails a screen of another size than its reference, saying both sizes", async () => {
@@ -89,7 +101,9 @@ describe("comparing a Screens run's screens with their references", () => {
     put(screens, "ios-launch-light.png", { width: 50, height: 100, rgba: new Uint8Array(50 * 100 * 4).fill(255) });
     const report = await compareScreens({ references, screens, out });
     expect(report.passed).toBe(false);
-    expect(report.screens).toEqual([{ name: "ios-launch-light.png", verdict: "different", reason: "50 x 100, its reference 100 x 100" }]);
+    expect(report.screens).toEqual([
+      { name: "ios-launch-light.png", verdict: "different", reason: "50 x 100, its reference 100 x 100" },
+    ]);
   });
 });
 
@@ -116,6 +130,8 @@ describe("what a Screens run says about each screen", () => {
   });
 
   it("says it passed when every screen is the same", () => {
-    expect(reportLines({ passed: true, screens: [{ name: "a.png", verdict: "same" }] }).at(-1)).toBe("Passed: 1 screen, each the same as its reference.");
+    expect(reportLines({ passed: true, screens: [{ name: "a.png", verdict: "same" }] }).at(-1)).toBe(
+      "Passed: 1 screen, each the same as its reference.",
+    );
   });
 });

@@ -56,7 +56,31 @@ export function lookParts(env: Env, base: LookBase): LookParts {
     sourceMusicApps,
     store,
     secretsFor: (entry) => secretsFor(secrets, entry),
-    inProcessSteps: ({ fetcher, apple, tidal }) => inProcessSteps({ fetcher, log, apple, tidal, finders, isrcSources, sourceMusicApps, lines: env.LINES, env: secrets, store: store() }),
-    forRequest: (steps) => ({ looks: createLooks({ steps, store: store(), finders, isrcSources, sourceMusicApps, isrcWaitMs: base.isrcWaitMs, log }), store: store(), sourceMusicApps }),
+    inProcessSteps: ({ fetcher, apple, tidal }) =>
+      inProcessSteps({
+        fetcher,
+        log,
+        apple,
+        tidal,
+        finders,
+        isrcSources,
+        sourceMusicApps,
+        lines: env.LINES,
+        env: secrets,
+        store: store(),
+      }),
+    forRequest: (steps) => ({
+      looks: createLooks({
+        steps,
+        store: store(),
+        finders,
+        isrcSources,
+        sourceMusicApps,
+        isrcWaitMs: base.isrcWaitMs,
+        log,
+      }),
+      store: store(),
+      sourceMusicApps,
+    }),
   };
 }

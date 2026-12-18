@@ -1,10 +1,16 @@
 {
-  "sitePitch": { "builds": ["website"], "text": "Paste a song link or search for a song, get one short link that opens in every music app." },
+  "sitePitch": {
+    "builds": ["website"],
+    "text": "Paste a song link or search for a song, get one short link that opens in every music app."
+  },
   "homeLink": { "builds": ["website"], "text": "boppin, home" },
   "back": { "builds": ["website", "android"], "text": "Back" },
   "privacyLink": { "builds": ["website", "ios", "android"], "text": "Privacy and terms" },
   "convertSongLink": { "builds": ["website"], "text": "Convert a song link" },
-  "landingDescription": { "builds": ["website"], "text": "Paste a song link from {musicApps}, or search for a song, and get one short link that opens in every music app." },
+  "landingDescription": {
+    "builds": ["website"],
+    "text": "Paste a song link from {musicApps}, or search for a song, and get one short link that opens in every music app."
+  },
   "orList": { "builds": ["website"], "text": "{list} or {last}" },
   "boppinFor": { "builds": ["website"], "text": "boppin for {phone}" },
   "boppinAppLine": { "builds": ["website"], "text": "Share a song straight from your music app." },
@@ -15,7 +21,10 @@
   "pageMissingTitle": { "builds": ["worker"], "text": "404" },
   "pageMissingText": { "builds": ["worker"], "text": "That page doesn't exist." },
   "bopMissingTitle": { "builds": ["worker"], "text": "This link doesn't exist" },
-  "bopMissingText": { "builds": ["worker"], "text": "It may have been mistyped. You can make a new one in a few seconds." },
+  "bopMissingText": {
+    "builds": ["worker"],
+    "text": "It may have been mistyped. You can make a new one in a few seconds."
+  },
   "failedTitle": { "builds": ["worker", "ios"], "text": "Something went wrong" },
   "failedText": { "builds": ["worker"], "text": "That's on boppin, not on you. Try again in a moment." },
   "emptyPasteBox": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "Nothing to convert yet." },
@@ -23,19 +32,71 @@
   "notALink": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "That doesn't look like a link." },
   "songSearchNeedsScript": { "builds": ["worker"], "refusal": true, "text": "Song search needs JavaScript." },
   "unknownSite": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin doesn't know that site." },
-  "notASourceMusicApp": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "{musicApp} links can't be converted yet." },
-  "boppinLinkNotABop": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "That boppin link doesn't point to a song." },
-  "noSuchBop": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "That boppin link doesn't exist any more." },
-  "notASong": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin converts single songs for now, not albums, playlists or artists." },
-  "notASongLink": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "That {musicApp} link doesn't point to a song." },
-  "musicAppShortLinkNotASong": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "That short link doesn't lead to a song." },
-  "musicAppHasNoSong": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "{musicApp} doesn't have a song at that link." },
-  "isrcNotFound": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin couldn't find a song with the ISRC {isrc}." },
-  "songNotFound": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin couldn't find this song." },
-  "musicAppNotAnswering": { "builds": ["worker", "website", "ios", "android"], "refusal": true, "text": "A music service isn't answering right now. Try again in a minute." },
-  "lookFailed": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "A music service didn't answer. Try again in a minute." },
-  "noSuchEndpoint": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "boppin can't answer that. Updating boppin may help." },
-  "appTooOld": { "builds": ["worker", "ios", "android"], "refusal": true, "text": "This version of boppin no longer works. Update boppin to keep using it." },
+  "notASourceMusicApp": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "{musicApp} links can't be converted yet."
+  },
+  "boppinLinkNotABop": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "That boppin link doesn't point to a song."
+  },
+  "noSuchBop": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "That boppin link doesn't exist any more."
+  },
+  "notASong": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "boppin converts single songs for now, not albums, playlists or artists."
+  },
+  "notASongLink": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "That {musicApp} link doesn't point to a song."
+  },
+  "musicAppShortLinkNotASong": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "That short link doesn't lead to a song."
+  },
+  "musicAppHasNoSong": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "{musicApp} doesn't have a song at that link."
+  },
+  "isrcNotFound": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "boppin couldn't find a song with the ISRC {isrc}."
+  },
+  "songNotFound": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "boppin couldn't find this song."
+  },
+  "musicAppNotAnswering": {
+    "builds": ["worker", "website", "ios", "android"],
+    "refusal": true,
+    "text": "A music service isn't answering right now. Try again in a minute."
+  },
+  "lookFailed": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "A music service didn't answer. Try again in a minute."
+  },
+  "noSuchEndpoint": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "boppin can't answer that. Updating boppin may help."
+  },
+  "appTooOld": {
+    "builds": ["worker", "ios", "android"],
+    "refusal": true,
+    "text": "This version of boppin no longer works. Update boppin to keep using it."
+  },
   "tryAgain": { "builds": ["website", "ios", "android"], "text": "Try again" },
   "close": { "builds": ["ios", "android"], "text": "Close" },
   "takingAWhile": { "builds": ["website", "ios", "android"], "text": "A music app is taking a while." },
@@ -45,8 +106,14 @@
   "openingIn": { "builds": ["ios", "android"], "text": "Opening in {musicApp}" },
   "pasteInsteadSongLink": { "builds": ["worker", "ios", "android"], "text": "Paste a {musicApps} song link." },
   "pasteInsteadSongLinkAn": { "builds": ["worker", "ios", "android"], "text": "Paste an {musicApps} song link." },
-  "pasteInsteadSongLinkOrSong": { "builds": ["worker", "ios", "android"], "text": "Paste a {musicApps} song link, or search for a song." },
-  "pasteInsteadSongLinkOrSongAn": { "builds": ["worker", "ios", "android"], "text": "Paste an {musicApps} song link, or search for a song." },
+  "pasteInsteadSongLinkOrSong": {
+    "builds": ["worker", "ios", "android"],
+    "text": "Paste a {musicApps} song link, or search for a song."
+  },
+  "pasteInsteadSongLinkOrSongAn": {
+    "builds": ["worker", "ios", "android"],
+    "text": "Paste an {musicApps} song link, or search for a song."
+  },
   "musicAppsOr": { "builds": ["worker", "ios", "android"], "text": "{musicApps} or {musicApp}" },
   "pasteBoxLabel": { "builds": ["website"], "text": "Song link or name" },
   "pasteBoxPlaceholder": { "builds": ["website", "ios", "android"], "text": "Paste a link or search" },
@@ -55,11 +122,26 @@
   "pasteBoxClear": { "builds": ["website", "ios", "android"], "text": "Clear" },
   "songSearchListLabel": { "builds": ["website", "ios", "android"], "text": "Songs" },
   "songSearchFinding": { "builds": ["website", "ios", "android"], "text": "Finding songs" },
-  "songSearchNone": { "builds": ["website", "ios", "android"], "text": "No song found. Try other words, or paste a link." },
-  "songSearchShort": { "builds": ["website", "worker", "ios", "android"], "refusal": true, "text": "Keep typing: a song search needs {letters} letters." },
+  "songSearchNone": {
+    "builds": ["website", "ios", "android"],
+    "text": "No song found. Try other words, or paste a link."
+  },
+  "songSearchShort": {
+    "builds": ["website", "worker", "ios", "android"],
+    "refusal": true,
+    "text": "Keep typing: a song search needs {letters} letters."
+  },
   "songSearchEmpty": { "builds": ["website", "ios", "android"], "text": "Paste a song link, or search for a song." },
-  "songSearchLimit": { "builds": ["website", "worker", "ios", "android"], "refusal": true, "text": "Hold your horses. Try again in a minute, or paste a link." },
-  "songSearchDown": { "builds": ["website", "worker", "ios", "android"], "refusal": true, "text": "Song search isn't working right now. Try again in a minute, or paste a link." },
+  "songSearchLimit": {
+    "builds": ["website", "worker", "ios", "android"],
+    "refusal": true,
+    "text": "Hold your horses. Try again in a minute, or paste a link."
+  },
+  "songSearchDown": {
+    "builds": ["website", "worker", "ios", "android"],
+    "refusal": true,
+    "text": "Song search isn't working right now. Try again in a minute, or paste a link."
+  },
   "songSearchLinkRow": { "builds": ["website", "ios", "android"], "text": "Bop this link" },
   "songSearchIsrcRow": { "builds": ["website", "ios", "android"], "text": "Bop this ISRC" },
   "bopPageDescription": { "builds": ["website"], "text": "Listen on the music app you use." },
@@ -80,7 +162,10 @@
   "howToShareOpenInBoppin": { "builds": ["android"], "text": "To see the song in boppin first, tap {open}." },
   "howToShareLine": { "builds": ["ios"], "text": "Share a song, then tap boppin." },
   "howToShareMore": { "builds": ["ios"], "text": "Don't see boppin? Tap More." },
-  "howToSharePicture": { "builds": ["ios"], "text": "The share sheet, with boppin in the row of apps, and {shareLink} and {open} in the list of actions." },
+  "howToSharePicture": {
+    "builds": ["ios"],
+    "text": "The share sheet, with boppin in the row of apps, and {shareLink} and {open} in the list of actions."
+  },
   "next": { "builds": ["ios", "android"], "text": "Next" },
   "done": { "builds": ["ios", "android"], "text": "Done" },
   "whereLinksOpen": { "builds": ["ios", "android"], "text": "Where should boppin links open?" },
@@ -95,69 +180,150 @@
   "copyFailed": { "builds": ["website"], "text": "Couldn't copy" },
   "share": { "builds": ["website", "ios", "android"], "text": "Share" },
   "saveOfferLabel": { "builds": ["website"], "text": "Remember this app" },
-  "saveOffer": { "builds": ["website"], "text": "Go straight to {musicApp} next time? boppin links will skip this page." },
+  "saveOffer": {
+    "builds": ["website"],
+    "text": "Go straight to {musicApp} next time? boppin links will skip this page."
+  },
   "saveOfferYes": { "builds": ["website"], "text": "Yes, skip it" },
   "saveOfferNo": { "builds": ["website"], "text": "Not now" },
   "shareBopLink": { "builds": ["website"], "text": "Share a bop" },
   "stopAutoOpen": { "builds": ["website"], "text": "Stop auto-opening {musicApp}" },
-  "noticeSaved": { "builds": ["website"], "text": "Done. In this browser, boppin links now go straight to {musicApp}." },
+  "noticeSaved": {
+    "builds": ["website"],
+    "text": "Done. In this browser, boppin links now go straight to {musicApp}."
+  },
   "undo": { "builds": ["website"], "text": "Undo" },
   "noticeOpensHere": { "builds": ["website"], "text": "Links open in {musicApp} for you." },
   "noticeStopped": { "builds": ["website"], "text": "Links won't open in {musicApp} automatically any more." },
   "privacyTitle": { "builds": ["website"], "text": "Privacy policy and terms" },
-  "privacyDescription": { "builds": ["website"], "text": "What boppin knows about you, who else receives it, and the terms of using boppin." },
+  "privacyDescription": {
+    "builds": ["website"],
+    "text": "What boppin knows about you, who else receives it, and the terms of using boppin."
+  },
   "privacyUpdated": { "builds": ["website"], "text": "Last updated {date}" },
-  "privacyIntro": { "builds": ["website"], "text": "boppin turns a song link into one short link that opens in every music app. This page covers boppin.de and the boppin apps. boppin has no accounts, no ads and no trackers, and it never asks who you are. What it does read or keep is listed here. By using boppin you agree to this page." },
+  "privacyIntro": {
+    "builds": ["website"],
+    "text": "boppin turns a song link into one short link that opens in every music app. This page covers boppin.de and the boppin apps. boppin has no accounts, no ads and no trackers, and it never asks who you are. What it does read or keep is listed here. By using boppin you agree to this page."
+  },
   "privacyContactHeading": { "builds": ["website"], "text": "Contact" },
   "privacyContactWhat": { "builds": ["website"], "text": "Write to {email}. Bugs can also go to {tracker}." },
   "privacyTrackerLink": { "builds": ["website"], "text": "boppin's public issue list on GitHub" },
   "privacyKeptHeading": { "builds": ["website"], "text": "What boppin reads and keeps" },
-  "privacyKeptWhat": { "builds": ["website"], "text": "Each of these rests on boppin's legitimate interest in running the service you use and keeping it working (Art. 6(1)(f) GDPR)." },
+  "privacyKeptWhat": {
+    "builds": ["website"],
+    "text": "Each of these rests on boppin's legitimate interest in running the service you use and keeping it working (Art. 6(1)(f) GDPR)."
+  },
   "privacyLogsHeading": { "builds": ["website"], "text": "Request log" },
-  "privacyLogsWhat": { "builds": ["website"], "text": "Cloudflare, which hosts boppin, logs each request: the address asked for, the time, and details such as your IP address, your browser or the boppin app, and your approximate location. One request in ten also gets a trace of how long each step took, which can hold the words of a song search. boppin uses this only to find faults and stop abuse, for example by limiting how many song searches one IP address can make. The logs and traces are deleted after 7 days." },
+  "privacyLogsWhat": {
+    "builds": ["website"],
+    "text": "Cloudflare, which hosts boppin, logs each request: the address asked for, the time, and details such as your IP address, your browser or the boppin app, and your approximate location. One request in ten also gets a trace of how long each step took, which can hold the words of a song search. boppin uses this only to find faults and stop abuse, for example by limiting how many song searches one IP address can make. The logs and traces are deleted after 7 days."
+  },
   "privacyCountryHeading": { "builds": ["website"], "text": "Your country" },
-  "privacyCountryWhat": { "builds": ["website"], "text": "boppin reads the country Cloudflare gives for your connection, to put the music apps people use there first. boppin does not store it." },
+  "privacyCountryWhat": {
+    "builds": ["website"],
+    "text": "boppin reads the country Cloudflare gives for your connection, to put the music apps people use there first. boppin does not store it."
+  },
   "privacyCookieHeading": { "builds": ["website"], "text": "Your saved music app" },
-  "privacyCookieWhat": { "builds": ["website"], "text": "If you choose to open boppin links straight in one music app, boppin remembers that app on your device: in a browser as a cookie named {cookieName}, kept for one year, and in a boppin app as a setting. The boppin apps keep a few other settings there too, such as whether you've seen the first-open slides." },
-  "privacyCookieAsked": { "builds": ["website"], "text": "The first time you open a music app from a bop page while none is saved, boppin.de asks whether to go straight to it next time. So that it asks only once, the same cookie then holds {asked} in place of a music app, until you save one." },
-  "privacyCookieRemove": { "builds": ["website"], "text": "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's Settings or “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin; deleting a boppin app removes its settings. boppin sets no other cookie and keeps nothing else in your browser." },
+  "privacyCookieWhat": {
+    "builds": ["website"],
+    "text": "If you choose to open boppin links straight in one music app, boppin remembers that app on your device: in a browser as a cookie named {cookieName}, kept for one year, and in a boppin app as a setting. The boppin apps keep a few other settings there too, such as whether you've seen the first-open slides."
+  },
+  "privacyCookieAsked": {
+    "builds": ["website"],
+    "text": "The first time you open a music app from a bop page while none is saved, boppin.de asks whether to go straight to it next time. So that it asks only once, the same cookie then holds {asked} in place of a music app, until you save one."
+  },
+  "privacyCookieRemove": {
+    "builds": ["website"],
+    "text": "To remove the cookie, choose “Ask each time” under “Open links in” in boppin.de's Settings or “Stop auto-opening” at the foot of a bop page, or clear your browser's cookies for boppin; deleting a boppin app removes its settings. boppin sets no other cookie and keeps nothing else in your browser."
+  },
   "privacyPastedHeading": { "builds": ["website"], "text": "What you paste, share or type" },
-  "privacyPastedWhat": { "builds": ["website"], "text": "A song link you paste or share is kept for as long as boppin runs, so that its boppin short link keeps working. It is kept without anything after its address, such as a sharing code, and with nothing that says who it came from. Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above." },
+  "privacyPastedWhat": {
+    "builds": ["website"],
+    "text": "A song link you paste or share is kept for as long as boppin runs, so that its boppin short link keeps working. It is kept without anything after its address, such as a sharing code, and with nothing that says who it came from. Words you type to find a song go to Deezer, which does the search, with nothing that says who typed them. boppin does not keep them, apart from the trace above."
+  },
   "privacyCoverArtHeading": { "builds": ["website"], "text": "Cover art" },
-  "privacyCoverArtWhat": { "builds": ["website"], "text": "Cover art loads straight from the music app it comes from, such as Spotify, Apple Music or Deezer, so that app's servers see your IP address and your browser or the boppin app." },
+  "privacyCoverArtWhat": {
+    "builds": ["website"],
+    "text": "Cover art loads straight from the music app it comes from, such as Spotify, Apple Music or Deezer, so that app's servers see your IP address and your browser or the boppin app."
+  },
   "privacyRecipientsHeading": { "builds": ["website"], "text": "Who else receives data" },
-  "privacyRecipientsCloudflare": { "builds": ["website"], "text": "Cloudflare, Inc., which hosts boppin, processes every request on boppin's behalf, including your IP address. Cloudflare is based in the USA; it transfers data there under its certification to the EU-U.S. Data Privacy Framework." },
-  "privacyRecipientsMusicApps": { "builds": ["website"], "text": "The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, and Deezer the words of a song search, never anything about you." },
-  "privacyRecipientsYoutube": { "builds": ["website"], "text": "boppin uses YouTube API Services to find songs on YouTube Music. YouTube receives a song's title and artist, or a pasted video's ID, and nothing about you. Google's handling of data is described in the {googlePrivacyPolicy}." },
+  "privacyRecipientsCloudflare": {
+    "builds": ["website"],
+    "text": "Cloudflare, Inc., which hosts boppin, processes every request on boppin's behalf, including your IP address. Cloudflare is based in the USA; it transfers data there under its certification to the EU-U.S. Data Privacy Framework."
+  },
+  "privacyRecipientsMusicApps": {
+    "builds": ["website"],
+    "text": "The music apps boppin asks about songs, and MusicBrainz, receive song details and song links only, and Deezer the words of a song search, never anything about you."
+  },
+  "privacyRecipientsYoutube": {
+    "builds": ["website"],
+    "text": "boppin uses YouTube API Services to find songs on YouTube Music. YouTube receives a song's title and artist, or a pasted video's ID, and nothing about you. Google's handling of data is described in the {googlePrivacyPolicy}."
+  },
   "privacyGooglePolicyLink": { "builds": ["website"], "text": "Google Privacy Policy" },
-  "privacyRecipientsLeaving": { "builds": ["website"], "text": "When you open a link to a music app, you leave boppin; that app's own privacy policy applies." },
+  "privacyRecipientsLeaving": {
+    "builds": ["website"],
+    "text": "When you open a link to a music app, you leave boppin; that app's own privacy policy applies."
+  },
   "privacyRightsHeading": { "builds": ["website"], "text": "Your rights" },
-  "privacyRightsWhat": { "builds": ["website"], "text": "You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR)." },
-  "privacyRightsHow": { "builds": ["website"], "text": "To use them, or to ask for data about you or a bop to be deleted, write to {email}." },
-  "privacyRightsComplain": { "builds": ["website"], "text": "You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR)." },
+  "privacyRightsWhat": {
+    "builds": ["website"],
+    "text": "You have the right to access the data boppin holds about you, to have it corrected, to its erasure, to restrict its processing, to receive it in a portable form, and to object to processing based on legitimate interest (Art. 15 to 21 GDPR). boppin keeps no names or accounts, so it may not be able to tell which data is about you unless you say what to look for (Art. 11 GDPR)."
+  },
+  "privacyRightsHow": {
+    "builds": ["website"],
+    "text": "To use them, or to ask for data about you or a bop to be deleted, write to {email}."
+  },
+  "privacyRightsComplain": {
+    "builds": ["website"],
+    "text": "You also have the right to complain to a data protection supervisory authority (Art. 77 GDPR)."
+  },
   "privacyTermsHeading": { "builds": ["website"], "text": "Terms" },
-  "privacyTermsWhat": { "builds": ["website"], "text": "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the {youtubeTerms}." },
+  "privacyTermsWhat": {
+    "builds": ["website"],
+    "text": "boppin is free to use and comes as it is: a link it finds may be wrong or may stop working. By using boppin you agree to these terms, and, because boppin uses YouTube API Services, you agree to be bound by the {youtubeTerms}."
+  },
   "privacyYoutubeTermsLink": { "builds": ["website"], "text": "YouTube Terms of Service" },
   "supportTitle": { "builds": ["website"], "text": "Support" },
   "supportDescription": { "builds": ["website"], "text": "Help with boppin, and how to reach it." },
   "supportShareSheetHeading": { "builds": ["website"], "text": "boppin isn't in the share sheet" },
-  "supportShareSheetWhat": { "builds": ["website"], "text": "Many music apps show their own share screen first: tap More there, then boppin. To keep boppin at the front on an iPhone, tap More at the end of the apps in the share sheet, then Edit, and add boppin to Favorites." },
+  "supportShareSheetWhat": {
+    "builds": ["website"],
+    "text": "Many music apps show their own share screen first: tap More there, then boppin. To keep boppin at the front on an iPhone, tap More at the end of the apps in the share sheet, then Edit, and add boppin to Favorites."
+  },
   "supportWrongSongHeading": { "builds": ["website"], "text": "A link opens the wrong song, or none" },
-  "supportWrongSongWhat": { "builds": ["website"], "text": "When boppin hasn't found a song in a music app, it looks again the next time the bop's page is opened, a day or more after it last looked. If a link opens the wrong song, write to boppin with the bop's short link and the music app it's wrong in." },
+  "supportWrongSongWhat": {
+    "builds": ["website"],
+    "text": "When boppin hasn't found a song in a music app, it looks again the next time the bop's page is opened, a day or more after it last looked. If a link opens the wrong song, write to boppin with the bop's short link and the music app it's wrong in."
+  },
   "supportWrongMusicAppHeading": { "builds": ["website"], "text": "Links open in the wrong music app" },
-  "supportWrongMusicAppWhat": { "builds": ["website"], "text": "In the boppin app, go to Settings, then “Open links in”. In a browser, go to Settings on boppin.de, then “Open links in”, or choose “Stop auto-opening” at the foot of a bop's page." },
+  "supportWrongMusicAppWhat": {
+    "builds": ["website"],
+    "text": "In the boppin app, go to Settings, then “Open links in”. In a browser, go to Settings on boppin.de, then “Open links in”, or choose “Stop auto-opening” at the foot of a bop's page."
+  },
   "supportContactHeading": { "builds": ["website"], "text": "Get in touch" },
-  "supportContactWhat": { "builds": ["website"], "text": "Write to {email} with any question about boppin. Bugs and ideas can also go to {tracker}, where everyone can read them." },
+  "supportContactWhat": {
+    "builds": ["website"],
+    "text": "Write to {email} with any question about boppin. Bugs and ideas can also go to {tracker}, where everyone can read them."
+  },
   "supportTrackerLink": { "builds": ["website"], "text": "boppin's public tracker on GitHub" },
   "appStoreName": { "builds": ["appStore"], "text": "boppin music" },
   "appStoreSubtitle": { "builds": ["appStore"], "text": "cross platform music sharing" },
-  "appStoreKeywords": { "builds": ["appStore"], "text": "share,send,song,track,convert,switch,streaming,listen,universal,friends,tune,url,short,playlist,bop" },
-  "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app." },
+  "appStoreKeywords": {
+    "builds": ["appStore"],
+    "text": "share,send,song,track,convert,switch,streaming,listen,universal,friends,tune,url,short,playlist,bop"
+  },
+  "storeDescription": {
+    "builds": ["appStore", "googlePlay"],
+    "text": "Found a bop? Share it with boppin. Your friend gets a link that plays in their music app."
+  },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fixes and improvements." },
   "privacyUrl": { "builds": ["appStore"], "text": "https://boppin.de/privacy" },
   "supportUrl": { "builds": ["appStore"], "text": "https://boppin.de/support" },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },
-  "googlePlayShortDescription": { "builds": ["googlePlay"], "text": "Share a song as one short link. Friends open it in the music app they use." },
+  "googlePlayShortDescription": {
+    "builds": ["googlePlay"],
+    "text": "Share a song as one short link. Friends open it in the music app they use."
+  },
   "listingShareHeadline": { "builds": ["listing"], "text": "Share a bop." },
   "listingSendHeadline": { "builds": ["listing"], "text": "Send." },
   "listingPickHeadline": { "builds": ["listing"], "text": "Pick your app." },

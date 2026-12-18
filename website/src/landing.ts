@@ -16,13 +16,29 @@ import { LANDING_HEAD_SCRIPT } from "./record-landing";
 export type SourceMusicAppsOnPage = readonly { id: SourceMusicAppId }[];
 
 /** `sourceMusicApps` are the switched-on ones: the page's description names them. */
-export type LandingContext = { origin: string; language: Language; sourceMusicApps: SourceMusicAppsOnPage } & LandingState;
+export type LandingContext = {
+  origin: string;
+  language: Language;
+  sourceMusicApps: SourceMusicAppsOnPage;
+} & LandingState;
 
 /** A failed paste's `error` is in the reader's language; `englishError` is for the Markdown page, which stays English. */
-type LandingState = { shows: "paste-box" } | { shows: "paste-failed"; pasted: string; error: string; englishError: string };
+type LandingState =
+  | { shows: "paste-box" }
+  | { shows: "paste-failed"; pasted: string; error: string; englishError: string };
 
-export function landingContext(request: Request, url: URL, sourceMusicApps: SourceMusicAppsOnPage, state: LandingState): LandingContext {
-  return { origin: url.origin, language: readerLanguage(request.headers.get("Accept-Language")), sourceMusicApps, ...state };
+export function landingContext(
+  request: Request,
+  url: URL,
+  sourceMusicApps: SourceMusicAppsOnPage,
+  state: LandingState,
+): LandingContext {
+  return {
+    origin: url.origin,
+    language: readerLanguage(request.headers.get("Accept-Language")),
+    sourceMusicApps,
+    ...state,
+  };
 }
 
 /**

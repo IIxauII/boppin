@@ -7,7 +7,10 @@
   "noAnswer": { "builds": ["android"], "refusal": true, "text": "Keine Antwort." },
   "appStoreSubtitle": { "builds": ["appStore"], "text": "Jeder Song, ein Link" },
   "appStoreKeywords": { "builds": ["appStore"], "text": "song,hören,lied" },
-  "storeDescription": { "builds": ["appStore", "googlePlay"], "text": "Ein Link.\n\nJEDE APP\nEr öffnet dort, wo du hörst." },
+  "storeDescription": {
+    "builds": ["appStore", "googlePlay"],
+    "text": "Ein Link.\n\nJEDE APP\nEr öffnet dort, wo du hörst."
+  },
   "storeReleaseNote": { "builds": ["appStore", "googlePlay"], "text": "Fehlerbehebungen und Verbesserungen." },
   "shareHeadline": { "builds": ["listing"], "text": "Teilen." },
   "googlePlayName": { "builds": ["googlePlay"], "text": "boppin" },

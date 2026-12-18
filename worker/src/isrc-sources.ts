@@ -89,7 +89,11 @@ const deezerSearch: DirectIsrcSource = {
     if (!canMatchFuzzily(details)) return NO_ISRC;
     const found = await deezer.findRealLink(details);
     if (found === null) return NO_ISRC;
-    return { isrcs: found.details.isrc === undefined || found.details.isrc === null ? [] : [found.details.isrc], links: [found.link], details: found.details };
+    return {
+      isrcs: found.details.isrc === undefined || found.details.isrc === null ? [] : [found.details.isrc],
+      links: [found.link],
+      details: found.details,
+    };
   },
 };
 
@@ -166,10 +170,19 @@ async function confirmOnDeezer(listed: readonly string[], details: TrackMeta, de
       continue;
     }
     const { title, artist, album, durationMs, artworkUrl } = song;
-    confirmed.push({ isrc, link: asLink("deezer", song, "isrc"), details: { isrc, title, artist, album, durationMs, artworkUrl } });
+    confirmed.push({
+      isrc,
+      link: asLink("deezer", song, "isrc"),
+      details: { isrc, title, artist, album, durationMs, artworkUrl },
+    });
   }
   const [first] = confirmed;
-  if (first !== undefined) return { isrcs: confirmed.map((one) => one.isrc), links: first.link === null ? [] : [first.link], details: first.details };
+  if (first !== undefined)
+    return {
+      isrcs: confirmed.map((one) => one.isrc),
+      links: first.link === null ? [] : [first.link],
+      details: first.details,
+    };
   if (listed.length === 1) return contradicted ? NO_ISRC : { ...NO_ISRC, isrcs: [...listed] };
   if (unchecked !== null) throw unchecked;
   return NO_ISRC;
@@ -193,7 +206,12 @@ export interface IsrcChain extends IsrcAnswer {
  * stops at the first that gives an ISRC. A source still asking when `waitMs` runs out ends the
  * chain as a miss. The answers' links and details merge in the order they were asked.
  */
-export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: readonly IsrcSourcePlan[], findIsrcs: FindIsrcs, waitMs = ISRC_WAIT_MS): Promise<IsrcChain> {
+export async function askIsrcSources(
+  paste: Omit<IsrcAsk, "until">,
+  sources: readonly IsrcSourcePlan[],
+  findIsrcs: FindIsrcs,
+  waitMs = ISRC_WAIT_MS,
+): Promise<IsrcChain> {
   const until = Date.now() + waitMs;
   const ask: IsrcAsk = { ...paste, until };
   const answers: IsrcsFound[] = [];
@@ -221,7 +239,9 @@ export async function askIsrcSources(paste: Omit<IsrcAsk, "until">, sources: rea
 
 function askingOrder<T extends IsrcSourcePlan>(sources: readonly T[], track: TrackRef): T[] {
   const step = (source: IsrcSourcePlan) => (source.wait === "queued" ? 2 : source.kind === "by-track" ? 0 : 1);
-  return sources.filter((source) => source.kind !== "by-track" || source.musicApp === track.musicApp).sort((a, b) => step(a) - step(b));
+  return sources
+    .filter((source) => source.kind !== "by-track" || source.musicApp === track.musicApp)
+    .sort((a, b) => step(a) - step(b));
 }
 
 /** Null when `ms` runs out first. */

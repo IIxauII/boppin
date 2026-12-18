@@ -73,10 +73,30 @@ export interface WaitRules {
 export function waitRules(inputs: WaitInputs): WaitRules {
   const rules: WaitRules = {
     atRest(box) {
-      return { is: "at rest", wait: 0, startedAt: 0, box, asksFor: null, cover: null, note: null, saidTakingAWhile: false, told: [] };
+      return {
+        is: "at rest",
+        wait: 0,
+        startedAt: 0,
+        box,
+        asksFor: null,
+        cover: null,
+        note: null,
+        saidTakingAWhile: false,
+        told: [],
+      };
     },
     start(wait, now, box, asksFor, cover) {
-      return { is: "waiting", wait: wait.wait + 1, startedAt: now, box, asksFor, cover, note: null, saidTakingAWhile: false, told: wait.told.concat(["pasteBoxBopping"]) };
+      return {
+        is: "waiting",
+        wait: wait.wait + 1,
+        startedAt: now,
+        box,
+        asksFor,
+        cover,
+        note: null,
+        saidTakingAWhile: false,
+        told: wait.told.concat(["pasteBoxBopping"]),
+      };
     },
     due(wait) {
       if (wait.is !== "waiting") return null;
@@ -88,7 +108,11 @@ export function waitRules(inputs: WaitInputs): WaitRules {
         at = Object.assign({}, at, { saidTakingAWhile: true, told: at.told.concat(["takingAWhile"]) });
       }
       if (at.is === "waiting" && now >= at.startedAt + inputs.giveUpMs) {
-        at = Object.assign({}, at, { is: "refused", note: { says: "musicAppNotAnswering", tryAgain: true }, told: at.told.concat(["musicAppNotAnswering"]) });
+        at = Object.assign({}, at, {
+          is: "refused",
+          note: { says: "musicAppNotAnswering", tryAgain: true },
+          told: at.told.concat(["musicAppNotAnswering"]),
+        });
       }
       return at;
     },
@@ -96,8 +120,17 @@ export function waitRules(inputs: WaitInputs): WaitRules {
       const at = rules.clock(wait, now);
       if (at.is !== "waiting" || to !== at.wait) return at;
       if ("bop" in answer) return Object.assign({}, at, { is: "landed", note: null });
-      if ("noAnswer" in answer) return Object.assign({}, at, { is: "refused", note: { says: null, tryAgain: true }, told: at.told.concat(["tryAgain"]) });
-      return Object.assign({}, at, { is: "refused", note: { says: { reason: answer.refused }, tryAgain: answer.canRetry }, told: at.told.concat(["the reason"]) });
+      if ("noAnswer" in answer)
+        return Object.assign({}, at, {
+          is: "refused",
+          note: { says: null, tryAgain: true },
+          told: at.told.concat(["tryAgain"]),
+        });
+      return Object.assign({}, at, {
+        is: "refused",
+        note: { says: { reason: answer.refused }, tryAgain: answer.canRetry },
+        told: at.told.concat(["the reason"]),
+      });
     },
     tryAgain(wait, now) {
       const at = rules.clock(wait, now);

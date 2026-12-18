@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { artistsMatch, canMatchFuzzily, durationsMatch, isFuzzyMatch, normalizeTitle, pickBestMatch, titleForSearch, titlesMatch } from "../src/lib/normalize";
+import {
+  artistsMatch,
+  canMatchFuzzily,
+  durationsMatch,
+  isFuzzyMatch,
+  normalizeTitle,
+  pickBestMatch,
+  titleForSearch,
+  titlesMatch,
+} from "../src/lib/normalize";
 import type { Candidate, TrackMeta } from "../src/types";
 
 function track(title: string, artist: string, seconds: number | null): TrackMeta {
-  return { title, artist, album: null, durationMs: seconds === null ? null : seconds * 1000, artworkUrl: null, isrc: null };
+  return {
+    title,
+    artist,
+    album: null,
+    durationMs: seconds === null ? null : seconds * 1000,
+    artworkUrl: null,
+    isrc: null,
+  };
 }
 
 function candidate(id: string, title: string, artist: string, seconds: number, readable?: boolean): Candidate {
@@ -150,15 +166,28 @@ describe("isFuzzyMatch", () => {
   });
 
   it("matches a radio edit against the plain title when the lengths agree", () => {
-    expect(isFuzzyMatch(track("Blue (Da Ba Dee) - Radio Edit", "Eiffel 65", 219), track("Blue (Da Ba Dee)", "Eiffel 65", 220))).toBe(true);
-    expect(isFuzzyMatch(track("Blue (Da Ba Dee) - Radio Edit", "Eiffel 65", 219), track("Blue (Da Ba Dee)", "Eiffel 65", 283))).toBe(false);
+    expect(
+      isFuzzyMatch(
+        track("Blue (Da Ba Dee) - Radio Edit", "Eiffel 65", 219),
+        track("Blue (Da Ba Dee)", "Eiffel 65", 220),
+      ),
+    ).toBe(true);
+    expect(
+      isFuzzyMatch(
+        track("Blue (Da Ba Dee) - Radio Edit", "Eiffel 65", 219),
+        track("Blue (Da Ba Dee)", "Eiffel 65", 283),
+      ),
+    ).toBe(false);
   });
 });
 
 describe("isFuzzyMatch, when a music app gives no length", () => {
   const album = "Whenever You Need Somebody";
   const lengthless: TrackMeta = { ...track("Never Gonna Give You Up", "Rick Astley", null), album, noLength: true };
-  const onAlbum = (name: string | null, seconds: number | null = 214): TrackMeta => ({ ...track("Never Gonna Give You Up", "Rick Astley", seconds), album: name });
+  const onAlbum = (name: string | null, seconds: number | null = 214): TrackMeta => ({
+    ...track("Never Gonna Give You Up", "Rick Astley", seconds),
+    album: name,
+  });
 
   it("matches on title, artist and album, whichever side has no length", () => {
     expect(isFuzzyMatch(lengthless, onAlbum(album))).toBe(true);
@@ -213,7 +242,9 @@ describe("canMatchFuzzily", () => {
   it("takes an album in the length's place from a music app that gives no length", () => {
     expect(canMatchFuzzily({ ...noLength, album: "Whenever You Need Somebody", noLength: true })).toBe(true);
     expect(canMatchFuzzily({ ...noLength, noLength: true })).toBe(false);
-    expect(canMatchFuzzily({ ...noLength, artist: "", album: "Whenever You Need Somebody", noLength: true })).toBe(false);
+    expect(canMatchFuzzily({ ...noLength, artist: "", album: "Whenever You Need Somebody", noLength: true })).toBe(
+      false,
+    );
   });
 });
 
@@ -221,7 +252,9 @@ describe("pickBestMatch", () => {
   const source = track("Never Gonna Give You Up", "Rick Astley", 214);
 
   it("returns null when nothing passes the fuzzy rule", () => {
-    expect(pickBestMatch(source, [candidate("1", "Never Gonna Give You Up (Cake Mix)", "Rick Astley", 347)])).toBeNull();
+    expect(
+      pickBestMatch(source, [candidate("1", "Never Gonna Give You Up (Cake Mix)", "Rick Astley", 347)]),
+    ).toBeNull();
     expect(pickBestMatch(source, [])).toBeNull();
   });
 
@@ -238,13 +271,20 @@ describe("pickBestMatch", () => {
     const fromAlbum = { ...source, album: "Whenever You Need Somebody" };
     const best = pickBestMatch(fromAlbum, [
       { ...candidate("compilation", "Never Gonna Give You Up", "Rick Astley", 214), album: "80s Hits" },
-      { ...candidate("album", "Never Gonna Give You Up", "Rick Astley", 212), album: "Whenever You Need Somebody (Deluxe Edition)" },
+      {
+        ...candidate("album", "Never Gonna Give You Up", "Rick Astley", 212),
+        album: "Whenever You Need Somebody (Deluxe Edition)",
+      },
     ]);
     expect(best?.trackId).toBe("album");
   });
 
   it("picks the candidate on the same album for a song whose music app gives no length, in the music app's order on a tie", () => {
-    const lengthless: TrackMeta = { ...track("Never Gonna Give You Up", "Rick Astley", null), album: "Whenever You Need Somebody", noLength: true };
+    const lengthless: TrackMeta = {
+      ...track("Never Gonna Give You Up", "Rick Astley", null),
+      album: "Whenever You Need Somebody",
+      noLength: true,
+    };
     const best = pickBestMatch(lengthless, [
       { ...candidate("compilation", "Never Gonna Give You Up", "Rick Astley", 214), album: "80s Hits" },
       { ...candidate("first", "Never Gonna Give You Up", "Rick Astley", 214), album: "Whenever You Need Somebody" },
